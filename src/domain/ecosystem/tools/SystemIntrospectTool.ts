@@ -46,7 +46,6 @@ export class SystemIntrospectTool extends BaseTool {
         description: 'Whether to include configuration schemas for resources.',
       },
     },
-    additionalProperties: false,
   };
 
   private readonly service: SystemIntrospectionService;

@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
-import type { CapabilityAutopilotPreflightCheck } from './CapabilityAutopilotPreflightEntrypointService.js';
-import type { CapabilityAutopilotBetaFieldTrialSnapshot } from './CapabilityAutopilotBetaFieldTrialLoopService.js';
+import type { CapabilityAutopilotPreflightCheck } from '../../../../services/CapabilityAutopilotPreflightEntrypointService.js';
+import type { CapabilityAutopilotBetaFieldTrialSnapshot } from '../../../../services/CapabilityAutopilotBetaFieldTrialLoopService.js';
 
 export type CapabilityAutopilotReleaseCandidateStatus =
   | 'release_candidate_ready'

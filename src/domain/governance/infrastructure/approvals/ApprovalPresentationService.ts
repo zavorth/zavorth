@@ -20,7 +20,7 @@ import type { ApprovalLease } from '../../approval-leases/ApprovalLeaseTypes.js'
 import {
   ProofLedgerService,
   defaultProofLedgerJsonlPath,
-} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
+} from '../../../execution/infrastructure/proof/ProofLedgerService.js';
 import {
   buildEffectsSummaryFromLease,
   formatLeaseExpiry,
@@ -28,7 +28,7 @@ import {
   mapLeaseRiskToProofRisk,
   normalizePresentationRisk,
 } from './approvalPresentationFormatters.js';
-import { HighRiskConfirmationService } from '../HighRiskConfirmationService.js';
+import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';
 
 export type ApprovalLeaseLike = {
   leaseId?: string;

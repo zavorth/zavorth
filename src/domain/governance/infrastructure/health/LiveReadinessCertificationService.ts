@@ -12,18 +12,18 @@ import type {
 } from '../../../../contracts/LiveReadinessCertificationContract.js';
 import { ZAVORTH_LIVE_READINESS_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/LiveReadinessCertificationContract.js';
 
-import { ChannelLiveActivationService } from './ChannelLiveActivationService.js';
-import { ChannelLongTailActivationService } from './ChannelLongTailActivationService.js';
+import { ChannelLiveActivationService } from '../../../../services/ChannelLiveActivationService.js';
+import { ChannelLongTailActivationService } from '../../../../services/ChannelLongTailActivationService.js';
 import { DiagnosticsQaMigrationLivePlaneService } from './DiagnosticsQaMigrationLivePlaneService.js';
-import { FileDocumentDiffLivePlaneService } from './FileDocumentDiffLivePlaneService.js';
+import { FileDocumentDiffLivePlaneService } from '../../../../services/FileDocumentDiffLivePlaneService.js';
 import { LiveReadinessService } from './LiveReadinessService.js';
-import { MediaGenerationLivePlaneService } from './MediaGenerationLivePlaneService.js';
-import { MemoryArtifactsRuntimeLiveClosureService } from './MemoryArtifactsRuntimeLiveClosureService.js';
-import { ProviderLongTailActivationService } from './ProviderLongTailActivationService.js';
-import { ProviderRuntimeActivationService } from './ProviderRuntimeActivationService.js';
-import { SatelliteDeviceLivePlaneService } from './WebRemoteDeviceLivePlaneService.js';
-import { SpeechVoiceLivePlaneService } from './SpeechVoiceLivePlaneService.js';
-import { WebResearchLivePlaneService } from './WebResearchLivePlaneService.js';
+import { MediaGenerationLivePlaneService } from '../../../../services/MediaGenerationLivePlaneService.js';
+import { MemoryArtifactsRuntimeLiveClosureService } from '../../../../services/MemoryArtifactsRuntimeLiveClosureService.js';
+import { ProviderLongTailActivationService } from '../../../../services/ProviderLongTailActivationService.js';
+import { ProviderRuntimeActivationService } from '../../../../services/ProviderRuntimeActivationService.js';
+import { SatelliteDeviceLivePlaneService } from '../../../../services/WebRemoteDeviceLivePlaneService.js';
+import { SpeechVoiceLivePlaneService } from '../../../../services/SpeechVoiceLivePlaneService.js';
+import { WebResearchLivePlaneService } from '../../../../services/WebResearchLivePlaneService.js';
 
 type LiveReadinessCertificationRuntime = {
   now?: () => Date;

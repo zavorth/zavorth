@@ -1,6 +1,6 @@
 import type { ScheduledTask } from '../../../../storage/SchedulerRepository.js';
-import type { SchedulerTaskRuntimeDescriptor } from '../../src/domain/execution/application/services/SchedulerService.js';
-import { ZavorthScheduledTaskLiveTickCertificationService } from './ZavorthScheduledTaskLiveTickCertificationService.js';
+import type { SchedulerTaskRuntimeDescriptor } from '../../../execution/application/services/SchedulerService.js';
+import { ZavorthScheduledTaskLiveTickCertificationService } from '../../../../services/ZavorthScheduledTaskLiveTickCertificationService.js';
 import {
   ZAVORTH_SCHEDULED_TASK_DAILY_OPS_READINESS_CONTRACT_VERSION,
   type ZavorthScheduledTaskDailyOpsReadinessGate,

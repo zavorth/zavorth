@@ -1,7 +1,7 @@
 import type {
   UniversalCardRecord,
   SettlementTransactionCandidate,
-} from '../../contracts/transaction/UniversalAssetSettlementContract.js';
+} from '../../../../contracts/transaction/UniversalAssetSettlementContract.js';
 import {
   CardIssuanceProviderRegistry,
   globalCardIssuanceProviderRegistry,

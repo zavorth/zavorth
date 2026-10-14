@@ -82,6 +82,10 @@ export type SelfModificationValidationSandboxOptions = {
   timeoutMs?: number;
   /** Overrides the TypeScript compiler entry script (used by tests). */
   tscScriptPath?: string;
+  /** Overrides the Jest test runner entry script. */
+  jestScriptPath?: string;
+  /** Whether to discover and execute unit/smoke tests associated with modified files. */
+  runAssociatedTests?: boolean;
   /** Injectable clock (orphan-sweep tests, deterministic TTL checks). */
   now?: () => Date;
 };
@@ -107,6 +111,8 @@ export class SelfModificationValidationSandbox {
   private readonly sandboxRootDir: string;
   private readonly timeoutMs: number;
   private readonly tscScriptPath: string | null;
+  private readonly jestScriptPath: string | null;
+  private readonly runAssociatedTests: boolean;
   private readonly now: () => Date;
 
   constructor(options: SelfModificationValidationSandboxOptions) {
@@ -116,6 +122,8 @@ export class SelfModificationValidationSandbox {
     );
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.tscScriptPath = options.tscScriptPath ?? resolveTscScript(this.projectRoot);
+    this.jestScriptPath = options.jestScriptPath ?? resolveJestScript(this.projectRoot);
+    this.runAssociatedTests = options.runAssociatedTests ?? true;
     this.now = options.now || (() => new Date());
     this.sweepOrphanSandboxDirs();
   }
@@ -309,6 +317,10 @@ export class SelfModificationValidationSandbox {
 
     if (typecheckChanges.length > 0) {
       results.push(await this.runTypecheck(sandboxDir, typecheckChanges));
+      if (this.runAssociatedTests) {
+        const testOutcomes = await this.runAssociatedUnitTests(sandboxDir, typecheckChanges);
+        results.push(...testOutcomes);
+      }
     }
 
     for (const change of powerShellChanges) {
@@ -433,11 +445,20 @@ export class SelfModificationValidationSandbox {
     if (fs.existsSync(targetTsconfigPath)) {
       const overlayPath = path.join(sandboxDir, 'tsconfig.sandbox.json');
       const targetDir = path.dirname(targetTsconfigPath);
+      const rootDirs = [
+        toPosixPath(sandboxDir),
+        toPosixPath(this.projectRoot),
+        toPosixPath(targetDir),
+      ];
+      if (isDesktopApp) {
+        rootDirs.push(toPosixPath(path.join(sandboxDir, 'apps', 'zavorth-desktop')));
+      }
+
       const overlay = {
         extends: toPosixPath(path.relative(sandboxDir, targetTsconfigPath)),
         compilerOptions: {
           noEmit: true,
-          rootDirs: [toPosixPath(sandboxDir), toPosixPath(this.projectRoot), toPosixPath(targetDir)],
+          rootDirs,
           ...(containsJavaScript(changes) ? { allowJs: true } : {}),
         },
         include: sandboxFiles.map(toPosixPath),
@@ -525,6 +546,80 @@ export class SelfModificationValidationSandbox {
     }
     // tsc prints diagnostic paths relative to the process cwd (= projectRoot).
     return isPathInsideDirectory(sandboxDir, path.resolve(this.projectRoot, diagnostic.file));
+  }
+
+  public async runAssociatedUnitTests(
+    _sandboxDir: string,
+    changes: SandboxValidationChange[],
+  ): Promise<SandboxValidationOutcome[]> {
+    const outcomes: SandboxValidationOutcome[] = [];
+    if (!this.jestScriptPath) {
+      return outcomes;
+    }
+
+    const testFilesToRun = new Set<string>();
+
+    for (const change of changes) {
+      const relPath = toNormalizedRelativePath(change.relativePath);
+      const ext = path.extname(relPath).toLowerCase();
+
+      if (relPath.includes('.test.') || relPath.includes('.spec.')) {
+        testFilesToRun.add(relPath);
+        continue;
+      }
+
+      // Check sibling test
+      const siblingTest = relPath.replace(/\.[^.]+$/, '.test' + ext);
+      if (fs.existsSync(path.resolve(this.projectRoot, siblingTest))) {
+        testFilesToRun.add(siblingTest);
+        continue;
+      }
+
+      // Check mirrored test in tests/
+      if (relPath.startsWith('src/')) {
+        const mirroredTest = relPath.replace(/^src\//, 'tests/').replace(/\.[^.]+$/, '.test' + ext);
+        if (fs.existsSync(path.resolve(this.projectRoot, mirroredTest))) {
+          testFilesToRun.add(mirroredTest);
+          continue;
+        }
+      }
+    }
+
+    for (const testRelPath of testFilesToRun) {
+      const startedAt = Date.now();
+      try {
+        const testFileAbs = path.resolve(this.projectRoot, testRelPath);
+        const run = await this.spawnChild(process.execPath, [
+          '--experimental-vm-modules',
+          this.jestScriptPath,
+          testFileAbs,
+          '--runInBand',
+        ]);
+
+        const combinedOutput = `${run.stdout}\n${run.stderr}`.trim();
+        const passed = run.status === 0 && !run.timedOut && !run.spawnFailed;
+
+        outcomes.push(
+          makeOutcome(
+            `test:${testRelPath}`,
+            passed,
+            passed ? `Associated test passed: ${testRelPath}` : `Associated test failed:\n${combinedOutput}`,
+            Date.now() - startedAt,
+          ),
+        );
+      } catch (err: unknown) {
+        outcomes.push(
+          makeOutcome(
+            `test:${testRelPath}`,
+            false,
+            `Associated test could not execute: ${asErrorLike(err).message}`,
+            Date.now() - startedAt,
+          ),
+        );
+      }
+    }
+
+    return outcomes;
   }
 
   /**
@@ -786,3 +881,23 @@ function resolvePowerShellExecutable(): string | null {
 
   return null;
 }
+
+function resolveJestScript(projectRoot: string): string | null {
+  const searchRoots = [path.resolve(projectRoot), process.cwd()];
+  for (const searchRoot of searchRoots) {
+    let directory = searchRoot;
+    for (let depth = 0; depth < 10; depth += 1) {
+      const candidate = path.join(directory, 'node_modules', 'jest', 'bin', 'jest.js');
+      if (fs.existsSync(candidate)) {
+        return candidate;
+      }
+      const parent = path.dirname(directory);
+      if (parent === directory) {
+        break;
+      }
+      directory = parent;
+    }
+  }
+  return null;
+}
+

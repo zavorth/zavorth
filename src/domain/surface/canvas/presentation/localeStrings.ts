@@ -17,4 +17,18 @@ export interface CanvasLocaleStrings {
   integritySalvaged: (count: number) => string;
   generating: string;
   generationError: string;
+  previewFailureTitle: string;
+  previewFailureSubtitle: string;
+  fixErrorAction: string;
+  fixingErrorState: string;
+  showConsoleAction: string;
+  hideConsoleAction: string;
+  clearConsoleAction: string;
+  egressBlockedNotice: string;
+  compilingState: string;
+  transformingState: string;
+  previewUnsupportedState: string;
+  consoleTitle: string;
+  consoleEmptyState: string;
+  dismissErrorAction: string;
 }

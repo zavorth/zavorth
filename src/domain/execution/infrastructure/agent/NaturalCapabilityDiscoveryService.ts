@@ -386,7 +386,7 @@ export class NaturalCapabilityDiscoveryService {
         toolIds: [metaTool],
         groups: ['governance', 'meta'],
         score: 10,
-        risk: metaTool.startsWith('selfmod') || metaTool === 'self_modification' ? 'danger' : 'none',
+        risk: metaTool.startsWith('selfmod') || metaTool === 'self_modification' ? 'danger' : 'safe',
         requiresApproval: metaTool === 'selfmod_apply' || metaTool === 'self_modification',
         previewRequired: metaTool.startsWith('selfmod') || metaTool === 'self_modification',
         permission: metaTool === 'selfmod_apply' || metaTool === 'self_modification' ? 'approval' : 'none',

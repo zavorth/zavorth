@@ -2,10 +2,10 @@ import type {
   NodeMeshCapabilityId,
   NodeMeshRegistryEntry,
 } from '../../../../contracts/NodeMeshContract.js';
-import { NodeCapabilityService } from './NodeCapabilityService.js';
+import { NodeCapabilityService } from '../../../../services/NodeCapabilityService.js';
 
-import { NodeRegistryService } from './NodeRegistryService.js';
-import type { LiveNodeCapabilityDelta } from './LiveNodeRegistryService.js';
+import { NodeRegistryService } from '../../../../services/NodeRegistryService.js';
+import type { LiveNodeCapabilityDelta } from '../../../../services/LiveNodeRegistryService.js';
 
 export type NodeCapabilityReapprovalDecision =
   | {
@@ -89,7 +89,7 @@ export class NodeCapabilityReapprovalService {
 
     const approvedBaseline = this.resolveApprovedBaseline(current);
     const approvedSet = asSet(approvedBaseline);
-    const unapprovedAdded = delta.added.filter((capabilityId) => !approvedSet.has(capabilityId));
+    const unapprovedAdded = delta.added.filter((capabilityId: NodeMeshCapabilityId) => !approvedSet.has(capabilityId));
     if (unapprovedAdded.length === 0) {
       return {
         allowed: true,
@@ -99,11 +99,11 @@ export class NodeCapabilityReapprovalService {
       };
     }
 
-    const riskyAdded = unapprovedAdded.filter((capabilityId) => this.capabilityService.describeCapability(capabilityId).risky);
+    const riskyAdded = unapprovedAdded.filter((capabilityId: NodeMeshCapabilityId) => this.capabilityService.describeCapability(capabilityId).risky);
     const updated = this.registryService.patchNode(current.id, {
       status: 'blocked',
       capabilityIds: declared,
-      approvedCapabilityIds: approvedBaseline.filter((capabilityId) => declared.includes(capabilityId)),
+      approvedCapabilityIds: approvedBaseline.filter((capabilityId: NodeMeshCapabilityId) => declared.includes(capabilityId)),
       allowlistAudit: {
         approvedAt: current.allowlistAudit?.approvedAt || current.pairedAt || this.now().toISOString(),
         approvedBy: current.allowlistAudit?.approvedBy || current.requestedBy || 'node-mesh',

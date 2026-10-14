@@ -1,12 +1,12 @@
 import {
   resolveLearningRuntimePolicy,
   type LearningRuntimePolicySnapshot,
-} from './ZavorthLearningRuntimePolicy.js';
+} from '../../../../services/ZavorthLearningRuntimePolicy.js';
 import {
   listChannelProductTiers,
   type ChannelProductTierDefinition,
-} from './ZavorthChannelProductTier.js';
-import { ScaleToZeroManager } from '../gateways/ScaleToZeroManager.js';
+} from '../../../../services/ZavorthChannelProductTier.js';
+import { ScaleToZeroManager } from '../../../../gateways/ScaleToZeroManager.js';
 
 export type ProductReadinessStatus = 'ready' | 'attention' | 'blocked';
 
@@ -50,10 +50,11 @@ export class ZavorthProductReadinessService {
       projectRoot: input.projectRoot,
       env: input.env,
     });
-    const channels = listChannelProductTiers().map((entry) => ({
+    const channels = listChannelProductTiers().map((entry: ChannelProductTierDefinition) => ({
       ...entry,
       mayClaimProductionWithoutLiveProof: entry.productionClaim === 'always',
     }));
+    type ChannelProductItem = typeof channels[number];
     const scaleConfig = input.scaleToZero?.getConfig() || new ScaleToZeroManager().getConfig();
     const cells: ProductReadinessCell[] = [
       {
@@ -75,13 +76,13 @@ export class ZavorthProductReadinessService {
       {
         id: 'channel-tiers',
         label: 'Channel product tiers',
-        status: channels.some((c) => c.tier === 'T2') ? 'attention' : 'ready',
+        status: channels.some((c: ChannelProductItem) => c.tier === 'T2') ? 'attention' : 'ready',
         claim: 'T0-T3 catalog; factory presence is not live send',
         evidence: [
-          `T0=${channels.filter((c) => c.tier === 'T0').length}`,
-          `T1=${channels.filter((c) => c.tier === 'T1').length}`,
-          `T2=${channels.filter((c) => c.tier === 'T2').length}`,
-          `T3=${channels.filter((c) => c.tier === 'T3').length}`,
+          `T0=${channels.filter((c: ChannelProductItem) => c.tier === 'T0').length}`,
+          `T1=${channels.filter((c: ChannelProductItem) => c.tier === 'T1').length}`,
+          `T2=${channels.filter((c: ChannelProductItem) => c.tier === 'T2').length}`,
+          `T3=${channels.filter((c: ChannelProductItem) => c.tier === 'T3').length}`,
           'experimental-and-catalog-only-must-not-claim-production',
         ],
         nextStep: 'Run channel live certification before default-routing T1 channels.',

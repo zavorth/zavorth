@@ -2,10 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { config } from '../../../../config/index.js';
-import { TaskManager } from '../orchestrator/TaskManager.js';
-import { StateMachine } from '../orchestrator/StateMachine.js';
-import { SidecarStatusService, type SidecarStatusSummary } from './SidecarStatusService.js';
-import { TenantRegistryService, type TenantRegistrySummary } from './TenantRegistryService.js';
+import { TaskManager } from '../../../../orchestrator/TaskManager.js';
+import { StateMachine } from '../../../../orchestrator/StateMachine.js';
+import { SidecarStatusService, type SidecarStatusSummary } from '../../../../services/SidecarStatusService.js';
+import { TenantRegistryService, type TenantRegistrySummary } from '../../../../services/TenantRegistryService.js';
 import { LogRepository, type SystemLog } from '../../../../storage/LogRepository.js';
 import type { Task } from '../../../../contracts/TaskContract.js';
 import { logger } from '../../../../logger.js';
@@ -159,9 +159,9 @@ export class RuntimeDiagnosticsService {
     const memory = process.memoryUsage();
     const recentTasks = this.taskManager.getRecentTasks(50);
     const pendingTasks = this.taskManager.getPendingTasks();
-    const activeTasks = pendingTasks.filter((task) => !this.isStaleActiveTask(task));
+    const activeTasks = pendingTasks.filter((task: Task) => !this.isStaleActiveTask(task));
     const recentLogs = this.logRepo.getRecentLogs(50);
-    const byStatus = activeTasks.reduce<Record<string, number>>((acc, task) => {
+    const byStatus = activeTasks.reduce<Record<string, number>>((acc: Record<string, number>, task: Task) => {
       acc[task.status] = (acc[task.status] || 0) + 1;
       return acc;
     }, {});

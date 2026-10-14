@@ -55,3 +55,51 @@ describe('CanvasLocaleCatalog - per-language resolution', () => {
     }
   });
 });
+
+describe('CanvasLocaleCatalog - headless preview UX keys', () => {
+  const headlessPreviewKeys: (keyof CanvasLocaleStrings)[] = [
+    'previewFailureTitle',
+    'previewFailureSubtitle',
+    'fixErrorAction',
+    'fixingErrorState',
+    'showConsoleAction',
+    'hideConsoleAction',
+    'clearConsoleAction',
+    'egressBlockedNotice',
+    'compilingState',
+    'transformingState',
+    'previewUnsupportedState',
+    'consoleTitle',
+    'consoleEmptyState',
+    'dismissErrorAction',
+  ];
+
+  it('resolves all headless preview keys as non-empty strings for every locale', () => {
+    for (const [lang, strings] of Object.entries(CANVAS_LOCALE_CATALOG)) {
+      for (const key of headlessPreviewKeys) {
+        const value = strings[key];
+        expect(typeof value).toBe('string');
+        expect(value.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('falls back to English for unknown languages and still yields the headless preview keys', () => {
+    const locale = resolveCanvasLocaleFromCatalog('zz-UNKNOWN');
+    expect(locale.previewFailureTitle).toBe('Preview failed to run');
+    expect(locale.fixErrorAction).toBe('Fix error');
+    expect(locale.dismissErrorAction).toBe('Dismiss');
+    for (const key of headlessPreviewKeys) {
+      const value = locale[key];
+      expect(typeof value).toBe('string');
+      expect(value.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps exact key-shape parity between every locale and the en entry', () => {
+    const enKeyShape = Object.keys(CANVAS_LOCALE_CATALOG['en']).sort().join(',');
+    for (const [lang, strings] of Object.entries(CANVAS_LOCALE_CATALOG)) {
+      expect(Object.keys(strings).sort().join(',')).toBe(enKeyShape);
+    }
+  });
+});

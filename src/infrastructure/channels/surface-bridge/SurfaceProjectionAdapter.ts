@@ -35,21 +35,21 @@ class SurfaceProjectionAdapter implements ISurfaceProjection {
   }
 
   public buildPermissionMetadataFromTask(
-    task: Parameters<TenantContextService['buildPermissionMetadataFromTask']>[0],
+    task: Parameters<typeof TenantContextService['buildPermissionMetadataFromTask']>[0],
   ): Record<string, unknown> {
     return TenantContextService.buildPermissionMetadataFromTask(task);
   }
 
   public buildPermissionMetadataMatchFromTask(
-    task: Parameters<TenantContextService['buildPermissionMetadataMatchFromTask']>[0],
+    task: Parameters<typeof TenantContextService['buildPermissionMetadataMatchFromTask']>[0],
   ): SurfacePermissionMetadataMatch | undefined {
     return TenantContextService.buildPermissionMetadataMatchFromTask(task);
   }
 
   public buildTaskMetadataFromContext(tenant: unknown): Record<string, unknown> {
     return TenantContextService.buildTaskMetadataFromContext(
-      tenant as Parameters<TenantContextService['buildTaskMetadataFromContext']>[0],
-    );
+      tenant as Parameters<typeof TenantContextService['buildTaskMetadataFromContext']>[0],
+    ) as Record<string, unknown>;
   }
 
   public renderUserResponse(input: SurfaceUserResponseRenderInput): SurfaceUserResponseRenderText {

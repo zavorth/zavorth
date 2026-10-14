@@ -3,12 +3,12 @@ import {
   ZavorthPersistentApprovalPolicyService,
   type ZavorthPersistentApprovalPolicy,
   type ZavorthPersistentApprovalPolicySnapshot,
-} from './ZavorthPersistentApprovalPolicyService.js';
+} from '../policy/ZavorthPersistentApprovalPolicyService.js';
 import {
   ZavorthTrustOverviewService,
   type ZavorthTrustOverviewSnapshot,
 } from './ZavorthTrustOverviewService.js';
-import { tService } from '../i18n/services.js';
+import { tService } from '../../../../i18n/services.js';
 
 export const ZAVORTH_TRUST_APPROVAL_UX_FINAL_CONTRACT_VERSION =
   'zavorth-trust-approval-ux-final/1' as const;
@@ -106,9 +106,9 @@ export class ZavorthTrustApprovalUxFinalService {
   public buildSnapshot(input: { limit?: number | null } = {}): ZavorthTrustApprovalUxFinalSnapshot {
     const trustOverview = this.trustOverview.buildSnapshot({ limit: normalizeLimit(input.limit) });
     const persistentApprovals = this.persistentApprovals.buildSnapshot();
-    const activePolicies = persistentApprovals.policies.filter((policy) => policy.enabled && !isExpired(policy, this.now()));
-    const activeBreakGlassPolicies = activePolicies.filter((policy) => policy.mode === 'break-glass');
-    const activePersistentPolicies = activePolicies.filter((policy) => policy.mode === 'standard');
+    const activePolicies = persistentApprovals.policies.filter((policy: ZavorthPersistentApprovalPolicy) => policy.enabled && !isExpired(policy, this.now()));
+    const activeBreakGlassPolicies = activePolicies.filter((policy: ZavorthPersistentApprovalPolicy) => policy.mode === 'break-glass');
+    const activePersistentPolicies = activePolicies.filter((policy: ZavorthPersistentApprovalPolicy) => policy.mode === 'standard');
     const pendingApprovals = Number(trustOverview.summary.pendingApprovals || 0) || 0;
     const highRiskCapabilities = Number(trustOverview.summary.highRiskCapabilities || 0) || 0;
     const status = this.resolveStatus({
@@ -191,7 +191,7 @@ export class ZavorthTrustApprovalUxFinalService {
     revokeResult: ZavorthTrustApprovalUxRevokeResult;
   } {
     const before = this.persistentApprovals.buildSnapshot();
-    const activePolicies = before.policies.filter((policy) => policy.enabled && !isExpired(policy, this.now()));
+    const activePolicies = before.policies.filter((policy: ZavorthPersistentApprovalPolicy) => policy.enabled && !isExpired(policy, this.now()));
     if (input.confirm !== true) {
       return {
         snapshot: this.buildSnapshot(),

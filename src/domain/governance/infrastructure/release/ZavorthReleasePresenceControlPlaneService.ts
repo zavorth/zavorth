@@ -2,11 +2,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../../../config/index.js';
-import { PublishComparisonService, type PublishComparisonReport, type PublishSnapshotDescriptor } from './PublishComparisonService.js';
-import { PublishHistoryService, type PublishHistoryEntry } from './PublishHistoryService.js';
-import type { OperationsHealthSnapshot, OperationsHealthService } from './OperationsHealthService.js';
-import { ZavorthRemoteTransportService, type ZavorthRemoteTransportSnapshot } from './ZavorthRemoteTransportService.js';
-import { ZavorthTelemetryLedgerService, type ZavorthTelemetryLedgerSnapshot } from './ZavorthTelemetryLedgerService.js';
+import { PublishComparisonService, type PublishComparisonReport, type PublishSnapshotDescriptor } from '../../../../services/PublishComparisonService.js';
+import { PublishHistoryService, type PublishHistoryEntry } from '../../../../services/PublishHistoryService.js';
+import type { OperationsHealthSnapshot, OperationsHealthService } from '../../../../services/OperationsHealthService.js';
+import { ZavorthRemoteTransportService, type ZavorthRemoteTransportSnapshot } from '../../../../services/ZavorthRemoteTransportService.js';
+import { ZavorthTelemetryLedgerService, type ZavorthTelemetryLedgerSnapshot } from '../../../../services/ZavorthTelemetryLedgerService.js';
 import { logger } from '../../../../logger.js';
 
 export type ZavorthReleasePresenceMode = 'status' | 'diff' | 'rollback-preview' | 'presence';
@@ -366,7 +366,7 @@ export class ZavorthReleasePresenceControlPlaneService {
   }
 
   private buildHistoryItems(summaries: ReturnType<PublishHistoryService['summarize']>): ZavorthReleaseHistoryItem[] {
-    return summaries.map((summary) => {
+    return summaries.map((summary: ReturnType<PublishHistoryService['summarize']>[number]) => {
       const entry = summary.entry;
       const archiveId = entry.archive?.id || `history-${summary.index}`;
       return {
@@ -543,17 +543,18 @@ export class ZavorthReleasePresenceControlPlaneService {
   ): ZavorthReleaseRemotePresence {
     const summary = remoteTransport?.summary || null;
     const healthRemote = health?.remoteTransportDoctor || null;
-    const entries = (remoteTransport?.entries || []).map((entry) => ({
+    const entries = (remoteTransport?.entries || []).map((entry: ZavorthRemoteTransportSnapshot['entries'][number]) => ({
       id: entry.id,
       label: entry.label,
       readiness: entry.readiness,
       available: entry.available,
       summary: entry.operatorSummary,
     }));
+    type LocalEntry = typeof entries[number];
     const transportTotal = summary?.total || entries.length || 0;
-    const ready = summary?.ready || entries.filter((entry) => entry.readiness === 'ready').length;
-    const partial = summary?.partial || entries.filter((entry) => entry.readiness === 'partial').length;
-    const dormant = summary?.disabled || entries.filter((entry) => entry.readiness === 'disabled').length;
+    const ready = summary?.ready || entries.filter((entry: LocalEntry) => entry.readiness === 'ready').length;
+    const partial = summary?.partial || entries.filter((entry: LocalEntry) => entry.readiness === 'partial').length;
+    const dormant = summary?.disabled || entries.filter((entry: LocalEntry) => entry.readiness === 'disabled').length;
     const pendingWork = summary?.pendingWork || 0;
     const doctorFailed = String(healthRemote?.status || '').toLowerCase() === 'failed';
     const status: ZavorthReleaseRemotePresence['status'] =
@@ -717,13 +718,13 @@ export class ZavorthReleasePresenceControlPlaneService {
       traces: telemetry.traceCount,
       failures: telemetry.failureEvents,
       blocked: telemetry.blockedEvents,
-      estimatedAttempts: telemetry.traces.reduce((total, trace) => total + Math.max(1, trace.eventCount), 0),
+      estimatedAttempts: telemetry.traces.reduce((total: number, trace: ZavorthTelemetryLedgerSnapshot['traces'][number]) => total + Math.max(1, trace.eventCount), 0),
       tokenAccounting: {
         available: false,
         totalTokens: 0,
         reason: 'Current events do not expose raw tokens; the panel preserves cost/attempts without sensitive payload.',
       },
-      taskCosts: telemetry.traces.slice(0, 6).map((trace) => ({
+      taskCosts: telemetry.traces.slice(0, 6).map((trace: ZavorthTelemetryLedgerSnapshot['traces'][number]) => ({
         taskRef: trace.traceId,
         status: trace.status,
         attempts: Math.max(1, trace.eventCount),

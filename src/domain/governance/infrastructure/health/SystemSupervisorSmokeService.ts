@@ -1,27 +1,27 @@
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 import fs from 'fs';
 import { config } from '../../../../config/index.js';
-import { SupervisedBrowserControlAdapter } from '../adapters/supervisor/SupervisedBrowserControlAdapter.js';
-import { SupervisedDockerExecAdapter } from '../adapters/supervisor/SupervisedDockerExecAdapter.js';
-import { SupervisedNetworkTunnelAdapter } from '../adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
-import { SupervisedWslExecAdapter } from '../adapters/supervisor/SupervisedWslExecAdapter.js';
-import { AutomaticBrowserTool } from '../mcp/tools/AutomaticBrowserTool.js';
-import { ZavorthPublicTunnelService } from './ZavorthPublicTunnelService.js';
-import { CompanionControlService } from './CompanionControlService.js';
-import { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';
-import { SupervisedRuntimeAdapterRegistryService } from './SupervisedRuntimeAdapterRegistryService.js';
-import { runBrowserSmoke } from './system-supervisor-smoke/browserSmoke.js';
-import { runDockerSmoke } from './system-supervisor-smoke/dockerSmoke.js';
-import { createSmokeActionExecutor } from './system-supervisor-smoke/smokeActions.js';
-import { createLocalSmokeProbeServer } from './system-supervisor-smoke/smokeProbeServer.js';
+import { SupervisedBrowserControlAdapter } from '../../../../adapters/supervisor/SupervisedBrowserControlAdapter.js';
+import { SupervisedDockerExecAdapter } from '../../../../adapters/supervisor/SupervisedDockerExecAdapter.js';
+import { SupervisedNetworkTunnelAdapter } from '../../../../adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
+import { SupervisedWslExecAdapter } from '../../../../adapters/supervisor/SupervisedWslExecAdapter.js';
+import { AutomaticBrowserTool } from '../../../../mcp/tools/AutomaticBrowserTool.js';
+import { ZavorthPublicTunnelService } from '../../../../services/ZavorthPublicTunnelService.js';
+import { CompanionControlService } from '../../../../services/CompanionControlService.js';
+import { SupervisedExecutionGatewayService } from '../../../../services/SupervisedExecutionGatewayService.js';
+import { SupervisedRuntimeAdapterRegistryService } from '../../../../services/SupervisedRuntimeAdapterRegistryService.js';
+import { runBrowserSmoke } from '../../../../services/system-supervisor-smoke/browserSmoke.js';
+import { runDockerSmoke } from '../../../../services/system-supervisor-smoke/dockerSmoke.js';
+import { createSmokeActionExecutor } from '../../../../services/system-supervisor-smoke/smokeActions.js';
+import { createLocalSmokeProbeServer } from '../../../../services/system-supervisor-smoke/smokeProbeServer.js';
 import {
   buildFinalSmokeReport,
   buildRunningSmokeReport,
   buildUnexpectedFailureSmokeReport,
   writeSmokeReport,
-} from './system-supervisor-smoke/smokeReport.js';
-import { runTunnelSmoke } from './system-supervisor-smoke/tunnelSmoke.js';
-import { runWslSmoke } from './system-supervisor-smoke/wslSmoke.js';
+} from '../../../../services/system-supervisor-smoke/smokeReport.js';
+import { runTunnelSmoke } from '../../../../services/system-supervisor-smoke/tunnelSmoke.js';
+import { runWslSmoke } from '../../../../services/system-supervisor-smoke/wslSmoke.js';
 
 import type {
   BrowserToolLike,
@@ -30,7 +30,7 @@ import type {
   SystemOverlordSmokeItem,
   SystemOverlordSmokeReport,
   TunnelServiceLike,
-} from './system-supervisor-smoke/smokeTypes.js';
+} from '../../../../services/system-supervisor-smoke/smokeTypes.js';
 
 import { logger } from '../../../../logger.js';
 
@@ -39,7 +39,7 @@ export type {
   SystemOverlordSmokeItemStatus,
   SystemOverlordSmokeReport,
   SystemOverlordSmokeStatus,
-} from './system-supervisor-smoke/smokeTypes.js';
+} from '../../../../services/system-supervisor-smoke/smokeTypes.js';
 
 export type SystemSupervisorSmokeOptions = {
   gatewayService?: SmokeGatewayLike;

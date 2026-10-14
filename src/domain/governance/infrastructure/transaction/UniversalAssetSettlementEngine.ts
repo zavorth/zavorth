@@ -3,9 +3,9 @@ import type {
   SettlementTransactionCandidate,
   SettlementTransactionReceipt,
   MultiCurrencyBalanceSummary,
-} from '../../contracts/transaction/UniversalAssetSettlementContract.js';
+} from '../../../../contracts/transaction/UniversalAssetSettlementContract.js';
 import { UniversalCardIssuanceService } from './UniversalCardIssuanceService.js';
-import { Web3SettlementAdapter } from './adapters/Web3SettlementAdapter.js';
+import { Web3SettlementAdapter } from './connectors/Web3SettlementAdapter.js';
 
 export interface SettlementEngineOptions {
   readonly cardService?: UniversalCardIssuanceService;

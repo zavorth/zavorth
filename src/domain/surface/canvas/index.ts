@@ -1,6 +1,7 @@
 /**
  * Z-Canvas engine barrel (Marco G1) — canonical document schemas, the
- * abstract generation provider port and the prompt-to-canvas service.
+ * abstract generation provider port, the prompt-to-canvas service, the
+ * runtime telemetry bridge, auto-heal orchestration and preview adapters.
  */
 
 export {
@@ -36,6 +37,11 @@ export type {
   CanvasNodeInventoryEntry,
   EnrichedCanvasContext,
 } from './application/services/CanvasWorkspaceContextEnricher.js';
+export { requestRuntimeAutoHeal } from './application/services/RuntimeAutoHealService.js';
+export type {
+  RuntimeAutoHealInput,
+  AutoHealResult,
+} from './application/services/RuntimeAutoHealService.js';
 export {
   CanvasGenerationTransportError,
   LlmCanvasGenerationAdapter,
@@ -67,3 +73,45 @@ export type {
   CanvasEngine,
   CanvasEngineFactoryOptions,
 } from './infrastructure/composition/CanvasEngineFactory.js';
+export {
+  CANVAS_TELEMETRY_BUFFER_CAP,
+  CANVAS_TELEMETRY_CHANNEL,
+  CanvasConsoleEntrySchema,
+  CanvasRuntimeErrorSchema,
+  CanvasRuntimeTelemetryBridge,
+  CanvasTelemetryEnvelopeSchema,
+  createCanvasRuntimeBridgeScript,
+} from './infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+export type {
+  CanvasConsoleEntry,
+  CanvasRuntimeError,
+  CanvasRuntimeTelemetryEntry,
+  CanvasTelemetryEnvelope,
+  CanvasTelemetryEventTargetLike,
+} from './infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+export type {
+  CanvasPreviewArtifact,
+  CanvasPreviewRenderResult,
+  ICanvasPreviewAdapter,
+} from './infrastructure/preview/ICanvasPreviewAdapter.js';
+export {
+  CanvasPreviewRegistry,
+  matchesPreviewLanguageToken,
+  normalizePreviewLanguageToken,
+} from './infrastructure/preview/CanvasPreviewRegistry.js';
+export { StaticMarkupPreviewAdapter } from './infrastructure/preview/adapters/StaticMarkupPreviewAdapter.js';
+export { MarkdownPreviewAdapter } from './infrastructure/preview/adapters/MarkdownPreviewAdapter.js';
+export {
+  TransformingPreviewAdapter,
+} from './infrastructure/preview/adapters/TransformingPreviewAdapter.js';
+export type {
+  ICanvasCodeTransformPort,
+  TransformingPreviewAdapterOptions,
+} from './infrastructure/preview/adapters/TransformingPreviewAdapter.js';
+export {
+  SandboxRunnerPreviewAdapter,
+  escapeHtml,
+} from './infrastructure/preview/adapters/SandboxRunnerPreviewAdapter.js';
+export type {
+  ICanvasSandboxRunPort,
+} from './infrastructure/preview/adapters/SandboxRunnerPreviewAdapter.js';

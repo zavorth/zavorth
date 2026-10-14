@@ -71,8 +71,8 @@ export function wireSelfConfigToolRuntime(
   toolRegistry.register(introspectTool, {
     toolName: 'system_introspect',
     surface: 'native-tool',
-    capabilities: ['discovery', 'introspection'],
-    defaultRisk: 'autonomous',
+    capabilities: ['local-observation', 'audit'],
+    defaultRisk: 'safe',
     requiresConfirmation: false,
     description:
       'Introspects Zavorth runtime capabilities, readiness states (operational, unconfigured, partial_stub, disabled_by_policy, degraded), task routes, channels, tools, mods, and governance posture.',

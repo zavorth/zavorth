@@ -2,22 +2,22 @@ import { asErrorLike } from '../../../../utils/errorLike';
 
 import * as http from 'http';
 import path from 'path';
-import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
+import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { WorkspaceCommandApprovalService } from '../approvals/WorkspaceCommandApprovalService.js';
-import { WorkspaceTaskMandateService } from './WorkspaceTaskMandateService.js';
+import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
 import { TemporaryDirectoryTrustService } from './TemporaryDirectoryTrustService.js';
-import { PtySessionService } from '../domain/surface/infrastructure/terminal/PtySessionService.js';
-import { PtySessionApprovalService } from '../domain/surface/infrastructure/terminal/PtySessionApprovalService.js';
-import { PtyInputApprovalService } from '../domain/surface/infrastructure/terminal/PtyInputApprovalService.js';
+import { PtySessionService } from '../../../surface/infrastructure/terminal/PtySessionService.js';
+import { PtySessionApprovalService } from '../../../surface/infrastructure/terminal/PtySessionApprovalService.js';
+import { PtyInputApprovalService } from '../../../surface/infrastructure/terminal/PtyInputApprovalService.js';
 import { Database } from '../../../../storage/Database.js';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 
-import * as schemas from '../domain/validation/controlSchemas.js';
-import { GrantVaultSqliteStore } from './approval/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../../infrastructure/trust/TrustLedgerService.js';
-import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessService.js';
+import * as schemas from '../../../validation/controlSchemas.js';
+import { GrantVaultSqliteStore } from '../approvals/GrantVaultSqliteStore.js';
+import { TrustLedgerService } from '../trust/TrustLedgerService.js';
+import { getUnifiedApprovalHarness } from '../approvals/UnifiedApprovalHarnessService.js';
 
-import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
+import type { ZavorthControlCoreRouteDeps } from '../../../../services/ZavorthControlCoreRouteService.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;
@@ -71,7 +71,7 @@ export async function handleControlWorkspaceTrustRoutes(
       }
 
       // Relativize targetDirectories
-      const relativeTargets = proposed.targetDirectories.map(dir => {
+      const relativeTargets = proposed.targetDirectories.map((dir: string) => {
         const relative = path.relative(activeWorkspace, dir);
         return relative.replace(/\\/g, '/');
       });
@@ -117,7 +117,7 @@ export async function handleControlWorkspaceTrustRoutes(
       }
 
       // Relativize targetDirectories
-      const relativeTargets = active.targetDirectories.map(dir => {
+      const relativeTargets = active.targetDirectories.map((dir: string) => {
         const relative = path.relative(activeWorkspace, dir);
         return relative.replace(/\\/g, '/');
       });

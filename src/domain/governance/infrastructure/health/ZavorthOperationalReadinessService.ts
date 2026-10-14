@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
 import * as path from 'path';
-import { ZavorthNativeIntegrationService } from './ZavorthNativeIntegrationService.js';
+import { ZavorthNativeIntegrationService } from '../../../../services/ZavorthNativeIntegrationService.js';
 
 export const ZAVORTH_OPERATIONAL_READINESS_CONTRACT_VERSION = 'zavorth-operational-consistency/1' as const;
 
@@ -85,7 +85,8 @@ export class ZavorthOperationalReadinessService {
       path.join(projectRoot, 'tests', 'cli', 'ZavorthCliLiveNamespaces.test.ts'),
     ];
 
-    const channels = native.entries.filter((entry) => entry.kind === 'channel');
+    type NativeEntry = ReturnType<ZavorthNativeIntegrationService['buildSnapshot']>['entries'][number];
+    const channels = native.entries.filter((entry: NativeEntry) => entry.kind === 'channel');
     const providerCount = native.summary.providers;
     const channelCount = native.summary.channels;
 
@@ -98,7 +99,7 @@ export class ZavorthOperationalReadinessService {
         evidence: [
           `Native channel catalog: ${channelCount}`,
           `Native provider routes: ${providerCount}`,
-          `Long-tail adapters: ${channels.filter((entry) => entry.nativeSurface.includes('ChannelLongTailActivationService')).length}`,
+          `Long-tail adapters: ${channels.filter((entry: NativeEntry) => entry.nativeSurface.includes('ChannelLongTailActivationService')).length}`,
           'Delivery is still gated by explicit credentials, allowlists and proof receipts.',
         ],
         nextActions: [

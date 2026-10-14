@@ -1,7 +1,7 @@
-import { AgentWorkspaceConfig } from './AgentWorkspaceConfigService.js';
-import { WorkspaceRuntimeReadinessIssue } from './WorkspaceRuntimeReadinessService.js';
-import { ProviderConfigService } from './ProviderConfigService.js';
-import { ProviderModelRegistry, type ProviderCapability } from './ProviderModelRegistry.js';
+import type { AgentWorkspaceConfig } from '../../../../services/AgentWorkspaceConfigService.js';
+import type { WorkspaceRuntimeReadinessIssue } from '../health/WorkspaceRuntimeReadinessService.js';
+import { ProviderConfigService } from '../../../providers/application/services/ProviderConfigService.js';
+import { ProviderModelRegistry, type ProviderCapability } from '../../../providers/application/services/ProviderModelRegistry.js';
 
 export interface WorkspacePolicyPreview {
   providerId?: string;
@@ -54,7 +54,7 @@ export class WorkspacePolicyPreviewService {
           const capabilities = ProviderModelRegistry.getCapabilities(providerInfo.type, modelId);
 
           if (partialConfig.allowedCapabilities && partialConfig.allowedCapabilities.length > 0) {
-            const unsupported = partialConfig.allowedCapabilities.filter(c => !ProviderModelRegistry.hasCapability(capabilities, c as ProviderCapability));
+            const unsupported = partialConfig.allowedCapabilities.filter((c: string) => !ProviderModelRegistry.hasCapability(capabilities, c as ProviderCapability));
             if (unsupported.length > 0) {
               warnings.push({
                 code: 'capability_not_supported',

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { SystemIntrospectionService } from '../../src/services/introspection/SystemIntrospectionService.js';
 import { providerCatalogRegistry } from '../../src/domain/providers/catalog/ProviderCatalogRegistry.js';
@@ -15,6 +17,8 @@ import { TrustSubsystem } from '../../src/services/selfconfig/TrustSubsystem.js'
 import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { registerDynamicToken } from '../../src/bootstrap/ServiceTokens.js';
 import { SelfModCanaryMonitor } from '../../src/domain/governance/infrastructure/control-planes/SelfModCanaryMonitor.js';
+import { SelfModificationValidationSandbox } from '../../src/services/selfmod-command/SelfModificationValidationSandbox.js';
+import { DynamicModuleHotLoader } from '../../src/domain/governance/infrastructure/control-planes/DynamicModuleHotLoader.js';
 import { UiExtensionRegistry } from '../../src/services/ui-extensions/UiExtensionRegistry.js';
 import { ToolHookPipelineService, HookVetoError } from '../../src/services/ToolHookPipelineService.js';
 import { getSystemLifecycleBus, resetSystemLifecycleBus } from '../../src/services/lifecycle/SystemLifecycleBus.js';
@@ -553,5 +557,106 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
 
     // Clean up test environment
     delete process.env[envKey];
+  });
+
+  it('Scenario 11: Boot persistence across subsystem re-instantiations preserves configurations', async () => {
+    const tempDir = path.resolve(process.cwd(), 'tmp', 'test-persistence-' + Date.now());
+    const providersPath = path.join(tempDir, 'providers.json');
+    const channelsPath = path.join(tempDir, 'channels.json');
+
+    try {
+      // 1. First run: apply custom provider & channel configuration
+      const providersInstance1 = new ProvidersConfigSubsystem({ persistencePath: providersPath });
+      providersInstance1.apply({
+        operation: 'set',
+        providerId: 'persisted-llm-provider',
+        defaultModel: 'deepseek-v3:671b',
+        enabled: true,
+      });
+
+      const channelsInstance1 = new ChannelsConfigSubsystem({ persistencePath: channelsPath });
+      channelsInstance1.apply({
+        operation: 'set',
+        channelId: 'matrix-custom',
+        name: 'Matrix Synapse Bridge',
+        enabled: true,
+        webhookUrl: 'https://matrix.example.com/_matrix',
+      });
+
+      // 2. Simulate process restart by creating fresh instances reading from disk
+      const providersInstance2 = new ProvidersConfigSubsystem({ persistencePath: providersPath });
+      const channelsInstance2 = new ChannelsConfigSubsystem({ persistencePath: channelsPath });
+
+      const providersDesc = providersInstance2.describe();
+      const channelsDesc = channelsInstance2.describe();
+
+      const restoredProvider = (
+        providersDesc.state as { providers: Array<{ providerId: string; defaultModel: string }> }
+      ).providers.find((p) => p.providerId === 'persisted-llm-provider');
+      expect(restoredProvider).toBeDefined();
+      expect(restoredProvider?.defaultModel).toBe('deepseek-v3:671b');
+
+      const restoredTotal = (channelsDesc.state as { totalChannels: number }).totalChannels;
+      expect(restoredTotal).toBeGreaterThanOrEqual(1);
+
+      const channelState = channelsInstance2.snapshot();
+      expect(channelState['matrix-custom']).toBeDefined();
+      expect((channelState['matrix-custom'] as { name: string }).name).toBe('Matrix Synapse Bridge');
+    } finally {
+      if (fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it('Scenario 12: Self-Modification validates in sandbox and dynamically hot-loads module into ServiceRegistry', async () => {
+    const tempDir = path.resolve(process.cwd(), 'tmp', 'test-hotload-' + Date.now());
+    fs.mkdirSync(tempDir, { recursive: true });
+    const moduleFile = path.join(tempDir, 'HotLoadedDynamicService.js');
+
+    try {
+      // 1. Module code with exported ServiceToken and serviceInstance
+      const tokenName = 'Dynamic:test:hot-loaded-service';
+      const dynamicToken = registerDynamicToken<{ executeTask(): string }>(tokenName);
+
+      const moduleCode = `
+export const serviceToken = '${tokenName}';
+export class HotLoadedDynamicService {
+  executeTask() {
+    return 'dynamic-execution-success-v1';
+  }
+}
+export const serviceInstance = new HotLoadedDynamicService();
+`;
+
+      // 2. Validate in SelfModificationValidationSandbox (pre-application)
+      const sandbox = new SelfModificationValidationSandbox({
+        projectRoot: process.cwd(),
+        runAssociatedTests: false, // Fast unit verification
+      });
+
+      const validationReport = await sandbox.validateChanges([
+        {
+          relativePath: path.relative(process.cwd(), moduleFile).replace(/\\/g, '/'),
+          content: moduleCode,
+        },
+      ]);
+      expect(validationReport.passes).toBe(true);
+
+      // 3. Write file to disk and dynamically hot-load into runtime
+      fs.writeFileSync(moduleFile, moduleCode, 'utf8');
+      const hotLoadResult = await DynamicModuleHotLoader.getInstance().hotLoadFile(moduleFile);
+
+      expect(hotLoadResult.success).toBe(true);
+      expect(hotLoadResult.hotSwappedServices).toContain(tokenName);
+
+      // 4. Resolve from ServiceRegistry and verify dynamic execution without restart
+      const resolved = ServiceRegistry.resolve<{ executeTask(): string }>(dynamicToken);
+      expect(resolved.executeTask()).toBe('dynamic-execution-success-v1');
+    } finally {
+      if (fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    }
   });
 });

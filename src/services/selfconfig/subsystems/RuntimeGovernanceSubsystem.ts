@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   SelfConfigDescription,
   SelfConfigSubsystem,
@@ -15,10 +17,16 @@ export interface GovernanceState {
   unattendedExecutionAllowed: boolean;
 }
 
+export interface RuntimeGovernanceSubsystemOptions {
+  readonly persistencePath?: string;
+  readonly initialState?: Partial<GovernanceState>;
+}
+
 export class RuntimeGovernanceSubsystem implements SelfConfigSubsystem {
   public readonly id = 'governance';
   public readonly sensitivity = 'critical' as const;
 
+  private readonly persistencePath: string;
   private state: GovernanceState = {
     posture: 'balanced',
     maxTokensPerTurn: 16384,
@@ -27,10 +35,21 @@ export class RuntimeGovernanceSubsystem implements SelfConfigSubsystem {
     unattendedExecutionAllowed: false,
   };
 
-  constructor(initialState?: Partial<GovernanceState>) {
-    if (initialState) {
-      this.state = { ...this.state, ...initialState };
+  constructor(options?: RuntimeGovernanceSubsystemOptions | Partial<GovernanceState>) {
+    const opts: RuntimeGovernanceSubsystemOptions =
+      options && 'persistencePath' in options
+        ? (options as RuntimeGovernanceSubsystemOptions)
+        : { initialState: options as Partial<GovernanceState> | undefined };
+
+    this.persistencePath =
+      opts.persistencePath ??
+      path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'governance.json');
+
+    if (opts.initialState) {
+      this.state = { ...this.state, ...opts.initialState };
     }
+
+    this.loadPersistedState();
   }
 
   public describe(): SelfConfigDescription {
@@ -126,6 +145,8 @@ export class RuntimeGovernanceSubsystem implements SelfConfigSubsystem {
       this.state.unattendedExecutionAllowed = change.unattendedExecutionAllowed;
     }
 
+    this.savePersistedState();
+
     logger.info('[RuntimeGovernanceSubsystem] Updated governance policy', {
       posture: this.state.posture,
       autoRollbackTimeoutMs: this.state.autoRollbackTimeoutMs,
@@ -147,10 +168,45 @@ export class RuntimeGovernanceSubsystem implements SelfConfigSubsystem {
         autoRollbackTimeoutMs: typeof snapshot.autoRollbackTimeoutMs === 'number' ? snapshot.autoRollbackTimeoutMs : this.state.autoRollbackTimeoutMs,
         unattendedExecutionAllowed: typeof snapshot.unattendedExecutionAllowed === 'boolean' ? snapshot.unattendedExecutionAllowed : this.state.unattendedExecutionAllowed,
       };
+      this.savePersistedState();
     }
   }
 
   public healthcheck(): boolean {
     return Boolean(this.state.posture);
+  }
+
+  private loadPersistedState(): void {
+    try {
+      if (!fs.existsSync(this.persistencePath)) {
+        return;
+      }
+      const raw = fs.readFileSync(this.persistencePath, 'utf8');
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        const data = parsed as Partial<GovernanceState>;
+        this.state = {
+          ...this.state,
+          ...data,
+        };
+      }
+    } catch (error: unknown) {
+      logger.warn('[RuntimeGovernanceSubsystem] Failed to load persisted state', {
+        path: this.persistencePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private savePersistedState(): void {
+    try {
+      fs.mkdirSync(path.dirname(this.persistencePath), { recursive: true });
+      fs.writeFileSync(this.persistencePath, JSON.stringify(this.state, null, 2), 'utf8');
+    } catch (error: unknown) {
+      logger.warn('[RuntimeGovernanceSubsystem] Failed to save persisted state', {
+        path: this.persistencePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }

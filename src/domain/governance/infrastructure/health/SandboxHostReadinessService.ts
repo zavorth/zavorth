@@ -3,11 +3,11 @@ import { logger } from '../../../../logger.js';
 import os from 'os';
 import path from 'path';
 import { config as defaultConfig, type ZavorthConfig } from '../../../../config/index.js';
-import { SandboxExecutionService } from './SandboxExecutionService.js';
-import { DockerSandboxRuntime, type DockerSandboxStatus } from './sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from './sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxResult } from './sandbox/ISandboxRuntime.js';
-import { LocalJailSandboxRuntime } from './sandbox/LocalJailSandboxRuntime.js';
+import { SandboxExecutionService } from '../../../../services/SandboxExecutionService.js';
+import { DockerSandboxRuntime, type DockerSandboxStatus } from '../../../../services/sandbox/DockerSandboxRuntime.js';
+import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from '../../../../services/sandbox/FirecrackerSandboxRuntime.js';
+import type { SandboxResult } from '../../../../services/sandbox/ISandboxRuntime.js';
+import { LocalJailSandboxRuntime } from '../../../../services/sandbox/LocalJailSandboxRuntime.js';
 
 export type SandboxHostTierId = 'local-jail' | 'docker' | 'gvisor' | 'firecracker';
 export type SandboxHostTierStatus =

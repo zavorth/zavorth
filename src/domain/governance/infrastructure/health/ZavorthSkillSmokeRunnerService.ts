@@ -5,7 +5,7 @@ import type {
   ZavorthSkillSmokeRunnerSnapshot,
   ZavorthSkillSmokeTestPrompt,
 } from '../../../../contracts/ZavorthSkillEcosystemPackContract.js';
-import { ZavorthSkillPermissionProfileService } from './ZavorthSkillPermissionProfileService.js';
+import { ZavorthSkillPermissionProfileService } from '../../../../services/ZavorthSkillPermissionProfileService.js';
 
 type Runtime = {
   now?: () => Date;

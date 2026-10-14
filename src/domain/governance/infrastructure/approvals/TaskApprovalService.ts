@@ -1,14 +1,14 @@
 import { Task } from '../../../../contracts/TaskContract.js';
-import { ApprovalManager } from '../../orchestrator/ApprovalManager.js';
-import { TaskManager } from '../../orchestrator/TaskManager.js';
-import { HighRiskConfirmationService } from '../HighRiskConfirmationService.js';
-import { TelemetryRuntimeService } from '../../observability/telemetry/TelemetryRuntimeService.js';
-import { AuditLogger } from '../../monitoring/AuditLogger.js';
-import { TaskSecurityPostureService } from '../TaskSecurityPostureService.js';
+import { ApprovalManager } from '../../../../orchestrator/ApprovalManager.js';
+import { TaskManager } from '../../../../orchestrator/TaskManager.js';
+import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';
+import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
+import { AuditLogger } from '../../../../monitoring/AuditLogger.js';
+import { TaskSecurityPostureService } from '../../../../services/TaskSecurityPostureService.js';
 import type { WorkflowRunService } from '../../../../runtime/workflows/WorkflowRunService.js';
-import { logger } from '../../logger';
+import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
-import { getAgentPermissionService } from '../permission/AgentPermissionService.js';
+import { getAgentPermissionService } from '../../../../services/permission/AgentPermissionService.js';
 
 export interface TaskDecisionContext {
   reply(text: string, options?: Record<string, unknown>): Promise<unknown>;
@@ -288,7 +288,7 @@ export class TaskApprovalService {
     const userId = ctx.from?.id?.toString() || undefined;
     const recent =
       this.deps.taskManager.getRecentTasks?.(100, userId) || this.deps.taskManager.getRecentTasks?.(100) || [];
-    const prefixMatch = recent.find((task) => String(task.task_id || '').startsWith(normalized));
+    const prefixMatch = recent.find((task: Task) => String(task.task_id || '').startsWith(normalized));
     return prefixMatch?.task_id || null;
   }
 

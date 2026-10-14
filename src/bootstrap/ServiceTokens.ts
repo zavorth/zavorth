@@ -328,7 +328,7 @@ export function registerDynamicToken<T>(name: string, description?: string): Ser
   }
   const token: ServiceToken<T> = {
     id: Symbol.for(`zavorth.dynamic.${name}`),
-    description: description || `Dynamic:${name}`,
+    description: description || (name.startsWith('Dynamic:') ? name : `Dynamic:${name}`),
   };
   dynamicTokens.set(name, token as ServiceToken<unknown>);
   return token;

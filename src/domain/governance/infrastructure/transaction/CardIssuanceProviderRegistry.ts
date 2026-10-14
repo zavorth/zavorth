@@ -3,7 +3,7 @@ import type {
   UniversalCardRecord,
   CardLifecycleMode,
   CardPolicyRule,
-} from '../../contracts/transaction/UniversalAssetSettlementContract.js';
+} from '../../../../contracts/transaction/UniversalAssetSettlementContract.js';
 
 export interface IssueCardRequest {
   readonly cardholderName: string;

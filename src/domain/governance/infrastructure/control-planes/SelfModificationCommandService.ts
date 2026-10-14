@@ -13,6 +13,7 @@ import { SelfmodOptimizationCatalog } from '../../../../services/SelfmodOptimiza
 import { SelfmodPatternMemory } from '../../../../services/SelfmodPatternMemory.js';
 import { SelfmodRuntimeGuard } from '../../../../services/SelfmodRuntimeGuard.js';
 import { SelfModCanaryMonitor } from './SelfModCanaryMonitor.js';
+import { DynamicModuleHotLoader } from './DynamicModuleHotLoader.js';
 import {
   type AppliedChangeSetRecord,
   type GoalPlannerResult,
@@ -379,6 +380,19 @@ export class SelfModificationCommandService {
     }
 
     const result = await this.applySupport.applyPreview(previewId, requestedBy);
+
+    if (result.success) {
+      if (result.receiptPath) {
+        const record = this.readAppliedChangeSetRecord(result.receiptPath);
+        if (record?.changes) {
+          for (const ch of record.changes) {
+            await DynamicModuleHotLoader.getInstance().hotLoadFile(path.resolve(this.projectRoot, ch.relativePath));
+          }
+        }
+      } else if (result.relativePath) {
+        await DynamicModuleHotLoader.getInstance().hotLoadFile(path.resolve(this.projectRoot, result.relativePath));
+      }
+    }
 
     if (result.success && result.changeId) {
       const canary = await SelfModCanaryMonitor.getInstance().startCanary({

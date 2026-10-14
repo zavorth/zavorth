@@ -3,9 +3,9 @@ import path from 'path';
 import { Database } from '../../../../storage/Database.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { TaskRepository } from '../../../../storage/TaskRepository.js';
-import { TaskManager } from '../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { RuntimeDiagnosticsService } from './RuntimeDiagnosticsService.js';
-import { ErrorNormalizationService } from './ErrorNormalizationService.js';
+import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
 import { logger } from '../../../../logger.js';
 
 export type DiagnosticsExportReport = {

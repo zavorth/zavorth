@@ -1,4 +1,4 @@
-import { buildRuntimeShellHtml } from '../domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
+import { buildRuntimeShellHtml } from '../../../surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../../config/index.js';

@@ -15,7 +15,7 @@ import type {
   ZavorthOperationalRolloutEvalSnapshot,
   ZavorthOperationalRolloutScenarioEval,
 } from '../../../../contracts/ZavorthOperationalRolloutEvalContract.js';
-import { ZavorthOperationalRolloutEvalService } from './ZavorthOperationalRolloutEvalService.js';
+import { ZavorthOperationalRolloutEvalService } from '../../../../services/ZavorthOperationalRolloutEvalService.js';
 
 type Runtime = {
   now?: () => Date;

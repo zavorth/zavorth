@@ -1,25 +1,25 @@
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 import * as http from 'http';
 import path from 'path';
 import { Database } from '../../../../storage/Database.js';
-import { ErrorNormalizationService } from './ErrorNormalizationService.js';
+import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
 
-import { AgentWorkspaceConfigService } from './AgentWorkspaceConfigService.js';
-import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+import { AgentWorkspaceConfigService } from '../../../../services/AgentWorkspaceConfigService.js';
+import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
-import { ProviderConfigService } from './ProviderConfigService.js';
-import { LocalEncryptedProviderSecretStore } from './ProviderSecretStore.js';
-import { ProviderConnectionTestService } from './ProviderConnectionTestService.js';
-import { WorkspaceRuntimeReadinessService } from './WorkspaceRuntimeReadinessService.js';
-import { WorkspacePolicyPreviewService } from './WorkspacePolicyPreviewService.js';
-import { InternalBetaDiagnosticsService } from './InternalBetaDiagnosticsService.js';
-import { InternalBetaChecklistService } from './InternalBetaChecklistService.js';
-import * as schemas from '../domain/validation/controlSchemas.js';
+import { ProviderConfigService } from '../../../../services/ProviderConfigService.js';
+import { LocalEncryptedProviderSecretStore } from '../../../../services/ProviderSecretStore.js';
+import { ProviderConnectionTestService } from '../../../../services/ProviderConnectionTestService.js';
+import { WorkspaceRuntimeReadinessService } from '../health/WorkspaceRuntimeReadinessService.js';
+import { WorkspacePolicyPreviewService } from '../policy/WorkspacePolicyPreviewService.js';
+import { InternalBetaDiagnosticsService } from '../health/InternalBetaDiagnosticsService.js';
+import { InternalBetaChecklistService } from '../../../../services/InternalBetaChecklistService.js';
+import * as schemas from '../../../validation/controlSchemas.js';
 
 import { randomUUID } from 'node:crypto';
-import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
-import { handleControlHostPowerRoutes } from './ZavorthControlHostPowerRoutes.js';
+import type { ZavorthControlCoreRouteDeps } from '../../../../services/ZavorthControlCoreRouteService.js';
+import { handleControlHostPowerRoutes } from '../../../../services/ZavorthControlHostPowerRoutes.js';
 
 export type ZavorthControlRouteInput = {
   req: http.IncomingMessage;
@@ -50,7 +50,7 @@ export async function handleControlProviderHostRoutes(
     }
     try {
       const providers = await ProviderConfigService.getInstance().getProviders();
-      const safeProviders = providers.map(p => {
+      const safeProviders = providers.map((p: unknown) => {
         const { secretRef, keySuffix, apiKey, rawKey, ciphertext, authTag, ...rest } = p as unknown as Record<string, unknown>;
         return { ...rest, configured: !!secretRef };
       });

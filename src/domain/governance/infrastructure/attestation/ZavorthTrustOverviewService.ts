@@ -1,10 +1,10 @@
 import { config } from '../../../../config/index.js';
-import type { ZavorthGovernanceControlPlaneSnapshot } from './ZavorthGovernanceControlPlaneService.js';
-import { ZavorthGovernanceControlPlaneService } from './ZavorthGovernanceControlPlaneService.js';
-import type { ZavorthTenantGovernanceEntry, ZavorthTenantGovernanceSnapshot } from './ZavorthTenantGovernanceService.js';
-import { ZavorthTenantGovernanceService } from './ZavorthTenantGovernanceService.js';
-import type { ZavorthTrustPlaneSnapshot } from './ZavorthTrustPlaneService.js';
-import { ZavorthTrustPlaneService } from './ZavorthTrustPlaneService.js';
+import type { ZavorthGovernanceControlPlaneSnapshot } from '../../../../services/ZavorthGovernanceControlPlaneService.js';
+import { ZavorthGovernanceControlPlaneService } from '../../../../services/ZavorthGovernanceControlPlaneService.js';
+import type { ZavorthTenantGovernanceEntry, ZavorthTenantGovernanceSnapshot } from '../../../../services/ZavorthTenantGovernanceService.js';
+import { ZavorthTenantGovernanceService } from '../../../../services/ZavorthTenantGovernanceService.js';
+import type { ZavorthTrustPlaneSnapshot } from '../../../../services/ZavorthTrustPlaneService.js';
+import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
 import {
   buildOverviewCard,
   buildOverviewNarrative,
@@ -16,7 +16,7 @@ import {
   type ControlPlaneOverviewCard,
   type ControlPlaneOverviewNarrative,
   type ControlPlaneOverviewPosture,
-} from '../domain/observability/infrastructure/control-plane/ControlPlaneOverviewKit.js';
+} from '../../../observability/infrastructure/control-plane/ControlPlaneOverviewKit.js';
 
 type GovernanceLike = Pick<ZavorthGovernanceControlPlaneService, 'buildSnapshot'>;
 type TrustPlaneLike = Pick<ZavorthTrustPlaneService, 'buildSnapshot'>;

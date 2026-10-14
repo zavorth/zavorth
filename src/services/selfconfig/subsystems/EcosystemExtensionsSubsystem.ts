@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   SelfConfigDescription,
   SelfConfigSubsystem,
@@ -12,10 +14,18 @@ export interface McpServerConfig {
   enabled: boolean;
 }
 
+export interface EcosystemExtensionsSubsystemOptions {
+  readonly persistencePath?: string;
+  readonly initialActiveSkills?: readonly string[];
+  readonly initialDisabledTools?: readonly string[];
+  readonly initialMcpServers?: readonly McpServerConfig[];
+}
+
 export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
   public readonly id = 'extensions';
   public readonly sensitivity = 'normal' as const;
 
+  private readonly persistencePath: string;
   private activeSkills: Set<string> = new Set(['arquiteto', 'clean-code', 'frontend-design']);
   private disabledTools: Set<string> = new Set();
   private mcpServers: Map<string, McpServerConfig> = new Map([
@@ -29,6 +39,24 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
       },
     ],
   ]);
+
+  constructor(options?: EcosystemExtensionsSubsystemOptions) {
+    this.persistencePath =
+      options?.persistencePath ??
+      path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'extensions.json');
+
+    if (options?.initialActiveSkills) {
+      this.activeSkills = new Set(options.initialActiveSkills);
+    }
+    if (options?.initialDisabledTools) {
+      this.disabledTools = new Set(options.initialDisabledTools);
+    }
+    if (options?.initialMcpServers) {
+      this.mcpServers = new Map(options.initialMcpServers.map((s) => [s.serverId, { ...s }]));
+    }
+
+    this.loadPersistedState();
+  }
 
   public describe(): SelfConfigDescription {
     return {
@@ -115,22 +143,27 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
     const action = String(change.action).trim();
     const targetId = typeof change.targetId === 'string' ? change.targetId.trim() : '';
 
+    let result: Record<string, unknown>;
     switch (action) {
       case 'enable_skill':
         this.activeSkills.add(targetId);
-        return { success: true, action, skill: targetId, activeSkills: Array.from(this.activeSkills) };
+        result = { success: true, action, skill: targetId, activeSkills: Array.from(this.activeSkills) };
+        break;
 
       case 'disable_skill':
         this.activeSkills.delete(targetId);
-        return { success: true, action, skill: targetId, activeSkills: Array.from(this.activeSkills) };
+        result = { success: true, action, skill: targetId, activeSkills: Array.from(this.activeSkills) };
+        break;
 
       case 'disable_tool':
         this.disabledTools.add(targetId);
-        return { success: true, action, tool: targetId, disabled: true };
+        result = { success: true, action, tool: targetId, disabled: true };
+        break;
 
       case 'enable_tool':
         this.disabledTools.delete(targetId);
-        return { success: true, action, tool: targetId, disabled: false };
+        result = { success: true, action, tool: targetId, disabled: false };
+        break;
 
       case 'register_mcp': {
         const mcp = change.mcpServer as { serverId: string; command: string; args?: string[] };
@@ -142,17 +175,22 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         };
         this.mcpServers.set(mcp.serverId, record);
         logger.info('[EcosystemExtensionsSubsystem] Registered MCP server', { serverId: mcp.serverId });
-        return { success: true, action, serverId: mcp.serverId };
+        result = { success: true, action, serverId: mcp.serverId };
+        break;
       }
 
       case 'remove_mcp': {
         const existed = this.mcpServers.delete(targetId);
-        return { success: true, action, serverId: targetId, removed: existed };
+        result = { success: true, action, serverId: targetId, removed: existed };
+        break;
       }
 
       default:
         throw new Error(`Unhandled action: ${action}`);
     }
+
+    this.savePersistedState();
+    return result;
   }
 
   public snapshot(): Record<string, unknown> {
@@ -173,9 +211,58 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
     if (Array.isArray(snapshot.mcpServers)) {
       this.mcpServers = new Map(snapshot.mcpServers as [string, McpServerConfig][]);
     }
+    this.savePersistedState();
   }
 
   public healthcheck(): boolean {
     return this.activeSkills.size > 0;
+  }
+
+  private loadPersistedState(): void {
+    try {
+      if (!fs.existsSync(this.persistencePath)) {
+        return;
+      }
+      const raw = fs.readFileSync(this.persistencePath, 'utf8');
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === 'object') {
+        const data = parsed as {
+          activeSkills?: string[];
+          disabledTools?: string[];
+          mcpServers?: McpServerConfig[];
+        };
+        if (Array.isArray(data.activeSkills)) {
+          this.activeSkills = new Set(data.activeSkills);
+        }
+        if (Array.isArray(data.disabledTools)) {
+          this.disabledTools = new Set(data.disabledTools);
+        }
+        if (Array.isArray(data.mcpServers)) {
+          this.mcpServers = new Map(data.mcpServers.map((s) => [s.serverId, { ...s }]));
+        }
+      }
+    } catch (error: unknown) {
+      logger.warn('[EcosystemExtensionsSubsystem] Failed to load persisted state', {
+        path: this.persistencePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private savePersistedState(): void {
+    try {
+      fs.mkdirSync(path.dirname(this.persistencePath), { recursive: true });
+      const record = {
+        activeSkills: Array.from(this.activeSkills),
+        disabledTools: Array.from(this.disabledTools),
+        mcpServers: Array.from(this.mcpServers.values()),
+      };
+      fs.writeFileSync(this.persistencePath, JSON.stringify(record, null, 2), 'utf8');
+    } catch (error: unknown) {
+      logger.warn('[EcosystemExtensionsSubsystem] Failed to save persisted state', {
+        path: this.persistencePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }

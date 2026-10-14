@@ -77,9 +77,9 @@ export class ServiceRegistry {
       throw new Error(`Cannot hotSwap null or undefined instance for service "${token.description}".`);
     }
 
-    if (typeof (nextInstance as { healthcheck?: () => unknown }).healthcheck === 'function') {
+    if (typeof (nextInstance as unknown as { healthcheck?: () => unknown }).healthcheck === 'function') {
       const isHealthy = await Promise.resolve(
-        (nextInstance as { healthcheck: () => unknown }).healthcheck(),
+        (nextInstance as unknown as { healthcheck: () => unknown }).healthcheck(),
       );
       if (isHealthy === false) {
         throw new Error(`HotSwap rejected: Healthcheck failed on new instance for "${token.description}".`);
@@ -100,9 +100,9 @@ export class ServiceRegistry {
     logger.info(`[ServiceRegistry] Hot-swapped instance for service "${token.description}"`);
 
     const commit = async () => {
-      if (previous && typeof (previous as { dispose?: () => unknown }).dispose === 'function') {
+      if (previous && typeof (previous as unknown as { dispose?: () => unknown }).dispose === 'function') {
         try {
-          await Promise.resolve((previous as { dispose: () => unknown }).dispose());
+          await Promise.resolve((previous as unknown as { dispose: () => unknown }).dispose());
         } catch (err: unknown) {
           logger.warn(`[ServiceRegistry] Teardown warning on consolidated instance of "${token.description}":`, err);
         }
@@ -110,9 +110,9 @@ export class ServiceRegistry {
     };
 
     const rollback = async () => {
-      if (nextInstance && typeof (nextInstance as { dispose?: () => unknown }).dispose === 'function') {
+      if (nextInstance && typeof (nextInstance as unknown as { dispose?: () => unknown }).dispose === 'function') {
         try {
-          await Promise.resolve((nextInstance as { dispose: () => unknown }).dispose());
+          await Promise.resolve((nextInstance as unknown as { dispose: () => unknown }).dispose());
         } catch (err: unknown) {
           logger.warn(`[ServiceRegistry] Teardown warning on rejected instance of "${token.description}":`, err);
         }

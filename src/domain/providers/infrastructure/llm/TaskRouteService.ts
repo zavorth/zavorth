@@ -24,6 +24,14 @@ export class TaskRouteService {
     return this.store.load(scopeId);
   }
 
+  public load(scopeId: string): TaskRouteTable {
+    return this.getConfig(scopeId);
+  }
+
+  public save(scopeId: string, cfg: TaskRouteTable): TaskRouteTable {
+    return this.store.save(scopeId, cfg);
+  }
+
   public setRoute(
     scopeId: string,
     key: string,

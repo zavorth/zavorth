@@ -11,16 +11,16 @@ import type {
 } from '../../../../contracts/OperationalReadinessToolingContract.js';
 import { ZAVORTH_OPERATIONAL_READINESS_TOOLING_CONTRACT_VERSION } from '../../../../contracts/OperationalReadinessToolingContract.js';
 
-import type { PluginRegistrySnapshot } from './PluginRegistryService.js';
-import { PluginRegistryService } from './PluginRegistryService.js';
+import type { PluginRegistrySnapshot } from '../../../../services/PluginRegistryService.js';
+import { PluginRegistryService } from '../../../../services/PluginRegistryService.js';
 import type { ProviderMeshReadinessSnapshot } from '../../../../contracts/ProviderMeshReadinessContract.js';
 import type { SatelliteAppConsistencySnapshot } from '../../../../contracts/SatelliteAppConsistencyContract.js';
 import type { ZavorthPluginManifest } from '../../../../contracts/PluginManifestContract.js';
-import { CapabilityNormalizationService } from './CapabilityNormalizationService.js';
-import { ChannelMeshConsistencyService } from './ChannelMeshConsistencyService.js';
-import { MemoryArtifactConsistencyService } from './MemoryArtifactConsistencyService.js';
-import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
-import { SatelliteAppConsistencyService } from './WebRemoteAppConsistencyService.js';
+import { CapabilityNormalizationService } from '../../../../services/CapabilityNormalizationService.js';
+import { ChannelMeshConsistencyService } from '../../../../services/ChannelMeshConsistencyService.js';
+import { MemoryArtifactConsistencyService } from '../../../../services/MemoryArtifactConsistencyService.js';
+import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';
+import { SatelliteAppConsistencyService } from '../../../../services/WebRemoteAppConsistencyService.js';
 
 type OperationalReadinessToolingRuntime = {
   now?: () => Date;
@@ -453,7 +453,7 @@ export class OperationalReadinessToolingService {
   }
 
   private buildPluginInventory(snapshot: PluginRegistrySnapshot): OperationalReadinessPluginInventoryItem[] {
-    return snapshot.entries.map((entry) => ({
+    return snapshot.entries.map((entry: PluginRegistrySnapshot['entries'][number]) => ({
       pluginId: entry.manifest.id,
       moduleKind: entry.manifest.moduleKind,
       capabilityCount: entry.manifest.capabilities.length,

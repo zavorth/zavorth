@@ -11,12 +11,12 @@ import {
 } from '../../../../contracts/ZavorthLiveReadinessEvidenceProofPackContract.js';
 import type { ZavorthTerminalBackendSnapshot } from '../../../../contracts/ZavorthTerminalBackendsContract.js';
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
-import { CanonicalPublicApiService } from '../api/public/CanonicalPublicApiService.js';
-import type { CanonicalPublicApiRuntime } from '../api/public/canonical-public-api/types.js';
-import type { OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';
-import { ProviderChannelSmokeProofService } from './ProviderChannelSmokeProofService.js';
-import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
+import type { CanonicalPublicApiRuntime } from '../../../../api/public/canonical-public-api/types.js';
+import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
+import { ProviderChannelSmokeProofService } from '../../../providers/application/services/ProviderChannelSmokeProofService.js';
+import { ZavorthTerminalBackendsService } from '../../../surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
+import { ZavorthProviderReadinessMatrixService } from '../../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
 
 type Runtime = {
   now?: () => Date;
@@ -110,7 +110,7 @@ export class ZavorthLiveReadinessEvidenceProofPackService {
         catalogReadyButNotLive,
         smokeProofReceipts: smokeProof.summary.receipts,
         backendTotal: terminalBackends.backends.length,
-        backendLiveReady: terminalBackends.backends.filter((backend) => backend.liveReady).length,
+        backendLiveReady: terminalBackends.backends.filter((backend: ZavorthTerminalBackendSnapshot['backends'][number]) => backend.liveReady).length,
         strongBackendLiveReady: terminalBackends.backends.filter(hasStrongBackendProof).length,
         liveProofRequired: operationalClosure.liveProofSatisfied === false,
         rawSecretsSerialized: false,

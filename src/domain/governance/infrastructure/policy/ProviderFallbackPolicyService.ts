@@ -1,1 +1,1 @@
-export * from '../domain/providers/application/services/ProviderFallbackPolicyService.js';
+export * from '../../../providers/application/services/ProviderFallbackPolicyService.js';

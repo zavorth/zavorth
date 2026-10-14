@@ -1,11 +1,11 @@
-import { asErrorLike } from '../../../../utils/errorLike';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 import { Database } from '../../../../storage/Database.js';
-import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
-import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
-import { AgentWorkspaceConfigService } from './AgentWorkspaceConfigService.js';
+import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
+import { TrustedWorkspaceService } from '../../../../services/TrustedWorkspaceService.js';
+import { AgentWorkspaceConfigService } from '../../../../services/AgentWorkspaceConfigService.js';
 import { WorkspaceRuntimeReadinessService } from './WorkspaceRuntimeReadinessService.js';
-import { ProviderConfigService } from './ProviderConfigService.js';
-import { ErrorNormalizationService } from './ErrorNormalizationService.js';
+import { ProviderConfigService } from '../../../../services/ProviderConfigService.js';
+import { ErrorNormalizationService } from '../../../../services/ErrorNormalizationService.js';
 import { logger } from '../../../../logger.js';
 
 export interface InternalBetaDiagnosticsReport {

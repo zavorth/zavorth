@@ -1,4 +1,4 @@
-import { McpToolPolicy, type McpSecurityProfile, type McpToolPolicyDocument } from '../mcp/McpToolPolicy.js';
+import { McpToolPolicy, type McpSecurityProfile, type McpToolPolicyDocument } from '../../../ecosystem/mcp/McpToolPolicy.js';
 import type {
   ZavorthApprovalScope,
   ZavorthMutationRiskLevel,
@@ -8,22 +8,22 @@ import {
   type SkillAllowMode,
   type SkillTrustPolicyDefault,
   type SkillTrustPolicyDocument,
-} from './SkillTrustPolicyService.js';
-import { ZavorthTrustPlaneService, type ZavorthTrustPlaneSnapshot } from './ZavorthTrustPlaneService.js';
+} from '../../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
+import { ZavorthTrustPlaneService, type ZavorthTrustPlaneSnapshot } from '../../../../services/ZavorthTrustPlaneService.js';
 
 
-import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
-import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
-import { TrustDecisionService, type TrustDecision } from './TrustDecisionService.js';
+import { McpToolPolicyFileService } from '../../../../services/McpToolPolicyFileService.js';
+import { ZavorthMutationPlaneService } from '../../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { TrustDecisionService, type TrustDecision } from '../../../security/application/services/TrustDecisionService.js';
 import type { ZavorthMutationPlan } from '../../../../contracts/ZavorthMutationPlaneContract.js';
-import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
+import { PermissionService } from '../../../security/application/services/PermissionService.js';
 import {
   TrustPlanePolicyLedgerService,
   type TrustPlanePolicyDiffEntry,
   type TrustPlanePolicyDomain,
   type TrustPlanePolicyLedgerEntry,
   type TrustPlanePolicyRollbackPayload,
-} from './TrustPlanePolicyLedgerService.js';
+} from '../policy/TrustPlanePolicyLedgerService.js';
 
 type TrustPlaneActionId =
   | 'set-mcp-profile'
@@ -213,7 +213,7 @@ export class ZavorthTrustPlaneActionService {
       sourceId: String(payload.sourceId || ''),
       mode: String(payload.mode || ''),
       skillNames: Array.isArray(payload.skillNames)
-        ? payload.skillNames.map((entry) => String(entry || '').trim()).filter(Boolean)
+        ? payload.skillNames.map((entry: unknown) => String(entry || '').trim()).filter(Boolean)
         : [],
     });
 
@@ -256,7 +256,7 @@ export class ZavorthTrustPlaneActionService {
     sourceSurface?: string | null;
   }): Promise<ZavorthTrustPlaneActionExecution> {
     const ledgerId = this.normalizeToken(input.ledgerId);
-    const target = this.policyLedger.list({ limit: 500 }).find((entry) => entry.id === ledgerId);
+    const target = this.policyLedger.list({ limit: 500 }).find((entry: TrustPlanePolicyLedgerEntry) => entry.id === ledgerId);
     if (!target) {
       return this.blockedRollback(`Ledger entry not found: ${ledgerId || 'n/a'}.`);
     }
@@ -273,7 +273,7 @@ export class ZavorthTrustPlaneActionService {
       return this.blockedRollback(`Rollback for domain ${rollbackPayload.domain} is not supported.`);
     }
 
-    const reverseDiff = target.diff.map((entry) => ({
+    const reverseDiff = target.diff.map((entry: TrustPlanePolicyDiffEntry) => ({
       ...entry,
       before: entry.after,
       after: entry.before,
@@ -531,8 +531,8 @@ export class ZavorthTrustPlaneActionService {
       skillNames: Array.isArray(input.skillNames) ? input.skillNames : [],
       reason: `Updated by Trust Plane to ${mode} mode.`,
     });
-    const previousRule = before.rules.find((entry) => entry.sourceId === sourceId);
-    const nextRule = after.rules.find((entry) => entry.sourceId === sourceId) || null;
+    const previousRule = before.rules.find((entry: { sourceId: string }) => entry.sourceId === sourceId);
+    const nextRule = after.rules.find((entry: { sourceId: string }) => entry.sourceId === sourceId) || null;
     const changed = JSON.stringify(previousRule || null) !== JSON.stringify(nextRule);
     return this.finish('set-skill-source-mode', changed ? 'applied' : 'noop', changed ? `Source ${sourceId} updated to ${mode} mode.`
       : `Source ${sourceId} was already in ${mode} mode.`, [
@@ -657,7 +657,7 @@ export class ZavorthTrustPlaneActionService {
     const before = this.mcpToolPolicyFile.readPolicy();
     const after = this.normalizeMcpDocument({
       ...before,
-      allowlist: before.allowlist.filter((entry) => entry !== toolName),
+      allowlist: before.allowlist.filter((entry: string) => entry !== toolName),
     });
     return this.buildCandidate({
       domain: 'mcp',
@@ -708,10 +708,10 @@ export class ZavorthTrustPlaneActionService {
     }
     const before = this.skillTrust.readPolicy();
     const skillNames = Array.isArray(input.skillNames)
-      ? input.skillNames.map((entry) => this.normalizeToken(entry)).filter(Boolean)
+      ? input.skillNames.map((entry: unknown) => this.normalizeToken(String(entry || ''))).filter(Boolean)
       : [];
-    const beforeRule = before.rules.find((entry) => entry.sourceId === sourceId) || null;
-    const rules = before.rules.filter((entry) => entry.sourceId !== sourceId);
+    const beforeRule = before.rules.find((entry: { sourceId: string }) => entry.sourceId === sourceId) || null;
+    const rules = before.rules.filter((entry: { sourceId: string }) => entry.sourceId !== sourceId);
     rules.push({
       sourceId,
       mode,
@@ -730,7 +730,7 @@ export class ZavorthTrustPlaneActionService {
       allowedSourceIds: Array.from(allowedSourceIds.values()),
       rules,
     };
-    const afterRule = after.rules.find((entry) => entry.sourceId === sourceId) || null;
+    const afterRule = after.rules.find((entry: { sourceId: string }) => entry.sourceId === sourceId) || null;
     const riskLevel: ZavorthMutationRiskLevel = mode === 'all' ? 'high' : 'medium';
     return this.buildCandidate({
       domain: 'skills',

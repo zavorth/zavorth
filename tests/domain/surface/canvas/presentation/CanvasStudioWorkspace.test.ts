@@ -11,17 +11,9 @@ import { createElement } from 'react';
 import { CanvasStudioWorkspace } from '../../../../../src/domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
 import { CanvasPromptGenerationService } from '../../../../../src/domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../src/domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
+import { resolveCanvasLocaleFromCatalog } from '../../../../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
 
-const TEST_LOCALE = {
-  regenerate: 'Regenerate',
-  generate: 'Generate',
-  promptPlaceholder: 'Describe the panel you want to generate...',
-  emptyState: 'No canvas generated yet. Send a prompt to start.',
-  integrityIntact: 'Intact',
-  integritySalvaged: (count: number) => `${count} recovered node(s)`,
-  generating: 'Generating...',
-  generationError: 'Generation error',
-};
+const TEST_LOCALE = resolveCanvasLocaleFromCatalog('en');
 
 class StaticProvider implements ICanvasGenerationProviderPort {
   constructor(private readonly payload: unknown) {}

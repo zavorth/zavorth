@@ -250,7 +250,7 @@ export function artifactTreeToCrdtDoc(
         } else {
           try {
             const xmlText = new Y.XmlText();
-            (fragment as import('yjs').XmlFragment).insert(0, [xmlText]);
+            (fragment as unknown as import('yjs').XmlFragment).insert(0, [xmlText]);
             xmlText.insert(0, node.content);
           } catch {
             fragment.insert(0, node.content);

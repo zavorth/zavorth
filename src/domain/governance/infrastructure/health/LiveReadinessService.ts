@@ -10,17 +10,17 @@ import type {
   LiveReadinessStatus,
 } from '../../../../contracts/LiveReadinessContract.js';
 import { ZAVORTH_LIVE_READINESS_CONTRACT_VERSION } from '../../../../contracts/LiveReadinessContract.js';
-import { ChannelMeshConsistencyService } from './ChannelMeshConsistencyService.js';
+import { ChannelMeshConsistencyService } from '../../../../services/ChannelMeshConsistencyService.js';
 
 import type { ProviderMeshReadinessProviderEntry } from '../../../../contracts/ProviderMeshReadinessContract.js';
 import type { RuntimeFamilyClosureEntry } from '../../../../contracts/RuntimeFamilyClosureContract.js';
 import {
   CapabilityNormalizationService,
   DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES,
-} from './CapabilityNormalizationService.js';
+} from '../../../../services/CapabilityNormalizationService.js';
 
-import { ProviderMeshReadinessService } from './ProviderMeshReadinessService.js';
-import { RuntimeFamilyClosureService } from './RuntimeFamilyClosureService.js';
+import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';
+import { RuntimeFamilyClosureService } from '../../../../services/RuntimeFamilyClosureService.js';
 
 type LiveReadinessRuntime = {
   now?: () => Date;
@@ -183,29 +183,29 @@ export class LiveReadinessService {
     const normalizationSnapshot = this.normalization.buildSnapshot({ sourceModules: this.sourceModules });
     const mappings = normalizationSnapshot.mappings;
     const providerSources = mappings
-      .filter((mapping) => mapping.primitiveId === 'provider.call')
-      .map((mapping) => mapping.sourceName);
+      .filter((mapping: CapabilitySourceMapping) => mapping.primitiveId === 'provider.call')
+      .map((mapping: CapabilitySourceMapping) => mapping.sourceName);
     const channelSources = mappings
-      .filter((mapping) => mapping.primitiveId === 'channel.message')
-      .map((mapping) => mapping.sourceName);
+      .filter((mapping: CapabilitySourceMapping) => mapping.primitiveId === 'channel.message')
+      .map((mapping: CapabilitySourceMapping) => mapping.sourceName);
     const providerSnapshot = this.providerMesh.buildSnapshot({ sourceProviders: providerSources });
     const channelSnapshot = this.channelMesh.buildSnapshot({ sourceChannels: channelSources });
     const runtimeSnapshot = this.runtimeFamilies.buildSnapshot();
 
-    const providerEntries = new Map(providerSnapshot.entries.map((entry) => [entry.normalizedSourceName, entry]));
-    const channelEntries = new Map(channelSnapshot.entries.map((entry) => [entry.normalizedSourceName, entry]));
-    const runtimeEntries = new Map(runtimeSnapshot.entries.map((entry) => [entry.primitiveId, entry]));
+    const providerEntries = new Map<string, ProviderMeshReadinessProviderEntry>(providerSnapshot.entries.map((entry: ProviderMeshReadinessProviderEntry) => [entry.normalizedSourceName, entry]));
+    const channelEntries = new Map<string, ChannelMeshConsistencyEntry>(channelSnapshot.entries.map((entry: ChannelMeshConsistencyEntry) => [entry.normalizedSourceName, entry]));
+    const runtimeEntries = new Map<string, RuntimeFamilyClosureEntry>(runtimeSnapshot.entries.map((entry: RuntimeFamilyClosureEntry) => [entry.primitiveId, entry]));
     const entries = mappings
-      .map((mapping) => this.buildEntry(
+      .map((mapping: CapabilitySourceMapping) => this.buildEntry(
         mapping,
         providerEntries.get(mapping.normalizedSourceName) || null,
         channelEntries.get(mapping.normalizedSourceName) || null,
         mapping.primitiveId ? runtimeEntries.get(mapping.primitiveId) || null : null,
       ))
-      .sort((left, right) => left.id.localeCompare(right.id));
-    const receipts = entries.map((entry) => entry.receipt);
+      .sort((left: LiveReadinessEntry, right: LiveReadinessEntry) => left.id.localeCompare(right.id));
+    const receipts = entries.map((entry: LiveReadinessEntry) => entry.receipt);
     const blocked = this.countStatus(entries, 'blocked');
-    const notFullyLive = entries.filter((entry) => entry.status !== 'live-ready').length;
+    const notFullyLive = entries.filter((entry: LiveReadinessEntry) => entry.status !== 'live-ready').length;
 
     return {
       generatedAt: this.now().toISOString(),
@@ -222,7 +222,7 @@ export class LiveReadinessService {
         planned: this.countStatus(entries, 'planned'),
         blocked,
         notFullyLive,
-        requiresOperatorConfiguration: entries.filter((entry) => entry.requiredConfig.length > 0).length,
+        requiresOperatorConfiguration: entries.filter((entry: LiveReadinessEntry) => entry.requiredConfig.length > 0).length,
         receipts: receipts.length,
         liveExternalCallRequiredToBuildSnapshot: false,
         liveChannelSendRequiredToBuildSnapshot: false,

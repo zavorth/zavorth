@@ -190,9 +190,10 @@ export class TaskRouteSubsystem implements SelfConfigSubsystem {
     if (snapshot && typeof snapshot.routes === 'object' && snapshot.routes !== null) {
       const routes = snapshot.routes as Record<string, TaskRouteBinding>;
       this.routeService.save(this.scopeId, {
-        scopeId: this.scopeId,
+        version: 1,
         routes,
         updatedAt: new Date().toISOString(),
+        source: 'system',
       });
     }
   }

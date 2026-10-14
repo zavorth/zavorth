@@ -2,7 +2,7 @@ import type {
   CardPolicyRule,
   UniversalCardRecord,
   SettlementTransactionCandidate,
-} from '../../contracts/transaction/UniversalAssetSettlementContract.js';
+} from '../../../../contracts/transaction/UniversalAssetSettlementContract.js';
 
 export interface CardEvaluationResult {
   readonly authorized: boolean;
@@ -32,7 +32,7 @@ export class CardPolicyRuleEngine {
     // 2. Currency check
     if (rules.allowedCurrencies && rules.allowedCurrencies.length > 0) {
       const txCurr = tx.currency.toUpperCase();
-      const allowed = rules.allowedCurrencies.map((c) => c.toUpperCase());
+      const allowed = rules.allowedCurrencies.map((c: string) => c.toUpperCase());
       if (!allowed.includes(txCurr)) {
         return {
           authorized: false,

@@ -6,8 +6,8 @@
  */
 
 export { PublicDemoContractService } from '../../src/services/PublicDemoContractService.js';
-export { PublicLaunchSmokeEvidenceLedgerService } from '../../src/services/PublicLaunchSmokeEvidenceLedgerService.js';
+export { PublicLaunchSmokeEvidenceLedgerService } from '../../src/domain/governance/infrastructure/release/PublicLaunchSmokeEvidenceLedgerService.js';
 export { ZavorthDailyUseScenarioTestService } from '../../src/services/ZavorthDailyUseScenarioTestService.js';
-export { ZavorthLiveReadinessEvidenceProofPackService } from '../../src/services/ZavorthLiveReadinessEvidenceProofPackService.js';
+export { ZavorthLiveReadinessEvidenceProofPackService } from '../../src/domain/governance/infrastructure/attestation/ZavorthLiveReadinessEvidenceProofPackService.js';
 export { ZavorthProductDemoService } from '../../src/services/ZavorthProductDemoService.js';
-export { ZavorthUxRolloutEvidenceCanaryService } from '../../src/services/ZavorthUxRolloutEvidenceCanaryService.js';
+export { ZavorthUxRolloutEvidenceCanaryService } from '../../src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService.js';

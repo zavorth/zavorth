@@ -7,8 +7,8 @@ import {
 } from '../../../../contracts/PermissionRequest.js';
 import { Task } from '../../../../contracts/TaskContract.js';
 
-import { PermissionService, type PermissionMetadataValue } from '../../../src/domain/security/application/services/PermissionService.js';
-import { TenantContextService } from '../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
+import { PermissionService, type PermissionMetadataValue } from '../../../security/application/services/PermissionService.js';
+import { TenantContextService } from '../../../surface/infrastructure/session/context/TenantContextService.js';
 
 type TenantMetadataMatch = { tenant_id: string; tenant_policy_profile?: string } | undefined;
 
@@ -99,7 +99,7 @@ export class PersistedPermissionPolicyService {
       : [];
 
     const persistedPathPolicies = allowedPathPolicies
-      .map((policy) =>
+      .map((policy: PermissionRequest) =>
         this.deps.permissionPolicy.normalizePathPolicy({
           path: String(policy.resolved_value || policy.requested_value || '').trim(),
           access_level: this.deps.permissionPolicy.getPermissionAccessLevel(policy),
@@ -109,7 +109,7 @@ export class PersistedPermissionPolicyService {
       )
       .filter(Boolean);
     const persistedCommandPolicies = allowedCommandPolicies
-      .map((policy) =>
+      .map((policy: PermissionRequest) =>
         this.deps.permissionPolicy.normalizeCommandPolicy({
           command: String(policy.resolved_value || policy.requested_value || '').trim(),
           match_type: this.deps.permissionPolicy.getPermissionCommandMatchType(policy),
@@ -218,13 +218,13 @@ export class PersistedPermissionPolicyService {
 
       nextMetadata.aistudio_allowed_tools = this.deps.permissionPolicy.mergeNormalizedValues(
         taskLocalAllowedTools,
-        ...approvedToolPolicies.map((policy) =>
+        ...approvedToolPolicies.map((policy: PermissionRequest) =>
           this.deps.permissionPolicy.extractAiStudioPermissionValues(policy),
         ),
       );
       nextMetadata.aistudio_allowed_services = this.deps.permissionPolicy.mergeNormalizedValues(
         taskLocalAllowedServices,
-        ...approvedServicePolicies.map((policy) =>
+        ...approvedServicePolicies.map((policy: PermissionRequest) =>
           this.deps.permissionPolicy.extractAiStudioPermissionValues(policy),
         ),
       );

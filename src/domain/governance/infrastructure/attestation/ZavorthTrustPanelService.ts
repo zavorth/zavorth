@@ -11,11 +11,11 @@ import {
 import {
   ZavorthCapabilityStoreService,
   type ZavorthCapabilityStoreInput,
-} from './ZavorthCapabilityStoreService.js';
+} from '../../../../services/ZavorthCapabilityStoreService.js';
 import {
   ZavorthExperienceProfileService,
   type ZavorthExperienceProfileInput,
-} from './ZavorthExperienceProfileService.js';
+} from '../../../../services/ZavorthExperienceProfileService.js';
 
 
 
@@ -173,7 +173,7 @@ export class ZavorthTrustPanelService {
       category,
     } satisfies ZavorthCapabilityStoreInput);
     const setupHighlights = store.cards
-      .filter((card) => card.friendlyStatus === 'needs_setup' || card.friendlyStatus === 'needs_test' || card.friendlyStatus === 'blocked')
+      .filter((card: ZavorthCapabilityStoreCard) => card.friendlyStatus === 'needs_setup' || card.friendlyStatus === 'needs_test' || card.friendlyStatus === 'blocked')
       .slice(0, 8);
     const rules = [
       ...BASE_RULES,
@@ -201,7 +201,7 @@ export class ZavorthTrustPanelService {
         needsSetup: store.summary.needsSetup,
         needsTest: store.summary.needsTest,
         blocked: store.summary.blocked,
-        approvalGated: store.cards.filter((card) => card.approvalRequired).length,
+        approvalGated: store.cards.filter((card: ZavorthCapabilityStoreCard) => card.approvalRequired).length,
       },
       setupHighlights,
       approvalLanguage: {
@@ -303,7 +303,7 @@ function buildHeadline(autonomy: ZavorthTrustPanelContract['autonomy']): string 
 }
 
 function selectedApprovalTone(profiles: ReturnType<ZavorthExperienceProfileService['buildContract']>): string {
-  return profiles.profiles.find((profile) => profile.id === profiles.selected.profileId)?.approvalTone
+  return profiles.profiles.find((profile: ReturnType<ZavorthExperienceProfileService['buildContract']>['profiles'][number]) => profile.id === profiles.selected.profileId)?.approvalTone
     || 'Short, scoped and understandable approvals.';
 }
 

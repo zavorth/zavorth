@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   SelfConfigDescription,
   SelfConfigSubsystem,
@@ -14,10 +16,16 @@ export interface ChannelRecord {
   metadata?: Record<string, unknown>;
 }
 
+export interface ChannelsConfigSubsystemOptions {
+  readonly persistencePath?: string;
+  readonly initialChannels?: readonly ChannelRecord[];
+}
+
 export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
   public readonly id = 'channels';
   public readonly sensitivity = 'sensitive' as const;
 
+  private readonly persistencePath: string;
   private channels: Map<string, ChannelRecord> = new Map([
     [
       'telegram',
@@ -65,6 +73,20 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
       },
     ],
   ]);
+
+  constructor(options?: ChannelsConfigSubsystemOptions) {
+    this.persistencePath =
+      options?.persistencePath ??
+      path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'channels.json');
+
+    if (options?.initialChannels) {
+      for (const c of options.initialChannels) {
+        this.channels.set(c.channelId, { ...c });
+      }
+    }
+
+    this.loadPersistedState();
+  }
 
   public describe(): SelfConfigDescription {
     const list = Array.from(this.channels.values()).map((c) => ({
@@ -156,6 +178,7 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
 
     if (operation === 'remove') {
       const existed = this.channels.delete(channelId);
+      this.savePersistedState();
       return { success: true, channelId, removed: existed };
     }
 
@@ -166,6 +189,7 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
       }
       current.enabled = operation === 'enable';
       this.channels.set(channelId, current);
+      this.savePersistedState();
       return { success: true, channelId, enabled: current.enabled };
     }
 
@@ -192,6 +216,7 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
     }
 
     this.channels.set(channelId, current);
+    this.savePersistedState();
 
     logger.info('[ChannelsConfigSubsystem] Updated channel configuration', {
       channelId,
@@ -223,9 +248,56 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
         this.channels.set(k, { ...(v as ChannelRecord) });
       }
     }
+    this.savePersistedState();
   }
 
   public healthcheck(): boolean {
     return this.channels.size > 0;
+  }
+
+  private loadPersistedState(): void {
+    try {
+      if (!fs.existsSync(this.persistencePath)) {
+        return;
+      }
+      const raw = fs.readFileSync(this.persistencePath, 'utf8');
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && typeof item === 'object' && typeof item.channelId === 'string') {
+            const existing = this.channels.get(item.channelId);
+            this.channels.set(item.channelId, {
+              ...existing,
+              ...item,
+            });
+          }
+        }
+      }
+    } catch (error: unknown) {
+      logger.warn('[ChannelsConfigSubsystem] Failed to load persisted state', {
+        path: this.persistencePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private savePersistedState(): void {
+    try {
+      fs.mkdirSync(path.dirname(this.persistencePath), { recursive: true });
+      const records = Array.from(this.channels.values()).map((c) => ({
+        channelId: c.channelId,
+        name: c.name,
+        enabled: c.enabled,
+        webhookUrl: c.webhookUrl,
+        tokenConfigured: c.tokenConfigured,
+        metadata: c.metadata,
+      }));
+      fs.writeFileSync(this.persistencePath, JSON.stringify(records, null, 2), 'utf8');
+    } catch (error: unknown) {
+      logger.warn('[ChannelsConfigSubsystem] Failed to save persisted state', {
+        path: this.persistencePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }

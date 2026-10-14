@@ -17,8 +17,8 @@ import type { ZavorthTransactionCredentialValidationResult } from '../../../../c
 import { ZavorthTransactionConnectorRegistryService } from './ZavorthTransactionConnectorRegistryService.js';
 import { ZavorthTransactionCredentialRefService } from '../../application/services/ZavorthTransactionCredentialRefService.js';
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
-import { ZavorthPaperPaymentConnector } from '../../../../services/transaction/ZavorthPaperPaymentConnector.js';
-import { UniversalAssetSettlementEngine } from '../../../../services/transaction/UniversalAssetSettlementEngine.js';
+import { ZavorthPaperPaymentConnector } from './connectors/ZavorthPaperPaymentConnector.js';
+import { UniversalAssetSettlementEngine } from './UniversalAssetSettlementEngine.js';
 import type {
   SettlementTransactionCandidate,
   SettlementTransactionReceipt,

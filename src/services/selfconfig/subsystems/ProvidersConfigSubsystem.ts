@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   SelfConfigDescription,
   SelfConfigSubsystem,
@@ -14,10 +16,16 @@ export interface ProviderRecord {
   metadata?: Record<string, unknown>;
 }
 
+export interface ProvidersConfigSubsystemOptions {
+  readonly persistencePath?: string;
+  readonly initialProviders?: readonly ProviderRecord[];
+}
+
 export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
   public readonly id = 'providers';
   public readonly sensitivity = 'sensitive' as const;
 
+  private readonly persistencePath: string;
   private providers: Map<string, ProviderRecord> = new Map([
     [
       'gemini',
@@ -57,6 +65,20 @@ export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
       },
     ],
   ]);
+
+  constructor(options?: ProvidersConfigSubsystemOptions) {
+    this.persistencePath =
+      options?.persistencePath ??
+      path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'providers.json');
+
+    if (options?.initialProviders) {
+      for (const p of options.initialProviders) {
+        this.providers.set(p.providerId, { ...p });
+      }
+    }
+
+    this.loadPersistedState();
+  }
 
   public describe(): SelfConfigDescription {
     const list = Array.from(this.providers.values()).map((p) => ({
@@ -148,6 +170,7 @@ export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
 
     if (operation === 'remove') {
       const existed = this.providers.delete(providerId);
+      this.savePersistedState();
       return { success: true, providerId, removed: existed };
     }
 
@@ -158,6 +181,7 @@ export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
       }
       current.enabled = operation === 'enable';
       this.providers.set(providerId, current);
+      this.savePersistedState();
       return { success: true, providerId, enabled: current.enabled };
     }
 
@@ -186,6 +210,7 @@ export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
     }
 
     this.providers.set(providerId, current);
+    this.savePersistedState();
 
     logger.info('[ProvidersConfigSubsystem] Updated provider', {
       providerId,
@@ -218,9 +243,56 @@ export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
         this.providers.set(k, { ...(v as ProviderRecord) });
       }
     }
+    this.savePersistedState();
   }
 
   public healthcheck(): boolean {
     return Array.from(this.providers.values()).some((p) => p.enabled && p.apiKeyConfigured);
+  }
+
+  private loadPersistedState(): void {
+    try {
+      if (!fs.existsSync(this.persistencePath)) {
+        return;
+      }
+      const raw = fs.readFileSync(this.persistencePath, 'utf8');
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && typeof item === 'object' && typeof item.providerId === 'string') {
+            const existing = this.providers.get(item.providerId);
+            this.providers.set(item.providerId, {
+              ...existing,
+              ...item,
+            });
+          }
+        }
+      }
+    } catch (error: unknown) {
+      logger.warn('[ProvidersConfigSubsystem] Failed to load persisted state', {
+        path: this.persistencePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private savePersistedState(): void {
+    try {
+      fs.mkdirSync(path.dirname(this.persistencePath), { recursive: true });
+      const records = Array.from(this.providers.values()).map((p) => ({
+        providerId: p.providerId,
+        defaultModel: p.defaultModel,
+        baseUrl: p.baseUrl,
+        enabled: p.enabled,
+        apiKeyConfigured: p.apiKeyConfigured,
+        metadata: p.metadata,
+      }));
+      fs.writeFileSync(this.persistencePath, JSON.stringify(records, null, 2), 'utf8');
+    } catch (error: unknown) {
+      logger.warn('[ProvidersConfigSubsystem] Failed to save persisted state', {
+        path: this.persistencePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }

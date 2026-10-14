@@ -6,7 +6,7 @@ import type {
   ZavorthQaSecurityReleaseReceipt,
   ZavorthQaSecurityReleaseSeverity,
 } from '../../../../contracts/ZavorthQaSecurityReleaseCertificationContract.js';
-import { ZavorthQaSecurityReleaseCertificationPackService } from './ZavorthQaSecurityReleaseCertificationPackService.js';
+import { ZavorthQaSecurityReleaseCertificationPackService } from '../../../../services/ZavorthQaSecurityReleaseCertificationPackService.js';
 import { ZAVORTH_SEMANTIC_QA_SECURITY_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/ZavorthSemanticQaSecurityReleaseCertificationContract.js';
 
 import type {
@@ -107,7 +107,7 @@ export class ZavorthSemanticQaSecurityReleaseCertificationService {
         warnFamilies: pack.summary.warnFamilies,
         failFamilies: pack.summary.failFamilies,
         warningReceipts: receipts.filter((receipt) => receipt.status === 'warn').length,
-        blockingFailures: pack.functionalConsistencyRunner.families.reduce((sum, family) => sum + family.blockingFailures, 0),
+        blockingFailures: pack.functionalConsistencyRunner.families.reduce((sum: number, family: ZavorthCertificationFamilyResult) => sum + family.blockingFailures, 0),
         localChecksOnly: true,
         dependencyPatchesAcceptedSilently: false,
         rawWorkflowYamlCopied: false,

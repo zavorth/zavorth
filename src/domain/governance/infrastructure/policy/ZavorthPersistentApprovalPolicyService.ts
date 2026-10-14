@@ -7,11 +7,11 @@ import {
   getUnifiedApprovalHarness,
   PENDING_APPROVAL_TTL_MINUTES,
   type UnifiedApprovalHarnessService,
-} from './approval/UnifiedApprovalHarnessService.js';
+} from '../approvals/UnifiedApprovalHarnessService.js';
 import {
   SEMANTIC_CARD_CONTRACT_VERSION,
   type SemanticCard,
-} from '../domain/surface/application/surface-projection/SemanticControlContract.js';
+} from '../../../surface/application/surface-projection/SemanticControlContract.js';
 
 export const ZAVORTH_PERSISTENT_APPROVAL_POLICY_CONTRACT_VERSION =
   'zavorth-persistent-approval-policy/1' as const;
@@ -188,10 +188,9 @@ export class ZavorthPersistentApprovalPolicyService {
    * constructs the default singleton (and its backing store) unnecessarily.
    */
   private harness(): NonNullable<Runtime['approvalHarness']> {
-    if (!this.resolvedHarness) {
-      this.resolvedHarness = getUnifiedApprovalHarness();
-    }
-    return this.resolvedHarness;
+    const harness = this.resolvedHarness || getUnifiedApprovalHarness();
+    this.resolvedHarness = harness;
+    return harness;
   }
 
   public buildSnapshot(): ZavorthPersistentApprovalPolicySnapshot {

@@ -1,4 +1,4 @@
-import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';

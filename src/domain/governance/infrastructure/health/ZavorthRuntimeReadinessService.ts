@@ -6,14 +6,14 @@ import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contrac
 import type { ZavorthControlExperienceHomeSnapshot } from '../../../../contracts/ZavorthControlExperienceHomeContract.js';
 import type { ZavorthApprovalActionCardsUxSnapshot } from '../../../../contracts/ZavorthApprovalActionCardsUxContract.js';
 import type { ZavorthTransactionLiveExecutorGateContractSnapshot } from '../../../../contracts/ZavorthTransactionLiveExecutorGateContract.js';
-import type { ZavorthMemoryPlaneSnapshot } from './ZavorthMemoryPlaneService.js';
+import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { NaturalFirstRunClassifier } from '../../../../runtime/agent/NaturalFirstRunClassifier.js';
-import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
-import { ZavorthControlExperienceHomeService } from './ZavorthControlExperienceHomeService.js';
-import { ZavorthApprovalActionCardsUxService } from './ZavorthApprovalActionCardsUxService.js';
-import { ZavorthTransactionLiveExecutorGateService } from './ZavorthTransactionLiveExecutorGateService.js';
-import { ZavorthMemoryPlaneService } from './ZavorthMemoryPlaneService.js';
-import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from './SkillSourceRegistryService.js';
+import { ZavorthProviderReadinessMatrixService } from '../../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
+import { ZavorthControlExperienceHomeService } from '../../../../services/ZavorthControlExperienceHomeService.js';
+import { ZavorthApprovalActionCardsUxService } from '../../../../services/ZavorthApprovalActionCardsUxService.js';
+import { ZavorthTransactionLiveExecutorGateService } from '../transaction/ZavorthTransactionLiveExecutorGateService.js';
+import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
+import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from '../../../../services/SkillSourceRegistryService.js';
 import { logger } from '../../../../logger.js';
 
 export const ZAVORTH_RUNTIME_READINESS_CONTRACT_VERSION = 'zavorth-runtime-readiness/1' as const;
@@ -388,11 +388,12 @@ export class ZavorthRuntimeReadinessService {
   private buildSkillImportsCheck(): ZavorthRuntimeReadinessCheck {
     return this.safeCheck('skill-imports', 'Skill Imports', true, 'npx tsx scripts/skills-security-scan.ts', () => {
       const registry = this.skillSources.readConfig() as SkillSourceRegistryDocument;
-      const enabledExternal = registry.sources.filter((source) =>
+      type SkillSourceItem = SkillSourceRegistryDocument['sources'][number];
+      const enabledExternal = registry.sources.filter((source: SkillSourceItem) =>
         source.enabled
         && (source.kind !== 'workspace' || Boolean(source.upstream)),
       );
-      const enabledExternalWithoutPin = enabledExternal.filter((source) =>
+      const enabledExternalWithoutPin = enabledExternal.filter((source: SkillSourceItem) =>
         source.kind !== 'workspace' && !source.pinnedRevision,
       );
       const ok = enabledExternalWithoutPin.length === 0;
@@ -404,7 +405,7 @@ export class ZavorthRuntimeReadinessService {
           `sources=${registry.sources.length}`,
           `enabledExternal=${enabledExternal.length}`,
           `enabledExternalWithoutPin=${enabledExternalWithoutPin.length}`,
-          `reviewSources=${registry.sources.filter((source) => source.trust === 'review').length}`,
+          `reviewSources=${registry.sources.filter((source: SkillSourceItem) => source.trust === 'review').length}`,
         ],
         nextAction: ok ? 'Keep importing only by explicit source id and review.' : 'Disable or pin every enabled external source.',
       };

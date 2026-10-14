@@ -2,9 +2,9 @@ import crypto from 'crypto';
 import path from 'path';
 import { logger } from '../../../../logger.js';
 import { Database } from '../../../../storage/Database.js';
-import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
-import { HostCommandPayloadCache } from './HostCommandPayloadCache.js';
+import { HostCommandPayloadCache } from '../../../../services/HostCommandPayloadCache.js';
 import { assertSurfaceApproveGate } from '../../../../services/surface/SurfaceApprovalGate.js';
 
 /** Process-local non-prod fallback — never a well-known constant. */

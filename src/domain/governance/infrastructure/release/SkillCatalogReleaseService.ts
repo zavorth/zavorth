@@ -1,11 +1,11 @@
 import {
   SkillCatalogApiService,
   type SkillCatalogApiSnapshot,
-} from './SkillCatalogApiService.js';
+} from '../../../../services/SkillCatalogApiService.js';
 import {
   SkillMcpSidecarService,
   type SkillMcpSidecarSnapshot,
-} from './SkillMcpSidecarService.js';
+} from '../../../../services/SkillMcpSidecarService.js';
 
 export type SkillCatalogReleaseSnapshot = {
   generatedAt: string;
@@ -47,9 +47,9 @@ export class SkillCatalogReleaseService {
   public buildSnapshot(): SkillCatalogReleaseSnapshot {
     const catalog = this.skillCatalogApiService.buildSnapshot();
     const mcp = this.skillMcpSidecarService.buildSnapshot();
-    const reviewRequiredSkills = catalog.entries.filter((entry) =>
+    const reviewRequiredSkills = catalog.entries.filter((entry: SkillCatalogApiSnapshot['entries'][number]) =>
       entry.risk?.reviewRequired || entry.licensePolicy?.reviewRequired).length;
-    const blockedSkills = catalog.entries.filter((entry) => entry.risk?.level === 'blocked').length;
+    const blockedSkills = catalog.entries.filter((entry: SkillCatalogApiSnapshot['entries'][number]) => entry.risk?.level === 'blocked').length;
 
     return {
       generatedAt: this.now().toISOString(),
