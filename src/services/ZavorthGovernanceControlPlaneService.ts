@@ -3,7 +3,7 @@ import { McpToolPolicy } from '../mcp/McpToolPolicy.js';
 import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
 import { ZavorthSecurityMeshService } from './ZavorthSecurityMeshService.js';
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';

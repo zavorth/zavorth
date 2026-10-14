@@ -2,8 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthSkillEvolutionService } from '@zavorth/skills/ZavorthSkillEvolutionService.js';
-import { ZavorthSkillEvolutionRegistryService } from '../../src/services/ZavorthSkillEvolutionRegistryService';
-import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/ZavorthMutationPlaneContract';
+import { ZavorthSkillEvolutionRegistryService } from '../../../../../src/services/ZavorthSkillEvolutionRegistryService.js';
+import type { ZavorthCapabilityRunEnvelope } from '../../../../../src/contracts/ZavorthMutationPlaneContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

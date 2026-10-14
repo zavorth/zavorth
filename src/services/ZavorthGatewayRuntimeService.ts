@@ -11,7 +11,7 @@ import type { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
 import type { ZavorthMemoryPlaneService } from './ZavorthMemoryPlaneService.js';
 import type { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import type { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import type { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
+import type { ZavorthPluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import type { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
 import type { ZavorthRuntimeModesService } from './ZavorthRuntimeModesService.js';
 import type { ZavorthSecurityMeshService } from './ZavorthSecurityMeshService.js';

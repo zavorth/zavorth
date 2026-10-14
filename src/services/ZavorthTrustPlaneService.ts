@@ -3,7 +3,7 @@ import type {
   ZavorthSecurityMeshService,
   ZavorthSecurityMeshSnapshot,
 } from './ZavorthSecurityMeshService.js';
-import type { ZavorthPluginRegistryService, ZavorthPluginRegistrySnapshot } from './ZavorthPluginRegistryService.js';
+import type { ZavorthPluginRegistryService, ZavorthPluginRegistrySnapshot } from '../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import type { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import type { NodeMeshSnapshot, NodeMeshSnapshotEntry } from '../contracts/NodeMeshContract.js';
 import { McpToolPolicy, type McpSecurityProfile } from '../mcp/McpToolPolicy.js';

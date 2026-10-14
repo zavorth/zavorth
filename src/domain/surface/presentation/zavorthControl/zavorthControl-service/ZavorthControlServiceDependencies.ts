@@ -58,7 +58,7 @@ export { ZavorthMemoryPlaneService } from '../../../../../services/ZavorthMemory
 export { ZavorthLayeredMemoryService } from '../../../../../services/ZavorthLayeredMemoryService.js';
 export { ZavorthLearningPlaneService } from '../../../../../services/ZavorthLearningPlaneService.js';
 export { ZavorthNodeMeshService } from '../../../../../services/ZavorthNodeMeshService.js';
-export { ZavorthPluginRegistryService } from '../../../../../services/ZavorthPluginRegistryService.js';
+export { ZavorthPluginRegistryService } from '../../../../../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 export { ZavorthPluginActionService } from '../../../../../services/ZavorthPluginActionService.js';
 export { ZavorthPlatformRegistryService } from '../../../../../services/ZavorthPlatformRegistryService.js';
 export { ZavorthPlatformCatalogSyncService } from '../../../../../services/ZavorthPlatformCatalogSyncService.js';

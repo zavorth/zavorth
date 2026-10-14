@@ -2,9 +2,9 @@
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
-import { SkillHubGuardService } from '../skills/SkillHubGuardService.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
+import { SkillHubGuardService } from '../../../../skills/SkillHubGuardService.js';
 import type {
   ZavorthMarketplaceCategory,
   ZavorthMarketplaceIndexDocument,
@@ -19,9 +19,9 @@ import type {
   ZavorthMarketplaceSortMode,
   ZavorthMarketplaceStats,
   CuratedFirstTask,
-} from '../contracts/ZavorthSkillMarketplaceContract.js';
-import type { EnvironmentReadinessReport } from './onboarding/EnvironmentDiscoveryService.js';
-import { asErrorLike } from '../utils/errorLike.js';
+} from '../../../../contracts/ZavorthSkillMarketplaceContract.js';
+import type { EnvironmentReadinessReport } from '../../../../services/onboarding/EnvironmentDiscoveryService.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type NativeSkillManifest = {
   id: string;

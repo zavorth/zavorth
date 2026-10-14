@@ -15,7 +15,7 @@ import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
 import { ZavorthReplayLearningService } from './ZavorthReplayLearningService.js';
 import { ZavorthRolloutReadinessControlPlaneService } from './ZavorthRolloutReadinessControlPlaneService.js';
 import { ZavorthSandboxControlPlaneService } from '../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js';
-import { ZavorthSkillEvolutionService } from './ZavorthSkillEvolutionService.js';
+import { ZavorthSkillEvolutionService } from '../domain/ecosystem/infrastructure/skills/ZavorthSkillEvolutionService.js';
 import { TrustDecisionService } from './TrustDecisionService.js';
 import { TrustPlanePolicyLedgerService } from './TrustPlanePolicyLedgerService.js';
 import { CanvasWorkspaceService } from './CanvasWorkspaceService.js';

@@ -1,4 +1,4 @@
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

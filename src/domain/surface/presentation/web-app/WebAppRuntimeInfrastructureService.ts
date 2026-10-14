@@ -3,7 +3,7 @@ import { ZavorthGatewayService } from '../../../../services/ZavorthGatewayServic
 import { ZavorthHookPlaneService } from '../../../../services/ZavorthHookPlaneService.js';
 import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { ZavorthNodeMeshService } from '../../../../services/ZavorthNodeMeshService.js';
-import { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../../../../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import type { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';
 import type { ZavorthPlatformRegistryService } from '../../../../services/ZavorthPlatformRegistryService.js';
 import { ZavorthRemoteTransportService } from '../../../../services/ZavorthRemoteTransportService.js';

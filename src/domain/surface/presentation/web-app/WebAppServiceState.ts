@@ -29,7 +29,7 @@ import type { ZavorthPlatformActionService } from '../../../../services/ZavorthP
 import type { ZavorthPlatformCatalogSyncService } from '../../../../services/ZavorthPlatformCatalogSyncService.js';
 import type { ZavorthPlatformRegistryService } from '../../../../services/ZavorthPlatformRegistryService.js';
 import type { ZavorthPluginActionService } from '../../../../services/ZavorthPluginActionService.js';
-import type { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
+import type { ZavorthPluginRegistryService } from '../../../../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import type { ZavorthRemoteTransportActionService } from '../../../../services/ZavorthRemoteTransportActionService.js';
 import type { ZavorthRemoteTransportService } from '../../../../services/ZavorthRemoteTransportService.js';
 import type { ZavorthRuntimeModesService } from '../../../../services/ZavorthRuntimeModesService.js';

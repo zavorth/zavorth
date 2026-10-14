@@ -14,7 +14,7 @@ import { ConnectionVerificationService } from '../../../../../services/connectio
 import { ConnectionStateStore } from '../../../../../services/connection/ConnectionStateStore.js';
 import { ConnectionOAuthHandshakeService } from '../../../../../services/connection/ConnectionOAuthHandshakeService.js';
 import { ConnectionLockManager } from '../../../../../services/connection/ConnectionLockManager.js';
-import { ZavorthPluginRegistryService } from '../../../../../services/ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../../../../../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import { logger } from '../../../../../logger.js';
 
 const connectionManageSchema = z.object({

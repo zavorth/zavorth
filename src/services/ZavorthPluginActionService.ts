@@ -1,8 +1,8 @@
 import type {
   ZavorthPluginEntry,
   ZavorthPluginRegistrySnapshot,
-} from './ZavorthPluginRegistryService.js';
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
+} from '../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';

@@ -11,7 +11,7 @@ import type {
 import { ZavorthFederatedMeshControlPlaneService } from './ZavorthFederatedMeshControlPlaneService.js';
 import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
 import { ZavorthRolloutReadinessControlPlaneService } from './ZavorthRolloutReadinessControlPlaneService.js';
-import { ZavorthSkillEvolutionService } from './ZavorthSkillEvolutionService.js';
+import { ZavorthSkillEvolutionService } from '../domain/ecosystem/infrastructure/skills/ZavorthSkillEvolutionService.js';
 import { ZavorthWatchModeControlPlaneService } from './ZavorthWatchModeControlPlaneService.js';
 import { logger } from '../logger.js';
 import type {

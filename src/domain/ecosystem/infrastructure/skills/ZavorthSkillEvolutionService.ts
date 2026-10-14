@@ -1,28 +1,28 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import type {
   ZavorthLearningArtifact,
   ZavorthMutationPlan,
   ZavorthMutationRiskLevel,
   ZavorthReadinessGate,
   ZavorthResourceImpact,
-} from '../contracts/ZavorthMutationPlaneContract.js';
-import { SkillContentScannerService, type SkillContentScanResult } from '../skills/SkillContentScannerService.js';
-import { ZavorthSandboxControlPlaneService } from '../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../../../contracts/ZavorthMutationPlaneContract.js';
+import { SkillContentScannerService, type SkillContentScanResult } from '../../../../skills/SkillContentScannerService.js';
+import { ZavorthSandboxControlPlaneService } from '../../../../domain/ecosystem/infrastructure/sandbox/ZavorthSandboxControlPlaneService.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
-import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../../services/ZavorthMutationPlaneService.js';
 import {
   ZavorthSkillEvolutionRegistryService,
   type ZavorthEvolvedSkillRecord,
-} from './ZavorthSkillEvolutionRegistryService.js';
+} from '../../../../services/ZavorthSkillEvolutionRegistryService.js';
 
-import { SandboxExecutionService, type SandboxEnvelopeExecutionReport } from '../domain/ecosystem/infrastructure/sandbox/SandboxExecutionService.js';
-import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from '../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
-import { TrustDecisionService, type TrustDecision } from './TrustDecisionService.js';
-import { PermissionService } from './PermissionService.js';
+import { SandboxExecutionService, type SandboxEnvelopeExecutionReport } from '../../../../domain/ecosystem/infrastructure/sandbox/SandboxExecutionService.js';
+import { SkillTrustPolicyService, type SkillTrustPolicyDocument } from '../../../../domain/ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
+import { TrustDecisionService, type TrustDecision } from '../../../../services/TrustDecisionService.js';
+import { PermissionService } from '../../../../services/PermissionService.js';
 
 type SkillEvolutionEvalGateStatus = 'passed' | 'warning' | 'failed' | 'blocked';
 

@@ -6,7 +6,7 @@ import {
   ZavorthPlatformCatalogSourceService,
   type ZavorthPlatformCatalogEntry,
 } from '../../../../services/ZavorthPlatformCatalogSourceService.js';
-import { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../../../../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import {
   buildPlatformRegistryStatusNarrative,
   buildPlatformRegistrySummary,

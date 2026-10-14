@@ -4,11 +4,11 @@ import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabi
 import {
   ZavorthToolCatalogService,
   type ZavorthToolCatalogSnapshot,
-} from './ZavorthToolCatalogService.js';
+} from '../domain/ecosystem/infrastructure/tools/ZavorthToolCatalogService.js';
 import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
 
 import { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { WorkspaceExtensionRegistryService } from './WorkspaceExtensionRegistryService.js';

@@ -1,4 +1,4 @@
-import { ZavorthPluginRegistryService } from '../../src/services/ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../../../../../src/domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

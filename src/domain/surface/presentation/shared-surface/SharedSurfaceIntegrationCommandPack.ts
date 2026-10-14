@@ -9,7 +9,7 @@ import type {
 import type { ZavorthChannelActionService } from '../../../../services/ZavorthChannelActionService.js';
 import type { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';
 import type { ZavorthPluginActionService } from '../../../../services/ZavorthPluginActionService.js';
-import type { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
+import type { ZavorthPluginRegistryService } from '../../../../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import type { ZavorthRemoteTransportActionService } from '../../../../services/ZavorthRemoteTransportActionService.js';
 import type { ZavorthRemoteTransportService } from '../../../../services/ZavorthRemoteTransportService.js';
 import {

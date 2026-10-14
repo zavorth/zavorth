@@ -19,7 +19,7 @@ import type { ZavorthLearningPlaneService } from "../../../../../services/Zavort
 import type { ZavorthSessionPlaneService } from "../../../../../services/ZavorthSessionPlaneService.js";
 import type { ZavorthHookPlaneService } from "../../../../../services/ZavorthHookPlaneService.js";
 import type { ZavorthPluginActionService } from "../../../../../services/ZavorthPluginActionService.js";
-import type { ZavorthPluginRegistryService } from "../../../../../services/ZavorthPluginRegistryService.js";
+import type { ZavorthPluginRegistryService } from "../../../../../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js";
 import type { ZavorthPlatformRegistryService } from "../../../../../services/ZavorthPlatformRegistryService.js";
 import type { ZavorthPlatformCatalogSyncService } from "../../../../../services/ZavorthPlatformCatalogSyncService.js";
 import type { ZavorthPlatformActionService } from "../../../../../services/ZavorthPlatformActionService.js";

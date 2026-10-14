@@ -27,7 +27,7 @@ import {
 
 import { ZavorthMemoryPlaneService } from './ZavorthMemoryPlaneService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
 import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
 import { ZavorthSecurityMeshService } from './ZavorthSecurityMeshService.js';

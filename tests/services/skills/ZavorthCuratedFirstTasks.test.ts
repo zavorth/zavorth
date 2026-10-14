@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthSkillMarketplaceService } from '../../../src/services/ZavorthSkillMarketplaceService.js';
+import { ZavorthSkillMarketplaceService } from '../../../src/domain/ecosystem/infrastructure/skills/ZavorthSkillMarketplaceService.js';
 import type { EnvironmentReadinessReport } from '../../../src/services/onboarding/EnvironmentDiscoveryService.js';
 
 describe('ZavorthSkillMarketplaceService - Curated First-Tasks based on Discovered Environment', () => {

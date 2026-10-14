@@ -1,12 +1,12 @@
-import type { IntegrationCatalogEntry } from '../contracts/IntegrationHubContract.js';
-import { IntegrationHubService } from './IntegrationHubService.js';
+import type { IntegrationCatalogEntry } from '../../../../contracts/IntegrationHubContract.js';
+import { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
 import {
   ZavorthPlatformCatalogSourceService,
   type ZavorthPlatformCatalogEntry,
-} from './ZavorthPlatformCatalogSourceService.js';
-import { PluginStateService, type PluginTrustState } from '../domain/ecosystem/infrastructure/plugins/PluginStateService.js';
+} from '../../../../services/ZavorthPlatformCatalogSourceService.js';
+import { PluginStateService, type PluginTrustState } from '../../../../domain/ecosystem/infrastructure/plugins/PluginStateService.js';
 
-import { WorkspaceExtensionRegistryService, type WorkspaceExtensionEntry } from './WorkspaceExtensionRegistryService.js';
+import { WorkspaceExtensionRegistryService, type WorkspaceExtensionEntry } from '../../../../services/WorkspaceExtensionRegistryService.js';
 
 type ZavorthPluginRegistryRuntime = {
   now?: () => Date;

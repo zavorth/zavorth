@@ -12,7 +12,7 @@ import type { ZavorthLearningMemorySearchResult, ZavorthSkillMemoryCandidateAsse
 import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
 import { ZavorthMnemosProceduralMemoryService } from './ZavorthMnemosProceduralMemoryService.js';
 import { ZavorthReplayLearningService, type ZavorthReplayLearningSnapshot } from './ZavorthReplayLearningService.js';
-import { ZavorthSkillEvolutionService, type ZavorthSkillEvolutionSnapshot } from './ZavorthSkillEvolutionService.js';
+import { ZavorthSkillEvolutionService, type ZavorthSkillEvolutionSnapshot } from '../domain/ecosystem/infrastructure/skills/ZavorthSkillEvolutionService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { ZavorthAdaptiveLearningOsService } from './ZavorthAdaptiveLearningOsService.js';
 import { TieredAutonomyClassifier } from './TieredAutonomyService.js';

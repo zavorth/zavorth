@@ -15,7 +15,7 @@ import {
   type ZavorthSkillEvolutionPreview,
   type ZavorthSkillEvolutionPreviewInput,
   type ZavorthSkillEvolutionRollbackResult,
-} from '../../../../services/ZavorthSkillEvolutionService.js';
+} from '../../../../domain/ecosystem/infrastructure/skills/ZavorthSkillEvolutionService.js';
 
 export type SkillPromotionGateStatus =
   | 'materialized'

@@ -1,5 +1,5 @@
 import { IntegrationHubService } from './IntegrationHubService.js';
-import { ZavorthPluginRegistryService } from './ZavorthPluginRegistryService.js';
+import { ZavorthPluginRegistryService } from '../domain/ecosystem/infrastructure/plugins/ZavorthPluginRegistryService.js';
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
 import { SkillLibraryPresentationService } from '../domain/ecosystem/infrastructure/skills/SkillLibraryPresentationService.js';
 import { SkillInstallPlanPresentationService } from '../domain/ecosystem/infrastructure/skills/SkillInstallPlanPresentationService.js';
