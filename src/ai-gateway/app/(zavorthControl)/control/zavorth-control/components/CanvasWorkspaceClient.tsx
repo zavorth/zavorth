@@ -15,6 +15,12 @@ import type { RemoteOperatorCursorState } from './RemoteOperatorCursor.js';
 import type { ZavorthGhostCursorState } from './ZavorthGhostCursor.js';
 import { resolveCanvasLocaleFromCatalog } from '../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
 import type { CanvasLocaleStrings } from '../../../../../../domain/surface/canvas/presentation/localeStrings.js';
+import {
+  CanvasRuntimeTelemetryBridge,
+} from '../../../../../../domain/surface/canvas/index.js';
+import type {
+  CanvasTelemetryEventTargetLike,
+} from '../../../../../../domain/surface/canvas/index.js';
 import { CanvasStudioWorkspace } from '../../../../../../domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 import type { CanvasGenerationRequest } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
@@ -47,6 +53,19 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
   const [agentGhostCursor, setAgentGhostCursor] = useState<ZavorthGhostCursorState | null>(null);
   const [remoteHumanCursors, setRemoteHumanCursors] = useState<RemoteOperatorCursorState[]>([]);
   const [viewMode, setViewMode] = useState<'entities' | 'document'>('entities');
+
+  /**
+   * L1: runtime telemetry bridge — created once per component lifetime and
+   * attached to the host window so every preview iframe (srcDoc or served)
+   * streaming postMessage telemetry lands in one shared inbox.
+   */
+  const telemetryBridge = useMemo(() => new CanvasRuntimeTelemetryBridge(), []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    telemetryBridge.attach(window as unknown as CanvasTelemetryEventTargetLike);
+    return () => telemetryBridge.detach();
+  }, [telemetryBridge]);
 
   /**
    * G8: compound generation provider — tries the gateway route first
@@ -547,6 +566,8 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
         <CanvasStudioWorkspace
           serviceOptions={{ provider: studioProvider }}
           locale={resolveCanvasLocaleFromCatalog(panelProps.locale || 'pt-BR')}
+          runtimeBridge={telemetryBridge}
+          language={panelProps.locale || 'pt-BR'}
         />
       ) : (
         <>

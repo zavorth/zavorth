@@ -2,14 +2,24 @@
  * CanvasStudioWorkspace — Marco G7/G8 Studio component: status bar,
  * scrollable canvas viewport, prompt bar for quick generation, skeleton
  * view, integrity indicator, and locale support via injected props (G9.4).
+ *
+ * L-series: owns the headless runtime controller — mirrors telemetry bridge
+ * events, tracks generation streaming, and wires per-node retry to the
+ * auto-heal flow. NO visual runtime-feedback UI lives here; the controller
+ * is a pure state machine exposed to the externally-injected UX layer.
  */
 
-import { useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { ICanvasGenerationProviderPort } from '../domain/ICanvasGenerationProviderPort.js';
 import { CanvasDesignTokens } from './tokens.js';
 import { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
 import { useCanvasDocument, type CanvasDocumentStatus } from './hooks/useCanvasDocument.js';
 import type { CanvasLocaleStrings } from './localeStrings.js';
+import { useCanvasRuntimeController } from './hooks/useCanvasRuntimeController.js';
+import type { CanvasRuntimeController } from './hooks/useCanvasRuntimeController.js';
+import type { CanvasRuntimeTelemetryBridge } from '../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+import type { CanvasRuntimeError } from '../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+import { findDiagnosticCard } from './nodes/diagnostic.js';
 import type {
   CanvasPromptGenerationServiceOptions,
 } from '../application/services/CanvasPromptGenerationService.js';
@@ -20,6 +30,12 @@ export interface CanvasStudioWorkspaceProps {
   locale: CanvasLocaleStrings;
   /** G9.3: retry callback forwarded to the renderer for diagnostic cards. */
   onRetryNode?: (nodeId: string) => void;
+  /** L1: shared telemetry bridge (composition root creates/attaches it). */
+  runtimeBridge?: CanvasRuntimeTelemetryBridge;
+  /** BCP-47 language of the active session, forwarded to the auto-heal prompt. */
+  language?: string;
+  /** L6: exposes the headless runtime controller once wired (per phase hooks). */
+  onControllerReady?: (controller: CanvasRuntimeController) => void;
 }
 
 function buildIntegrityBadge(
@@ -93,6 +109,47 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
   const locale = props.locale;
   const [promptInput, setPromptInput] = useState('');
   const doc = canvas.document;
+
+  const controller = useCanvasRuntimeController({
+    bridge: props.runtimeBridge ?? null,
+    provider: props.serviceOptions.provider ?? null,
+    outputLanguage: props.language ?? 'en',
+    getDocument: () => canvas.document ?? undefined,
+    applyHealedDocument: (healed) => canvas.setDocument(healed),
+    localeStrings: props.locale,
+  });
+
+  // Streaming flag mirrors the document state machine (headless: the
+  // external motion layer reads controller.isStreaming).
+  useEffect(() => {
+    controller.setStreaming(canvas.status === 'generating');
+  }, [controller, canvas.status]);
+
+  useEffect(() => {
+    props.onControllerReady?.(controller);
+  }, [props, controller]);
+
+  const handleRetryNode = useCallback(
+    (nodeId: string): void => {
+      if (props.onRetryNode) {
+        props.onRetryNode(nodeId);
+        return;
+      }
+      const document = canvas.document;
+      if (!document) return;
+      const hit = findDiagnosticCard(document, nodeId);
+      if (!hit) return;
+      const seeded: CanvasRuntimeError = {
+        kind: 'compile',
+        message: hit.body,
+        source: hit.id,
+        timestamp: Date.now(),
+      };
+      controller.seedActiveError(seeded);
+      void controller.triggerAutoHeal();
+    },
+    [props, controller, canvas.document],
+  );
 
   return (
     <div
@@ -260,7 +317,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
             {canvas.error?.message ?? 'Unknown error.'}
           </div>
         ) : doc ? (
-          <CanvasDocumentRenderer document={doc} onRetryNode={props.onRetryNode} />
+          <CanvasDocumentRenderer document={doc} onRetryNode={handleRetryNode} />
         ) : (
           <div
             data-canvas-empty="true"

@@ -10,7 +10,20 @@ export { CardNodeView } from './nodes/CardNodeView.js';
 export { MetricNodeView } from './nodes/MetricNodeView.js';
 export { FlowNodeView } from './nodes/FlowNodeView.js';
 export { TickerNodeView } from './nodes/TickerNodeView.js';
-export { DIAGNOSTIC_CARD_TITLE_PREFIX } from './nodes/diagnostic.js';
+export { DIAGNOSTIC_CARD_TITLE_PREFIX, findDiagnosticCard } from './nodes/diagnostic.js';
+export type { DiagnosticCardHit } from './nodes/diagnostic.js';
+export { CodeSyncGate } from './hooks/CodeSyncGate.js';
+export type { CodeSyncGateOptions } from './hooks/CodeSyncGate.js';
+export { useDebouncedCodeSync } from './hooks/useDebouncedCodeSync.js';
+export type { UseDebouncedCodeSyncResult } from './hooks/useDebouncedCodeSync.js';
+export { CanvasRuntimeControllerCore } from './CanvasRuntimeControllerCore.js';
+export type {
+  CanvasRuntimeBridgeHandle,
+  CanvasRuntimeControllerOptions,
+  CanvasRuntimeControllerState,
+} from './CanvasRuntimeControllerCore.js';
+export { useCanvasRuntimeController } from './hooks/useCanvasRuntimeController.js';
+export type { CanvasRuntimeController } from './hooks/useCanvasRuntimeController.js';
 export { CanvasErrorBoundary } from './CanvasErrorBoundary.js';
 export type { CanvasErrorBoundaryProps } from './CanvasErrorBoundary.js';
 export { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
