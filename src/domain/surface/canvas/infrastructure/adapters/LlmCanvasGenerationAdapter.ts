@@ -64,11 +64,12 @@ const SYSTEM_INSTRUCTION = [
   'Rules: ids unique across the document; containers may nest other nodes; reject unsupported node types.',
 ].join('\n');
 
-/** G4: strict output-language requirement (human-readable node text). */
+/** G4: strict output-language requirement (human-readable node text), with an explicit-request override. */
 function buildLanguageInstruction(language: string): string {
   return [
     `LANGUAGE REQUIREMENT (STRICT): every human-readable text you emit — titles, body texts,`,
     `labels, values, deltas, flow steps and ticker items — MUST be written in "${language}".`,
+    `UNLESS the user prompt explicitly requests a different language — in that case, honor the language the user asked for.`,
     'Do not mix languages. Do not default to any other language.',
   ].join(' ');
 }
