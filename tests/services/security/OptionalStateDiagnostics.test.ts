@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { logger } from '../../../src/logger.js';
-import { GoalPlaneService } from '../../../src/services/GoalPlaneService.js';
-import { TaskPlaneService } from '../../../src/services/TaskPlaneService.js';
+import { GoalPlaneService } from '../../../src/domain/execution/application/services/GoalPlaneService.js';
+import { TaskPlaneService } from '../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { VoiceWakeRuntimeService } from '../../../src/services/VoiceWakeRuntimeService.js';
 import { checkFirecrackerBinary } from '../../../src/services/sandbox/firecracker-runtime/FirecrackerSandboxEnvironment.js';
 

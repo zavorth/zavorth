@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { LlmRoleRoutingService } from '../../../src/services/llm/LlmRoleRoutingService';
-import { LlmRoleStoreService } from '../../../src/services/llm/LlmRoleStoreService';
-import { LlmRoleCatalogService } from '../../../src/services/llm/LlmRoleCatalogService';
+import { LlmRoleRoutingService } from '../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService';
+import { LlmRoleStoreService } from '../../../src/domain/providers/infrastructure/llm/LlmRoleStoreService';
+import { LlmRoleCatalogService } from '../../../src/domain/providers/infrastructure/llm/LlmRoleCatalogService';
 import {
   resolveLlmRoleScopeId,
   normalizeRoleSurface,

@@ -36,7 +36,7 @@ const AUTOREPAIR_DOMAIN_FILES = new Set([
   'scripts/autorepair.ts',
   'src/services/AutoRepairService.ts',
   'src/services/SafeModificationService.ts',
-  'src/services/SelfModificationCommandService.ts',
+  'src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.ts',
   'src/services/SupervisedRuntimeService.ts',
 ]);
 const LAUNCHER_DOMAIN_TESTS = [

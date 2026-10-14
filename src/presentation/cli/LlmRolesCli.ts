@@ -3,7 +3,7 @@
  * Same store as Telegram, Discord, Desktop, Control, and agent free-text setup.
  */
 
-import { LlmRoleSurfaceCommands } from '../../services/llm/LlmRoleSurfaceCommands.js';
+import { LlmRoleSurfaceCommands } from '../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
 import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositionRoot.js';
 import { ProviderControlPlaneService } from '../../services/ProviderControlPlaneService.js';
 import { getDefaultModelForProvider } from './quickstart/ProviderAutoDetector.js';

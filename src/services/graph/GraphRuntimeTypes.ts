@@ -5,7 +5,7 @@ import type {
 } from '../../orchestrator/graph/SupervisorGraph.js';
 import type { ChatMessage } from '../../providers/ILlmProvider.js';
 import type { ExecutionIntentClassification, ExecutionModeHint } from '../ExecutionIntentClassifierService.js';
-import type { LlmRuntimeService } from '../llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ProviderStrategyDecision } from '../ProviderStrategyService.js';
 import type { SkillRoutingDecision } from '../SkillRoutingService.js';
 import type { CostBudgetService } from '../telemetry/CostBudgetService.js';

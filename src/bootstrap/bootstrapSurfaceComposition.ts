@@ -10,7 +10,7 @@ import { SignalGateway } from '../gateways/channels/signal/index.js';
 import { IMessageGateway } from '../gateways/channels/imessage/index.js';
 import { TeamsGateway } from '../gateways/channels/teams/index.js';
 import { EmailGateway } from '../gateways/channels/email/index.js';
-import { ToolRuntimeDecisionPort } from '../../src/domain/channels/infrastructure/telegram/ports/ToolRuntimeDecisionPort.js';
+import { ToolRuntimeDecisionPort } from '../domain/channels/infrastructure/telegram/ports/ToolRuntimeDecisionPort.js';
 import { AgentRunDecisionPort } from '../services/approvals/ports/AgentRunDecisionPort.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { IChannelGatewayAdapter } from '../runtime/channel-core/ChannelGatewayAdapterContract.js';

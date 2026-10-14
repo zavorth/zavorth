@@ -1,4 +1,4 @@
-import { ZavorthSessionToolsService } from '../../src/services/ZavorthSessionToolsService';
+import { ZavorthSessionToolsService } from '../../src/domain/surface/infrastructure/session/ZavorthSessionToolsService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

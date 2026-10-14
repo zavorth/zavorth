@@ -2,7 +2,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
 import { MemoryDraftStoreService } from '../../../src/services/MemoryDraftStoreService.js';
-import { MemoryService } from '../../../src/services/MemoryService.js';
+import { MemoryService } from '../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { KillerMissionCatalogService } from '../../../src/services/KillerMissionCatalogService.js';
 import { DailyReturnContinuityService } from '../../../src/services/DailyReturnContinuityService.js';
 import { AgentSmartnessLiveService } from '../../../src/services/agent-smartness/AgentSmartnessLiveService.js';

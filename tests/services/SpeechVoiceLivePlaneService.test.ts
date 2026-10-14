@@ -11,7 +11,7 @@ import {
 } from '../../src/adapters/speech/SpeechVoiceLiveAdapters.js';
 
 import { SpeechVoiceLivePlaneService } from '../../src/services/SpeechVoiceLivePlaneService.js';
-import { VoiceSessionService } from '../../src/services/VoiceSessionService.js';
+import { VoiceSessionService } from '../../src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -7,9 +7,9 @@ import {
   describeManualDryRun,
   type SchedulerRuntimeMetadataInput,
   type SchedulerTaskDetailsInput,
-} from '../../../src/services/scheduler/SchedulerTaskLifecycle.js';
-import type { SchedulerEngineLimits } from '../../../src/services/scheduler/SchedulerComputation.js';
-import type { ScheduleParserResult } from '../../../src/services/scheduler/SchedulerContracts.js';
+} from '../../../src/domain/execution/application/services/scheduler/SchedulerTaskLifecycle.js';
+import type { SchedulerEngineLimits } from '../../../src/domain/execution/application/services/scheduler/SchedulerComputation.js';
+import type { ScheduleParserResult } from '../../../src/domain/execution/application/services/scheduler/SchedulerContracts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

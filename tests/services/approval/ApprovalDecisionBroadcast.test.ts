@@ -1,7 +1,7 @@
 import { UnifiedApprovalHarnessService } from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
 import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
 import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
-import { PermissionService } from '../../../src/services/PermissionService.js';
+import { PermissionService } from '../../../src/domain/security/application/services/PermissionService.js';
 import type { PermissionRequest } from '../../../src/contracts/PermissionRequest.js';
 
 type AnyAsPartial = {

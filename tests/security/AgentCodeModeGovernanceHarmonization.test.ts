@@ -2,7 +2,7 @@ import { ToolClusterRegistry } from '../../src/cognitive-firewall/ToolClusterReg
 import { ToolGatekeeper } from '../../src/cognitive-firewall/ToolGatekeeper.js';
 import { NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS } from '../../src/security/AgentToolSecurityCatalog.js';
 import { BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST } from '../../src/security/AgentToolSecurityBootstrapManifest.js';
-import { ProviderNativeCapabilityMatrixService } from '../../src/services/llm/ProviderNativeCapabilityMatrixService.js';
+import { ProviderNativeCapabilityMatrixService } from '../../src/domain/providers/infrastructure/llm/ProviderNativeCapabilityMatrixService.js';
 
 describe('AgentCodeModeGovernanceHarmonization (Phase 2)', () => {
   describe('ToolClusterRegistry', () => {

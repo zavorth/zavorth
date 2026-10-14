@@ -15,7 +15,7 @@ import { DistributedRelayControlService } from '../services/distributed/Distribu
 import { DistributedRelayConfigStore } from '../services/distributed/DistributedRelayConfigStore.js';
 import { buildRelayDecisionProofEvent } from '../services/distributed/DistributedRelayProofEvents.js';
 import { parseRelayAllowedHosts } from '../contracts/middleware/ZavorthDistributedInterceptorContract.js';
-import { resolveProofLedgerOnce } from '../services/proof/ProofLedgerComposition.js';
+import { resolveProofLedgerOnce } from '../../src/domain/execution/infrastructure/proof/ProofLedgerComposition.js';
 
 export function registerSurfaceRuntimeDistributedRelayFactories(): void {
   // Distributed interceptor relay control: persists the fleet endpoint in

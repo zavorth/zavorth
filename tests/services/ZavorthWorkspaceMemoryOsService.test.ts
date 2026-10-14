@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { MemoryEntry } from '../../src/services/MemoryService';
+import type { MemoryEntry } from '../../src/domain/memory/infrastructure/persistence/MemoryService';
 import { ZavorthWorkspaceMemoryOsService } from '../../src/services/ZavorthWorkspaceMemoryOsService';
 
 type AnyAsPartial = {

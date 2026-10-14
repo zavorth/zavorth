@@ -419,14 +419,25 @@ export class SelfModificationValidationSandbox {
     changes: SandboxValidationChange[],
     sandboxFiles: string[],
   ): string[] {
-    const projectTsconfigPath = path.join(this.projectRoot, 'tsconfig.json');
-    if (fs.existsSync(projectTsconfigPath)) {
+    let targetTsconfigPath = path.join(this.projectRoot, 'tsconfig.json');
+    const isDesktopApp = changes.some((c) =>
+      c.relativePath.replace(/\\/g, '/').startsWith('apps/zavorth-desktop/'),
+    );
+    if (isDesktopApp) {
+      const desktopTsconfig = path.join(this.projectRoot, 'apps', 'zavorth-desktop', 'tsconfig.json');
+      if (fs.existsSync(desktopTsconfig)) {
+        targetTsconfigPath = desktopTsconfig;
+      }
+    }
+
+    if (fs.existsSync(targetTsconfigPath)) {
       const overlayPath = path.join(sandboxDir, 'tsconfig.sandbox.json');
+      const targetDir = path.dirname(targetTsconfigPath);
       const overlay = {
-        extends: toPosixPath(path.relative(sandboxDir, projectTsconfigPath)),
+        extends: toPosixPath(path.relative(sandboxDir, targetTsconfigPath)),
         compilerOptions: {
           noEmit: true,
-          rootDirs: [toPosixPath(sandboxDir), toPosixPath(this.projectRoot)],
+          rootDirs: [toPosixPath(sandboxDir), toPosixPath(this.projectRoot), toPosixPath(targetDir)],
           ...(containsJavaScript(changes) ? { allowJs: true } : {}),
         },
         include: sandboxFiles.map(toPosixPath),

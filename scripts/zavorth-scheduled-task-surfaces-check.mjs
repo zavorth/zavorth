@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -42,7 +42,7 @@ function ruleMarkers() {
     ['src/contracts/scheduler/ZavorthScheduledTaskSurfaceContract.ts', ['ZAVORTH_SCHEDULED_TASK_SURFACE_CONTRACT_VERSION', 'noLegacyDirectSchedulerMutation', '/unschedule <id>']],
     ['src/services/ZavorthScheduledTaskSurfaceService.ts', ['ZavorthScheduledTaskPersistenceService', 'governed-scheduled-task-surfaces', 'approvalEnvelopeRequiredForMutation']],
     ['src/services/ZavorthAutomationActionService.ts', ['ZavorthScheduledTaskSurfaceService', 'Persistence: ZavorthScheduledTaskPersistenceService']],
-    ['src/gateways/channels/telegram/controllers/TelegramSchedulerController.ts', ['ZavorthScheduledTaskSurfaceService', 'Governed schedule created', 'Recurring report scheduled']],
+    ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramSchedulerController.ts', ['ZavorthScheduledTaskSurfaceService', 'Governed schedule created', 'Recurring report scheduled']],
     ['src/domain/surface/presentation/shared-surface/SharedSurfaceOperationsCommandPack.ts', ["case '/schedule'", "case '/unschedule'", 'handleSchedule', 'handleReport']],
     ['src/services/SharedSurfaceCommandContract.ts', ["commandType: '/schedule'", "commandType: '/schedules'", "commandType: '/unschedule'", "commandType: '/report'"]],
     ['src/sdk/contracts.ts', ['ZavorthScheduledTaskSurfaceContract']],
@@ -59,7 +59,7 @@ function ruleMarkers() {
 }
 
 function ruleTelegramNoDirectSchedulerMutation() {
-  const text = read('src/gateways/channels/telegram/controllers/TelegramSchedulerController.ts');
+  const text = read('src/domain/channels/infrastructure/transports/telegram/controllers/TelegramSchedulerController.ts');
   const directCalls = [
     '.scheduleTask(',
     '.removeTask(',

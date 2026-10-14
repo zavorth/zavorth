@@ -786,7 +786,7 @@ export class ZavorthAcpServer {
     const slash = raw.match(/^\/(model|strong)(?:\s+(.*))?$/i);
     if (slash) {
       try {
-        const { LlmRoleSurfaceCommands } = await import('../services/llm/LlmRoleSurfaceCommands.js');
+        const { LlmRoleSurfaceCommands } = await import('../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js');
         const { getRuntimeCompositionRoot } = await import('../runtime/agent/RuntimeCompositionRoot.js');
         const commands = new LlmRoleSurfaceCommands();
         const runtime = getRuntimeCompositionRoot('acp').getLlmRuntimeService();

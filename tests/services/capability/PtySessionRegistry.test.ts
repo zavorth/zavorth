@@ -1,4 +1,4 @@
-import { PtySessionService } from '../../../src/services/PtySessionService.js';
+import { PtySessionService } from '../../../src/domain/surface/infrastructure/terminal/PtySessionService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -4,7 +4,7 @@ import { FileTransferService } from '../../src/services/FileTransferService.js';
 import { MigrationImportService } from '../../src/services/MigrationImportService.js';
 import { RuntimeFamilyClosureService } from '../../src/services/RuntimeFamilyClosureService.js';
 import { SpeechRuntimeService } from '../../src/services/SpeechRuntimeService.js';
-import { VoiceSessionService } from '../../src/services/VoiceSessionService.js';
+import { VoiceSessionService } from '../../src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.js';
 import { WebExtractService } from '../../src/services/WebExtractService.js';
 import { CapabilityNormalizationService } from '../../src/services/CapabilityNormalizationService.js';
 

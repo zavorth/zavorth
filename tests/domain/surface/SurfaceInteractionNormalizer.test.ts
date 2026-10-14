@@ -4,7 +4,6 @@ import {
   parseSurfaceInteraction,
   parseSurfaceInteractionAsync,
   SemanticApprovalClassifier,
-  mapApprovalIntentToChoice,
   SEMANTIC_INTERACTION_CONTRACT_VERSION,
   toPermissionApprovalArgs,
 } from '../../../src/domain/surface/application/surface-projection/index.js';
@@ -177,20 +176,34 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
   });
 
   describe('Semantic Approval Classification & Async Interaction (Pillar 1)', () => {
-    it('maps approval intents strictly to lowercase permission choices', () => {
-      expect(mapApprovalIntentToChoice('approve', 'once')).toBe('once');
-      expect(mapApprovalIntentToChoice('approve', 'session')).toBe('session');
-      expect(mapApprovalIntentToChoice('approve', 'always')).toBe('always');
-      expect(mapApprovalIntentToChoice('deny')).toBe('deny');
-      expect(mapApprovalIntentToChoice('defer')).toBeNull();
-      expect(mapApprovalIntentToChoice('steering')).toBeNull();
-      expect(mapApprovalIntentToChoice('needs_clarification')).toBeNull();
+    it('clamps a confident free-text session request to a single-use once', async () => {
+      const mockLlm: LLMAdapter = {
+        complete: jest.fn().mockResolvedValue(
+          JSON.stringify({ intent: 'APPROVE', confidence: 0.95, reasoning: 'go' }),
+        ),
+      } as unknown as LLMAdapter;
+      const classifier = new SemanticApprovalClassifier(mockLlm);
+
+      const event = await parseSurfaceInteractionAsync(
+        {
+          surface: 'telegram',
+          raw: 'pode rodar sempre nessa sessao',
+          metadata: { approvalId: TASK_ID, riskLevel: 'LOW', preferredScope: 'session' },
+        },
+        classifier,
+      );
+
+      // Governed pipeline: whatever scope the free text proposed, the
+      // RiskGovernor clamps the grant to a single-use 'once'.
+      expect(event?.action).toBe('approve');
+      expect(event?.choice).toBe('once');
+      expect(event?.metadata?.intent).toBe('APPROVE');
     });
 
     it('classifies multilingual natural approval and maps to permission event', async () => {
       const mockLlm: LLMAdapter = {
         complete: jest.fn().mockResolvedValue(
-          JSON.stringify({ intent: 'approve', confidence: 0.95, directives: [] }),
+          JSON.stringify({ intent: 'APPROVE', confidence: 0.95, reasoning: 'go' }),
         ),
       } as unknown as LLMAdapter;
       const classifier = new SemanticApprovalClassifier(mockLlm);
@@ -200,21 +213,21 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
         {
           surface: 'telegram',
           raw: 'yes please proceed and run it',
-          metadata: { approvalId: TASK_ID },
+          metadata: { approvalId: TASK_ID, riskLevel: 'LOW' },
         },
         classifier,
       );
       expect(enEvent?.action).toBe('approve');
       expect(enEvent?.choice).toBe('once');
       expect(enEvent?.approvalId).toBe(TASK_ID);
-      expect(enEvent?.metadata?.intent).toBe('approve');
+      expect(enEvent?.metadata?.intent).toBe('APPROVE');
 
       // Portuguese natural approve
       const ptEvent = await parseSurfaceInteractionAsync(
         {
           surface: 'whatsapp',
           raw: 'sim pode aprovar',
-          metadata: { approvalId: TASK_ID },
+          metadata: { approvalId: TASK_ID, riskLevel: 'LOW' },
         },
         classifier,
       );
@@ -242,6 +255,7 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
       expect(enDeny?.action).toBe('reject');
       expect(enDeny?.choice).toBe('deny');
       expect(enDeny?.approvalId).toBe(TASK_ID);
+      expect(enDeny?.metadata?.intent).toBe('REJECT');
 
       const ptDeny = await parseSurfaceInteractionAsync(
         {
@@ -274,7 +288,7 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
       expect(deferEvent?.action).toBe('unknown');
       expect(deferEvent?.choice).toBeNull();
       expect(deferEvent?.metadata?.status).toBe('deferred');
-      expect(deferEvent?.metadata?.intent).toBe('defer');
+      expect(deferEvent?.metadata?.intent).toBe('INQUIRY');
     });
 
     it('classifies change-request replies as INQUIRY and extracts the steering directives', async () => {
@@ -298,10 +312,10 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
         },
         classifier,
       );
-      // Governed pipeline: a change request is an INQUIRY (legacy defer) —
-      // undecided, the menu stays live for the agent answer flow.
+      // Governed pipeline: a change request is an INQUIRY — undecided, the
+      // menu stays live for the agent answer flow.
       expect(steerEvent?.metadata?.status).toBe('deferred');
-      expect(steerEvent?.metadata?.intent).toBe('defer');
+      expect(steerEvent?.metadata?.intent).toBe('INQUIRY');
       // The steering directives ride the governed classifier result.
       const direct = await classifier.classifyDecision({
         text: 'change the timeout and modify port',
@@ -310,13 +324,13 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
       expect(direct.directives).toEqual(['change the timeout and modify port']);
     });
 
-    it('returns needs_clarification when confidence is below threshold or input is noise', async () => {
+    it('returns an UNKNOWN clarification event when confidence is below governor grade', async () => {
       const mockLlm: LLMAdapter = {
         complete: jest.fn().mockResolvedValue(
           JSON.stringify({
-            intent: 'needs_clarification',
+            intent: 'UNKNOWN',
             confidence: 0.1,
-            directives: [],
+            reasoning: 'noise',
           }),
         ),
       } as unknown as LLMAdapter;
@@ -333,12 +347,12 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
       expect(noiseEvent?.kind).toBe('unknown');
       expect(noiseEvent?.action).toBe('unknown');
       expect(noiseEvent?.metadata?.clarificationNeeded).toBe(true);
-      expect(noiseEvent?.metadata?.intent).toBe('needs_clarification');
+      expect(noiseEvent?.metadata?.intent).toBe('UNKNOWN');
     });
 
     it('immediately bypasses classifier for structured inputs (callbacks, numbered, slash)', async () => {
       const mockClassifier = {
-        classify: jest.fn(),
+        classifyDecision: jest.fn(),
       };
 
       const callbackEvent = await parseSurfaceInteractionAsync(
@@ -347,10 +361,10 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
           raw: `task:once:${TASK_ID}`,
           kindHint: 'callback',
         },
-        mockClassifier,
+        mockClassifier as never,
       );
       expect(callbackEvent?.kind).toBe('callback');
-      expect(mockClassifier.classify).not.toHaveBeenCalled();
+      expect(mockClassifier.classifyDecision).not.toHaveBeenCalled();
 
       const numberedEvent = await parseSurfaceInteractionAsync(
         {
@@ -358,10 +372,10 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
           raw: '1',
           numberedOptions: ['once', 'session', 'always', 'deny'],
         },
-        mockClassifier,
+        mockClassifier as never,
       );
       expect(numberedEvent?.kind).toBe('numbered_reply');
-      expect(mockClassifier.classify).not.toHaveBeenCalled();
+      expect(mockClassifier.classifyDecision).not.toHaveBeenCalled();
     });
   });
 });

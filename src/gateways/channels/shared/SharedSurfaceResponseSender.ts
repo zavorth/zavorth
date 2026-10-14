@@ -12,6 +12,7 @@ import {
   type SurfaceProjectorOutput,
 } from '../../../domain/surface/application/surface-projection/index.js';
 import { normalizeChannelId } from '../../../domain/channels/domain/normalizeChannelId.js';
+import { ToolHookPipelineService } from '../../../services/ToolHookPipelineService.js';
 
 export function resolveSharedSurfaceRenderTarget(platform: unknown): SurfaceRenderTarget {
   const normalized = normalizeChannelId(String(platform || '')) || 'plain';
@@ -48,6 +49,20 @@ export async function replyWithSharedSurfaceResponse(
   const channel = resolveSharedSurfaceChannel(ctx.platform);
   const output = projectSharedSurfaceResponse(ctx.platform, response, options);
 
+  const pipeline = ToolHookPipelineService.getDefaultPipeline();
+  const beforeSend = await pipeline.run({
+    event: 'channel.before_send',
+    context: {
+      channel,
+      platform: ctx.platform,
+      userId: ctx.userId,
+      text: output.text,
+    },
+  });
+  if (!beforeSend.ok) {
+    throw new Error(`Outbound message to channel "${channel}" was blocked by channel.before_send hook.`);
+  }
+
   // Messaging APIs often ignore non-native replyOptions; always send text.
   // Telegram/Discord gateways that understand reply_markup/components still get them.
   const transportOptions = filterTransportReplyOptions(channel, output.replyOptions);
@@ -57,6 +72,16 @@ export async function replyWithSharedSurfaceResponse(
   } else {
     await ctx.reply(output.text);
   }
+
+  await pipeline.run({
+    event: 'channel.after_send',
+    context: {
+      channel,
+      platform: ctx.platform,
+      userId: ctx.userId,
+      textLength: output.text.length,
+    },
+  });
 
   // Track pending approvals so numbered replies / reactions can resolve task id.
   const trackId = String(

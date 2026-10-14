@@ -1,4 +1,4 @@
-﻿import { AutomationBlueprintService } from '../../../src/services/automation/AutomationBlueprintService.js';
+﻿import { AutomationBlueprintService } from '../../../src/domain/execution/application/services/automation/AutomationBlueprintService.js';
 
 describe('AutomationBlueprintService parameterized prompts', () => {
   beforeEach(() => {

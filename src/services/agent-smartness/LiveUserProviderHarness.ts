@@ -5,7 +5,7 @@ import https from 'node:https';
 import path from 'node:path';
 import type { ChatMessage, ToolDefinition } from '../../providers/ILlmProvider.js';
 import { ZavorthI18nService } from '../../i18n/ZavorthI18nService.js';
-import { LlmRuntimeService, type LlmRuntimeResult } from '../llm/LlmRuntimeService.js';
+import { LlmRuntimeService, type LlmRuntimeResult } from '../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { resolveUserProviderSelection, type UserProviderSelection } from '../UserSelectionResolver.js';
 import {
   liveProviderFamilyFromId as familyFromProviderId,

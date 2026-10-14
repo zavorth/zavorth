@@ -1,12 +1,12 @@
 import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
-import { RuntimeFailurePolicy } from '../../../src/services/llm/RuntimeFailurePolicy.js';
+import { RuntimeFailurePolicy } from '../../../src/domain/providers/infrastructure/llm/RuntimeFailurePolicy.js';
 import { RuntimeModelFailureError, type RuntimeModelFailure } from '../../../src/contracts/runtime/model/index.js';
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
-import { RuntimeRouteResolver } from '../../../src/services/llm/RuntimeRouteResolver.js';
-import { ModelRuntimeDiagnosticsService } from '../../../src/services/llm/ModelRuntimeDiagnosticsService.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { RuntimeRouteResolver } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
+import { ModelRuntimeDiagnosticsService } from '../../../src/domain/providers/infrastructure/llm/ModelRuntimeDiagnosticsService.js';
 import { ProviderPluginSeam } from '../../../src/providers/plugin/ProviderPluginSeam.js';
 import { getRuntimeCompositionRoot, RuntimeCompositionRoot } from '../../../src/runtime/agent/RuntimeCompositionRoot.js';
-import type { RuntimeRouteResolverDeps } from '../../../src/services/llm/RuntimeRouteResolver.js';
+import type { RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

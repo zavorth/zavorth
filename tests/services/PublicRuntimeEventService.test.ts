@@ -1,5 +1,5 @@
 import { PublicRuntimeEventService } from '../../src/services/PublicRuntimeEventService.js';
-import type { WebRealtimeEvent } from '../../src/services/WebRealtimeService.js';
+import type { WebRealtimeEvent } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 
 describe('PublicRuntimeEventService', () => {
   it('maps permission events to canonical approval.request without execution authority', () => {

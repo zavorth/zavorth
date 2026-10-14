@@ -1,5 +1,5 @@
 import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
-import { ZavorthScheduledTaskOperationalGuardService } from '../../../src/services/ZavorthScheduledTaskOperationalGuardService.js';
+import { ZavorthScheduledTaskOperationalGuardService } from '../../../src/domain/execution/application/services/action/ZavorthScheduledTaskOperationalGuardService.js';
 
 
 describe('ZavorthScheduledTaskOperationalGuardService', () => {

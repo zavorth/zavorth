@@ -15,7 +15,7 @@
  */
 
 import { AgentLLMRuntime, type AgentLLMRuntimeOptions } from './AgentLLMRuntime.js';
-import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { registerClaudeAgentSdkPlugin } from '../../../../providers/plugin/ClaudeAgentSdkProviderPlugin.js';
 import type { CanonicalModelRuntime } from '../../../../contracts/runtime/model/index.js';
 

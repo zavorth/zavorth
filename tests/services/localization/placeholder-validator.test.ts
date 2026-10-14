@@ -12,7 +12,7 @@ import {
   ZavorthOnDemandTranslationService,
   type TranslationProviderBridge,
 } from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
-import { ZavorthJsonSchemaRepairService } from '../../../src/services/llm/repair/ZavorthJsonSchemaRepairService.js';
+import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 import { en } from '../../../src/services/localization/catalogs/en.js';
 
 function makeStorageDir(): string {

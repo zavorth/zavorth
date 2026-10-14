@@ -3,8 +3,8 @@ import {
   PermissionService,
   formatPostApprovalEffectReply,
   type PostApprovalEffectResult,
-} from '../../src/services/PermissionService.js';
-import type { SelfModificationCommandService } from '../../src/services/SelfModificationCommandService.js';
+} from '../../src/domain/security/application/services/PermissionService.js';
+import type { SelfModificationCommandService } from '../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { registerSelfmodPostApprovalEffects } from '../../src/bootstrap/surfaceRuntimeFactories.js';
 
 type SelfmodEffectTarget = Pick<SelfModificationCommandService, 'applyPreview' | 'rollbackChangeSet'>;

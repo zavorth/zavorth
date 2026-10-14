@@ -1,10 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { LlmRoleRoutingService } from '../../../src/services/llm/LlmRoleRoutingService';
-import { LlmRoleStoreService } from '../../../src/services/llm/LlmRoleStoreService';
-import { LlmRoleCatalogService } from '../../../src/services/llm/LlmRoleCatalogService';
-import { LlmRoleSurfaceCommands } from '../../../src/services/llm/LlmRoleSurfaceCommands';
+import { LlmRoleRoutingService } from '../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService';
+import { LlmRoleStoreService } from '../../../src/domain/providers/infrastructure/llm/LlmRoleStoreService';
+import { LlmRoleCatalogService } from '../../../src/domain/providers/infrastructure/llm/LlmRoleCatalogService';
+import { LlmRoleSurfaceCommands } from '../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands';
 
 describe('LlmRoleSurfaceCommands', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-llm-role-cmds-'));

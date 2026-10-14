@@ -6,12 +6,12 @@ import type {
 import { getI18nService } from '../../../../../i18n/ZavorthI18nService.js';
 import { Database } from '../../../../../storage/Database.js';
 import { SchedulerRunRepository } from '../../../../../storage/SchedulerRunRepository.js';
-import { resolveSchedulerEngineOnce } from '../../../../../services/SchedulerEngineComposition.js';
+import { resolveSchedulerEngineOnce } from '../../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import {
   createDefaultScheduledRunReplayService,
   ScheduledRunReplayService,
 } from '../../../../../services/ScheduledRunReplayService.js';
-import type { SchedulerService } from '../../../../../services/SchedulerService.js';
+import type { SchedulerService } from '../../../../../../src/domain/execution/application/services/SchedulerService.js';
 
 export interface AutomationSchedulerCommandArgs {
   readonly action?:

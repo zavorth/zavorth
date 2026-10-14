@@ -13,7 +13,7 @@ import { getUnifiedApprovalHarness } from './approval/UnifiedApprovalHarnessServ
 import { NodeCapabilityService } from './NodeCapabilityService.js';
 import { NodeInvocationStoreService } from './NodeInvocationStoreService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
-import { CanonicalExecutionPipelineService } from './CanonicalExecutionPipelineService.js';
+import { CanonicalExecutionPipelineService } from '../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 import { globalLiveNodeRegistry, LiveNodeRegistryService } from './LiveNodeRegistryService.js';
 
 type NodeInvokeDevicePolicy = Pick<DeviceCapabilityPolicy, 'readPolicy'>;

@@ -7,7 +7,7 @@ import {
   type DreamConsolidationReceipt,
 } from '../../src/services/memory/MnemosDreamConsolidationService.js';
 import { MemoryRecallScorer } from '../../src/domain/memory/application/scoring/MemoryRecallScorer.js';
-import { ChatStreamSessionService } from '../../src/services/ChatStreamSessionService.js';
+import { ChatStreamSessionService } from '../../src/domain/surface/application/services/ChatStreamSessionService.js';
 import type { LlmFactExtractorEngine } from '../../src/domain/memory/infrastructure/graph/MemoryGraphConsolidator.js';
 
 describe('Mnemos Dream Cycle: Background Consolidation & Semantic Graph Synthesis (Etapa 3)', () => {

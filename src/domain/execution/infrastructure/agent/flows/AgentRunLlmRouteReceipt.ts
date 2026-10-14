@@ -1,4 +1,4 @@
-import type { LlmRuntimeRouteReceipt } from '../../../../../services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeRouteReceipt } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type {
   UniversalAgentModelProfile,
   UniversalAgentRun,

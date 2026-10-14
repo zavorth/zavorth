@@ -1,6 +1,6 @@
 import { SubagentStepLedger, resetSubagentStepLedgerForTests } from '../../src/policy/subagentStepLedger.js';
 import { ZavorthLiveSubagentExecutionService } from '../../src/services/ZavorthLiveSubagentExecutionService.js';
-import type { LlmRuntimeResult } from '../../src/services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeResult } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ZavorthGovernedSubagentProfile } from '../../src/contracts/runtime/ZavorthGovernedSubagentContract.js';
 
 type AnyAsPartial = {

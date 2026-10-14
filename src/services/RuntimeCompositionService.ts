@@ -2,7 +2,7 @@ import { config } from '../config/index.js';
 import type { ToolExecutor } from '../execution/ToolExecutor.js';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { GraphRuntimeService } from './graph/GraphRuntimeService.js';
-import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { MemoryRuntimeService } from './memory/MemoryRuntimeService.js';
 import { SandboxExecutionService } from './SandboxExecutionService.js';

@@ -4,8 +4,8 @@ import yaml from 'js-yaml';
 
 import { findProjectRoot } from '../config/configHelpers.js';
 import { logger } from '../logger.js';
-import { resolveProofLedgerOnce } from './proof/ProofLedgerComposition.js';
-import type { ProofEventAppendInput, ProofLedgerService } from './proof/ProofLedgerService.js';
+import { resolveProofLedgerOnce } from '../../src/domain/execution/infrastructure/proof/ProofLedgerComposition.js';
+import type { ProofEventAppendInput, ProofLedgerService } from '../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 
 /**
  * The reasoning-effort law, runtime-authoritative.

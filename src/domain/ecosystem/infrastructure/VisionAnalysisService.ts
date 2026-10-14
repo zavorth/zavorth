@@ -1,4 +1,4 @@
-import { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
 import type { ChatMessage } from '../../../providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';

@@ -6,7 +6,7 @@ import type {
 } from '../src/contracts/ZavorthScheduledTaskContract.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type { ZavorthScheduledTaskRuntimeInput } from '../src/contracts/ZavorthScheduledTaskRuntimeContract.js';
-import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from '../src/services/ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
+import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from '../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
 
 type Args = {
   json: boolean;

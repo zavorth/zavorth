@@ -1,7 +1,7 @@
 import path from 'path';
 import { CapabilityLifecycleService } from '../src/services/CapabilityLifecycleService.js';
 import { EnvFileService } from '../src/services/EnvFileService.js';
-import { normalizeZavorthProfile, RuntimeProfileService } from '../src/services/RuntimeProfileService.js';
+import { normalizeZavorthProfile, RuntimeProfileService } from '../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 
 type CliOptions = {
   profile: 'core' | 'ops' | 'full';

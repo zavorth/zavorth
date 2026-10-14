@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-import { ZavorthOperationalStateDbService } from './ZavorthOperationalStateDbService.js';
+import { ZavorthOperationalStateDbService } from '../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
 

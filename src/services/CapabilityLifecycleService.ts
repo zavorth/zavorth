@@ -12,7 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
 import { getDefaultCapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
-import { type ZavorthProfile, normalizeZavorthProfile, RuntimeProfileService } from './RuntimeProfileService.js';
+import { type ZavorthProfile, normalizeZavorthProfile, RuntimeProfileService } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 
 import { logger } from '../logger.js';
 

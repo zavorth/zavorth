@@ -1,7 +1,7 @@
 import { Context, InputFile } from 'grammy';
-import { resolveSchedulerEngineOnce } from '../../../../../services/SchedulerEngineComposition.js';
-import type { SchedulerService } from '../../../../../services/SchedulerService.js';
-import { TELEGRAM_DELIVERY_CHANNEL } from '../../../../../services/SchedulerService.js';
+import { resolveSchedulerEngineOnce } from '../../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
+import type { SchedulerService } from '../../../../../../src/domain/execution/application/services/SchedulerService.js';
+import { TELEGRAM_DELIVERY_CHANNEL } from '../../../../../../src/domain/execution/application/services/SchedulerService.js';
 import { resolveCanonicalActorUserId } from '../../../../../identity/CanonicalActorResolver.js';
 
 type BotApiLike = {

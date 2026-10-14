@@ -1,4 +1,4 @@
-import { ComposerActionService } from '../../src/services/ComposerActionService';
+import { ComposerActionService } from '../../src/domain/surface/application/services/compose/ComposerActionService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

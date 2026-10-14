@@ -1,5 +1,5 @@
-import { matchesCron, PersonaRoutineScheduler } from '../../../src/services/automation/PersonaRoutineScheduler.js';
-import { AutomationBlueprintService } from '../../../src/services/automation/AutomationBlueprintService.js';
+import { matchesCron, PersonaRoutineScheduler } from '../../../src/domain/execution/application/services/automation/PersonaRoutineScheduler.js';
+import { AutomationBlueprintService } from '../../../src/domain/execution/application/services/automation/AutomationBlueprintService.js';
 import type { Persona, PersonaRoutine } from '../../../src/runtime/agent/roster/PersonaContract.js';
 import type { PersonaRegistryService } from '../../../src/runtime/agent/roster/PersonaRegistryService.js';
 import type { PersonaTaskRunner } from '../../../src/runtime/agent/roster/PersonaTaskRunnerContract.js';

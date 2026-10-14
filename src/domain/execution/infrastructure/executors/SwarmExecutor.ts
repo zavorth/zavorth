@@ -1,7 +1,7 @@
 import { IExecutor } from '../../../../contracts/IExecutor.js';
 import { ExecutionRequest, ExecutionResult } from '../../../../contracts/ExecutionContract.js';
 import { SwarmOrchestrator, type SwarmRole } from '../sessions/v2/SwarmOrchestrator.js';
-import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { v4 as uuidv4 } from 'uuid';
 import * as path from 'path';
 import { asErrorLike } from '../../../../utils/errorLike';

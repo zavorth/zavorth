@@ -10,7 +10,7 @@ import {
 } from '../../orchestrator/graph/SupervisorGraph.js';
 import type { ChatMessage, ToolDefinition } from '../../providers/ILlmProvider.js';
 import { ExecutionIntentClassifierService } from '../ExecutionIntentClassifierService.js';
-import type { LlmRunOptions, LlmRuntimeService } from '../llm/LlmRuntimeService.js';
+import type { LlmRunOptions, LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { ProviderStrategyService } from '../ProviderStrategyService.js';
 import { SkillRoutingService } from '../SkillRoutingService.js';
 import { CostBudgetService } from '../telemetry/CostBudgetService.js';

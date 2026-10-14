@@ -16,7 +16,7 @@ import { BaseTool } from './BaseTool.js';
 import { AgentConsensusEngine } from '../../../agents/AgentConsensusEngine.js';
 import { ConsensusWithFallback } from '../../../agents/ConsensusWithFallback.js';
 import { createLlmRuntimeChatPort } from '../../../agents/LlmChatPort.js';
-import { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
 import {
   resolveConsensusPanel,

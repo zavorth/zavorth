@@ -1,9 +1,9 @@
 import { Context } from 'grammy';
 import { config } from '../../../../../../config/index.js';
 import { ProviderControlPlaneService } from '../../../../../../services/ProviderControlPlaneService.js';
-import { LlmRoleRoutingService } from '../../../../../../services/llm/LlmRoleRoutingService.js';
-import { LlmRoleSurfaceCommands } from '../../../../../../services/llm/LlmRoleSurfaceCommands.js';
-import { LlmRuntimeService } from '../../../../../../services/llm/LlmRuntimeService.js';
+import { LlmRoleRoutingService } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
+import { LlmRoleSurfaceCommands } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
+import { LlmRuntimeService } from '../../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { ProviderFactory } from '../../../../../../providers/ProviderFactory.js';
 import { t } from '../../../../../../i18n/telegram.js';

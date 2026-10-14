@@ -1,4 +1,4 @@
-import { ZavorthUniversalToolCallingAdapterService } from '../../../../src/services/llm/emulation/ZavorthUniversalToolCallingAdapterService';
+import { ZavorthUniversalToolCallingAdapterService } from '../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService';
 
 describe('ZavorthUniversalToolCallingAdapterService', () => {
   let service: ZavorthUniversalToolCallingAdapterService;

@@ -30,7 +30,7 @@ import type {
   SelfModificationApplyResult,
   SelfModificationCommandService,
   SelfModificationPreviewResult,
-} from './SelfModificationCommandService.js';
+} from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 
 type StartRunInput = {
   rawText: string;

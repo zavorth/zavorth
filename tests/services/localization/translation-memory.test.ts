@@ -7,7 +7,7 @@ import {
   TranslationMemory,
 } from '../../../src/services/localization/translation-memory.js';
 import { ZavorthOnDemandTranslationService } from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
-import { ZavorthJsonSchemaRepairService } from '../../../src/services/llm/repair/ZavorthJsonSchemaRepairService.js';
+import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 
 function makeTempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));

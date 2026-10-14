@@ -12,7 +12,7 @@ import type {
   SalesIntentClassificationResult,
   SalesReplyResult,
 } from '../../contracts/core/ISalesIntelligenceEngine.js';
-import type { LlmRuntimeService } from '../llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { HeuristicSalesIntelligenceAdapter } from './HeuristicSalesIntelligenceAdapter.js';
 import { logger } from '../../logger.js';
 

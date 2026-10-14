@@ -70,7 +70,7 @@ import type { GroupStatsService } from '../../../../../../services/GroupStatsSer
 import type { ZavorthControlService } from '../../../../../../services/ZavorthControlService.js';
 import type { DailyReportService } from '../../../../../../services/DailyReportService.js';
 import type { CapabilityLifecycleService } from '../../../../../../services/CapabilityLifecycleService.js';
-import type { RuntimeDiagnosticsService } from '../../../../../../services/RuntimeDiagnosticsService.js';
+import type { RuntimeDiagnosticsService } from '../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
 import type { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';

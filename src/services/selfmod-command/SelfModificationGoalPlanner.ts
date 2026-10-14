@@ -16,7 +16,6 @@ import {
   SANDBOX_YAML_EXTENSIONS,
 } from './SelfModificationValidationSandbox.js';
 import {
-  extractSelfModificationPathFromGoal,
   tryParseSelfModificationJson,
 } from './SelfModificationCommandUtils.js';
 
@@ -112,7 +111,6 @@ export class SelfModificationGoalPlanner {
     const parsed = tryParseSelfModificationJson(
       String(response.content || '').trim(),
     ) as GoalPlannerResponse | null;
-    const heuristicPath = this.extractPathFromGoal(goal);
 
     const rawChanges =
       Array.isArray(parsed?.changes) && parsed?.changes.length > 0
@@ -123,9 +121,7 @@ export class SelfModificationGoalPlanner {
             }))
             .filter((change) => change.filePath && change.instruction)
             .slice(0, MAX_PLANNER_CHANGES)
-        : heuristicPath
-          ? [{ filePath: heuristicPath, instruction: goal }]
-          : [];
+        : [];
 
     const gated = this.gatePlannerCandidates(rawChanges);
 
@@ -226,10 +222,6 @@ export class SelfModificationGoalPlanner {
       }
       results.push(absolutePath);
     }
-  }
-
-  public extractPathFromGoal(goal: string): string | null {
-    return extractSelfModificationPathFromGoal(goal);
   }
 
   /**

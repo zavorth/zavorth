@@ -2,7 +2,7 @@ import {
   SchedulerRunTimeoutError,
   SchedulerService,
   type SchedulerRunRecorder,
-} from '../../src/services/SchedulerService.js';
+} from '../../src/domain/execution/application/services/SchedulerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

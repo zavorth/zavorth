@@ -4,7 +4,7 @@ import path from 'path';
 import { AgentOsRollbackManagerService } from '../../src/services/AgentOsRollbackManagerService.js';
 import { TransactionalExecutionService } from '../../src/services/TransactionalExecutionService.js';
 import { ZavorthAgentOsService } from '../../src/services/ZavorthAgentOsService.js';
-import { ZavorthMutationPlaneService } from '../../src/services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 function createWorkspace(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-os-test-'));

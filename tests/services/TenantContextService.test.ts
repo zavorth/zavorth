@@ -1,4 +1,4 @@
-import { TenantContextService } from '../../src/services/TenantContextService';
+import { TenantContextService } from '../../src/domain/surface/infrastructure/session/context/TenantContextService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

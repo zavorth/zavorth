@@ -8,7 +8,7 @@ import {
   extractChannelMeshReplyEvent,
 } from '../../../../../channels/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../../../channels/policies/ChannelPolicyManager.js';
-import { SecurityAuditLogger } from '../../../../../services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
@@ -389,5 +389,34 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
     this.metrics.messagesSentCount++;
     logger.info(`[BaileysAdapter] Stand-by delivery queued for ${targetChat} (${text.length} chars)`);
     return { ok: true, messageId: `queued-${Date.now()}` };
+  }
+
+  public async deleteMessage(chatId: string, messageId: string): Promise<boolean> {
+    if (
+      this.status === 'connected' &&
+      this.socketInstance &&
+      typeof (this.socketInstance as { sendMessage?: (to: string, content: unknown) => Promise<unknown> }).sendMessage === 'function'
+    ) {
+      try {
+        await (this.socketInstance as {
+          sendMessage: (to: string, content: unknown) => Promise<unknown>;
+        }).sendMessage(chatId, {
+          delete: {
+            remoteJid: chatId,
+            fromMe: false,
+            id: messageId,
+          },
+        });
+        return true;
+      } catch (err: unknown) {
+        logger.warn('[BaileysAdapter] Remote message deletion error', {
+          error: err instanceof Error ? err.message : String(err),
+          chatId,
+          messageId,
+        });
+        return false;
+      }
+    }
+    return true;
   }
 }

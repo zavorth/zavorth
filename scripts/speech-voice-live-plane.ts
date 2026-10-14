@@ -9,7 +9,7 @@ import type { SpeechVoiceLiveEntry } from '../src/contracts/SpeechVoiceLivePlane
 import type { SpeechArtifactRef } from '../src/contracts/SpeechContract.js';
 import { SpeechRuntimeService } from '../src/services/SpeechRuntimeService.js';
 import { SpeechVoiceLivePlaneService } from '../src/services/SpeechVoiceLivePlaneService.js';
-import { VoiceSessionService } from '../src/services/VoiceSessionService.js';
+import { VoiceSessionService } from '../src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.js';
 import { ZavorthProviderLiveProofStoreService } from '../src/services/ZavorthProviderLiveProofStoreService.js';
 
 type Profile = 'configured' | 'staging-live';

@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import path from 'path';
 import { Database } from '../storage/Database.js';
 import { LogRepository } from '../storage/LogRepository.js';
-import { SecurityAuditLogger } from './SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 
 /**
  * Workspace-plane write approval store.

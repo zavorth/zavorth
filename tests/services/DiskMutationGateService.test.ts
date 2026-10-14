@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { DiskMutationGateService } from '../../src/services/DiskMutationGateService.js';
-import { ZavorthMutationPlaneService } from '../../src/services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { isOperatorContinuityEnvelope } from '../../src/runtime/operator/OperatorContinuityEnvelope.js';
 
 describe('DiskMutationGateService', () => {

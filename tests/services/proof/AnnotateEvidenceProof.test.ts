@@ -3,11 +3,11 @@ import {
   parseAnnotateEvidenceSubmission,
   recordAnnotateEvidence,
   type AnnotateEvidenceProofSubmission,
-} from '../../../src/services/proof/AnnotateEvidenceProof.js';
+} from '../../../src/domain/execution/infrastructure/proof/AnnotateEvidenceProof.js';
 import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,
-} from '../../../src/services/proof/ProofLedgerService.js';
+} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 
 function createService(): ProofLedgerService {
   let counter = 0;

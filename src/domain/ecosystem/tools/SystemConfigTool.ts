@@ -695,8 +695,16 @@ export class SystemConfigTool extends BaseTool {
     if ('status' in receipt && receipt.status === 'approved') {
       return true;
     }
-    if ('choice' in receipt && receipt.choice === 'allow') {
-      return true;
+    if ('choice' in receipt && typeof receipt.choice === 'string') {
+      const choice = receipt.choice;
+      if (
+        choice === 'allow' ||
+        choice === 'approve_once' ||
+        choice === 'approve_session' ||
+        choice === 'approve_always'
+      ) {
+        return true;
+      }
     }
     return false;
   }

@@ -14,7 +14,7 @@ import {
 } from './McpManifest.js';
 import { McpToolPolicyFileService } from '../../../services/McpToolPolicyFileService.js';
 
-import { SecurityAuditLogger } from '../../../services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
 import { type AgentToolSecurityDefinition } from '../../../security/AgentSecurityPolicyEngine.js';
 import {
   McpToolPolicy,

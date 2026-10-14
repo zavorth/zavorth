@@ -18,7 +18,7 @@ import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthC
 import { ProviderInterviewService } from '../../../services/providers/interview/ProviderInterviewService.js';
 import { TerminalInterviewRenderer } from '../../../services/providers/interview/TerminalInterviewRenderer.js';
 import { ProviderAuthoringService } from '../../../services/providers/authoring/ProviderAuthoringService.js';
-import { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { loadZavorthYaml } from '../../../config/zavorthYaml.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { paintCliBadge, paintCliDivider } from '../ZavorthCliVisualTheme.js';

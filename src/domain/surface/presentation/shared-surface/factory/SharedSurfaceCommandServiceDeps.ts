@@ -5,7 +5,7 @@ import type { DesktopResourcePlaneService } from "../../../../../services/Deskto
 import type { CompanionControlService } from "../../../../../services/CompanionControlService.js";
 import type { CompanionWorkspaceOptimizerService } from "../../../../../services/CompanionWorkspaceOptimizerService.js";
 import type { ModeEscalationService } from "../../../../../services/ModeEscalationService.js";
-import type { RuntimeDiagnosticsService } from "../../../../../services/RuntimeDiagnosticsService.js";
+import type { RuntimeDiagnosticsService } from "../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js";
 import type { SupervisedRuntimeService } from "../../../../../services/SupervisedRuntimeService.js";
 import type { AutoRepairService } from "../../../../../services/AutoRepairService.js";
 import type { ZavorthBridgePreferenceStore } from "../../../../../agents/ZavorthBridgePreferenceStore.js";
@@ -74,7 +74,7 @@ import type { ZavorthReplayLearningControlPlaneService } from "../../../../../se
 import type { ZavorthEcosystemControlPlaneService } from "../../../../../services/ZavorthEcosystemControlPlaneService.js";
 import type { ZavorthDistributedRuntimeControlPlaneService } from "../../../../../services/ZavorthDistributedRuntimeControlPlaneService.js";
 import type { ZavorthRuntimeStabilityControlPlaneService } from "../../../../../services/ZavorthRuntimeStabilityControlPlaneService.js";
-import type { ZavorthRolloutReadinessControlPlaneService } from "../../../../../services/ZavorthRolloutReadinessControlPlaneService.js";
+import type { ZavorthRolloutReadinessControlPlaneService } from "../../../../../domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js";
 import type { ZavorthNaturalSetupControlPlaneService } from "../../../../../services/ZavorthNaturalSetupControlPlaneService.js";
 import type { ZavorthAutomationControlPlaneService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js";
 import type { ZavorthAutomationActionService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js";

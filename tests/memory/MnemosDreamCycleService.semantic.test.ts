@@ -1,4 +1,4 @@
-import { MnemosDreamCycleService } from '../../src/services/MnemosDreamCycleService.js';
+import { MnemosDreamCycleService } from '../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
 import type { MnemosDreamCycleInput } from '../../src/contracts/MnemosDreamCycleContract.js';
 
 describe('MnemosDreamCycleService Semantic Hardening', () => {

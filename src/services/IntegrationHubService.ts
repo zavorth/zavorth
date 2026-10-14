@@ -16,8 +16,8 @@ import { ProviderDoctorService } from './ProviderDoctorService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { IntegrationRouterService } from './IntegrationRouterService.js';
 import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
-import { VendorLicenseGuardService } from './VendorLicenseGuardService.js';
-import { VendorReleaseIndexService } from './VendorReleaseIndexService.js';
+import { VendorLicenseGuardService } from '../domain/governance/infrastructure/release/VendorLicenseGuardService.js';
+import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
 
 type IntegrationHubRuntime = {
   now?: () => Date;

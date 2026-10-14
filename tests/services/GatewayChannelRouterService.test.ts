@@ -1,8 +1,8 @@
 import { GatewayChannelRegistryService } from '../../src/services/GatewayChannelRegistryService.js';
 import { GatewayChannelRouterService } from '../../src/services/GatewayChannelRouterService.js';
-import { GatewaySessionReadModelService } from '../../src/services/GatewaySessionReadModelService.js';
-import { GatewaySessionService } from '../../src/services/GatewaySessionService.js';
-import { GatewaySessionStoreService } from '../../src/services/GatewaySessionStoreService.js';
+import { GatewaySessionReadModelService } from '../../src/domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
+import { GatewaySessionService } from '../../src/domain/surface/infrastructure/session/GatewaySessionService.js';
+import { GatewaySessionStoreService } from '../../src/domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

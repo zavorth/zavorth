@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { ToolHookPipelineService } from './ToolHookPipelineService.js';
-import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { logger } from '../logger.js';
 import type { ChatMessage } from '../providers/ILlmProvider.js';
@@ -164,6 +164,19 @@ ${gitDiff.slice(0, 4000)}
       const timestamp = new Date().toISOString().split('T')[0];
       const lessonBlock = `\n\n### Lesson from ${timestamp}\n${guidelines}\n`;
 
+      const beforeWrite = await this.hookPipeline.run({
+        event: 'memory.before_write',
+        workspace: workspacePath,
+        context: {
+          target: agentsMdPath,
+          guidelines,
+        },
+      });
+      if (!beforeWrite.ok) {
+        logger.warn('[MemoryConsolidator] memory.before_write hook blocked memory persist.');
+        return;
+      }
+
       const index = agentsContent.indexOf(sectionHeader);
       if (index !== -1) {
         const insertIndex = index + sectionHeader.length;
@@ -177,8 +190,18 @@ ${gitDiff.slice(0, 4000)}
         fs.writeFileSync(agentsMdPath, agentsContent + newSection, 'utf8');
       }
 
+      await this.hookPipeline.run({
+        event: 'memory.after_write',
+        workspace: workspacePath,
+        context: {
+          target: agentsMdPath,
+          lessonBlock,
+        },
+      });
+
       logger.info('[MemoryConsolidator] Guidelines successfully appended.');
-    } catch (error: unknown) {logger.error('[MemoryConsolidator] Error during memory consolidation:', error);
+    } catch (error: unknown) {
+      logger.error('[MemoryConsolidator] Error during memory consolidation:', error);
     }
   }
 }

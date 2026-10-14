@@ -12,7 +12,6 @@ import {
   formatChannelApprovalString,
 } from '../../services/localization/channelApprovalStrings.js';
 import {
-  mapLegacyIntentToGoverned,
   type ClassifierPolicy,
   type GovernedApprovalIntent,
   type IApprovalClassifier,
@@ -545,32 +544,25 @@ export class ApprovalCoordinator {
     try {
       const leaderRef = menuRefs[0];
       const leaderGroup = leaderRef ? this.findLiveCoalescedGroupByRef(leaderRef) : null;
-      if (typeof classifier.classifyDecision === 'function') {
-        const decision = await classifier.classifyDecision(
-          {
-            text,
-            approvalId: leaderRef,
-            approvalTitle: leaderGroup?.leaderLabel ?? null,
-            riskLevel,
-            scopeOptions: ['once', 'deny'],
-          },
-          policy,
-        );
-        return {
-          governedIntent: decision.intent,
-          confidence: decision.confidence,
-          proposedScope: decision.scope ?? 'once',
-        };
-      }
-      const legacy = await classifier.classify({ text }, policy);
+      const decision = await classifier.classifyDecision(
+        {
+          text,
+          approvalId: leaderRef,
+          approvalTitle: leaderGroup?.leaderLabel ?? null,
+          riskLevel,
+          scopeOptions: ['once', 'deny'],
+        },
+        policy,
+      );
       return {
-        governedIntent: mapLegacyIntentToGoverned(legacy.intent),
-        confidence: legacy.confidence,
-        proposedScope: 'once',
+        governedIntent: decision.intent,
+        confidence: decision.confidence,
+        proposedScope: decision.scope ?? 'once',
       };
     } catch {
-      // A failing classifier never decides: fail closed to UNKNOWN so the
-      // governed pipeline asks for structured clarification instead.
+      // A failing (or contract-less) classifier never decides: fail closed
+      // to UNKNOWN so the governed pipeline asks for structured
+      // clarification instead.
       return { governedIntent: 'UNKNOWN', confidence: 0, proposedScope: 'once' };
     }
   }

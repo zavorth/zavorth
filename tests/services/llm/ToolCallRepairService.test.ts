@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { ToolCallRepairService } from '../../../src/services/llm/ToolCallRepairService.js';
+import { ToolCallRepairService } from '../../../src/domain/providers/infrastructure/llm/ToolCallRepairService.js';
 
 describe('ToolCallRepairService (Open-Source Model Tool Call Auto-Repair)', () => {
   it('should auto-repair XML-style tool calls', () => {

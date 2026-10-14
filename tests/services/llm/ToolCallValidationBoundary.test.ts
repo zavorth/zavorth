@@ -1,4 +1,4 @@
-import { ToolCallValidationBoundary } from '../../../src/services/llm/ToolCallValidationBoundary.js';
+import { ToolCallValidationBoundary } from '../../../src/domain/providers/infrastructure/llm/ToolCallValidationBoundary.js';
 import type { ToolCall, ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 
 function tool(name: string): ToolDefinition {

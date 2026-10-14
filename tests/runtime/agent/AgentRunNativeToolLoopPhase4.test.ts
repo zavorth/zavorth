@@ -3,8 +3,8 @@ import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 import { AgentRunLlmRequestBuilder } from '../../../src/runtime/agent/AgentRunLlmRequestBuilder.js';
 import { AgentRunLlmRuntimeExecutor } from '../../../src/runtime/agent/AgentRunLlmRuntimeExecutor.js';
 import { AgentRunNativeToolLoopService } from '../../../src/runtime/agent/AgentRunNativeToolLoopService.js';
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
-import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/services/llm/RuntimeRouteResolver.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 import {
   CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,
   type ResolvedModelRoute,

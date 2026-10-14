@@ -795,7 +795,7 @@ function classifyRoute(route: RouteStat): string {
   if (/(watch|visual|browser|desktop|computer_use)/.test(stack)) {
     return 'watch-mode';
   }
-  if (/(telegram|discord|slack|whatsapp|signal|imessage|teams|email|channel)/.test(stack)) {
+  if (stack.includes('channel') || route.kind === 'channel' || route.source_surface === 'channel') {
     return 'channels';
   }
   if (/(node|mesh|pair|fleet|capability)/.test(stack)) {

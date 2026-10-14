@@ -1,4 +1,4 @@
-import { GatewaySessionToolsService } from '../../src/services/GatewaySessionToolsService.js';
+import { GatewaySessionToolsService } from '../../src/domain/surface/infrastructure/session/GatewaySessionToolsService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

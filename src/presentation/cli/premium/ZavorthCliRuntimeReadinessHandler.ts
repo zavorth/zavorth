@@ -140,7 +140,7 @@ export function buildAcpGenericChannelFrame(rawArgs: string[]): Record<string, u
 
 export async function runRuntimeGuidedFixes(rawArgs: string[] = []): Promise<number> {
   const { ZavorthRuntimeGuidedFixesService } = await import('../../../services/ZavorthRuntimeGuidedFixesService.js');
-  const { ZavorthRuntimeReadinessService } = await import('../../../services/ZavorthRuntimeReadinessService.js');
+  const { ZavorthRuntimeReadinessService } = await import('../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js');
   const readiness = await new ZavorthRuntimeReadinessService().buildSnapshot({
     userId: readFlexibleStringFlag(rawArgs, 'user-id') || 'local-user',
     sessionId: readFlexibleStringFlag(rawArgs, 'session-id') || 'runtime-guided-fixes',
@@ -168,7 +168,7 @@ export async function runRuntimeReadinessFix(rawArgs: string[] = []): Promise<nu
 export async function runRuntimeReadinessFixProvider(rawArgs: string[] = []): Promise<number> {
   const { ZavorthProviderLiveProofStoreService } = await import('../../../services/ZavorthProviderLiveProofStoreService.js');
   const { ZavorthProviderReadinessMatrixService } = await import('../../../services/ZavorthProviderReadinessMatrixService.js');
-  const { ZavorthRuntimeReadinessService } = await import('../../../services/ZavorthRuntimeReadinessService.js');
+  const { ZavorthRuntimeReadinessService } = await import('../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js');
   const asJson = rawArgs.includes('--json');
   const baseService = new ZavorthProviderReadinessMatrixService();
   const baseSnapshot = baseService.buildSnapshot({ includeAdvanced: rawArgs.includes('--advanced') });

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { CapabilityProbeEvidenceStore } from '../../../src/services/llm/CapabilityProbeEvidenceStore.js';
+import { CapabilityProbeEvidenceStore } from '../../../src/domain/providers/infrastructure/llm/CapabilityProbeEvidenceStore.js';
 
 describe('CapabilityProbeEvidenceStore', () => {
   let clock: { value: number };

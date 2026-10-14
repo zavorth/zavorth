@@ -1,5 +1,5 @@
-import { coerceToolArguments } from '../../../../src/services/llm/emulation/ToolArgumentCoercion.js';
-import { ZavorthUniversalToolCallingAdapterService } from '../../../../src/services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import { coerceToolArguments } from '../../../../src/domain/providers/infrastructure/llm/emulation/ToolArgumentCoercion.js';
+import { ZavorthUniversalToolCallingAdapterService } from '../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 import type { ToolDefinition } from '../../../../src/providers/ILlmProvider.js';
 
 describe('coerceToolArguments', () => {

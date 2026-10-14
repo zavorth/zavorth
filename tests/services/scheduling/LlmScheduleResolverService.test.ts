@@ -2,7 +2,7 @@ import type { ChatMessage } from '../../../src/providers/ILlmProvider';
 import {
   LlmScheduleResolverService,
   type ScheduleResolverLlmRuntime,
-} from '../../../src/services/scheduling/LlmScheduleResolverService';
+} from '../../../src/domain/execution/application/services/scheduling/LlmScheduleResolverService';
 
 type ChatCall = { messages: ChatMessage[] };
 

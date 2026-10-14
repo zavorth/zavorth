@@ -1,9 +1,9 @@
 /**
  * TypeScript entry for live dual-role smoke (invoked via tsx).
  */
-import { LlmRoleRoutingService } from '../src/services/llm/LlmRoleRoutingService.js';
-import { LlmRoleSurfaceCommands } from '../src/services/llm/LlmRoleSurfaceCommands.js';
-import { LlmRuntimeService } from '../src/services/llm/LlmRuntimeService.js';
+import { LlmRoleRoutingService } from '../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
+import { LlmRoleSurfaceCommands } from '../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
+import { LlmRuntimeService } from '../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../src/contracts/runtime/LlmRoleRoutingContract.js';
 
 async function main(): Promise<void> {

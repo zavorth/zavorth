@@ -4,8 +4,8 @@ import { config } from '../../../config/index.js';
 import {
   ZavorthSkillCuratorLiveLoopService,
   type ZavorthSkillCuratorSnapshot,
-} from '../../../services/ZavorthSkillCuratorLiveLoopService.js';
-import { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
+} from '../../../../src/domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.js';
+import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 import { redactSensitiveText } from '../../../security/SensitiveDataGuard.js';

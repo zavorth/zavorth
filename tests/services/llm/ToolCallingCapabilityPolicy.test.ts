@@ -1,8 +1,8 @@
 import {
   ToolCallingCapabilityPolicy,
   type ObservedToolCallingEvidence,
-} from '../../../src/services/llm/ToolCallingCapabilityPolicy.js';
-import { ModelToolCallingCapabilityTracker } from '../../../src/services/llm/ModelToolCallingCapabilityTracker.js';
+} from '../../../src/domain/providers/infrastructure/llm/ToolCallingCapabilityPolicy.js';
+import { ModelToolCallingCapabilityTracker } from '../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
 import type { ModelDefinition } from '../../../src/services/providers/catalog/DynamicModelCatalogService.js';
 
 function modelWith(overrides: Partial<ModelDefinition> = {}): ModelDefinition {

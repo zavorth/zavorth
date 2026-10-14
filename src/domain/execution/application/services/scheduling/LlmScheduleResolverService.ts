@@ -1,5 +1,5 @@
 type ChatMessage = import('../../../../../providers/ILlmProvider.js').ChatMessage;
-type LlmRuntimeService = import('../../../../../services/llm/LlmRuntimeService.js').LlmRuntimeService;
+type LlmRuntimeService = import('../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js').LlmRuntimeService;
 import type { LlmScheduleIntentResolver, NaturalScheduleParseResult } from './NaturalScheduleParser.js';
 import { parseCanonicalSchedule } from './NaturalScheduleParser.js';
 import { ScheduleResolutionError } from './ScheduleResolutionError.js';

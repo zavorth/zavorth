@@ -41,7 +41,7 @@ import {
   CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,
   type CanonicalModelRuntime,
 } from '../../src/contracts/runtime/model/index.js';
-import type { LlmRuntimeRouteReceipt } from '../../src/services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeRouteReceipt } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 function buildRoute(overrides: Partial<ResolvedModelRoute> = {}): ResolvedModelRoute {
   return {

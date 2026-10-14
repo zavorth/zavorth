@@ -21,7 +21,7 @@ import {
   resolveAbsorbProofAction,
 } from '../../services/capability/AbsorbRiskReportService.js';
 import { WorkspaceMigrationProfileService } from '../../services/migration/WorkspaceMigrationProfileService.js';
-import { ProofLedgerService, defaultProofLedgerJsonlPath } from '../../services/proof/ProofLedgerService.js';
+import { ProofLedgerService, defaultProofLedgerJsonlPath } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { CapabilityFabricKind } from '../../contracts/UniversalCapabilityFabricContract.js';
 
 function hasFlag(args: string[], name: string): boolean {

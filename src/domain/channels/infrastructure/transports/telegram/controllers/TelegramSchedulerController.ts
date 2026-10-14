@@ -1,8 +1,8 @@
 import { Context } from 'grammy';
-import { ZavorthAutomationActionService } from '@zavorth/services/ZavorthAutomationActionService.js';
-import { ZavorthAutomationControlPlaneService } from '@zavorth/services/ZavorthAutomationControlPlaneService.js';
-import { SchedulerService } from '@zavorth/services/SchedulerService.js';
-import { ZavorthScheduledTaskSurfaceService } from '@zavorth/services/ZavorthScheduledTaskSurfaceService.js';
+import { ZavorthAutomationActionService } from '../../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js';
+import { ZavorthAutomationControlPlaneService } from '../../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
+import { SchedulerService } from '../../../../../../../src/domain/execution/application/services/SchedulerService.js';
+import { ZavorthScheduledTaskSurfaceService } from '../../../../../../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js';
 import { t } from '../i18n.js';
 import {
   buildReportSurfaceResponse,

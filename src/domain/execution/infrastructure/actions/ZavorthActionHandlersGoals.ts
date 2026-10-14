@@ -1,7 +1,7 @@
 import path from 'path';
-import { GoalLoopService } from '../../../../services/GoalLoopService.js';
-import { GoalLoopWorkerService } from '../../../../services/GoalLoopWorkerService.js';
-import { GoalPlaneService } from '../../../../services/GoalPlaneService.js';
+import { GoalLoopService } from '../../../../../src/domain/execution/application/services/GoalLoopService.js';
+import { GoalLoopWorkerService } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
+import { GoalPlaneService } from '../../../../../src/domain/execution/application/services/GoalPlaneService.js';
 import {
   type ZavorthActionHandlerInput,
   type ZavorthActionResult,

@@ -1,10 +1,10 @@
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
-import { RuntimeRouteResolver } from '../../../src/services/llm/RuntimeRouteResolver.js';
-import { ModelRuntimeDiagnosticsService } from '../../../src/services/llm/ModelRuntimeDiagnosticsService.js';
-import { defaultLlmRuntimeTelemetryService } from '../../../src/services/llm/LlmRuntimeTelemetryService.js';
-import { ProviderHotPathCircuitBreaker } from '../../../src/services/llm/ProviderHotPathCircuitBreaker.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { RuntimeRouteResolver } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
+import { ModelRuntimeDiagnosticsService } from '../../../src/domain/providers/infrastructure/llm/ModelRuntimeDiagnosticsService.js';
+import { defaultLlmRuntimeTelemetryService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
+import { ProviderHotPathCircuitBreaker } from '../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { runModelRuntimeDoctor } from '../../../src/cli/ZavorthCliModelRuntimeDoctor.js';
-import type { RuntimeRouteResolverDeps } from '../../../src/services/llm/RuntimeRouteResolver.js';
+import type { RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 
 function pluginStyleResolverDeps(preferred: string): RuntimeRouteResolverDeps {
   return {

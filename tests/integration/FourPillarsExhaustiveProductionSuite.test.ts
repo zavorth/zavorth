@@ -1,0 +1,408 @@
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import { SystemIntrospectionService } from '../../src/services/introspection/SystemIntrospectionService.js';
+import { providerCatalogRegistry } from '../../src/domain/providers/catalog/ProviderCatalogRegistry.js';
+import { ProviderRegistry } from '../../src/domain/providers/infrastructure/adapters/ProviderRegistry.js';
+import { ChannelGatewayRegistry, type SurfacePlatformDescriptor } from '../../src/gateways/ChannelGatewayRegistry.js';
+import { SecretHandshakeCoordinator } from '../../src/services/security/SecretHandshakeCoordinator.js';
+import { SystemConfigTool } from '../../src/domain/ecosystem/tools/SystemConfigTool.js';
+import { SubsystemRegistry } from '../../src/services/selfconfig/SubsystemRegistry.js';
+import { ProvidersConfigSubsystem } from '../../src/services/selfconfig/subsystems/ProvidersConfigSubsystem.js';
+import { ChannelsConfigSubsystem } from '../../src/services/selfconfig/subsystems/ChannelsConfigSubsystem.js';
+import { EcosystemExtensionsSubsystem } from '../../src/services/selfconfig/subsystems/EcosystemExtensionsSubsystem.js';
+import { RuntimeGovernanceSubsystem } from '../../src/services/selfconfig/subsystems/RuntimeGovernanceSubsystem.js';
+import { TaskRouteSubsystem } from '../../src/services/selfconfig/TaskRouteSubsystem.js';
+import { TrustSubsystem } from '../../src/services/selfconfig/TrustSubsystem.js';
+import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
+import { registerDynamicToken } from '../../src/bootstrap/ServiceTokens.js';
+import { SelfModCanaryMonitor } from '../../src/domain/governance/infrastructure/control-planes/SelfModCanaryMonitor.js';
+import { UiExtensionRegistry } from '../../src/services/ui-extensions/UiExtensionRegistry.js';
+import { ToolHookPipelineService, HookVetoError } from '../../src/services/ToolHookPipelineService.js';
+import { getSystemLifecycleBus, resetSystemLifecycleBus } from '../../src/services/lifecycle/SystemLifecycleBus.js';
+import { getUnifiedApprovalHarness } from '../../src/services/approval/UnifiedApprovalHarnessService.js';
+import type { GatewayChannelAdapter } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
+
+describe('Four Pillars Exhaustive Production Integration Suite', () => {
+  beforeEach(() => {
+    resetSystemLifecycleBus();
+    ServiceRegistry.resetForTests();
+  });
+
+  afterEach(() => {
+    resetSystemLifecycleBus();
+    ServiceRegistry.resetForTests();
+  });
+
+  // Scenario 1: Dynamic Provider Discovery at Runtime without code modifications
+  it('Scenario 1: SystemIntrospection dynamically discovers newly registered provider at runtime', () => {
+    const dynamicProviderId = `custom-frontier-${Date.now()}`;
+    providerCatalogRegistry.registerEphemeralCustom({
+      id: dynamicProviderId,
+      name: 'Custom Frontier Dynamic Provider',
+      category: 'cloud',
+      protocol: 'openai_compatible',
+      baseUrl: 'https://api.custom-frontier.ai/v1',
+      apiKeyEnv: 'CUSTOM_FRONTIER_API_KEY',
+      runtimeSupported: true,
+    });
+
+    const introspection = new SystemIntrospectionService();
+    const resources = introspection.collectAllResources();
+    const discovered = resources.find((r) => r.id === dynamicProviderId);
+
+    expect(discovered).toBeDefined();
+    expect(discovered?.category).toBe('provider');
+    expect(discovered?.readiness).toBe('unconfigured');
+    expect(discovered?.configSchema).toBeDefined();
+  });
+
+  // Scenario 2: Dynamic Channel Descriptor Discovery at Runtime
+  it('Scenario 2: SystemIntrospection dynamically discovers newly registered channel descriptor', () => {
+    const channelRegistry = new ChannelGatewayRegistry();
+    const dynamicChannelId = `matrix-secure-${Date.now()}`;
+    const customDescriptor: SurfacePlatformDescriptor = {
+      id: dynamicChannelId,
+      label: 'Matrix Encrypted Gateway',
+      category: 'channels',
+      riskPosture: 'external-gated',
+      isPublicSurface: true,
+      maxMessageLength: 8192,
+      supportsMedia: true,
+      supportsInteractiveApprovals: true,
+      sensory: {
+        modalities: ['streaming_text', 'interactive_cards'],
+      },
+      transportType: 'native-api',
+      probeReadiness: () => ({
+        ready: true,
+        status: 'pass',
+        mode: 'live',
+        reason: 'Matrix federation connected and verified.',
+      }),
+    };
+
+    channelRegistry.registerPlatformDescriptor(customDescriptor);
+
+    const introspection = new SystemIntrospectionService({ channelRegistry });
+    const resources = introspection.collectAllResources();
+    const discovered = resources.find((r) => r.id === dynamicChannelId);
+
+    expect(discovered).toBeDefined();
+    expect(discovered?.category).toBe('channel');
+    expect(discovered?.readiness).toBe('operational');
+    expect(discovered?.metadata?.maxMessageLength).toBe(8192);
+  });
+
+  // Scenario 3: Stateful Secret Handshake with Session Matching & Message Deletion
+  it('Scenario 3: SecretHandshakeCoordinator matches sessionId and invokes adapter deleteMessage', async () => {
+    const coordinator = new SecretHandshakeCoordinator();
+    const sessionId = `session-prod-${Date.now()}`;
+    const channelId = 'telegram';
+    let receivedSecret = '';
+
+    coordinator.createSlot({
+      channelId,
+      sessionId,
+      targetSubsystem: 'providers',
+      targetKey: 'api_key',
+      onSecretReceived: (sec) => {
+        receivedSecret = sec;
+      },
+    });
+
+    let deleteMessageCalled = false;
+    let deletedChatId = '';
+    let deletedMessageId = '';
+
+    const mockAdapter: GatewayChannelAdapter = {
+      id: channelId,
+      name: 'Telegram Live',
+      type: 'async',
+      initialize: async () => {},
+      shutdown: async () => {},
+      deleteMessage: async (chatId: string, messageId: string) => {
+        deleteMessageCalled = true;
+        deletedChatId = chatId;
+        deletedMessageId = messageId;
+        return true;
+      },
+    };
+
+    // Mismatched session should NOT intercept
+    const mismatchResult = await coordinator.checkAndIntercept({
+      channelId,
+      sessionId: 'wrong-session-id',
+      text: 'sk-secret-token-1234567890',
+      chatId: 'chat-999',
+      messageId: 'msg-101',
+      adapter: mockAdapter,
+    });
+    expect(mismatchResult.intercepted).toBe(false);
+    expect(deleteMessageCalled).toBe(false);
+
+    // Matching session MUST intercept, eradicate message, and sanitize text
+    const matchedResult = await coordinator.checkAndIntercept({
+      channelId,
+      sessionId,
+      text: 'sk-secret-token-1234567890',
+      chatId: 'chat-999',
+      messageId: 'msg-101',
+      adapter: mockAdapter,
+    });
+
+    expect(matchedResult.intercepted).toBe(true);
+    expect(matchedResult.sanitizedText).toBe('[SECURE_SECRET_HANDSHAKE_APPLIED]');
+    expect(receivedSecret).toBe('sk-secret-token-1234567890');
+    expect(deleteMessageCalled).toBe(true);
+    expect(deletedChatId).toBe('chat-999');
+    expect(deletedMessageId).toBe('msg-101');
+  });
+
+  // Scenario 4: Subsystem Configuration Lifecycle, Validation and Rollback
+  it('Scenario 4: SystemConfigTool executes proposal, validates, snapshots and rolls back on failure', async () => {
+    const registry = new SubsystemRegistry();
+    const providersSubsystem = new ProvidersConfigSubsystem();
+    const channelsSubsystem = new ChannelsConfigSubsystem();
+    const extensionsSubsystem = new EcosystemExtensionsSubsystem();
+    const governanceSubsystem = new RuntimeGovernanceSubsystem();
+    const routesSubsystem = new TaskRouteSubsystem();
+    const trustSubsystem = new TrustSubsystem();
+
+    registry.register(providersSubsystem);
+    registry.register(channelsSubsystem);
+    registry.register(extensionsSubsystem);
+    registry.register(governanceSubsystem);
+    registry.register(routesSubsystem);
+    registry.register(trustSubsystem);
+
+    const bus = getSystemLifecycleBus();
+    const lifecycleEvents: Array<{ event: string; payload: unknown }> = [];
+    bus.subscribe('config:applied', (payload) => lifecycleEvents.push({ event: 'config:applied', payload }));
+    bus.subscribe('config:rolled_back', (payload) => lifecycleEvents.push({ event: 'config:rolled_back', payload }));
+
+    const harness = getUnifiedApprovalHarness();
+    const configTool = new SystemConfigTool({
+      registry,
+      lifecycleBus: bus,
+      harness,
+    });
+
+    // 1. Propose change for providers subsystem
+    const proposeRaw = await configTool.execute({
+      action: 'propose',
+      subsystemId: 'providers',
+      change: {
+        operation: 'set',
+        providerId: 'ollama',
+        defaultModel: 'deepseek-coder:33b',
+      },
+      rationale: 'Switch default local coding model',
+      expectedOutcome: 'High throughput offline reasoning',
+    });
+
+    const proposeRes = JSON.parse(proposeRaw) as { approvalId: string; actionName: string; status: string };
+    expect(proposeRes).toBeDefined();
+    expect(proposeRes.approvalId).toBeDefined();
+    const approvalId = proposeRes.approvalId;
+
+    // Simulate operator approval
+    harness.recordDecisionReceipt({
+      approvalId,
+      actionName: proposeRes.actionName,
+      choice: 'approve_once',
+      scope: 'once',
+      resolvedBy: 'operator',
+    });
+
+    // 2. Apply proposal
+    const applyRaw = await configTool.execute({
+      action: 'apply',
+      approvalId,
+    });
+
+    const applyRes = JSON.parse(applyRaw) as { status: string };
+    expect(applyRes.status).toBe('success');
+    expect(providersSubsystem.describe().state.providers).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ providerId: 'ollama', defaultModel: 'deepseek-coder:33b' }),
+      ]),
+    );
+
+    // 3. Propose invalid change and verify validation rejection
+    const invalidRaw = await configTool.execute({
+      action: 'propose',
+      subsystemId: 'providers',
+      change: {
+        operation: 'set',
+        providerId: 'ollama',
+        defaultModel: 12345, // invalid type
+      },
+      rationale: 'Invalid type test',
+      expectedOutcome: 'Must fail validation',
+    });
+
+    const invalidPropose = JSON.parse(invalidRaw) as { status: string };
+    expect(invalidPropose.status).toBe('invalid');
+  });
+
+  // Scenario 5: Canary Monitoring with Automatic Rollback and SelfHealingDiagnostic
+  it('Scenario 5: SelfModCanaryMonitor detects failure in window, executes rollback, and records diagnostic', async () => {
+    const bus = getSystemLifecycleBus();
+    const monitor = new SelfModCanaryMonitor({ lifecycleBus: bus });
+    let rollbackExecuted = false;
+
+    const canaryPromise = monitor.startCanary({
+      previewId: 'selfmod-preview-canary-test',
+      durationMs: 200,
+      onRollback: () => {
+        rollbackExecuted = true;
+      },
+    });
+
+    // Emit UI Extension failure during canary observation window
+    setTimeout(() => {
+      bus.publish('ui:extension_failed', {
+        id: 'test-extension-widget',
+        slot: 'desktop.card',
+        error: 'Critical canvas rendering failure: uncaught WebGL context lost',
+      });
+    }, 50);
+
+    const result = await canaryPromise;
+    expect(result.passed).toBe(false);
+    expect(rollbackExecuted).toBe(true);
+    expect(result.diagnostic).toBeDefined();
+    expect(result.diagnostic?.rolledBack).toBe(true);
+    expect(result.diagnostic?.reason).toContain('WebGL context lost');
+  });
+
+  // Scenario 6: Universal ServiceRegistry Hot-Swap with Transparent Dynamic Proxy
+  it('Scenario 6: ServiceRegistry.resolve returns live ES Proxy that seamlessly tracks hotSwap', async () => {
+    interface IGreetingService {
+      greet(name: string): string;
+      healthcheck?(): boolean;
+      dispose?(): void;
+    }
+
+    const GreetingToken = registerDynamicToken<IGreetingService>('app:greeting-service');
+
+    class InitialGreetingService implements IGreetingService {
+      public greet(name: string): string {
+        return `Hello, ${name} (v1)`;
+      }
+      public healthcheck(): boolean {
+        return true;
+      }
+    }
+
+    class UpgradedGreetingService implements IGreetingService {
+      public greet(name: string): string {
+        return `Greetings, ${name} (v2 sovereign)`;
+      }
+      public healthcheck(): boolean {
+        return true;
+      }
+    }
+
+    ServiceRegistry.register(GreetingToken, new InitialGreetingService());
+
+    // Consumer receives the transparent live proxy
+    const proxyService = ServiceRegistry.resolve(GreetingToken);
+    expect(proxyService.greet('Zavorth')).toBe('Hello, Zavorth (v1)');
+
+    // Hot-swap instance to v2 at runtime
+    const { previousInstance, rollback } = await ServiceRegistry.hotSwap(
+      GreetingToken,
+      new UpgradedGreetingService(),
+    );
+    expect(previousInstance).toBeInstanceOf(InitialGreetingService);
+
+    // The SAME proxy reference immediately delegates to the new instance
+    expect(proxyService.greet('Zavorth')).toBe('Greetings, Zavorth (v2 sovereign)');
+
+    // Rollback restoring previous instance
+    await rollback();
+    expect(proxyService.greet('Zavorth')).toBe('Hello, Zavorth (v1)');
+  });
+
+  // Scenario 7: UI Extension Registration, Containment, and Lifecycle Publication
+  it('Scenario 7: UiExtensionRegistry registers extensions and emits ui:extension_failed on failure', () => {
+    const bus = getSystemLifecycleBus();
+    const registry = new UiExtensionRegistry({ lifecycleBus: bus });
+
+    let registeredEventReceived = false;
+    let failedEventReceived = false;
+
+    bus.subscribe('ui:extension_registered', (event) => {
+      if (event.id === 'plugin-graph-widget') {
+        registeredEventReceived = true;
+      }
+    });
+
+    bus.subscribe('ui:extension_failed', (event) => {
+      if (event.id === 'plugin-graph-widget') {
+        failedEventReceived = true;
+      }
+    });
+
+    registry.register({
+      id: 'plugin-graph-widget',
+      slot: 'desktop.card',
+      title: 'Real-time Subagent Graph',
+      render: () => {
+        throw new Error('Simulated DOM layout exception');
+      },
+    });
+
+    expect(registeredEventReceived).toBe(true);
+
+    const extensions = registry.getExtensionsForSlot('desktop.card');
+    expect(extensions.length).toBe(1);
+
+    // Simulate error boundary catching exception
+    try {
+      extensions[0].render?.({});
+    } catch (err: unknown) {
+      registry.recordFailure('plugin-graph-widget', 'desktop.card', err);
+    }
+
+    expect(failedEventReceived).toBe(true);
+  });
+
+  // Scenario 8: Tool Hook Pipeline Event Dispatching & Execution Veto
+  it('Scenario 8: ToolHookPipelineService dispatches events across all 27 hooks and supports execution veto', async () => {
+    const pipeline = new ToolHookPipelineService();
+
+    // Verify all 27 hooks are registered
+    const snapshot = pipeline.buildSnapshot();
+    expect(snapshot.events.length).toBe(27);
+
+    let preDispatchCalled = false;
+    pipeline.registerListener('gateway.before_dispatch', () => {
+      preDispatchCalled = true;
+    });
+
+    const dispatchResult = await pipeline.run({
+      event: 'gateway.before_dispatch',
+      workspace: 'test-ws',
+      context: { route: '/chat' },
+    });
+
+    expect(dispatchResult.ok).toBe(true);
+    expect(preDispatchCalled).toBe(true);
+
+    // Veto hook execution
+    pipeline.registerListener('tool.before_execute', () => {
+      throw new HookVetoError('tool.before_execute', 'Tool execution blocked by sovereign policy guard.');
+    });
+
+    const vetoResult = await pipeline.run({
+      event: 'tool.before_execute',
+      workspace: 'test-ws',
+      context: { tool: 'dangerous_exec' },
+    });
+
+    expect(vetoResult.ok).toBe(false);
+    expect(vetoResult.vetoed).toBe(true);
+    expect(vetoResult.vetoReason).toContain('sovereign policy guard');
+  });
+});

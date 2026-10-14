@@ -5,7 +5,7 @@ import type {
   ZavorthScheduledTaskRenewalPolicy,
 } from '../src/contracts/ZavorthScheduledTaskContract.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
-import { ZavorthGovernedScheduledTaskRegistryService } from '../src/services/ZavorthGovernedScheduledTaskRegistryService.js';
+import { ZavorthGovernedScheduledTaskRegistryService } from '../src/domain/execution/infrastructure/scheduler/tasks/ZavorthGovernedScheduledTaskRegistryService.js';
 
 type Args = {
   json: boolean;

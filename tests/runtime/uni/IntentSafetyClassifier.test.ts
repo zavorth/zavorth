@@ -1,4 +1,5 @@
 import { IntentSafetyClassifier } from '../../../src/runtime/uni/IntentSafetyClassifier.js';
+import { INTENT_TEXT_POLICY } from '../../../src/shared/runtime/uni/IntentPolicyCatalog.js';
 
 describe('IntentSafetyClassifier Portuguese false-positive hardening', () => {
   const classifier = new IntentSafetyClassifier();
@@ -57,5 +58,49 @@ describe('IntentSafetyClassifier Portuguese false-positive hardening', () => {
     expect(external.signals.externalSideEffect).toBe(true);
     expect(external.intent).toBe('external_side_effect');
     expect(external.risk).toBe('danger');
+  });
+});
+
+describe('IntentSafetyClassifier typed confidence constants and policy catalog', () => {
+  const classifier = new IntentSafetyClassifier();
+
+  it('scores empty input with the SAFE confidence constant (0.1)', () => {
+    const result = classifier.classify({ surface: 'cli', text: '' });
+
+    expect(result.confidence).toBe(0.1);
+  });
+
+  it('scores an ambiguous target with the MEDIUM confidence constant (0.55)', () => {
+    const result = classifier.classify({ surface: 'cli', text: 'fix this' });
+
+    expect(result.signals.ambiguousTarget).toBe(true);
+    expect(result.confidence).toBe(0.55);
+  });
+
+  it('scores matched signals with the HIGH confidence constant (0.86)', () => {
+    const result = classifier.classify({ surface: 'cli', text: 'abra src/foo.py', requestedTools: ['workspace.read'] });
+
+    expect(result.confidence).toBe(0.86);
+  });
+
+  it('scores plain conversation with the CRITICAL confidence constant (0.74)', () => {
+    const result = classifier.classify({ surface: 'cli', text: 'bom dia, tudo bem?' });
+
+    expect(result.confidence).toBe(0.74);
+  });
+
+  it('recognizes non-web file extensions as concrete targets through the extensible catalog list', () => {
+    const result = classifier.classify({ surface: 'cli', text: 'fix this bug in utils.py' });
+
+    expect(result.signals.hasKnownTarget).toBe(true);
+    expect(result.signals.ambiguousTarget).toBe(false);
+  });
+
+  it('keeps the Portuguese patterns in the data catalog after the hardcoded regex removal', () => {
+    expect(INTENT_TEXT_POLICY.shell.some((pattern) => pattern.test('Rode npm test agora.'))).toBe(true);
+    expect(INTENT_TEXT_POLICY.externalSideEffect.some((pattern) => pattern.test('Envie um email para a equipe.'))).toBe(true);
+    expect(INTENT_TEXT_POLICY.ambiguousTarget.some((pattern) => pattern.test('corrija isso'))).toBe(true);
+    expect(INTENT_TEXT_POLICY.destructive.some((pattern) => pattern.test('drop table users'))).toBe(true);
+    expect(INTENT_TEXT_POLICY.operatorRequired.some((pattern) => pattern.test('enable supervised mode'))).toBe(true);
   });
 });

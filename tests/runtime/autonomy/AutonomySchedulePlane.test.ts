@@ -6,8 +6,8 @@ import {
   AutonomySchedulePlane,
   bindAutonomySchedulePlane,
   resolveAutonomyScheduleStorageDir,
-} from '../../../src/services/AutonomySchedulePlane.js';
-import { TaskPlaneService } from '../../../src/services/TaskPlaneService.js';
+} from '../../../src/domain/execution/application/services/AutonomySchedulePlane.js';
+import { TaskPlaneService } from '../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthCronSchedulerTool } from '../../../src/tools/ZavorthCronSchedulerTool.js';
 
 describe('AutonomySchedulePlane', () => {

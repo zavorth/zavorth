@@ -6,8 +6,9 @@ import type {
 import type {
   TaskRouteEffort,
   TaskRouteRole,
+  TaskRouteBinding,
 } from '../../contracts/runtime/TaskRouteContract.js';
-import { TaskRouteService } from '../llm/TaskRouteService.js';
+import { TaskRouteService } from '../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
 import { config } from '../../config/index.js';
 
 const ALLOWED_OPERATIONS = ['set', 'remove'] as const;
@@ -175,5 +176,28 @@ export class TaskRouteSubsystem implements SelfConfigSubsystem {
       ...(effort !== undefined ? { effort } : {}),
       ...(role !== undefined ? { role } : {}),
     };
+  }
+
+  public snapshot(): Record<string, unknown> {
+    const table = this.routeService.load(this.scopeId);
+    return {
+      scopeId: this.scopeId,
+      routes: { ...table.routes },
+    };
+  }
+
+  public restore(snapshot: Record<string, unknown>): void {
+    if (snapshot && typeof snapshot.routes === 'object' && snapshot.routes !== null) {
+      const routes = snapshot.routes as Record<string, TaskRouteBinding>;
+      this.routeService.save(this.scopeId, {
+        scopeId: this.scopeId,
+        routes,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  }
+
+  public healthcheck(): boolean {
+    return true;
   }
 }

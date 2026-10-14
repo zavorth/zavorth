@@ -1,6 +1,6 @@
 import { ZavorthProductExcellenceService } from '../../../services/ZavorthProductExcellenceService.js';
 import { ZavorthNativeCapabilityCertificationService } from '../../../services/ZavorthNativeCapabilityCertificationService.js';
-import { ZavorthOperationalReadinessService } from '../../../services/ZavorthOperationalReadinessService.js';
+import { ZavorthOperationalReadinessService } from '../../../domain/governance/infrastructure/health/ZavorthOperationalReadinessService.js';
 import { firstArg, readFlag } from '../ZavorthCliSharedHelpers.js';
 
 export async function runCertify(root: string, args: string[]): Promise<{ exitCode: number; output: string }> {

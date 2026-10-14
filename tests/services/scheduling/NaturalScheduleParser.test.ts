@@ -7,8 +7,8 @@ import {
   registerLlmScheduleResolver,
   type LlmScheduleIntentResolver,
   type NaturalScheduleParseResult,
-} from '../../../src/services/scheduling/NaturalScheduleParser';
-import { isScheduleResolutionError, ScheduleResolutionError } from '../../../src/services/scheduling/ScheduleResolutionError';
+} from '../../../src/domain/execution/application/services/scheduling/NaturalScheduleParser';
+import { isScheduleResolutionError, ScheduleResolutionError } from '../../../src/domain/execution/application/services/scheduling/ScheduleResolutionError';
 
 describe('NaturalScheduleParser', () => {
   const fixedNow = new Date('2026-03-24T10:05:00.000Z');

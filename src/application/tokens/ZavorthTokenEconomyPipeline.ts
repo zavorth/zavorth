@@ -7,7 +7,7 @@ import type {
   TokenEconomyCumulativeMetrics,
 } from '../../domain/tokens/TokenEconomyContracts.js';
 import { TokenEfficientOutputFilterService } from '../../services/terminal/TokenEfficientOutputFilterService.js';
-import { ZavorthTokenEconomyCompressor } from '../../services/llm/ZavorthTokenEconomyCompressor.js';
+import { ZavorthTokenEconomyCompressor } from '../../domain/providers/infrastructure/llm/ZavorthTokenEconomyCompressor.js';
 import { IntraTurnCompactor } from '../../runtime/agent/IntraTurnCompactor.js';
 import {
   ContextCompactionService,

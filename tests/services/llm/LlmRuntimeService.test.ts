@@ -4,8 +4,8 @@ import path from 'path';
 import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
 import type { ChatMessage, LlmResponse } from '../../../src/providers/ILlmProvider.js';
 import { config } from '../../../src/config/index.js';
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
-import { defaultLlmRuntimeTelemetryService } from '../../../src/services/llm/LlmRuntimeTelemetryService.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { defaultLlmRuntimeTelemetryService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

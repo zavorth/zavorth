@@ -10,7 +10,7 @@
 import type {
   LlmRuntimeProviderAttempt,
   LlmRuntimeRouteReceipt,
-} from '../../../services/llm/LlmRuntimeService.js';
+} from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { LlmResponse } from '../../../providers/ILlmProvider.js';
 import { redactSensitiveText } from '../../../security/SensitiveDataGuard.js';
 import { ProviderFactory } from '../../../providers/ProviderFactory.js';

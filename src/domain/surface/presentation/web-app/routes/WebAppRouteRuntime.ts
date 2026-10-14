@@ -2,9 +2,9 @@ import * as http from 'http';
 import { config } from '../../../../../config/index.js';
 
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
-import { ZavorthRuntimeReadinessService } from '../../../../../services/ZavorthRuntimeReadinessService.js';
+import { ZavorthRuntimeReadinessService } from '../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 import { ZavorthRuntimeGuidedFixesService } from '../../../../../services/ZavorthRuntimeGuidedFixesService.js';
-import { ZavorthRuntimeReadinessUxService } from '../../../../../services/ZavorthRuntimeReadinessUxService.js';
+import { ZavorthRuntimeReadinessUxService } from '../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js';
 import { ZavorthReadyToGoService } from '../../../../../services/ZavorthReadyToGoService.js';
 import { ZavorthStayOnlineService } from '../../../../../services/ZavorthStayOnlineService.js';
 import { ZavorthExternalAgentOnboardingService } from '../../../../../services/ZavorthExternalAgentOnboardingService.js';

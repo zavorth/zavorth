@@ -8,8 +8,8 @@ import {
   writeProviderPreference,
   resolveUserProviderSelection,
 } from '../src/services/UserSelectionResolver.js';
-import { resolveUserStackProviderChain } from '../src/services/llm/UserStackProviderChain.js';
-import { resolveCheapUserStackHop } from '../src/services/llm/UserStackCostRoute.js';
+import { resolveUserStackProviderChain } from '../src/domain/providers/infrastructure/llm/UserStackProviderChain.js';
+import { resolveCheapUserStackHop } from '../src/domain/providers/infrastructure/llm/UserStackCostRoute.js';
 
 function loadEnvFile(filePath: string): void {
   if (!fs.existsSync(filePath)) return;

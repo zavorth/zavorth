@@ -10,7 +10,7 @@ import { ZavorthBridgeControlService } from '../src/services/ZavorthBridgeContro
 import { ChannelProviderDoctorService } from '../src/services/ChannelProviderDoctorService.js';
 import { MemoryRuntimeService } from '../src/services/memory/MemoryRuntimeService.js';
 import { SandboxExecutionService } from '../src/services/SandboxExecutionService.js';
-import { PermissionService } from '../src/services/PermissionService.js';
+import { PermissionService } from '../src/domain/security/application/services/PermissionService.js';
 import { runNodeMeshSmoke } from './node-mesh-smoke.js';
 import { asErrorLike } from '../src/utils/errorLike';
 

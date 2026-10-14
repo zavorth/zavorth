@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { AutonomySchedulePlane } from '../../../src/services/AutonomySchedulePlane.js';
+import { AutonomySchedulePlane } from '../../../src/domain/execution/application/services/AutonomySchedulePlane.js';
 
 /**
  * The standalone CronDrainService was retired when the scheduler consolidated;

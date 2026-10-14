@@ -70,7 +70,7 @@ import { ProviderRuntimeClientFactory } from '../../../services/ProviderRuntimeC
 import { ProviderConfigService } from '../../../services/ProviderConfigService.js';
 import { LocalEncryptedProviderSecretStore } from '../../../services/ProviderSecretStore.js';
 import { ChannelMeshConsistencyService } from '../../../services/ChannelMeshConsistencyService.js';
-import { LiveReadinessService } from '../../../services/LiveReadinessService.js';
+import { LiveReadinessService } from '../../../domain/governance/infrastructure/health/LiveReadinessService.js';
 import { ReleaseCertificationService } from '../../../domain/governance/infrastructure/release/ReleaseCertificationService.js';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';

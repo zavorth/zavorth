@@ -1,5 +1,5 @@
 import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
-import { ZavorthScheduledTaskSurfaceService } from '../../../src/services/ZavorthScheduledTaskSurfaceService.js';
+import { ZavorthScheduledTaskSurfaceService } from '../../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js';
 
 
 describe('ZavorthScheduledTaskSurfaceService', () => {

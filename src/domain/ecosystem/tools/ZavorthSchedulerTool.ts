@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Zavorth Scheduler Tool.
  * The single agent-facing surface over the unified governed scheduler
  * engine: listing, lifecycle control, instant dispatch, run history, metrics,
@@ -9,14 +9,14 @@ import fs from 'node:fs';
 import { BaseTool } from './BaseTool.js';
 import { Database } from '../../../storage/Database.js';
 import { SchedulerRunRepository } from '../../../storage/SchedulerRunRepository.js';
-import { resolveSchedulerEngineOnce } from '../../../services/SchedulerEngineComposition.js';
-import { ScheduledTaskImportService, type ScheduledTaskImportEngine } from '../../../services/ScheduledTaskImportService.js';
+import { resolveSchedulerEngineOnce } from '../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
+import { ScheduledTaskImportService, type ScheduledTaskImportEngine } from '../../../../src/domain/execution/application/services/ScheduledTaskImportService.js';
 import type { ScheduledTask } from '../../../storage/SchedulerRepository.js';
 import type {
   ZavorthScheduledTaskRunRecord,
   ZavorthScheduledTaskRunSummary,
 } from '../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
-import type { SchedulerService } from '../../../services/SchedulerService.js';
+import type { SchedulerService } from '../../../../src/domain/execution/application/services/SchedulerService.js';
 
 export interface ZavorthSchedulerInput {
   action:

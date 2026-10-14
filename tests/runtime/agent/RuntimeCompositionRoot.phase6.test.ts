@@ -1,6 +1,6 @@
 import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
 import { getRuntimeCompositionRoot, RuntimeCompositionRoot } from '../../../src/runtime/agent/RuntimeCompositionRoot.js';
-import type { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

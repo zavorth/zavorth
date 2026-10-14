@@ -1,5 +1,5 @@
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
-import { defaultLlmRuntimeTelemetryService } from '../../../../services/llm/LlmRuntimeTelemetryService.js';
+import { defaultLlmRuntimeTelemetryService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
 import { ZavorthActiveMissionUxService } from '../../../../services/ZavorthActiveMissionUxService.js';
 import { ZavorthApprovalActionCardsUxService } from '../../../../services/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthControlProviderCockpitService } from '../../../../services/ZavorthControlProviderCockpitService.js';

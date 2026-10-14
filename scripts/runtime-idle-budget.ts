@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { RuntimeIdleBudgetService } from '../src/services/RuntimeIdleBudgetService.js';
+import { RuntimeIdleBudgetService } from '../src/domain/governance/infrastructure/budget/RuntimeIdleBudgetService.js';
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);

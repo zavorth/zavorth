@@ -5,7 +5,7 @@ import { config } from '../config/index.js';
 import { ZavorthEnsembleService, type ZavorthEnsembleTrackedSnapshot } from '../agents/ZavorthEnsembleService.js';
 import { ZavorthAgentReviewService, type ZavorthAgentReviewSnapshot } from './ZavorthAgentReviewService.js';
 import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
-import { ZavorthSkillCuratorLiveLoopService } from './ZavorthSkillCuratorLiveLoopService.js';
+import { ZavorthSkillCuratorLiveLoopService } from '../../src/domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.js';
 import type { UniversalAgentRun } from '../runtime/agent/index.js';
 
 export const ZAVORTH_DAILY_USE_SCENARIO_TEST_CONTRACT_VERSION =

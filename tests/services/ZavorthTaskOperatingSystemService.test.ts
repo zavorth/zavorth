@@ -3,7 +3,7 @@ import type { PermissionRequest } from '../../src/contracts/PermissionRequest';
 import type { Task } from '../../src/contracts/TaskContract';
 import { TaskStateMachine } from '../../src/orchestrator/TaskStateMachine';
 import { ZavorthTaskOperatingSystemService } from '../../src/services/ZavorthTaskOperatingSystemService';
-import { PermissionScopeLedgerService } from '../../src/services/PermissionScopeLedgerService';
+import { PermissionScopeLedgerService } from '../../src/domain/governance/application/services/PermissionScopeLedgerService';
 import { TaskLedgerService } from '../../src/services/TaskLedgerService';
 
 const artifact: ArtifactRecord = {

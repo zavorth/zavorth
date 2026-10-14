@@ -7,7 +7,7 @@ import {
   SchedulerError,
   isSchedulerRunTimeout,
   type SchedulerErrorCode,
-} from '../../../src/services/scheduler/SchedulerErrors.js';
+} from '../../../src/domain/execution/application/services/scheduler/SchedulerErrors.js';
 
 describe('SchedulerError subclasses', () => {
   it('gives every domain error a stable code and its own runtime name', () => {

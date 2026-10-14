@@ -1,7 +1,7 @@
 import {
   RuntimeFailurePolicy,
   type RuntimeFailureContext,
-} from '../../../src/services/llm/RuntimeFailurePolicy.js';
+} from '../../../src/domain/providers/infrastructure/llm/RuntimeFailurePolicy.js';
 import {
   RuntimeModelFailureError,
   type RuntimeModelFailure,

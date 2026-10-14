@@ -5,7 +5,7 @@
  */
 
 import { TerminalAudioNotifier } from '../../../../cli/presentation/TerminalAudioNotifier.js';
-import { SystemPowerWakeLockService } from '../../../../services/system/SystemPowerWakeLockService.js';
+import { SystemPowerWakeLockService } from '../../../../../src/domain/execution/infrastructure/system/SystemPowerWakeLockService.js';
 import { GitWorktreeManager, type WorktreeInfo } from '../worktree/GitWorktreeManager.js';
 import { ZavorthComposeParserService } from '../../../../services/compose/ZavorthComposeParserService.js';
 import { logger } from '../../../../logger.js';

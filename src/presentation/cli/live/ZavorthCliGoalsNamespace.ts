@@ -1,13 +1,13 @@
-﻿import * as path from 'path';
-import { GoalLoopService } from '../../../services/GoalLoopService.js';
-import { GoalLoopDaemonService } from '../../../services/GoalLoopDaemonService.js';
-import { GoalLoopWorkerService } from '../../../services/GoalLoopWorkerService.js';
-import { GoalPlaneService } from '../../../services/GoalPlaneService.js';
+import * as path from 'path';
+import { GoalLoopService } from '../../../../src/domain/execution/application/services/GoalLoopService.js';
+import { GoalLoopDaemonService } from '../../../../src/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.js';
+import { GoalLoopWorkerService } from '../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
+import { GoalPlaneService } from '../../../../src/domain/execution/application/services/GoalPlaneService.js';
 import { TaskBoardPlaneService } from '../../../services/TaskBoardPlaneService.js';
-import { TaskPlaneService } from '../../../services/TaskPlaneService.js';
+import { TaskPlaneService } from '../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
 import { AgentRunService } from '../../../runtime/agent/AgentRunService.js';
-import { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import {
   firstArg,
   readFlag,

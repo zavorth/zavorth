@@ -1,6 +1,6 @@
 import { CapabilityNormalizationService } from '../../src/services/CapabilityNormalizationService.js';
 import { NativeCapabilityClosureService } from '../../src/services/NativeCapabilityClosureService.js';
-import { ReleaseCertificationService } from '../../src/services/ReleaseCertificationService.js';
+import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 
 describe('NativeCapabilityClosureService Intent model2', () => {
   it('closes formerly needs-review capability primitives with native contracts', () => {

@@ -18,7 +18,7 @@ import { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGate
 import { SkillLoader, type SkillLoadResult } from '../context-engine/SkillLoader.js';
 import { EpisodicMemoryBridge } from '../context-engine/EpisodicMemoryBridge.js';
 import { canActorWriteLearning } from '../services/ZavorthLearningWriteAuth.js';
-import type { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ToolRuntimeService } from '../services/tools/ToolRuntimeService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 

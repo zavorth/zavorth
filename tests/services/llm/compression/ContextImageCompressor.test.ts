@@ -1,5 +1,5 @@
-import { ContextImageCompressor } from '../../../../src/services/llm/compression/ContextImageCompressor';
-import { registry } from '../../../../src/services/llm/compression/ImageTokenCostCalculator';
+import { ContextImageCompressor } from '../../../../src/domain/providers/infrastructure/llm/compression/ContextImageCompressor';
+import { registry } from '../../../../src/domain/providers/infrastructure/llm/compression/ImageTokenCostCalculator';
 import type { ChatMessage } from '../../../../src/providers/ILlmProvider';
 
 describe('ContextImageCompressor', () => {

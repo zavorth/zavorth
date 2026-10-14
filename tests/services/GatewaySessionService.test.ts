@@ -1,8 +1,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { GatewaySessionService } from '../../src/services/GatewaySessionService.js';
-import { GatewaySessionLedgerService } from '../../src/services/GatewaySessionLedgerService.js';
+import { GatewaySessionService } from '../../src/domain/surface/infrastructure/session/GatewaySessionService.js';
+import { GatewaySessionLedgerService } from '../../src/domain/surface/infrastructure/session/GatewaySessionLedgerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

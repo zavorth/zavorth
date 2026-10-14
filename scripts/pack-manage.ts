@@ -9,7 +9,7 @@ import {
   CapabilityLifecycleService,
   type CapabilityApprovalScope,
 } from '../src/services/CapabilityLifecycleService.js';
-import { RuntimeProfileService } from '../src/services/RuntimeProfileService.js';
+import { RuntimeProfileService } from '../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 
 type PackAction = 'add' | 'remove' | 'status';
 

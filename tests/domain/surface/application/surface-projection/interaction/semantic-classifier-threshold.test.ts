@@ -2,7 +2,7 @@ import {
   SemanticApprovalClassifier,
   type IApprovalClassifier,
   type ClassifierPolicy,
-  type ApprovalClassificationResult,
+  type SemanticDecisionResult,
 } from '../../../../../../src/domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
 import { formatChannelApprovalString } from '../../../../../../src/services/localization/channelApprovalStrings.js';
 import type { LLMAdapter } from '../../../../../../src/adapters/llm/LLMAdapterContract.js';
@@ -11,10 +11,9 @@ describe('Unit Test: Semantic Approval Classifier Threshold & Localized Clarific
   const defaultPolicy: ClassifierPolicy = {
     maxTokens: 16,
     temperature: 0,
-    confidenceThreshold: 0.75,
   };
 
-  it('returns needs_clarification when model confidence is below the threshold', async () => {
+  it('propagates sub-governor confidence so the RiskGovernor refuses the proposal', async () => {
     const mockLlm: LLMAdapter = {
       complete: jest.fn().mockResolvedValue(
         JSON.stringify({
@@ -26,11 +25,11 @@ describe('Unit Test: Semantic Approval Classifier Threshold & Localized Clarific
     } as unknown as LLMAdapter;
 
     const classifier: IApprovalClassifier = new SemanticApprovalClassifier(mockLlm, defaultPolicy);
-    const result: ApprovalClassificationResult = await classifier.classify({
+    const result: SemanticDecisionResult = await classifier.classifyDecision({
       text: 'talvez mas não sei bem',
     });
 
-    expect(result.intent).toBe('needs_clarification');
+    expect(result.intent).toBe('APPROVE');
     expect(result.confidence).toBe(0.4);
   });
 
@@ -52,19 +51,19 @@ describe('Unit Test: Semantic Approval Classifier Threshold & Localized Clarific
     expect(localizedMessage).not.toContain('prompt.clarificationNeeded');
   });
 
-  it('falls back to needs_clarification without calling any regex when LLM returns invalid JSON or fails', async () => {
+  it('fails closed to UNKNOWN when the provider fails or returns junk', async () => {
     const failingLlm: LLMAdapter = {
       complete: jest.fn().mockRejectedValue(new Error('LLM connection offline')),
     } as unknown as LLMAdapter;
 
     const classifier = new SemanticApprovalClassifier(failingLlm, defaultPolicy);
-    const result = await classifier.classify({ text: 'sim com certeza' });
+    const result = await classifier.classifyDecision({ text: 'sim com certeza' });
 
-    expect(result.intent).toBe('needs_clarification');
+    expect(result.intent).toBe('UNKNOWN');
     expect(result.confidence).toBe(0);
   });
 
-  it('returns approve with high confidence when model semantic evaluation is above threshold', async () => {
+  it('returns APPROVE with high confidence when the semantic evaluation is confident', async () => {
     const approvingLlm: LLMAdapter = {
       complete: jest.fn().mockResolvedValue(
         JSON.stringify({
@@ -76,9 +75,9 @@ describe('Unit Test: Semantic Approval Classifier Threshold & Localized Clarific
     } as unknown as LLMAdapter;
 
     const classifier = new SemanticApprovalClassifier(approvingLlm, defaultPolicy);
-    const result = await classifier.classify({ text: 'manda bala, pode rodar' });
+    const result = await classifier.classifyDecision({ text: 'manda bala, pode rodar' });
 
-    expect(result.intent).toBe('approve');
+    expect(result.intent).toBe('APPROVE');
     expect(result.confidence).toBe(0.95);
   });
 });

@@ -1,8 +1,8 @@
 ﻿import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { DialectPackRegistry } from '../../../../src/services/llm/emulation/DialectPackRegistry.js';
-import { ZavorthUniversalToolCallingAdapterService } from '../../../../src/services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import { DialectPackRegistry } from '../../../../src/domain/providers/infrastructure/llm/emulation/DialectPackRegistry.js';
+import { ZavorthUniversalToolCallingAdapterService } from '../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 
 describe('DialectPackRegistry + dialect-pack extraction', () => {
   let dir: string;

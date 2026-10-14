@@ -1,6 +1,6 @@
 ﻿import { AutomationHubService } from '../../../src/application/automation/AutomationHubService.js';
-import { AutomationBlueprintService } from '../../../src/services/automation/AutomationBlueprintService.js';
-import type { SchedulerService } from '../../../src/services/SchedulerService.js';
+import { AutomationBlueprintService } from '../../../src/domain/execution/application/services/automation/AutomationBlueprintService.js';
+import type { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
 import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
 
 type SchedulerServiceLike = Pick<SchedulerService, 'listTasks' | 'manualTrigger' | 'pauseTask' | 'resumeTask'>;

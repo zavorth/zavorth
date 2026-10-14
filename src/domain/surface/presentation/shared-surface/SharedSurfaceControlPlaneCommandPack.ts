@@ -8,7 +8,7 @@ import type { ZavorthReplayLearningControlPlaneService } from '../../../../servi
 import type { ZavorthEcosystemControlPlaneService } from '../../../../services/ZavorthEcosystemControlPlaneService.js';
 import type { ZavorthDistributedRuntimeControlPlaneService } from '../../../../services/ZavorthDistributedRuntimeControlPlaneService.js';
 import type { ZavorthRuntimeStabilityControlPlaneService } from '../../../../services/ZavorthRuntimeStabilityControlPlaneService.js';
-import type { ZavorthRolloutReadinessControlPlaneService } from '../../../../services/ZavorthRolloutReadinessControlPlaneService.js';
+import type { ZavorthRolloutReadinessControlPlaneService } from '../../../../domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import type { ZavorthNaturalSetupControlPlaneService } from '../../../../services/ZavorthNaturalSetupControlPlaneService.js';
 import {
   buildReportSurfaceResponse,

@@ -3,7 +3,7 @@ import { configureCanonicalPublicApi } from '../../../src/api/public/endpoints';
 import { PublicApiRouter } from '../../../src/api/public/PublicApiRouter';
 import { CanonicalPublicApiService } from '../../../src/api/public/CanonicalPublicApiService';
 import { PublicRuntimeEventService } from '../../../src/services/PublicRuntimeEventService';
-import type { WebRealtimeEvent } from '../../../src/services/WebRealtimeService';
+import type { WebRealtimeEvent } from '../../../src/domain/surface/infrastructure/session/WebRealtimeService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

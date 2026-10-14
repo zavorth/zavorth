@@ -6,7 +6,7 @@ import {
   normalizeZavorthProductMode,
   resolveDefaultRuntimeProfileForProductMode,
 } from '../src/services/ProductModeService.js';
-import { RuntimeProfileService } from '../src/services/RuntimeProfileService.js';
+import { RuntimeProfileService } from '../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 
 type CliOptions = {
   mode: 'chat' | 'assistant' | 'builder' | 'operator';

@@ -13,7 +13,7 @@ import {
 import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,
-} from '../../../src/services/proof/ProofLedgerService.js';
+} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 
 function createTempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-memory-privacy-'));

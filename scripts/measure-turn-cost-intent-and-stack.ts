@@ -16,7 +16,7 @@ import {
   classifyTurnCostIntent,
 } from '../src/services/llm/TurnCostIntentService.js';
 import { classifyAggressiveModelRoute } from '../src/services/llm/AggressiveModelRouter.js';
-import { resolveCheapUserStackHop } from '../src/services/llm/UserStackCostRoute.js';
+import { resolveCheapUserStackHop } from '../src/domain/providers/infrastructure/llm/UserStackCostRoute.js';
 import type { UserProviderSelection } from '../src/services/UserSelectionResolver.js';
 
 function loadEnvFile(filePath: string): void {

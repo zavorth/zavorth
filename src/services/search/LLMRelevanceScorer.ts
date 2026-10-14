@@ -9,7 +9,7 @@ import {
   RELEVANCE_THRESHOLD_TANGENTIAL,
 } from '../../contracts/search/SemanticIntentContract.js';
 import { StructuralRelevanceScorer } from './StructuralRelevanceScorer.js';
-import { LlmRuntimeService } from '../llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ChatMessage } from '../../providers/ILlmProvider.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { logger } from '../../logger.js';

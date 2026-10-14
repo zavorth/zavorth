@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { TaskRouteStoreService } from '../../../src/services/llm/TaskRouteStoreService';
-import { TaskRouteService } from '../../../src/services/llm/TaskRouteService';
-import { TaskRouteSurfaceCommands } from '../../../src/services/llm/TaskRouteSurfaceCommands';
+import { TaskRouteStoreService } from '../../../src/domain/providers/infrastructure/llm/TaskRouteStoreService';
+import { TaskRouteService } from '../../../src/domain/providers/infrastructure/llm/TaskRouteService';
+import { TaskRouteSurfaceCommands } from '../../../src/domain/providers/infrastructure/llm/TaskRouteSurfaceCommands';
 
 describe('TaskRouteSurfaceCommands', () => {
   let tmp: string;

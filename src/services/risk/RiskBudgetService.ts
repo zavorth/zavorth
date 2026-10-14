@@ -27,7 +27,7 @@ import {
   type RiskBudgetSpendRequest,
   type RiskBudgetState,
 } from '../../contracts/risk/RiskBudgetContract.js';
-import type { ProofLedgerService } from '../proof/ProofLedgerService.js';
+import type { ProofLedgerService } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import { safeWriteLocalTextFile } from '../security/LocalStatePathGuard.js';
 
 export type RiskBudgetServiceOptions = {

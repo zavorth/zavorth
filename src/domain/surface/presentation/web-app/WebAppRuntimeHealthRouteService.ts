@@ -1,19 +1,19 @@
 import * as http from 'http';
 
 import { config } from '../../../../config/index.js';
-import { ZavorthRuntimeReadinessService } from '../../../../services/ZavorthRuntimeReadinessService.js';
+import { ZavorthRuntimeReadinessService } from '../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 import { ZavorthRuntimeGuidedFixesService } from '../../../../services/ZavorthRuntimeGuidedFixesService.js';
-import { ZavorthRuntimeReadinessUxService } from '../../../../services/ZavorthRuntimeReadinessUxService.js';
+import { ZavorthRuntimeReadinessUxService } from '../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js';
 import { ZavorthReadyToGoService } from '../../../../services/ZavorthReadyToGoService.js';
 import { ZavorthStayOnlineService } from '../../../../services/ZavorthStayOnlineService.js';
-import { LlmRoleRoutingService } from '../../../../services/llm/LlmRoleRoutingService.js';
+import { LlmRoleRoutingService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import {
   normalizeRoleSurface,
   resolveLlmRoleScopeId,
   type LlmRoleBinding,
   type LlmRoleRoutingConfig,
 } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
-import { LlmRoleSurfaceCommands } from '../../../../services/llm/LlmRoleSurfaceCommands.js';
+import { LlmRoleSurfaceCommands } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleSurfaceCommands.js';
 import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { isLoopbackRemoteAddress, resolveLearningLoopApiUserId } from '../../../../services/ZavorthLearningWriteAuth.js';
 

@@ -2,7 +2,7 @@ import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
 import { AdapterRegistry } from '../../../src/adapters/llm/AdapterRegistry.js';
 import type { LLMAdapter } from '../../../src/adapters/llm/LLMAdapterContract.js';
 import { AgentLLMRuntime } from '../../../src/runtime/agent/AgentLLMRuntime.js';
-import type { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;

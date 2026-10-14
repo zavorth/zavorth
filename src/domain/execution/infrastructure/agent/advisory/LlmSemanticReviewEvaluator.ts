@@ -1,4 +1,4 @@
-import type { LlmRuntimeService } from '../../../../../services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ChatMessage } from '../../../../../providers/ILlmProvider.js';
 import type {
   DialecticDebate,

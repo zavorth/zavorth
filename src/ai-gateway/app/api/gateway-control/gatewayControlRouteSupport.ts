@@ -5,7 +5,7 @@ import {
 import { AIGatewayProxyService } from "../../../../services/AIGatewayProxyService.js";
 
 import { ProviderControlPlaneService } from "../../../../services/ProviderControlPlaneService.js";
-import { PermissionService } from "../../../../services/PermissionService.js";
+import { PermissionService } from "../../../../../domain/security/application/services/PermissionService.js";
 import { logger } from '@/shared/utils/logger';
 export type GatewayControlReadResource =
   | "overview"

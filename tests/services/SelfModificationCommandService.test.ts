@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { SelfModificationCommandService } from '../../src/services/SelfModificationCommandService';
+import { SelfModificationCommandService } from '../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

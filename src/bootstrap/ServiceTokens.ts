@@ -30,7 +30,7 @@ import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
 import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
 import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
-import type { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
+import type { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { GatewaySessionStoreService } from '../runtime/sessions/GatewaySessionStoreService.js';
 import type { GatewaySessionService } from '../runtime/sessions/GatewaySessionService.js';
 import type { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';

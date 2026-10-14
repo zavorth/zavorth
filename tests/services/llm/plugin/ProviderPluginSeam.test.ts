@@ -1,6 +1,6 @@
 import { ProviderFactory } from '../../../../src/providers/ProviderFactory.js';
-import { LlmRuntimeService } from '../../../../src/services/llm/LlmRuntimeService.js';
-import { RuntimeRouteResolver } from '../../../../src/services/llm/RuntimeRouteResolver.js';
+import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { RuntimeRouteResolver } from '../../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 import { ProviderPluginSeam } from '../../../../src/providers/plugin/ProviderPluginSeam.js';
 import {
   makeOutTreePlugin,

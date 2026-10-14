@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { SelfModificationCommandService } from '../../src/services/SelfModificationCommandService.js';
+import { SelfModificationCommandService } from '../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { SafeModificationService } from '../../src/services/SafeModificationService.js';
 import { SelfModificationPathPolicyService } from '../../src/services/selfmod-command/SelfModificationPathPolicyService.js';
 

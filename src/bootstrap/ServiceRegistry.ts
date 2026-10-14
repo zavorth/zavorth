@@ -1,4 +1,4 @@
-import { ServiceTokens } from './ServiceTokens.js';
+import { ServiceTokens, isDynamicToken } from './ServiceTokens.js';
 import type { ServiceToken } from './ServiceTokens.js';
 import { logger } from '../logger.js';
 
@@ -6,6 +6,7 @@ export type ServiceDisposer = () => void;
 
 export interface ServiceResolver {
   get<T>(token: ServiceToken<T>): T;
+  resolve<T extends object>(token: ServiceToken<T>): T;
   has<T>(token: ServiceToken<T>): boolean;
 }
 
@@ -16,8 +17,10 @@ export class ServiceRegistry {
   private static readonly factories = new Map<symbol, ServiceFactory<never>>();
   private static readonly disposables = new Map<symbol, ServiceDisposer>();
   private static readonly resolving = new Set<symbol>();
+  private static readonly hotSwapHistory = new Map<symbol, unknown[]>();
   private static readonly resolver: ServiceResolver = {
     get: <T>(token: ServiceToken<T>): T => ServiceRegistry.get(token),
+    resolve: <T extends object>(token: ServiceToken<T>): T => ServiceRegistry.resolve(token),
     has: <T>(token: ServiceToken<T>): boolean => ServiceRegistry.has(token),
   };
 
@@ -29,12 +32,88 @@ export class ServiceRegistry {
     if (!token || !token.id || !token.description) {
       throw new Error('Rejected: Invalid or empty service token.');
     }
-    const isKnown = Object.values(ServiceTokens).some(
-      (t) => t === token || (t.id === token.id && t.description === token.description),
-    );
+    const isKnown =
+      isDynamicToken(token) ||
+      Object.values(ServiceTokens).some(
+        (t) => t === token || (t.id === token.id && t.description === token.description),
+      );
     if (!isKnown) {
       throw new Error('Rejected: Attempted to use an unknown or forged service token.');
     }
+  }
+
+  public static resolve<T extends object>(token: ServiceToken<T>): T {
+    this.validateToken(token);
+    return new Proxy({} as T, {
+      get: (_target, prop, receiver) => {
+        const currentInstance = ServiceRegistry.get(token);
+        const value = Reflect.get(currentInstance as object, prop, receiver);
+        if (typeof value === 'function') {
+          return (value as Function).bind(currentInstance);
+        }
+        return value;
+      },
+      set: (_target, prop, value, receiver) => {
+        const currentInstance = ServiceRegistry.get(token);
+        return Reflect.set(currentInstance as object, prop, value, receiver);
+      },
+      has: (_target, prop) => {
+        const currentInstance = ServiceRegistry.get(token);
+        return Reflect.has(currentInstance as object, prop);
+      },
+    });
+  }
+
+  public static async hotSwap<T>(
+    token: ServiceToken<T>,
+    nextInstance: T,
+  ): Promise<{ previousInstance: T | null; rollback: () => Promise<void> }> {
+    this.validateToken(token);
+    if (nextInstance === undefined || nextInstance === null) {
+      throw new Error(`Cannot hotSwap null or undefined instance for service "${token.description}".`);
+    }
+
+    if (typeof (nextInstance as { healthcheck?: () => unknown }).healthcheck === 'function') {
+      const isHealthy = await Promise.resolve(
+        (nextInstance as { healthcheck: () => unknown }).healthcheck(),
+      );
+      if (isHealthy === false) {
+        throw new Error(`HotSwap rejected: Healthcheck failed on new instance for "${token.description}".`);
+      }
+    }
+
+    const previous = (this.services.get(token.id) as T) ?? null;
+
+    if (previous && typeof (previous as { dispose?: () => unknown }).dispose === 'function') {
+      try {
+        await Promise.resolve((previous as { dispose: () => unknown }).dispose());
+      } catch (err: unknown) {
+        logger.warn(`[ServiceRegistry] Teardown warning on previous instance of "${token.description}":`, err);
+      }
+    }
+
+    if (previous !== null) {
+      const history = this.hotSwapHistory.get(token.id) || [];
+      history.push(previous);
+      this.hotSwapHistory.set(token.id, history);
+    }
+
+    this.services.set(token.id, nextInstance);
+    this.factories.delete(token.id);
+
+    logger.info(`[ServiceRegistry] Hot-swapped instance for service "${token.description}"`);
+
+    const rollback = async () => {
+      if (previous !== null) {
+        this.services.set(token.id, previous);
+        logger.info(`[ServiceRegistry] Rolled back hot-swap for service "${token.description}"`);
+      } else {
+        this.services.delete(token.id);
+        logger.info(`[ServiceRegistry] Evicted hot-swapped service "${token.description}"`);
+      }
+    };
+
+    return { previousInstance: previous, rollback };
   }
 
   public static register<T>(token: ServiceToken<T>, instance: T): void {

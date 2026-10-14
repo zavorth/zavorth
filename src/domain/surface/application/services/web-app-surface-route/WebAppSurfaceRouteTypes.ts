@@ -193,7 +193,7 @@ export interface AutomationControlPlane {
 // Automation actions
 // Automation actions — mirrors the concrete service contract
 export type AutomationActions = Pick<
-  import('../../../../../services/ZavorthAutomationActionService.js').ZavorthAutomationActionService,
+  import('../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js').ZavorthAutomationActionService,
   'execute' | 'apply'
 >;
 

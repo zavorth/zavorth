@@ -1,8 +1,8 @@
 import fs from 'fs';
 import { readZavorthEnv } from '../config/configHelpers.js';
 import { config } from '../config/index.js';
-import type { ZavorthProfile } from './RuntimeProfileService.js';
-import { normalizeZavorthProfile } from './RuntimeProfileService.js';
+import type { ZavorthProfile } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
+import { normalizeZavorthProfile } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { logger } from '../logger.js';
 
 export type ZavorthProductMode = 'chat' | 'assistant' | 'builder' | 'operator';

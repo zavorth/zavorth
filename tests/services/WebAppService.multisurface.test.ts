@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
 import { ZavorthControlService } from '../../src/services/ZavorthControlService';
-import { SurfaceIdentityService } from '../../src/services/SurfaceIdentityService';
+import { SurfaceIdentityService } from '../../src/domain/surface/infrastructure/session/context/SurfaceIdentityService';
 import { SurfaceTaskDispatchService } from '../../src/orchestrator/SurfaceTaskDispatchService';
 import { createTestLogRepo, fetchNoKeepAlive } from '../helpers/dashboardWebTestUtils.js';
 

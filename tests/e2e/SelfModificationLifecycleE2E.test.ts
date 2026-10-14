@@ -18,8 +18,8 @@ import path from 'node:path';
 
 import {
   SelfModificationCommandService,
-} from '../../src/services/SelfModificationCommandService.js';
-import { PermissionService } from '../../src/services/PermissionService.js';
+} from '../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
+import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import { registerSelfmodPostApprovalEffects } from '../../src/bootstrap/surfaceRuntimeFactories.js';
 import { buildSelfmodApprovalCardSpec } from '../../src/services/selfmod-command/SelfmodApprovalCardSpec.js';
 import { ApprovalCardEngine } from '../../src/domain/surface/application/approval-card/index.js';

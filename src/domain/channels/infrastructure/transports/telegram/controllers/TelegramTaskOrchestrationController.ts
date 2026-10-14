@@ -6,7 +6,7 @@ import { RiskClassification } from '../../../../../../orchestrator/RiskClassifie
 import { StateMachine } from '../../../../../../orchestrator/StateMachine.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
-import { SecurityAuditLogger } from '../../../../../../services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import type { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
 import { TaskResponseEnvelopeService } from '@zavorth/services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '@zavorth/services/UserFacingResponseService.js';

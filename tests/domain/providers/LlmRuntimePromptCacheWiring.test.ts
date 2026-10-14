@@ -1,5 +1,5 @@
 import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { ProviderPluginSeam } from '../../../src/providers/plugin/ProviderPluginSeam.js';
 import { UniversalPromptCacheOptimizerService } from '../../../src/domain/providers/application/services/UniversalPromptCacheOptimizerService.js';
 import type {

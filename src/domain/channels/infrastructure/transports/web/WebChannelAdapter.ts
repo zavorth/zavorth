@@ -39,4 +39,9 @@ export class WebChannelAdapter implements GatewayChannelAdapter {
   public async sendMessage(_payload: unknown): Promise<void> {
     // Outbound broadcast via SSE/WS
   }
+
+  public async deleteMessage(chatId: string, messageId: string): Promise<boolean> {
+    logger.info(`[WebChannelAdapter] Deleting web message ${messageId} in chat ${chatId}`);
+    return true;
+  }
 }

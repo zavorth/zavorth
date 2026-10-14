@@ -12,7 +12,7 @@ import {
   type ZavorthSessionRecallSession,
   type ZavorthSessionRecallSnapshot,
 } from './ZavorthSessionRecallService.js';
-import type { ZavorthOperationalStateDbService } from './ZavorthOperationalStateDbService.js';
+import type { ZavorthOperationalStateDbService } from '../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 
 export const SESSION_CONTINUUM_STORE_FILE = 'mnemos-session-recall.json';
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 
-import { orderProviderModelAttempts } from '../../../src/services/llm/LlmRuntimeService.js';
+import { orderProviderModelAttempts } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { ZavorthLlmTranslationBridge } from '../../../src/services/localization/ZavorthLlmTranslationBridge.js';
 import {
   ZavorthLlmRuntimeService,

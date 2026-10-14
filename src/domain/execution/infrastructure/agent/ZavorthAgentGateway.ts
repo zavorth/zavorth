@@ -88,6 +88,11 @@ import { normalizeAgentPermissionChoice } from '../../../../contracts/permission
 import { getAgentPermissionService } from '../../../../services/permission/AgentPermissionService.js';
 import { assertSurfaceApproveGate } from '../../../../services/surface/SurfaceApprovalGate.js';
 import { ApprovalCoordinator } from '../../../../services/approvals/ApprovalCoordinator.js';
+import { RiskGovernor } from '../../../../domain/surface/application/approval/RiskGovernor.js';
+import {
+  SemanticApprovalClassifier,
+  type ILlmProvider,
+} from '../../../../domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
 import type { TrustedOperatorModeService } from '../../../../services/power/TrustedOperatorModeService.js';
 export type ZavorthAgentGatewayRuntime = AgentRunServiceRuntime & {
   runStore?: AgentRunStore | null;
@@ -248,7 +253,17 @@ export class ZavorthAgentGateway {
       });
     this.agentLLMRuntime = runtime.agentLLMRuntime ?? null;
     this.trustedOperator = runtime.trustedOperator;
-    this.approvalCoordinator = new ApprovalCoordinator(this);
+    // Phase C5.2 wiring: the governed 3-tier approval pipeline is live in
+    // production — the canonical AgentLLM runtime backs the semantic
+    // classifier, and the deterministic RiskGovernor is the only authority
+    // that may let a free-text proposal act. Without an agent LLM runtime
+    // the classifier stays provider-less and free prose stays agent-owned.
+    this.approvalCoordinator = new ApprovalCoordinator(this, () => Date.now(), {
+      classifier: new SemanticApprovalClassifier(
+        createApprovalSemanticLlmProvider(this.agentLLMRuntime),
+      ),
+      riskGovernor: new RiskGovernor(),
+    });
 
     this.channelMeshPresenter = new ZavorthAgentGatewayChannelMesh({
       approvalCoordinator: this.approvalCoordinator,
@@ -985,4 +1000,35 @@ export class ZavorthAgentGateway {
     const time = new Date(String(value || '')).getTime();
     return Number.isFinite(time) ? time : 0;
   }
+}
+
+/**
+ * Bridges the canonical AgentLLM runtime onto the ILlmProvider port consumed
+ * by the SemanticApprovalClassifier. The model is resolved lazily per call —
+ * explicit ZAVORTH_APPROVAL_SEMANTIC_MODEL wins, then the first model of the
+ * dynamic catalog — and an unresolvable model throws, which the classifier
+ * converts into a fail-closed UNKNOWN (never a decision).
+ */
+function createApprovalSemanticLlmProvider(agentLLMRuntime: AgentLLMRuntime | null): ILlmProvider | null {
+  if (!agentLLMRuntime) {
+    return null;
+  }
+  return {
+    async complete(prompt, options) {
+      const configured = String(process.env.ZAVORTH_APPROVAL_SEMANTIC_MODEL || '').trim();
+      const model = configured || agentLLMRuntime.listAvailableModels()[0] || null;
+      if (!model) {
+        throw new Error('No model available for approval semantic classification.');
+      }
+      const result = await agentLLMRuntime.complete(
+        [{ role: 'user', content: prompt }],
+        {
+          model,
+          temperature: options?.temperature,
+          maxTokens: options?.maxTokens,
+        },
+      );
+      return result.content;
+    },
+  };
 }

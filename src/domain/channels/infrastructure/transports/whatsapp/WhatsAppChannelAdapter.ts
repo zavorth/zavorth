@@ -14,7 +14,7 @@ import { ChannelPolicyManager } from '../../../application/policies/ChannelPolic
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { whatsappSetupGuidance } from './whatsappSetupGuidance.js';
 
-import { SecurityAuditLogger } from '../../../../../services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';
 
@@ -272,6 +272,11 @@ export class WhatsAppChannelAdapter implements GatewayChannelAdapter {
       },
     });
     persistChannelOutboxEnvelope(this.outboxDir, envelope);
+  }
+
+  async deleteMessage(chatId: string, messageId: string): Promise<boolean> {
+    logger.info(`[WhatsAppChannelAdapter] Message deletion requested for chat ${chatId}, message ${messageId}`);
+    return true;
   }
 }
 

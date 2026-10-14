@@ -10,7 +10,7 @@ import {
 import {
   ZavorthOnDemandTranslationService,
 } from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
-import { ZavorthJsonSchemaRepairService } from '../../../src/services/llm/repair/ZavorthJsonSchemaRepairService.js';
+import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 import { TranslationMemory } from '../../../src/services/localization/translation-memory.js';
 
 const THRESHOLDS: CoverageThresholds = {

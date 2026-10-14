@@ -1,0 +1,388 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type {
+  CapabilityReadinessState,
+  IIntrospectableResource,
+  SystemIntrospectionDigest,
+  SystemIntrospectionFilter,
+  SystemIntrospectionView,
+} from '../../contracts/introspection/SystemIntrospectionContract.js';
+import { SubsystemRegistry } from '../selfconfig/SubsystemRegistry.js';
+import { ChannelGatewayRegistry, type SurfaceReadinessResult } from '../../gateways/ChannelGatewayRegistry.js';
+import { providerCatalogRegistry } from '../../domain/providers/catalog/ProviderCatalogRegistry.js';
+import { ProviderRegistry } from '../../domain/providers/infrastructure/adapters/ProviderRegistry.js';
+import { TaskRouteStoreService } from '../../domain/providers/infrastructure/llm/TaskRouteStoreService.js';
+import { GrantVaultSqliteStore } from '../approval/GrantVaultSqliteStore.js';
+import { TrustLedgerService } from '../../domain/governance/infrastructure/trust/TrustLedgerService.js';
+import { SelfModificationPathPolicyService } from '../selfmod-command/SelfModificationPathPolicyService.js';
+import { config } from '../../config/index.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
+
+export interface SystemIntrospectionServiceOptions {
+  readonly subsystemRegistry?: SubsystemRegistry;
+  readonly channelRegistry?: ChannelGatewayRegistry;
+  readonly taskRouteStore?: TaskRouteStoreService;
+  readonly pathPolicy?: SelfModificationPathPolicyService;
+}
+
+export class SystemIntrospectionService {
+  private static instance: SystemIntrospectionService | null = null;
+
+  private readonly subsystemRegistry: SubsystemRegistry;
+  private readonly channelRegistry: ChannelGatewayRegistry;
+  private readonly taskRouteStore: TaskRouteStoreService;
+  private readonly pathPolicy: SelfModificationPathPolicyService;
+
+  constructor(options: SystemIntrospectionServiceOptions = {}) {
+    this.subsystemRegistry = options.subsystemRegistry || new SubsystemRegistry();
+    this.channelRegistry = options.channelRegistry || new ChannelGatewayRegistry();
+    this.taskRouteStore = options.taskRouteStore || new TaskRouteStoreService();
+    this.pathPolicy = options.pathPolicy || new SelfModificationPathPolicyService();
+  }
+
+  public static getInstance(): SystemIntrospectionService {
+    if (!SystemIntrospectionService.instance) {
+      SystemIntrospectionService.instance = new SystemIntrospectionService();
+    }
+    return SystemIntrospectionService.instance;
+  }
+
+  public static setInstanceForTesting(inst: SystemIntrospectionService | null): void {
+    SystemIntrospectionService.instance = inst;
+  }
+
+  public collectAllResources(): readonly IIntrospectableResource[] {
+    const resources: IIntrospectableResource[] = [];
+
+    // 1. Inspect Subsystems
+    try {
+      for (const sub of this.subsystemRegistry.list()) {
+        const desc = sub.describe();
+        resources.push({
+          id: sub.id,
+          category: 'subsystem',
+          readiness: 'operational',
+          summary: desc.summary,
+          configSchema: desc.changeSchema,
+          metadata: {
+            sensitivity: sub.sensitivity,
+            stateKeys: Object.keys(desc.state || {}),
+          },
+        });
+      }
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect subsystems', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    // 2. Inspect Channels dynamically
+    try {
+      for (const desc of this.channelRegistry.listPlatformDescriptors()) {
+        let readiness: CapabilityReadinessState = 'operational';
+        const missingRequirements: string[] = [];
+
+        let probeResult: SurfaceReadinessResult | null = null;
+        try {
+          const probe = desc.probeReadiness(process.env);
+          if (probe && typeof (probe as Promise<SurfaceReadinessResult>).then !== 'function') {
+            probeResult = probe as SurfaceReadinessResult;
+          }
+        } catch {
+          probeResult = null;
+        }
+
+        const isOutboxOnly =
+          desc.transportType === 'local-outbox' ||
+          probeResult?.mode === 'outbox-ready' ||
+          (typeof probeResult?.reason === 'string' && probeResult.reason.includes('file-outbox'));
+
+        if (isOutboxOnly) {
+          readiness = 'partial_stub';
+          if (probeResult?.reason) {
+            missingRequirements.push(probeResult.reason);
+          } else {
+            missingRequirements.push('Live bi-directional network transport not implemented (outbox-file stub only)');
+          }
+        } else if (probeResult) {
+          if (!probeResult.ready || probeResult.status === 'fail' || probeResult.mode === 'unavailable') {
+            readiness = 'unconfigured';
+            if (probeResult.evidence && probeResult.evidence.length > 0) {
+              missingRequirements.push(...probeResult.evidence);
+            } else if (probeResult.reason) {
+              missingRequirements.push(probeResult.reason);
+            }
+          } else if (probeResult.status === 'warn' || probeResult.mode === 'degraded') {
+            readiness = 'degraded';
+            if (probeResult.reason) {
+              missingRequirements.push(probeResult.reason);
+            }
+          }
+        }
+
+        resources.push({
+          id: desc.id,
+          category: 'channel',
+          readiness,
+          summary: desc.label,
+          missingRequirements: missingRequirements.length > 0 ? missingRequirements : undefined,
+          configSchema: {
+            type: 'object',
+            properties: {
+              enabled: { type: 'boolean', description: `Enable or disable channel ${desc.label}` },
+              endpoint: { type: 'string', description: `Webhook or bridge endpoint for ${desc.label}` },
+            },
+          },
+          metadata: {
+            isPublicSurface: desc.isPublicSurface,
+            maxMessageLength: desc.maxMessageLength,
+            transportType: desc.transportType,
+            supportsMedia: desc.supportsMedia,
+            supportsInteractiveApprovals: desc.supportsInteractiveApprovals,
+            modalities: desc.sensory?.modalities ?? [],
+          },
+        });
+      }
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect channels', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    // 3. Inspect Task Routes
+    try {
+      const scopeId = String(config.llmProvider || 'global').trim().toLowerCase() || 'global';
+      const routeTable = this.taskRouteStore.load(scopeId);
+      for (const [taskKey, binding] of Object.entries(routeTable.routes || {})) {
+        resources.push({
+          id: `task_route:${taskKey}`,
+          category: 'task_route',
+          readiness: 'operational',
+          summary: `Task route for "${taskKey}" -> ${binding.provider}:${binding.model} (${binding.effort || 'default'})`,
+          metadata: {
+            taskKey,
+            provider: binding.provider,
+            model: binding.model,
+            effort: binding.effort,
+            role: binding.role,
+          },
+        });
+      }
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect task routes', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    // 4. Inspect Builtin and Custom Providers dynamically
+    try {
+      const allCatalog = providerCatalogRegistry.getAll();
+      const seenIds = new Set<string>();
+
+      for (const entry of allCatalog) {
+        seenIds.add(entry.id.toLowerCase());
+        const readinessData = providerCatalogRegistry.readiness(entry.id);
+        let readiness: CapabilityReadinessState = 'operational';
+        const missingRequirements: string[] = [];
+
+        if (readinessData?.kind === 'awaiting_credentials') {
+          readiness = 'unconfigured';
+          missingRequirements.push(entry.apiKeyEnv || `${entry.id.toUpperCase()}_API_KEY`);
+        } else if (readinessData?.kind === 'missing_configuration') {
+          readiness = 'unconfigured';
+          missingRequirements.push(...(readinessData.reasons || ['Base URL or credentials missing']));
+        } else if (readinessData?.kind === 'unsupported') {
+          readiness = 'disabled_by_policy';
+          missingRequirements.push(...(readinessData.reasons || ['Runtime unsupported']));
+        } else {
+          const envKey = entry.apiKeyEnv || `${entry.id.toUpperCase()}_API_KEY`;
+          const hasKey = Boolean(process.env[envKey] || entry.baseUrl);
+          if (!hasKey && entry.category !== 'local') {
+            readiness = 'unconfigured';
+            missingRequirements.push(envKey);
+          }
+        }
+
+        resources.push({
+          id: entry.id,
+          category: 'provider',
+          readiness,
+          summary: `LLM provider adapter: ${entry.name}`,
+          missingRequirements: missingRequirements.length > 0 ? missingRequirements : undefined,
+          configSchema: {
+            type: 'object',
+            properties: {
+              apiKey: { type: 'string', description: `API Key for ${entry.name}` },
+              baseUrl: { type: 'string', description: `Custom Base URL for ${entry.name}` },
+              defaultModel: { type: 'string', description: `Default model name for ${entry.name}` },
+            },
+          },
+          metadata: {
+            category: entry.category,
+            protocol: entry.protocol,
+            custom: entry.custom,
+            defaultModel: entry.defaultModel,
+            models: entry.models,
+          },
+        });
+      }
+
+      for (const regName of ProviderRegistry.names()) {
+        if (!seenIds.has(regName.toLowerCase())) {
+          seenIds.add(regName.toLowerCase());
+          resources.push({
+            id: regName,
+            category: 'provider',
+            readiness: 'operational',
+            summary: `Dynamically registered LLM provider: ${regName}`,
+            configSchema: {
+              type: 'object',
+              properties: {
+                apiKey: { type: 'string', description: `API Key for ${regName}` },
+                baseUrl: { type: 'string', description: `Custom Base URL for ${regName}` },
+              },
+            },
+            metadata: {
+              dynamic: true,
+            },
+          });
+        }
+      }
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect providers', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    // 5. Inspect Governance (Grants and Leases)
+    try {
+      const grantStore = GrantVaultSqliteStore.getDefaultStore();
+      const activeGrants = grantStore.listActiveGrants();
+      for (const g of activeGrants) {
+        resources.push({
+          id: `grant:${g.grantId}`,
+          category: 'path_grant',
+          readiness: 'operational',
+          summary: `Active standing grant: ${g.actionName} (${g.scope})`,
+          metadata: {
+            grantId: g.grantId,
+            actionName: g.actionName,
+            scope: g.scope,
+            namespace: g.namespace,
+          },
+        });
+      }
+    } catch {
+      // Non-fatal if sqlite store is not initialized
+    }
+
+    return resources;
+  }
+
+  public getIntrospectionDigest(): SystemIntrospectionDigest {
+    const resources = this.collectAllResources();
+    const counts: Record<CapabilityReadinessState, number> = {
+      operational: 0,
+      unconfigured: 0,
+      partial_stub: 0,
+      disabled_by_policy: 0,
+      degraded: 0,
+    };
+
+    for (const r of resources) {
+      counts[r.readiness] = (counts[r.readiness] || 0) + 1;
+    }
+
+    const activeRoutes: { taskKey: string; provider: string; model: string }[] = [];
+    try {
+      const scopeId = String(config.llmProvider || 'global').trim().toLowerCase() || 'global';
+      const routeTable = this.taskRouteStore.load(scopeId);
+      for (const [taskKey, binding] of Object.entries(routeTable.routes || {})) {
+        activeRoutes.push({
+          taskKey,
+          provider: binding.provider,
+          model: binding.model,
+        });
+      }
+    } catch {}
+
+    let activeGrantsCount = 0;
+    try {
+      activeGrantsCount = GrantVaultSqliteStore.getDefaultStore().listActiveGrants().length;
+    } catch {}
+
+    const channelResources = resources.filter((r) => r.category === 'channel');
+    const activeChannels = channelResources.map((c) => ({
+      id: c.id,
+      readiness: c.readiness,
+    }));
+
+    const executiveSummary =
+      `Zavorth Ecosystem Health: ${counts.operational} operational, ` +
+      `${counts.unconfigured} unconfigured (credentials needed), ` +
+      `${counts.partial_stub} partial stubs (outbox-only), ` +
+      `${counts.degraded} degraded. Active routes: ${activeRoutes.length}. Grants: ${activeGrantsCount}.`;
+
+    return {
+      timestamp: new Date().toISOString(),
+      counts,
+      operationalCount: counts.operational,
+      unconfiguredCount: counts.unconfigured,
+      partialStubCount: counts.partial_stub,
+      degradedCount: counts.degraded,
+      activeTaskRoutes: activeRoutes,
+      activeGrantsCount,
+      activeChannels,
+      activeMods: ['builtin:core-guard'],
+      availableToolsCount: resources.filter((r) => r.category === 'tool').length,
+      executiveSummary,
+    };
+  }
+
+  public introspect(filter?: SystemIntrospectionFilter): SystemIntrospectionView {
+    let resources = this.collectAllResources();
+
+    if (filter?.category) {
+      resources = resources.filter((r) => r.category === filter.category);
+    }
+    if (filter?.targetId) {
+      resources = resources.filter((r) => r.id === filter.targetId);
+    }
+    if (filter?.state) {
+      resources = resources.filter((r) => r.readiness === filter.state);
+    }
+
+    if (filter?.includeSchemas !== true) {
+      resources = resources.map((r) => {
+        const { configSchema, ...rest } = r;
+        return rest;
+      });
+    }
+
+    let posture = 'balanced';
+    let grantsCount = 0;
+    let leasesCount = 0;
+    try {
+      const grantStore = GrantVaultSqliteStore.getDefaultStore();
+      grantsCount = grantStore.listActiveGrants().length;
+      leasesCount = grantStore.listActiveLeases().length;
+    } catch {}
+
+    const policy = this.pathPolicy.load();
+
+    return {
+      digest: this.getIntrospectionDigest(),
+      resources,
+      governance: {
+        approvalPosture: posture,
+        activeGrantsCount: grantsCount,
+        activeLeasesCount: leasesCount,
+      },
+      codebase: {
+        candidateRoots: this.pathPolicy.listCandidateRoots(),
+        blockedPatterns: policy.blocked || [],
+      },
+    };
+  }
+}

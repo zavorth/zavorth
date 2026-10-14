@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { MemoryBacktestHarness } from '../../src/services/memory/MemoryBacktestHarness.js';
-import { MnemosDreamCycleService } from '../../src/services/MnemosDreamCycleService.js';
+import { MnemosDreamCycleService } from '../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
 import type { BacktestCorpus } from '../../src/contracts/memory/MemoryBacktestContract.js';
 
 describe('MemoryBacktestHarness (F21.1)', () => {

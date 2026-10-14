@@ -11,7 +11,7 @@ import type {
 } from '../contracts/VendorPlaneContract.js';
 
 import { AIGatewaySidecarService } from './AIGatewaySidecarService.js';
-import { VendorReleaseIndexService } from './VendorReleaseIndexService.js';
+import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
 import { logger } from '../logger.js';
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
 export type AIGatewayUpstreamSyncReport = {

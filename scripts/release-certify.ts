@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import type { ReleaseCertificationProfile } from '../src/contracts/ReleaseCertificationContract.js';
-import { ReleaseCertificationService } from '../src/services/ReleaseCertificationService.js';
+import { ReleaseCertificationService } from '../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 
 const asJson = process.argv.includes('--json');
 const requireReady = process.argv.includes('--require-ready');

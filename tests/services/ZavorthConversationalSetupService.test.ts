@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { describe, expect, it, jest } from '@jest/globals';
-import { LlmRuntimeService } from '../../src/services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { FirstRunPersonalizationService } from '../../src/services/FirstRunPersonalizationService.js';
 import { ZavorthConversationalSetupService } from '../../src/services/ZavorthConversationalSetupService.js';
 import { ConversationalSetupStateStore } from '../../src/services/onboarding/ConversationalSetupStateStore.js';

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../../../src/services/trust/TrustLedgerService.js';
+import { TrustLedgerService } from '../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
 import {
   UnifiedApprovalHarnessService,
   resetUnifiedApprovalHarness,

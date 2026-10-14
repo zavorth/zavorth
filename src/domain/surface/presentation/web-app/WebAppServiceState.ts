@@ -50,7 +50,7 @@ import type { McpCapabilityControlPlaneService } from '../../../../services/McpC
 import type { NodeHeartbeatService } from '../../../../services/NodeHeartbeatService.js';
 import type { NodeInvokeService } from '../../../../services/NodeInvokeService.js';
 import type { NodePairingService } from '../../../../services/NodePairingService.js';
-import type { OperationsActionService } from '../../../../services/OperationsActionService.js';
+import type { OperationsActionService } from '../../../../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 import type { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
 import type { RemoteTransportDoctorService } from '../../../../services/RemoteTransportDoctorService.js';
 import type { WorkspaceExtensionRegistryService } from '../../../../services/WorkspaceExtensionRegistryService.js';

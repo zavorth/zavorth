@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { GoalLoopStatusProjectionService } from '../../src/services/GoalLoopStatusProjectionService.js';
-import { GoalPlaneService } from '../../src/services/GoalPlaneService.js';
-import { TaskPlaneService } from '../../src/services/TaskPlaneService.js';
-import { ZavorthOperationalStateDbService } from '../../src/services/ZavorthOperationalStateDbService.js';
+import { GoalPlaneService } from '../../src/domain/execution/application/services/GoalPlaneService.js';
+import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
+import { ZavorthOperationalStateDbService } from '../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 
 describe('GoalLoopStatusProjectionService', () => {
   let root: string;

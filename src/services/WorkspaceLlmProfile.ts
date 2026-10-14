@@ -1,8 +1,8 @@
 import { config } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKind.js';
-import { LlmRoleRoutingService, formatRoleTelemetry } from './llm/LlmRoleRoutingService.js';
-import { TaskRouteService } from './llm/TaskRouteService.js';
+import { LlmRoleRoutingService, formatRoleTelemetry } from '../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
+import { TaskRouteService } from '../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
 import type { TaskRouteEffort } from '../contracts/runtime/TaskRouteContract.js';
 import { resolveProviderDefaultModel } from './providers/catalog/UniversalProviderCatalog.js';
 

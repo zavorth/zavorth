@@ -1,4 +1,4 @@
-﻿import { MnemosDreamCycleService } from '../../src/services/MnemosDreamCycleService.js';
+﻿import { MnemosDreamCycleService } from '../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
 import { ZavorthDepthModeService } from '../../src/services/ZavorthDepthModeService.js';
 import { ZavorthDynamicMissionHarnessService } from '../../src/services/ZavorthDynamicMissionHarnessService.js';
 import { WorkflowRunService } from '../../src/services/WorkflowRunService.js';

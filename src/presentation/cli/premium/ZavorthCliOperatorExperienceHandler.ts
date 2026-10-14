@@ -17,7 +17,7 @@ import { logger } from '../../../logger.js';
 import { errorMessage } from '../../../utils/errorLike.js';
 
 export async function runRuntimeResourceDoctor(rawArgs: string[], strict: boolean): Promise<number> {
-  const { RuntimeResourceBudgetService } = await import('../../../services/RuntimeResourceBudgetService.js');
+  const { RuntimeResourceBudgetService } = await import('../../../../src/domain/governance/application/services/RuntimeResourceBudgetService.js');
   const service = new RuntimeResourceBudgetService();
   const asJson = rawArgs.includes('--json');
   const profileArg = rawArgs.find((arg) => arg.startsWith('--profile='))?.split('=').slice(1).join('=');
@@ -85,7 +85,7 @@ export async function runPremiumDoctor(rawArgs: string[]): Promise<number> {
 }
 
 export async function runDiagnosticsExport(rawArgs: string[]): Promise<number> {
-  const { DiagnosticsExporterService } = await import('../../../services/DiagnosticsExporterService.js');
+  const { DiagnosticsExporterService } = await import('../../../domain/governance/infrastructure/health/DiagnosticsExporterService.js');
 
   let explicitOutput = readFlexibleStringFlag(rawArgs, 'output');
   if (!explicitOutput) {
@@ -288,7 +288,7 @@ export async function runZavorthEchoWakeCommand(rawArgs: string[]): Promise<numb
 }
 
 export async function runZavorthTasksCommand(rawArgs: string[]): Promise<number> {
-  const { TaskPlaneService } = await import('../../../services/TaskPlaneService.js');
+  const { TaskPlaneService } = await import('../../../../src/domain/execution/application/services/TaskPlaneService.js');
   const { ZavorthHomePathService } = await import('../../../services/ZavorthHomePathService.js');
   const subcommand = String(rawArgs[0] || 'list').trim().toLowerCase();
   const explicitHome = readFlexibleStringFlag(rawArgs, 'home');

@@ -1,5 +1,5 @@
 import { SessionContinuityService } from '../../../../../../src/domain/surface/application/services/session/SessionContinuityService';
-import { SurfaceIdentityService } from '../../../../../../src/services/SurfaceIdentityService';
+import { SurfaceIdentityService } from '../../../../../../src/domain/surface/infrastructure/session/context/SurfaceIdentityService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -13,7 +13,7 @@ const rules = [
     target: 'Contract, service, tests, certifier, docs and package scripts are present',
     files: [
       'src/contracts/ReleaseCertificationContract.ts',
-      'src/services/ReleaseCertificationService.ts',
+      'src/domain/governance/infrastructure/release/ReleaseCertificationService.ts',
       'tests/services/ReleaseCertificationService.test.ts',
       'scripts/release-certification-check.mjs',
       'scripts/release-certify.ts',
@@ -44,7 +44,7 @@ const rules = [
     id: 'release-certification-service',
     label: 'Service certifies the ZavorthControl controls doctor snapshot',
     target: 'Service consumes OperationalReadinessToolingService, builds gates, receipts, blockers, waivers and profile decisions',
-    files: ['src/services/ReleaseCertificationService.ts'],
+    files: ['src/domain/governance/infrastructure/release/ReleaseCertificationService.ts'],
     needles: [
       'ReleaseCertificationService',
       'OperationalReadinessToolingService',

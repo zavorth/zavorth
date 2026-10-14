@@ -11,7 +11,7 @@ import type { ZavorthTenantGovernanceService } from '../../../../services/Zavort
 import { ZavorthHubControlPlaneService } from '../../../../services/ZavorthHubControlPlaneService.js';
 import { ZavorthEcosystemControlPlaneService } from '../../../../services/ZavorthEcosystemControlPlaneService.js';
 import { ZavorthEvalControlPlaneService } from '../../../../services/ZavorthEvalControlPlaneService.js';
-import { ZavorthRolloutReadinessControlPlaneService } from '../../../../services/ZavorthRolloutReadinessControlPlaneService.js';
+import { ZavorthRolloutReadinessControlPlaneService } from '../../../../domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js';
 import { logger } from '../../../../logger';
 import type { ZavorthControlOperationsDepsBridgeSource } from './ZavorthControlOperationsDepsBridgeService.js';
 

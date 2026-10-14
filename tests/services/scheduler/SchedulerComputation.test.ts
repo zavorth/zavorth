@@ -13,7 +13,7 @@ import {
   toBoundedNumber,
   extractErrorMessage,
   type SchedulerEngineLimits,
-} from '../../../src/services/scheduler/SchedulerComputation.js';
+} from '../../../src/domain/execution/application/services/scheduler/SchedulerComputation.js';
 
 const LIMITS: SchedulerEngineLimits = {
   maxConcurrentRuns: 2,

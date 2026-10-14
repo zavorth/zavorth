@@ -5,7 +5,7 @@ import { config, getModelForProvider } from '../../../config/index.js';
 import { ProviderFactory } from '../../../providers/ProviderFactory.js';
 import { ProviderOnboardingService } from '../../../services/providers/catalog/ProviderOnboardingService.js';
 import type { ProviderCompatibilityKind } from '../../../services/providers/catalog/ProviderCompatibilityClassifier.js';
-import { TaskRouteService } from '../../../services/llm/TaskRouteService.js';
+import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
 import type { TaskRouteEffort, TaskRouteRole } from '../../../contracts/runtime/TaskRouteContract.js';
 import path from 'path';
 import { logger } from '../../../logger.js';

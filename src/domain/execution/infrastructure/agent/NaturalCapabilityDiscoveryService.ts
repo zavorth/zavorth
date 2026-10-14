@@ -15,6 +15,14 @@ import { LocalEmbeddingService } from '../../../../services/LocalEmbeddingServic
 
 export const NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION = '2026-05-03.capability-discovery' as const;
 
+export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
+  'system_introspect',
+  'system_config',
+  'selfmod_preview',
+  'selfmod_apply',
+  'self_modification',
+] as const;
+
 export type NaturalCapabilityDiscoveryIntentCategory =
   | 'workspace-inspection'
   | 'workspace-mutation'
@@ -363,6 +371,24 @@ export class NaturalCapabilityDiscoveryService {
     requestedTools: string[],
   ): Candidate[] {
     const candidates: Candidate[] = [];
+
+    // Always include Tier-0 Intrinsic Meta-Tools for language-agnostic LLM self-governance
+    for (const metaTool of TIER_0_INTRINSIC_META_TOOLS) {
+      candidates.push({
+        id: `intrinsic:${metaTool}`,
+        label: `Intrinsic Meta-Tool: ${metaTool}`,
+        source: 'tool-catalog',
+        toolIds: [metaTool],
+        groups: ['governance', 'meta'],
+        score: 10,
+        risk: metaTool.startsWith('selfmod') || metaTool === 'self_modification' ? 'danger' : 'none',
+        requiresApproval: metaTool === 'selfmod_apply' || metaTool === 'self_modification',
+        previewRequired: metaTool.startsWith('selfmod') || metaTool === 'self_modification',
+        permission: metaTool === 'selfmod_apply' || metaTool === 'self_modification' ? 'approval' : 'none',
+        reason: 'Tier-0 intrinsic meta-tool always available for autonomous semantic evaluation.',
+      });
+    }
+
     const normalized = normalizeSearchText(text);
     const workload = assessSwarmWorkload({
       text,

@@ -4,8 +4,8 @@
   type SchedulerGuardrailState,
   type SchedulerProofLedger,
   type SchedulerGuardrailStore,
-} from '../../src/services/SchedulerService.js';
-import { ScheduledTaskImportService } from '../../src/services/ScheduledTaskImportService.js';
+} from '../../src/domain/execution/application/services/SchedulerService.js';
+import { ScheduledTaskImportService } from '../../src/domain/execution/application/services/ScheduledTaskImportService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

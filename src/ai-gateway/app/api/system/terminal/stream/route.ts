@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { handleCorsOptions, CORS_HEADERS } from "@/shared/utils/cors";
-import { PtySessionService } from "@zavorth/services/PtySessionService.js";
+import { PtySessionService } from "../../../../../../../domain/surface/infrastructure/terminal/PtySessionService.js";
 import { safeParseInt } from "@/shared/utils/safeParseInt";
 
 export const dynamic = "force-dynamic";

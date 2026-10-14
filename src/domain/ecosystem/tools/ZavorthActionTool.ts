@@ -4,7 +4,7 @@ import {
   type ZavorthActionOperation,
   ZavorthActionGateway,
 } from '@zavorth/runtime/actions/index.js';
-import type { GoalLoopLlmRuntime } from '@zavorth/services/GoalLoopService.js';
+import type { GoalLoopLlmRuntime } from '../../../../src/domain/execution/application/services/GoalLoopService.js';
 
 const OPERATIONS: ZavorthActionOperation[] = [
   'action.schema.lookup',

@@ -6,7 +6,7 @@
 import { safeFetch } from '../../../security/SafeFetchService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DynamicCostEstimator } from '../../../services/pricing/DynamicCostEstimator.js';
-import { ToolCallRepairService } from '../../../services/llm/ToolCallRepairService.js';
+import { ToolCallRepairService } from '../../../../src/domain/providers/infrastructure/llm/ToolCallRepairService.js';
 import type {
   LLMAdapter,
   ChatMessage,

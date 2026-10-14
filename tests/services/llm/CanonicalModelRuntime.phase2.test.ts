@@ -4,13 +4,13 @@ import { config } from '../../../src/config/index.js';
 import {
   CanonicalModelRuntimeFactory,
   createCanonicalModelRuntime,
-} from '../../../src/services/llm/CanonicalModelRuntimeFactory.js';
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
-import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/services/llm/RuntimeRouteResolver.js';
+} from '../../../src/domain/providers/infrastructure/llm/CanonicalModelRuntimeFactory.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 import type { RegisteredProvider } from '../../../src/services/providers/catalog/ProviderCatalogRegistry.js';
 import type { ModelDefinition } from '../../../src/services/providers/catalog/DynamicModelCatalogService.js';
-import { defaultLlmRuntimeTelemetryService } from '../../../src/services/llm/LlmRuntimeTelemetryService.js';
-import { ProviderHotPathCircuitBreaker } from '../../../src/services/llm/ProviderHotPathCircuitBreaker.js';
+import { defaultLlmRuntimeTelemetryService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
+import { ProviderHotPathCircuitBreaker } from '../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import {
   assertCanonicalModelRuntime,
   CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,

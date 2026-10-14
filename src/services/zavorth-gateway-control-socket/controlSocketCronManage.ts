@@ -1,6 +1,6 @@
-import { resolveSchedulerEngineOnce } from '../SchedulerEngineComposition.js';
+import { resolveSchedulerEngineOnce } from '../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import type { ScheduledTask } from '../../storage/SchedulerRepository.js';
-import type { SchedulerService } from '../SchedulerService.js';
+import type { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
 
 type CronManageEngine = Pick<
   SchedulerService,

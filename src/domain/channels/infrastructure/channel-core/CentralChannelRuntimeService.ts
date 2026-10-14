@@ -39,7 +39,7 @@ import {
   InterruptSteeringController,
 } from './InterruptSteeringController.js';
 import { getSentinelHarness, type SentinelHarnessComposition } from '../../../../security/sentinel/SentinelHarnessComposition.js';
-import { PersonaRoutineScheduler } from '../../../../services/automation/PersonaRoutineScheduler.js';
+import { PersonaRoutineScheduler } from '../../../../../src/domain/execution/application/services/automation/PersonaRoutineScheduler.js';
 import { getUnifiedApprovalHarness, type UnifiedApprovalHarnessService } from '../../../../services/approval/UnifiedApprovalHarnessService.js';
 import { surfaceChoiceToUnified } from '../../../../services/approvals/SurfaceDecisionContract.js';
 import { resolveSurfaceLocale } from '../../../../services/localization/surfaceLocaleRuntime.js';

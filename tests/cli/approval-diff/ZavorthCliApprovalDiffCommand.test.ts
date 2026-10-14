@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { runZavorthCliApprovalDiff } from '../../../src/cli/approval-diff/ZavorthCliApprovalDiffCommand.js';
-import { ZavorthMutationPlaneService } from '../../../src/services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 function createMutationPlane() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-approval-diff-'));

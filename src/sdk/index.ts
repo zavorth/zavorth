@@ -18,7 +18,7 @@ export * from './provider-mesh-expansion.js';
 export * from './runtime-codex.js';
 export * from './runtime-openshell.js';
 export * from './sales-pack.js';
-export { LiveReadinessCertificationService } from '../services/LiveReadinessCertificationService.js';
+export { LiveReadinessCertificationService } from '../domain/governance/infrastructure/health/LiveReadinessCertificationService.js';
 export * from '../services/FinalAbsorptionCertificationService.js';
 export { ZavorthReasoningActionPatternService } from '../services/ZavorthReasoningActionPatternService.js';
 export { ZavorthContextRecoveryAssimilationService } from '../services/ZavorthContextRecoveryAssimilationService.js';
@@ -36,4 +36,4 @@ export { ZavorthScheduledTaskPersistenceService } from '../../src/domain/executi
 export { ZavorthScheduledTaskSurfaceService } from '../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js';
 export { ZavorthScheduledTaskOperationalGuardService } from '../../src/domain/execution/application/services/action/ZavorthScheduledTaskOperationalGuardService.js';
 export { ZavorthScheduledTaskLiveTickCertificationService } from '../services/ZavorthScheduledTaskLiveTickCertificationService.js';
-export { ZavorthScheduledTaskDailyOpsReadinessService } from '../services/ZavorthScheduledTaskDailyOpsReadinessService.js';
+export { ZavorthScheduledTaskDailyOpsReadinessService } from '../domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.js';

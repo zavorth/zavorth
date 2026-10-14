@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -73,7 +73,7 @@ function runReadinessFixture() {
 function ruleSurfaceCommandMarkers() {
   const checks = [
     ['src/domain/surface/presentation/shared-surface/SharedSurfaceOperationsCommandPack.ts', ['/schedule', '/schedules', '/unschedule']],
-    ['src/gateways/channels/telegram/controllers/TelegramSchedulerController.ts', ['handleSchedule', 'handleReport', 'handleListSchedules', 'handleUnschedule', 'reapprove', 'renew']],
+    ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramSchedulerController.ts', ['handleSchedule', 'handleReport', 'handleListSchedules', 'handleUnschedule', 'reapprove', 'renew']],
     ['src/services/ZavorthAutomationActionService.ts', ['automation-reapprove', "'reapprove'"]],
     ['src/services/ZavorthAutomationControlPlaneService.ts', ['operationalGuard', 'approvalExpiredTasks']],
   ];

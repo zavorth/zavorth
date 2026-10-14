@@ -8,7 +8,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import type { VisionBillingRule, PageGeometry } from '../../../services/llm/compression/ImageTokenCostCalculator.js';
+import type { VisionBillingRule, PageGeometry } from '../../../../src/domain/providers/infrastructure/llm/compression/ImageTokenCostCalculator.js';
 import type { ModelReasoningVariant } from './ModelReasoningVariantService.js';
 import { ModelReasoningVariantService } from './ModelReasoningVariantService.js';
 

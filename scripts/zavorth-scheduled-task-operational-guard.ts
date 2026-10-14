@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
 import { Database } from '../src/storage/Database.js';
 import { SchedulerRepository, type ScheduledTask } from '../src/storage/SchedulerRepository.js';
-import { SchedulerService, type SchedulerGovernedScheduledTaskMetadata } from '../src/services/SchedulerService.js';
-import { ZavorthScheduledTaskOperationalGuardService } from '../src/services/ZavorthScheduledTaskOperationalGuardService.js';
+import { SchedulerService, type SchedulerGovernedScheduledTaskMetadata } from '../src/domain/execution/application/services/SchedulerService.js';
+import { ZavorthScheduledTaskOperationalGuardService } from '../src/domain/execution/application/services/action/ZavorthScheduledTaskOperationalGuardService.js';
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));

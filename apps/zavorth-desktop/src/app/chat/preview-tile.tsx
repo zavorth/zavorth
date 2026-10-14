@@ -38,6 +38,7 @@ import { canOpenBrowserWindow } from '@/store/windows'
 import { paneMirror } from './pane-mirror'
 import { PreviewTilePane } from './right-rail/preview'
 import { forgetPreviewConsole } from './right-rail/preview-console-store'
+import { ExtensionSlotRenderer } from '@/components/extensions/ExtensionSlotRenderer'
 
 /** The target behind a tile id, or null once its tab is gone. */
 function targetFor(tabId: string): PreviewTarget | null {
@@ -266,7 +267,12 @@ const watchPreviewTileMirror = paneMirror<{ id: string }>({
   // a kind and leaves the strip's "+" to whatever else the zone holds.
   newTab: tabId => (targetFor(tabId)?.kind === 'url' ? newBrowserTab : undefined),
   tabMenuPrefix: browserTabMenuPrefix,
-  render: tabId => <PreviewTilePane tabId={tabId} />,
+  render: tabId => (
+    <>
+      <ExtensionSlotRenderer slot="desktop.card" context={{ tabId }} />
+      <PreviewTilePane tabId={tabId} />
+    </>
+  ),
   close: tabId => {
     forgetBrowserPage(tabId)
     forgetPreviewConsole(tabId)

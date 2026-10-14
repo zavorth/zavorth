@@ -25,7 +25,7 @@ import { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService
 import { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
 import { GatewayChannelRouterService } from '../services/GatewayChannelRouterService.js';
 import { MemoryService } from '../domain/memory/infrastructure/persistence/MemoryService.js';
-import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
+import { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { SelfModificationCommandService } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { AutomationHubService } from '../application/automation/AutomationHubService.js';

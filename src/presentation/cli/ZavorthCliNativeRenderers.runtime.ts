@@ -6,7 +6,7 @@ import type { RuntimeBootstrapReport } from '../../runtime/access/RuntimeBootstr
 import type { RuntimeBootstrapRepairReport } from '../../runtime/access/RuntimeBootstrapRepairService.js';
 import type { ZavorthPlatformRegistrySnapshot, ZavorthPlatformRegistryStatusSummarySnapshot, ZavorthPlatformRegistrySummarySnapshot } from '../../services/ZavorthPlatformRegistryService.js';
 import type { OperationsCockpitSnapshot } from '../../services/OperationsDashboardService.js';
-import type { OperationsActionExecution, OperationsActionService } from '../../services/OperationsActionService.js';
+import type { OperationsActionExecution, OperationsActionService } from '../../../src/domain/execution/infrastructure/action/OperationsActionService.js';
 import type { OperatorBriefSnapshot } from '../../observability/OperatorBriefService.js';
 import type { OpsQualityDTO } from '../../contracts/public/rest/platform-ops-dto.js';
 import type { SupervisedReloadRequestResult } from '../../services/SupervisedRuntimeService.js';

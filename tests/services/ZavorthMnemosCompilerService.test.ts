@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthMnemosCompilerService } from '../../src/services/ZavorthMnemosCompilerService';
-import type { WebRealtimeEvent } from '../../src/services/WebRealtimeService';
+import type { WebRealtimeEvent } from '../../src/domain/surface/infrastructure/session/WebRealtimeService';
 
 describe('ZavorthMnemosCompilerService', () => {
   const tempDirs: string[] = [];

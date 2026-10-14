@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { GoalLoopService } from '../../../../../src/services/GoalLoopService.js';
+import { GoalLoopService } from '../../../../../src/domain/execution/application/services/GoalLoopService.js';
 import { GoalLoopWorkerService, type GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
-import { GoalPlaneService } from '../../../../../src/services/GoalPlaneService.js';
-import { TaskPlaneService } from '../../../../../src/services/TaskPlaneService.js';
-import { ZavorthOperationalStateDbService } from '../../../../../src/services/ZavorthOperationalStateDbService.js';
+import { GoalPlaneService } from '../../../../../src/domain/execution/application/services/GoalPlaneService.js';
+import { TaskPlaneService } from '../../../../../src/domain/execution/application/services/TaskPlaneService.js';
+import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import type { UniversalAgentRequest, UniversalAgentRunResult } from '../../../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 
 describe('GoalLoopWorkerService', () => {

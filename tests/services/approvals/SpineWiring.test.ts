@@ -4,7 +4,7 @@ import type {
   TelegramPermissionControllerDeps,
 } from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionController';
 import { config } from '../../../src/config/index';
-import { PermissionService } from '../../../src/services/PermissionService';
+import { PermissionService } from '../../../src/domain/security/application/services/PermissionService';
 import { HostIdentityService } from '../../../src/services/HostIdentityService';
 import type { Task, TaskStatus } from '../../../src/contracts/TaskContract';
 import type { TaskManager } from '../../../src/orchestrator/TaskManager';

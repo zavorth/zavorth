@@ -5,7 +5,7 @@ import type { GatewayCatalogSection, LocalizationCatalog, SupportedLocale } from
 import { en } from './catalogs/en.js';
 import { pt } from './catalogs/pt.js';
 import { logger } from '../../logger.js';
-import { ZavorthJsonSchemaRepairService } from '../llm/repair/ZavorthJsonSchemaRepairService.js';
+import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 import {
   diffPlaceholders,
 } from './placeholder-validator.js';

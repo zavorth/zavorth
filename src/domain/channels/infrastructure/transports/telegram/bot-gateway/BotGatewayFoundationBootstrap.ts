@@ -35,7 +35,7 @@ import { AntiSpamService } from '../../../../../../services/AntiSpamService.js';
 import { MessageFilterService } from '../../../../../../services/MessageFilterService.js';
 import { WarnService } from '../../../../../../services/WarnService.js';
 import { GroupStatsService } from '../../../../../../services/GroupStatsService.js';
-import { RuntimeDiagnosticsService } from '../../../../../../services/RuntimeDiagnosticsService.js';
+import { RuntimeDiagnosticsService } from '../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
 import { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
 import { WorkspaceCommandService } from '../../../../../../services/WorkspaceCommandService.js';

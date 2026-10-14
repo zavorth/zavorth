@@ -1,4 +1,4 @@
-import { CanonicalExecutionPipelineService } from './CanonicalExecutionPipelineService.js';
+import { CanonicalExecutionPipelineService } from '../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';

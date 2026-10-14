@@ -2,7 +2,7 @@ import { ZavorthEchoService } from '../../src/services/ZavorthEchoService';
 import { ProviderFactory } from '../../src/providers/ProviderFactory';
 import { HomeAssistantBridge } from '../../src/tool-runtime/tools/iot/HomeAssistantBridge.js';
 import { EchoVoiceTelemetryService } from '../../src/domain/observability/infrastructure/EchoVoiceTelemetryService.js';
-import { LlmRuntimeService } from '../../src/services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 describe('ZavorthEchoService', () => {
   afterEach(() => {

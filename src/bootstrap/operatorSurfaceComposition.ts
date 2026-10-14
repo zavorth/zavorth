@@ -5,7 +5,7 @@ import { OperationsReportService } from '../observability/OperationsReportServic
 import { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
 import { SessionContinuityService } from '../runtime/context/SessionContinuityService.js';
 import { WorkflowRunService } from '../runtime/workflows/WorkflowRunService.js';
-import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
+import { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { ZavorthChannelActionService } from '../services/ZavorthChannelActionService.js';
 import { ZavorthControlService } from '../services/ZavorthControlService.js';
 import type { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';

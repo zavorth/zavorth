@@ -2,7 +2,7 @@ import type { GatewayDecision } from '../../../src/execution/ExecutionGateway.js
 import {
   ZAVORTH_SCHEDULED_TASK_RUNTIME_CONTRACT_VERSION,
 } from '../../../src/contracts/ZavorthScheduledTaskRuntimeContract.js';
-import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from '../../../src/services/ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
+import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from '../../../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
 
 describe('ZavorthScheduledTaskExecutionGatewayRuntimeService', () => {
   const fixedNow = () => new Date('2026-05-12T12:00:00.000Z');

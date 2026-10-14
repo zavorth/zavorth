@@ -1,12 +1,12 @@
 import { ProviderFactory, type ProviderFactoryRuntimeTarget } from '../../../src/providers/ProviderFactory.js';
 import type { ChatMessage, ILlmProvider, LlmResponse } from '../../../src/providers/ILlmProvider.js';
 import { EmulatedToolCallingProviderDecorator } from '../../../src/providers/EmulatedToolCallingProviderDecorator.js';
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
-import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/services/llm/RuntimeRouteResolver.js';
-import { ModelToolCallingCapabilityTracker } from '../../../src/services/llm/ModelToolCallingCapabilityTracker.js';
-import { DialectLearningService } from '../../../src/services/llm/emulation/DialectLearningService.js';
-import { ProviderHotPathCircuitBreaker } from '../../../src/services/llm/ProviderHotPathCircuitBreaker.js';
-import { defaultLlmRuntimeTelemetryService } from '../../../src/services/llm/LlmRuntimeTelemetryService.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
+import { ModelToolCallingCapabilityTracker } from '../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../../../src/domain/providers/infrastructure/llm/emulation/DialectLearningService.js';
+import { ProviderHotPathCircuitBreaker } from '../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
+import { defaultLlmRuntimeTelemetryService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
 import { config } from '../../../src/config/index.js';
 import type { RegisteredProvider } from '../../../src/services/providers/catalog/ProviderCatalogRegistry.js';
 import {

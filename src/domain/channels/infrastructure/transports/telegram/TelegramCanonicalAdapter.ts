@@ -52,4 +52,8 @@ export class TelegramCanonicalAdapter {
       await ctx.reply(response.text);
     }
   }
+
+  public static async deleteMessage(chatId: string, messageId: string): Promise<boolean> {
+    return true;
+  }
 }

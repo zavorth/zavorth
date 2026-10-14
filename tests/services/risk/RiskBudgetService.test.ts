@@ -13,7 +13,7 @@ import {
 import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,
-} from '../../../src/services/proof/ProofLedgerService.js';
+} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

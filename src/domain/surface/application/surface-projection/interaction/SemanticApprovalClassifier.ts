@@ -15,13 +15,7 @@
  *    context (title, risk, command preview, scope options). The proposed
  *    scope (`once` | `session` | `always` | null) flows to the RiskGovernor,
  *    which is the only authority that may clamp it to a single-use 'once'.
- *
- * The legacy lowercase contract (`classify` returning approve | deny | defer |
- * steering | needs_clarification) is preserved for existing consumers and is
- * derived from the governed output.
  */
-
-import type { AgentPermissionChoice } from '../../../../../contracts/permission/AgentPermissionContract.js';
 
 /** Governed, machine-facing intent contract consumed by the RiskGovernor. */
 export type GovernedApprovalIntent = 'APPROVE' | 'REJECT' | 'INQUIRY' | 'UNKNOWN';
@@ -36,7 +30,7 @@ export interface ILlmProvider {
   complete(
     prompt: string,
     options?: LlmCompletionOptions,
-  ): Promise<string | { content?: unknown }>;
+  ): Promise<string | { content?: unknown } | { text?: unknown }>;
 }
 
 /** Hard ceiling for a single classification call (overridable per policy). */
@@ -45,26 +39,11 @@ export const SEMANTIC_CLASSIFICATION_TIMEOUT_MS = 10_000;
 /** Bounded cache size: results keyed by (approvalId, hash(text)). */
 const SEMANTIC_CACHE_MAX_ENTRIES = 128;
 
-export type ApprovalIntent =
-  | 'approve'
-  | 'deny'
-  | 'defer'
-  | 'steering'
-  | 'needs_clarification';
-
 export interface ClassifierPolicy {
   maxTokens: number;
   temperature: number;
-  confidenceThreshold: number;
   /** Optional per-call timeout override; defaults to SEMANTIC_CLASSIFICATION_TIMEOUT_MS. */
   timeoutMs?: number;
-}
-
-export interface ApprovalClassificationResult {
-  intent: ApprovalIntent;
-  confidence: number;
-  steeringDirectives?: string[];
-  rawInterpretation?: string;
 }
 
 /** Structured approval context carried into the governed classification. */
@@ -88,66 +67,15 @@ export interface SemanticDecisionResult {
 }
 
 export interface IApprovalClassifier {
-  classify(
-    input: { text: string; contextSummary?: string },
-    policy?: Partial<ClassifierPolicy>,
-  ): Promise<ApprovalClassificationResult>;
-  /** Governed classification with structured approval context; optional for legacy implementations. */
-  classifyDecision?(
+  classifyDecision(
     input: SemanticDecisionInput,
     policy?: Partial<ClassifierPolicy>,
   ): Promise<SemanticDecisionResult>;
 }
 
-export function mapApprovalIntentToChoice(
-  intent: ApprovalIntent,
-  preferredScope: 'once' | 'session' | 'always' = 'once',
-): AgentPermissionChoice | null {
-  switch (intent) {
-    case 'approve':
-      return preferredScope;
-    case 'deny':
-      return 'deny';
-    case 'defer':
-    case 'steering':
-    case 'needs_clarification':
-      return null;
-  }
-}
-
-/** Governed intent -> legacy lowercase contract. */
-export function mapGovernedIntentToLegacy(intent: GovernedApprovalIntent): ApprovalIntent {
-  switch (intent) {
-    case 'APPROVE':
-      return 'approve';
-    case 'REJECT':
-      return 'deny';
-    case 'INQUIRY':
-      return 'defer';
-    default:
-      return 'needs_clarification';
-  }
-}
-
-/** Legacy lowercase contract -> governed intent (RiskGovernor input). */
-export function mapLegacyIntentToGoverned(intent: ApprovalIntent): GovernedApprovalIntent {
-  switch (intent) {
-    case 'approve':
-      return 'APPROVE';
-    case 'deny':
-      return 'REJECT';
-    case 'defer':
-    case 'steering':
-      return 'INQUIRY';
-    default:
-      return 'UNKNOWN';
-  }
-}
-
 const DEFAULT_POLICY: ClassifierPolicy = {
   maxTokens: 256,
   temperature: 0.1,
-  confidenceThreshold: 0.7,
 };
 
 const SYSTEM_PROMPT =
@@ -247,27 +175,6 @@ export class SemanticApprovalClassifier implements IApprovalClassifier {
     return result;
   }
 
-  /** Legacy lowercase contract, derived from the governed classification. */
-  public async classify(
-    input: { text: string; contextSummary?: string },
-    policy?: Partial<ClassifierPolicy>,
-  ): Promise<ApprovalClassificationResult> {
-    const effectivePolicy: ClassifierPolicy = { ...this.defaultPolicy, ...policy };
-    const decision = await this.classifyDecision(
-      { text: input?.text || '', contextSummary: input?.contextSummary },
-      policy,
-    );
-    const mapped = mapGovernedIntentToLegacy(decision.intent);
-    const intent: ApprovalIntent =
-      decision.confidence < effectivePolicy.confidenceThreshold ? 'needs_clarification' : mapped;
-    return {
-      intent,
-      confidence: decision.confidence,
-      steeringDirectives: decision.directives,
-      rawInterpretation: decision.reasoning,
-    };
-  }
-
   private storeCache(cacheKey: string, result: SemanticDecisionResult): void {
     if (this.cache.size >= SEMANTIC_CACHE_MAX_ENTRIES) {
       const oldestKey = this.cache.keys().next().value;
@@ -289,7 +196,6 @@ function mergePolicy(overrides?: Partial<ClassifierPolicy>): ClassifierPolicy {
   return {
     maxTokens: overrides?.maxTokens ?? DEFAULT_POLICY.maxTokens,
     temperature: overrides?.temperature ?? DEFAULT_POLICY.temperature,
-    confidenceThreshold: overrides?.confidenceThreshold ?? DEFAULT_POLICY.confidenceThreshold,
   };
 }
 

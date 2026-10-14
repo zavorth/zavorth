@@ -68,6 +68,27 @@ export type SystemLifecycleEvents = {
     readonly actionName: string;
     readonly choice: string;
   };
+  'ui:extension_registered': {
+    readonly id: string;
+    readonly slot: string;
+    readonly title: string;
+  };
+  'ui:extension_failed': {
+    readonly id: string;
+    readonly slot?: string;
+    readonly error: string;
+  };
+  'selfmod:canary_started': {
+    readonly previewId: string;
+    readonly durationMs: number;
+  };
+  'selfmod:canary_passed': {
+    readonly previewId: string;
+  };
+  'selfmod:canary_failed': {
+    readonly previewId: string;
+    readonly reason: string;
+  };
 };
 
 export type SystemLifecycleEventKey = keyof SystemLifecycleEvents;
@@ -84,6 +105,11 @@ export const SYSTEM_LIFECYCLE_EVENT_KEYS: readonly SystemLifecycleEventKey[] = [
   'trust:demoted',
   'approval:expired',
   'approval:decided',
+  'ui:extension_registered',
+  'ui:extension_failed',
+  'selfmod:canary_started',
+  'selfmod:canary_passed',
+  'selfmod:canary_failed',
 ];
 
 export type SystemLifecycleEventHandler<E extends SystemLifecycleEventKey> = (

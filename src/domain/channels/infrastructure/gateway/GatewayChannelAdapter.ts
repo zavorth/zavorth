@@ -48,4 +48,10 @@ export interface GatewayChannelAdapter {
    * without a presence API simply do not implement it.
    */
   renewTyping?(chatId: string): Promise<void>;
+
+  /**
+   * Deletes a message from the remote chat platform when supported.
+   * Enables pre-ingestion security traps to eradicate raw secrets from chat history.
+   */
+  deleteMessage?(chatId: string, messageId: string): Promise<boolean | void>;
 }

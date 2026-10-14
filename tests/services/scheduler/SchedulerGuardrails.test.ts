@@ -4,11 +4,11 @@ import {
   appendBrakeReceipt,
   isTaskScopeFrozen,
   type SchedulerRunGateDecision,
-} from '../../../src/services/scheduler/SchedulerGuardrails.js';
+} from '../../../src/domain/execution/application/services/scheduler/SchedulerGuardrails.js';
 import type {
   SchedulerBudgetGate,
   SchedulerProofLedger,
-} from '../../../src/services/scheduler/SchedulerContracts.js';
+} from '../../../src/domain/execution/application/services/scheduler/SchedulerContracts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

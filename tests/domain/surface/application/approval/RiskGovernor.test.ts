@@ -61,6 +61,19 @@ describe('RiskGovernor', () => {
       expect(decision.requiredScope).toBeNull();
       expect(decision.reason).toContain('0.85');
     });
+
+    it('rejects inference at 0.849, immediately below the confidence boundary', () => {
+      const decision = governor.evaluate({
+        riskLevel: 'LOW',
+        proposedIntent: 'APPROVE',
+        confidence: 0.849,
+        proposedScope: 'once',
+      });
+
+      expect(decision.allowed).toBe(false);
+      expect(decision.requiredScope).toBeNull();
+      expect(decision.reason).toContain('0.85');
+    });
   });
 
   describe('HIGH/CRITICAL risk: free text is forbidden', () => {

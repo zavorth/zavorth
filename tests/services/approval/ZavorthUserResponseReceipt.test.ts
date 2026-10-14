@@ -1,4 +1,4 @@
-import { ZavorthUserResponseRendererService } from '../../../src/services/ZavorthUserResponseRendererService';
+import { ZavorthUserResponseRendererService } from '../../../src/domain/surface/application/services/compose/ZavorthUserResponseRendererService';
 
 describe('ZavorthUserResponseRendererService structured receipts', () => {
   const run = {

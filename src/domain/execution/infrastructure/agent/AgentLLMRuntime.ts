@@ -25,9 +25,9 @@ import { AdapterRegistry } from '../../../../adapters/llm/AdapterRegistry.js';
 import { OpenAICompatibleAdapter } from '../../../../adapters/llm/providers/OpenAICompatibleAdapter.js';
 import { AnthropicAdapter } from '../../../../adapters/llm/providers/AnthropicAdapter.js';
 import { GoogleGenAiAdapter } from '../../../../adapters/llm/providers/GoogleGenAiAdapter.js';
-import { ProviderHotPathCircuitBreaker } from '../../../../services/llm/ProviderHotPathCircuitBreaker.js';
+import { ProviderHotPathCircuitBreaker } from '../../../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { DynamicCostEstimator } from '../../../../services/pricing/DynamicCostEstimator.js';
-import { ToolCallRepairService } from '../../../../services/llm/ToolCallRepairService.js';
+import { ToolCallRepairService } from '../../../../../src/domain/providers/infrastructure/llm/ToolCallRepairService.js';
 import { IntraTurnCompactor } from './flows/IntraTurnCompactor.js';
 import { InterjectionQueue } from './InterjectionQueue.js';
 import { DynamicModelCatalogService } from '../../../../services/providers/catalog/DynamicModelCatalogService.js';
@@ -42,8 +42,8 @@ import type {
   ToolCall,
 } from '../../../../adapters/llm/LLMAdapterContract.js';
 import type { ChatMessage as RuntimeChatMessage } from '../../../../providers/ILlmProvider.js';
-import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
-import type { LlmRuntimeResult, LlmRuntimeStreamEvent } from '../../../../services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import type { LlmRuntimeResult, LlmRuntimeStreamEvent } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 export interface AgentLLMRuntimeOptions {
   registry?: AdapterRegistry;

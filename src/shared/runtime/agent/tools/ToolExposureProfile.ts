@@ -162,6 +162,12 @@ export const SAFE_ALWAYS_EXPOSE_TOOLS = new Set([
   'sessions.search',
   'zavorth_tool_catalog',
   'zavorth_tool_plan',
+  // Tier-0 Intrinsic Meta-Tools (Always-Available for semantic agentic routing)
+  'system_introspect',
+  'system_config',
+  'self_modification',
+  'selfmod_preview',
+  'selfmod_apply',
 ]);
 
 /**
@@ -178,6 +184,12 @@ export const DAILY_OPS_PREFERRED_TOOLS = new Set([
   'workspace.read',
   'workspace.list',
   'get_datetime',
+  // Tier-0 Intrinsic Meta-Tools (Always-Available)
+  'system_introspect',
+  'system_config',
+  'self_modification',
+  'selfmod_preview',
+  'selfmod_apply',
   'zavorth_action',
   'plugin_recommend',
   'plugin_suggest',

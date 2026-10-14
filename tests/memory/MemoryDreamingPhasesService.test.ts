@@ -8,7 +8,7 @@ import {
   dreamingPhaseReceiptsPath,
   readDreamingPhaseReceipts,
   type DreamingPhaseName,
-} from '../../src/services/learned-knowledge/DreamingPhaseReceipts.js';
+} from '../../src/domain/memory/infrastructure/dreaming/DreamingPhaseReceipts.js';
 import type {
   MnemosDreamCycleInput,
   MnemosDreamCycleScheduleDecision,

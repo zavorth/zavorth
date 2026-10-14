@@ -1,4 +1,4 @@
-import { ReleaseCertificationService } from '../../src/services/ReleaseCertificationService.js';
+import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 
 describe('ReleaseCertificationService Certification matrix', () => {
   it('builds certified private absorption certification after remaining runtime decisions', () => {

@@ -15,8 +15,8 @@ import { wrapToolOutputForLlm } from '../../../../security/ToolOutputTrust.js';
 
 import { logger } from '../../../../logger.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
-import { ZavorthUniversalToolCallingAdapterService } from '../../../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
-import type { LlmRuntimeResult } from '../../../../services/llm/LlmRuntimeService.js';
+import { ZavorthUniversalToolCallingAdapterService } from '../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import type { LlmRuntimeResult } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 export type SupervisorGraphStatus = 'approved' | 'max_iterations' | 'failed';
 

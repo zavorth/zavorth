@@ -1,7 +1,7 @@
 import {
   classifyFreeTextSemanticIntent,
   parseFreeTextSemanticDecision,
-} from '../../../src/services/llm/FreeTextSemanticIntentHop.js';
+} from '../../../src/domain/providers/infrastructure/llm/FreeTextSemanticIntentHop.js';
 import type { ILlmProvider, LlmResponse } from '../../../src/providers/ILlmProvider.js';
 
 function mockProvider(content: string): ILlmProvider {

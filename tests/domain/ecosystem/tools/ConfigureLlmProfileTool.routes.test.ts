@@ -2,8 +2,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ConfigureLlmProfileTool } from '../../../../src/tools/ConfigureLlmProfileTool';
-import { TaskRouteStoreService } from '../../../../src/services/llm/TaskRouteStoreService';
-import { TaskRouteService } from '../../../../src/services/llm/TaskRouteService';
+import { TaskRouteStoreService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteStoreService';
+import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService';
 
 describe('ConfigureLlmProfileTool task routes', () => {
   let tmp: string;

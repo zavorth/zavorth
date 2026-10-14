@@ -2,7 +2,7 @@ import { registerOperatorSurfaceFactories } from '../../src/bootstrap/operatorSu
 import { ServiceCompositionRoot } from '../../src/bootstrap/ServiceCompositionRoot.js';
 import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
-import { PermissionService } from '../../src/services/PermissionService.js';
+import { PermissionService } from '../../src/domain/security/application/services/PermissionService.js';
 import { OperatorModeService } from '../../src/services/OperatorModeService.js';
 import { HostIdentityService } from '../../src/services/HostIdentityService.js';
 import { EchoOutputStageService } from '../../src/services/EchoOutputStageService.js';

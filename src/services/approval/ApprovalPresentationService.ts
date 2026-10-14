@@ -20,7 +20,7 @@ import type { ApprovalLease } from '../../approval-leases/ApprovalLeaseTypes.js'
 import {
   ProofLedgerService,
   defaultProofLedgerJsonlPath,
-} from '../proof/ProofLedgerService.js';
+} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import {
   buildEffectsSummaryFromLease,
   formatLeaseExpiry,

@@ -6,7 +6,7 @@ import {
 import { TelegramChannelContractService } from '../../../src/telegram/TelegramChannelContractService';
 
 import { SurfaceTaskDispatchService } from '../../../src/orchestrator/SurfaceTaskDispatchService';
-import type { SurfaceIdentityService } from '../../../src/services/SurfaceIdentityService';
+import type { SurfaceIdentityService } from '../../../src/domain/surface/infrastructure/session/context/SurfaceIdentityService';
 import type { PermissionRequest } from '../../../src/contracts/PermissionRequest';
 import type { Task } from '../../../src/contracts/TaskContract';
 

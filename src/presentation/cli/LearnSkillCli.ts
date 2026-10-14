@@ -12,7 +12,7 @@ import {
   redactSecretLikeText,
   resolveAbsorbProofAction,
 } from '../../services/capability/AbsorbRiskReportService.js';
-import { ProofLedgerService, defaultProofLedgerJsonlPath } from '../../services/proof/ProofLedgerService.js';
+import { ProofLedgerService, defaultProofLedgerJsonlPath } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 
 function hasFlag(args: string[], name: string): boolean {
   return args.includes(name);

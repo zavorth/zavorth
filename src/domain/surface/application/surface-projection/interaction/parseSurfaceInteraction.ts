@@ -12,8 +12,8 @@ import {
   type IApprovalClassifier,
   type ClassifierPolicy,
   SemanticApprovalClassifier,
-  mapApprovalIntentToChoice,
 } from './SemanticApprovalClassifier.js';
+import { RiskGovernor, type RiskLevel } from '../../approval/RiskGovernor.js';
 
 function baseEvent(
   input: ParseSurfaceInteractionInput,
@@ -384,10 +384,17 @@ export function isUndoEvent(event: SemanticInteractionEvent): boolean {
 }
 
 /**
- * Asynchronously parse surface interaction with semantic fallback.
- * Structured inputs (callbacks, numbered replies, slash commands, bare commands)
- * are resolved immediately; free-form natural language is processed via
- * the IApprovalClassifier to deduce intent with confidence thresholding.
+ * Asynchronously parse surface interaction through the governed semantic
+ * pipeline. Structured inputs (callbacks, numbered replies, slash commands,
+ * bare commands) are resolved immediately and never reach the classifier.
+ * Free-form natural language is classified onto the governed contract
+ * (APPROVE | REJECT | INQUIRY | UNKNOWN) and the deterministic RiskGovernor
+ * is the only authority that may let an inferred decision act:
+ * - APPROVE requires a LOW/MEDIUM risk level (from `metadata.riskLevel`,
+ *   fail-closed as CRITICAL when absent) and governor-grade confidence.
+ * - REJECT always resolves: denying is the safe direction.
+ * - INQUIRY stays undecided (status 'deferred') for the agent answer flow.
+ * - UNKNOWN or a refused proposal stays 'unknown' with a clarification mark.
  */
 export async function parseSurfaceInteractionAsync(
   input: ParseSurfaceInteractionInput,
@@ -404,99 +411,94 @@ export async function parseSurfaceInteractionAsync(
       ? input.metadata.contextSummary
       : undefined;
 
-  const result = await activeClassifier.classify(
-    { text: input.raw, contextSummary },
-    policy,
-  );
-
   const approvalId =
     String(input.metadata?.approvalId || input.metadata?.taskId || '').trim() || null;
+  const riskLevel = resolveGovernorRiskLevel(input.metadata?.riskLevel);
+  const decision = await activeClassifier.classifyDecision(
+    { text: input.raw, approvalId, riskLevel, contextSummary },
+    policy,
+  );
+  const governor = new RiskGovernor();
+  const verdict = governor.evaluate({
+    riskLevel,
+    proposedIntent: decision.intent,
+    confidence: decision.confidence,
+    proposedScope: decision.scope ?? 'once',
+  });
 
-  switch (result.intent) {
-    case 'approve': {
-      const preferredScope =
-        (input.metadata?.preferredScope as 'once' | 'session' | 'always') || 'once';
-      const choice = mapApprovalIntentToChoice('approve', preferredScope);
-      return baseEvent(input, {
-        kind: 'command',
-        controlId: 'agent-permission-choices',
-        optionId: choice ? `agent-perm-${choice}` : null,
-        approvalId,
-        choice,
-        action: 'approve',
-        metadata: {
-          intent: 'approve',
-          confidence: result.confidence,
-          rawInterpretation: result.rawInterpretation,
-        },
-      });
-    }
-    case 'deny': {
-      const choice = mapApprovalIntentToChoice('deny');
-      return baseEvent(input, {
-        kind: 'command',
-        controlId: 'agent-permission-choices',
-        optionId: 'agent-perm-deny',
-        approvalId,
-        choice,
-        action: 'reject',
-        metadata: {
-          intent: 'deny',
-          confidence: result.confidence,
-          rawInterpretation: result.rawInterpretation,
-        },
-      });
-    }
-    case 'defer': {
-      return baseEvent(input, {
-        kind: 'command',
-        controlId: 'agent-permission-choices',
-        optionId: 'agent-perm-defer',
-        approvalId,
-        choice: null,
-        action: 'unknown',
-        metadata: {
-          status: 'deferred',
-          intent: 'defer',
-          confidence: result.confidence,
-          rawInterpretation: result.rawInterpretation,
-        },
-      });
-    }
-    case 'steering': {
-      return baseEvent(input, {
-        kind: 'command',
-        controlId: 'agent-permission-choices',
-        optionId: 'agent-perm-other',
-        approvalId,
-        choice: null,
-        action: 'unknown',
-        metadata: {
-          status: 'steering',
-          intent: 'steering',
-          directives: result.steeringDirectives ?? [input.raw],
-          confidence: result.confidence,
-          rawInterpretation: result.rawInterpretation,
-        },
-      });
-    }
-    case 'needs_clarification':
-    default: {
-      return baseEvent(input, {
-        kind: 'unknown',
-        controlId: null,
-        optionId: null,
-        approvalId,
-        choice: null,
-        action: 'unknown',
-        metadata: {
-          intent: 'needs_clarification',
-          confidence: result.confidence,
-          clarificationNeeded: true,
-          rawInterpretation: result.rawInterpretation,
-        },
-      });
-    }
+  if (decision.intent === 'INQUIRY') {
+    return baseEvent(input, {
+      kind: 'command',
+      controlId: 'agent-permission-choices',
+      optionId: 'agent-perm-defer',
+      approvalId,
+      choice: null,
+      action: 'unknown',
+      metadata: {
+        status: 'deferred',
+        intent: 'INQUIRY',
+        confidence: decision.confidence,
+        rawInterpretation: decision.reasoning,
+      },
+    });
   }
+  if (decision.intent === 'REJECT') {
+    return baseEvent(input, {
+      kind: 'command',
+      controlId: 'agent-permission-choices',
+      optionId: 'agent-perm-deny',
+      approvalId,
+      choice: 'deny',
+      action: 'reject',
+      metadata: {
+        intent: 'REJECT',
+        confidence: decision.confidence,
+        rawInterpretation: decision.reasoning,
+      },
+    });
+  }
+  if (decision.intent === 'APPROVE' && verdict.allowed) {
+    // Governor clamp: every free-text grant resolves as a single-use 'once'.
+    return baseEvent(input, {
+      kind: 'command',
+      controlId: 'agent-permission-choices',
+      optionId: 'agent-perm-once',
+      approvalId,
+      choice: 'once',
+      action: 'approve',
+      metadata: {
+        intent: 'APPROVE',
+        confidence: decision.confidence,
+        rawInterpretation: decision.reasoning,
+      },
+    });
+  }
+  // UNKNOWN, or an APPROVE the governor refused (risk gate / low
+  // confidence): the prose stays undecided and asks for a structured reply.
+  return baseEvent(input, {
+    kind: 'unknown',
+    controlId: null,
+    optionId: null,
+    approvalId,
+    choice: null,
+    action: 'unknown',
+    metadata: {
+      intent: decision.intent,
+      confidence: decision.confidence,
+      clarificationNeeded: true,
+      rawInterpretation: decision.reasoning,
+    },
+  });
+}
+
+/** Fail-closed risk resolution: unrecorded risk is governed as CRITICAL. */
+function resolveGovernorRiskLevel(value: unknown): RiskLevel {
+  const normalized = String(value ?? '')
+    .trim()
+    .toUpperCase();
+  if (normalized === 'LOW' || normalized === 'MEDIUM' || normalized === 'HIGH' || normalized === 'CRITICAL') {
+    return normalized;
+  }
+  return 'CRITICAL';
 }
 

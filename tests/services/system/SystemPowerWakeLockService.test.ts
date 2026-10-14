@@ -1,4 +1,4 @@
-import { SystemPowerWakeLockService } from '../../../src/services/system/SystemPowerWakeLockService.js';
+import { SystemPowerWakeLockService } from '../../../src/domain/execution/infrastructure/system/SystemPowerWakeLockService.js';
 
 describe('SystemPowerWakeLockService', () => {
   beforeEach(() => {

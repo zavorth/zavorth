@@ -8,7 +8,7 @@ import type {
   SemanticSourceAuthority,
 } from '../../contracts/search/SemanticIntentContract.js';
 import { StructuralIntentClassifier } from './StructuralIntentClassifier.js';
-import { LlmRuntimeService } from '../llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ChatMessage } from '../../providers/ILlmProvider.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { logger } from '../../logger.js';

@@ -1,4 +1,4 @@
-import { PermissionService } from '../../../src/services/PermissionService';
+import { PermissionService } from '../../../src/domain/security/application/services/PermissionService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

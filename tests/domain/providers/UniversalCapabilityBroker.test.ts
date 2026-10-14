@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { UniversalCapabilityBroker } from '../../../src/domain/providers/application/services/UniversalCapabilityBroker.js';
 import type { ILlmProvider, LlmResponse } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
-import { ModelToolCallingCapabilityTracker } from '../../../src/services/llm/ModelToolCallingCapabilityTracker.js';
-import { DialectLearningService } from '../../../src/services/llm/emulation/DialectLearningService.js';
+import { ModelToolCallingCapabilityTracker } from '../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../../../src/domain/providers/infrastructure/llm/emulation/DialectLearningService.js';
 
 function createMockResponse(overrides: Partial<LlmResponse> = {}): LlmResponse {
   return {

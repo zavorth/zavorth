@@ -261,7 +261,7 @@ const CANONICAL_EXECUTION_ENGINES = [
   },
   {
     id: 'selfmod',
-    files: ['src/services/CanonicalExecutionPipelineService.ts', 'src/services/SelfModificationCommandService.ts'],
+    files: ['src/services/CanonicalExecutionPipelineService.ts', 'src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.ts'],
   },
   {
     id: 'host-actions',

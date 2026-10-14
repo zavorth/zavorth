@@ -3,7 +3,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import { ZavorthHomePathService } from '../../services/ZavorthHomePathService.js';
-import { TaskPlaneService } from '../../services/TaskPlaneService.js';
+import { TaskPlaneService } from '../../../src/domain/execution/application/services/TaskPlaneService.js';
 import {
   firstArg,
   readFlag,

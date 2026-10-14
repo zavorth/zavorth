@@ -1,6 +1,6 @@
 import { ZAVORTH_REMOTE_MESH_SANDBOX_R7_SCOPED_MCP_TRANSPORT_VERSION } from '../contracts/RemoteMeshSandboxScopedMcpTransportContract.js';
 import { RemoteMeshSandboxLiveProbeExecutorService } from './RemoteMeshSandboxLiveProbeExecutorService.js';
-import { RemoteMeshSandboxAuditTimelineService } from './RemoteMeshSandboxAuditTimelineService.js';
+import { RemoteMeshSandboxAuditTimelineService } from '../domain/governance/infrastructure/audit/RemoteMeshSandboxAuditTimelineService.js';
 
 import type {
   RemoteMeshJson,

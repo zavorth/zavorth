@@ -1,4 +1,4 @@
-import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from './ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
+import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from '../../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
 import type { GatewayDecision } from '../execution/ExecutionGateway.js';
 import type { Plan } from '../contracts/PlanContract.js';
 import type { Task } from '../contracts/TaskContract.js';
@@ -6,9 +6,9 @@ import type { ScheduledTask } from '../storage/SchedulerRepository.js';
 import type {
   SchedulerGovernedScheduledTaskMetadata,
   SchedulerTaskRuntimeDescriptor,
-} from './SchedulerService.js';
+} from '../../src/domain/execution/application/services/SchedulerService.js';
 
-import { ZavorthScheduledTaskOperationalGuardService } from './ZavorthScheduledTaskOperationalGuardService.js';
+import { ZavorthScheduledTaskOperationalGuardService } from '../../src/domain/execution/application/services/action/ZavorthScheduledTaskOperationalGuardService.js';
 import {
   ZAVORTH_SCHEDULED_TASK_LIVE_TICK_CERTIFICATION_CONTRACT_VERSION,
   type ZavorthScheduledTaskLiveTickBlockReason,

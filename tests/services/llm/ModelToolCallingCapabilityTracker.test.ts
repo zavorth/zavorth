@@ -1,4 +1,4 @@
-import { ModelToolCallingCapabilityTracker } from '../../../src/services/llm/ModelToolCallingCapabilityTracker.js';
+import { ModelToolCallingCapabilityTracker } from '../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
 
 describe('ModelToolCallingCapabilityTracker', () => {
   beforeEach(() => {

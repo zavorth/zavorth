@@ -2,7 +2,7 @@ import { existsSync } from 'fs';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
-import { ZavorthOperationalStateDbService } from '../../../services/ZavorthOperationalStateDbService.js';
+import { ZavorthOperationalStateDbService } from '../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import { ZavorthXaiRuntimeService } from '../../../services/ZavorthXaiRuntimeService.js';
 import { ZavorthActionGateway } from '../../../runtime/actions/index.js';
 import {

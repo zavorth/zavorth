@@ -1,4 +1,4 @@
-import { NormalizedToolCallMapper } from '../../../src/services/llm/NormalizedToolCallMapper.js';
+import { NormalizedToolCallMapper } from '../../../src/domain/providers/infrastructure/llm/NormalizedToolCallMapper.js';
 import type { ResolvedModelRoute, ModelCapabilities } from '../../../src/contracts/runtime/model/index.js';
 import type { LlmResponse, ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 

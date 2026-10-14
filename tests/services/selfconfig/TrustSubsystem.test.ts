@@ -5,7 +5,7 @@ import { SystemConfigTool } from '../../../src/tools/SystemConfigTool.js';
 import { SubsystemRegistry } from '../../../src/services/selfconfig/SubsystemRegistry.js';
 import { TrustSubsystem } from '../../../src/services/selfconfig/TrustSubsystem.js';
 import { GrantVaultSqliteStore } from '../../../src/services/approval/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../../../src/services/trust/TrustLedgerService.js';
+import { TrustLedgerService } from '../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
 import { UnifiedApprovalHarnessService } from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
 import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
 import { handleControlWorkspaceTrustRoutes } from '../../../src/services/ZavorthControlWorkspaceTrustRoutes.js';

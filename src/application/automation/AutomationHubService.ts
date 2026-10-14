@@ -1,9 +1,9 @@
 import {
   AutomationBlueprintService,
   type ScheduledBlueprintTask,
-} from '../../services/automation/AutomationBlueprintService.js';
-import type { SchedulerService } from '../../services/SchedulerService.js';
-import type { PersonaRoutineScheduler } from '../../services/automation/PersonaRoutineScheduler.js';
+} from '../../../src/domain/execution/application/services/automation/AutomationBlueprintService.js';
+import type { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
+import type { PersonaRoutineScheduler } from '../../../src/domain/execution/application/services/automation/PersonaRoutineScheduler.js';
 import type { PersonaRegistryService } from '../../runtime/agent/roster/PersonaRegistryService.js';
 import type { ScheduledTask } from '../../storage/SchedulerRepository.js';
 import { logger } from '../../logger.js';

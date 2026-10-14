@@ -7,6 +7,8 @@ import { ZavorthPresentationAdapterService, type UniversalResponse } from './Zav
 import { ZavorthChannelCapabilitiesService } from './ZavorthChannelCapabilitiesService.js';
 import { getChannelPairingService } from './ZavorthChannelPairingService.js';
 import { ZavorthUserLocalePreferenceService } from './localization/ZavorthUserLocalePreferenceService.js';
+import { SecretHandshakeCoordinator } from './security/SecretHandshakeCoordinator.js';
+import type { GatewayChannelAdapter } from '../gateways/GatewayChannelAdapter.js';
 
 export interface MiddlewareInput {
   text: string;
@@ -15,6 +17,9 @@ export interface MiddlewareInput {
   sessionId?: string;
   locale?: string;
   isFirstInteraction?: boolean;
+  messageId?: string;
+  chatId?: string;
+  adapter?: GatewayChannelAdapter;
 }
 
 export interface MiddlewareResult {
@@ -50,6 +55,30 @@ export class ZavorthChannelMessageMiddleware {
    */
   public async processIncoming(input: MiddlewareInput): Promise<MiddlewareResult> {
     const locale = await this.resolveLocale(input);
+
+    // 0. Secret Handshake Trap: Ingest and swallow secret before pairing or agent logic
+    const secretTrap = await SecretHandshakeCoordinator.getInstance().checkAndIntercept({
+      channelId: input.channelId,
+      userId: input.userId,
+      sessionId: input.sessionId,
+      text: input.text,
+      messageId: input.messageId,
+      chatId: input.chatId,
+      adapter: input.adapter,
+    });
+
+    if (secretTrap.intercepted) {
+      return {
+        handled: true,
+        response: {
+          text: secretTrap.acknowledgementText || '🔒 Secret safely stored.',
+        },
+        action: 'secret_handshake_intercepted',
+        confidence: 1.0,
+        requiresApproval: false,
+        locale,
+      };
+    }
 
     const isLocalChannel = input.channelId === 'cli' || input.channelId === 'web';
     if (!isLocalChannel && input.userId) {

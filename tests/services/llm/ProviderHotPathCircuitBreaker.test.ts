@@ -1,4 +1,4 @@
-import { ProviderHotPathCircuitBreaker } from '../../../src/services/llm/ProviderHotPathCircuitBreaker.js';
+import { ProviderHotPathCircuitBreaker } from '../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 
 describe('ProviderHotPathCircuitBreaker', () => {
   beforeEach(() => {

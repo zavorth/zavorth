@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { MnemosDreamCycleService } from '../src/services/MnemosDreamCycleService.js';
+import { MnemosDreamCycleService } from '../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
 
 const args = process.argv.slice(2);
 

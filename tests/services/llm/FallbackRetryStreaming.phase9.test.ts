@@ -1,12 +1,12 @@
 import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
-import { RuntimeFailurePolicy } from '../../../src/services/llm/RuntimeFailurePolicy.js';
+import { RuntimeFailurePolicy } from '../../../src/domain/providers/infrastructure/llm/RuntimeFailurePolicy.js';
 import { failureReasonFromCanonical } from '../../../src/agents/ModelFallbackChain.js';
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
-import { RuntimeRouteResolver } from '../../../src/services/llm/RuntimeRouteResolver.js';
-import { ProviderHotPathCircuitBreaker } from '../../../src/services/llm/ProviderHotPathCircuitBreaker.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { RuntimeRouteResolver } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
+import { ProviderHotPathCircuitBreaker } from '../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
 import { classifyRuntimeFailure } from '../../../src/contracts/runtime/model/index.js';
 import { config } from '../../../src/config/index.js';
-import { defaultLlmRuntimeTelemetryService } from '../../../src/services/llm/LlmRuntimeTelemetryService.js';
+import { defaultLlmRuntimeTelemetryService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
 import type { ChatMessage, LlmResponse } from '../../../src/providers/ILlmProvider.js';
 
 type AnyAsPartial = {

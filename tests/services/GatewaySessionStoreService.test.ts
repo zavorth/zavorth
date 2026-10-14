@@ -1,4 +1,4 @@
-import { GatewaySessionStoreService } from '../../src/services/GatewaySessionStoreService.js';
+import { GatewaySessionStoreService } from '../../src/domain/surface/infrastructure/session/GatewaySessionStoreService.js';
 
 describe('GatewaySessionStoreService', () => {
   it('resolves canonical web targets from session context', () => {

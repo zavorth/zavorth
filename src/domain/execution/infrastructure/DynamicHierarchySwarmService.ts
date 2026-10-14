@@ -9,7 +9,7 @@ import {
   type SubagentResultReceipt,
 } from '../../../runtime/agent/subagents/index.js';
 import type { RescuedPartialProgress } from '../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
-import { CanonicalExecutionPipelineService } from '../../../services/CanonicalExecutionPipelineService.js';
+import { CanonicalExecutionPipelineService } from '../../../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 
 import { ZavorthEnsembleService } from '../../../agents/ZavorthEnsembleService.js';
 import { getSentinelHarness } from '../../../security/sentinel/SentinelHarnessComposition.js';

@@ -14,7 +14,7 @@ import { IsolatedWorktreeSubagentRunner } from '../../agents/worktree/IsolatedWo
 import { Database } from '../../storage/Database.js';
 import { SchedulerRepository } from '../../storage/SchedulerRepository.js';
 import { SchedulerRunRepository } from '../../storage/SchedulerRunRepository.js';
-import { SchedulerService } from '../../services/SchedulerService.js';
+import { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
 import { config } from '../../config/index.js';
 import { ZavorthPluginSdkTool } from '../../tools/ZavorthPluginSdkTool.js';
 import { ZavorthSchedulerTool } from '../../tools/ZavorthSchedulerTool.js';

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { GET as streamGet } from "../../../src/ai-gateway/app/api/system/terminal/stream/route.js";
 import { POST as inputPost } from "../../../src/ai-gateway/app/api/system/terminal/input/route.js";
-import { PtySessionService } from "@zavorth/services/PtySessionService.js";
+import { PtySessionService } from "../../../src/domain/surface/infrastructure/terminal/PtySessionService.js";
 
 jest.mock("node-pty", () => ({
   spawn: jest.fn().mockImplementation(() => ({

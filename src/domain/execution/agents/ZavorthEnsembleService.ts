@@ -8,7 +8,7 @@ import {
   type SwarmSnapshot,
   type SwarmTaskResult,
 } from '../../../runtime/sessions/v2/SwarmOrchestrator.js';
-import type { LlmRuntimeService } from '@zavorth/services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import {
   createSubagentApprovalBoundary,
   createSubagentBudget,
@@ -19,7 +19,7 @@ import {
   type SubagentResultReceipt,
   type SubagentResultStatus,
 } from '../../../runtime/agent/subagents/index.js';
-import { CanonicalExecutionPipelineService } from '@zavorth/services/CanonicalExecutionPipelineService.js';
+import { CanonicalExecutionPipelineService } from '../../../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 
 import { logger } from '../../../logger.js';
 import { tService } from '../../../i18n/services.js';

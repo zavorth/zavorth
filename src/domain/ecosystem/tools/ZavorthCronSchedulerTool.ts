@@ -10,10 +10,10 @@ import {
   resolveAutonomyScheduleStorageDir,
   type AutonomyRoutineRiskLevel,
   type AutonomyRoutineScheduleType,
-} from '../../../services/AutonomySchedulePlane.js';
-import { parseNaturalScheduleAsync } from '../../../services/scheduling/NaturalScheduleParser.js';
-import { isScheduleResolutionError } from '../../../services/scheduling/ScheduleResolutionError.js';
-import type { TaskPlaneService } from '../../../services/TaskPlaneService.js';
+} from '../../../../src/domain/execution/application/services/AutonomySchedulePlane.js';
+import { parseNaturalScheduleAsync } from '../../../../src/domain/execution/application/services/scheduling/NaturalScheduleParser.js';
+import { isScheduleResolutionError } from '../../../../src/domain/execution/application/services/scheduling/ScheduleResolutionError.js';
+import type { TaskPlaneService } from '../../../../src/domain/execution/application/services/TaskPlaneService.js';
 
 export class ZavorthCronSchedulerTool extends BaseTool {
   public readonly name = 'zavorth_cron_scheduler';

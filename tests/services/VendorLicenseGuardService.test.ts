@@ -1,4 +1,4 @@
-import { VendorLicenseGuardService } from '../../src/services/VendorLicenseGuardService.js';
+import { VendorLicenseGuardService } from '../../src/domain/governance/infrastructure/release/VendorLicenseGuardService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

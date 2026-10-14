@@ -3,7 +3,7 @@ import type { McpToolPolicyDocument } from '../mcp/McpToolPolicy.js';
 import type { ZavorthRuntimeStateBusActionInput } from '../contracts/ZavorthRuntimeStateBusContract.js';
 import { ZavorthRuntimeStateBusService } from './ZavorthRuntimeStateBusService.js';
 import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
-import { ZavorthScheduledTaskSurfaceService } from './ZavorthScheduledTaskSurfaceService.js';
+import { ZavorthScheduledTaskSurfaceService } from '../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js';
 import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
 import { TrustedWorkspacePolicyService } from './TrustedWorkspacePolicyService.js';
 import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';

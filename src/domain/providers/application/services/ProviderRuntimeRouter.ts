@@ -4,7 +4,7 @@ import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type ModelSelectionModule = typeof import('./ModelSelectionService.js');
 type AgentWorkspaceConfigModule = typeof import('../../../../services/AgentWorkspaceConfigService.js');
-type SecurityAuditModule = typeof import('../../../../services/SecurityAuditLogger.js');
+type SecurityAuditModule = typeof import('../../../../domain/security/application/services/SecurityAuditLogger.js');
 
 /**
  * Lazy loader for the concrete services this router depends on. This file sits
@@ -34,7 +34,7 @@ function loadAgentWorkspaceConfigService(): AgentWorkspaceConfigModule['AgentWor
 }
 
 function loadSecurityAuditLogger(): SecurityAuditModule['SecurityAuditLogger'] {
-  return loadServicesModule<SecurityAuditModule>('../../../../services/SecurityAuditLogger.js').SecurityAuditLogger;
+  return loadServicesModule<SecurityAuditModule>('../../../../domain/security/application/services/SecurityAuditLogger.js').SecurityAuditLogger;
 }
 
 export class ProviderRuntimeRouter {

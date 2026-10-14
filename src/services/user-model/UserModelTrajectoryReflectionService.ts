@@ -6,7 +6,7 @@ import {
 } from '../../contracts/user-model/UserModelFactContract.js';
 import { logger } from '../../logger.js';
 import { ZavorthLlmRuntimeService } from '../ZavorthLlmRuntimeService.js';
-import { ZavorthJsonSchemaRepairService } from '../llm/repair/ZavorthJsonSchemaRepairService.js';
+import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 import type { ProductSurfaceToolExecution, ProductSurfaceTurnInput } from '../ZavorthProductSurfaceRuntimeService.js';
 import { UserModelConfidenceEngine } from './UserModelConfidenceEngine.js';
 import type { UserModelFactStore } from './UserModelFactStore.js';

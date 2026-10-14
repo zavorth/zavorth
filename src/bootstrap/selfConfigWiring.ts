@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { SystemConfigTool } from '../tools/SystemConfigTool.js';
+import { SystemIntrospectTool } from '../domain/ecosystem/tools/SystemIntrospectTool.js';
 import { createDefaultSubsystemRegistry } from '../services/selfconfig/createDefaultSubsystemRegistry.js';
 import {
   getUnifiedApprovalHarness,
@@ -18,6 +19,7 @@ import {
 
 export type SelfConfigWiring = {
   readonly tool: SystemConfigTool;
+  readonly introspectTool: SystemIntrospectTool;
   readonly receiptJournal: ApprovalReceiptJournal;
   readonly lifecycleJournal: SystemLifecycleJournalHandle;
   readonly stateDirectory: string;
@@ -65,8 +67,20 @@ export function wireSelfConfigToolRuntime(
       'Lists, inspects, proposes, and applies self-configuration changes across registered subsystems under the unified approval harness.',
   });
 
+  const introspectTool = new SystemIntrospectTool();
+  toolRegistry.register(introspectTool, {
+    toolName: 'system_introspect',
+    surface: 'native-tool',
+    capabilities: ['discovery', 'introspection'],
+    defaultRisk: 'autonomous',
+    requiresConfirmation: false,
+    description:
+      'Introspects Zavorth runtime capabilities, readiness states (operational, unconfigured, partial_stub, disabled_by_policy, degraded), task routes, channels, tools, mods, and governance posture.',
+  });
+
   return {
     tool,
+    introspectTool,
     receiptJournal,
     lifecycleJournal,
     stateDirectory,

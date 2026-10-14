@@ -1,4 +1,4 @@
-import { BitmapTextRenderer } from '../../../../src/services/llm/compression/BitmapTextRenderer';
+import { BitmapTextRenderer } from '../../../../src/domain/providers/infrastructure/llm/compression/BitmapTextRenderer';
 
 describe('BitmapTextRenderer', () => {
   let renderer: BitmapTextRenderer;

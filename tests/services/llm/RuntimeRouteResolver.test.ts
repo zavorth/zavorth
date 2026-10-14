@@ -1,7 +1,7 @@
 import {
   RuntimeRouteResolver,
   type RuntimeRouteResolverDeps,
-} from '../../../src/services/llm/RuntimeRouteResolver.js';
+} from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 import type { ProviderFactoryRuntimeTarget } from '../../../src/providers/ProviderFactory.js';
 import type { ModelDefinition } from '../../../src/services/providers/catalog/DynamicModelCatalogService.js';
 import type { RegisteredProvider } from '../../../src/services/providers/catalog/ProviderCatalogRegistry.js';

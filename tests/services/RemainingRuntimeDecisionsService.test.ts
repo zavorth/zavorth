@@ -1,6 +1,6 @@
 import { ChannelMeshConsistencyService } from '../../src/services/ChannelMeshConsistencyService.js';
 import { MemoryArtifactConsistencyService } from '../../src/services/MemoryArtifactConsistencyService.js';
-import { ReleaseCertificationService } from '../../src/services/ReleaseCertificationService.js';
+import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 import { RemainingRuntimeDecisionsService } from '../../src/services/RemainingRuntimeDecisionsService.js';
 import { WebRemoteAppConsistencyService as SatelliteAppConsistencyService } from '../../src/services/WebRemoteAppConsistencyService.js';
 

@@ -7,7 +7,7 @@ import {
   SkillMcpSidecarService,
   type SkillMcpSidecarSnapshot,
 } from './SkillMcpSidecarService.js';
-import { VendorReleaseIndexService } from './VendorReleaseIndexService.js';
+import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
 
 import {
   SkillCatalogApiService,
@@ -108,7 +108,7 @@ export class SkillLibraryPresentationService {
     const bundles = this.buildBundleCards(rawCatalog.bundles, catalog.entries);
     const sources = this.buildSourceCards(catalog.entries);
     const trust = this.buildTrustCards(catalog.entries);
-    const vendors = vendorIndex.entries.map((entry) => this.buildVendorCard(entry));
+    const vendors = vendorIndex.entries.map((entry: VendorReleaseIndexEntry) => this.buildVendorCard(entry));
     const actions = this.buildActions(catalog, vendors);
 
     return {
@@ -125,7 +125,7 @@ export class SkillLibraryPresentationService {
         headline: 'Biblioteca operational de skills',
         operatorSummary: `${catalog.summary.visible}/${catalog.summary.total} skill(s) visible, `
           + `${bundles.length} bundle(s) relevantes, ${catalog.summary.readyRecipes}/${catalog.summary.recipes} `
-          + `recipe(s) ready e ${vendors.filter((vendor) => vendor.ready).length}/${vendors.length} vendor(s) ready.`,
+          + `recipe(s) ready e ${vendors.filter((vendor: SkillLibraryVendorCard) => vendor.ready).length}/${vendors.length} vendor(s) ready.`,
         nextAction: this.resolveNextAction(catalog, vendors),
       },
     };

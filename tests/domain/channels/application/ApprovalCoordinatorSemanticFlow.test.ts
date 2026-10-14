@@ -5,7 +5,6 @@ import {
   type ApprovalCoordinatorRunView,
 } from '../../../../src/services/approvals/ApprovalCoordinator.js';
 import type {
-  ApprovalClassificationResult,
   IApprovalClassifier,
   SemanticDecisionInput,
   SemanticDecisionResult,
@@ -39,30 +38,11 @@ function createFakeGateway(): FakeGatewayPort {
   return port;
 }
 
-function createLegacyMockClassifier(
-  reply: ApprovalClassificationResult | Error,
-): { classifier: IApprovalClassifier; calls: string[] } {
-  const calls: string[] = [];
-  const classifier: IApprovalClassifier = {
-    async classify(input) {
-      calls.push(input.text);
-      if (reply instanceof Error) {
-        throw reply;
-      }
-      return { intent: reply.intent, confidence: reply.confidence };
-    },
-  };
-  return { classifier, calls };
-}
-
 function createGovernedMockClassifier(
   decide: (input: SemanticDecisionInput) => SemanticDecisionResult | Error,
 ): { classifier: IApprovalClassifier; calls: SemanticDecisionInput[] } {
   const calls: SemanticDecisionInput[] = [];
   const classifier: IApprovalClassifier = {
-    async classify() {
-      throw new Error('legacy classify must not run when classifyDecision is available');
-    },
     async classifyDecision(input) {
       calls.push(input);
       const result = decide(input);
@@ -85,10 +65,7 @@ function governed(
 describe('ApprovalCoordinator governed semantic pipeline', () => {
   describe('structured layers always win over semantics', () => {
     it('never consults the classifier for an explicit slash command', async () => {
-      const { classifier, calls } = createLegacyMockClassifier({
-        intent: 'approve',
-        confidence: 0.99,
-      });
+      const { classifier, calls } = createGovernedMockClassifier(() => governed('APPROVE', 0.99));
       const coordinator = new ApprovalCoordinator(createFakeGateway(), () => 1_000_000, { classifier });
       coordinator.registerPendingMenu('slack:C-ops', ['approval-a'], { riskLevel: 'LOW' });
 
@@ -105,10 +82,7 @@ describe('ApprovalCoordinator governed semantic pipeline', () => {
     });
 
     it('never consults the classifier for a menu ordinal', async () => {
-      const { classifier, calls } = createLegacyMockClassifier({
-        intent: 'approve',
-        confidence: 0.99,
-      });
+      const { classifier, calls } = createGovernedMockClassifier(() => governed('APPROVE', 0.99));
       const coordinator = new ApprovalCoordinator(createFakeGateway(), () => 1_000_000, { classifier });
       coordinator.registerPendingMenu('slack:C-ops', ['approval-a', 'approval-b'], { riskLevel: 'LOW' });
 
@@ -122,7 +96,7 @@ describe('ApprovalCoordinator governed semantic pipeline', () => {
     });
 
     it('keeps an armed "other" capture ahead of the semantic layer', async () => {
-      const { classifier } = createLegacyMockClassifier({ intent: 'approve', confidence: 0.99 });
+      const { classifier } = createGovernedMockClassifier(() => governed('APPROVE', 0.99));
       const coordinator = new ApprovalCoordinator(createFakeGateway(), () => 1_000_000, { classifier });
       coordinator.registerPendingMenu('slack:C-ops', ['approval-a'], { riskLevel: 'LOW' });
       coordinator.resolveApprovalInteraction('slack:C-ops', 'other');
@@ -248,18 +222,15 @@ describe('ApprovalCoordinator governed semantic pipeline', () => {
       expect(calls[0]?.scopeOptions).toContain('once');
     });
 
-    it('falls back to the legacy classify contract when classifyDecision is absent', async () => {
-      const { classifier, calls } = createLegacyMockClassifier({ intent: 'deny', confidence: 0.95 });
+    it('fails closed to clarification when the classifier lacks the governed contract', async () => {
+      const classifier = {} as unknown as IApprovalClassifier;
       const coordinator = new ApprovalCoordinator(createFakeGateway(), () => 1_000_000, { classifier });
       coordinator.registerPendingMenu('slack:C-ops', ['approval-a'], { riskLevel: 'LOW' });
 
       const resolution = await coordinator.resolveSemanticApprovalInteraction('slack:C-ops', 'nope, cancela');
 
-      expect(resolution).toEqual({
-        kind: 'semantic-command',
-        command: { action: 'deny', ref: 'approval-a', choice: 'once' },
-      });
-      expect(calls).toEqual(['nope, cancela']);
+      expect(resolution).toMatchObject({ kind: 'semantic-clarification' });
+      expect(coordinator.hasLivePendingMenu('slack:C-ops')).toBe(true);
     });
   });
 
@@ -375,7 +346,7 @@ describe('ApprovalCoordinator governed semantic pipeline', () => {
 
   describe('live-pendency gate and inert runtime', () => {
     it('never classifies prose when no live pending menu exists', async () => {
-      const { classifier, calls } = createLegacyMockClassifier({ intent: 'approve', confidence: 0.99 });
+      const { classifier, calls } = createGovernedMockClassifier(() => governed('APPROVE', 0.99));
       const coordinator = new ApprovalCoordinator(createFakeGateway(), () => 1_000_000, { classifier });
 
       const resolution = await coordinator.resolveSemanticApprovalInteraction('slack:C-ops', 'yes');

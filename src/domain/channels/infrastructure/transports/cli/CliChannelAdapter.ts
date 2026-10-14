@@ -60,4 +60,9 @@ export class CliChannelAdapter implements GatewayChannelAdapter, IChannelGateway
   public async sendToChat(chatId: string, text: string): Promise<void> {
     process.stdout.write(`[Session ${chatId}] ${text}\n`);
   }
+
+  public async deleteMessage(chatId: string, messageId: string): Promise<boolean> {
+    logger.info(`[CliChannelAdapter] Deleting CLI message ${messageId} in chat ${chatId}`);
+    return true;
+  }
 }

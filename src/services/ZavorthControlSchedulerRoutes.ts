@@ -1,7 +1,7 @@
 import * as http from 'http';
-import { AutomationBlueprintService } from './automation/AutomationBlueprintService.js';
+import { AutomationBlueprintService } from '../../src/domain/execution/application/services/automation/AutomationBlueprintService.js';
 import { globalResourceBudgetCoordinator } from '../application/resources/ResourceBudgetCoordinatorService.js';
-import { resolveSchedulerEngineOnce } from './SchedulerEngineComposition.js';
+import { resolveSchedulerEngineOnce } from '../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { createDefaultScheduledRunReplayService } from './ScheduledRunReplayService.js';
 import { Database } from '../storage/Database.js';
 import { SchedulerRunRepository } from '../storage/SchedulerRunRepository.js';
@@ -9,7 +9,7 @@ import type { ScheduledTask } from '../storage/SchedulerRepository.js';
 import type {
   ZavorthScheduledTaskRunRecord,
 } from '../contracts/scheduler/ZavorthScheduledTaskContract.js';
-import type { SchedulerService } from './SchedulerService.js';
+import type { SchedulerService } from '../../src/domain/execution/application/services/SchedulerService.js';
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 import type { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
 

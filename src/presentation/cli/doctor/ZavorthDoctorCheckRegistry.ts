@@ -16,7 +16,7 @@ fileExists,
 } from './checks/ZavorthDoctorCheckUtils.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { WhatsAppBridgeSupervisorService } from '../../../services/WhatsAppBridgeSupervisorService.js';
-import { ZavorthProductReadinessService } from '../../../services/ZavorthProductReadinessService.js';
+import { ZavorthProductReadinessService } from '../../../domain/governance/infrastructure/health/ZavorthProductReadinessService.js';
 import { defaultChannelGatewayRegistry, type SurfaceReadinessResult } from '../../../gateways/ChannelGatewayRegistry.js';
 import BetterSqlite3 from 'better-sqlite3';
 import { Database } from '../../../storage/Database.js';

@@ -15,10 +15,10 @@ import { CompanionImpactEstimatorService } from '../services/CompanionImpactEsti
 
 export type { CapabilityImpactEstimatorService, CompanionImpactEstimatorService };
 
-type TaskPlaneService = import('../../../../services/TaskPlaneService.js').TaskPlaneService;
-type ZavorthOperationalStateDbModule = typeof import('../../../../services/ZavorthOperationalStateDbService.js');
-type ZavorthOperationalStateDbService = import('../../../../services/ZavorthOperationalStateDbService.js').ZavorthOperationalStateDbService;
-type ZavorthOperationalReceipt = import('../../../../services/ZavorthOperationalStateDbService.js').ZavorthOperationalReceipt;
+type TaskPlaneService = import('../../../../../src/domain/execution/application/services/TaskPlaneService.js').TaskPlaneService;
+type ZavorthOperationalStateDbModule = typeof import('../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js');
+type ZavorthOperationalStateDbService = import('../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js').ZavorthOperationalStateDbService;
+type ZavorthOperationalReceipt = import('../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js').ZavorthOperationalReceipt;
 type DesktopResourcePlaneService = import('../../../../services/DesktopResourcePlaneService.js').DesktopResourcePlaneService;
 type CapabilityLifecycleService = import('../../../../services/CapabilityLifecycleService.js').CapabilityLifecycleService;
 

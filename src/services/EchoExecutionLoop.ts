@@ -16,7 +16,7 @@ import type {
 } from '../providers/ILlmProvider.js';
 import type { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
 import type { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
-import type { LlmRunOptions, LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import type { LlmRunOptions, LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type {
   NormalizedEchoSurfaceOptions,
   ToolExecutionTrace,

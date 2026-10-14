@@ -1,6 +1,6 @@
 import { ContextEngine, deriveWorkspaceScope } from '../../src/context-engine/ContextEngine.js';
 import { EpisodicMemoryBridge } from '../../src/context-engine/EpisodicMemoryBridge.js';
-import { MemoryService } from '../../src/services/MemoryService.js';
+import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import type { ToolDefinition } from '../../src/providers/ILlmProvider.js';
 
 async function seedEpisode(memoryService: MemoryService, userId: string, key: string, value: string, workspace?: string | null): Promise<void> {

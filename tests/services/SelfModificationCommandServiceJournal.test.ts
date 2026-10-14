@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { SelfModificationCommandService } from '../../src/services/SelfModificationCommandService.js';
+import { SelfModificationCommandService } from '../../src/domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { SelfModificationService } from '../../src/services/SelfModificationService.js';
 import type { SafeModificationService } from '../../src/services/SafeModificationService.js';
 import type { SelfmodValidationSandboxLike } from '../../src/services/selfmod-command/SelfModificationPreviewSupport.js';

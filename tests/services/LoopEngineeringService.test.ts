@@ -1,5 +1,5 @@
 import { LoopEngineeringService } from '../../src/services/LoopEngineeringService.js';
-import { LlmRuntimeService } from '../../src/services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 describe('LoopEngineeringService', () => {
   let llmSpy: jest.SpyInstance;

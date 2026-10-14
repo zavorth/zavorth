@@ -25,7 +25,7 @@ import type {
   HostIdentityServiceLike,
 } from '../../../../../../orchestrator/SurfaceRuntime.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
-import type { SecurityAuditLogger } from '../../../../../../services/SecurityAuditLogger.js';
+import type { SecurityAuditLogger } from '../../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import type { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import type { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
 import {

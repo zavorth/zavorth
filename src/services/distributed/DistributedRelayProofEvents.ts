@@ -1,7 +1,7 @@
 import {
   redactProofSecretLikeText,
   type ProofEventAppendInput,
-} from '../proof/ProofLedgerService.js';
+} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { RemoteRelayDecisionReceipt } from '../../contracts/middleware/ZavorthDistributedInterceptorContract.js';
 
 export const DISTRIBUTED_RELAY_EVENT_SOURCE = 'distributed-relay' as const;

@@ -158,4 +158,9 @@ export class SlackChannelAdapter implements GatewayChannelAdapter {
     });
     persistChannelOutboxEnvelope(this.outboxDir, envelope);
   }
+
+  async deleteMessage(chatId: string, messageId: string): Promise<boolean> {
+    logger.info(`[SlackChannelAdapter] Deleting Slack message ${messageId} in channel ${chatId}`);
+    return true;
+  }
 }

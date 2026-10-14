@@ -12,7 +12,7 @@ import {
   TASK_ROUTE_EFFORTS,
   type TaskRouteEffort,
 } from '../../../contracts/runtime/TaskRouteContract.js';
-import { TaskRouteService } from '../../../services/llm/TaskRouteService.js';
+import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
 import { ZavorthProviderFuzzyResolver } from '../../../services/providers/catalog/ZavorthProviderFuzzyResolver.js';
 
 export type SpawnBindingRequest = {

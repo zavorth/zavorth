@@ -6,7 +6,7 @@
  * route cannot be resolved, so it is usable in production smoke checks.
  */
 
-import { ModelRuntimeDiagnosticsService } from '../../services/llm/ModelRuntimeDiagnosticsService.js';
+import { ModelRuntimeDiagnosticsService } from '../../../src/domain/providers/infrastructure/llm/ModelRuntimeDiagnosticsService.js';
 import type { RuntimeRouteInput } from '../../contracts/runtime/model/index.js';
 
 function parseProviderModel(args: string[]): RuntimeRouteInput | undefined {

@@ -9,7 +9,7 @@ import {
   type ZavorthSpeculativeDockerValidationRunner,
   type ZavorthSpeculativeCommandRunner,
 } from '@zavorth/autonomy/ZavorthSpeculativeAutonomyService.js';
-import { ZavorthMutationPlaneService } from '../../src/services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 
 describe('ZavorthSpeculativeAutonomyService', () => {
   it('builds an AST dependency graph for touched TypeScript files', () => {

@@ -1,7 +1,7 @@
 import { EmulatedToolCallingProviderDecorator } from '../../../../src/providers/EmulatedToolCallingProviderDecorator.js';
 import type { ILlmProvider, LlmResponse, LlmStreamEvent } from '../../../../src/providers/ILlmProvider.js';
-import { ModelToolCallingCapabilityTracker } from '../../../../src/services/llm/ModelToolCallingCapabilityTracker.js';
-import { DialectLearningService } from '../../../../src/services/llm/emulation/DialectLearningService.js';
+import { ModelToolCallingCapabilityTracker } from '../../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../../../../src/domain/providers/infrastructure/llm/emulation/DialectLearningService.js';
 
 function baseResponse(overrides: Partial<LlmResponse> = {}): LlmResponse {
   return {

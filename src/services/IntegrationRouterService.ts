@@ -6,8 +6,8 @@ import { IntegrationHealthService } from './IntegrationHealthService.js';
 
 import { IntegrationInstallerService } from './IntegrationInstallerService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
-import { VendorLicenseGuardService } from './VendorLicenseGuardService.js';
-import { VendorReleaseIndexService } from './VendorReleaseIndexService.js';
+import { VendorLicenseGuardService } from '../domain/governance/infrastructure/release/VendorLicenseGuardService.js';
+import { VendorReleaseIndexService } from '../domain/governance/infrastructure/release/VendorReleaseIndexService.js';
 
 type RouterRuntime = {
   registryService?: IntegrationRegistryService;

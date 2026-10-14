@@ -1,4 +1,4 @@
-import { resolveCheapUserStackHop } from '../../../src/services/llm/UserStackCostRoute.js';
+import { resolveCheapUserStackHop } from '../../../src/domain/providers/infrastructure/llm/UserStackCostRoute.js';
 import {
   applyCostEffortRouteToLlmOptions,
   classifyAgentRunCostEffortRoute,

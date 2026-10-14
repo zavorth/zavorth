@@ -6,7 +6,7 @@
  * attached to the run.
  */
 
-import type { LlmRunOptions } from '../../../../services/llm/LlmRuntimeService.js';
+import type { LlmRunOptions } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentRequest, UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 import {
   ZavorthEffortControlService,
@@ -20,8 +20,8 @@ import type {
   ReasoningEffortGovernanceContext,
   ReasoningEffortGovernedDecision,
 } from '../../../../services/ZavorthEffortGovernanceService.js';
-import { resolveCheapUserStackHop } from '../../../../services/llm/UserStackCostRoute.js';
-import { LlmRoleRoutingService } from '../../../../services/llm/LlmRoleRoutingService.js';
+import { resolveCheapUserStackHop } from '../../../../../src/domain/providers/infrastructure/llm/UserStackCostRoute.js';
+import { LlmRoleRoutingService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { resolveLlmRoleScopeId } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
 import { routeEffort, type EffortRouteCandidate, type EffortRouteDecision } from '../../../../services/execution/EffortRouterService.js';
 import { ProviderResolutionLadderService } from '../../../../services/ProviderResolutionLadderService.js';

@@ -3,7 +3,7 @@ import {
   formatConsensusHelp,
   invokeConsensusSurface,
 } from '../../../src/services/ConsensusSurface.js';
-import type { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

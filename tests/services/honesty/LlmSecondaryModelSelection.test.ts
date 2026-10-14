@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { writeProviderPreference } from '../../../src/services/UserSelectionResolver.js';
 
 type AnyAsPartial = {

@@ -7,7 +7,7 @@ import { SessionManager } from '../runtime/sessions/v2/SessionManager.js';
 import { SessionRecorder } from '../runtime/sessions/v2/SessionRecorder.js';
 import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
 import { VectorEmbeddingService } from './VectorEmbeddingService.js';
-import type { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 
 type SessionV2EventBus = Pick<EventEmitter, 'on' | 'removeListener'> & {

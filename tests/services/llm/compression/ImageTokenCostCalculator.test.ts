@@ -3,7 +3,7 @@ import {
   estimateTextTokens,
   estimateImageTokens,
   shouldCompressToImage,
-} from '../../../../src/services/llm/compression/ImageTokenCostCalculator';
+} from '../../../../src/domain/providers/infrastructure/llm/compression/ImageTokenCostCalculator';
 
 describe('ImageTokenCostCalculator', () => {
   beforeEach(() => {

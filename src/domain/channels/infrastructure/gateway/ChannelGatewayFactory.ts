@@ -3,7 +3,7 @@ import { PLATFORM_KEYS } from '../../../../contracts/core/PlatformContract.js';
 import { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
 import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
-import { SecurityAuditLogger } from '../../../../services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import type { WebhookGateway, WebhookGatewayOptions } from '../../../../gateways/WebhookGateway.js';
 import { ChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';

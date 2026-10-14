@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import {
   GatewaySessionLedgerService,
-} from '../../src/services/GatewaySessionLedgerService.js';
+} from '../../src/domain/surface/infrastructure/session/GatewaySessionLedgerService.js';
 
 describe('GatewaySessionLedgerService', () => {
   it('persists transcript entries and the latest minimal snapshot per session', () => {

@@ -1,5 +1,5 @@
 import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
-import type { RuntimeDiagnosticsSnapshot } from '../../../../services/RuntimeDiagnosticsService.js';
+import type { RuntimeDiagnosticsSnapshot } from '../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { ZavorthSecurityMeshService } from '../../../../services/ZavorthSecurityMeshService.js';
 import type { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
 import type { DiscordSurfacePolicyService } from '../../../../services/DiscordSurfacePolicyService.js';

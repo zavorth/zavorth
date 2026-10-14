@@ -7,9 +7,9 @@ import type { ZavorthCrossSurfaceProjectionSurface } from "../../../../../contra
 async function createSurfaceService() {
   const { Database } = await import("../../../../../storage/Database.js");
   const { SchedulerRepository } = await import("../../../../../storage/SchedulerRepository.js");
-  const { SchedulerService } = await import("../../../../../services/SchedulerService.js");
+  const { SchedulerService } = await import("../../../../../../src/domain/execution/application/services/SchedulerService.js");
   const { ZavorthScheduledTaskSurfaceService } = await import(
-    "../../../../../services/ZavorthScheduledTaskSurfaceService.js"
+    "../../../../../../src/domain/execution/infrastructure/action/ZavorthScheduledTaskSurfaceService.js"
   );
 
   const db = await Database.getInstance();

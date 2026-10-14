@@ -8,7 +8,7 @@ import { DailyReportService } from '../../../../../../services/DailyReportServic
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import { RemoteModeManager } from '../../../../../../services/RemoteModeManager.js';
 import type { RemoteModeCommand, RemoteModeResult } from '../../../../../../services/RemoteModeManager.js';
-import { RuntimeDiagnosticsService } from '../../../../../../services/RuntimeDiagnosticsService.js';
+import { RuntimeDiagnosticsService } from '../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { RuntimeAccessManifestService } from '../../../../../../runtime/access/RuntimeAccessManifestService.js';
 import { RuntimeBootstrapService } from '../../../../../../runtime/access/RuntimeBootstrapService.js';
 import { RuntimeOfficialRemoteAccessService } from '../../../../../../runtime/access/RuntimeOfficialRemoteAccessService.js';
@@ -23,7 +23,7 @@ import {
   type ProductObservabilitySnapshot,
 } from '../../../../../../observability/ProductObservabilityService.js';
 import { TelegramOpsAdministrationService } from './TelegramOpsAdministrationService.js';
-import { ZavorthRuntimeReadinessService } from '../../../../../../services/ZavorthRuntimeReadinessService.js';
+import { ZavorthRuntimeReadinessService } from '../../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 
 import { TelegramOpsInsightService } from './TelegramOpsInsightService.js';
 import { TelegramOpsModeCommandService } from './TelegramOpsModeCommandService.js';
@@ -33,7 +33,7 @@ import {
 } from './TelegramOpsRuntimeCommandService.js';
 
 import { ZavorthRuntimeGuidedFixesService } from '../../../../../../services/ZavorthRuntimeGuidedFixesService.js';
-import { ZavorthRuntimeReadinessUxService } from '../../../../../../services/ZavorthRuntimeReadinessUxService.js';
+import { ZavorthRuntimeReadinessUxService } from '../../../../../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js';
 import { ZavorthReadyToGoService } from '../../../../../../services/ZavorthReadyToGoService.js';
 import { ZavorthStayOnlineService } from '../../../../../../services/ZavorthStayOnlineService.js';
 import { ZavorthExternalAgentOnboardingService } from '../../../../../../services/ZavorthExternalAgentOnboardingService.js';

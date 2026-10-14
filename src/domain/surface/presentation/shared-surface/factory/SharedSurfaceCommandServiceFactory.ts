@@ -66,7 +66,7 @@ import { ZavorthReplayLearningControlPlaneService } from "../../../../../service
 import { ZavorthEcosystemControlPlaneService } from "../../../../../services/ZavorthEcosystemControlPlaneService.js";
 import { ZavorthDistributedRuntimeControlPlaneService } from "../../../../../services/ZavorthDistributedRuntimeControlPlaneService.js";
 import { ZavorthRuntimeStabilityControlPlaneService } from "../../../../../services/ZavorthRuntimeStabilityControlPlaneService.js";
-import { ZavorthRolloutReadinessControlPlaneService } from "../../../../../services/ZavorthRolloutReadinessControlPlaneService.js";
+import { ZavorthRolloutReadinessControlPlaneService } from "../../../../../domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.js";
 import { ZavorthNaturalSetupControlPlaneService } from "../../../../../services/ZavorthNaturalSetupControlPlaneService.js";
 import { ZavorthAutomationControlPlaneService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js";
 import { ZavorthAutomationActionService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js";

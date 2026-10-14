@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { RuntimeResourceBudgetService } from '../src/services/RuntimeResourceBudgetService.js';
+import { RuntimeResourceBudgetService } from '../src/domain/governance/application/services/RuntimeResourceBudgetService.js';
 
 function formatReport(report: ReturnType<RuntimeResourceBudgetService['buildBudgetReport']>): string {
   const lines = [

@@ -11,13 +11,13 @@ import {
   proofEventFromEvidenceRecord,
   mapProofKindToDesktopKind,
   normalizeProofEventKind,
-} from '../../../src/services/proof/proofEventMappers.js';
+} from '../../../src/domain/execution/infrastructure/proof/proofEventMappers.js';
 import {
   InMemoryProofLedgerAdapter,
   JsonlProofLedgerAdapter,
   ProofLedgerService,
   createProofLedgerDemoEvents,
-} from '../../../src/services/proof/ProofLedgerService.js';
+} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 
 function createService(seed: ProofEvent[] = []): ProofLedgerService {
   let counter = 0;

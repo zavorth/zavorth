@@ -26,6 +26,7 @@ import { useZavorthControlOperatorWorkbench } from './useZavorthControlOperatorW
 import { useZavorthControlSalesPackBusinessMode } from './useZavorthControlSalesPackBusinessMode';
 import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { ZavorthControlResizableSidebar } from './ZavorthControlResizableSidebar';
+import { ExtensionSlotRenderer } from '@/shared/components/extensions/ExtensionSlotRenderer';
 import { logger } from '@/shared/utils/logger';
 import type { ZavorthControlRunObservatorySnapshot } from '../contracts/index';
 
@@ -345,6 +346,8 @@ export function ZavorthControlControlShell({ model = {} }: { model?: ZavorthCont
         onSelectSector: handleSelectSector,
       })}
       <ZavorthControlCommandPalette onAction={() => {}} />
+      <ExtensionSlotRenderer slot="dashboard.tab" context={{ activeSectorId }} className="zv-extension-tabs-cluster" />
+      <ExtensionSlotRenderer slot="dashboard.widget" context={{ activeSectorId }} className="zv-extension-widgets-cluster" />
       <ZavorthControlDock
         activeSectorId={activeSectorId}
         onSelectSector={handleSelectSector}

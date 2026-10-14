@@ -1,4 +1,4 @@
-import { LlmRuntimeService } from '../src/services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { SourceProviderMeshExpansionService } from '../src/services/SourceProviderMeshExpansionService.js';
 
 const args = process.argv.slice(2);

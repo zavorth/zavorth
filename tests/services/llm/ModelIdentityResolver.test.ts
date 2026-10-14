@@ -1,4 +1,4 @@
-import { resolveModelIdentity } from '../../../src/services/llm/ModelIdentityResolver.js';
+import { resolveModelIdentity } from '../../../src/domain/providers/infrastructure/llm/ModelIdentityResolver.js';
 
 describe('resolveModelIdentity', () => {
   const OLD_ENV = process.env;

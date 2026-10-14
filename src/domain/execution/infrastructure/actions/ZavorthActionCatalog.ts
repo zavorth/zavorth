@@ -1,6 +1,6 @@
 import { ZavorthCapabilityActionExposureService } from '../../../../services/ZavorthCapabilityActionExposureService.js';
-import { type GoalLoopLlmRuntime } from '../../../../services/GoalLoopService.js';
-import { type GoalLoopAgentRunner } from '../../../../services/GoalLoopWorkerService.js';
+import { type GoalLoopLlmRuntime } from '../../../../../src/domain/execution/application/services/GoalLoopService.js';
+import { type GoalLoopAgentRunner } from '../../../../../src/domain/execution/application/services/GoalLoopWorkerService.js';
 import {
   type ZavorthActionDefinition,
   type ZavorthActionLookupResult,

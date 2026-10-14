@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import type { TaskPlaneItem, TaskPlaneSnapshot } from '../contracts/TaskPlaneContract.js';
-import { TaskPlaneService } from './TaskPlaneService.js';
+import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { logger } from '../logger.js';
 

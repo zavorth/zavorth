@@ -57,6 +57,14 @@
       "requiresBuildMode": true,
       "requiresOwnerOrTrusted": true,
       "description": "Core runtime source — BUILD + owner/trusted"
+    },
+    {
+      "id": "apps-desktop",
+      "pattern": "apps/**",
+      "tier": "core",
+      "requiresBuildMode": true,
+      "requiresOwnerOrTrusted": true,
+      "description": "Desktop application source — BUILD + owner/trusted"
     }
   ],
   "blocked": ["node_modules/**", ".git/**", ".env", ".env.*", "data/secrets/**", "**/secrets*", "dist/**", "dist-*/**"],

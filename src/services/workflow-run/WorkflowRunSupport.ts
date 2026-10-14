@@ -1,5 +1,5 @@
 import { WorkflowExternalizedStateService } from '../WorkflowExternalizedStateService.js';
-import { SmartOutputService } from '../SmartOutputService.js';
+import { SmartOutputService } from '../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 
 import fs from 'fs';
 import path from 'path';

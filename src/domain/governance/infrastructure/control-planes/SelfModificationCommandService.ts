@@ -4,14 +4,15 @@ import fs from 'fs';
 import { config } from '../../../../config/index.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
-import { ProviderFactory } from '../providers/ProviderFactory.js';
-import type { ILlmProvider } from '../providers/ILlmProvider.js';
-import { SafeModificationService } from './SafeModificationService.js';
-import { SelfModificationService } from './SelfModificationService.js';
-import { SelfmodImpactAnalyzer } from './SelfmodImpactAnalyzer.js';
-import { SelfmodOptimizationCatalog } from './SelfmodOptimizationCatalog.js';
-import { SelfmodPatternMemory } from './SelfmodPatternMemory.js';
-import { SelfmodRuntimeGuard } from './SelfmodRuntimeGuard.js';
+import { ProviderFactory } from '../../../providers/infrastructure/adapters/ProviderFactory.js';
+import type { ILlmProvider } from '../../../providers/domain/ports/ILanguageModelProvider.js';
+import { SafeModificationService } from '../../../../services/SafeModificationService.js';
+import { SelfModificationService } from '../../../../services/SelfModificationService.js';
+import { SelfmodImpactAnalyzer } from '../../../../services/SelfmodImpactAnalyzer.js';
+import { SelfmodOptimizationCatalog } from '../../../../services/SelfmodOptimizationCatalog.js';
+import { SelfmodPatternMemory } from '../../../../services/SelfmodPatternMemory.js';
+import { SelfmodRuntimeGuard } from '../../../../services/SelfmodRuntimeGuard.js';
+import { SelfModCanaryMonitor } from './SelfModCanaryMonitor.js';
 import {
   type AppliedChangeSetRecord,
   type GoalPlannerResult,
@@ -27,28 +28,28 @@ import {
   type SelfModificationRollbackResult,
   type SelfmodValidationReport,
   type StagedValidationChange,
-} from './selfmod-command/SelfModificationCommandTypes.js';
-import { SelfModificationApplySupport } from './selfmod-command/SelfModificationApplySupport.js';
+} from '../../../../services/selfmod-command/SelfModificationCommandTypes.js';
+import { SelfModificationApplySupport } from '../../../../services/selfmod-command/SelfModificationApplySupport.js';
 
-import { SelfModificationArtifactStore } from './selfmod-command/SelfModificationArtifactStore.js';
-import { SelfModificationGoalPlanner } from './selfmod-command/SelfModificationGoalPlanner.js';
+import { SelfModificationArtifactStore } from '../../../../services/selfmod-command/SelfModificationArtifactStore.js';
+import { SelfModificationGoalPlanner } from '../../../../services/selfmod-command/SelfModificationGoalPlanner.js';
 import {
   SelfModificationJournal,
   DEFAULT_SELFMOD_JOURNAL_SURFACE,
   type SelfmodJournalEntry,
   type SelfmodOperationContext,
-} from './selfmod-command/SelfModificationJournal.js';
+} from '../../../../services/selfmod-command/SelfModificationJournal.js';
 import {
   SelfModificationPreviewSupport,
   type SelfmodValidationSandboxLike,
-} from './selfmod-command/SelfModificationPreviewSupport.js';
-import { SelfModificationValidationSupport } from './selfmod-command/SelfModificationValidationSupport.js';
+} from '../../../../services/selfmod-command/SelfModificationPreviewSupport.js';
+import { SelfModificationValidationSupport } from '../../../../services/selfmod-command/SelfModificationValidationSupport.js';
 import {
   SelfModificationPathPolicyService,
   type SelfmodPathCheckContext,
-} from './selfmod-command/SelfModificationPathPolicyService.js';
-import { CanonicalExecutionPipelineService } from '../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
-import type { CanonicalExecutionPipelineLink } from '../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
+} from '../../../../services/selfmod-command/SelfModificationPathPolicyService.js';
+import { CanonicalExecutionPipelineService } from '../../../execution/application/services/action/CanonicalExecutionPipelineService.js';
+import type { CanonicalExecutionPipelineLink } from '../../../execution/application/services/action/CanonicalExecutionPipelineService.js';
 import {
   findSelfModificationProjectRoot,
   formatSelfModificationResourceImpact,
@@ -56,7 +57,7 @@ import {
   toSelfModificationRelativePath,
   tryGenerateSelfModificationDiff,
   validateSelfModificationTarget,
-} from './selfmod-command/SelfModificationCommandUtils.js';
+} from '../../../../services/selfmod-command/SelfModificationCommandUtils.js';
 
 export type {
   ChangeSetManifest,
@@ -68,15 +69,15 @@ export type {
   SelfModificationRollbackReceipt,
   SelfModificationRollbackResult,
   SelfmodValidationReport,
-} from './selfmod-command/SelfModificationCommandTypes.js';
-export { SelfModificationPathPolicyService } from './selfmod-command/SelfModificationPathPolicyService.js';
+} from '../../../../services/selfmod-command/SelfModificationCommandTypes.js';
+export { SelfModificationPathPolicyService } from '../../../../services/selfmod-command/SelfModificationPathPolicyService.js';
 export type {
   SelfmodJournalEntry,
   SelfmodJournalOperation,
   SelfmodJournalRecordResult,
   SelfmodOperationContext,
-} from './selfmod-command/SelfModificationJournal.js';
-export { SelfModificationJournal } from './selfmod-command/SelfModificationJournal.js';
+} from '../../../../services/selfmod-command/SelfModificationJournal.js';
+export { SelfModificationJournal } from '../../../../services/selfmod-command/SelfModificationJournal.js';
 
 /**
  * Mirror of the central permission request fields consumed by the selfmod
@@ -378,6 +379,37 @@ export class SelfModificationCommandService {
     }
 
     const result = await this.applySupport.applyPreview(previewId, requestedBy);
+
+    if (result.success && result.changeId) {
+      const canary = await SelfModCanaryMonitor.getInstance().startCanary({
+        previewId,
+        durationMs: 5000,
+        onRollback: async (reason: string) => {
+          logger.warn(`[SelfModificationCommandService] Canary failed for ${result.changeId}: ${reason}. Reverting changes...`);
+          await this.rollbackChangeSet(result.changeId!, 'canary_monitor');
+        },
+      });
+
+      if (!canary.passed) {
+        const failureResult: SelfModificationApplyResult = {
+          ...result,
+          success: false,
+          summary: `Canary monitoring failed: ${canary.error}. Automatic rollback executed.`,
+        };
+        return this.withSelfModificationLifecycle(
+          failureResult,
+          {
+            operation: 'apply',
+            requestedBy,
+            objective: `Apply selfmod preview ${previewId} (rolled back by canary).`,
+            id: result.changeId || previewId,
+            artifactId: result.changeId || previewId,
+          },
+          this.mergeCentralApprovalId(operationContext, gate.approvalId),
+        );
+      }
+    }
+
     return this.withSelfModificationLifecycle(
       result,
       {

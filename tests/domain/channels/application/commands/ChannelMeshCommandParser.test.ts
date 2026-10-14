@@ -29,6 +29,28 @@ describe('ChannelMeshCommandParser', () => {
       expect(parseChannelMeshApprovalCommand('approve abc123')).toBeNull();
       expect(parseChannelMeshApprovalCommand('/approve abc 123 extra')).toBeNull();
     });
+
+    it('parses the bulk all reference as a plain explicit command', () => {
+      expect(parseChannelMeshApprovalCommand('/approve all')).toEqual({
+        action: 'approve',
+        ref: 'all',
+        choice: 'once',
+      });
+      expect(parseChannelMeshApprovalCommand('/reject all')).toEqual({
+        action: 'deny',
+        ref: 'all',
+        choice: 'always',
+      });
+    });
+
+    it('parses numeric references with an explicit scope', () => {
+      expect(parseChannelMeshApprovalCommand('/approve 1 always')).toEqual({
+        action: 'approve',
+        ref: '1',
+        choice: 'always',
+      });
+      expect(parseChannelMeshApprovalCommand('/approve 1 session')).toMatchObject({ choice: 'session' });
+    });
   });
 
   describe('fast-path tokens', () => {
@@ -39,16 +61,18 @@ describe('ChannelMeshCommandParser', () => {
       expect(parseChannelMeshApprovalToken('12')).toBeNull();
     });
 
-    it('maps closed decision word sets', () => {
-      expect(parseChannelMeshApprovalToken('y')).toEqual({ kind: 'decision', action: 'approve', choice: 'once' });
-      expect(parseChannelMeshApprovalToken('OK')).toEqual({ kind: 'decision', action: 'approve', choice: 'once' });
-      expect(parseChannelMeshApprovalToken('always')).toEqual({
-        kind: 'decision',
-        action: 'approve',
-        choice: 'always',
-      });
-      expect(parseChannelMeshApprovalToken('no')).toEqual({ kind: 'decision', action: 'deny', choice: 'once' });
-      expect(parseChannelMeshApprovalToken('cancel')).toEqual({ kind: 'decision', action: 'deny', choice: 'once' });
+    it('maps every bare ordinal from 1 through 9', () => {
+      for (let ordinal = 1; ordinal <= 9; ordinal += 1) {
+        expect(parseChannelMeshApprovalToken(String(ordinal))).toEqual({ kind: 'ordinal', ordinal });
+      }
+    });
+
+    it('rejects purged bare decision words instead of keyword matching', () => {
+      expect(parseChannelMeshApprovalToken('y')).toBeNull();
+      expect(parseChannelMeshApprovalToken('OK')).toBeNull();
+      expect(parseChannelMeshApprovalToken('always')).toBeNull();
+      expect(parseChannelMeshApprovalToken('no')).toBeNull();
+      expect(parseChannelMeshApprovalToken('cancel')).toBeNull();
     });
 
     it('never matches natural language prose', () => {

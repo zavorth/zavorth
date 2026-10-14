@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { GoalPlaneService } from '../../../../../src/services/GoalPlaneService.js';
+import { GoalPlaneService } from '../../../../../src/domain/execution/application/services/GoalPlaneService.js';
 import { TaskBoardPlaneService } from '../../../../../src/services/TaskBoardPlaneService.js';
-import { TaskPlaneService } from '../../../../../src/services/TaskPlaneService.js';
+import { TaskPlaneService } from '../../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import { ZavorthSessionRecallService } from '../../../../../src/services/ZavorthSessionRecallService.js';
 

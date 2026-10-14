@@ -1,5 +1,5 @@
 import { HomeAssistantBridge } from '../../src/tool-runtime/tools/iot/HomeAssistantBridge.js';
-import { MemoryService } from '../../src/services/MemoryService.js';
+import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import {
   EchoVoiceAssetStoreService,
   getDefaultEchoVoiceAssetStore,

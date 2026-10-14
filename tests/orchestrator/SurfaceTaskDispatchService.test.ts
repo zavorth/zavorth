@@ -1,4 +1,4 @@
-import { SurfaceIdentityService } from '../../src/services/SurfaceIdentityService';
+import { SurfaceIdentityService } from '../../src/domain/surface/infrastructure/session/context/SurfaceIdentityService';
 import { SurfaceTaskDispatchService } from '../../src/orchestrator/SurfaceTaskDispatchService';
 
 type AnyAsPartial = {

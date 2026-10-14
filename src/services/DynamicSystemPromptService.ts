@@ -15,6 +15,7 @@ import {
 import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/index.js';
 import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import { softInjectPluginOsPrompt } from './PluginOsPromptInjectionService.js';
+import { SystemIntrospectionService } from './introspection/SystemIntrospectionService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -125,6 +126,29 @@ export function buildSurfaceCapabilitiesBlock(ctx: SurfaceCapabilityContext): st
   return lines.join('\n');
 }
 
+export function buildIntrospectionDigestBlock(): string {
+  try {
+    const digest = SystemIntrospectionService.getInstance().getIntrospectionDigest();
+    const activeRouteStrs = digest.activeTaskRoutes
+      .map((r) => `${r.taskKey}->${r.provider}:${r.model}`)
+      .slice(0, 5);
+
+    return [
+      '',
+      '## System Introspection & Capability Awareness (Live Ground Truth)',
+      `- Health: ${digest.operationalCount} operational, ${digest.unconfiguredCount} unconfigured, ${digest.partialStubCount} partial stubs (outbox-only), ${digest.degradedCount} degraded.`,
+      `- Active Routes: ${activeRouteStrs.join(', ') || 'defaults'}.`,
+      `- Active Grants: ${digest.activeGrantsCount}. Active Mods: ${digest.activeMods.join(', ')}. Tools: ${digest.availableToolsCount}.`,
+      `- Ground Truth Directive: Never hallucinate unconfigured capabilities or claim external integrations work when marked unconfigured or partial_stub. Use \`system_introspect\` tool for deep capability inspection.`,
+    ].join('\n');
+  } catch (error: unknown) {
+    logger.warn('[DynamicSystemPromptService] Introspection digest injection degraded', {
+      error: asErrorLike(error).message,
+    });
+    return '';
+  }
+}
+
 export class DynamicSystemPromptService {
   private readonly tierPrompts: Record<PromptTier, string>;
 
@@ -194,6 +218,12 @@ export class DynamicSystemPromptService {
             error: asErrorLike(error).message,
           });
         }
+      }
+
+      // Inject Level 1 passive Introspection Digest for live capability awareness.
+      const introspectionBlock = buildIntrospectionDigestBlock();
+      if (introspectionBlock) {
+        prompt += introspectionBlock;
       }
     }
 

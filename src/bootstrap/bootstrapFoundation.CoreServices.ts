@@ -1,8 +1,8 @@
 import { CapabilityLifecycleService } from '../services/CapabilityLifecycleService.js';
 import { ConfigVersioningService } from '../services/ConfigVersioningService.js';
-import { MaintenanceAutomationService } from '../services/MaintenanceAutomationService.js';
-import { OperationsActionService } from '../services/OperationsActionService.js';
-import { RuntimeProfileService } from '../services/RuntimeProfileService.js';
+import { MaintenanceAutomationService } from '../../src/domain/execution/infrastructure/action/MaintenanceAutomationService.js';
+import { OperationsActionService } from '../../src/domain/execution/infrastructure/action/OperationsActionService.js';
+import { RuntimeProfileService } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { SkillCuratorPlaneService } from '../skills/SkillCuratorPlaneService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 

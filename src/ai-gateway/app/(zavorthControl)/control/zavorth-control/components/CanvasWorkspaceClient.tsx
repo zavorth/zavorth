@@ -13,6 +13,8 @@ import {
 import { CanvasCollabClient } from '../collab/CanvasCollabClient.js';
 import type { RemoteOperatorCursorState } from './RemoteOperatorCursor.js';
 import type { ZavorthGhostCursorState } from './ZavorthGhostCursor.js';
+import { resolveCanvasLocaleFromCatalog } from '../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+import type { CanvasLocaleStrings } from '../../../../../../domain/surface/canvas/presentation/localeStrings.js';
 import { CanvasStudioWorkspace } from '../../../../../domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 
@@ -541,7 +543,10 @@ export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClient
         </button>
       </div>
       {viewMode === 'document' ? (
-        <CanvasStudioWorkspace serviceOptions={{ provider: studioProvider }} />
+        <CanvasStudioWorkspace
+          serviceOptions={{ provider: studioProvider }}
+          locale={resolveCanvasLocaleFromCatalog('pt-BR')}
+        />
       ) : (
         <ZavorthControlCanvasPanel
         {...panelProps}

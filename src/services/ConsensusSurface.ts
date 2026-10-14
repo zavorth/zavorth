@@ -6,7 +6,7 @@
  */
 
 import { AgentConsensusTool } from '../tools/AgentConsensusTool.js';
-import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 
 export type ConsensusSurfaceInvokeInput = {

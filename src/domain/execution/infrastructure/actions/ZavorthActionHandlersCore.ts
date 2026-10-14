@@ -1,14 +1,14 @@
 import fs from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
-import { GoalPlaneService } from '../../../../services/GoalPlaneService.js';
-import { TaskPlaneService } from '../../../../services/TaskPlaneService.js';
+import { GoalPlaneService } from '../../../../../src/domain/execution/application/services/GoalPlaneService.js';
+import { TaskPlaneService } from '../../../../../src/domain/execution/application/services/TaskPlaneService.js';
 import { VoiceWakeRuntimeService } from '../../../../services/VoiceWakeRuntimeService.js';
 import { ZavorthBackgroundTaskService } from '../../../../services/ZavorthBackgroundTaskService.js';
 import { ZavorthHomePathService } from '../../../../services/ZavorthHomePathService.js';
-import { ZavorthOperationalStateDbService } from '../../../../services/ZavorthOperationalStateDbService.js';
+import { ZavorthOperationalStateDbService } from '../../../../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import { SessionContinuumService, resolveSessionContinuumStorePath } from '../../../../services/SessionContinuumService.js';
-import { resolveSchedulerEngineOnce } from '../../../../services/SchedulerEngineComposition.js';
+import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { redactSecretValue } from '../../../../security/SecretRedactionService.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 

@@ -1,6 +1,6 @@
-import { PtySessionService } from '../src/services/PtySessionService.js';
-import { ChatStreamSessionService } from '../src/services/ChatStreamSessionService.js';
-import { ChatStreamRuntimeBridgeService } from '../src/services/ChatStreamRuntimeBridgeService.js';
+import { PtySessionService } from '../src/domain/surface/infrastructure/terminal/PtySessionService.js';
+import { ChatStreamSessionService } from '../src/domain/surface/application/services/ChatStreamSessionService.js';
+import { ChatStreamRuntimeBridgeService } from '../src/domain/surface/infrastructure/adapters/ChatStreamRuntimeBridgeService.js';
 import { AgentRunService } from '../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import type { UniversalAgentRun } from '../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 

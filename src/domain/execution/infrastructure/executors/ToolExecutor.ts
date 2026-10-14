@@ -665,6 +665,31 @@ export class ToolExecutor {
       operatorContinuity: this.continuityKernel.toPublicView(continuity),
     });
 
+    const beforeTool = await this.hookPipeline.run({
+      event: 'tool.before_execute',
+      workspace,
+      context: {
+        traceId,
+        toolName,
+        input: effectiveInput,
+      },
+    });
+    if (!beforeTool.ok) {
+      const vetoMsg = beforeTool.vetoReason || 'Execution vetoed by tool.before_execute hook.';
+      continuity = this.finalizeBlockedContinuity(continuity, {
+        action: 'deny',
+        allowed: false,
+        rule: 'TOOL_HOOK_VETOED',
+        reasons: [vetoMsg],
+        summary: vetoMsg,
+      });
+      await this.recordTelemetry(traceId, 'tool.failed', 'vetoed', {
+        toolName,
+        operatorContinuity: this.continuityKernel.toPublicView(continuity),
+      });
+      throw new Error(`Tool execution for "${toolName}" was vetoed: ${vetoMsg}`);
+    }
+
     try {
       const execution = tool.execute(effectiveInput);
       const result = await raceToolAbort(execution, signal, toolName);
@@ -707,6 +732,15 @@ export class ToolExecutor {
       });
       await this.hookPipeline.run({
         event: 'runtime.after_execute',
+        workspace,
+        context: {
+          traceId,
+          toolName,
+          resultLength: String(finalResult || '').length,
+        },
+      });
+      await this.hookPipeline.run({
+        event: 'tool.after_execute',
         workspace,
         context: {
           traceId,

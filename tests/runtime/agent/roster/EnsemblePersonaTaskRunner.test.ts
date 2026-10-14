@@ -1,6 +1,6 @@
 import { EnsemblePersonaTaskRunner } from '../../../../src/runtime/agent/roster/EnsemblePersonaTaskRunner.js';
 import type { ZavorthEnsembleService } from '../../../../src/agents/ZavorthEnsembleService.js';
-import type { LlmRuntimeService } from '../../../../src/services/llm/LlmRuntimeService.js';
+import type { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { Persona } from '../../../../src/runtime/agent/roster/PersonaContract.js';
 
 describe('EnsemblePersonaTaskRunner', () => {

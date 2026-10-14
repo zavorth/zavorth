@@ -28,7 +28,7 @@ import {
 import type { ChatMessage } from '../../../providers/ILlmProvider.js';
 import { UniversalProviderContractHarness, type UniversalContractHarnessReport } from '../../../providers/harness/UniversalProviderContractHarness.js';
 import { loadDiskProviderPlugins } from '../../../providers/plugins/PluginLoader.js';
-import { LlmRuntimeService } from '../../llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { spawnCommandSync } from '../../../core/CommandSpawn.js';
 import { buildAuthoringMessages, extractAuthoredTypeScript } from './ProviderAuthoringPrompts.js';
 

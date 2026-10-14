@@ -3,7 +3,7 @@ import {
   uniqueProvidersFromHops,
   modelsForProvider,
   parseProviderModelEntry,
-} from '../../../src/services/llm/UserStackProviderChain.js';
+} from '../../../src/domain/providers/infrastructure/llm/UserStackProviderChain.js';
 import type { UserProviderSelection } from '../../../src/services/UserSelectionResolver.js';
 
 describe('UserStackProviderChain', () => {

@@ -1,4 +1,4 @@
-import { ZavorthJsonSchemaRepairService } from '../../../../src/services/llm/repair/ZavorthJsonSchemaRepairService';
+import { ZavorthJsonSchemaRepairService } from '../../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService';
 
 describe('ZavorthJsonSchemaRepairService', () => {
   let service: ZavorthJsonSchemaRepairService;

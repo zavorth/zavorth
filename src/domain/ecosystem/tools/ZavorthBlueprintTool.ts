@@ -4,7 +4,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import { AutomationBlueprintService } from '../../../services/automation/AutomationBlueprintService.js';
+import { AutomationBlueprintService } from '../../../../src/domain/execution/application/services/automation/AutomationBlueprintService.js';
 
 export interface ZavorthBlueprintInput {
   action: 'list' | 'get' | 'schedule' | 'cancel';

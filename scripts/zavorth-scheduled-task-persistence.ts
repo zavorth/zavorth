@@ -2,7 +2,7 @@
 import type { ScheduledTask } from '../src/storage/SchedulerRepository.js';
 import { Database } from '../src/storage/Database.js';
 import { SchedulerRepository } from '../src/storage/SchedulerRepository.js';
-import { SchedulerService } from '../src/services/SchedulerService.js';
+import { SchedulerService } from '../src/domain/execution/application/services/SchedulerService.js';
 import type {
   ZavorthScheduledTaskPersistenceAction,
   ZavorthScheduledTaskPersistenceInput,
@@ -13,7 +13,7 @@ import type {
   ZavorthScheduledTaskRenewalPolicy,
 } from '../src/contracts/ZavorthScheduledTaskContract.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../src/contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
-import { ZavorthScheduledTaskPersistenceService } from '../src/services/ZavorthScheduledTaskPersistenceService.js';
+import { ZavorthScheduledTaskPersistenceService } from '../src/domain/execution/infrastructure/scheduler/tasks/ZavorthScheduledTaskPersistenceService.js';
 
 type Args = {
   json: boolean;

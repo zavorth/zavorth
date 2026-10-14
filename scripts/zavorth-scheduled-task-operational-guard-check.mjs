@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -47,7 +47,7 @@ function ruleMarkers() {
     ['src/services/ZavorthScheduledTaskOperationalGuardService.ts', ['renewal-expiry-auto-pause', 'approval_expired', 'auto_pause_recommended', 'noWorkloadExecution']],
     ['src/services/ZavorthAutomationActionService.ts', ["'reapprove'", 'automation-reapprove']],
     ['src/domain/surface/presentation/shared-surface/SharedSurfaceOperationsCommandPack.ts', ['reapprove|renew']],
-    ['src/gateways/channels/telegram/controllers/TelegramSchedulerController.ts', ['reapprove', 'renew']],
+    ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramSchedulerController.ts', ['reapprove', 'renew']],
     ['src/services/ZavorthAutomationControlPlaneService.ts', ['operationalGuard', 'approvalExpiredTasks', 'autoPauseRecommendedTasks']],
     ['src/services/SchedulerService.ts', ['pauseTask(id: string, reason?: string | null)']],
     ['src/sdk/contracts.ts', ['ZavorthScheduledTaskOperationalGuardContract']],

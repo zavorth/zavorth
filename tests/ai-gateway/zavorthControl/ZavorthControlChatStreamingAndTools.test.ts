@@ -9,7 +9,7 @@ import { ZavorthControlChatSurface } from '../../../src/ai-gateway/app/(zavorthC
 import {
   ChatStreamSessionService,
   chatStreamSessionService,
-} from '../../../src/services/ChatStreamSessionService.js';
+} from '../../../src/domain/surface/application/services/ChatStreamSessionService.js';
 import { GET as streamGet } from '../../../src/ai-gateway/app/api/system/chat/stream/route.js';
 
 let authAllowed = true;

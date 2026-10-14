@@ -4,7 +4,7 @@ import {
   nextCronRun,
   nextWallClockRun,
   parseCronExpression,
-} from '../../../src/services/scheduling/CronScheduleEngine';
+} from '../../../src/domain/execution/application/services/scheduling/CronScheduleEngine';
 
 describe('CronScheduleEngine', () => {
   describe('parseCronExpression', () => {

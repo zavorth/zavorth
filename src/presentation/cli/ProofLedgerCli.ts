@@ -15,7 +15,7 @@ import {
   ProofLedgerService,
   createProofLedgerDemoEvents,
   defaultProofLedgerJsonlPath,
-} from '../../services/proof/ProofLedgerService.js';
+} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { ProofEventKind, ProofEventStatus } from '../../contracts/proof/ProofLedgerContract.js';
 import {
   paintCliBadge,

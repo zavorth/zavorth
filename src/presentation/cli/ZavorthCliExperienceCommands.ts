@@ -396,8 +396,8 @@ export async function runRuntimeReadiness(rawArgs: string[] = []): Promise<numbe
   if (action === 'fix') {
     return runRuntimeReadinessFix(rawArgs.slice(1));
   }
-  const { ZavorthRuntimeReadinessService } = await import('../../services/ZavorthRuntimeReadinessService.js');
-  const { ZavorthRuntimeReadinessUxService } = await import('../../services/ZavorthRuntimeReadinessUxService.js');
+  const { ZavorthRuntimeReadinessService } = await import('../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js');
+  const { ZavorthRuntimeReadinessUxService } = await import('../../domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.js');
   const service = new ZavorthRuntimeReadinessService();
   const uxService = new ZavorthRuntimeReadinessUxService();
   const snapshot = await service.buildSnapshot({

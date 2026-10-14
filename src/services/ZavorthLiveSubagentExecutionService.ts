@@ -1,7 +1,7 @@
 
 import crypto from 'crypto';
 import type { ChatMessage, ToolDefinition } from '../providers/ILlmProvider.js';
-import { LlmRuntimeService, type LlmRuntimeResult } from './llm/LlmRuntimeService.js';
+import { LlmRuntimeService, type LlmRuntimeResult } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import type {
   ZavorthSubagentRuntimeExecutionMode,

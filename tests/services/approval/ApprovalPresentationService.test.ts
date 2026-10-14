@@ -19,7 +19,7 @@ import {
 import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,
-} from '../../../src/services/proof/ProofLedgerService.js';
+} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { ApprovalLease } from '../../../src/approval-leases/ApprovalLeaseTypes.js';
 import { shouldRunApprovalPresentationCli } from '../../../src/cli/ApprovalPresentationCli.js';
 

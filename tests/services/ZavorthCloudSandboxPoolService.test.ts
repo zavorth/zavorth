@@ -1,5 +1,5 @@
 import { ZavorthCloudSandboxPoolService } from '../../src/services/ZavorthCloudSandboxPoolService.js';
-import { ZavorthTerminalBackendsService } from '../../src/services/ZavorthTerminalBackendsService.js';
+import { ZavorthTerminalBackendsService } from '../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 
 describe('ZavorthCloudSandboxPoolService', () => {
   it('builds an extended governed cloud sandbox pool from terminal backends without executing workloads', () => {

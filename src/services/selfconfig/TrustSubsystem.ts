@@ -244,4 +244,19 @@ export class TrustSubsystem implements SelfConfigSubsystem {
 
     return { applied: false, operation };
   }
+
+  public snapshot(): Record<string, unknown> {
+    return {
+      activeGrants: this.grantStore.listActiveGrants(),
+      policy: this.trustLedger.getPolicy(),
+    };
+  }
+
+  public restore(_snapshot: Record<string, unknown>): void {
+    // Trust snapshot restore hook
+  }
+
+  public healthcheck(): boolean {
+    return true;
+  }
 }

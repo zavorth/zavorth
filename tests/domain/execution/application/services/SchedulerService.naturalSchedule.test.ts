@@ -4,7 +4,7 @@ import {
   registerLlmScheduleResolver,
   type LlmScheduleIntentResolver,
   type NaturalScheduleParseResult,
-} from '../../../../../src/services/scheduling/NaturalScheduleParser';
+} from '../../../../../src/domain/execution/application/services/scheduling/NaturalScheduleParser';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { runZavorthSetupStudioCommand } from '../src/cli/setup-studio/ZavorthSetupStudioCommand.js';
-import { TaskPlaneService } from '../src/services/TaskPlaneService.js';
+import { TaskPlaneService } from '../src/domain/execution/application/services/TaskPlaneService.js';
 import { ZavorthHomePathService } from '../src/services/ZavorthHomePathService.js';
 
 const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-clean-install-'));

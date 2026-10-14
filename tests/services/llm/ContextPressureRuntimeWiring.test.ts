@@ -1,8 +1,8 @@
 ﻿import os from 'os';
 import path from 'path';
 import fs from 'fs';
-import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
-import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/services/llm/RuntimeRouteResolver.js';
+import { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 import { ContextPressureTelemetryService } from '../../../src/services/diagnostics/ContextPressureTelemetryService.js';
 import { ProviderFactory } from '../../../src/providers/ProviderFactory.js';
 import type { NormalizedModelRequest } from '../../../src/contracts/runtime/model/index.js';

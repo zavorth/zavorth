@@ -1,4 +1,4 @@
-import { MnemosDreamCycleService } from '../../src/services/MnemosDreamCycleService.js';
+import { MnemosDreamCycleService } from '../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
 import { ZavorthNativeAutonomySpineService } from '../../src/services/ZavorthNativeAutonomySpineService.js';
 
 describe('Zavorth native autonomy spine - dream cycle gates (F21 wiring)', () => {

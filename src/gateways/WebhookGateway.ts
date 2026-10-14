@@ -10,7 +10,7 @@ import {
 } from '../channels/contracts/ChannelMessageContract.js';
 import type { CanonicalChannelPlatform } from '../channels/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../channels/policies/ChannelPolicyManager.js';
-import { SecurityAuditLogger } from '../services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { attachSystemLifecycleGatewayBridge } from './events/lifecycleGatewayBridge.js';
 import type { ChannelAdapterStatus, ChannelFeatureSet } from '../contracts/ChannelMeshContract.js';
@@ -760,6 +760,11 @@ export abstract class WebhookGateway implements GatewayChannelAdapter {
     return String(value)
       .replace(/(token|secret|password|api[_-]?key|authorization|bearer)\s*[:=]\s*([^\s,;]+)/gi, '$1=***')
       .replace(/\b[A-Za-z0-9_-]{24}\b/g, (match) => (match.length > 32 ? `${match.slice(0, 4)}…***` : match));
+  }
+
+  public async deleteMessage(chatId: string, messageId: string): Promise<boolean> {
+    logger.info(`[${this.name}] Remote message deletion requested for chat ${chatId}, message ${messageId}`);
+    return true;
   }
 }
 

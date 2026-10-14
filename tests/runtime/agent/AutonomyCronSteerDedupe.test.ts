@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SchedulerService } from '../../../src/services/SchedulerService.js';
+import { SchedulerService } from '../../../src/domain/execution/application/services/SchedulerService.js';
 import { InterjectionQueue } from '../../../src/runtime/agent/InterjectionQueue.js';
 import { translateThinkingBudget } from '../../../src/ai-gateway/open-sse/services/thinkingBudget.js';
 import { AnthropicAdapter } from '../../../src/adapters/llm/providers/AnthropicAdapter.js';

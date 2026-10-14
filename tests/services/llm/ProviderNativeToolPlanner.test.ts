@@ -1,4 +1,4 @@
-import { planProviderNativeTools } from '../../../src/services/llm/ProviderNativeToolPlanner.js';
+import { planProviderNativeTools } from '../../../src/domain/providers/infrastructure/llm/ProviderNativeToolPlanner.js';
 
 describe('ProviderNativeToolPlanner', () => {
   it('does not enable Gemini native Google Search from free-text news keywords', () => {
@@ -91,7 +91,7 @@ describe('ProviderNativeToolPlanner', () => {
   it('resolves fallbackCodeTool to agent_code_mode in agent_pipeline execution mode', () => {
     // Intentionally lazy require: keeps the capability-matrix import out of module load.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const matrix = new (require('../../../src/services/llm/ProviderNativeCapabilityMatrixService.js').ProviderNativeCapabilityMatrixService)();
+    const matrix = new (require('../../../src/domain/providers/infrastructure/llm/ProviderNativeCapabilityMatrixService.js').ProviderNativeCapabilityMatrixService)();
     const decision = matrix.resolve({
       providerName: 'gemini',
       modelName: 'gemini-2.5-flash',

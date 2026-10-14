@@ -47,7 +47,7 @@ import { TaskLedgerService } from '../../services/TaskLedgerService.js';
 import { PermissionScopeLedgerService } from '../../domain/governance/application/services/PermissionScopeLedgerService.js';
 import { PermissionService } from '../../domain/security/application/services/PermissionService.js';
 import { RuntimeAccessReadinessService } from '../../runtime/access/RuntimeAccessReadinessService.js';
-import { RuntimeDiagnosticsService } from '../../services/RuntimeDiagnosticsService.js';
+import { RuntimeDiagnosticsService } from '../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { SharedSurfaceCommandService } from '../../services/SharedSurfaceCommandService.js';
 import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositionRoot.js';
 import { InternalSurfaceApiService } from '../../api/internal/InternalSurfaceApiService.js';

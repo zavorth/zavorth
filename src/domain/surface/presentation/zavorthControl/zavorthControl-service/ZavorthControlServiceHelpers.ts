@@ -378,7 +378,7 @@ export function attachChatRuntime(service: ZavorthControlFacadeCompat, runtime: 
     });
   service.codexRemoteActions = new CodexRemoteActionService({
     controlPlaneService: service.codexRemote,
-    permissionService: service.reportPermissionService as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+    permissionService: service.reportPermissionService as PermissionService,
     runtimeUserId: resolveCanonicalActorUserId(canonicalRuntime.webUserId || service.continuityUserId),
   });
   syncWebAppOperationsServices(service);

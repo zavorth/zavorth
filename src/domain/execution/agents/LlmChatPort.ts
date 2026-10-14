@@ -4,7 +4,7 @@
  */
 
 import type { ChatMessage, LlmResponse } from '../../../providers/ILlmProvider.js';
-import type { LlmRunOptions } from '../../../services/llm/LlmRuntimeService.js';
+import type { LlmRunOptions } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 
 export type ConsensusChatMessage = Pick<ChatMessage, 'role' | 'content'> & {
   role: 'system' | 'user' | 'assistant';

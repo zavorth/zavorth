@@ -12,11 +12,11 @@ import {
   type SchedulerRunExecutorPorts,
   type SchedulerRunFacts,
   type SchedulerRunSlots,
-} from '../../../src/services/scheduler/SchedulerRunExecutor.js';
-import { SchedulerRunTimeoutError } from '../../../src/services/scheduler/SchedulerErrors.js';
+} from '../../../src/domain/execution/application/services/scheduler/SchedulerRunExecutor.js';
+import { SchedulerRunTimeoutError } from '../../../src/domain/execution/application/services/scheduler/SchedulerErrors.js';
 import type {
   SchedulerTaskRuntimeDescriptor,
-} from '../../../src/services/scheduler/SchedulerContracts.js';
+} from '../../../src/domain/execution/application/services/scheduler/SchedulerContracts.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

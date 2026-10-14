@@ -3,8 +3,8 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import type { TaskPlaneItem, TaskPlaneStatus } from '../contracts/TaskPlaneContract.js';
-import { TaskPlaneService } from './TaskPlaneService.js';
-import { ZavorthOperationalStateDbService } from './ZavorthOperationalStateDbService.js';
+import { TaskPlaneService } from '../../src/domain/execution/application/services/TaskPlaneService.js';
+import { ZavorthOperationalStateDbService } from '../../src/domain/execution/application/services/ZavorthOperationalStateDbService.js';
 import { logger } from '../logger.js';
 import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 

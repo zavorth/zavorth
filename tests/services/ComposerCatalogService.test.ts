@@ -1,5 +1,5 @@
 import type { SkillMetadata } from '../../src/skills/SkillLoader';
-import { ComposerCatalogService } from '../../src/services/ComposerCatalogService';
+import { ComposerCatalogService } from '../../src/domain/surface/application/services/compose/ComposerCatalogService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -1,6 +1,6 @@
 import type { ChatMessage } from '../../../../../providers/ILlmProvider.js';
 import { ZAVORTH_TOOL_SPEC_IMMUNE_MARKER } from '../../../../../providers/EmulatedToolCallingProviderDecorator.js';
-import type { LlmRunOptions } from '../../../../../services/llm/LlmRuntimeService.js';
+import type { LlmRunOptions } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentRequest, UniversalAgentRun, UniversalToolExposure } from '../../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import {
   buildUntrustedContentFirewallInstruction,
@@ -8,7 +8,7 @@ import {
 import { sanitizeTrustPlaneText } from '../security/index.js';
 
 import { isNaturalFirstLlmReplyRun } from '../../../../../runtime/agent/NaturalFirstLlmFallbackService.js';
-import { planProviderNativeTools } from '../../../../../services/llm/ProviderNativeToolPlanner.js';
+import { planProviderNativeTools } from '../../../../../../src/domain/providers/infrastructure/llm/ProviderNativeToolPlanner.js';
 import { ZavorthAgentMaturityService } from '../../../../../services/ZavorthAgentMaturityService.js';
 import { ZavorthEffortGovernanceService } from '../../../../../services/ZavorthEffortGovernanceService.js';
 import {
@@ -20,8 +20,8 @@ import { softInjectPluginOsPrompt } from '../../../../../services/PluginOsPrompt
 import { formatCredentialReadinessBlock } from '../../../../../services/AgentHarnessCredentialHints.js';
 import { formatAgentToolModelGuidance } from '../../../../../services/AgentToolModelGuidance.js';
 import { getProductSurfaceRuntime } from '../../../../../services/ZavorthProductSurfaceRuntimeService.js';
-import { ZavorthUniversalToolCallingAdapterService } from '../../../../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
-import { ModelToolCallingCapabilityTracker } from '../../../../../services/llm/ModelToolCallingCapabilityTracker.js';
+import { ZavorthUniversalToolCallingAdapterService } from '../../../../../../src/domain/providers/infrastructure/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import { ModelToolCallingCapabilityTracker } from '../../../../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
 import { resolveSurfaceCapabilityContext } from '../../../../../channels/capabilities/SurfaceCapabilityGate.js';
 import { buildSurfaceCapabilitiesBlock } from '../../../../../services/DynamicSystemPromptService.js';
 import { filterToolsByCapabilityContext } from '../../../../../shared/runtime/agent/tools/ToolExposureProfile.js';
@@ -130,7 +130,7 @@ export class AgentRunLlmRequestBuilder {
       'You are Zavorth, a local-first governed runtime for AI agents.',
       'Reply in the same language the user used. If the user explicitly asks for another language, follow that request.',
       userLanguageInstruction,
-      'Do not let UI labels, profile names, memory summaries or internal Portuguese context override the user message language.',
+      'Do not let UI labels, profile names, memory summaries or internal context override the user message language.',
       'Respond directly, usefully and consistently with the current channel.',
       'Do not claim that you executed tools, edited files or performed external effects unless this run recorded tool events.',
       'When the user asks about the current date, time or timezone and the get_datetime tool is visible, use get_datetime before answering.',

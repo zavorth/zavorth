@@ -3,7 +3,7 @@ import { config, getModelForProvider } from '@zavorth/config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
 import { IntegrationHubService } from '@zavorth/services/IntegrationHubService.js';
 import { OperatorModeService } from '@zavorth/services/OperatorModeService.js';
-import { RuntimeDiagnosticsService } from '@zavorth/services/RuntimeDiagnosticsService.js';
+import { RuntimeDiagnosticsService } from '@zavorth/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycleService.js';
 import {
   ProductObservabilityService,

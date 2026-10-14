@@ -1,5 +1,5 @@
 ﻿import { ZavorthGatewayControlSocketService } from '../../src/services/ZavorthGatewayControlSocketService.js';
-import { SchedulerService } from '../../src/services/SchedulerService.js';
+import { SchedulerService } from '../../src/domain/execution/application/services/SchedulerService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

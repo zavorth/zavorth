@@ -1,6 +1,6 @@
 import { stripMemoryScaffolding } from '../../src/services/memory/MemoryIngestionHygiene.js';
 import { LocalMemoryBackend } from '../../src/services/memory/LocalMemoryBackend.js';
-import { MemoryService } from '../../src/services/MemoryService.js';
+import { MemoryService } from '../../src/domain/memory/infrastructure/persistence/MemoryService.js';
 import { MemoryWriteWorker } from '../../src/services/memory/MemoryWriteWorker.js';
 import { resetConversationContinuumCache } from '../../src/services/learned-knowledge/ConversationContinuumCapture.js';
 

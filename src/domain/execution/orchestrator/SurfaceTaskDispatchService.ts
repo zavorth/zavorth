@@ -2,6 +2,7 @@ import { SurfaceIdentityService } from '../../../../src/domain/surface/infrastru
 import { surfaceDispatchLinkedBy, surfaceDispatchVerificationMethod } from '../../../services/SurfaceDispatchDefaultsService.js';
 import { TenantContextService } from '../../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';
 import { TenantRegistryService } from '../../../services/TenantRegistryService.js';
+import { ToolHookPipelineService } from '../../../services/ToolHookPipelineService.js';
 import type {
   SurfaceTaskDispatchInput,
   SurfaceTaskDispatchResult,
@@ -57,6 +58,20 @@ export class SurfaceTaskDispatchService {
       verificationMethod: input.identity?.verificationMethod || this.defaultVerificationMethod(platform),
     });
 
+    const pipeline = ToolHookPipelineService.getDefaultPipeline();
+    const beforeDispatch = await pipeline.run({
+      event: 'gateway.before_dispatch',
+      context: {
+        platform,
+        chatId,
+        text,
+        runtimeUserId,
+      },
+    });
+    if (!beforeDispatch.ok) {
+      throw new Error(`Task dispatch on platform "${platform}" was blocked by gateway.before_dispatch hook.`);
+    }
+
     const parsed = this.deps.parser.parse(text);
     const task = await this.deps.taskOrchestrationController.handleTaskMessage(input.ctx, {
       chatId,
@@ -78,6 +93,16 @@ export class SurfaceTaskDispatchService {
         forceApprovalForExecution: input.surfacePolicy?.forceApprovalForExecution === true,
         transport: input.surfacePolicy?.transport || null,
         tenant: tenantContext,
+      },
+    });
+
+    await pipeline.run({
+      event: 'gateway.after_dispatch',
+      context: {
+        platform,
+        chatId,
+        runtimeUserId,
+        taskId: (task as Record<string, unknown> | null)?.id ?? null,
       },
     });
 

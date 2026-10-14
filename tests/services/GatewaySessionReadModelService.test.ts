@@ -1,4 +1,4 @@
-import { GatewaySessionReadModelService } from '../../src/services/GatewaySessionReadModelService.js';
+import { GatewaySessionReadModelService } from '../../src/domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -34,7 +34,7 @@ export function tryGenerateSelfModificationDiff(
 export function formatSelfModificationResourceImpact(resourceImpact: SelfmodResourceImpact): string {
   const base =
     `${resourceImpact.ramIdleMb} MB RAM | ` +
-    `${resourceImpact.diskMb} MB disco | ` +
+    `${resourceImpact.diskMb} MB disk | ` +
     `${resourceImpact.processCount} proc`;
   return resourceImpact.notes ? `${base} (${resourceImpact.notes})` : base;
 }
@@ -62,9 +62,9 @@ export function tryParseSelfModificationJson(rawValue: string): Record<string, u
   }
 }
 
-export function extractSelfModificationPathFromGoal(goal: string): string | null {
-  const match = String(goal || '').match(/\b(?:src|tests|config|scripts|skills|plugins|docs)\/[A-Za-z0-9._/-]+\b/);
-  return match ? match[0].replace(/\\/g, '/') : null;
+export function extractSelfModificationPathFromGoal(_goal: string): string | null {
+  // Free-text regex path guessing is eradicated. Targets must be supplied via structured manifests.
+  return null;
 }
 
 let defaultPathPolicy: SelfModificationPathPolicyService | null = null;

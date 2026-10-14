@@ -4,7 +4,7 @@ import path from 'node:path';
 import { DesignDirectEditService } from '../../src/services/design/DesignDirectEditService.js';
 import { CanvasSessionService } from '../../src/services/CanvasSessionService.js';
 import { DesignSelectionBridge } from '../../src/services/design/DesignSelectionBridge.js';
-import { ZavorthMutationPlaneService } from '../../src/services/ZavorthMutationPlaneService.js';
+import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { CanvasPreviewServer } from '../../src/services/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../src/services/GlassBoxTraceService.js';
 

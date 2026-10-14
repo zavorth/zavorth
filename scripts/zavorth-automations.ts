@@ -1,5 +1,5 @@
-import { ZavorthAutomationActionService } from '../src/services/ZavorthAutomationActionService.js';
-import { ZavorthAutomationControlPlaneService } from '../src/services/ZavorthAutomationControlPlaneService.js';
+import { ZavorthAutomationActionService } from '../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js';
+import { ZavorthAutomationControlPlaneService } from '../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (const name of names) {
