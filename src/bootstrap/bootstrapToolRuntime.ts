@@ -5,19 +5,15 @@ import { ToolExecutor } from '../execution/ToolExecutor.js';
 import { ToolCatalogService } from '../services/tools/ToolCatalogService.js';
 import { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';
 import { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRuntimeService.js';
-import { ToolHookPipelineService } from '../domain/ecosystem/infrastructure/tools/ToolHookPipelineService.js';
-import { ZavorthMemoryConsolidator } from '../services/ZavorthMemoryConsolidator.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
-import { initializeBuiltinCommands, bindWaveCommandMemoryConsolidator, globalCommandRegistry } from '../domain/commands/index.js';
-import { AutonomousMemoryConsolidationService } from '../domain/memory/application/services/AutonomousMemoryConsolidationService.js';
-import { getSharedKnowledgeGraphStore } from '../domain/memory/infrastructure/graph/SharedKnowledgeGraphStore.js';
-import path from 'node:path';
+import { initializeBuiltinCommands, globalCommandRegistry } from '../domain/commands/index.js';
 import { CommandBackedTool, buildCommandSecurityDefinition } from '../domain/commands/CommandBackedTool.js';
 import { capabilityRuntimeRegistry } from '../runtime/capability/ZavorthCapabilityRuntimeRegistry.js';
 import { registerCapabilityTools } from '../tools/CapabilityToolFactory.js';
 import { ZavorthPackageManagementTool } from '../tools/ZavorthPackageManagementTool.js';
 import { runPluginOsHook, setPluginOsHookPipeline } from "../domain/ecosystem/infrastructure/plugins/PluginOsHookPipelineAccess.js";
+import { wireWaveCommandMemory, wireToolHookSpine } from './toolRuntimeSpineWiring.js';
 import { setPluginOsMcpRuntime as clearMcp } from "../domain/ecosystem/infrastructure/plugins/PluginOsMcpRuntimeAccess.js";
 import { registerCoreTools, createUserModelMnemosBridge } from './bootstrapToolRuntime.Core.js';
 import { registerCodingTools } from './bootstrapToolRuntime.Coding.js';
@@ -36,14 +32,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   registerMcpTools(toolRegistry);
   registerPluginTools(toolRegistry);
 
-  // Mirrors the consolidator's default projectRoot resolution (`process.cwd()`).
-  // Shared per-directory instance: KnowledgeGraphStore dumps the whole graph on
-  // every save, so all in-process writers must share one instance.
-  const memoryProjectRoot = process.cwd();
-  bindWaveCommandMemoryConsolidator(new AutonomousMemoryConsolidationService({
-    projectRoot: memoryProjectRoot,
-    graphStore: getSharedKnowledgeGraphStore(path.join(memoryProjectRoot, '.zavorth', 'memory')),
-  }));
+  wireWaveCommandMemory();
 
   initializeBuiltinCommands();
   let commandToolsRegistered = 0;
@@ -73,7 +62,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   }
 
   const telemetryRuntime = new TelemetryRuntimeService();
-  const hookPipelineService = new ToolHookPipelineService();
+  const hookPipelineService = wireToolHookSpine();
   const spineDisposers: Array<() => void> = [];
 
   if (!ServiceRegistry.has(ServiceTokens.TelemetryRuntimeService)) {
@@ -81,20 +70,6 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
       ServiceRegistry.registerDisposable(ServiceTokens.TelemetryRuntimeService, telemetryRuntime),
     );
   }
-  if (!ServiceRegistry.has(ServiceTokens.ToolHookPipelineService)) {
-    spineDisposers.push(
-      ServiceRegistry.registerDisposable(ServiceTokens.ToolHookPipelineService, hookPipelineService),
-    );
-  }
-
-  try {
-    setPluginOsHookPipeline(hookPipelineService);
-  } catch {
-    /* optional plugin OS hook surface */
-  }
-
-  const memoryConsolidator = new ZavorthMemoryConsolidator(hookPipelineService);
-  memoryConsolidator.register();
 
   const toolExecutor = new ToolExecutor(toolRegistry, logRepo, telemetryRuntime, {
     hookPipelineService,

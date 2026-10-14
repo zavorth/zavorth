@@ -5,8 +5,8 @@
     "globalCeiling":  35,
     "modules":  {
                     "src/bootstrap/DomainRegistry.ts":  {
-                                                          "wiringImports":  12
-                                                      },
+                                                            "wiringImports":  12
+                                                        },
                     "src/bootstrap/bootstrapChannelGateways.ts":  {
                                                                       "wiringImports":  3
                                                                   },
@@ -188,8 +188,8 @@
                                                            "wiringImports":  0
                                                        },
                     "src/bootstrap/surfaceRuntimeFactories.ts":  {
-                                                                      "wiringImports":  29
-                                                                  },
+                                                                     "wiringImports":  29
+                                                                 },
                     "src/bootstrap/surfaceRuntimeGovernanceFactories.ts":  {
                                                                                "wiringImports":  2
                                                                            },
@@ -197,7 +197,43 @@
                                                                                    "wiringImports":  6
                                                                                },
                     "src/bootstrap/surfaceRuntimeDistributedRelayFactories.ts":  {
-                                                                                      "wiringImports":  8
-                                                                                  }
+                                                                                     "wiringImports":  8
+                                                                                 },
+                    "src/bootstrap/bootstrapToolRuntime.Core.Control.ts":  {
+                                                                               "wiringImports":  15
+                                                                           },
+                    "src/bootstrap/bootstrapToolRuntime.Core.UserModel.ts":  {
+                                                                                 "wiringImports":  4
+                                                                             },
+                    "src/bootstrap/canonicalChannelWiringSupport.ts":  {
+                                                                           "wiringImports":  9
+                                                                       },
+                    "src/bootstrap/discordChannelWiring.ts":  {
+                                                                  "wiringImports":  4
+                                                              },
+                    "src/bootstrap/slackChannelWiring.ts":  {
+                                                                "wiringImports":  4
+                                                            },
+                    "src/bootstrap/telegramChannelWiring.ts":  {
+                                                                   "wiringImports":  17
+                                                               },
+                    "src/bootstrap/toolRuntimeSpineWiring.ts":  {
+                                                                    "wiringImports":  9
+                                                                },
+                    "src/bootstrap/channelGatewayFactory.ts":  {
+                                                                   "wiringImports":  13
+                                                               },
+                    "src/bootstrap/operationalStateDbWiring.ts":  {
+                                                                      "wiringImports":  1
+                                                                  },
+                    "src/bootstrap/whatsappChannelWiring.ts":  {
+                                                                   "wiringImports":  4
+                                                               },
+                    "src/bootstrap/userModelBootstrapWiring.ts":  {
+                                                                      "wiringImports":  5
+                                                                  },
+                    "src/bootstrap/bootstrapFoundation.Supervisors.ts":  {
+                                                                             "wiringImports":  5
+                                                                         }
                 }
 }

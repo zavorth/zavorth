@@ -31,8 +31,6 @@ import {
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
 } from '../runtime/agent/index.js';
-import { Monitor } from '../monitoring/Monitor.js';
-import { RecoveryManager } from '../orchestrator/RecoveryManager.js';
 import { runCapabilityPreflightWiring } from './bootstrapFoundation.Preflight.js';
 import { initializeFoundationStorage } from './bootstrapFoundation.Storage.js';
 import { createFoundationCoreServices } from './bootstrapFoundation.CoreServices.js';
@@ -40,7 +38,9 @@ import { createFoundationRuntimeMaintenanceTimer } from './bootstrapFoundation.R
 import { wireFoundationContextEngine } from './bootstrapFoundation.ContextEngine.js';
 import { createFoundationAgentGateway } from './bootstrapFoundation.AgentGateway.js';
 import { wireSessionContinuumCapture } from './bootstrapFoundation.TurnCapture.js';
-import { wireAutonomyPlanes, initializeUserModelPipeline } from './bootstrapFoundation.Autonomy.js';
+import { wireAutonomyPlanes } from './bootstrapFoundation.Autonomy.js';
+import { initializeUserModelPipeline } from './userModelBootstrapWiring.js';
+import { createFoundationSupervisors } from './bootstrapFoundation.Supervisors.js';
 import { initializeFoundationBootIntegrations, teardownFoundationBootIntegrations } from './bootstrapFoundation.BootIntegrations.js';
 import type {
   BootstrapFoundation,
@@ -278,12 +278,13 @@ export async function startRemoteRuntimeServices(
   await foundation.mcpRuntime.start();
   logger.info('[BOOT] mcp-runtime-ready');
 
-  const sysMonitor = new Monitor(foundation.logRepo);
+  const supervisors = createFoundationSupervisors(foundation.taskManager, foundation.logRepo);
+  const sysMonitor = supervisors.monitor;
   sysMonitor.startHeartbeat();
 
   supervisor.updateProgress('boot-recovery');
   logger.info('[BOOT] boot-recovery');
-  const recovery = new RecoveryManager(foundation.taskManager, foundation.logRepo);
+  const recovery = supervisors.recovery;
   await recovery.runBootRecovery();
   logger.info('[BOOT] boot-recovery-ready');
 

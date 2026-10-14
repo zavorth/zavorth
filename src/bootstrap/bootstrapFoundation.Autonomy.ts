@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { GoalLoopDaemonService } from '../services/GoalLoopDaemonService.js';
 import { GoalLoopService } from '../services/GoalLoopService.js';
 import { GoalLoopWorkerService } from '../services/GoalLoopWorkerService.js';
@@ -6,7 +5,7 @@ import { GoalPlaneService } from '../services/GoalPlaneService.js';
 import { bindAutonomySchedulePlane } from '../services/AutonomySchedulePlane.js';
 import { AutonomyRoutineWorkerService } from '../services/AutonomyRoutineWorkerService.js';
 import { TaskPlaneService } from '../services/TaskPlaneService.js';
-import { ZavorthOperationalStateDbService } from '../services/ZavorthOperationalStateDbService.js';
+import { createOperationalStateDbFactory } from './operationalStateDbWiring.js';
 import { registerLlmScheduleResolver } from '../services/scheduling/NaturalScheduleParser.js';
 import { LlmScheduleResolverService } from '../services/scheduling/LlmScheduleResolverService.js';
 import { resolveSchedulerEngineOnce } from '../services/SchedulerEngineComposition.js';
@@ -16,9 +15,6 @@ import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import { config } from '../config/index.js';
 import type { LogRepository } from '../storage/LogRepository.js';
-import { UserModelFactStore } from '../services/user-model/UserModelFactStore.js';
-import { UserModelLegacyMigrationService } from '../services/user-model/UserModelLegacyMigrationService.js';
-import { logger } from '../logger.js';
 
 export type FoundationAutonomyPlanes = {
   goalLoopDaemon: GoalLoopDaemonService | null;
@@ -90,7 +86,7 @@ export function wireAutonomyPlanes(services: {
         run: (request, options) => agentGateway.handle(request, options),
       },
       stateDbPath: config.dbPath,
-      stateDbFactory: (runtime) => new ZavorthOperationalStateDbService(runtime),
+      stateDbFactory: createOperationalStateDbFactory(),
     });
     goalLoopDaemon = new GoalLoopDaemonService({
       taskPlane,
@@ -130,18 +126,3 @@ export function wireAutonomyPlanes(services: {
   return { goalLoopDaemon };
 }
 
-export function initializeUserModelPipeline(logRepo: LogRepository): void {
-  const factStore = new UserModelFactStore({
-    dataDir: path.join(config.projectRoot, 'data', 'runtime', 'user-model'),
-  });
-  const migrationService = new UserModelLegacyMigrationService({
-    projectRoot: config.projectRoot,
-    factStore,
-  });
-  void migrationService.runMigration().catch((err: unknown) => {
-    logger.warn('UserModelLegacyMigrationService startup migration skipped', {
-      error: err instanceof Error ? err.message : String(err),
-    });
-  });
-  logRepo.log('info', 'UserModelCoreV2', 'User Model Core v2 active with real-time trajectory reflection.');
-}

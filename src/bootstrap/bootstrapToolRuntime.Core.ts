@@ -1,8 +1,4 @@
-import path from 'node:path';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { UserModelFactStore } from '../services/user-model/UserModelFactStore.js';
-import { UserModelMnemosProceduralBridgeService } from '../services/user-model/UserModelMnemosProceduralBridgeService.js';
-import { config as runtimeConfig } from '../config/index.js';
 import { registerCoreWorkspaceTools } from './bootstrapToolRuntime.Core.Workspace.js';
 import { registerCoreEnvironmentTools } from './bootstrapToolRuntime.Core.Environment.js';
 import { registerCoreRecallTools } from './bootstrapToolRuntime.Core.Recall.js';
@@ -11,14 +7,9 @@ import { registerCoreSessionTools } from './bootstrapToolRuntime.Core.Session.js
 import { registerCoreAgentTools } from './bootstrapToolRuntime.Core.Agent.js';
 import { registerCoreSelfmodTools } from './bootstrapToolRuntime.Core.Selfmod.js';
 import { registerCoreControlTools } from './bootstrapToolRuntime.Core.Control.js';
+import { createUserModelMnemosBridge } from './bootstrapToolRuntime.Core.UserModel.js';
 
-export function createUserModelMnemosBridge(): UserModelMnemosProceduralBridgeService {
-  const projectRoot = runtimeConfig.projectRoot || process.cwd();
-  const factStore = new UserModelFactStore({
-    dataDir: path.join(projectRoot, 'data', 'runtime', 'user-model'),
-  });
-  return new UserModelMnemosProceduralBridgeService({ factStore, projectRoot });
-}
+export { createUserModelMnemosBridge };
 
 export function registerCoreTools(toolRegistry: ToolRegistry): void {
   registerCoreWorkspaceTools(toolRegistry);

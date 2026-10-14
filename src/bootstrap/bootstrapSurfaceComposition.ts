@@ -1,15 +1,7 @@
 import { config } from '../config/index.js';
 import { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
-import { DiscordBridgeGateway } from '../domain/channels/infrastructure/transports/discord/index.js';
-import { WhatsAppChannelGateway } from './whatsappChannelWiring.js';
-import { InstagramGateway } from '../gateways/channels/instagram/index.js';
-import { SlackChannelGateway } from './slackChannelWiring.js';
-import { DiscordChannelGateway } from './discordChannelWiring.js';
-import { SignalGateway } from '../gateways/channels/signal/index.js';
-import { IMessageGateway } from '../gateways/channels/imessage/index.js';
-import { TeamsGateway } from '../gateways/channels/teams/index.js';
-import { EmailGateway } from '../gateways/channels/email/index.js';
+import { buildSurfaceGateways } from './channelGatewayFactory.js';
 import { ToolRuntimeDecisionPort } from '../services/approvals/ports/ToolRuntimeDecisionPort.js';
 import { AgentRunDecisionPort } from '../services/approvals/ports/AgentRunDecisionPort.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
@@ -129,7 +121,7 @@ export function composeSurfaceRuntime(
     }
   }
 
-  const gateways = buildSurfaceGateways(coreOrchestrator, foundation, botGateway);
+  const gateways = buildSurfaceGateways(coreOrchestrator, foundation, botGateway, config.discordBotToken);
 
   if (typeof centralChannelRuntime.registerChannelAdapter === 'function') {
     for (const gatewayKey of Object.keys(gateways) as SurfaceGatewayKey[]) {
@@ -188,26 +180,4 @@ export function composeSurfaceRuntime(
   };
 }
 
-function buildSurfaceGateways(
-  coreOrchestrator: CoreOrchestrator,
-  foundation: BootstrapFoundation,
-  botGateway: BotGateway,
-): SurfaceGatewayMap {
-  return {
-    telegram: botGateway,
-    discord: config.discordBotToken
-      ? new DiscordChannelGateway(coreOrchestrator)
-      : new DiscordBridgeGateway({
-          broker: coreOrchestrator,
-          agentGateway: foundation.agentGateway,
-          logRepo: foundation.logRepo,
-        }),
-    whatsapp: new WhatsAppChannelGateway(coreOrchestrator),
-    instagram: new InstagramGateway(coreOrchestrator),
-    slack: new SlackChannelGateway(coreOrchestrator),
-    signal: new SignalGateway(coreOrchestrator),
-    imessage: new IMessageGateway(coreOrchestrator),
-    teams: new TeamsGateway(coreOrchestrator),
-    email: new EmailGateway(coreOrchestrator),
-  };
-}
+
