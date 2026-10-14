@@ -79,18 +79,14 @@ describe('ApprovalCoordinator', () => {
       expect(coordinator.hasLivePendingMenu('slack:C-ops')).toBe(false);
     });
 
-    it('maps bare decision words to the first pending menu entry and consumes the menu', () => {
+    it('redirects purged bare decision words to free prose and keeps the menu alive', () => {
       const gateway = createFakeGateway();
       const coordinator = new ApprovalCoordinator(gateway);
       coordinator.registerPendingMenu('slack:C-ops', ['approval-a', 'approval-b']);
 
-      expect(coordinator.resolveApprovalInteraction('slack:C-ops', 'always')).toEqual({
-        kind: 'fast-path-command',
-        command: { action: 'approve', ref: 'approval-a', choice: 'always' },
-      });
-      expect(coordinator.resolveApprovalInteraction('slack:C-ops', 'no')).toEqual({
-        kind: 'free-prose',
-      });
+      expect(coordinator.resolveApprovalInteraction('slack:C-ops', 'always')).toEqual({ kind: 'free-prose' });
+      expect(coordinator.resolveApprovalInteraction('slack:C-ops', 'no')).toEqual({ kind: 'free-prose' });
+      expect(coordinator.hasLivePendingMenu('slack:C-ops')).toBe(true);
     });
 
     it('never resolves a fast-path decision while no live menu exists for the chat', () => {
@@ -101,7 +97,7 @@ describe('ApprovalCoordinator', () => {
       expect(coordinator.hasLivePendingMenu('slack:C-ops')).toBe(false);
     });
 
-    it('classifies free prose as agent-owned text and clears the stale menu fail-closed', () => {
+    it('classifies free prose as agent-owned text and keeps the menu alive for the governed pipeline', () => {
       const gateway = createFakeGateway();
       const coordinator = new ApprovalCoordinator(gateway);
       coordinator.registerPendingMenu('slack:C-ops', ['approval-a']);
@@ -109,7 +105,7 @@ describe('ApprovalCoordinator', () => {
       expect(coordinator.resolveApprovalInteraction('slack:C-ops', 'yes please go ahead and do it')).toEqual({
         kind: 'free-prose',
       });
-      expect(coordinator.hasLivePendingMenu('slack:C-ops')).toBe(false);
+      expect(coordinator.hasLivePendingMenu('slack:C-ops')).toBe(true);
     });
 
     it('expires menus after the timeout window so stale tokens cannot approve anything', () => {

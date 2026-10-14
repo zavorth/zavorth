@@ -4,25 +4,29 @@ export type ChannelMeshApprovalCommand = {
   choice: 'once' | 'session' | 'always';
 };
 
-export type ChannelMeshApprovalToken =
-  | { kind: 'ordinal'; ordinal: number }
-  | { kind: 'decision'; action: 'approve' | 'deny'; choice: 'once' | 'session' | 'always' };
+export type ChannelMeshApprovalToken = { kind: 'ordinal'; ordinal: number };
 
 const EXPLICIT_COMMAND_PATTERN =
   /^\/(approve|accept|reject|deny)\s+([A-Za-z0-9][A-Za-z0-9:_-]*)\s*(once|session|always)?\s*$/i;
 
 const ORDINAL_PATTERN = /^([1-9])$/;
-const DECISION_PATTERN = /^(approve|accept|ok|yes|y|always|reject|deny|no|cancel)$/i;
-
-const APPROVE_DECISIONS = new Set(['approve', 'accept', 'ok', 'yes', 'y']);
-const ALWAYS_DECISIONS = new Set(['always']);
 
 /**
  * Parses structured approval interactions typed on channel-mesh surfaces.
- * Two layers, both closed token sets resolved only while an approval is
- * actually pending upstream: explicit slash commands carrying a ref, and
- * bare fast-path tokens (menu ordinals or single-word decisions). Natural
- * language stays governed by the LLM intent layer, never by keyword lists.
+ *
+ * Two deterministic layers, both closed token sets resolved only while an
+ * approval is actually pending upstream: explicit slash commands carrying a
+ * reference (`/approve <ref> [scope]`, including the bulk reference handled
+ * by the coordinator) and bare menu ordinals (1-9).
+ *
+ * There are intentionally NO bare keyword forms. The removed English word
+ * list (`approve|accept|ok|yes|y|always|reject|deny|no|cancel`) was the main
+ * source of false positives: any single-word chat message matched a decision
+ * it was not. Free-form language never becomes a decision through word
+ * matching; it flows to the governed semantic pipeline
+ * (ApprovalCoordinator -> SemanticApprovalClassifier -> RiskGovernor), which
+ * clamps every free-text grant to a single-use 'once' and refuses inference
+ * outright for HIGH/CRITICAL risk.
  */
 export function parseChannelMeshApprovalCommand(text: string): ChannelMeshApprovalCommand | null {
   const match = EXPLICIT_COMMAND_PATTERN.exec(String(text || '').trim());
@@ -44,16 +48,5 @@ export function parseChannelMeshApprovalToken(text: string): ChannelMeshApproval
   if (ordinal) {
     return { kind: 'ordinal', ordinal: Number(ordinal[1]) };
   }
-  const decision = DECISION_PATTERN.exec(trimmed);
-  if (!decision) {
-    return null;
-  }
-  const word = decision[1].toLowerCase();
-  if (APPROVE_DECISIONS.has(word)) {
-    return { kind: 'decision', action: 'approve', choice: 'once' };
-  }
-  if (ALWAYS_DECISIONS.has(word)) {
-    return { kind: 'decision', action: 'approve', choice: 'always' };
-  }
-  return { kind: 'decision', action: 'deny', choice: 'once' };
+  return null;
 }

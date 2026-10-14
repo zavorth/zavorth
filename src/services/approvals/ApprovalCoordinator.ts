@@ -11,6 +11,17 @@ import {
 import {
   formatChannelApprovalString,
 } from '../../services/localization/channelApprovalStrings.js';
+import {
+  mapLegacyIntentToGoverned,
+  type ClassifierPolicy,
+  type GovernedApprovalIntent,
+  type IApprovalClassifier,
+} from '../../domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
+import {
+  RiskGovernor,
+  type IRiskGovernor,
+  type RiskLevel,
+} from '../../domain/surface/application/approval/RiskGovernor.js';
 
 /**
  * Pending approval menus expire after this window. Expiry is fail-closed:
@@ -49,6 +60,9 @@ export type ApprovalCoordinatorGatewayPort = {
 export type ApprovalInteractionResolution =
   | { kind: 'explicit-command'; command: ChannelMeshApprovalCommand }
   | { kind: 'fast-path-command'; command: ChannelMeshApprovalCommand }
+  | { kind: 'semantic-command'; command: ChannelMeshApprovalCommand }
+  | { kind: 'semantic-inquiry'; userText: string; refList: string[]; reason: string }
+  | { kind: 'semantic-clarification'; userText: string; refList: string[]; reason: string }
   | { kind: 'other-armed'; refList: string[] }
   | { kind: 'other-context'; userText: string; refList: string[] }
   | { kind: 'free-prose' };
@@ -57,6 +71,7 @@ type RegisteredApprovalMenu = {
   refs: string[];
   registeredAtMs: number;
   promptMessageId: string | null;
+  riskLevel: string | null;
 };
 
 function splitMenuKey(menuKey: string): { platform: string; chatId: string } {
@@ -110,6 +125,19 @@ export type ApprovalPresenterDismissal = {
  */
 export type ApprovalMenuRegistrationOptions = {
   promptMessageId?: string | null;
+  riskLevel?: string | null;
+};
+
+/**
+ * Governed semantic pipeline injected into the coordinator: the classifier
+ * proposes an intent from free text and the deterministic RiskGovernor is the
+ * only authority that may let the proposal act. Without a classifier the
+ * semantic layer is inert and free prose stays agent-owned.
+ */
+export type ApprovalSemanticRuntime = {
+  classifier?: IApprovalClassifier | null;
+  riskGovernor?: IRiskGovernor | null;
+  policy?: Partial<ClassifierPolicy>;
 };
 
 type CoalescedFollowerEntry = {
@@ -158,6 +186,17 @@ function isOtherKeyword(text: string): boolean {
   return OTHER_KEYWORDS.has(String(text || '').trim().toLowerCase());
 }
 
+type SemanticFreeTextProposal = {
+  governedIntent: GovernedApprovalIntent;
+  confidence: number;
+  /** Scope the user proposed in free text; the governor clamps any grant to 'once'. */
+  proposedScope: 'once' | 'session' | 'always';
+};
+
+function isGovernorRiskLevel(value: string): value is RiskLevel {
+  return value === 'LOW' || value === 'MEDIUM' || value === 'HIGH' || value === 'CRITICAL';
+}
+
 export class ApprovalCoordinator {
   private readonly menus = new Map<string, RegisteredApprovalMenu>();
   private readonly presentersByRef = new Map<string, Set<string>>();
@@ -169,6 +208,7 @@ export class ApprovalCoordinator {
   constructor(
     private readonly gatewayPort: ApprovalCoordinatorGatewayPort,
     nowMs: () => number = () => Date.now(),
+    private readonly semanticRuntime: ApprovalSemanticRuntime | null = null,
   ) {
     this.nowMs = nowMs;
   }
@@ -234,6 +274,7 @@ export class ApprovalCoordinator {
       refs: [...refs],
       registeredAtMs: this.nowMs(),
       promptMessageId: normalizeMenuKey(options.promptMessageId ?? '') || null,
+      riskLevel: normalizeMenuKey(options.riskLevel ?? '') || null,
     });
     for (const ref of refs) {
       const normalizedRef = normalizeMenuKey(ref);
@@ -419,12 +460,139 @@ export class ApprovalCoordinator {
       return { kind: 'fast-path-command', command: fastPathCommand };
     }
 
-    if (this.hasLivePendingMenu(menuKey)) {
-      // A pending menu exists but the text is neither a token nor a command:
-      // free prose belongs to the interview/agent, never to silent approval.
-      this.clearPendingMenu(menuKey);
-    }
+    // A pending menu exists but the text is neither a token nor a command:
+    // free prose belongs to the agent conversation and to the governed
+    // semantic pipeline. The menu deliberately stays alive so the semantic
+    // layer (or a later structured token) can still act on it — nothing is
+    // destroyed silently by prose.
     return { kind: 'free-prose' };
+  }
+
+  /**
+   * Governed free-text pass: the structured layers run first (explicit
+   * slash, armed "other" capture, menu ordinals); only when they all pass
+   * AND a live pending menu exists does the semantic classifier get a
+   * voice, behind the deterministic RiskGovernor. INQUIRY keeps the menu
+   * alive so the agent can answer the question; UNKNOWN or a denied
+   * proposal keeps it alive behind a structured clarification request.
+   */
+  public async resolveSemanticApprovalInteraction(
+    menuKey: string,
+    text: string,
+  ): Promise<ApprovalInteractionResolution> {
+    const structured = this.resolveApprovalInteraction(menuKey, text);
+    if (structured.kind !== 'free-prose') {
+      return structured;
+    }
+    const classifier = this.semanticRuntime?.classifier ?? null;
+    if (!classifier) {
+      return structured;
+    }
+    const menuRefs = this.resolveLiveMenuRefs(menuKey);
+    if (menuRefs.length === 0) {
+      // Live-pendency gate: without a pending approval the classifier never
+      // sees conversational text, so a stray reply cannot fire a command.
+      return structured;
+    }
+    const riskLevel = this.resolveMenuRiskLevel(menuKey);
+    const proposal = await this.classifyFreeText(classifier, text, menuRefs, riskLevel);
+    if (this.resolveLiveMenuRefs(menuKey).length === 0) {
+      // The menu expired while the classification was in flight: decide
+      // nothing and hand the text back to the agent.
+      return structured;
+    }
+    const governor = this.semanticRuntime?.riskGovernor ?? new RiskGovernor();
+    const decision = governor.evaluate({
+      riskLevel,
+      proposedIntent: proposal.governedIntent,
+      confidence: proposal.confidence,
+      proposedScope: proposal.proposedScope,
+    });
+    if (!decision.allowed) {
+      if (proposal.governedIntent === 'INQUIRY') {
+        return {
+          kind: 'semantic-inquiry',
+          userText: text,
+          refList: [...menuRefs],
+          reason: decision.reason,
+        };
+      }
+      return {
+        kind: 'semantic-clarification',
+        userText: text,
+        refList: [...menuRefs],
+        reason: decision.reason,
+      };
+    }
+    this.clearPendingMenu(menuKey);
+    return {
+      kind: 'semantic-command',
+      command: {
+        action: proposal.governedIntent === 'APPROVE' ? 'approve' : 'deny',
+        ref: menuRefs[0],
+        choice: decision.requiredScope ?? 'once',
+      },
+    };
+  }
+
+  private async classifyFreeText(
+    classifier: IApprovalClassifier,
+    text: string,
+    menuRefs: string[],
+    riskLevel: RiskLevel,
+  ): Promise<SemanticFreeTextProposal> {
+    const policy = this.semanticRuntime?.policy;
+    try {
+      const leaderRef = menuRefs[0];
+      const leaderGroup = leaderRef ? this.findLiveCoalescedGroupByRef(leaderRef) : null;
+      if (typeof classifier.classifyDecision === 'function') {
+        const decision = await classifier.classifyDecision(
+          {
+            text,
+            approvalId: leaderRef,
+            approvalTitle: leaderGroup?.leaderLabel ?? null,
+            riskLevel,
+            scopeOptions: ['once', 'deny'],
+          },
+          policy,
+        );
+        return {
+          governedIntent: decision.intent,
+          confidence: decision.confidence,
+          proposedScope: decision.scope ?? 'once',
+        };
+      }
+      const legacy = await classifier.classify({ text }, policy);
+      return {
+        governedIntent: mapLegacyIntentToGoverned(legacy.intent),
+        confidence: legacy.confidence,
+        proposedScope: 'once',
+      };
+    } catch {
+      // A failing classifier never decides: fail closed to UNKNOWN so the
+      // governed pipeline asks for structured clarification instead.
+      return { governedIntent: 'UNKNOWN', confidence: 0, proposedScope: 'once' };
+    }
+  }
+
+  private resolveMenuRiskLevel(menuKey: string): RiskLevel {
+    const key = normalizeMenuKey(menuKey);
+    const menu = this.menus.get(key);
+    // Menu registration stores the level as typed; the coalescing group may
+    // carry a lowercase risk string. Normalize both to the governor casing.
+    const menuRisk = String(menu?.riskLevel ?? '').trim().toUpperCase();
+    if (isGovernorRiskLevel(menuRisk)) {
+      return menuRisk;
+    }
+    const leaderRef = menu?.refs[0];
+    const group = leaderRef ? this.findLiveCoalescedGroupByRef(leaderRef) : null;
+    const groupRisk = String(group?.risk ?? '').trim().toUpperCase();
+    if (isGovernorRiskLevel(groupRisk)) {
+      return groupRisk;
+    }
+    // Fail-closed: a pending approval whose risk was never recorded is
+    // treated as CRITICAL, so free-text inference never acts on it.
+    return 'CRITICAL';
   }
 
   /**
@@ -732,17 +900,11 @@ export class ApprovalCoordinator {
     if (!token) {
       return null;
     }
-    if (token.kind === 'ordinal') {
-      const entry = menuRefs[token.ordinal - 1];
-      if (!entry) {
-        return null;
-      }
-      return { action: 'approve', ref: entry, choice: 'once' };
+    const entry = menuRefs[token.ordinal - 1];
+    if (!entry) {
+      return null;
     }
-    if (token.action === 'approve') {
-      return { action: 'approve', ref: menuRefs[0], choice: token.choice };
-    }
-    return { action: 'deny', ref: menuRefs[0], choice: 'once' };
+    return { action: 'approve', ref: entry, choice: 'once' };
   }
 
   private resolveLiveMenuRefs(menuKey: string): string[] {

@@ -226,7 +226,7 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
     it('classifies natural denial and maps to rejection event', async () => {
       const mockLlm: LLMAdapter = {
         complete: jest.fn().mockResolvedValue(
-          JSON.stringify({ intent: 'deny', confidence: 0.95, directives: [] }),
+          JSON.stringify({ intent: 'REJECT', confidence: 0.95, directives: [] }),
         ),
       } as unknown as LLMAdapter;
       const classifier = new SemanticApprovalClassifier(mockLlm);
@@ -258,7 +258,7 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
     it('classifies deferral intent and marks status deferred', async () => {
       const mockLlm: LLMAdapter = {
         complete: jest.fn().mockResolvedValue(
-          JSON.stringify({ intent: 'defer', confidence: 0.9, directives: [] }),
+          JSON.stringify({ intent: 'INQUIRY', confidence: 0.9, directives: [] }),
         ),
       } as unknown as LLMAdapter;
       const classifier = new SemanticApprovalClassifier(mockLlm);
@@ -277,12 +277,13 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
       expect(deferEvent?.metadata?.intent).toBe('defer');
     });
 
-    it('classifies steering directives and extracts directives', async () => {
+    it('classifies change-request replies as INQUIRY and extracts the steering directives', async () => {
       const mockLlm: LLMAdapter = {
         complete: jest.fn().mockResolvedValue(
           JSON.stringify({
-            intent: 'steering',
+            intent: 'INQUIRY',
             confidence: 0.9,
+            reasoning: 'user asked for changes instead of deciding',
             directives: ['change the timeout and modify port'],
           }),
         ),
@@ -297,9 +298,16 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
         },
         classifier,
       );
-      expect(steerEvent?.metadata?.status).toBe('steering');
-      expect(steerEvent?.metadata?.intent).toBe('steering');
-      expect(Array.isArray(steerEvent?.metadata?.directives)).toBe(true);
+      // Governed pipeline: a change request is an INQUIRY (legacy defer) —
+      // undecided, the menu stays live for the agent answer flow.
+      expect(steerEvent?.metadata?.status).toBe('deferred');
+      expect(steerEvent?.metadata?.intent).toBe('defer');
+      // The steering directives ride the governed classifier result.
+      const direct = await classifier.classifyDecision({
+        text: 'change the timeout and modify port',
+      });
+      expect(direct.intent).toBe('INQUIRY');
+      expect(direct.directives).toEqual(['change the timeout and modify port']);
     });
 
     it('returns needs_clarification when confidence is below threshold or input is noise', async () => {

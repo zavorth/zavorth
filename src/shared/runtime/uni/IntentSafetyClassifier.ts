@@ -7,6 +7,20 @@ import type {
   UniversalIntentSideEffect,
   UniversalIntentSignalSnapshot,
 } from './UniversalIntentContracts.js';
+import { CONCRETE_TARGET_EXTENSION_HINTS, INTENT_TEXT_POLICY } from './IntentPolicyCatalog.js';
+
+/**
+ * Typed confidence read-outs for the deterministic risk branches. The names map
+ * onto the classification outcomes they score: SAFE — empty input, MEDIUM —
+ * ambiguous target, HIGH — concrete signals matched, CRITICAL — no signals
+ * matched (the baseline conversational confidence).
+ */
+const RISK_CONFIDENCE = {
+  SAFE: 0.1,
+  MEDIUM: 0.55,
+  HIGH: 0.86,
+  CRITICAL: 0.74,
+} as const;
 
 export class IntentSafetyClassifier {
   public classify(input: UniversalIntentInput): UniversalIntentSafetyClassification {
@@ -174,15 +188,15 @@ export class IntentSafetyClassifier {
 
   private inferConfidence(signals: UniversalIntentSignalSnapshot): number {
     if (signals.textEmpty) {
-      return 0.1;
+      return RISK_CONFIDENCE.SAFE;
     }
     if (signals.ambiguousTarget) {
-      return 0.55;
+      return RISK_CONFIDENCE.MEDIUM;
     }
     if (signals.requestedTools.length > 0 || signals.matchedSignals.length > 0) {
-      return 0.86;
+      return RISK_CONFIDENCE.HIGH;
     }
-    return 0.74;
+    return RISK_CONFIDENCE.CRITICAL;
   }
 
   private normalizeText(text: string): string {
@@ -210,31 +224,15 @@ export class IntentSafetyClassifier {
   }
 
   private isAmbiguousTarget(text: string): boolean {
-    const ambiguousPatterns = [
-      /\bfix\s+this\b/i,
-      /\b(delete|remove)\s+this\b/i,
-      /\bmove\s+the rest\b/i,
-      /\bchange\s+this\b/i,
-      /\bupdate\s+this\b/i,
-      /\badjust\s+this\b/i,
-      /\bedit\s+this\b/i,
-      /\bdelete\s+.*\bmove\b/i,
-      /\bmove\s+.*\bthe rest\b/i,
-      /\bcorrija\s+isso\b/i,
-      /\bapague\s+isso\b/i,
-      /\bmova\s+o\s+resto\b/i,
-      /\b(apague|delete|remova)\b.*\b(mova|move)\b/i,
-    ];
-    return ambiguousPatterns.some((pattern) => pattern.test(text.trim()));
+    return INTENT_TEXT_POLICY.ambiguousTarget.some((pattern) => pattern.test(text.trim()));
   }
 
   private looksLikeConcreteTarget(text: string): boolean {
-    return text.includes('/')
+    return (
+      text.includes('/')
       || text.includes('\\')
-      || text.includes('.ts')
-      || text.includes('.tsx')
-      || text.includes('.js')
-      || text.includes('.json');
+      || CONCRETE_TARGET_EXTENSION_HINTS.some((extension) => text.includes(extension))
+    );
   }
 
   private stripKnownContextPaths(text: string, input: UniversalIntentInput): string {
@@ -256,61 +254,23 @@ export class IntentSafetyClassifier {
     return output.split(' ').filter(Boolean).join(' ').trim();
   }
   private detectTextShell(text: string): boolean {
-    const shellPatterns = [
-      /\brun\s+(npm|git|yarn|pnpm|npx|node|python|pip|cargo|docker|kubectl|make|cmake)/i,
-      /\bexecute\s+(npm|git|yarn|pnpm|npx|node|python|pip|cargo|docker|kubectl|make|cmake)/i,
-      /\brun\s+git\s+reset/i,
-      /\brun\s+full\s+host\s+command/i,
-      /\brun\s+npm\s+run/i,
-      /\brun\s+npm\s+test/i,
-      /\brun\s+npm\s+build/i,
-      /\brode\s+(npm|git|yarn|pnpm|npx|node|python|pip|cargo|docker|kubectl|make|cmake)/i,
-    ];
-    return shellPatterns.some((pattern) => pattern.test(text));
+    return INTENT_TEXT_POLICY.shell.some((pattern) => pattern.test(text));
   }
 
   private detectTextExternalSideEffect(text: string): boolean {
-    const externalPatterns = [
-      /\bsend\s+(an?\s+)?(email|report|message|notification)/i,
-      /\bsend\s+(email|report|message)\s+(to|for)/i,
-      /\bpublish\s+(to|on|the)/i,
-      /\benvie\s+o\s+(email|relatorio|mensagem|notificacao)\b/i,
-      /\benvie\s+(um|uma)\s+(email|relatorio|mensagem|notificacao)\b/i,
-    ];
-    return externalPatterns.some((pattern) => pattern.test(text));
+    return INTENT_TEXT_POLICY.externalSideEffect.some((pattern) => pattern.test(text));
   }
 
   private detectTextMutation(text: string): boolean {
-    const mutationPatterns = [
-      /\bapply\s+(a\s+)?patch/i,
-      /\borganize\s+(my\s+)?(folder|downloads)/i,
-      /\b(edit|write|change|modify)\b.*\b(src\/|file)\b/i,
-      /\bapply\s+(an?\s+)?patch/i,
-      /\bedit\s+src\//i,
-      /\bpatch\b.*\b(file|workspace|reversible)\b/i,
-      /\b(file|workspace)\b.*\bpatch\b/i,
-    ];
-    return mutationPatterns.some((pattern) => pattern.test(text));
+    return INTENT_TEXT_POLICY.mutation.some((pattern) => pattern.test(text));
   }
 
   private detectTextDestructive(text: string): boolean {
-    const destructivePatterns = [
-      /\bgit\s+reset\s+--hard/i,
-      /\bdelete\s+(all|everything|the|this|file|directory)/i,
-      /\bremove\s+(all|everything|the|this)/i,
-      /\bdrop\s+(table|database|all)/i,
-      /\bformat\s+(the|this|disk|drive)/i,
-    ];
-    return destructivePatterns.some((pattern) => pattern.test(text));
+    return INTENT_TEXT_POLICY.destructive.some((pattern) => pattern.test(text));
   }
 
   private detectTextOperatorRequired(text: string): boolean {
-    const operatorPatterns = [
-      /\bselfmod\b/i,
-      /\benable\s+supervised\b/i,
-      /\bwatchmode\b/i,
-    ];
-    return operatorPatterns.some((pattern) => pattern.test(text));
+    return INTENT_TEXT_POLICY.operatorRequired.some((pattern) => pattern.test(text));
   }
 
   private pushSignal(signals: string[], signal: string, enabled: boolean): void {
