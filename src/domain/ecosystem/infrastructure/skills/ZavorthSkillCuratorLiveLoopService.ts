@@ -5,7 +5,7 @@ import { asErrorLike } from '../../../../utils/errorLike';
 import { config } from '../../../../config/index.js';
 import { logger } from '../../../../logger.js';
 import { SkillSourceRegistryService, type SkillSourceRegistryEntry } from './SkillSourceRegistryService.js';
-import { ZavorthPersistentApprovalPolicyService } from '../../../../services/ZavorthPersistentApprovalPolicyService.js';
+import { ZavorthPersistentApprovalPolicyService } from '../../../../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
 import { TrustLedgerService } from '../../../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
 
 export const ZAVORTH_SKILL_CURATOR_LIVE_LOOP_CONTRACT_VERSION = 'zavorth-skill-curator-live-loop/1' as const;

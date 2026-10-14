@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 import type {
 TrustedWorkspacePolicy,
   TrustedWorkspaceState,
-} from '../contracts/ExecutionEngineContract';
+} from '../../../../contracts/ExecutionEngineContract';
 
 export type TrustedWorkspaceEvaluation = {
   state: TrustedWorkspaceState;

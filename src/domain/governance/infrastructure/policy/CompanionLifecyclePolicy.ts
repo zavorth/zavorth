@@ -5,8 +5,8 @@ import type {
   CompanionId,
   CompanionStatus,
   CompanionStateRecord,
-} from '../contracts/CompanionControlContract.js';
-import type { DesktopResourceSnapshot } from '../contracts/DesktopResourceContract.js';
+} from '../../../../contracts/CompanionControlContract.js';
+import type { DesktopResourceSnapshot } from '../../../../contracts/DesktopResourceContract.js';
 
 type CompanionLifecyclePolicyRuntime = {
   now?: () => Date;

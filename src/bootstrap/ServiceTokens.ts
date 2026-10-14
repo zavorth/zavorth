@@ -60,7 +60,7 @@ import type { ProofLedgerService } from '../domain/execution/infrastructure/proo
 import type { SchedulerService } from '../domain/execution/application/services/SchedulerService.js';
 import type { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import type { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
-import type { ZavorthPersistentApprovalPolicyService } from '../services/ZavorthPersistentApprovalPolicyService.js';
+import type { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
 import type { DistributedRelayControlService } from '../services/distributed/DistributedRelayControlService.js';
 
 export interface ServiceToken<_T> {

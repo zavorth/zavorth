@@ -4,8 +4,8 @@ import type {
   ZavorthDataLifecycleDataset,
   ZavorthDataLifecycleSnapshot,
   ZavorthDataLifecycleValidationIssue,
-} from '../contracts/ZavorthDataLifecycleContract.js';
-import { ZAVORTH_DATA_LIFECYCLE_VERSION } from '../contracts/ZavorthDataLifecycleContract.js';
+} from '../../../../contracts/ZavorthDataLifecycleContract.js';
+import { ZAVORTH_DATA_LIFECYCLE_VERSION } from '../../../../contracts/ZavorthDataLifecycleContract.js';
 
 type ZavorthDataLifecyclePolicyRuntime = {
   now?: () => Date;

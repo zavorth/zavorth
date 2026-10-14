@@ -2,38 +2,38 @@ import type {
   AiFirstRoutePlan,
   AiFirstRoutePlanNormalizationResult,
   AiFirstRoutePlanRisk,
-} from '../contracts/AiFirstRoutePlanContract.js';
+} from '../../../../contracts/AiFirstRoutePlanContract.js';
 import {
   AI_FIRST_POLICY_GUARDRAIL_CONTRACT_VERSION,
   type AiFirstPolicyGuardrailMismatch,
   type AiFirstPolicyGuardrailMismatchSeverity,
   type AiFirstPolicyGuardrailSnapshot,
   type AiFirstPolicyGuardrailStatus,
-} from '../contracts/AiFirstPolicyGuardrailContract.js';
+} from '../../../../contracts/AiFirstPolicyGuardrailContract.js';
 import {
   UniversalPreviewModeService,
   type UniversalPreviewModeSnapshot,
-} from '../runtime/agent/UniversalPreviewModeService.js';
+} from '../../../../runtime/agent/UniversalPreviewModeService.js';
 import {
   UniversalIntentService,
   type UniversalIntentDecision,
   type UniversalIntentInput,
   type UniversalIntentNextSafeAction,
-} from '../runtime/uni/index.js';
+} from '../../../../runtime/uni/index.js';
 import {
   AiFirstRoutePlanContractService,
   redactSensitiveText,
 } from './AiFirstRoutePlanContractService.js';
 import { AiFirstShadowRouterService } from './AiFirstShadowRouterService.js';
 
-import type { AiFirstShadowRouterSnapshot } from '../contracts/AiFirstShadowRouterContract.js';
-import type { ZavorthResponseDecision } from '../contracts/ZavorthResponseDecisionContract.js';
+import type { AiFirstShadowRouterSnapshot } from '../../../../contracts/AiFirstShadowRouterContract.js';
+import type { ZavorthResponseDecision } from '../../../../contracts/ZavorthResponseDecisionContract.js';
 import type {
   UniversalAgentChannel,
   UniversalToolExposure,
   UniversalToolExposureProfile,
   UniversalToolRiskLevel,
-} from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
 
 
 

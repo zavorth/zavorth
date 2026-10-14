@@ -6,7 +6,7 @@ import { AgentRunCanonicalContextService } from './AgentRunCanonicalContextServi
 import { NaturalCapabilityDiscoveryService } from './NaturalCapabilityDiscoveryService.js';
 import { NaturalFirstRunClassifier } from './NaturalFirstRunClassifier.js';
 import { AgenticRouteClassifier } from './AgenticRouteClassifier.js';
-import { ZavorthSubagentAutoInvocationPolicyService } from '../../../../services/ZavorthSubagentAutoInvocationPolicyService.js';
+import { ZavorthSubagentAutoInvocationPolicyService } from '../../../../domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService.js';
 import { ToolExposurePolicy, type ToolExposurePolicyHintProfile } from './ToolExposurePolicy.js';
 import { UniversalPreviewModeService } from './UniversalPreviewModeService.js';
 import { ZavorthAgentKernelSnapshotService } from '../../../../services/ZavorthAgentKernelSnapshotService.js';

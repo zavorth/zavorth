@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { logger } from '../logger.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
 import {
 DISTRIBUTION_POLICY_FORBIDDEN_CLAIMS,
   DISTRIBUTION_POLICY_REQUIRED_COPY,
@@ -12,7 +12,7 @@ DISTRIBUTION_POLICY_FORBIDDEN_CLAIMS,
   type DistributionPolicyCheck,
   type DistributionPolicyCheckStatus,
   type DistributionPolicyContractSnapshot,
-} from '../contracts/DistributionPolicyContract.js';
+} from '../../../../contracts/DistributionPolicyContract.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

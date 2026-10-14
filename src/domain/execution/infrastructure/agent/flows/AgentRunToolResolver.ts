@@ -3,7 +3,7 @@ import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../ru
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
 import type { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
 import type { RuntimePolicyBundle } from '../../../../../contracts/ProfileManifestContract.js';
-import { ProfileEnforcementReceiptService } from '../../../../../services/ProfileEnforcementReceiptService.js';
+import { ProfileEnforcementReceiptService } from '../../../../../domain/governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
 import { resolveAgentJudgmentOps } from '../../../application/agent-judgment-ports/AgentJudgmentResolver.js';
 import { isSafeObservationTool, ToolEffectRegistry } from '../../../../../tools/governance/index.js';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../security/AgentToolSecurityCatalog.js';
@@ -18,7 +18,7 @@ import {
   type ToolExposureProfileName,
 } from '../../../../../shared/runtime/agent/tools/ToolExposureProfile.js';
 import { applyDynamicSchemaOverrides, isToolAvailable } from '../../../../../services/ToolAvailabilityService.js';
-import { filterToolsByPolicy } from '../../../../../services/ToolPolicyPipeline.js';
+import { filterToolsByPolicy } from '../../../../../domain/governance/infrastructure/policy/ToolPolicyPipeline.js';
 import { matchesIntentTools, resolveIntentToolNames } from '../../../../../shared/runtime/agent/tools/IntentDrivenExposure.js';
 import { resolveToolAliases } from './AgentRunNativeToolLoopHelpers.js';
 import {

@@ -6,7 +6,7 @@ import {
   type ProfileEnforcementReceiptKind,
   type RuntimePolicyBundle,
   type SurfaceExperienceBundle,
-} from '../contracts/ProfileManifestContract.js';
+} from '../../../../contracts/ProfileManifestContract.js';
 
 export type BuildProfileEnforcementReceiptInput = {
   profileId: string;

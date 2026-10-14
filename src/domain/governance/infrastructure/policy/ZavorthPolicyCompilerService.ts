@@ -1,6 +1,6 @@
-import type { CompiledPolicyRule, PolicyCompilerSnapshot } from '../contracts/PracticalAgencyContract.js';
-import { logger } from '../logger.js';
-import { errorMessage } from '../utils/errorLike.js';
+import type { CompiledPolicyRule, PolicyCompilerSnapshot } from '../../../../contracts/PracticalAgencyContract.js';
+import { logger } from '../../../../logger.js';
+import { errorMessage } from '../../../../utils/errorLike.js';
 export class ZavorthPolicyCompilerService {
   public compile(input: { source?: string | Record<string, unknown> | null } = {}): PolicyCompilerSnapshot {
     try {

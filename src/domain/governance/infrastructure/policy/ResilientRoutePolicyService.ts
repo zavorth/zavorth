@@ -1,6 +1,6 @@
 import type { ProviderRuntimeRequest } from './ModelSelectionService.js';
 import { ZavorthModelCostGuardService } from './ZavorthModelCostGuardService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 
 export const DEFAULT_RESILIENT_ROUTE_TIMEOUT_MS = 30_000;
 export const DEFAULT_RESILIENT_ROUTE_MAX_ATTEMPTS = 3;

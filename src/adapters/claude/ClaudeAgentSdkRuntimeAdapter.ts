@@ -3,10 +3,10 @@ import type {
   LlmRunOptions,
   LlmRuntimeProviderAttempt,
   LlmRuntimeResult,
-} from '../../services/llm/LlmRuntimeService.js';
+} from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { buildChildProcessEnv } from '../../security/ChildProcessEnv.js';
 
-import { ToolPolicyService } from '../../services/ToolPolicyService.js';
+import { ToolPolicyService } from '../../domain/governance/infrastructure/policy/ToolPolicyService.js';
 import type { ZavorthToolPolicyAction } from '../../contracts/ToolPolicyContract.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 export type ClaudeAgentSdkCredentialRoute =

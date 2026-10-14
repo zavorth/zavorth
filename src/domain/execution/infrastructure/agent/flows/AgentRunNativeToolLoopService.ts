@@ -18,7 +18,7 @@ import {
   type ToolEffectMapping,
 } from '../../../../../tools/governance/index.js';
 import type { RuntimePolicyBundle } from '../../../../../contracts/ProfileManifestContract.js';
-import { ProfileEnforcementReceiptService } from '../../../../../services/ProfileEnforcementReceiptService.js';
+import { ProfileEnforcementReceiptService } from '../../../../../domain/governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
 import { buildEffectRehearsalEnvelope } from '../../../../../shared/runtime/rehearsal/index.js';
 import type { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
 import {
@@ -76,7 +76,7 @@ import {
   applyDynamicSchemaOverrides,
   isToolAvailable,
 } from '../../../../../services/ToolAvailabilityService.js';
-import { filterToolsByPolicy } from '../../../../../services/ToolPolicyPipeline.js';
+import { filterToolsByPolicy } from '../../../../../domain/governance/infrastructure/policy/ToolPolicyPipeline.js';
 import { withLlmAbortSource } from './LlmAbortSource.js';
 import { matchesIntentTools, resolveIntentToolNames } from '../../../../../shared/runtime/agent/tools/IntentDrivenExposure.js';
 import {

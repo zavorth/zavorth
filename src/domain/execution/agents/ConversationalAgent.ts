@@ -5,12 +5,12 @@ import path from 'node:path';
 import * as os from 'os';
 import { config } from '../../../config/index.js';
 import type { ChatMessage, ILlmProvider, ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
+import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
 import { type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../../../services/WorkspaceTaskKind.js';
 import { resolveWorkspaceLlmStrategy, type WorkspaceLlmStrategy } from '../../../services/WorkspaceLlmProfile.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../../../contracts/runtime/LlmRoleRoutingContract.js';
-import { LlmRoleRoutingService } from '../../../services/llm/LlmRoleRoutingService.js';
+import { LlmRoleRoutingService } from '../../../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { ToolUsageTracker } from '../../../cognitive-firewall/ToolUsageTracker.js';
 import { isPrefixStable, planCacheBreakpoints } from '../../../providers/cache/PromptCachePlanner.js';
@@ -43,7 +43,7 @@ import {
 
 import { ZavorthHallucinationMitigationService } from '../../../services/ZavorthHallucinationMitigationService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
-import { authorizeHotPathToolCall, noteHotPathToolFailure } from '../../../services/AgentHotPathBudgetGate.js';
+import { authorizeHotPathToolCall, noteHotPathToolFailure } from '../../../domain/governance/infrastructure/policy/AgentHotPathBudgetGate.js';
 import { isLearningWriteAllowed } from '../../../services/ZavorthLearningWriteAuth.js';
 import { ExperienceSkillLearningLoopService } from '../../../services/ExperienceSkillLearningLoopService.js';
 import { ProceduralSkillSynthesizer } from '../../../skills/ProceduralSkillSynthesizer.js';

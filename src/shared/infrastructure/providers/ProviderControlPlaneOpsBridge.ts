@@ -63,7 +63,7 @@ import { resolveWorkspaceLlmStrategy } from '../../../services/WorkspaceLlmProfi
 import { ProviderFactory } from '../../../providers/ProviderFactory.js';
 import { SecurityAuditLogger } from '../../../domain/security/application/services/SecurityAuditLogger.js';
 import { ErrorNormalizationService } from '../../../services/ErrorNormalizationService.js';
-import { ResilientRoutePolicyService } from '../../../services/ResilientRoutePolicyService.js';
+import { ResilientRoutePolicyService } from '../../../domain/governance/infrastructure/policy/ResilientRoutePolicyService.js';
 import { ProviderInvocationService } from '../../../services/ProviderInvocationService.js';
 import { ProviderRuntimeRouter } from '../../../services/ProviderRuntimeRouter.js';
 import { ProviderRuntimeClientFactory } from '../../../services/ProviderRuntimeClientFactory.js';
