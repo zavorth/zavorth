@@ -1,20 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { config } from '../config/index.js';
-import type { ZavorthProviderReadinessMatrixSnapshot } from '../contracts/ZavorthProviderReadinessMatrixContract.js';
-import type { ZavorthControlExperienceHomeSnapshot } from '../contracts/ZavorthControlExperienceHomeContract.js';
-import type { ZavorthApprovalActionCardsUxSnapshot } from '../contracts/ZavorthApprovalActionCardsUxContract.js';
-import type { ZavorthTransactionLiveExecutorGateContractSnapshot } from '../contracts/ZavorthTransactionLiveExecutorGateContract.js';
+import { config } from '../../../../config/index.js';
+import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
+import type { ZavorthControlExperienceHomeSnapshot } from '../../../../contracts/ZavorthControlExperienceHomeContract.js';
+import type { ZavorthApprovalActionCardsUxSnapshot } from '../../../../contracts/ZavorthApprovalActionCardsUxContract.js';
+import type { ZavorthTransactionLiveExecutorGateContractSnapshot } from '../../../../contracts/ZavorthTransactionLiveExecutorGateContract.js';
 import type { ZavorthMemoryPlaneSnapshot } from './ZavorthMemoryPlaneService.js';
-import { NaturalFirstRunClassifier } from '../runtime/agent/NaturalFirstRunClassifier.js';
+import { NaturalFirstRunClassifier } from '../../../../runtime/agent/NaturalFirstRunClassifier.js';
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 import { ZavorthControlExperienceHomeService } from './ZavorthControlExperienceHomeService.js';
 import { ZavorthApprovalActionCardsUxService } from './ZavorthApprovalActionCardsUxService.js';
 import { ZavorthTransactionLiveExecutorGateService } from './ZavorthTransactionLiveExecutorGateService.js';
 import { ZavorthMemoryPlaneService } from './ZavorthMemoryPlaneService.js';
 import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from './SkillSourceRegistryService.js';
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 
 export const ZAVORTH_RUNTIME_READINESS_CONTRACT_VERSION = 'zavorth-runtime-readiness/1' as const;
 

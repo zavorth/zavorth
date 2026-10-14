@@ -1,15 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import { TaskManager } from '../orchestrator/TaskManager.js';
 import { StateMachine } from '../orchestrator/StateMachine.js';
 import { SidecarStatusService, type SidecarStatusSummary } from './SidecarStatusService.js';
 import { TenantRegistryService, type TenantRegistrySummary } from './TenantRegistryService.js';
-import { LogRepository, type SystemLog } from '../storage/LogRepository.js';
-import type { Task } from '../contracts/TaskContract.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { LogRepository, type SystemLog } from '../../../../storage/LogRepository.js';
+import type { Task } from '../../../../contracts/TaskContract.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 type RuntimeDiagnosticsRuntime = {
   hostLockFilePath?: string;
   workerLockFilePath?: string;

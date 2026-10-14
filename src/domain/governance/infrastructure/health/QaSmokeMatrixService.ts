@@ -1,15 +1,15 @@
-import { QA_SMOKE_MATRIX_CONTRACT_VERSION } from '../contracts/QaSmokeMatrixContract.js';
+import { QA_SMOKE_MATRIX_CONTRACT_VERSION } from '../../../../contracts/QaSmokeMatrixContract.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import type {
   QaSmokeMatrixEntry,
   QaSmokeMatrixScope,
   QaSmokeMatrixSnapshot,
   QaSmokeMatrixStatus,
-} from '../contracts/QaSmokeMatrixContract.js';
+} from '../../../../contracts/QaSmokeMatrixContract.js';
 
-import { logger } from '../logger.js';
+import { logger } from '../../../../logger.js';
 
 type PackageLike = {
   scripts?: Record<string, string>;

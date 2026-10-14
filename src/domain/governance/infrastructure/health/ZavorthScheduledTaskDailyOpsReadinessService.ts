@@ -1,5 +1,5 @@
-import type { ScheduledTask } from '../storage/SchedulerRepository.js';
-import type { SchedulerTaskRuntimeDescriptor } from './SchedulerService.js';
+import type { ScheduledTask } from '../../../../storage/SchedulerRepository.js';
+import type { SchedulerTaskRuntimeDescriptor } from '../../src/domain/execution/application/services/SchedulerService.js';
 import { ZavorthScheduledTaskLiveTickCertificationService } from './ZavorthScheduledTaskLiveTickCertificationService.js';
 import {
   ZAVORTH_SCHEDULED_TASK_DAILY_OPS_READINESS_CONTRACT_VERSION,
@@ -9,8 +9,8 @@ import {
   type ZavorthScheduledTaskDailyOpsReadinessSnapshot,
   type ZavorthScheduledTaskDailyOpsReadinessStatus,
   type ZavorthScheduledTaskDailyOpsReadinessSurfaceCommand,
-} from '../contracts/ZavorthScheduledTaskDailyOpsReadinessContract.js';
-import type { ZavorthScheduledTaskLiveTickCertificationSnapshot } from '../contracts/ZavorthScheduledTaskLiveTickCertificationContract.js';
+} from '../../../../contracts/ZavorthScheduledTaskDailyOpsReadinessContract.js';
+import type { ZavorthScheduledTaskLiveTickCertificationSnapshot } from '../../../../contracts/ZavorthScheduledTaskLiveTickCertificationContract.js';
 
 type SchedulerDailyOpsLike = {
   listTasks(includePaused?: boolean): ScheduledTask[];

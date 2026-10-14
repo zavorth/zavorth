@@ -1,12 +1,12 @@
 import fs from 'fs';
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import { ZavorthDistributedRuntimeControlPlaneService } from './ZavorthDistributedRuntimeControlPlaneService.js';
 import { ZavorthQaControlPlaneService, type ZavorthQaProfile } from './ZavorthQaControlPlaneService.js';
 import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from './KeepaliveStatusService.js';
 import { PublishHistoryService } from './PublishHistoryService.js';
 import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
-import type { ZavorthReadinessGate } from '../contracts/ZavorthMutationPlaneContract.js';
-import { logger } from '../logger.js';
+import type { ZavorthReadinessGate } from '../../../../contracts/ZavorthMutationPlaneContract.js';
+import { logger } from '../../../../logger.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

@@ -2,14 +2,14 @@ import type {
   DiagnosticsSignal,
   DiagnosticsSnapshotRequest,
   DiagnosticsSnapshotResult,
-} from '../contracts/DiagnosticsContract.js';
-import { DIAGNOSTICS_CONTRACT_VERSION } from '../contracts/DiagnosticsContract.js';
+} from '../../../../contracts/DiagnosticsContract.js';
+import { DIAGNOSTICS_CONTRACT_VERSION } from '../../../../contracts/DiagnosticsContract.js';
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import {
   OpenTelemetryJsonExportAdapter,
   PrometheusTextScrapeAdapter,
