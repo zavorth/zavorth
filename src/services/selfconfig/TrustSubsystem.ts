@@ -4,12 +4,12 @@ import type {
   SelfConfigValidation,
 } from '../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
-import { GrantVaultSqliteStore } from '../approval/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
+import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
+import { TrustLedgerService } from '../../domain/governance/infrastructure/trust/TrustLedgerService.js';
 import {
   UnifiedApprovalHarnessService,
   getUnifiedApprovalHarness,
-} from '../approval/UnifiedApprovalHarnessService.js';
+} from '../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,

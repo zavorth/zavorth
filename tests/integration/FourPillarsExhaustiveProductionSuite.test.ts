@@ -18,7 +18,7 @@ import { SelfModCanaryMonitor } from '../../src/domain/governance/infrastructure
 import { UiExtensionRegistry } from '../../src/services/ui-extensions/UiExtensionRegistry.js';
 import { ToolHookPipelineService, HookVetoError } from '../../src/services/ToolHookPipelineService.js';
 import { getSystemLifecycleBus, resetSystemLifecycleBus } from '../../src/services/lifecycle/SystemLifecycleBus.js';
-import { getUnifiedApprovalHarness } from '../../src/services/approval/UnifiedApprovalHarnessService.js';
+import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { NaturalCapabilityDiscoveryService } from '../../src/domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
 import type { GatewayChannelAdapter } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
 
@@ -460,5 +460,98 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     expect(enResult.recommendedToolNames).toEqual(
       expect.arrayContaining(['system_introspect', 'system_config', 'selfmod_preview', 'selfmod_apply']),
     );
+  });
+
+  // Scenario 10: Complete Chain Across All 4 Pillars Interacting
+  it('Scenario 10: End-to-end chain across all 4 pillars from introspection to secret handshake to configuration and verified readiness', async () => {
+    const dynamicProviderId = `custom-e2e-${Date.now()}`;
+    const envKey = `CUSTOM_E2E_${Date.now()}_KEY`;
+
+    providerCatalogRegistry.registerEphemeralCustom({
+      id: dynamicProviderId,
+      name: 'Custom E2E Chain Provider',
+      category: 'cloud',
+      protocol: 'openai_compatible',
+      baseUrl: 'https://api.custom-e2e.ai/v1',
+      apiKeyEnv: envKey,
+      runtimeSupported: true,
+    });
+
+    const introspection = new SystemIntrospectionService();
+
+    // 1. SystemIntrospectionService identifies provider as 'unconfigured'
+    const initialResources = introspection.collectAllResources();
+    const initialDiscovered = initialResources.find((r) => r.id === dynamicProviderId);
+    expect(initialDiscovered).toBeDefined();
+    expect(initialDiscovered?.readiness).toBe('unconfigured');
+    expect(initialDiscovered?.missingRequirements).toContain(envKey);
+
+    // 2. SecretHandshakeCoordinator opens a stateful PendingSecretSlot for this session
+    const coordinator = new SecretHandshakeCoordinator();
+    const sessionId = `session-chain-e2e-${Date.now()}`;
+    const channelId = 'discord';
+    const providersSubsystem = new ProvidersConfigSubsystem();
+
+    coordinator.createSlot({
+      channelId,
+      sessionId,
+      targetSubsystem: 'providers',
+      targetKey: dynamicProviderId,
+      onSecretReceived: async (receivedSecret) => {
+        // (3) Configures and applies to subsystem and process environment
+        process.env[envKey] = receivedSecret;
+        providersSubsystem.apply({
+          operation: 'set',
+          providerId: dynamicProviderId,
+          enabled: true,
+          defaultModel: 'e2e-model-v1',
+        });
+      },
+    });
+
+    // 3. Message containing secret passes through channel adapter
+    let deleteMessageCalled = false;
+    let deletedChatId = '';
+    let deletedMessageId = '';
+
+    const mockAdapter: GatewayChannelAdapter = {
+      id: channelId,
+      name: 'Discord Production Transport',
+      type: 'async',
+      initialize: async () => {},
+      shutdown: async () => {},
+      deleteMessage: async (chatId: string, messageId: string) => {
+        deleteMessageCalled = true;
+        deletedChatId = chatId;
+        deletedMessageId = messageId;
+        return true;
+      },
+    };
+
+    const interceptResult = await coordinator.checkAndIntercept({
+      channelId,
+      sessionId,
+      text: 'sk-prod-chain-e2e-super-secret-token',
+      chatId: 'discord-channel-99',
+      messageId: 'msg-chain-100',
+      adapter: mockAdapter,
+    });
+
+    // Validates that secret was intercepted, erased from chat, and sanitized
+    expect(interceptResult.intercepted).toBe(true);
+    expect(deleteMessageCalled).toBe(true);
+    expect(deletedChatId).toBe('discord-channel-99');
+    expect(deletedMessageId).toBe('msg-chain-100');
+    expect(interceptResult.sanitizedText).toBe('[SECURE_SECRET_HANDSHAKE_APPLIED]');
+
+    // 4. SystemIntrospectionService is queried again and proves resource transitioned to 'operational'
+    const updatedResources = introspection.collectAllResources();
+    const reaudited = updatedResources.find((r) => r.id === dynamicProviderId);
+    expect(reaudited).toBeDefined();
+    expect(reaudited?.readiness).toBe('operational');
+    expect(reaudited?.missingRequirements).toBeUndefined();
+
+    // Clean up test environment
+    delete process.env[envKey];
   });
 });

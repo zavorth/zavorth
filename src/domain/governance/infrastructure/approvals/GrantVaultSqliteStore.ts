@@ -2,9 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
 import { v4 as randomUUID } from 'uuid';
-import { Database } from '../../storage/Database.js';
-import { logger } from '../../logger.js';
-import type { ApprovalChoice, GrantScope } from '../../contracts/approval/UnifiedApprovalContract.js';
+import { Database } from '../../../../storage/Database.js';
+import { logger } from '../../../../logger.js';
+import type { ApprovalChoice, GrantScope } from '../../../../contracts/approval/UnifiedApprovalContract.js';
 import type { ApprovalLease, ApprovalLeaseRiskClass } from '../../approval-leases/ApprovalLeaseTypes.js';
 import type {
   PersistedGrantRecord,
@@ -13,7 +13,7 @@ import type {
   ListGrantsFilter,
   RevokeNamespaceResult,
   IGrantVaultStore,
-} from '../../contracts/approval/GrantVaultContract.js';
+} from '../../../../contracts/approval/GrantVaultContract.js';
 
 export type {
   PersistedGrantRecord,

@@ -405,6 +405,7 @@ const desktopBridge = {
   // Fire-and-forget: persists a renderer error-boundary catch (with component
   // stack) to desktop.log so crashes survive the window.
   reportRendererError: report => ipcRenderer.send('zavorth:logs:renderer-error', report),
+  send: (channel: string, ...args: unknown[]) => ipcRenderer.send(channel, ...args),
   readDir: dirPath => ipcRenderer.invoke('zavorth:fs:readDir', dirPath),
   gitRoot: startPath => ipcRenderer.invoke('zavorth:fs:gitRoot', startPath),
   revealPath: targetPath => ipcRenderer.invoke('zavorth:fs:reveal', targetPath),

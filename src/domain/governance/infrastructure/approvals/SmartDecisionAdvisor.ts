@@ -1,6 +1,6 @@
 import type { AgentPermissionService } from '../permission/AgentPermissionService.js';
-import type { PeerReviewAdvisoryService } from '../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
-import { ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION } from '../../contracts/permission/AgentPermissionContract.js';
+import type { PeerReviewAdvisoryService } from '../../../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
+import { ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION } from '../../../../contracts/permission/AgentPermissionContract.js';
 
 export type SmartDecisionInput = {
   toolName: string;

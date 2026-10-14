@@ -14,6 +14,7 @@ import {
   IconUsers,
   IconWifi,
 } from "./ZavorthControlIcons";
+import { ExtensionSlotRenderer } from "@/shared/components/extensions/ExtensionSlotRenderer";
 
 type DockNodeProps = {
   active?: boolean;
@@ -90,6 +91,7 @@ export function ZavorthControlDock() {
           <DockNode sector="config" title="Settings" label="Settings">
             <IconSettings />
           </DockNode>
+          <ExtensionSlotRenderer slot="dashboard.tab" />
         </div>
         <div className="dock-group" aria-hidden="true" style={{ display: "none" }}>
           <HiddenDockNode sector="channels" title="Channels" label="Channels">

@@ -1,6 +1,6 @@
 import { v4 as randomUUID } from 'uuid';
-import { logger } from '../../logger.js';
-import type { ApprovalPostureRiskLevel } from '../../domain/governance/posture/ApprovalPostureContract.js';
+import { logger } from '../../../../logger.js';
+import type { ApprovalPostureRiskLevel } from '../../posture/ApprovalPostureContract.js';
 import type {
   ActorContext,
   AdvanceUnifiedApprovalInput,
@@ -10,18 +10,18 @@ import type {
   EvaluateApprovalResult,
   GrantScope,
   UnifiedStandingGrant,
-} from '../../contracts/approval/UnifiedApprovalContract.js';
-import type { ApprovalSnapshotStore } from '../../contracts/approval/ApprovalPersistenceContract.js';
+} from '../../../../contracts/approval/UnifiedApprovalContract.js';
+import type { ApprovalSnapshotStore } from '../../../../contracts/approval/ApprovalPersistenceContract.js';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
-} from '../lifecycle/SystemLifecycleBus.js';
+} from '../../../../services/lifecycle/SystemLifecycleBus.js';
 import {
   OrderedApprovalQueueService,
   type ApprovalChoice as LegacyApprovalChoice,
   type EnqueueApprovalInput,
   type OrderedApprovalItem,
-} from '../../application/governance/OrderedApprovalQueueService.js';
+} from '../../../../application/governance/OrderedApprovalQueueService.js';
 import {
   ApprovalLeaseService,
   type ApprovalLeaseEvaluation,
@@ -37,9 +37,9 @@ import {
   type PendingApprovalRegistration,
   type ApprovalPresenterDismissal,
 } from './ApprovalCoordinator.js';
-import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
+import type { IGrantVaultStore } from '../../../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from './GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../../domain/governance/infrastructure/trust/TrustLedgerService.js';
+import { TrustLedgerService } from '../trust/TrustLedgerService.js';
 
 export const RISK_MAX_DURATION_MINUTES: Readonly<Record<ApprovalPostureRiskLevel, number>> = {
   safe: 1440,

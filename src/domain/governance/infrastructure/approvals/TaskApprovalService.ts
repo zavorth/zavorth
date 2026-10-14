@@ -1,13 +1,13 @@
-import { Task } from '../../contracts/TaskContract.js';
+import { Task } from '../../../../contracts/TaskContract.js';
 import { ApprovalManager } from '../../orchestrator/ApprovalManager.js';
 import { TaskManager } from '../../orchestrator/TaskManager.js';
 import { HighRiskConfirmationService } from '../HighRiskConfirmationService.js';
 import { TelemetryRuntimeService } from '../../observability/telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../TaskSecurityPostureService.js';
-import type { WorkflowRunService } from '../../runtime/workflows/WorkflowRunService.js';
+import type { WorkflowRunService } from '../../../../runtime/workflows/WorkflowRunService.js';
 import { logger } from '../../logger';
-import { asErrorLike } from '../../utils/errorLike.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 import { getAgentPermissionService } from '../permission/AgentPermissionService.js';
 
 export interface TaskDecisionContext {

@@ -6,8 +6,8 @@
 import type {
   ApprovalPresentationRiskLevel,
   ApprovalPresentationScope,
-} from '../../contracts/approval/ApprovalPresentationContract.js';
-import type { ProofRiskLevel } from '../../contracts/proof/ProofLedgerContract.js';
+} from '../../../../contracts/approval/ApprovalPresentationContract.js';
+import type { ProofRiskLevel } from '../../../../contracts/proof/ProofLedgerContract.js';
 
 export type LeaseLikeForEffects = {
   toolQualifiedName?: string | null;

@@ -17749,6 +17749,25 @@ ipcMain.on('zavorth:logs:renderer-error', (_event, report) => {
   flushDesktopLogBufferSync()
 })
 
+ipcMain.on('ui:extension_failed', (_event, payload) => {
+  try {
+    const id = payload && typeof payload === 'object' && 'id' in payload ? String((payload as { id: unknown }).id) : 'unknown-extension'
+    const slot = payload && typeof payload === 'object' && 'slot' in payload ? String((payload as { slot: unknown }).slot) : 'desktop.card'
+    const errorMsg = payload && typeof payload === 'object' && 'error' in payload ? String((payload as { error: unknown }).error) : 'Unknown UI Extension error'
+    rememberLog(`[ui:extension_failed] Extension "${id}" failed in slot "${slot}": ${errorMsg}`)
+    flushDesktopLogBufferSync()
+
+    try {
+      const { UiExtensionRegistry } = require('../../../src/services/ui-extensions/UiExtensionRegistry.js')
+      UiExtensionRegistry.getInstance().recordFailure(id, slot, new Error(errorMsg))
+    } catch {
+      // Best-effort in standalone desktop runtime
+    }
+  } catch {
+    // Best-effort handler
+  }
+})
+
 // Local filesystem + plugin-root IPC (readDir/reveal/rename/trash/…) — see fs-ipc.ts.
 registerFsIpc({
   zavorthHome: ZAVORTH_HOME,

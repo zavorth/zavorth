@@ -6,12 +6,12 @@
  * /perm grammar so scope-aware keyboard flows keep working unchanged.
  */
 
-import type { PermissionRequest } from '../../contracts/PermissionRequest.js';
+import type { PermissionRequest } from '../../../../contracts/PermissionRequest.js';
 import {
   ApprovalCardEngine,
   type ApprovalCardActionSpec,
   type ApprovalCardSpec,
-} from '../../domain/surface/application/approval-card/index.js';
+} from '../../../surface/application/approval-card/index.js';
 import { resolveApprovalScopes } from './PermissionScopePolicy.js';
 
 export type PermissionApprovalCardInput = {

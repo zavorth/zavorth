@@ -1,1 +1,1 @@
-export * from '../../domain/governance/application/services/SurfaceDecisionSpineComposer.js';
+export * from '../../application/services/SurfaceDecisionSpineComposer.js';

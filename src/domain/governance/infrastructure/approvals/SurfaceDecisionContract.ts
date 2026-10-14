@@ -63,7 +63,7 @@ export type SurfaceDecisionAccessGateResult = {
   reason?: string;
 };
 
-import type { ApprovalChoice, GrantScope } from '../../contracts/approval/UnifiedApprovalContract.js';
+import type { ApprovalChoice, GrantScope } from '../../../../contracts/approval/UnifiedApprovalContract.js';
 
 export function surfaceChoiceToUnified(choice: SurfaceDecisionChoice): {
   readonly choice: ApprovalChoice;

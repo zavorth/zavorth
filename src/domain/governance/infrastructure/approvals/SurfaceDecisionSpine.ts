@@ -22,7 +22,7 @@ import type {
   SurfaceDecisionScopeMemory,
   SurfaceDecisionType,
 } from './SurfaceDecisionContract.js';
-import type { ApprovalChoice, GrantScope } from '../../contracts/approval/UnifiedApprovalContract.js';
+import type { ApprovalChoice, GrantScope } from '../../../../contracts/approval/UnifiedApprovalContract.js';
 import {
   getUnifiedApprovalHarness,
   type UnifiedApprovalHarnessService,

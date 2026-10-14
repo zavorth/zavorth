@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ApprovalReceipt } from '../../contracts/approval/UnifiedApprovalContract.js';
-import { logger } from '../../logger.js';
+import type { ApprovalReceipt } from '../../../../contracts/approval/UnifiedApprovalContract.js';
+import { logger } from '../../../../logger.js';
 
 export class ApprovalReceiptJournal {
   private readonly filePath: string;

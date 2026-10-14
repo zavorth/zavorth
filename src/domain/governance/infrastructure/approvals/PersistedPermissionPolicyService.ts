@@ -1,11 +1,11 @@
-import { config } from '../../config/index.js';
+import { config } from '../../../../config/index.js';
 import {
   PermissionAccessLevel,
   PermissionCommandMatchType,
   PermissionRequest,
   PermissionScope,
-} from '../../contracts/PermissionRequest.js';
-import { Task } from '../../contracts/TaskContract.js';
+} from '../../../../contracts/PermissionRequest.js';
+import { Task } from '../../../../contracts/TaskContract.js';
 
 import { PermissionService, type PermissionMetadataValue } from '../../../src/domain/security/application/services/PermissionService.js';
 import { TenantContextService } from '../../../src/domain/surface/infrastructure/session/context/TenantContextService.js';

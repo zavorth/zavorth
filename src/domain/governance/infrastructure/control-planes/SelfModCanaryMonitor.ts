@@ -17,6 +17,7 @@ export interface CanaryOptions {
   readonly previewId: string;
   readonly durationMs?: number;
   readonly healthcheck?: () => Promise<boolean> | boolean;
+  readonly onCommit?: () => Promise<void> | void;
   readonly onRollback: (reason: string) => Promise<void> | void;
 }
 
@@ -115,6 +116,14 @@ export class SelfModCanaryMonitor {
         error: reason,
         diagnostic,
       };
+    }
+
+    if (options.onCommit) {
+      try {
+        await Promise.resolve(options.onCommit());
+      } catch (commitErr: unknown) {
+        logger.error(`[SelfModCanaryMonitor] Commit execution failed for "${previewId}": ${asErrorLike(commitErr).message}`);
+      }
     }
 
     this.lifecycleBus.publish('selfmod:canary_passed', {

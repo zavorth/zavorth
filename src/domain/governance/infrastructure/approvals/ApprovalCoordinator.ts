@@ -2,25 +2,25 @@ import {
   parseChannelMeshApprovalCommand,
   parseChannelMeshApprovalToken,
   type ChannelMeshApprovalCommand,
-} from '../../channels/commands/ChannelMeshCommandParser.js';
+} from '../../../../channels/commands/ChannelMeshCommandParser.js';
 import {
   renderApprovalDecisionReceiptForSurface,
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
-} from '../../channels/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../channels/capabilities/SurfaceCapabilityGate.js';
 import {
   formatChannelApprovalString,
-} from '../../services/localization/channelApprovalStrings.js';
+} from '../../../../services/localization/channelApprovalStrings.js';
 import {
   type ClassifierPolicy,
   type GovernedApprovalIntent,
   type IApprovalClassifier,
-} from '../../domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
+} from '../../../surface/application/surface-projection/interaction/SemanticApprovalClassifier.js';
 import {
   RiskGovernor,
   type IRiskGovernor,
   type RiskLevel,
-} from '../../domain/surface/application/approval/RiskGovernor.js';
+} from '../../../surface/application/approval/RiskGovernor.js';
 
 /**
  * Pending approval menus expire after this window. Expiry is fail-closed:

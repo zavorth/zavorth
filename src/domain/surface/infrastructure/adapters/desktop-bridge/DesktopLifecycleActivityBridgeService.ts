@@ -4,7 +4,7 @@ import type {
   LifecycleActivityGrantSummary,
   LifecycleActivitySnapshot,
 } from '../../../../../contracts/desktop-bridge/DesktopLifecycleActivityContract.js';
-import type { GrantVaultSqliteStore } from '../../../../../services/approval/GrantVaultSqliteStore.js';
+import type { GrantVaultSqliteStore } from '../../../../governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 
 export interface DesktopLifecycleActivityBridgeOptions {
   readonly vault: GrantVaultSqliteStore;

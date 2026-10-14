@@ -2,6 +2,7 @@ import { readZavorthControlSegments } from "./zavorthControlSource";
 import { TerminalInboxSector } from "./TerminalInboxSector";
 import { ZavorthControlBridge } from "./ZavorthControlBridge";
 import { ZavorthControlDock } from "./ZavorthControlDock";
+import { ExtensionSlotRenderer } from "@/shared/components/extensions/ExtensionSlotRenderer";
 import {
   ZavorthControlBootGate,
   ZavorthControlCommandPalette,
@@ -87,6 +88,7 @@ export function ZavorthControlShell() {
         <main className="viewport" id="viewport">
           <TerminalInboxSector />
           <ZavorthControlInactiveSectors sectors={segments.inactiveSectors} />
+          <ExtensionSlotRenderer slot="dashboard.widget" />
         </main>
         <ZavorthControlDock />
       </div>

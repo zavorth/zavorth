@@ -5,7 +5,7 @@
  * wider or narrower choice than the domain allows.
  */
 
-import type { PermissionRequest, PermissionScope } from '../../contracts/core/PermissionRequest.js';
+import type { PermissionRequest, PermissionScope } from '../../../../contracts/core/PermissionRequest.js';
 
 export type PermissionScopeContext = 'binding' | 'readonly' | 'ui' | 'standard';
 

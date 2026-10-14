@@ -14,8 +14,8 @@ import {
   type ApprovalPresentationListFilter,
   type ApprovalPresentationScope,
   type ApprovalPresentationSnapshot,
-} from '../../contracts/approval/ApprovalPresentationContract.js';
-import type { ProofEventStatus } from '../../contracts/proof/ProofLedgerContract.js';
+} from '../../../../contracts/approval/ApprovalPresentationContract.js';
+import type { ProofEventStatus } from '../../../../contracts/proof/ProofLedgerContract.js';
 import type { ApprovalLease } from '../../approval-leases/ApprovalLeaseTypes.js';
 import {
   ProofLedgerService,

@@ -12,7 +12,7 @@ import { ChannelGatewayRegistry, type SurfaceReadinessResult } from '../../gatew
 import { providerCatalogRegistry } from '../../domain/providers/catalog/ProviderCatalogRegistry.js';
 import { ProviderRegistry } from '../../domain/providers/infrastructure/adapters/ProviderRegistry.js';
 import { TaskRouteStoreService } from '../../domain/providers/infrastructure/llm/TaskRouteStoreService.js';
-import { GrantVaultSqliteStore } from '../approval/GrantVaultSqliteStore.js';
+import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { TrustLedgerService } from '../../domain/governance/infrastructure/trust/TrustLedgerService.js';
 import { SelfModificationPathPolicyService } from '../selfmod-command/SelfModificationPathPolicyService.js';
 import { config } from '../../config/index.js';

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ApprovalSnapshotStore } from '../../contracts/approval/ApprovalPersistenceContract.js';
-import { logger } from '../../logger.js';
+import type { ApprovalSnapshotStore } from '../../../../contracts/approval/ApprovalPersistenceContract.js';
+import { logger } from '../../../../logger.js';
 
 export class JsonFileApprovalSnapshotStore<TMap extends Record<string, unknown>>
   implements ApprovalSnapshotStore<TMap>
