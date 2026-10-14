@@ -10,7 +10,7 @@ import type {
 import { ZAVORTH_RELEASE_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/ReleaseCertificationContract.js';
 
 import type { OperationalReadinessSnapshot } from '../../../../contracts/OperationalReadinessToolingContract.js';
-import { OperationalReadinessToolingService } from '../../../../services/health/OperationalReadinessToolingService.js';
+import { OperationalReadinessToolingService } from '../health/OperationalReadinessToolingService.js';
 
 type ReleaseCertificationRuntime = {
   now?: () => Date;

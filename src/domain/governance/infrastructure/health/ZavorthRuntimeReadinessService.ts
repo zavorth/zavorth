@@ -11,7 +11,7 @@ import { NaturalFirstRunClassifier } from '../../../../runtime/agent/NaturalFirs
 import { ZavorthProviderReadinessMatrixService } from '../../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import { ZavorthControlExperienceHomeService } from '../../../../services/ZavorthControlExperienceHomeService.js';
 import { ZavorthApprovalActionCardsUxService } from '../../../../services/ZavorthApprovalActionCardsUxService.js';
-import { ZavorthTransactionLiveExecutorGateService } from '../../../../services/transaction/ZavorthTransactionLiveExecutorGateService.js';
+import { ZavorthTransactionLiveExecutorGateService } from '../transaction/ZavorthTransactionLiveExecutorGateService.js';
 import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from '../../../../services/SkillSourceRegistryService.js';
 import { logger } from '../../../../logger.js';

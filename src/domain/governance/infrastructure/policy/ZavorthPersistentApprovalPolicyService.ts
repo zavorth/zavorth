@@ -7,7 +7,7 @@ import {
   getUnifiedApprovalHarness,
   PENDING_APPROVAL_TTL_MINUTES,
   type UnifiedApprovalHarnessService,
-} from '../../../../services/approvals/UnifiedApprovalHarnessService.js';
+} from '../approvals/UnifiedApprovalHarnessService.js';
 import {
   SEMANTIC_CARD_CONTRACT_VERSION,
   type SemanticCard,

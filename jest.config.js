@@ -37,6 +37,27 @@ module.exports = {
     '^.*src/services/selfconfig/(.*)$': '<rootDir>/src/domain/governance/infrastructure/self-modification/$1',
     '^.*src/services/selfmod-command/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/self-modification/$1',
     '^.*src/services/selfmod-command/(.*)$': '<rootDir>/src/domain/governance/infrastructure/self-modification/$1',
+    // Consolidation hangar: governance services drained into canonical domain infrastructure; keep legacy test import paths working.
+    '^.*src/services/audit/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/audit/$1',
+    '^.*src/services/audit/(.*)$': '<rootDir>/src/domain/governance/infrastructure/audit/$1',
+    '^.*src/services/risk/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/budget/$1',
+    '^.*src/services/risk/(.*)$': '<rootDir>/src/domain/governance/infrastructure/budget/$1',
+    '^.*src/services/lifecycle/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/lifecycle/$1',
+    '^.*src/services/lifecycle/(.*)$': '<rootDir>/src/domain/governance/infrastructure/lifecycle/$1',
+    '^.*src/services/permission/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/permissions/$1',
+    '^.*src/services/permission/(.*)$': '<rootDir>/src/domain/governance/infrastructure/permissions/$1',
+    '^.*src/services/sandbox/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/sandbox/$1',
+    '^.*src/services/sandbox/(.*)$': '<rootDir>/src/domain/governance/infrastructure/sandbox/$1',
+    '^.*src/services/repair/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/self-modification/$1',
+    '^.*src/services/repair/(.*)$': '<rootDir>/src/domain/governance/infrastructure/self-modification/$1',
+    // Security services drained into domain/security sublayers.
+    '^.*src/services/security/CommandSecurityStaticScannerService(\\.js)?$': '<rootDir>/src/domain/security/domain/services/CommandSecurityStaticScannerService',
+    '^.*src/services/security/SecretSanitizer(\\.js)?$': '<rootDir>/src/domain/security/domain/services/SecretSanitizer',
+    '^.*src/services/security/LocalStatePathGuard(\\.js)?$': '<rootDir>/src/domain/security/application/services/LocalStatePathGuard',
+    '^.*src/services/security/SecretHandshakeCoordinator(\\.js)?$': '<rootDir>/src/domain/security/application/services/SecretHandshakeCoordinator',
+    '^.*src/services/vault/SiteSignInService(\\.js)?$': '<rootDir>/src/domain/security/vault/SiteSignInService',
+    // Control Trust Loop pure model drained into the surface domain application layer.
+    '^.*src/services/control/ControlTrustLoopModel(\\.js)?$': '<rootDir>/src/domain/surface/application/services/control/ControlTrustLoopModel',
     // Telegram moved to the canonical domain transport; keep legacy test/src import paths working.
     '^.*src/telegram/(.*)\\.js$': '<rootDir>/src/domain/channels/infrastructure/transports/telegram/$1',
     '^.*src/telegram/(.*)$': '<rootDir>/src/domain/channels/infrastructure/transports/telegram/$1',

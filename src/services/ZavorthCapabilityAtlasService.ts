@@ -20,7 +20,7 @@ import {
 import type { ZavorthProviderActivationRoute } from './ZavorthProviderActivationService.js';
 import type {
   RuntimeCapabilityStateRecord,
-} from './lifecycle/RuntimeCapabilityStateTracker.js';
+} from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
 import type {
   ZavorthRuntimeCapabilityLiveState,
 } from '../contracts/ZavorthCapabilityAtlasContract.js';
@@ -523,7 +523,7 @@ function definitions(): AtlasDefinition[] {
       ['auto repair', 'self repair', 'patch validation', 'rollback recovery'],
       ['repair.orchestrate'],
       ['/repair <file>', 'zavorth repair file "<path>"'],
-      ['src/services/repair/ZavorthAutoRepairOrchestratorService.ts', 'src/domain/ecosystem/tools/ZavorthAutoRepairTool.ts', 'src/services/snapshot/ZavorthSnapshotRollbackService.ts'],
+      ['src/domain/governance/infrastructure/self-modification/ZavorthAutoRepairOrchestratorService.ts', 'src/domain/ecosystem/tools/ZavorthAutoRepairTool.ts', 'src/services/snapshot/ZavorthSnapshotRollbackService.ts'],
       ['docs/operations.md'],
       surfaces({ llm: true, actionHarness: true, cli: true, zavorthControl: true, tui: true, docs: true }),
       'approval-gated'),

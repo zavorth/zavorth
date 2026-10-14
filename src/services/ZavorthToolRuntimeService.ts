@@ -20,7 +20,7 @@ import { InternalControlPlaneApiService } from '../api/internal/InternalControlP
 import { ZavorthEchoOrchestrator } from '../tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
 import { SmartDecisionAdvisor } from '../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { PeerReviewAdvisoryService } from '../runtime/agent/advisory/PeerReviewAdvisoryService.js';
-import { getAgentPermissionService } from './permission/AgentPermissionService.js';
+import { getAgentPermissionService } from '../domain/governance/infrastructure/permissions/AgentPermissionService.js';
 import type {
   ProfileAccessGate,
   ProfileAccessGateInput,

@@ -1,1 +1,1 @@
-export * from './sandbox/SandboxProcessRuntime.js';
+export * from '../domain/governance/infrastructure/sandbox/SandboxProcessRuntime.js';

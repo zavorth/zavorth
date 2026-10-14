@@ -26,7 +26,7 @@ import {
   proofEventFromDesktopReceipt,
   proofEventFromEvidenceRecord,
 } from './proofEventMappers.js';
-import { safeWriteLocalTextFile } from '../../../../services/security/LocalStatePathGuard.js';
+import { safeWriteLocalTextFile } from '../../../security/application/services/LocalStatePathGuard.js';
 
 export type ProofLedgerPersistenceAdapter = {
   load(): ProofEvent[];

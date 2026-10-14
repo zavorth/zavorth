@@ -1,7 +1,7 @@
 import { WorkspaceHookService } from './WorkspaceHookService.js';
 import type { WorkspaceProfile } from './WorkspaceProfileService.js';
 import { ZavorthAutomationHookService } from './ZavorthAutomationHookService.js';
-import { SystemLifecycleBus } from './lifecycle/SystemLifecycleBus.js';
+import { SystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 import {
   type ZavorthPluginRuntimeHookEvent,

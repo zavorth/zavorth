@@ -6,7 +6,7 @@
  * F2: semantic card + ProjectionPolicy projection while keeping callback formats stable.
  */
 
-import { normalizeChannelId } from '../../domain/channels/domain/normalizeChannelId.js';
+import { normalizeChannelId } from '../../../channels/domain/normalizeChannelId.js';
 import {
   SURFACE_RESPONSE_CONTRACT_VERSION,
   type SurfaceResponse,

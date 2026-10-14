@@ -3,7 +3,7 @@ import { asErrorLike } from '../../../../utils/errorLike';
 import * as http from 'http';
 import path from 'path';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
-import { WorkspaceCommandApprovalService } from '../../../../services/approvals/WorkspaceCommandApprovalService.js';
+import { WorkspaceCommandApprovalService } from '../approvals/WorkspaceCommandApprovalService.js';
 import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
 import { TemporaryDirectoryTrustService } from './TemporaryDirectoryTrustService.js';
 import { PtySessionService } from '../../../surface/infrastructure/terminal/PtySessionService.js';
@@ -13,9 +13,9 @@ import { Database } from '../../../../storage/Database.js';
 import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
 
 import * as schemas from '../../../validation/controlSchemas.js';
-import { GrantVaultSqliteStore } from '../../../../services/approvals/GrantVaultSqliteStore.js';
-import { TrustLedgerService } from '../../../../services/trust/TrustLedgerService.js';
-import { getUnifiedApprovalHarness } from '../../../../services/approvals/UnifiedApprovalHarnessService.js';
+import { GrantVaultSqliteStore } from '../approvals/GrantVaultSqliteStore.js';
+import { TrustLedgerService } from '../trust/TrustLedgerService.js';
+import { getUnifiedApprovalHarness } from '../approvals/UnifiedApprovalHarnessService.js';
 
 import type { ZavorthControlCoreRouteDeps } from '../../../../services/ZavorthControlCoreRouteService.js';
 

@@ -23,7 +23,7 @@ import {
   type TrustPlanePolicyDomain,
   type TrustPlanePolicyLedgerEntry,
   type TrustPlanePolicyRollbackPayload,
-} from '../../../../services/policy/TrustPlanePolicyLedgerService.js';
+} from '../policy/TrustPlanePolicyLedgerService.js';
 
 type TrustPlaneActionId =
   | 'set-mcp-profile'

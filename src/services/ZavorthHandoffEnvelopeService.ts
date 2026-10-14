@@ -23,7 +23,7 @@ type BuildEnvelopeInput = ZavorthHandoffEnvelopeInput & {
   usableContextTokens?: number;
 };
 
-import { redactSecrets as sanitizeSecretText } from './security/SecretSanitizer.js';
+import { redactSecrets as sanitizeSecretText } from '../domain/security/domain/services/SecretSanitizer.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 function sanitize(value: unknown): string {

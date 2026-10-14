@@ -1,4 +1,4 @@
-import { DockerSandboxRuntime, type DockerSandboxStatus } from './sandbox/DockerSandboxRuntime.js';
+import { DockerSandboxRuntime, type DockerSandboxStatus } from '../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 
 import crypto from 'crypto';
 import path from 'path';
@@ -9,9 +9,9 @@ import type {
   ZavorthSandboxProfile,
 } from '../contracts/ZavorthMutationPlaneContract.js';
 
-import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from './sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxLanguage, SandboxSecurityLevel } from './sandbox/ISandboxRuntime.js';
-import { SandboxPolicyService } from './sandbox/SandboxPolicyService.js';
+import { FirecrackerSandboxRuntime, type FirecrackerSandboxStatus } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
+import type { SandboxLanguage, SandboxSecurityLevel } from '../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
+import { SandboxPolicyService } from '../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { WasmSandboxCapabilityService, type WasmSandboxStatus } from './WasmSandboxCapabilityService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

@@ -5,7 +5,7 @@ import {
   type ZavorthMnemosCompactionMode,
 } from '../contracts/ZavorthMnemosMemoryOsContract.js';
 import { countTokens, countMessagesTokens } from '../utils/tokenCounter.js';
-import { redactSecrets as sanitizeSecretText } from './security/SecretSanitizer.js';
+import { redactSecrets as sanitizeSecretText } from '../domain/security/domain/services/SecretSanitizer.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import type { ILlmProvider } from '../providers/ILlmProvider.js';

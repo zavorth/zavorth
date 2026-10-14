@@ -1,15 +1,15 @@
 import { ExecutionRequest } from '../contracts/ExecutionContract.js';
 import type { ZavorthCapabilityRunEnvelope } from '../contracts/ZavorthMutationPlaneContract.js';
-import { DockerSandboxRuntime } from './sandbox/DockerSandboxRuntime.js';
-import type { DockerSandboxStatus } from './sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime } from './sandbox/FirecrackerSandboxRuntime.js';
-import type { FirecrackerSandboxStatus } from './sandbox/FirecrackerSandboxRuntime.js';
-import type { SandboxLanguage, SandboxSecurityLevel } from './sandbox/ISandboxRuntime.js';
-import type { SandboxResult } from './sandbox/ISandboxRuntime.js';
-import { LocalJailSandboxRuntime } from './sandbox/LocalJailSandboxRuntime.js';
-import { SandboxPolicyService } from './sandbox/SandboxPolicyService.js';
-import { WasmSandboxRuntime } from './sandbox/WasmSandboxRuntime.js';
-import { SecurityOrchestratorEngine } from './sandbox/SecurityOrchestratorEngine.js';
+import { DockerSandboxRuntime } from '../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import type { DockerSandboxStatus } from '../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import { FirecrackerSandboxRuntime } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
+import type { FirecrackerSandboxStatus } from '../domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
+import type { SandboxLanguage, SandboxSecurityLevel } from '../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
+import type { SandboxResult } from '../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
+import { LocalJailSandboxRuntime } from '../domain/governance/infrastructure/sandbox/LocalJailSandboxRuntime.js';
+import { SandboxPolicyService } from '../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
+import { WasmSandboxRuntime } from '../domain/governance/infrastructure/sandbox/WasmSandboxRuntime.js';
+import { SecurityOrchestratorEngine } from '../domain/governance/infrastructure/sandbox/SecurityOrchestratorEngine.js';
 
 export type SandboxTierDecision = {
   tier: SandboxSecurityLevel;

@@ -63,7 +63,7 @@ export type ZavorthMnemosFtsIndexSnapshot = {
   };
 };
 
-import { redactSecrets as sanitizeSecretText } from './security/SecretSanitizer.js';
+import { redactSecrets as sanitizeSecretText } from '../domain/security/domain/services/SecretSanitizer.js';
 
 function redact(value: string): string {
   return sanitizeSecretText(value);

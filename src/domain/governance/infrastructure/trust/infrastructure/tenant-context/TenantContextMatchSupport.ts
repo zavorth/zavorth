@@ -1,4 +1,4 @@
-import type { Task } from '../../../../contracts/TaskContract.js';
+import type { Task } from '../../../../../../contracts/TaskContract.js';
 import type { TenantContext } from './TenantContextTypes.js';
 
 export function matchesResolvedTaskTenant(

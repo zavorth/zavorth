@@ -1,4 +1,4 @@
-import { SandboxPolicyService } from './sandbox/SandboxPolicyService.js';
+import { SandboxPolicyService } from '../domain/governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { ZavorthRuntimeModesService, type ZavorthRuntimeModeSnapshot } from './ZavorthRuntimeModesService.js';
 import { OperationsHealthService, type OperationsHealthSnapshot } from '../observability/OperationsHealthService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
