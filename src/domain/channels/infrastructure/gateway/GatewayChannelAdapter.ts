@@ -1,4 +1,4 @@
-import type { ChannelCapabilities } from '../../../../services/ZavorthChannelCapabilitiesService.js';
+import type { ChannelCapabilities } from '../../../../domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
 import type { ChannelSetupGuidance } from '../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 export interface GatewayChannelAdapter {

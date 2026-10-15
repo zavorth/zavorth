@@ -14,10 +14,10 @@ import { config } from '../../../../config/index.js';
 
 import {
   ChannelInstallScaffoldService,
-} from '../../../../services/ChannelInstallScaffoldService.js';
+} from '../../../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 
 import { buildZavorthProductModeSnapshot, type ZavorthProductModeSnapshot } from '../../../../services/ProductModeService.js';
-import { ProductChannelExperienceService } from '../../../../services/ProductChannelExperienceService.js';
+import { ProductChannelExperienceService } from '../../../../domain/channels/application/services/ProductChannelExperienceService.js';
 
 export type RuntimeInstallJourneyPhase = {
   id: string;

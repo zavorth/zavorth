@@ -34,7 +34,7 @@ export async function startWhatsAppBridgeSupervisorSidecar(
     if (!baileysProvider || !autoBridge) {
       return;
     }
-    const { getWhatsAppBridgeSupervisor } = await import('../../../../services/WhatsAppBridgeRuntime.js');
+    const { getWhatsAppBridgeSupervisor } = await import('../../../../domain/channels/infrastructure/transports/WhatsAppBridgeRuntime.js');
     const supervisor = getWhatsAppBridgeSupervisor(process.cwd());
     const started = await supervisor.start();
     log(
@@ -74,7 +74,7 @@ export async function startWhatsAppBridgeInboundPoller(input: {
       return;
     }
     const { getWhatsAppBridgeSupervisor, getWhatsAppBridgeInboundPoller } = await import(
-      '../../../../services/WhatsAppBridgeRuntime.js'
+      '../../../../domain/channels/infrastructure/transports/WhatsAppBridgeRuntime.js'
     );
     const supervisor = getWhatsAppBridgeSupervisor(process.cwd());
     const poller = getWhatsAppBridgeInboundPoller({

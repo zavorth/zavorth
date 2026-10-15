@@ -1,5 +1,5 @@
-import { DiscordGatewayRepairFlowService } from '../../../../services/DiscordGatewayRepairFlowService.js';
-import { GatewayHealthRenewalService } from '../../../../services/GatewayHealthRenewalService.js';
+import { DiscordGatewayRepairFlowService } from '../../../../domain/channels/infrastructure/transports/DiscordGatewayRepairFlowService.js';
+import { GatewayHealthRenewalService } from '../../../../domain/channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
 import type {
   RuntimeAccessChannelProviderDoctorSnapshot,
   RuntimeAccessZavorthControlSnapshot,
