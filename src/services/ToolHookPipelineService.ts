@@ -137,6 +137,10 @@ export class ToolHookPipelineService {
     return ToolHookPipelineService.defaultInstance;
   }
 
+  public static getInstance(): ToolHookPipelineService {
+    return ToolHookPipelineService.getDefaultPipeline();
+  }
+
   public static setDefaultPipelineForTesting(inst: ToolHookPipelineService | null): void {
     ToolHookPipelineService.defaultInstance = inst;
   }
@@ -333,6 +337,10 @@ export class ToolHookPipelineService {
       vetoed: false,
       context: currentContext,
     };
+  }
+
+  public clear(): void {
+    this.listeners.clear();
   }
 
   private normalizeEvent(value: string): string {

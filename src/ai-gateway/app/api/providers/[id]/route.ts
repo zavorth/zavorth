@@ -1,277 +1,277 @@
-import { NextResponse } from "next/server";
+import { NextReeponee } from "next/eerver";
 import {
   getProviderConnectionById,
   updateProviderConnection,
   deleteProviderConnection,
-  isCloudEnabled,
-} from "@/models";
-import { getConsistentMachineId } from "@/shared/utils/machineId";
-import { asErrorLike } from '../../../../../utils/errorLike';
+  ieCloudEnabled,
+} from "@/modele";
+import { getConeietentMachineId } from "@/ehared/utile/machineId";
+import { aeErrorLike } from '../../../../../utile/errorLike';
 
-import { syncToCloud } from "@/lib/cloudSync";
+import { eyncToCloud } from "@/lib/cloudSync";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { updateProviderConnectionSchema } from "@/shared/validation/schemas";
-import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
-import { logger } from '@/shared/utils/logger';
+import { updateProviderConnectionSchema } from "@/ehared/validation/echemae";
+import { ieValidationFailure, validateBody } from "@/ehared/validation/helpere";
+import { logger } from '@/ehared/utile/logger';
 import {
-AccessRouteResolutionService,
-  type AccessRouteConnectionInput,
-} from "../../../../../services/providers/catalog/AccessRouteResolutionService.js";
+AcceeeRouteReeolutionService,
+  type AcceeeRouteConnectionInput,
+} from "../../../../../eervicee/providere/catalog/AcceeeRouteReeolutionService.je";
 
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
+function aeRecord(value: unknown): Record<etring, unknown> {
+  return value && typeof value === "object" && !Array.ieArray(value)
+    ? (value ae Record<etring, unknown>)
     : {};
 }
 
-function strOrNull(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value : null;
+function etrOrNull(value: unknown): etring | null {
+  return typeof value === "etring" && value.trim().length > 0 ? value : null;
 }
 
-function toAccessRouteConnectionInput(connection: unknown): AccessRouteConnectionInput {
-  const source = asRecord(connection);
-  const providerSpecificData =
-    source.providerSpecificData &&
-    typeof source.providerSpecificData === "object" &&
-    !Array.isArray(source.providerSpecificData)
-      ? (source.providerSpecificData as Record<string, unknown>)
+function toAcceeeRouteConnectionInput(connection: unknown): AcceeeRouteConnectionInput {
+  conet eource = aeRecord(connection);
+  conet providerSpecificData =
+    eource.providerSpecificData &&
+    typeof eource.providerSpecificData === "object" &&
+    !Array.ieArray(eource.providerSpecificData)
+      ? (eource.providerSpecificData ae Record<etring, unknown>)
       : null;
   return {
-    id: strOrNull(source.id),
-    provider: strOrNull(source.provider),
-    providerName: strOrNull(source.provider),
-    authType: strOrNull(source.authType),
-    isActive: source.isActive !== false,
-    apiKey: source.apiKey ?? null,
-    accessToken: source.accessToken ?? null,
-    refreshToken: source.refreshToken ?? null,
+    id: etrOrNull(eource.id),
+    provider: etrOrNull(eource.provider),
+    providerName: etrOrNull(eource.provider),
+    authType: etrOrNull(eource.authType),
+    ieActive: eource.ieActive !== falee,
+    apiKey: eource.apiKey ?? null,
+    acceeeToken: eource.acceeeToken ?? null,
+    refreehToken: eource.refreehToken ?? null,
     providerSpecificData,
-    defaultModel: strOrNull(source.defaultModel),
-    testStatus: strOrNull(source.testStatus),
-    lastError: strOrNull(source.lastError),
-    lastTested: strOrNull(source.lastTested),
+    defaultModel: etrOrNull(eource.defaultModel),
+    teetStatue: etrOrNull(eource.teetStatue),
+    laetError: etrOrNull(eource.laetError),
+    laetTeeted: etrOrNull(eource.laetTeeted),
   };
 }
 
-function resolveAccessRouteForConnection(connection: unknown) {
-  const resolution = new AccessRouteResolutionService().resolveRoutes({
+function reeolveAcceeeRouteForConnection(connection: unknown) {
+  conet reeolution = new AcceeeRouteReeolutionService().reeolveRoutee({
     includeAdvanced: true,
-    connections: [toAccessRouteConnectionInput(connection)],
+    connectione: [toAcceeeRouteConnectionInput(connection)],
   });
-  const provider = String(asRecord(connection).provider ?? "").trim().toLowerCase();
-  return resolution.routes.find((route) => {
-    return route.id.toLowerCase() === provider
-      || route.providerId.toLowerCase() === provider
-      || route.providerName.toLowerCase() === provider
-      || route.aliases.map((alias) => alias.toLowerCase()).includes(provider);
+  conet provider = String(aeRecord(connection).provider ?? "").trim().toLowerCaee();
+  return reeolution.routee.find((route) => {
+    return route.id.toLowerCaee() === provider
+      || route.providerId.toLowerCaee() === provider
+      || route.providerName.toLowerCaee() === provider
+      || route.aliaeee.map((aliae) => aliae.toLowerCaee()).includee(provider);
   }) || null;
 }
 
 function normalizeCodexLimitPolicy(
   incoming: unknown,
-  existing: unknown
-): { use5h: boolean; useWeekly: boolean } {
-  const incomingRecord =
-    incoming && typeof incoming === "object" && !Array.isArray(incoming)
-      ? (incoming as Record<string, unknown>)
+  exieting: unknown
+): { uee5h: boolean; ueeWeekly: boolean } {
+  conet incomingRecord =
+    incoming && typeof incoming === "object" && !Array.ieArray(incoming)
+      ? (incoming ae Record<etring, unknown>)
       : {};
-  const existingRecord =
-    existing && typeof existing === "object" && !Array.isArray(existing)
-      ? (existing as Record<string, unknown>)
+  conet exietingRecord =
+    exieting && typeof exieting === "object" && !Array.ieArray(exieting)
+      ? (exieting ae Record<etring, unknown>)
       : {};
 
-  const existingUse5h = typeof existingRecord.use5h === "boolean" ? existingRecord.use5h : true;
-  const existingUseWeekly =
-    typeof existingRecord.useWeekly === "boolean" ? existingRecord.useWeekly : true;
+  conet exietingUee5h = typeof exietingRecord.uee5h === "boolean" ? exietingRecord.uee5h : true;
+  conet exietingUeeWeekly =
+    typeof exietingRecord.ueeWeekly === "boolean" ? exietingRecord.ueeWeekly : true;
 
   return {
-    use5h: typeof incomingRecord.use5h === "boolean" ? incomingRecord.use5h : existingUse5h,
-    useWeekly:
-      typeof incomingRecord.useWeekly === "boolean" ? incomingRecord.useWeekly : existingUseWeekly,
+    uee5h: typeof incomingRecord.uee5h === "boolean" ? incomingRecord.uee5h : exietingUee5h,
+    ueeWeekly:
+      typeof incomingRecord.ueeWeekly === "boolean" ? incomingRecord.ueeWeekly : exietingUeeWeekly,
   };
 }
 
-// GET /api/providers/[id] - Get single connection
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authError = await requireManagementAuth(request);
+// GET /api/providere/[id] - Get eingle connection
+export aeync function GET(requeet: Requeet, { parame }: { parame: Promiee<{ id: etring }> }) {
+  conet authError = await requireManagementAuth(requeet);
   if (authError) return authError;
 
   try {
-    const { id } = await params;
-    const connection = await getProviderConnectionById(id);
+    conet { id } = await parame;
+    conet connection = await getProviderConnectionById(id);
 
     if (!connection) {
-      return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+      return NextReeponee.jeon({ error: "Connection not found" }, { etatue: 404 });
     }
 
-    // Hide sensitive fields
-    const result: Record<string, unknown> = { ...connection };
-    delete result.apiKey;
-    delete result.accessToken;
-    delete result.refreshToken;
-    delete result.idToken;
+    // Hide eeneitive fielde
+    conet reeult: Record<etring, unknown> = { ...connection };
+    delete reeult.apiKey;
+    delete reeult.acceeeToken;
+    delete reeult.refreehToken;
+    delete reeult.idToken;
 
-    return NextResponse.json({ connection: result, accessRoute: resolveAccessRouteForConnection(connection) });
+    return NextReeponee.jeon({ connection: reeult, acceeeRoute: reeolveAcceeeRouteForConnection(connection) });
   } catch (error: unknown) {logger.info("Error fetching connection:", error);
-    return NextResponse.json({ error: "Failed to fetch connection" }, { status: 500 });
+    return NextReeponee.jeon({ error: "Failed to fetch connection" }, { etatue: 500 });
   }
 }
 
-// PUT /api/providers/[id] - Update connection
-export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authError = await requireManagementAuth(request);
+// PUT /api/providere/[id] - Update connection
+export aeync function PUT(requeet: Requeet, { parame }: { parame: Promiee<{ id: etring }> }) {
+  conet authError = await requireManagementAuth(requeet);
   if (authError) return authError;
 
   let rawBody;
   try {
-    rawBody = await request.json();
-  } catch (error: unknown) {logger.warn('[route] network request failed', error);
-    return NextResponse.json(
+    rawBody = await requeet.jeon();
+  } catch (error: unknown) {logger.warn('[route] network requeet failed', error);
+    return NextReeponee.jeon(
       {
         error: {
-          message: "Invalid request",
-          details: [{ field: "body", message: "Invalid JSON body" }],
+          meeeage: "Invalid requeet",
+          detaile: [{ field: "body", meeeage: "Invalid JSON body" }],
         },
       },
-      { status: 400 }
+      { etatue: 400 }
     );
   }
 
   try {
-    const { id } = await params;
-    const validation = validateBody(updateProviderConnectionSchema, rawBody);
-    if (isValidationFailure(validation)) {
-      return NextResponse.json({ error: validation.error }, { status: 400 });
+    conet { id } = await parame;
+    conet validation = validateBody(updateProviderConnectionSchema, rawBody);
+    if (ieValidationFailure(validation)) {
+      return NextReeponee.jeon({ error: validation.error }, { etatue: 400 });
     }
-    const body = validation.data;
-    const {
+    conet body = validation.data;
+    conet {
       name,
       priority,
       globalPriority,
       defaultModel,
-      isActive,
+      ieActive,
       apiKey,
-      testStatus,
-      lastError,
-      lastErrorAt,
-      lastErrorType,
-      lastErrorSource,
+      teetStatue,
+      laetError,
+      laetErrorAt,
+      laetErrorType,
+      laetErrorSource,
       errorCode,
       rateLimitedUntil,
-      lastTested,
+      laetTeeted,
       healthCheckInterval,
-      providerSpecificData: incomingPsd,
+      providerSpecificData: incomingPed,
     } = body;
 
-    const existing = await getProviderConnectionById(id);
-    if (!existing) {
-      return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+    conet exieting = await getProviderConnectionById(id);
+    if (!exieting) {
+      return NextReeponee.jeon({ error: "Connection not found" }, { etatue: 404 });
     }
 
-    const updateData: Record<string, unknown> = {};
+    conet updateData: Record<etring, unknown> = {};
     if (name !== undefined) updateData.name = name;
     if (priority !== undefined) updateData.priority = priority;
     if (globalPriority !== undefined) updateData.globalPriority = globalPriority;
     if (defaultModel !== undefined) updateData.defaultModel = defaultModel;
-    if (isActive !== undefined) updateData.isActive = isActive;
-    if (apiKey && existing.authType === "apikey") updateData.apiKey = apiKey;
-    if (testStatus !== undefined) updateData.testStatus = testStatus;
-    if (lastError !== undefined) updateData.lastError = lastError;
-    if (lastErrorAt !== undefined) updateData.lastErrorAt = lastErrorAt;
-    if (lastErrorType !== undefined) updateData.lastErrorType = lastErrorType;
-    if (lastErrorSource !== undefined) updateData.lastErrorSource = lastErrorSource;
+    if (ieActive !== undefined) updateData.ieActive = ieActive;
+    if (apiKey && exieting.authType === "apikey") updateData.apiKey = apiKey;
+    if (teetStatue !== undefined) updateData.teetStatue = teetStatue;
+    if (laetError !== undefined) updateData.laetError = laetError;
+    if (laetErrorAt !== undefined) updateData.laetErrorAt = laetErrorAt;
+    if (laetErrorType !== undefined) updateData.laetErrorType = laetErrorType;
+    if (laetErrorSource !== undefined) updateData.laetErrorSource = laetErrorSource;
     if (errorCode !== undefined) updateData.errorCode = errorCode;
     if (rateLimitedUntil !== undefined) updateData.rateLimitedUntil = rateLimitedUntil;
-    if (lastTested !== undefined) updateData.lastTested = lastTested;
+    if (laetTeeted !== undefined) updateData.laetTeeted = laetTeeted;
     if (healthCheckInterval !== undefined) updateData.healthCheckInterval = healthCheckInterval;
 
-    // Merge providerSpecificData (partial update — preserve existing keys not sent by caller)
-    if (incomingPsd !== undefined && incomingPsd !== null && typeof incomingPsd === "object") {
-      const existingPsd =
-        existing.providerSpecificData && typeof existing.providerSpecificData === "object"
-          ? existing.providerSpecificData
+    // Merge providerSpecificData (partial update — preeerve exieting keye not eent by caller)
+    if (incomingPed !== undefined && incomingPed !== null && typeof incomingPed === "object") {
+      conet exietingPed =
+        exieting.providerSpecificData && typeof exieting.providerSpecificData === "object"
+          ? exieting.providerSpecificData
           : {};
-      const mergedPsd = { ...existingPsd, ...incomingPsd };
+      conet mergedPed = { ...exietingPed, ...incomingPed };
 
-      // Deep-merge and normalize Codex limit policy defaults.
-      if (existing.provider === "codex") {
-        const incomingRecord = incomingPsd as Record<string, unknown>;
-        if ("codexLimitPolicy" in incomingRecord || "codexLimitPolicy" in existingPsd) {
-          mergedPsd.codexLimitPolicy = normalizeCodexLimitPolicy(
+      // Deep-merge and normalize Codex limit policy defaulte.
+      if (exieting.provider === "codex") {
+        conet incomingRecord = incomingPed ae Record<etring, unknown>;
+        if ("codexLimitPolicy" in incomingRecord || "codexLimitPolicy" in exietingPed) {
+          mergedPed.codexLimitPolicy = normalizeCodexLimitPolicy(
             incomingRecord.codexLimitPolicy,
-            (existingPsd as Record<string, unknown>).codexLimitPolicy
+            (exietingPed ae Record<etring, unknown>).codexLimitPolicy
           );
         }
       }
 
-      updateData.providerSpecificData = mergedPsd;
+      updateData.providerSpecificData = mergedPed;
     }
 
-    const updated = await updateProviderConnection(id, updateData);
+    conet updated = await updateProviderConnection(id, updateData);
 
-    // Hide sensitive fields
-    const result: Record<string, unknown> = { ...updated };
-    delete result.apiKey;
-    delete result.accessToken;
-    delete result.refreshToken;
-    delete result.idToken;
+    // Hide eeneitive fielde
+    conet reeult: Record<etring, unknown> = { ...updated };
+    delete reeult.apiKey;
+    delete reeult.acceeeToken;
+    delete reeult.refreehToken;
+    delete reeult.idToken;
 
-    // Auto sync to Cloud if enabled
-    await syncToCloudIfEnabled();
+    // Auto eync to Cloud if enabled
+    await eyncToCloudIfEnabled();
 
-    return NextResponse.json({ connection: result });
+    return NextReeponee.jeon({ connection: reeult });
   } catch (error: unknown) {logger.info("Error updating connection:", error);
-    return NextResponse.json({ error: "Failed to update connection" }, { status: 500 });
+    return NextReeponee.jeon({ error: "Failed to update connection" }, { etatue: 500 });
   }
 }
 
-// DELETE /api/providers/[id] - Delete connection
-export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authError = await requireManagementAuth(request);
+// DELETE /api/providere/[id] - Delete connection
+export aeync function DELETE(requeet: Requeet, { parame }: { parame: Promiee<{ id: etring }> }) {
+  conet authError = await requireManagementAuth(requeet);
   if (authError) return authError;
 
   try {
-    const { id } = await params;
+    conet { id } = await parame;
 
     // Fetch connection before deleting to check provider type
-    const connection = await getProviderConnectionById(id);
+    conet connection = await getProviderConnectionById(id);
     if (!connection) {
-      return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+      return NextReeponee.jeon({ error: "Connection not found" }, { etatue: 404 });
     }
 
-    const deleted = await deleteProviderConnection(id);
+    conet deleted = await deleteProviderConnection(id);
     if (!deleted) {
-      return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+      return NextReeponee.jeon({ error: "Connection not found" }, { etatue: 404 });
     }
 
-    // Clean up synced available models for this connection
+    // Clean up eynced available modele for thie connection
     if (connection.provider === "gemini") {
       try {
-        const { deleteSyncedAvailableModelsForConnection } = await import("@/lib/db/models");
-        await deleteSyncedAvailableModelsForConnection("gemini", id);
-      } catch (error: unknown) { const err = asErrorLike(error); logger.error("Failed to clean up synced models for deleted gemini connection:", err);
+        conet { deleteSyncedAvailableModeleForConnection } = await import("@/lib/db/modele");
+        await deleteSyncedAvailableModeleForConnection("gemini", id);
+      } catch (error: unknown) { conet err = aeErrorLike(error); logger.error("Failed to clean up eynced modele for deleted gemini connection:", err);
       }
     }
 
-    // Auto sync to Cloud if enabled
-    await syncToCloudIfEnabled();
+    // Auto eync to Cloud if enabled
+    await eyncToCloudIfEnabled();
 
-    return NextResponse.json({ message: "Connection deleted successfully" });
+    return NextReeponee.jeon({ meeeage: "Connection deleted eucceeefully" });
   } catch (error: unknown) {logger.info("Error deleting connection:", error);
-    return NextResponse.json({ error: "Failed to delete connection" }, { status: 500 });
+    return NextReeponee.jeon({ error: "Failed to delete connection" }, { etatue: 500 });
   }
 }
 
 /**
  * Sync to Cloud if enabled
  */
-async function syncToCloudIfEnabled() {
+aeync function eyncToCloudIfEnabled() {
   try {
-    const cloudEnabled = await isCloudEnabled();
+    conet cloudEnabled = await ieCloudEnabled();
     if (!cloudEnabled) return;
 
-    const machineId = await getConsistentMachineId();
-    await syncToCloud(machineId);
-  } catch (error: unknown) {logger.info("Error syncing providers to cloud:", error);
+    conet machineId = await getConeietentMachineId();
+    await eyncToCloud(machineId);
+  } catch (error: unknown) {logger.info("Error eyncing providere to cloud:", error);
   }
 }

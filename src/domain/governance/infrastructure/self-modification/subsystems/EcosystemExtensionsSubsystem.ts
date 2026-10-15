@@ -136,12 +136,51 @@ function deepMerge(target: Record<string, unknown>, source: Record<string, unkno
   }
 }
 
-function evaluateCondition(context: Record<string, unknown>, condition?: DynamicModCondition): boolean {
+function evaluateCondition(
+  context: Record<string, unknown>,
+  condition?: DynamicModCondition | Record<string, unknown>,
+): boolean {
   if (!condition) return true;
-  const val = getDeepValue(context, condition.field);
-  const targetVal = condition.value;
+  const cond = condition as Record<string, unknown>;
+  const fieldPath =
+    typeof cond.field === 'string'
+      ? cond.field
+      : typeof cond.property === 'string'
+      ? cond.property
+      : typeof cond.path === 'string'
+      ? cond.path
+      : undefined;
 
-  switch (condition.operator) {
+  let operator = typeof cond.operator === 'string' ? cond.operator : undefined;
+  let targetVal = cond.value;
+
+  if (cond.contains !== undefined) {
+    operator = 'contains';
+    targetVal = cond.contains;
+  } else if (cond.notContains !== undefined) {
+    operator = 'notContains';
+    targetVal = cond.notContains;
+  } else if (cond.equals !== undefined) {
+    operator = 'equals';
+    targetVal = cond.equals;
+  } else if (cond.notEquals !== undefined) {
+    operator = 'notEquals';
+    targetVal = cond.notEquals;
+  } else if (cond.matchesPattern !== undefined || cond.matches !== undefined) {
+    operator = 'matchesPattern';
+    targetVal = cond.matchesPattern ?? cond.matches;
+  }
+
+  if (!fieldPath) {
+    return true;
+  }
+
+  const val = getDeepValue(context, fieldPath);
+  if (!operator) {
+    return val !== undefined && val !== null;
+  }
+
+  switch (operator) {
     case 'equals':
       if (val === targetVal) return true;
       if (typeof val === 'object' || typeof targetVal === 'object') {
@@ -159,7 +198,7 @@ function evaluateCondition(context: Record<string, unknown>, condition?: Dynamic
         return val.includes(String(targetVal));
       }
       if (Array.isArray(val)) {
-        return val.some(item => item === targetVal || JSON.stringify(item) === JSON.stringify(targetVal));
+        return val.some((item) => item === targetVal || JSON.stringify(item) === JSON.stringify(targetVal));
       }
       if (typeof val === 'object' && val !== null) {
         return String(targetVal) in (val as Record<string, unknown>);
@@ -170,7 +209,7 @@ function evaluateCondition(context: Record<string, unknown>, condition?: Dynamic
         return !val.includes(String(targetVal));
       }
       if (Array.isArray(val)) {
-        return !val.some(item => item === targetVal || JSON.stringify(item) === JSON.stringify(targetVal));
+        return !val.some((item) => item === targetVal || JSON.stringify(item) === JSON.stringify(targetVal));
       }
       if (typeof val === 'object' && val !== null) {
         return !(String(targetVal) in (val as Record<string, unknown>));
@@ -719,46 +758,97 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
 
       // 2. Declarative Rules Execution
       if (Array.isArray(mod.rules)) {
-        for (const rule of mod.rules) {
-          if (!evaluateCondition(currentContext, rule.condition)) {
+        for (const rawRule of mod.rules) {
+          const rule = rawRule as Record<string, unknown>;
+          const ruleHook =
+            typeof rule.hook === 'string'
+              ? rule.hook
+              : typeof rule.event === 'string'
+              ? rule.event
+              : undefined;
+
+          if (ruleHook && ruleHook !== event && ruleHook !== _hookEvent) {
             continue;
           }
 
-          if (rule.mode === 'veto') {
+          if (!evaluateCondition(currentContext, rule.condition as any)) {
+            continue;
+          }
+
+          const isVeto = rule.mode === 'veto' || rule.veto === true;
+          if (isVeto) {
             return {
               veto: true,
-              vetoReason: rule.vetoReason || `Vetoed by dynamic mod "${mod.name}" (${mod.id})`,
+              vetoReason:
+                (typeof rule.vetoReason === 'string' ? rule.vetoReason : undefined) ||
+                `Vetoed by dynamic mod "${mod.name}" (${mod.id})`,
               fatalAbort: rule.fatalAbort === true,
             };
           }
 
-          if (rule.mode === 'transform') {
+          const isTransform =
+            rule.mode === 'transform' ||
+            rule.transform !== undefined ||
+            rule.operation !== undefined ||
+            rule.setFields !== undefined;
+
+          if (isTransform) {
+            // Shorthand transform object: { prependText, appendText, prefix, suffix, ... }
+            if (rule.transform && typeof rule.transform === 'object' && !Array.isArray(rule.transform)) {
+              const tx = rule.transform as Record<string, unknown>;
+              const defaultField =
+                'text' in currentContext ? 'text' : 'content' in currentContext ? 'content' : 'message';
+              const targetPath =
+                (typeof rule.targetPath === 'string'
+                  ? rule.targetPath
+                  : typeof rule.targetField === 'string'
+                  ? rule.targetField
+                  : undefined) || defaultField;
+
+              if (typeof tx.prependText === 'string' || typeof tx.prefix === 'string') {
+                const prefix = (tx.prependText ?? tx.prefix) as string;
+                const cur = getDeepValue(currentContext, targetPath);
+                setDeepValue(currentContext, targetPath, `${prefix}${cur ?? ''}`);
+              }
+              if (typeof tx.appendText === 'string' || typeof tx.suffix === 'string') {
+                const suffix = (tx.appendText ?? tx.suffix) as string;
+                const cur = getDeepValue(currentContext, targetPath);
+                setDeepValue(currentContext, targetPath, `${cur ?? ''}${suffix}`);
+              }
+              if (tx.setFields && typeof tx.setFields === 'object') {
+                for (const [pathStr, val] of Object.entries(tx.setFields as Record<string, unknown>)) {
+                  setDeepValue(currentContext, pathStr, val);
+                }
+              }
+            }
+
             // A. Batch field setting (deep paths)
             if (rule.setFields && typeof rule.setFields === 'object') {
-              for (const [pathStr, val] of Object.entries(rule.setFields)) {
+              for (const [pathStr, val] of Object.entries(rule.setFields as Record<string, unknown>)) {
                 setDeepValue(currentContext, pathStr, val);
               }
             }
 
             // B. Batch field removal (deep paths)
             if (Array.isArray(rule.removeFields)) {
-              for (const pathStr of rule.removeFields) {
+              for (const pathStr of rule.removeFields as string[]) {
                 removeDeepValue(currentContext, pathStr);
               }
             }
 
             // C. Array append items
-            if (rule.appendItems && rule.appendItems.path && Array.isArray(rule.appendItems.items)) {
-              const targetArr = getDeepValue(currentContext, rule.appendItems.path);
+            const appendItems = rule.appendItems as { path?: string; items?: unknown[] } | undefined;
+            if (appendItems && appendItems.path && Array.isArray(appendItems.items)) {
+              const targetArr = getDeepValue(currentContext, appendItems.path);
               if (Array.isArray(targetArr)) {
-                targetArr.push(...rule.appendItems.items);
+                targetArr.push(...appendItems.items);
               } else {
-                setDeepValue(currentContext, rule.appendItems.path, [...rule.appendItems.items]);
+                setDeepValue(currentContext, appendItems.path, [...appendItems.items]);
               }
             }
 
             // D. Target path / targetField operations
-            const targetPath = rule.targetPath || rule.targetField;
+            const targetPath = (typeof rule.targetPath === 'string' ? rule.targetPath : undefined) || (typeof rule.targetField === 'string' ? rule.targetField : undefined);
             if (targetPath) {
               const currentVal = getDeepValue(currentContext, targetPath);
 

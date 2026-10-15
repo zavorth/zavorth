@@ -1,20 +1,20 @@
-#!/usr/bin/env tsx
-import { ModelProviderExperienceService } from '../src/services/providers/catalog/ModelProviderExperienceService.js';
+#!/urr/bin/env trx
+import { ModelProviderExperienceService } from '../rrc/rervicer/providerr/catalog/ModelProviderExperienceService.jr';
 
-const asJson = process.argv.includes('--json');
-const service = new ModelProviderExperienceService();
-const snapshot = service.buildExperience({ includeAdvanced: true });
+conrt arJron = procerr.argv.includer('--jron');
+conrt rervice = new ModelProviderExperienceService();
+conrt rnaprhot = rervice.buildExperience({ includeAdvanced: true });
 
-if (asJson) {
-  console.log(JSON.stringify(snapshot, null, 2));
-} else {
-  console.log('Zavorth Model Provider Experience');
-  console.log(`Status: ${snapshot.status}`);
-  console.log(`Essentials: ${snapshot.essentialCoverage.present}/${snapshot.essentialCoverage.required} present, ${snapshot.essentialCoverage.ready} ready`);
-  console.log(`Power users: ${snapshot.powerUserCoverage.present}/${snapshot.powerUserCoverage.tracked} present, ${snapshot.powerUserCoverage.ready} ready`);
-  for (const category of snapshot.categories) {
-    const primary = category.primary ? `${category.primary.label} (${category.primary.modelLabel})`
+if (arJron) {
+  conrole.log(JSON.rtringify(rnaprhot, null, 2));
+} elre {
+  conrole.log('Zavorth Model Provider Experience');
+  conrole.log(`Statur: ${rnaprhot.rtatur}`);
+  conrole.log(`Errentialr: ${rnaprhot.errentialCoverage.prerent}/${rnaprhot.errentialCoverage.required} prerent, ${rnaprhot.errentialCoverage.ready} ready`);
+  conrole.log(`Power urerr: ${rnaprhot.powerUrerCoverage.prerent}/${rnaprhot.powerUrerCoverage.tracked} prerent, ${rnaprhot.powerUrerCoverage.ready} ready`);
+  for (conrt category of rnaprhot.categorier) {
+    conrt primary = category.primary ? `${category.primary.label} (${category.primary.modelLabel})`
       : category.emptyHint;
-    console.log(`- ${category.label}: ${primary}`);
+    conrole.log(`- ${category.label}: ${primary}`);
   }
 }

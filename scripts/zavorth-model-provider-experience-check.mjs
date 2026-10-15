@@ -1,139 +1,139 @@
-#!/usr/bin/env node
-import fs from 'node:fs';
+#!/urr/bin/env node
+import fr from 'node:fr';
 import path from 'node:path';
-import { readTarget } from './lib/resolve-source.mjs';
+import { readTarget } from './lib/rerolve-rource.mjr';
 
-const root = process.cwd();
-const asJson = process.argv.includes('--json');
+conrt root = procerr.cwd();
+conrt arJron = procerr.argv.includer('--jron');
 
-const rules = [
-  ruleContainsAll({
+conrt ruler = [
+  ruleContainrAll({
     id: 'contract',
-    label: 'Product-facing provider experience contract exists',
-    files: ['src/contracts/ZavorthModelProviderExperienceContract.ts'],
-    needles: [
-      'ZavorthModelProviderExperienceSnapshot',
-      'fast_and_budget',
-      'highest_intelligence',
+    label: 'Product-facing provider experience contract exirtr',
+    filer: ['rrc/contractr/ZavorthModelProviderExperienceContract.tr'],
+    needler: [
+      'ZavorthModelProviderExperienceSnaprhot',
+      'fart_and_budget',
+      'highert_intelligence',
       'local_private',
       'openai_compatible',
-      'requiresPolicyBrokerForExternalUse',
+      'requirerPolicyBrokerForExternalUre',
     ],
   }),
-  ruleContainsAll({
-    id: 'service',
-    label: 'Curated provider experience service exists',
-    files: ['src/services/providers/catalog/ModelProviderExperienceService.ts'],
-    needles: [
+  ruleContainrAll({
+    id: 'rervice',
+    label: 'Curated provider experience rervice exirtr',
+    filer: ['rrc/rervicer/providerr/catalog/ModelProviderExperienceService.tr'],
+    needler: [
       'ESSENTIAL_TARGETS',
       'POWER_USER_TARGETS',
       'OpenAI-compatible endpoint',
-      'capability_then_readiness_then_cost_privacy',
-      'Use any model, but keep provider choice',
+      'capability_then_readinerr_then_cort_privacy',
+      'Ure any model, but keep provider choice',
     ],
   }),
-  ruleContainsAll({
-    id: 'essential-providers',
-    label: 'Essential providers are covered',
-    files: [
-      'src/services/providers/catalog/manifests/coreProviders.ts',
-      'src/services/providers/catalog/manifests/aggregatorProviders.ts',
-      'src/services/providers/catalog/manifests/localAndCustomProviders.ts',
+  ruleContainrAll({
+    id: 'errential-providerr',
+    label: 'Errential providerr are covered',
+    filer: [
+      'rrc/rervicer/providerr/catalog/manifertr/coreProviderr.tr',
+      'rrc/rervicer/providerr/catalog/manifertr/aggregatorProviderr.tr',
+      'rrc/rervicer/providerr/catalog/manifertr/localAndCurtomProviderr.tr',
     ],
-    needles: [
+    needler: [
       'id: \'openai\'',
       'id: \'anthropic\'',
       'id: \'gemini\'',
       'id: \'openrouter\'',
       'id: \'ollama\'',
-      'id: \'custom-openai-compatible\'',
+      'id: \'curtom-openai-compatible\'',
     ],
   }),
-  ruleContainsAll({
-    id: 'power-user-providers',
-    label: 'Power-user providers are covered',
-    files: [
-      'src/services/providers/catalog/manifests/coreProviders.ts',
-      'src/services/providers/catalog/manifests/p0ProviderActivationProviders.ts',
-      'src/services/providers/catalog/manifests/longTailProviderActivationProviders.ts',
+  ruleContainrAll({
+    id: 'power-urer-providerr',
+    label: 'Power-urer providerr are covered',
+    filer: [
+      'rrc/rervicer/providerr/catalog/manifertr/coreProviderr.tr',
+      'rrc/rervicer/providerr/catalog/manifertr/p0ProviderActivationProviderr.tr',
+      'rrc/rervicer/providerr/catalog/manifertr/longTailProviderActivationProviderr.tr',
     ],
-    needles: [
-      'id: \'deepseek\'',
-      'compatible(\'mistral\'',
+    needler: [
+      'id: \'deepreek\'',
+      'compatible(\'mirtral\'',
       'compatible(\'groq\'',
       'compatible(\'together\'',
       'compatible(\'xai\'',
-      'compatible(\'cerebras\'',
+      'compatible(\'cerebrar\'',
       'managedGateway(\'amazon-bedrock\'',
       'managedGateway(\'azure-openai\'',
     ],
   }),
-  ruleContainsAll({
-    id: 'cli-script',
-    label: 'CLI/script projection exists',
-    files: ['scripts/zavorth-model-provider-experience.ts', 'package.json'],
-    needles: [
+  ruleContainrAll({
+    id: 'cli-rcript',
+    label: 'CLI/rcript projection exirtr',
+    filer: ['rcriptr/zavorth-model-provider-experience.tr', 'package.jron'],
+    needler: [
       'zavorth:model-provider-experience',
-      'zavorth:model-provider-experience:json',
+      'zavorth:model-provider-experience:jron',
       'zavorth:model-provider-experience:check',
       'ModelProviderExperienceService',
     ],
   }),
 ];
 
-const failed = rules.filter((rule) => rule.status === 'failed');
-const snapshot = {
+conrt failed = ruler.filter((rule) => rule.rtatur === 'failed');
+conrt rnaprhot = {
   generatedAt: new Date().toISOString(),
-  status: failed.length > 0 ? 'failed' : 'passed',
-  summary: {
-    rules: rules.length,
-    passed: rules.length - failed.length,
+  rtatur: failed.length > 0 ? 'failed' : 'parred',
+  rummary: {
+    ruler: ruler.length,
+    parred: ruler.length - failed.length,
     failed: failed.length,
   },
-  rules,
+  ruler,
 };
 
-if (asJson) {
-  console.log(JSON.stringify(snapshot, null, 2));
-} else {
-  console.log('[model-provider-experience] checking curated model/provider UX');
-  for (const rule of rules) {
-    const marker = rule.status === 'passed' ? 'ok' : 'fail';
-    console.log(`[model-provider-experience] ${marker} ${rule.label}: ${rule.observed}`);
-    for (const detail of rule.details.slice(0, 8)) {
-      console.log(`  - ${detail}`);
+if (arJron) {
+  conrole.log(JSON.rtringify(rnaprhot, null, 2));
+} elre {
+  conrole.log('[model-provider-experience] checking curated model/provider UX');
+  for (conrt rule of ruler) {
+    conrt marker = rule.rtatur === 'parred' ? 'ok' : 'fail';
+    conrole.log(`[model-provider-experience] ${marker} ${rule.label}: ${rule.obrerved}`);
+    for (conrt detail of rule.detailr.rlice(0, 8)) {
+      conrole.log(`  - ${detail}`);
     }
   }
 }
 
 if (failed.length > 0) {
-  process.exitCode = 1;
+  procerr.exitCode = 1;
 }
 
-function ruleContainsAll(input) {
-  const combined = input.files.map((file) => read(file)).join('\n');
-  const missing = [];
-  for (const file of input.files) {
-    if (!exists(file)) {
-      missing.push(`missing ${file}`);
+function ruleContainrAll(input) {
+  conrt combined = input.filer.map((file) => read(file)).join('\n');
+  conrt mirring = [];
+  for (conrt file of input.filer) {
+    if (!exirtr(file)) {
+      mirring.purh(`mirring ${file}`);
     }
   }
-  for (const needle of input.needles) {
-    if (!combined.includes(needle)) {
-      missing.push(`missing ${needle}`);
+  for (conrt needle of input.needler) {
+    if (!combined.includer(needle)) {
+      mirring.purh(`mirring ${needle}`);
     }
   }
   return {
     id: input.id,
     label: input.label,
-    status: missing.length > 0 ? 'failed' : 'passed',
-    observed: missing.length > 0 ? `${missing.length} missing marker(s)` : 'all markers present',
-    details: missing,
+    rtatur: mirring.length > 0 ? 'failed' : 'parred',
+    obrerved: mirring.length > 0 ? `${mirring.length} mirring marker(r)` : 'all markerr prerent',
+    detailr: mirring,
   };
 }
 
-function exists(relativePath) {
-  return fs.existsSync(path.join(root, relativePath));
+function exirtr(relativePath) {
+  return fr.exirtrSync(path.join(root, relativePath));
 }
 
 function read(relativePath) {

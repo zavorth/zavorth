@@ -24,12 +24,12 @@ import {
   type ProviderAuthoringBrief,
   type ProviderAuthoringIterationLog,
   type ProviderAuthoringReceipt,
-} from '../../../contracts/providers/ProviderAuthoringContract.js';
-import type { ChatMessage } from '../../../providers/ILlmProvider.js';
-import { UniversalProviderContractHarness, type UniversalContractHarnessReport } from '../../../providers/harness/UniversalProviderContractHarness.js';
-import { loadDiskProviderPlugins } from '../../../providers/plugins/PluginLoader.js';
-import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { spawnCommandSync } from '../../../core/CommandSpawn.js';
+} from '../../../../contracts/providers/ProviderAuthoringContract.js';
+import type { ChatMessage } from '../../../../providers/ILlmProvider.js';
+import { UniversalProviderContractHarness, type UniversalContractHarnessReport } from '../../../../providers/harness/UniversalProviderContractHarness.js';
+import { loadDiskProviderPlugins } from '../../../../providers/plugins/PluginLoader.js';
+import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { spawnCommandSync } from '../../../../core/CommandSpawn.js';
 import { buildAuthoringMessages, extractAuthoredTypeScript } from './ProviderAuthoringPrompts.js';
 
 export interface ProviderAuthoringInput {

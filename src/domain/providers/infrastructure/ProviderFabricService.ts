@@ -6,7 +6,7 @@ import type {
   ProviderFabricDecision,
   ProviderCertificationResult,
   ProviderHealthState,
-} from '../../contracts/provider/ProviderFabricContract.js';
+} from '../../../contracts/provider/ProviderFabricContract.js';
 
 const VALID_HEALTH_STATES: ReadonlySet<string> = new Set(['healthy', 'degraded', 'open', 'closed']);
 const VALID_PRIVACY_LEVELS: ReadonlySet<string> = new Set(['local', 'vpc', 'public-cloud']);

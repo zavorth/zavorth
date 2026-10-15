@@ -15,6 +15,7 @@ import {
   type SandboxValidationChange,
   type ValidationReport,
 } from '../self-modification/SelfModificationValidationSandbox.js';
+import { createDefaultCognitiveSelfHealingSynthesizer } from './LlmCognitiveSelfHealingSynthesizer.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
@@ -79,7 +80,7 @@ export class AutonomousSelfHealingCoordinator {
     this.sandbox = options?.sandbox ?? new SelfModificationValidationSandbox({ projectRoot: this.projectRoot });
     this.hotLoader = options?.hotLoader ?? DynamicModuleHotLoader.getInstance();
     this.canaryMonitor = options?.canaryMonitor ?? SelfModCanaryMonitor.getInstance();
-    this.synthesizer = options?.synthesizer ?? null;
+    this.synthesizer = options?.synthesizer ?? createDefaultCognitiveSelfHealingSynthesizer({ projectRoot: this.projectRoot });
 
     if (options?.autoStart !== false) {
       this.startListening();
@@ -346,8 +347,21 @@ export class AutonomousSelfHealingCoordinator {
           totalAttempts: nextAttempt,
           finalError: errMsg,
         });
+        return false;
       }
-      return false;
+
+      // Retry with compiler / sandbox feedback for remaining attempts
+      logger.info(
+        `[AutonomousSelfHealingCoordinator] Retrying auto-heal with validation feedback for "${incidentId}" (attempt ${nextAttempt + 1}/${this.maxHealAttempts})`,
+      );
+      const enrichedDiagnostic: SelfHealingDiagnostic = {
+        ...diagnostic,
+        errors: [
+          ...(diagnostic.errors || []),
+          `[Sandbox Validation Failed on Attempt ${nextAttempt}]: ${errMsg}`,
+        ],
+      };
+      return this.handleCanaryFailure(enrichedDiagnostic);
     }
   }
 }

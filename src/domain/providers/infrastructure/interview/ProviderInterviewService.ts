@@ -23,16 +23,16 @@ import { ProviderProbeLadderService, type ProviderProbeInput } from './ProviderP
 import { ProviderInterviewStateStore } from './ProviderInterviewStateStore.js';
 import { DeclarativeWireSchemaCompiler } from './DeclarativeWireSchemaCompiler.js';
 import { ProviderAuthoringService } from '../authoring/ProviderAuthoringService.js';
-import { updateProviderInZavorthYaml } from '../../../config/zavorthYaml.js';
-import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
-import { ProviderFactory } from '../../../providers/ProviderFactory.js';
+import { updateProviderInZavorthYaml } from '../../../../config/zavorthYaml.js';
+import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
+import { ProviderFactory } from '../../../../providers/ProviderFactory.js';
 import {
   createSurfaceResponse,
   type SurfaceResponse,
   type SurfaceResponseAction,
-} from '../../../domain/surface/application/surface-response/SurfaceResponseContract.js';
-import { logger } from '../../../logger.js';
-import { asErrorLike } from '../../../utils/errorLike.js';
+} from '../../../../domain/surface/application/surface-response/SurfaceResponseContract.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export interface StartInterviewInput {
   providerId: string;

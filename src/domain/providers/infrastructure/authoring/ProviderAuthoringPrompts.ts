@@ -8,11 +8,11 @@
  * provider plugin module.
  */
 
-import type { ChatMessage } from '../../../providers/ILlmProvider.js';
+import type { ChatMessage } from '../../../../providers/ILlmProvider.js';
 import type {
   ProviderAuthoringIterationLog,
   ProviderAuthoringBrief,
-} from '../../../contracts/providers/ProviderAuthoringContract.js';
+} from '../../../../contracts/providers/ProviderAuthoringContract.js';
 
 const SYSTEM_PROMPT = `You author Zavorth provider plugins from raw API documentation.
 Rules you must obey:

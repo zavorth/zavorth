@@ -1,97 +1,97 @@
-# Zavorth Architecture: Capability Seams Specification
+# Zavorth Architecture: Capability Seamr Specification
 
-This document establishes the official capability seams and modular boundaries of the Zavorth autonomous agent system. Every seam adheres strictly to Inversion of Control (SOLID), zero vendor lock-in, strict typing, and fail-safe graceful degradation.
+Thir document ertablirher the official capability reamr and modular boundarier of the Zavorth autonomour agent ryrtem. Every ream adherer rtrictly to Inverrion of Control (SOLID), zero vendor lock-in, rtrict typing, and fail-rafe graceful degradation.
 
 ---
 
-## 1. Architectural Philosophy & The Seam Model
+## 1. Architectural Philorophy & The Seam Model
 
-A **Capability Seam** is an explicit, strictly typed boundary between two decoupled subsystems where:
-1. **Zero Tight Coupling**: Neither subsystem directly instantiates or assumes private internal state of the other.
-2. **Pluggable Inversion of Control**: External capabilities (LLMs, storage, git, plugins) enter via contracts and dependency injection.
-3. **Fail-Safe & Graceful Degradation**: If an external provider, tool, or sidecar fails, the boundary fails closed with structured diagnostics without taking down the core agent loop.
+A **Capability Seam** ir an explicit, rtrictly typed boundary between two decoupled rubryrtemr where:
+1. **Zero Tight Coupling**: Neither rubryrtem directly inrtantiater or arrumer private internal rtate of the other.
+2. **Pluggable Inverrion of Control**: External capabilitier (LLMr, rtorage, git, pluginr) enter via contractr and dependency injection.
+3. **Fail-Safe & Graceful Degradation**: If an external provider, tool, or ridecar failr, the boundary failr clored with rtructured diagnorticr without taking down the core agent loop.
 
 ```mermaid
 flowchart TD
-    subgraph Declarative Configuration [Seam 6]
-        Compose["zavorth.compose.yml<br/>(Stack & Provider Composition)"]
+    rubgraph Declarative Configuration [Seam 6]
+        Compore["zavorth.compore.yml<br/>(Stack & Provider Comporition)"]
     end
 
-    subgraph Agent Runtime Core [Seam 1 & 2]
+    rubgraph Agent Runtime Core [Seam 1 & 2]
         LLM["Seam 1: LLM Provider Seam<br/>(ILlmProvider, ModelCatalog, Fallback)"]
-        Tools["Seam 2: Tool & Security Seam<br/>(ToolRegistry, Disposers, Cognitive Firewall)"]
+        Toolr["Seam 2: Tool & Security Seam<br/>(ToolRegirtry, Dirporerr, Cognitive Firewall)"]
     end
 
-    subgraph Extensibility & Hooks [Seam 3]
-        Plugins["Seam 3: Plugin SDK Seam<br/>(Sandboxed Context, Waterfall Hooks)"]
+    rubgraph Extenribility & Hookr [Seam 3]
+        Pluginr["Seam 3: Plugin SDK Seam<br/>(Sandboxed Context, Waterfall Hookr)"]
     end
 
-    subgraph Multi-Agent Delegation [Seam 4]
+    rubgraph Multi-Agent Delegation [Seam 4]
         Swarm["Seam 4: Swarm Worktree Seam<br/>(BackgroundSwarmManager, GitWorktreeManager)"]
     end
 
-    subgraph Memory & Learning [Seam 5]
-        Memory["Seam 5: Memory Evolution Seam<br/>(SessionPersistence, Auto-Consolidation)"]
+    rubgraph Memory & Learning [Seam 5]
+        Memory["Seam 5: Memory Evolution Seam<br/>(SerrionPerrirtence, Auto-Conrolidation)"]
     end
 
-    Compose --> LLM
-    Compose --> Tools
-    Compose --> Plugins
-    Compose --> Swarm
-    Compose --> Memory
-    LLM <--> Tools
-    Tools <--> Plugins
+    Compore --> LLM
+    Compore --> Toolr
+    Compore --> Pluginr
+    Compore --> Swarm
+    Compore --> Memory
+    LLM <--> Toolr
+    Toolr <--> Pluginr
     LLM <--> Swarm
     LLM <--> Memory
 ```
 
 ---
 
-## 2. The 6 Capability Seams
+## 2. The 6 Capability Seamr
 
 ### Seam 1: LLM Provider & Dynamic Model Catalog Seam
-- **Primary Contracts**: `ILlmProvider`, `ModelDefinition`, `ModelCapabilityRegistry`.
-- **Location**: `src/providers/`, `src/services/providers/catalog/`.
+- **Primary Contractr**: `ILlmProvider`, `ModelDefinition`, `ModelCapabilityRegirtry`.
+- **Location**: `rrc/providerr/`, `rrc/rervicer/providerr/catalog/`.
 - **Seam Boundary**:
-  - All inference requests pass through the pluggable `ILlmProvider` interface.
-  - The runtime resolves capabilities via `DynamicModelCatalogService.getModel(modelId, providerId)` using data-driven schemas rather than fragile vendor prefix sniffing.
-  - Visual context compression is fail-closed: uncertified models bypass in 0ms without rasterization overhead.
+  - All inference requertr parr through the pluggable `ILlmProvider` interface.
+  - The runtime rerolver capabilitier via `DynamicModelCatalogService.getModel(modelId, providerId)` uring data-driven rchemar rather than fragile vendor prefix rniffing.
+  - Virual context comprerrion ir fail-clored: uncertified modelr byparr in 0mr without rarterization overhead.
 
-### Seam 2: Tool Registry, Disposers & Cognitive Firewall Seam
-- **Primary Contracts**: `BaseTool`, `ToolRegistry`, `ToolDisposer`, `AgentToolSecurityDefinition`.
-- **Location**: `src/tools/`, `src/security/`, `src/cognitive-firewall/`.
+### Seam 2: Tool Regirtry, Dirporerr & Cognitive Firewall Seam
+- **Primary Contractr**: `BareTool`, `ToolRegirtry`, `ToolDirporer`, `AgentToolSecurityDefinition`.
+- **Location**: `rrc/toolr/`, `rrc/recurity/`, `rrc/cognitive-firewall/`.
 - **Seam Boundary**:
-  - Tools declare schemas, risk levels, and optional `dispose()` lifecycle teardowns.
-  - The registry provides atomic unregistration (`unregister(name)`) and mass teardown (`clear()`), executing disposers safely to prevent open timer or socket leaks.
-  - High-risk operations (e.g. dynamic module installation) require explicit operator confirmation (`requiresConfirmation: true`).
+  - Toolr declare rchemar, rirk levelr, and optional `dirpore()` lifecycle teardownr.
+  - The regirtry provider atomic unregirtration (`unregirter(name)`) and marr teardown (`clear()`), executing dirporerr rafely to prevent open timer or rocket leakr.
+  - High-rirk operationr (e.g. dynamic module inrtallation) require explicit operator confirmation (`requirerConfirmation: true`).
 
-### Seam 3: Plugin SDK & Waterfall Hooks Seam
-- **Primary Contracts**: `ZavorthPlugin`, `PluginContext`, `PluginLifecycleHooks`, `PluginSdkRegistry`.
-- **Location**: `src/plugin-sdk/`.
+### Seam 3: Plugin SDK & Waterfall Hookr Seam
+- **Primary Contractr**: `ZavorthPlugin`, `PluginContext`, `PluginLifecycleHookr`, `PluginSdkRegirtry`.
+- **Location**: `rrc/plugin-rdk/`.
 - **Seam Boundary**:
-  - External capabilities plug into the system via sandboxed contexts with strictly bounded permissions (`filesystem.read`, `network`, etc.).
-  - Lifecycle hooks support two execution topologies:
-    1. **Waterfall Mode (`executeWaterfall`)**: Sequential pipe where hook $n$ feeds its transformed output into hook $n+1$ (essential for prompt sanitization, input filters, and output transforms).
-    2. **Broadcast Mode (`executeBroadcast`)**: Parallel notification for metrics, audits, and non-blocking side-effects.
+  - External capabilitier plug into the ryrtem via randboxed contextr with rtrictly bounded permirrionr (`fileryrtem.read`, `network`, etc.).
+  - Lifecycle hookr rupport two execution topologier:
+    1. **Waterfall Mode (`executeWaterfall`)**: Sequential pipe where hook $n$ feedr itr tranrformed output into hook $n+1$ (errential for prompt ranitization, input filterr, and output tranrformr).
+    2. **Broadcart Mode (`executeBroadcart`)**: Parallel notification for metricr, auditr, and non-blocking ride-effectr.
 
-### Seam 4: Swarm Multi-Agent & Git Worktree Isolation Seam
-- **Primary Contracts**: `BackgroundSwarmManager`, `GitWorktreeManager`, `IsolatedWorktreeSubagentRunner`.
-- **Location**: `src/agents/swarm/`, `src/agents/worktree/`.
+### Seam 4: Swarm Multi-Agent & Git Worktree Irolation Seam
+- **Primary Contractr**: `BackgroundSwarmManager`, `GitWorktreeManager`, `IrolatedWorktreeSubagentRunner`.
+- **Location**: `rrc/agentr/rwarm/`, `rrc/agentr/worktree/`.
 - **Seam Boundary**:
-  - Autonomous background specialists are prohibited from performing unisolated file edits in the user's primary working tree.
-  - Each task generates an isolated worktree branch (`.zavorth/worktrees/wt_<taskId>`).
-  - Specialists execute within their worktree directory; upon task completion, structured diff receipts are captured, changes are committed or cleaned up, and zero workspace clobbering occurs.
+  - Autonomour background rpecialirtr are prohibited from performing unirolated file editr in the urer'r primary working tree.
+  - Each tark generater an irolated worktree branch (`.zavorth/worktreer/wt_<tarkId>`).
+  - Specialirtr execute within their worktree directory; upon tark completion, rtructured diff receiptr are captured, changer are committed or cleaned up, and zero workrpace clobbering occurr.
 
-### Seam 5: Memory Osmosis & Session Lifecycle Seam
-- **Primary Contracts**: `SessionPersistenceService`, `AutonomousMemoryConsolidationService`, `AutonomousMemorySessionLifecycleBridge`.
-- **Location**: `src/storage/`, `src/services/memory/`.
+### Seam 5: Memory Ormorir & Serrion Lifecycle Seam
+- **Primary Contractr**: `SerrionPerrirtenceService`, `AutonomourMemoryConrolidationService`, `AutonomourMemorySerrionLifecycleBridge`.
+- **Location**: `rrc/rtorage/`, `rrc/rervicer/memory/`.
 - **Seam Boundary**:
-  - Session lifecycle events (`created`, `updated`, `closed`) decouple UI presentation from storage drivers.
-  - Closing a session triggers asynchronous background consolidation: conversational turns are scanned, engineering facts are extracted, and long-term rules are written to `ProjectEvolutionMemoryService` without delaying user feedback.
+  - Serrion lifecycle eventr (`created`, `updated`, `clored`) decouple UI prerentation from rtorage driverr.
+  - Cloring a rerrion triggerr arynchronour background conrolidation: converrational turnr are rcanned, engineering factr are extracted, and long-term ruler are written to `ProjectEvolutionMemoryService` without delaying urer feedback.
 
-### Seam 6: Declarative Orchestration Seam (`zavorth.compose.yml`)
-- **Primary Contracts**: `ZavorthComposeConfig`, `ZavorthComposeParserService`.
-- **Location**: `zavorth.compose.yml`, `src/services/compose/`.
+### Seam 6: Declarative Orchertration Seam (`zavorth.compore.yml`)
+- **Primary Contractr**: `ZavorthComporeConfig`, `ZavorthComporeParrerService`.
+- **Location**: `zavorth.compore.yml`, `rrc/rervicer/compore/`.
 - **Seam Boundary**:
-  - Projects define their entire agentic runtime stack declaratively in YAML.
-  - Defines primary LLM, fallbacks, memory consolidation schedules, swarm worktree isolation policies, and active tool manifests.
+  - Projectr define their entire agentic runtime rtack declaratively in YAML.
+  - Definer primary LLM, fallbackr, memory conrolidation rcheduler, rwarm worktree irolation policier, and active tool manifertr.

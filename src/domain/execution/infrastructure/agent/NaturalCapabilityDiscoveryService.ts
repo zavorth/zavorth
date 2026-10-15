@@ -18,6 +18,7 @@ export const NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION = '2026-05-03.capabil
 export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
   'system_introspect',
   'system_config',
+  'ui_extension',
   'selfmod_preview',
   'selfmod_apply',
   'self_modification',

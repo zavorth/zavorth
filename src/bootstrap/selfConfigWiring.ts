@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { SystemConfigTool } from '../tools/SystemConfigTool.js';
 import { SystemIntrospectTool } from '../domain/ecosystem/tools/SystemIntrospectTool.js';
+import { UiExtensionTool } from '../domain/ecosystem/tools/UiExtensionTool.js';
 import { createDefaultSubsystemRegistry } from '../domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
 import {
   getUnifiedApprovalHarness,
@@ -16,10 +17,13 @@ import {
   attachSystemLifecycleJournal,
   type SystemLifecycleJournalHandle,
 } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleJournal.js';
+import { AutonomousSelfHealingCoordinator } from '../domain/governance/infrastructure/control-planes/AutonomousSelfHealingCoordinator.js';
 
 export type SelfConfigWiring = {
   readonly tool: SystemConfigTool;
   readonly introspectTool: SystemIntrospectTool;
+  readonly uiExtensionTool: UiExtensionTool;
+  readonly selfHealingCoordinator: AutonomousSelfHealingCoordinator;
   readonly receiptJournal: ApprovalReceiptJournal;
   readonly lifecycleJournal: SystemLifecycleJournalHandle;
   readonly stateDirectory: string;
@@ -78,15 +82,35 @@ export function wireSelfConfigToolRuntime(
       'Introspects Zavorth runtime capabilities, readiness states (operational, unconfigured, partial_stub, disabled_by_policy, degraded), task routes, channels, tools, mods, and governance posture.',
   });
 
+  const uiExtensionTool = new UiExtensionTool();
+  toolRegistry.register(uiExtensionTool, {
+    toolName: 'ui_extension',
+    surface: 'native-tool',
+    capabilities: ['desktop', 'plugin'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description:
+      'Registers, unregisters, lists, and inspects dynamic UI extension components across Desktop and Web Dashboard slots (desktop.sidebar, desktop.card, desktop.modal, dashboard.tab, dashboard.widget).',
+  });
+
+  const selfHealingCoordinator = AutonomousSelfHealingCoordinator.getInstance({
+    lifecycleBus,
+    projectRoot,
+    autoStart: true,
+  });
+
   return {
     tool,
     introspectTool,
+    uiExtensionTool,
+    selfHealingCoordinator,
     receiptJournal,
     lifecycleJournal,
     stateDirectory,
     dispose: () => {
       disposeReceiptSink();
       lifecycleJournal.dispose();
+      selfHealingCoordinator.stopListening();
     },
   };
 }

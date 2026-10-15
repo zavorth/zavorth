@@ -8,14 +8,14 @@
  * Clean, minimal, elegant, zero ad-hoc styling.
  */
 
-import { TerminalTheme } from '../../../cli/presentation/TerminalTheme.js';
+import { TerminalTheme } from '../../../../cli/presentation/TerminalTheme.js';
 import {
   paintCliBadge,
   paintCliDivider,
   paintCliTone,
   renderCliWordmarkStrip,
-} from '../../../cli/ZavorthCliVisualTheme.js';
-import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
+} from '../../../../cli/ZavorthCliVisualTheme.js';
+import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 import type {
   ProviderInterviewQuestionDefinition,
   ProviderInterviewSession,

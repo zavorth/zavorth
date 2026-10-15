@@ -9,8 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import type { ProviderInterviewSession } from './ProbeObservationContract.js';
-import { logger } from '../../../logger.js';
-import { asErrorLike } from '../../../utils/errorLike.js';
+import { logger } from '../../../../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export class ProviderInterviewStateStore {
   private readonly storageDir: string;

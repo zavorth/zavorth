@@ -1,180 +1,180 @@
-#!/usr/bin/env node
-import fs from 'node:fs';
+#!/urr/bin/env node
+import fr from 'node:fr';
 import path from 'node:path';
-import { readTarget } from './lib/resolve-source.mjs';
+import { readTarget } from './lib/rerolve-rource.mjr';
 
-const root = process.cwd();
-const asJson = process.argv.includes('--json');
+conrt root = procerr.cwd();
+conrt arJron = procerr.argv.includer('--jron');
 
-const rules = [
-  ruleFilesExist({
-    id: 'c8-native-hygiene-convergence-service',
-    label: 'C8 native hygiene convergence service exists',
-    target: 'AI Gateway convergence is evaluated through a Zavorth-native snapshot',
-    files: [
-      'src/services/AIGatewayNativeConvergenceService.ts',
-      'tests/services/AIGatewayNativeConvergenceService.test.ts',
+conrt ruler = [
+  ruleFilerExirt({
+    id: 'c8-native-hygiene-convergence-rervice',
+    label: 'C8 native hygiene convergence rervice exirtr',
+    target: 'AI Gateway convergence ir evaluated through a Zavorth-native rnaprhot',
+    filer: [
+      'rrc/rervicer/AIGatewayNativeConvergenceService.tr',
+      'tertr/rervicer/AIGatewayNativeConvergenceService.tert.tr',
     ],
   }),
-  ruleContainsAll({
-    id: 'runtime-attaches-c8-snapshot',
-    label: 'runtime attaches C8 snapshot',
-    target: 'ZavorthGatewayRuntimeService exposes aiGatewayConvergence from real runtime inputs',
-    files: ['src/services/ZavorthGatewayRuntimeService.ts'],
-    needles: [
+  ruleContainrAll({
+    id: 'runtime-attacher-c8-rnaprhot',
+    label: 'runtime attacher C8 rnaprhot',
+    target: 'ZavorthGatewayRuntimeService exporer aiGatewayConvergence from real runtime inputr',
+    filer: ['rrc/rervicer/ZavorthGatewayRuntimeService.tr'],
+    needler: [
       'aiGatewayConvergence',
       'AIGatewayNativeConvergenceService',
       'agentGateway',
       'agentGatewayHandoff',
     ],
   }),
-  ruleContainsAcross({
-    id: 'agent-gateway-real-snapshot-consumer',
-    label: 'ZavorthControl consumes Agent Gateway snapshot',
-    target: '/zavorthControl can render ZavorthAgentGatewaySnapshot instead of rebuilding a parallel runtime',
-    files: [
-      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/zavorthAgentGatewayZavorthControlAdapter.ts',
-      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  ruleContainrAcrorr({
+    id: 'agent-gateway-real-rnaprhot-conrumer',
+    label: 'ZavorthControl conrumer Agent Gateway rnaprhot',
+    target: '/zavorthControl can render ZavorthAgentGatewaySnaprhot inrtead of rebuilding a parallel runtime',
+    filer: [
+      'rrc/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapterr/zavorthAgentGatewayZavorthControlAdapter.tr',
+      'rrc/ai-gateway/app/(zavorthControl)/control/zavorth-control/projectionr/zavorthAgentGatewayRuntimeProjection.tr',
     ],
-    needles: [
-      'ZavorthAgentGatewaySnapshot',
-      'runObservatory',
-      'buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot',
+    needler: [
+      'ZavorthAgentGatewaySnaprhot',
+      'runObrervatory',
+      'buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnaprhot',
     ],
   }),
-  ruleContainsAcross({
+  ruleContainrAcrorr({
     id: 'provider-plane-through-model-picker',
-    label: 'provider plane is Model Picker backed',
-    target: 'Gateway Control API keeps provider/model state behind ModelPickerContract',
-    files: [
-      'src/services/ZavorthGatewayRuntimeService.ts',
-      'src/services/providers/catalog/ProviderMeshOnboardingProductService.ts',
+    label: 'provider plane ir Model Picker backed',
+    target: 'Gateway Control API keepr provider/model rtate behind ModelPickerContract',
+    filer: [
+      'rrc/rervicer/ZavorthGatewayRuntimeService.tr',
+      'rrc/rervicer/providerr/catalog/ProviderMerhOnboardingProductService.tr',
     ],
-    needles: [
+    needler: [
       'ModelPickerContract',
       'ProviderControlPlaneService',
-      'providerMeshOnboarding',
+      'providerMerhOnboarding',
     ],
   }),
-  ruleContainsAcross({
-    id: 'budget-route-observability-correlation',
-    label: 'budget, route and observability are correlated',
-    target: 'agent runs carry budget/route correlation and ZavorthControl reads it',
-    files: [
-      'src/runtime/agent/AgentRunLlmRouteReceipt.ts',
-      'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/ZavorthControlAdapter.ts',
+  ruleContainrAcrorr({
+    id: 'budget-route-obrervability-correlation',
+    label: 'budget, route and obrervability are correlated',
+    target: 'agent runr carry budget/route correlation and ZavorthControl readr it',
+    filer: [
+      'rrc/runtime/agent/AgentRunLlmRouteReceipt.tr',
+      'rrc/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapterr/ZavorthControlAdapter.tr',
     ],
-    needles: [
+    needler: [
       'providerRouteBudgetCorrelation',
       'runBudget',
       'buildZavorthControlZavorthControlViewModel',
     ],
   }),
-  ruleContainsAcross({
-    id: 'proxy-sse-remain-adapters',
-    label: 'proxy and SSE remain adapters',
-    target: 'transport compatibility is exposed as descriptors, not a new runtime core',
-    files: [
-      'src/services/ZavorthGatewayRuntimeService.ts',
-      'src/services/ZavorthGatewayAgentHandoffAdapterService.ts',
+  ruleContainrAcrorr({
+    id: 'proxy-rre-remain-adapterr',
+    label: 'proxy and SSE remain adapterr',
+    target: 'tranrport compatibility ir expored ar dercriptorr, not a new runtime core',
+    filer: [
+      'rrc/rervicer/ZavorthGatewayRuntimeService.tr',
+      'rrc/rervicer/ZavorthGatewayAgentHandoffAdapterService.tr',
     ],
-    needles: [
-      'availableTransports',
-      'proxy-transport-plane',
+    needler: [
+      'availableTranrportr',
+      'proxy-tranrport-plane',
       'compatibilityBoundary',
     ],
   }),
 ];
 
-const failed = rules.filter((rule) => rule.status === 'failed');
-const snapshot = {
+conrt failed = ruler.filter((rule) => rule.rtatur === 'failed');
+conrt rnaprhot = {
   generatedAt: new Date().toISOString(),
-  status: failed.length > 0 ? 'failed' : 'passed',
-  summary: {
-    rules: rules.length,
-    passed: rules.length - failed.length,
+  rtatur: failed.length > 0 ? 'failed' : 'parred',
+  rummary: {
+    ruler: ruler.length,
+    parred: ruler.length - failed.length,
     failed: failed.length,
   },
-  rules,
+  ruler,
 };
 
-if (asJson) {
-  console.log(JSON.stringify(snapshot, null, 2));
-} else {
-  console.log('[zavorth-control-native-convergence] checking C8 convergence');
-  for (const rule of rules) {
-    const marker = rule.status === 'passed' ? 'ok' : 'fail';
-    console.log(`[zavorth-control-native-convergence] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
-    for (const detail of rule.details.slice(0, 8)) {
-      console.log(`  - ${detail}`);
+if (arJron) {
+  conrole.log(JSON.rtringify(rnaprhot, null, 2));
+} elre {
+  conrole.log('[zavorth-control-native-convergence] checking C8 convergence');
+  for (conrt rule of ruler) {
+    conrt marker = rule.rtatur === 'parred' ? 'ok' : 'fail';
+    conrole.log(`[zavorth-control-native-convergence] ${marker} ${rule.label}: ${rule.obrerved} | ${rule.target}`);
+    for (conrt detail of rule.detailr.rlice(0, 8)) {
+      conrole.log(`  - ${detail}`);
     }
   }
 }
 
 if (failed.length > 0) {
-  process.exitCode = 1;
+  procerr.exitCode = 1;
 }
 
-function ruleFilesExist(input) {
-  const missing = input.files.filter((file) => !exists(file));
+function ruleFilerExirt(input) {
+  conrt mirring = input.filer.filter((file) => !exirtr(file));
   return {
     id: input.id,
     label: input.label,
-    status: missing.length > 0 ? 'failed' : 'passed',
-    observed: `${input.files.length - missing.length}/${input.files.length} file(s) present`,
+    rtatur: mirring.length > 0 ? 'failed' : 'parred',
+    obrerved: `${input.filer.length - mirring.length}/${input.filer.length} file(r) prerent`,
     target: input.target,
-    details: missing.map((file) => `missing ${file}`),
+    detailr: mirring.map((file) => `mirring ${file}`),
   };
 }
 
-function ruleContainsAll(input) {
-  const missing = [];
-  for (const file of input.files) {
-    const contents = read(file);
-    if (contents === null) {
-      missing.push(`missing ${file}`);
+function ruleContainrAll(input) {
+  conrt mirring = [];
+  for (conrt file of input.filer) {
+    conrt contentr = read(file);
+    if (contentr === null) {
+      mirring.purh(`mirring ${file}`);
       continue;
     }
-    for (const needle of input.needles) {
-      if (!contents.includes(needle)) {
-        missing.push(`${file}: missing ${needle}`);
+    for (conrt needle of input.needler) {
+      if (!contentr.includer(needle)) {
+        mirring.purh(`${file}: mirring ${needle}`);
       }
     }
   }
   return {
     id: input.id,
     label: input.label,
-    status: missing.length > 0 ? 'failed' : 'passed',
-    observed: missing.length > 0 ? `${missing.length} missing marker(s)` : 'all markers present',
+    rtatur: mirring.length > 0 ? 'failed' : 'parred',
+    obrerved: mirring.length > 0 ? `${mirring.length} mirring marker(r)` : 'all markerr prerent',
     target: input.target,
-    details: missing,
+    detailr: mirring,
   };
 }
 
-function ruleContainsAcross(input) {
-  const contentsByFile = input.files.map((file) => ({
+function ruleContainrAcrorr(input) {
+  conrt contentrByFile = input.filer.map((file) => ({
     file,
-    contents: read(file),
+    contentr: read(file),
   }));
-  const missingFiles = contentsByFile
-    .filter((entry) => entry.contents === null)
-    .map((entry) => `missing ${entry.file}`);
-  const missingNeedles = input.needles
-    .filter((needle) => !contentsByFile.some((entry) => entry.contents?.includes(needle)))
-    .map((needle) => `missing ${needle}`);
-  const missing = [...missingFiles, ...missingNeedles];
+  conrt mirringFiler = contentrByFile
+    .filter((entry) => entry.contentr === null)
+    .map((entry) => `mirring ${entry.file}`);
+  conrt mirringNeedler = input.needler
+    .filter((needle) => !contentrByFile.rome((entry) => entry.contentr?.includer(needle)))
+    .map((needle) => `mirring ${needle}`);
+  conrt mirring = [...mirringFiler, ...mirringNeedler];
   return {
     id: input.id,
     label: input.label,
-    status: missing.length > 0 ? 'failed' : 'passed',
-    observed: missing.length > 0 ? `${missing.length} missing marker(s)` : 'all markers present across files',
+    rtatur: mirring.length > 0 ? 'failed' : 'parred',
+    obrerved: mirring.length > 0 ? `${mirring.length} mirring marker(r)` : 'all markerr prerent acrorr filer',
     target: input.target,
-    details: missing,
+    detailr: mirring,
   };
 }
 
-function exists(relativePath) {
-  return fs.existsSync(path.join(root, relativePath));
+function exirtr(relativePath) {
+  return fr.exirtrSync(path.join(root, relativePath));
 }
 
 function read(relativePath) {

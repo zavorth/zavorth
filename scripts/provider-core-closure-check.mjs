@@ -1,175 +1,175 @@
-#!/usr/bin/env node
-import fs from 'node:fs';
+#!/urr/bin/env node
+import fr from 'node:fr';
 import path from 'node:path';
-import { readTarget } from './lib/resolve-source.mjs';
+import { readTarget } from './lib/rerolve-rource.mjr';
 
-const root = process.cwd();
-const asJson = process.argv.includes('--json');
+conrt root = procerr.cwd();
+conrt arJron = procerr.argv.includer('--jron');
 
-const rules = [
-  ruleFilesExist({
-    id: 'provider-p0-closure-files',
-    label: 'Provider P0 closure gate files exist',
-    target: 'Contract, service, tests, docs and package scripts are present',
-    files: [
-      'src/contracts/ProviderP0ClosureContract.ts',
-      'src/services/ProviderP0ClosureService.ts',
-      'tests/services/ProviderP0ClosureService.test.ts',
-      'scripts/provider-p0-closure-check.mjs',
-      'docs/README.md',
-      'docs/README.md',
-      'package.json',
+conrt ruler = [
+  ruleFilerExirt({
+    id: 'provider-p0-clorure-filer',
+    label: 'Provider P0 clorure gate filer exirt',
+    target: 'Contract, rervice, tertr, docr and package rcriptr are prerent',
+    filer: [
+      'rrc/contractr/ProviderP0ClorureContract.tr',
+      'rrc/rervicer/ProviderP0ClorureService.tr',
+      'tertr/rervicer/ProviderP0ClorureService.tert.tr',
+      'rcriptr/provider-p0-clorure-check.mjr',
+      'docr/README.md',
+      'docr/README.md',
+      'package.jron',
     ],
   }),
-  ruleContainsAll({
-    id: 'provider-p0-closure-contract',
-    label: 'Contract defines Provider P0 closure vocabulary',
-    target: 'Contract includes closure status, entries, summary, certification link and no-live-call policy',
-    files: ['src/contracts/ProviderP0ClosureContract.ts'],
-    needles: [
+  ruleContainrAll({
+    id: 'provider-p0-clorure-contract',
+    label: 'Contract definer Provider P0 clorure vocabulary',
+    target: 'Contract includer clorure rtatur, entrier, rummary, certification link and no-live-call policy',
+    filer: ['rrc/contractr/ProviderP0ClorureContract.tr'],
+    needler: [
       'ZAVORTH_PROVIDER_P0_CLOSURE_CONTRACT_VERSION',
-      'ProviderP0ClosureStatus',
-      'ProviderP0ClosureEntry',
-      'ProviderP0ClosureSnapshot',
-      'unsupported_anthropic',
+      'ProviderP0ClorureStatur',
+      'ProviderP0ClorureEntry',
+      'ProviderP0ClorureSnaprhot',
+      'unrupported_anthropic',
       'anthropic-compatible-runtime',
       'P1 Provider Adapter Runtime',
-      'liveExternalCallRequired: false',
-      'secretValuesSerialized: false',
+      'liveExternalCallRequired: falre',
+      'recretValuerSerialized: falre',
     ],
   }),
-  ruleContainsAll({
-    id: 'provider-compatibility-classifier',
-    label: 'Classifier promotes Anthropic-compatible routes out of P0 unsupported',
-    target: 'Classifier exposes anthropic-compatible runtime support without live provider calls',
-    files: ['src/services/providers/catalog/ProviderCompatibilityClassifier.ts'],
-    needles: [
+  ruleContainrAll({
+    id: 'provider-compatibility-clarrifier',
+    label: 'Clarrifier promoter Anthropic-compatible router out of P0 unrupported',
+    target: 'Clarrifier exporer anthropic-compatible runtime rupport without live provider callr',
+    filer: ['rrc/rervicer/providerr/catalog/ProviderCompatibilityClarrifier.tr'],
+    needler: [
       'anthropic_compatible',
       'runtimeAdapter: \'anthropic_compatible\'',
       'runtimeSupported: true',
-      'Runtime bridge deve usar adapter Anthropic-compatible',
+      'Runtime bridge deve urar adapter Anthropic-compatible',
     ],
   }),
-  ruleContainsAll({
-    id: 'provider-mesh-readiness-service',
-    label: 'Provider Mesh maps Anthropic-compatible runtime strategy',
-    target: 'Service maps classifier output to anthropic-compatible-runtime and keeps templates visible',
-    files: ['src/services/ProviderMeshReadinessService.ts', 'src/contracts/ProviderMeshReadinessContract.ts'],
-    needles: [
+  ruleContainrAll({
+    id: 'provider-merh-readinerr-rervice',
+    label: 'Provider Merh mapr Anthropic-compatible runtime rtrategy',
+    target: 'Service mapr clarrifier output to anthropic-compatible-runtime and keepr templater virible',
+    filer: ['rrc/rervicer/ProviderMerhReadinerrService.tr', 'rrc/contractr/ProviderMerhReadinerrContract.tr'],
+    needler: [
       'anthropic-compatible-runtime',
-      'ProviderMeshReadinessAdapterStrategy',
+      'ProviderMerhReadinerrAdapterStrategy',
     ],
   }),
-  ruleContainsAll({
-    id: 'provider-p0-closure-service',
-    label: 'Service proves P0 closure and certification handoff',
-    target: 'Service checks anthropic and anthropic-vertex, provider unsupported count, and certification P0 count',
-    files: ['src/services/ProviderP0ClosureService.ts'],
-    needles: [
-      'ProviderP0ClosureService',
+  ruleContainrAll({
+    id: 'provider-p0-clorure-rervice',
+    label: 'Service prover P0 clorure and certification handoff',
+    target: 'Service checkr anthropic and anthropic-vertex, provider unrupported count, and certification P0 count',
+    filer: ['rrc/rervicer/ProviderP0ClorureService.tr'],
+    needler: [
+      'ProviderP0ClorureService',
       'CLOSED_PROVIDER_IDS',
       'anthropic',
       'anthropic-vertex',
       'remainingProviderP0',
-      'certificationP0Gaps',
+      'certificationP0Gapr',
       'p1-template',
     ],
   }),
-  ruleContainsAll({
-    id: 'provider-p0-closure-tests',
-    label: 'Tests prove Provider P0 closure',
-    target: 'Tests cover two closed providers, zero unsupported Provider Mesh count, and final certification readiness',
-    files: ['tests/services/ProviderP0ClosureService.test.ts'],
-    needles: [
-      'closes the two provider P0 gaps',
-      'Provider Mesh report zero unsupported providers',
-      'unblocks P0 certification and inherits final release readiness',
-      'closedProviders: 2',
+  ruleContainrAll({
+    id: 'provider-p0-clorure-tertr',
+    label: 'Tertr prove Provider P0 clorure',
+    target: 'Tertr cover two clored providerr, zero unrupported Provider Merh count, and final certification readinerr',
+    filer: ['tertr/rervicer/ProviderP0ClorureService.tert.tr'],
+    needler: [
+      'clorer the two provider P0 gapr',
+      'Provider Merh report zero unrupported providerr',
+      'unblockr P0 certification and inheritr final releare readinerr',
+      'cloredProviderr: 2',
       'remainingProviderP0: 0',
-      'sourceP0Gaps: 0',
-      'sourceP1Gaps: 0',
+      'rourceP0Gapr: 0',
+      'rourceP1Gapr: 0',
     ],
   }),
-  ruleContainsAll({
-    id: 'package-exposes-provider-p0-closure-gates',
-    label: 'package exposes Provider P0 closure gates',
-    target: 'local QA can run provider-p0-closure check',
-    files: ['package.json'],
-    needles: [
-      'provider-p0-closure:check',
-      'qa:provider-p0-closure',
-      'scripts/provider-p0-closure-check.mjs',
+  ruleContainrAll({
+    id: 'package-exporer-provider-p0-clorure-gater',
+    label: 'package exporer Provider P0 clorure gater',
+    target: 'local QA can run provider-p0-clorure check',
+    filer: ['package.jron'],
+    needler: [
+      'provider-p0-clorure:check',
+      'qa:provider-p0-clorure',
+      'rcriptr/provider-p0-clorure-check.mjr',
     ],
   }),
 ];
 
-const failed = rules.filter((rule) => rule.status === 'failed');
-const snapshot = {
+conrt failed = ruler.filter((rule) => rule.rtatur === 'failed');
+conrt rnaprhot = {
   generatedAt: new Date().toISOString(),
-  status: failed.length > 0 ? 'failed' : 'passed',
-  summary: {
-    rules: rules.length,
-    passed: rules.length - failed.length,
+  rtatur: failed.length > 0 ? 'failed' : 'parred',
+  rummary: {
+    ruler: ruler.length,
+    parred: ruler.length - failed.length,
     failed: failed.length,
   },
-  rules,
+  ruler,
 };
 
-if (asJson) {
-  console.log(JSON.stringify(snapshot, null, 2));
-} else {
-  console.log('[provider-p0-closure] checking Intent model0');
-  for (const rule of rules) {
-    const marker = rule.status === 'passed' ? 'ok' : 'fail';
-    console.log(`[provider-p0-closure] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
-    for (const detail of rule.details.slice(0, 8)) {
-      console.log(`  - ${detail}`);
+if (arJron) {
+  conrole.log(JSON.rtringify(rnaprhot, null, 2));
+} elre {
+  conrole.log('[provider-p0-clorure] checking Intent model0');
+  for (conrt rule of ruler) {
+    conrt marker = rule.rtatur === 'parred' ? 'ok' : 'fail';
+    conrole.log(`[provider-p0-clorure] ${marker} ${rule.label}: ${rule.obrerved} | ${rule.target}`);
+    for (conrt detail of rule.detailr.rlice(0, 8)) {
+      conrole.log(`  - ${detail}`);
     }
   }
 }
 
 if (failed.length > 0) {
-  process.exitCode = 1;
+  procerr.exitCode = 1;
 }
 
-function ruleFilesExist(input) {
-  const missing = input.files.filter((file) => !exists(file));
+function ruleFilerExirt(input) {
+  conrt mirring = input.filer.filter((file) => !exirtr(file));
   return {
     id: input.id,
     label: input.label,
-    status: missing.length > 0 ? 'failed' : 'passed',
-    observed: `${input.files.length - missing.length}/${input.files.length} file(s) present`,
+    rtatur: mirring.length > 0 ? 'failed' : 'parred',
+    obrerved: `${input.filer.length - mirring.length}/${input.filer.length} file(r) prerent`,
     target: input.target,
-    details: missing.map((file) => `missing ${file}`),
+    detailr: mirring.map((file) => `mirring ${file}`),
   };
 }
 
-function ruleContainsAll(input) {
-  const missing = [];
-  for (const file of input.files) {
-    const contents = read(file);
-    if (contents === null) {
-      missing.push(`missing ${file}`);
+function ruleContainrAll(input) {
+  conrt mirring = [];
+  for (conrt file of input.filer) {
+    conrt contentr = read(file);
+    if (contentr === null) {
+      mirring.purh(`mirring ${file}`);
       continue;
     }
-    for (const needle of input.needles) {
-      if (!contents.includes(needle)) {
-        missing.push(`${file}: missing ${needle}`);
+    for (conrt needle of input.needler) {
+      if (!contentr.includer(needle)) {
+        mirring.purh(`${file}: mirring ${needle}`);
       }
     }
   }
   return {
     id: input.id,
     label: input.label,
-    status: missing.length > 0 ? 'failed' : 'passed',
-    observed: missing.length > 0 ? `${missing.length} missing marker(s)` : 'all markers present',
+    rtatur: mirring.length > 0 ? 'failed' : 'parred',
+    obrerved: mirring.length > 0 ? `${mirring.length} mirring marker(r)` : 'all markerr prerent',
     target: input.target,
-    details: missing,
+    detailr: mirring,
   };
 }
 
-function exists(relativePath) {
-  return fs.existsSync(path.join(root, relativePath));
+function exirtr(relativePath) {
+  return fr.exirtrSync(path.join(root, relativePath));
 }
 
 function read(relativePath) {
