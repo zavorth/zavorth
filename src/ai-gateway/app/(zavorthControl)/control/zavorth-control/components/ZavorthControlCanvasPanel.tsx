@@ -82,15 +82,13 @@ import {
 import {
   CodeSyncGate,
   CanvasPreviewRegistry,
-  MarkdownPreviewAdapter,
-  SandboxRunnerPreviewAdapter,
-  StaticMarkupPreviewAdapter,
   createCanvasRuntimeBridgeScript,
+  type CanvasConsoleEntry,
   type CanvasPreviewArtifact,
   type CanvasPreviewRenderResult,
   type CanvasRuntimeTelemetryBridge,
-  type ICanvasSandboxRunPort,
 } from '../../../../../../domain/surface/canvas/index.js';
+import { getCanvasPreviewRegistry } from '../../../../../../services/canvas/CanvasPreviewRegistryService.js';
 import {
   useCanvasRuntimeController,
 } from '../../../../../../domain/surface/canvas/presentation/hooks/useCanvasRuntimeController.js';
@@ -2632,6 +2630,49 @@ export function ZavorthControlCanvasPanel({
     localeStrings: canvasUxLocaleStrings,
   });
 
+  /**
+   * D4 headless telemetry sink: when the controller state mirrors NEW
+   * error-family console entries from the preview runtime bridge (diff
+   * by list length), a 2000ms debounce batches them and fire-and-forget
+   * POSTs the governed 'ingest-telemetry' workspace action. Transport
+   * failures are ignored — the sink must never surface in the panel UX.
+   */
+  const mirroredErrorEntries = useMemo(
+    () => runtimeController.consoleEntries.filter((entry) => entry.level === 'error'),
+    [runtimeController.consoleEntries],
+  );
+  const telemetrySinkCursorRef = useRef(0);
+  const telemetrySinkPendingRef = useRef<CanvasConsoleEntry[]>([]);
+  useEffect(() => {
+    const previousLength = telemetrySinkCursorRef.current;
+    if (mirroredErrorEntries.length <= previousLength) {
+      // List shrank (console cleared / buffer rotated): re-baseline without
+      // re-ingesting entries the server already accepted.
+      telemetrySinkCursorRef.current = mirroredErrorEntries.length;
+      return;
+    }
+    const fresh = mirroredErrorEntries.slice(previousLength);
+    telemetrySinkCursorRef.current = mirroredErrorEntries.length;
+    telemetrySinkPendingRef.current = [...telemetrySinkPendingRef.current, ...fresh];
+    const timer = setTimeout(() => {
+      const entries = telemetrySinkPendingRef.current;
+      telemetrySinkPendingRef.current = [];
+      if (entries.length === 0) return;
+      void (async () => {
+        try {
+          await fetch('/api/web/canvas/workspace', {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'ingest-telemetry', entries }),
+          });
+        } catch {
+          // Fire-and-forget: telemetry transport failures are ignored.
+        }
+      })();
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [mirroredErrorEntries]);
+
   // Live dirty state: the debounced buffer vs the active document's
   // persisted baseline (doc.content). The callbacks behind that baseline
   // fire only after the gate flushes, so the dot tracks what persistence
@@ -2639,66 +2680,14 @@ export function ZavorthControlCanvasPanel({
   const isActiveDocDirty = activeDoc ? debouncedCode !== activeDoc.content : false;
 
   /**
-   * Preview adapter registry: static markup (html/htm/css/svg/xml) renders
-   * as iframe srcDoc, markdown resolves to the host-owned renderer, and
-   * everything else (ts, tsx, js, ...) falls through to the sandbox runner,
-   * which POSTs to the governed preview-code route — mirroring the exact
-   * fetch/headers/response shape used by the onExecuteCode default path.
+   * Preview adapter registry: the shared CanvasPreviewRegistryService
+   * singleton — static markup renders as iframe srcDoc, markdown resolves
+   * to the host-owned renderer, everything else falls through to the
+   * governed sandbox-runner against the preview-code route. One registry
+   * instance serves every canvas surface (composition root owns the
+   * registrations; `registerPreviewAdapterCapability` extends it).
    */
-  const previewRegistry = useMemo(() => {
-    const registry = new CanvasPreviewRegistry();
-    registry.register(new StaticMarkupPreviewAdapter(['html', 'htm', 'css', 'svg', 'xml']));
-    registry.register(new MarkdownPreviewAdapter(['md', 'markdown']));
-    const sandboxRunPort: ICanvasSandboxRunPort = {
-      async run({ code, languageToken }) {
-        try {
-          const response = await fetch('/api/web/canvas/workspace', {
-            method: 'POST',
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'preview-code',
-              code,
-              language: languageToken,
-              requestedBy: currentUser,
-            }),
-          });
-          const payload = (await response.json()) as {
-            ok?: boolean;
-            result?: {
-              status?: string;
-              summary?: string;
-              details?: string[];
-            };
-            error?: string;
-          };
-          if (!response.ok || payload.ok !== true) {
-            return {
-              ok: false,
-              stdout: '',
-              stderr: payload.error || payload.result?.summary || 'Sandbox preview blocked.',
-              exitCode: 2,
-            };
-          }
-          const details = Array.isArray(payload.result?.details) ? payload.result.details : [];
-          return {
-            ok: true,
-            stdout: [payload.result?.summary, ...details].filter(Boolean).join('\n'),
-            stderr: '',
-            exitCode: payload.result?.status === 'ready' ? 0 : 2,
-          };
-        } catch (error: unknown) {
-          return {
-            ok: false,
-            stdout: '',
-            stderr: error instanceof Error ? error.message : String(error),
-            exitCode: 2,
-          };
-        }
-      },
-    };
-    registry.registerFallback(new SandboxRunnerPreviewAdapter(sandboxRunPort));
-    return registry;
-  }, [currentUser]);
+  const previewRegistry = getCanvasPreviewRegistry();
 
   // Preview compile status surface: transitions are forwarded to the host
   // through onPreviewStatusChange; the state itself is the headless flag a

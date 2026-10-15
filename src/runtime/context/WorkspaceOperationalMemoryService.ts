@@ -1,2 +1,2 @@
-export * from '../../services/WorkspaceOperationalMemoryService.js';
+export * from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
 

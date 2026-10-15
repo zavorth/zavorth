@@ -20,7 +20,8 @@ export interface CanvasCollabClientOptions {
   readonly actorId: string;
   readonly displayName?: string;
   readonly role?: 'owner' | 'operator' | 'guest';
-  readonly wsUrl?: string;
+  /** WebSocket collaboration endpoint; null/undefined keeps the client local-only (in-memory). */
+  readonly wsUrl?: string | null;
   readonly doc?: Y.Doc;
 }
 

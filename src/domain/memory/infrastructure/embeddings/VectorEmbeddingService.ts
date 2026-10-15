@@ -1,7 +1,7 @@
 import { logger } from '../../../../logger.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { config } from '../../../../config/index.js';
-import { LocalEmbeddingService } from '../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import { LocalEmbeddingService } from './LocalEmbeddingService.js';
 import { MemoryModeRouter } from '../../../../services/MemoryModeRouter.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 

@@ -2,7 +2,7 @@ import {
   VectorEmbeddingService,
   VECTOR_DIMENSIONS,
   type EmbeddingBackendAdapter,
-} from '../../src/services/VectorEmbeddingService.js';
+} from '../../src/domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 
 describe('VectorEmbeddingService', () => {
   it('returns empty array when batch input is empty', async () => {

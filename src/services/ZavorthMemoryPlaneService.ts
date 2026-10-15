@@ -16,12 +16,12 @@ import {
   type MemoryCandidate,
   type RecallAuditReceipt,
 } from '../contracts/memory/MemoryRecallScorerContract.js';
-import { MemoryRecallScorer } from './memory/MemoryRecallScorer.js';
+import { MemoryRecallScorer } from '../domain/memory/application/scoring/MemoryRecallScorer.js';
 import type {
   IMemoryTrustLedger,
   MemoryTrustEntry,
 } from '../contracts/memory/MemoryTrustLedgerContract.js';
-import { MemoryTrustLedger } from './memory/MemoryTrustLedger.js';
+import { MemoryTrustLedger } from '../domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
 import crypto from 'node:crypto';
 import type { RecallCausalLineage, RecallCausalTrace } from '../contracts/memory/MemoryCausalLineageContract.js';
 import {

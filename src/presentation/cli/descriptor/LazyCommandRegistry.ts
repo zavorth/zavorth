@@ -290,7 +290,7 @@ export class LazyCommandRegistry {
         { name: 'json', description: 'Output graph in JSON format', valueType: 'boolean' },
       ],
       load: async () => {
-        const { KnowledgeGraphMemoryService } = await import('../../../domain/memory/application/domain/memory/application/services/KnowledgeGraphMemoryService.js');
+        const { KnowledgeGraphMemoryService } = await import('../../../domain/memory/application/services/KnowledgeGraphMemoryService.js');
         const memory = new KnowledgeGraphMemoryService();
         return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
           const query = params.args[0] || 'project';

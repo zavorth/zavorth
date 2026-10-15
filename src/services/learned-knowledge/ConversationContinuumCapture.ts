@@ -12,7 +12,7 @@ import {
 } from '../SessionContinuumService.js';
 import type { ZavorthSessionRecallSnapshot } from '../ZavorthSessionRecallService.js';
 import { isContinuumCaptureEnabled } from './LearnedKnowledgeFlags.js';
-import { stripMemoryScaffolding } from '../memory/MemoryIngestionHygiene.js';
+import { stripMemoryScaffolding } from '../../domain/memory/application/services/MemoryIngestionHygiene.js';
 import { logger } from '../../logger.js';
 import { KnowledgeGraphStore } from '../../memory/graph/KnowledgeGraphStore.js';
 import { GraphTraversalEngine } from '../../memory/graph/GraphTraversalEngine.js';

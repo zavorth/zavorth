@@ -1,4 +1,4 @@
-import { KnowledgeGraphMemoryService } from '../../../src/domain/memory/application/domain/memory/application/services/KnowledgeGraphMemoryService.js';
+import { KnowledgeGraphMemoryService } from '../../../src/domain/memory/application/services/KnowledgeGraphMemoryService.js';
 
 describe('KnowledgeGraphMemoryService (F18.3 - Mnemos 4.0)', () => {
   let memory: KnowledgeGraphMemoryService;

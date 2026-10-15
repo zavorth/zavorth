@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import vm from 'node:vm';
 import type { ZavorthCatalogEntry } from '../../catalog/ZavorthCatalogManifestContract.js';
 import { computeContentHash } from '../../catalog/ZavorthCatalogManifestContract.js';
-import { LocalEmbeddingService } from '../LocalEmbeddingService.js';
+import { LocalEmbeddingService } from '../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 
 export interface IntentPrimitive {
   readonly rawIntent: string;

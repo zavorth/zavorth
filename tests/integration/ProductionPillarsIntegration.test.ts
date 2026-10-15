@@ -5,8 +5,8 @@ import { ZavorthComposeParserService } from '../../src/services/compose/ZavorthC
 import { BackgroundSwarmManager } from '../../src/agents/swarm/BackgroundSwarmManager.js';
 import { GitWorktreeManager } from '../../src/agents/worktree/GitWorktreeManager.js';
 import { SessionPersistenceService } from '../../src/storage/SessionPersistenceService.js';
-import { AutonomousMemorySessionLifecycleBridge } from '../../src/domain/memory/application/domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
-import { AutonomousMemoryConsolidationService } from '../../src/domain/memory/application/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
+import { AutonomousMemorySessionLifecycleBridge } from '../../src/domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
+import { AutonomousMemoryConsolidationService } from '../../src/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
 import { PluginSdkRegistry } from '../../src/plugin-sdk/registry.js';
 import { definePlugin } from '../../src/plugin-sdk/api.js';
 import { ToolExecutor } from '../../src/execution/ToolExecutor.js';

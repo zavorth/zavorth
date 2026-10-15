@@ -35,6 +35,12 @@ export interface CanvasStudioWorkspaceProps {
   runtimeBridge?: CanvasRuntimeTelemetryBridge;
   /** BCP-47 language of the active session, forwarded to the auto-heal prompt. */
   language?: string;
+  /**
+   * D4: prefer the SSE generate-stream route for the prompt bar and the
+   * regenerate action (default true). SSR environments (no window) always
+   * take the single-shot generate path regardless of this flag.
+   */
+  streaming?: boolean;
   /** L6: exposes the headless runtime controller once wired (per phase hooks). */
   onControllerReady?: (controller: CanvasRuntimeController) => void;
 }
@@ -130,6 +136,20 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
     props.onControllerReady?.(controller);
   }, [props, controller]);
 
+  /**
+   * D4 generation choice: streaming is the default (SSE route assembles
+   * the document progressively); hosts opt out with `streaming: false`
+   * and SSR (no window) always takes the legacy single-shot path.
+   */
+  const streamingEnabled = props.streaming !== false && typeof window !== 'undefined';
+  const generateFn = canvas.generateStreaming;
+  const legacyGenerateFn = canvas.generate;
+  const runGenerate = useCallback(
+    (prompt: string): Promise<void> =>
+      streamingEnabled ? generateFn(prompt) : legacyGenerateFn(prompt),
+    [streamingEnabled, generateFn, legacyGenerateFn],
+  );
+
   const handleRetryNode = useCallback(
     (nodeId: string): void => {
       if (props.onRetryNode) {
@@ -217,7 +237,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
           type="button"
           data-canvas-regenerate="true"
           disabled={canvas.status === 'generating' || !props.serviceOptions.provider}
-          onClick={() => void canvas.generate('Regenerate the canvas based on the current context.')}
+          onClick={() => void runGenerate('Regenerate the canvas based on the current context.')}
           style={{
             fontFamily: CanvasDesignTokens.typography.sans,
             fontSize: 11.5,
@@ -252,7 +272,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
           onChange={(e) => setPromptInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && promptInput.trim().length > 0 && canvas.status !== 'generating') {
-              void canvas.generate(promptInput.trim());
+              void runGenerate(promptInput.trim());
               setPromptInput('');
             }
           }}
@@ -274,7 +294,7 @@ export function CanvasStudioWorkspace(props: CanvasStudioWorkspaceProps): ReactE
           data-canvas-prompt-submit="true"
           disabled={promptInput.trim().length === 0 || canvas.status === 'generating'}
           onClick={() => {
-            void canvas.generate(promptInput.trim());
+            void runGenerate(promptInput.trim());
             setPromptInput('');
           }}
           style={{

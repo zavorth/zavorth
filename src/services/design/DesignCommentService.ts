@@ -148,6 +148,18 @@ export class DesignCommentService {
     return this.comments.get(commentId) ?? null;
   }
 
+  /**
+   * Lists durable design comments. All provided filters combine with AND
+   * semantics:
+   * - attemptId: exact match on comment.attemptId;
+   * - status: exact match on comment.status;
+   * - sessionId: comments whose attemptId belongs to one of the canvas
+   *   session's attempts (the canonical attemptId -> session relation,
+   *   resolved synchronously through CanvasSessionService.list()). An
+   *   unknown sessionId yields no comments; when the service was built
+   *   without a usable sessionService (degraded construction), the
+   *   sessionId filter degrades to no matches instead of throwing.
+   */
   public listComments(filter?: {
     readonly sessionId?: string;
     readonly attemptId?: string;
@@ -155,6 +167,10 @@ export class DesignCommentService {
   }): readonly DesignComment[] {
     let list = Array.from(this.comments.values());
 
+    if (filter?.sessionId) {
+      const sessionAttemptIds = this.collectSessionAttemptIds(filter.sessionId);
+      list = list.filter((c) => sessionAttemptIds.has(c.attemptId));
+    }
     if (filter?.attemptId) {
       list = list.filter((c) => c.attemptId === filter.attemptId);
     }
@@ -163,6 +179,37 @@ export class DesignCommentService {
     }
 
     return list;
+  }
+
+  /**
+   * Attempt IDs owned by the canvas session with the given sessionId.
+   * Returns an empty set when the session is unknown or the injected
+   * sessionService is degraded (absent or without a synchronous list()),
+   * so the sessionId comment filter resolves to no matches rather than
+   * throwing.
+   */
+  private collectSessionAttemptIds(sessionId: string): ReadonlySet<string> {
+    const service = this.sessionService as {
+      list?: () => ReadonlyArray<{
+        sessionId: string;
+        attempts: ReadonlyArray<{ id: string }>;
+      }>;
+    } | null | undefined;
+    if (!service || typeof service.list !== 'function') {
+      return new Set<string>();
+    }
+    try {
+      // Called as a bound method so the concrete service keeps its `this`.
+      const session = service
+        .list()
+        .find((candidate) => candidate?.sessionId === sessionId);
+      if (!session || !Array.isArray(session.attempts)) {
+        return new Set<string>();
+      }
+      return new Set(session.attempts.map((attempt) => attempt.id));
+    } catch {
+      return new Set<string>();
+    }
   }
 
   public async dismissComment(commentId: string): Promise<DesignComment | null> {

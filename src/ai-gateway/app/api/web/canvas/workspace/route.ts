@@ -23,6 +23,19 @@ import type {
   CanvasConsoleEntry,
   CanvasRuntimeError,
 } from "../../../../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js";
+import {
+  CanvasDynamicLocaleService,
+  LlmCanvasLocaleTranslationAdapter,
+  type CanvasGenerationRequest,
+  type CanvasLocaleResolutionSource,
+} from "../../../../../../domain/surface/canvas/index.js";
+import { resolveCanvasLocaleFromCatalog } from "../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js";
+import type {
+  CanvasGenerationStreamEvent,
+  ICanvasGenerationStreamPort,
+} from "../../../../../../domain/surface/canvas/application/services/CanvasStreamingGenerationService.js";
+import { LlmCanvasGenerationStreamAdapter } from "../../../../../../domain/surface/canvas/infrastructure/adapters/LlmCanvasGenerationStreamAdapter.js";
+import { getCanvasTelemetrySink } from "../../../../../../services/canvas/CanvasTelemetrySinkService.js";
 import { isUnsafeCrossSiteMutation, readJsonBody } from "../../runtime-engine-state";
 
 export const runtime = "nodejs";
@@ -70,6 +83,21 @@ const workspace = new CanvasWorkspaceService();
 const sandbox = new ZavorthSandboxActionService();
 const sandboxExecutor = new SandboxExecutionService();
 
+/**
+ * Maps the dynamic locale service's resolution source onto the route's
+ * public source vocabulary: the service distinguishes in-memory and
+ * on-disk caches, while route consumers only need the cached-vs-origin
+ * distinction ('catalog' | 'cache' | 'translated' | 'fallback').
+ */
+function toRouteLocaleSource(
+  source: CanvasLocaleResolutionSource,
+): "catalog" | "cache" | "translated" | "fallback" {
+  if (source === "catalog") return "catalog";
+  if (source === "translated") return "translated";
+  if (source === "fallback") return "fallback";
+  return "cache";
+}
+
 function getCanvasServices() {
   const apiState = getRuntimeEngineApiState();
   const sessionService = apiState.canvasSessions;
@@ -83,6 +111,13 @@ function getCanvasServices() {
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
+    const getAction = url.searchParams.get("action");
+    if (getAction === "telemetry-recurrences") {
+      const rawThreshold = Number(url.searchParams.get("threshold") || 2);
+      const threshold = Number.isFinite(rawThreshold) && rawThreshold >= 1 ? rawThreshold : 2;
+      const recurrences = getCanvasTelemetrySink().recurrences(threshold);
+      return NextResponse.json({ ok: true, result: { recurrences } });
+    }
     const snapshot = await workspace.buildSnapshot({
       limit: Number(url.searchParams.get("limit") || 12),
       includeSources: url.searchParams.get("includeSources") !== "false",
@@ -495,11 +530,143 @@ export async function POST(request: Request) {
     if (action === "list-comments") {
       const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
       const session = await sessionService.getOrCreate(sessionId);
-      const comments = commentService.listComments();
+      const comments = commentService.listComments(
+        session ? { sessionId: session.sessionId } : undefined,
+      );
       return NextResponse.json({
         ok: true,
         result: { comments, sessionId: session.sessionId },
       });
+    }
+    if (action === "update-document") {
+      const sessionId = typeof body.sessionId === "string" && body.sessionId.trim() ? body.sessionId.trim() : null;
+      const code = typeof body.code === "string" ? body.code : "";
+      const language = typeof body.language === "string" && body.language.trim() ? body.language.trim() : undefined;
+      if (!code.trim()) {
+        return NextResponse.json(
+          { ok: false, error: "update-document requires a non-empty code string" },
+          { status: 400 },
+        );
+      }
+      const session = await sessionService.getOrCreate(sessionId);
+      // Persists the edited code through the canonical canvas session
+      // store (CanvasSessionService's JSON-disk persistSession path).
+      const updated = await sessionService.updateActiveAttemptContent(session.sessionId, {
+        code,
+        ...(language ? { language } : {}),
+      });
+      if (!updated) {
+        return NextResponse.json(
+          { ok: false, error: "canvas session has no active attempt to update" },
+          { status: 400 },
+        );
+      }
+      return NextResponse.json({
+        ok: true,
+        result: { status: "saved", sessionId: updated.sessionId, updatedAt: updated.updatedAt },
+      });
+    }
+    if (action === "resolve-locale") {
+      const locale = typeof body.locale === "string" ? body.locale.trim() : "";
+      if (!locale) {
+        return NextResponse.json(
+          { ok: false, error: "resolve-locale requires a non-empty BCP-47 locale string" },
+          { status: 400 },
+        );
+      }
+      try {
+        // Mirrors the canvas heal mount: LlmRuntimeService structurally
+        // satisfies the canvas LlmChatClient port. The dynamic locale
+        // service degrades LLM failures to the EN fallback internally —
+        // only dependency construction can reach the catch below.
+        const service = new CanvasDynamicLocaleService({
+          translationPort: new LlmCanvasLocaleTranslationAdapter({ client: new LlmRuntimeService() }),
+        });
+        const resolved = await service.resolve(locale);
+        return NextResponse.json({
+          ok: true,
+          result: {
+            locale,
+            strings: resolved.strings,
+            source: toRouteLocaleSource(resolved.source),
+          },
+        });
+      } catch {
+        return NextResponse.json({
+          ok: true,
+          result: {
+            locale,
+            strings: resolveCanvasLocaleFromCatalog("en"),
+            source: "fallback",
+          },
+        });
+      }
+    }
+    if (action === "generate-stream") {
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      if (!prompt) {
+        return NextResponse.json(
+          { ok: false, error: "generate-stream requires a non-empty prompt" },
+          { status: 400 },
+        );
+      }
+      const context: Record<string, unknown> = {};
+      if (body.context && typeof body.context === "object" && !Array.isArray(body.context)) {
+        Object.assign(context, body.context as Record<string, unknown>);
+      }
+      const outputLanguage = typeof body.outputLanguage === "string" ? body.outputLanguage.trim() : "";
+      if (outputLanguage) {
+        context.outputLanguage = outputLanguage;
+      }
+      const request: CanvasGenerationRequest =
+        Object.keys(context).length > 0 ? { prompt, context } : { prompt };
+
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          try {
+            // Mirrors the canvas heal mount: LlmRuntimeService structurally
+            // satisfies the canvas LlmChatClient port (and feature-detects
+            // the native streamChat API inside the adapter). Construction
+            // stays inside the stream so any dependency failure degrades
+            // to a single SSE error event instead of a 5xx.
+            const port: ICanvasGenerationStreamPort = new LlmCanvasGenerationStreamAdapter({
+              client: new LlmRuntimeService(),
+            });
+            for await (const event of port.streamGeneration(request)) {
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+              if (event.type === "done" || event.type === "error") break;
+            }
+          } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            const failureEvent: CanvasGenerationStreamEvent = {
+              type: "error",
+              message: `canvas generation stream unavailable: ${message}`,
+            };
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(failureEvent)}\n\n`));
+          } finally {
+            controller.close();
+          }
+        },
+      });
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+        },
+      });
+    }
+    if (action === "ingest-telemetry") {
+      const entries = Array.isArray(body.entries) ? (body.entries as CanvasConsoleEntry[]) : null;
+      if (!entries) {
+        return NextResponse.json(
+          { ok: false, error: "ingest-telemetry requires an entries array" },
+          { status: 400 },
+        );
+      }
+      const accepted = getCanvasTelemetrySink().ingest(entries);
+      return NextResponse.json({ ok: true, result: { accepted } });
     }
     return NextResponse.json({ ok: false, error: "unsupported canvas action" }, { status: 400 });
   } catch (error: unknown) {

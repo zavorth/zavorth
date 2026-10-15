@@ -2,8 +2,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { SessionPersistenceService } from '../../../src/storage/SessionPersistenceService.js';
-import { AutonomousMemorySessionLifecycleBridge } from '../../../src/domain/memory/application/domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
-import { AutonomousMemoryConsolidationService } from '../../../src/domain/memory/application/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
+import { AutonomousMemorySessionLifecycleBridge } from '../../../src/domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
+import { AutonomousMemoryConsolidationService } from '../../../src/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
 
 describe('AutonomousMemorySessionLifecycle', () => {
   let tempRoot: string;

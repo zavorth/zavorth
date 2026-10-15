@@ -1,7 +1,7 @@
 import type { ParsedCommand } from '../../channels/commands/ChannelCommandParser.js';
 import type { RouteIntent } from '../../orchestrator/IntentRouter.js';
 import type { WorkspaceProfile } from '../WorkspaceProfileService.js';
-import type { WorkspaceOperationalMemory } from '../WorkspaceOperationalMemoryService.js';
+import type { WorkspaceOperationalMemory } from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
 import type {
   WorkspaceResponseStyle,
   WorkspaceTaskKind,
@@ -15,7 +15,7 @@ import type {
   WorkflowFrictionRecommendationAggregate as WorkflowFrictionRecommendation,
   ApprovalFrictionAggregate as ApprovalFrictionRecommendation,
   WorkflowStageExecutorRecommendationAggregate as WorkflowStageExecutorRecommendation,
-} from '../WorkspaceOperationalMemoryService.js';
+} from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
 
 export type {
   ApprovedPolicyAggregate,

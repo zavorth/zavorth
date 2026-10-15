@@ -11,7 +11,7 @@ import type {
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { logger } from '../logger.js';
-import { drainAllMemoryWrites } from '../domain/memory/application/domain/memory/application/services/MemoryWriteWorker.js';
+import { drainAllMemoryWrites } from '../domain/memory/application/services/MemoryWriteWorker.js';
 
 export function registerShutdownHandlers(
   foundation: BootstrapFoundation,
@@ -117,7 +117,7 @@ export function registerShutdownHandlers(
 
     try {
       const { SessionPersistenceService } = await import('../storage/SessionPersistenceService.js');
-      const { AutonomousMemorySessionLifecycleBridge } = await import('../domain/memory/application/domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js');
+      const { AutonomousMemorySessionLifecycleBridge } = await import('../domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js');
       const sessions = SessionPersistenceService.listSessions(10);
       for (const s of sessions) {
         SessionPersistenceService.closeSession(s.id);

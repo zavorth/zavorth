@@ -78,6 +78,24 @@ function mimeForSnapshot(filePath: string): string {
   return 'text/plain';
 }
 
+/**
+ * Maps a canvas language token (e.g. 'html', 'typescript', 'markdown') to a
+ * snapshot MIME type. Returns null for unknown tokens so callers keep the
+ * file's existing mimeType instead of downgrading it to a wrong guess.
+ */
+function mimeForLanguageToken(token: string): string | null {
+  const normalized = token.trim().toLowerCase();
+  if (normalized === 'html' || normalized === 'htm') return 'text/html';
+  if (normalized === 'css') return 'text/css';
+  if (['javascript', 'js', 'jsx', 'mjs', 'typescript', 'ts', 'tsx'].includes(normalized)) {
+    return 'text/javascript';
+  }
+  if (normalized === 'json') return 'application/json';
+  if (normalized === 'svg') return 'image/svg+xml';
+  if (normalized === 'md' || normalized === 'markdown') return 'text/markdown';
+  return null;
+}
+
 const SENSITIVE_CANVAS_FILE_PATTERN = /(^|\/)(\.env(?:\.|$)|\.ssh|\.aws|\.gnupg|secrets.*|credentials.*|private[-_]?key|id_rsa|id_ed25519)(\/|$)/i;
 
 function isInside(parent: string, child: string): boolean {
@@ -285,6 +303,59 @@ export class CanvasSessionService {
       engineId: session.engineId,
       status: 'info',
       metadata: { sessionId, attemptId },
+    });
+    return session;
+  }
+
+  /**
+   * Updates the active attempt's document content in the canonical canvas
+   * session store (the JSON-disk persistSession path — the same store every
+   * other mutation uses). The edited code lands on the active attempt's
+   * primary file (index.html when present, else the first file; an attempt
+   * with no files materializes one). Returns the updated snapshot, or null
+   * when the session resolves without any attempt to update.
+   */
+  public async updateActiveAttemptContent(
+    sessionId: string,
+    input: { code: string; language?: string },
+  ): Promise<CanvasSessionSnapshot | null> {
+    const session = this.sessions.get(sessionId) || await this.getOrCreate(sessionId);
+    const active = session.attempts.find((attempt) => attempt.id === session.activeAttemptId)
+      || session.attempts[session.attempts.length - 1]
+      || null;
+    if (!active) return null;
+
+    const files = [...active.files];
+    const language = typeof input.language === 'string' ? input.language.trim() : '';
+    const mimeType = language ? mimeForLanguageToken(language) : null;
+    if (files.length === 0) {
+      files.push({
+        path: 'index.html',
+        content: input.code,
+        mimeType: mimeType ?? 'text/html',
+      });
+    } else {
+      const primaryIndex = files.findIndex((file) => /(^|\/)index\.html?$/i.test(file.path));
+      const targetIndex = primaryIndex >= 0 ? primaryIndex : 0;
+      const previous = files[targetIndex]!;
+      files[targetIndex] = {
+        ...previous,
+        content: input.code,
+        ...(mimeType ? { mimeType } : {}),
+      };
+    }
+
+    active.files = files;
+    session.updatedAt = new Date().toISOString();
+    await this.refreshPreview(session);
+    this.persistSession(session);
+    this.trace.append({
+      kind: 'canvas',
+      title: 'Canvas document updated',
+      detail: 'Active attempt document content saved to the canonical session store.',
+      engineId: session.engineId,
+      status: 'info',
+      metadata: { sessionId, attemptId: active.id },
     });
     return session;
   }

@@ -3,7 +3,7 @@ import { ToolGroupCatalog } from './ToolGroupCatalog.js';
 import type { UniversalToolRiskLevel } from '../UniversalAgentRuntimeTypes.js';
 import { globalCommandRegistry } from '../../../domain/commands/UniversalCommandRegistry.js';
 import type { CommandParameterSchema } from '../../../contracts/commands/UniversalCommandContract.js';
-import { LocalEmbeddingService } from '../../../services/LocalEmbeddingService.js';
+import { LocalEmbeddingService } from '../../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 
 export interface UnifiedToolSearchOptions {
   readonly limit?: number;

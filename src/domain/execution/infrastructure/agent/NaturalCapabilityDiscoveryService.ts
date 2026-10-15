@@ -11,7 +11,7 @@ import type {
 } from './UniversalAgentRuntimeTypes.js';
 import { resolveToolGroupCatalogEntry, ToolGroupCatalog } from '../../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
 import { matchSemanticDescriptors } from '../../../../shared/runtime/agent/tools/SemanticIntentMatcher.js';
-import { LocalEmbeddingService } from '../../../../services/LocalEmbeddingService.js';
+import { LocalEmbeddingService } from '../../../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 
 export const NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION = '2026-05-03.capability-discovery' as const;
 

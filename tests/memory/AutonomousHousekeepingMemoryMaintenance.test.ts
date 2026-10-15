@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AutonomousHousekeepingAgentService } from '../../src/domain/ops/infrastructure/AutonomousHousekeepingAgentService.js';
-import { MnemosRemReplayService } from '../../src/domain/memory/application/domain/memory/application/services/MnemosRemReplayService.js';
+import { MnemosRemReplayService } from '../../src/domain/memory/application/services/MnemosRemReplayService.js';
 import { ProspectiveIntentionStore } from '../../src/domain/memory/infrastructure/persistence/ProspectiveIntentionStore.js';
 function silentScorecard() {
   return {

@@ -13,8 +13,7 @@ import {
 import { CanvasCollabClient } from '../collab/CanvasCollabClient.js';
 import type { RemoteOperatorCursorState } from './RemoteOperatorCursor.js';
 import type { ZavorthGhostCursorState } from './ZavorthGhostCursor.js';
-import { resolveCanvasLocaleFromCatalog } from '../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
-import type { CanvasLocaleStrings } from '../../../../../../domain/surface/canvas/presentation/localeStrings.js';
+import { useCanvasDynamicLocale } from './useCanvasDynamicLocale.js';
 import {
   CanvasRuntimeTelemetryBridge,
 } from '../../../../../../domain/surface/canvas/index.js';
@@ -33,6 +32,12 @@ type CanvasWorkspaceClientProps = {
    * `canvasRuntimeBridge` here.
    */
   runtimeBridge?: CanvasRuntimeTelemetryBridge;
+  /**
+   * D4: WebSocket endpoint for the canvas collaboration channel. Falls
+   * back to NEXT_PUBLIC_CANVAS_COLLAB_WS_URL, then to null (the collab
+   * client stays local-only/in-memory — the current default behavior).
+   */
+  collabWsUrl?: string;
 };
 
 function isSnapshot(value: unknown): value is CanvasWorkspaceSnapshot {
@@ -45,7 +50,7 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: CanvasWorkspaceClientProps) {
+export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWsUrl }: CanvasWorkspaceClientProps) {
   const [snapshot, setSnapshot] = useState<CanvasWorkspaceSnapshot | null>(panelProps.snapshot || null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [sandboxStatus, setSandboxStatus] = useState('not previewed');
@@ -71,11 +76,13 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: Canvas
   );
 
   /**
-   * G9.4: resolved canvas locale strings (pills, fallback canvas, studio
-   * workspace) — a single catalog lookup shared by every canvas surface
-   * rendered below.
+   * G9.4 + D4: resolved canvas locale strings (pills, fallback canvas,
+   * studio workspace) — a single resolution shared by every canvas
+   * surface rendered below. Static catalog locales resolve synchronously;
+   * anything beyond the catalog resolves dynamically through the governed
+   * resolve-locale action (fail-closed onto the static fallback).
    */
-  const canvasLocale = resolveCanvasLocaleFromCatalog(panelProps.locale || 'pt-BR');
+  const canvasLocale = useCanvasDynamicLocale(panelProps.locale).strings;
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -134,6 +141,9 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: Canvas
       actorId: currentUser,
       displayName: currentUser,
       role: 'operator',
+      // D4: explicit endpoint > build-time env > null (local-only
+      // in-memory collab — the pre-existing fallback behavior).
+      wsUrl: collabWsUrl ?? process.env.NEXT_PUBLIC_CANVAS_COLLAB_WS_URL ?? null,
     });
     setCollabClient(client);
 
@@ -146,7 +156,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge }: Canvas
       unsubscribe();
       client.destroy();
     };
-  }, [panelProps.activeSessionId, currentUser]);
+  }, [panelProps.activeSessionId, currentUser, collabWsUrl]);
 
   useEffect(() => {
     if (!collabClient) return;

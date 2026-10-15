@@ -51,6 +51,17 @@ export type {
   CanvasEditorCodeHealResult,
 } from './application/services/CanvasEditorCodeHealService.js';
 export {
+  CanvasDynamicLocaleService,
+  normalizeCanvasLocaleTag,
+} from './application/services/CanvasDynamicLocaleService.js';
+export type {
+  CanvasDynamicLocaleServiceOptions,
+  CanvasLocaleResolutionSource,
+  ICanvasLocaleTranslationPort,
+  CanvasLocaleTranslationRequest,
+  CanvasLocaleTranslationResult,
+} from './application/services/CanvasDynamicLocaleService.js';
+export {
   CanvasGenerationTransportError,
   LlmCanvasGenerationAdapter,
 } from './infrastructure/adapters/LlmCanvasGenerationAdapter.js';
@@ -64,6 +75,10 @@ export { LlmCanvasCodeRepairAdapter } from './infrastructure/adapters/LlmCanvasC
 export type {
   LlmCanvasCodeRepairAdapterOptions,
 } from './infrastructure/adapters/LlmCanvasCodeRepairAdapter.js';
+export { LlmCanvasLocaleTranslationAdapter } from './infrastructure/adapters/LlmCanvasLocaleTranslationAdapter.js';
+export type {
+  LlmCanvasLocaleTranslationAdapterOptions,
+} from './infrastructure/adapters/LlmCanvasLocaleTranslationAdapter.js';
 export { CanvasGenerateEndpoint } from './infrastructure/http/CanvasGenerateEndpoint.js';
 export type {
   CanvasGenerateEndpointDeps,
@@ -129,3 +144,20 @@ export type {
 } from './infrastructure/preview/adapters/SandboxRunnerPreviewAdapter.js';
 export { CodeSyncGate } from './presentation/hooks/CodeSyncGate.js';
 export type { CodeSyncGateOptions } from './presentation/hooks/CodeSyncGate.js';
+
+// Streaming generation (D3)
+export {
+  parsePartialCanvasDocument,
+  CanvasProgressiveDocumentAssembler,
+} from './application/services/CanvasStreamingGenerationService.js';
+export type {
+  CanvasGenerationStreamEvent,
+  ICanvasGenerationStreamPort,
+} from './application/services/CanvasStreamingGenerationService.js';
+export {
+  LlmCanvasGenerationStreamAdapter,
+  CANVAS_STREAM_ADAPTER_MODE,
+} from './infrastructure/adapters/LlmCanvasGenerationStreamAdapter.js';
+export type {
+  LlmCanvasGenerationStreamAdapterOptions,
+} from './infrastructure/adapters/LlmCanvasGenerationStreamAdapter.js';

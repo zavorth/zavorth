@@ -16,7 +16,7 @@ import {
 import {
   resolveDreamingPhases,
   type ResolvedDreamingPhases,
-} from '../memory/MemoryDreamingPhasesService.js';
+} from '../../domain/memory/application/services/MemoryDreamingPhasesService.js';
 import {
   isPathInside,
   safeRealpath,

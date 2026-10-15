@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@/*": ["./src/ai-gateway/*"],
+      "@zavorth/*": ["./src/*"]
+    },
+    "types": ["node", "jest"]
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/ai-gateway/.next",
+    "src/ai-gateway/next-env.d.ts",
+    ".slim/worktrees/**/*",
+    ".zavorth/worktrees/**/*"
+  ],
+  "include": ["src/ai-gateway/**/*.ts", "src/ai-gateway/**/*.tsx"]
+}

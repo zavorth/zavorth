@@ -1,4 +1,4 @@
-import type { WorkspaceOperationalMemory } from '../WorkspaceOperationalMemoryService.js';
+import type { WorkspaceOperationalMemory } from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
 import {
   classifyWorkspaceTaskProfile,
   resolveWorkspaceResponseStyle,
@@ -11,7 +11,7 @@ import type {
   TaskSubtypeLlmRecommendation,
   TaskSubtypeRecommendation,
   WorkflowExecutorRecommendationAggregate,
-} from '../WorkspaceOperationalMemoryService.js';
+} from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
 import {
   collectBlockedExecutors,
   findApprovalFriction,

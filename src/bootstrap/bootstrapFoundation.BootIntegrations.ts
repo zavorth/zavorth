@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { ZavorthComposeParserService } from '../services/compose/ZavorthComposeParserService.js';
-import { AutonomousMemorySessionLifecycleBridge } from '../domain/memory/application/domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
+import { AutonomousMemorySessionLifecycleBridge } from '../domain/memory/application/services/AutonomousMemorySessionLifecycleBridge.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 
 /**

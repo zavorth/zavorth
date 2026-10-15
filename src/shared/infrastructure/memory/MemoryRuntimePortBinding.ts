@@ -6,7 +6,7 @@
  */
 
 import { MemoryService } from '../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import { MemoryWriteWorker } from '../../../domain/memory/application/domain/memory/application/services/MemoryWriteWorker.js';
+import { MemoryWriteWorker } from '../../../domain/memory/application/services/MemoryWriteWorker.js';
 import { HybridMemoryService } from '../../../services/HybridMemoryService.js';
 import { sharedGovernanceMetrics } from '../../../observability/governanceMetrics.js';
 import { IntraTurnCompactor } from '../../../runtime/agent/IntraTurnCompactor.js';

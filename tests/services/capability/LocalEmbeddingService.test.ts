@@ -1,4 +1,4 @@
-import { LocalEmbeddingService } from '../../../src/services/LocalEmbeddingService.js';
+import { LocalEmbeddingService } from '../../../src/domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 import { MemoryModeRouter } from '../../../src/services/MemoryModeRouter.js';
 
 describe('LocalEmbeddingService + MemoryModeRouter', () => {

@@ -1,4 +1,4 @@
-import { MemoryRecallPipelineService } from '../../../src/domain/memory/application/domain/memory/application/services/MemoryRecallPipelineService.js';
+import { MemoryRecallPipelineService } from '../../../src/domain/memory/application/services/MemoryRecallPipelineService.js';
 import { HybridMemoryService } from '../../../src/services/HybridMemoryService.js';
 import {
   HYBRID_MEMORY_CONTRACT_VERSION,

@@ -38,7 +38,11 @@ type PermissionServiceModule = typeof import('../../../src/domain/security/appli
 
 /** Creates the permission service used by the trust decision engine. */
 export function createPermissionService(): InstanceType<PermissionServiceModule['PermissionService']> {
-  const module = lazyRequire('../../src/domain/security/application/services/PermissionService.js', 'PermissionService') as PermissionServiceModule;
+  // Resolved from the repository root, mirroring the type import above.
+  const module = lazyRequire(
+    '../../../src/domain/security/application/services/PermissionService.js',
+    'PermissionService',
+  ) as PermissionServiceModule;
   return new module.PermissionService();
 }
 
@@ -59,7 +63,12 @@ type RuntimeProfileModule = typeof import('../../../src/domain/execution/infrast
 
 /** Creates the runtime profile service used by the trust decision engine. */
 export function createRuntimeProfileService(): InstanceType<RuntimeProfileModule['RuntimeProfileService']> {
-  const module = lazyRequire('../../services/RuntimeProfileService.js', 'RuntimeProfileService') as RuntimeProfileModule;
+  // The runtime profile service moved to the execution bounded context;
+  // keep the lazy require aligned with the type import above.
+  const module = lazyRequire(
+    '../../domain/execution/infrastructure/scheduler/RuntimeProfileService.js',
+    'RuntimeProfileService',
+  ) as RuntimeProfileModule;
   return new module.RuntimeProfileService();
 }
 

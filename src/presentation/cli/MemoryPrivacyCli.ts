@@ -21,7 +21,7 @@ import {
 import {
   MemoryPrivacyService,
   defaultMemoryPrivacyDemoPath,
-} from '../../domain/memory/application/domain/memory/application/services/MemoryPrivacyService.js';
+} from '../../domain/memory/application/services/MemoryPrivacyService.js';
 import {
   ProofLedgerService,
   defaultProofLedgerJsonlPath,
