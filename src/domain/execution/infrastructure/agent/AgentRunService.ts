@@ -1,3 +1,19 @@
+/**
+ * Agent run service facade.
+ *
+ * Composition root of the universal agent run: wires the canonical runtimes
+ * (executor, LLM, tool runtime, swarm hierarchy/scale planes, self-modification,
+ * watch mode), the governed policy kernel, evidence pipeline, reply pipeline
+ * and the ~30 evidence collector services, then exposes the public turn API.
+ * The heavy turn flow lives in `flows/AgentRunTurnOrchestrator.ts`, the
+ * evidence step catalogue in `flows/AgentRunEvidencePipelineAssembly.ts` and
+ * the runtime contracts in `AgentRunServiceRuntimeContracts.ts`; the support
+ * surfaces (lifecycle, governance, approval governance, runtime events,
+ * execution) are delegated to their `flows/*` support modules, and the
+ * specialized flows are installed as prototype methods by
+ * `installAgentRunSpecializedFlows`.
+ */
+
 import { ReplyPipeline } from '../reply/ReplyPipeline.js';
 import {
   DynamicHierarchySwarmService,
@@ -14,7 +30,6 @@ import { AgentRunCorePipeline } from './flows/AgentRunCorePipeline.js';
 import {
   AgentRunEvidencePipeline,
   type AgentRunEvidenceCollectorId,
-  type AgentRunEvidencePipelineStep,
   type AgentRunEvidenceWorker,
 } from './flows/AgentRunEvidencePipeline.js';
 import { AgentRunEvidenceStore } from './flows/AgentRunEvidenceStore.js';
@@ -33,23 +48,12 @@ import {
 import { MemoryWithReceiptsService } from './MemoryWithReceiptsService.js';
 import { RunArtifactReceiptReplayService } from './RunArtifactReceiptReplayService.js';
 import { AgentRunAuditHooks } from './security/AgentRunAuditHooks.js';
-import { runPluginOsHook } from '../../../../services/PluginOsHookPipelineAccess.js';
-import type { LearnedKnowledgePlaneService } from '../../../../services/learned-knowledge/index.js';
 import { logger } from '../../../../logger.js';
 
-import type {
-  SelfModificationCommandService,
-} from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
-import type {
-  ComputerUseWatchModeService,
-} from '../../../../services/ComputerUseWatchModeService.js';
-
 import { AgentRunFactory, type AgentRunModelPickerContractService } from './AgentRunFactory.js';
-import type { NaturalCapabilityDiscoveryService } from './NaturalCapabilityDiscoveryService.js';
 import { NaturalFirstApprovalSafetyService } from './NaturalFirstApprovalSafetyService.js';
 import { SafetyNarrativeService } from './SafetyNarrativeService.js';
 import { NaturalFirstMemoryContinuityService } from './NaturalFirstMemoryContinuityService.js';
-import type { UniversalPreviewModeService } from './UniversalPreviewModeService.js';
 import {
   AgentRunLlmRuntimeExecutor,
   type UniversalAgentLlmRuntime,
@@ -62,7 +66,6 @@ import {
 
 import {
   AgentRunIntelligenceFabricCanary,
-  type AgentRunIntelligenceFabricMode,
 } from './flows/AgentRunIntelligenceFabricCanary.js';
 
 import { AgentRunExecutorBoundary } from './flows/AgentRunExecutorBoundary.js';
@@ -125,10 +128,6 @@ import { AgentRunPolicyKernel } from './flows/AgentRunPolicyKernel.js';
 import { SkillMcpQuarantineService } from './SkillMcpQuarantineService.js';
 import { AgentRunAutomaticSkillInvocationService } from './AgentRunAutomaticSkillInvocationService.js';
 import { ToolExposurePolicy } from './ToolExposurePolicy.js';
-import type { ProfileManifestService } from '../../../../services/ProfileManifestService.js';
-import type { ZavorthIntelligenceFabricLearningService } from '../../../../services/ZavorthIntelligenceFabricLearningService.js';
-import type { ZavorthIntelligenceFabricService } from '../../../../services/ZavorthIntelligencePipelineService.js';
-import type { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import {
   CanonicalSessionContextAssembler,
   LightweightRunProfileClassifier,
@@ -144,172 +143,41 @@ import type {
   UniversalAgentSteeringEntry,
 } from './UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
-import type { ToolCall, ToolDefinition } from '../../../../providers/ILlmProvider.js';
+import { normalizeText, recordOrNull } from './flows/AgentRunValueHelpers.js';
 import type {
-  LlmRunOptions,
-  LlmRuntimeResult,
-} from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+  AgentRunExecutionOptions,
+  AgentRunRuntimeEventBus,
+  AgentRunRuntimeEventType,
+  AgentRunServiceRuntime,
+  AgentRunSteeringInput,
+  SelfModificationRuntime,
+  SwarmHierarchyRuntime,
+  SwarmScaleLlmRuntimePort,
+  SwarmScalePlaneRuntime,
+  SwarmScaleToolRuntimePort,
+  WatchModeRuntime,
+} from './AgentRunServiceRuntimeContracts.js';
 import { AgentRunLifecycleSupport } from './flows/AgentRunLifecycleSupport.js';
 import { AgentRunGovernanceSupport } from './flows/AgentRunGovernanceSupport.js';
 import { AgentRunApprovalGovernanceSupport } from './flows/AgentRunApprovalGovernanceSupport.js';
 import { AgentRunRuntimeEventSupport } from './flows/AgentRunRuntimeEventSupport.js';
 import { AgentRunExecutionSupport } from './flows/AgentRunExecutionSupport.js';
-import { normalizeText, recordOrNull } from './flows/AgentRunValueHelpers.js';
+import { executeAgentRunTurn } from './flows/AgentRunTurnOrchestrator.js';
+import { createDefaultEvidencePipeline } from './flows/AgentRunEvidencePipelineAssembly.js';
+
 export { normalizeText, recordOrNull } from './flows/AgentRunValueHelpers.js';
 
 export type { UniversalAgentLlmRuntime } from './flows/AgentRunLlmRuntimeExecutor.js';
 export type { UniversalAgentToolRuntime } from './flows/AgentRunToolRuntimeHandsExecutor.js';
-
-export type AgentRunServiceRuntime = {
-  now?: () => Date;
-  idFactory?: (prefix: string) => string;
-  runtimeEventBus?: AgentRunRuntimeEventBus | null;
-  evidenceWorkerMode?: 'inline' | 'async-heavy' | 'worker-first-heavy';
-  evidenceWorker?: AgentRunEvidenceWorker | null;
-  asyncEvidenceCollectorIds?: AgentRunEvidenceCollectorId[];
-  executor?: UniversalAgentExecutor | null;
-  llmRuntime?: UniversalAgentLlmRuntime | null;
-  swarmHierarchyService?: SwarmHierarchyRuntime | null;
-  swarmScalePlaneService?: SwarmScalePlaneRuntime | null;
-  selfModificationService?: SelfModificationRuntime | null;
-  watchModeService?: WatchModeRuntime | null;
-  toolRuntime?: UniversalAgentToolRuntime | null;
-  toolPolicy?: ToolExposurePolicy;
-  runBudgetPolicy?: RunBudgetPolicy | null;
-  failureSemanticsRegistry?: FailureSemanticsRegistry | null;
-  executionEscalationPolicy?: ExecutionEscalationPolicy | null;
-  replyPipeline?: ReplyPipeline;
-  contextAssembler?: CanonicalSessionContextAssembler | null;
-  runProfileClassifier?: LightweightRunProfileClassifier | null;
-  learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
-  riskHooks?: AgentRunRiskHooks | null;
-  auditHooks?: AgentRunAuditHooks | null;
-  trustSliderPolicy?: TrustSliderPolicyService | null;
-  capabilityLoopGovernance?: CapabilityLoopGovernanceService | null;
-  modelPickerContractService?: AgentRunModelPickerContractService | null;
-  naturalCapabilityDiscovery?: NaturalCapabilityDiscoveryService | null;
-  naturalFirstApprovalSafety?: NaturalFirstApprovalSafetyService | null;
-  naturalFirstMemoryContinuity?: NaturalFirstMemoryContinuityService | null;
-  universalPreviewMode?: UniversalPreviewModeService | null;
-  profileManifestService?: Pick<ProfileManifestService, 'compileProfileById'> | null;
-  safetyNarrative?: SafetyNarrativeService | null;
-  memoryWithReceipts?: MemoryWithReceiptsService | null;
-  capabilityNegotiation?: CapabilityNegotiationService | null;
-  toolRehearsal?: ToolRehearsalService | null;
-  selfingZavorthControl?: AgentSelfConfigService | null;
-  agentSelfConfig?: AgentSelfConfigService | null;
-  artifactMemory?: ArtifactMemoryService | null;
-  capabilityAutopilot?: CapabilityAutopilotService | null;
-  agentTeamCompiler?: AgentTeamCompilerService | null;
-  crossChannelContinuity?: CrossChannelContinuityService | null;
-  askBeforeAssumptionPolicy?: AskBeforeAssumptionPolicyService | null;
-  providerMeshConsolidation?: ProviderMeshConsolidationService | null;
-  universalIntentTrustEnforcement?: UniversalIntentTrustEnforcementService | null;
-  runArtifactReceiptReplay?: RunArtifactReceiptReplayService | null;
-  productizationEvidence?: ProductizationEvidenceService | null;
-  productEntryRuntime?: ProductEntryRuntimeService | null;
-  releaseInstallerRollbackPath?: ReleaseInstallerRollbackPathService | null;
-  publicSiteDocsDemoSync?: PublicSiteDocsDemoSyncService | null;
-  feedbackTelemetryProductLoop?: FeedbackTelemetryProductLoopService | null;
-  publicAdoptionPilotLoop?: PublicAdoptionPilotLoopService | null;
-  integrationShowcasePartnerSurface?: IntegrationShowcasePartnerSurfaceService | null;
-  releaseAdoptionReadiness?: ReleaseAdoptionReadinessService | null;
-  releaseCandidatePreCanaryGate?: ReleaseCandidatePreCanaryGateService | null;
-  blueprintCompletionGate?: BlueprintCompletionGateService | null;
-  providerArena?: ProviderEvaluationService | null;
-  providerEvaluation?: ProviderEvaluationService | null;
-  skillMcpQuarantine?: SkillMcpQuarantineService | null;
-  autoSkillInvocation?: Pick<AgentRunAutomaticSkillInvocationService, 'apply'> | null;
-  llmBrain?: Pick<ZavorthLlmBrainService, 'buildRunSnapshot'> | null;
-  skillPromotionGate?: Pick<
-    SkillPromotionGate,
-    'materializeCandidate' | 'dryPreviewFromIntent' | 'preview' | 'apply' | 'reject'
-  > | null;
-  nativeAutonomySpine?: Pick<ZavorthNativeAutonomySpineService, 'buildSnapshot'> | null;
-  defaultProviderLabel?: string;
-  defaultModelLabel?: string;
-  intelligenceFabric?: Pick<ZavorthIntelligenceFabricService, 'buildShadowSnapshot'> | null;
-  intelligenceFabricLearning?: Pick<ZavorthIntelligenceFabricLearningService, 'recordSnapshot'> | null;
-  mutationPlaneService?: Pick<ZavorthMutationPlaneService, 'createPlan' | 'readPlan' | 'approvePlan' | 'markApplied'> | null;
-  intelligenceFabricMode?: AgentRunIntelligenceFabricMode | null;
-  steeringStream?: AgentRunSteeringStream | null;
-  memoryPlaneService?: {
-    recordMemoryGrounded(key: string): Promise<unknown>;
-    recordMemoryUnhelpful(key: string): Promise<unknown>;
-  } | null;
-  onRunCreated?: (run: UniversalAgentRun, request: UniversalAgentRequest) => void;
-  onRunCompleted?: (run: UniversalAgentRun, request: UniversalAgentRequest, replyText: string) => void;
-};
-
-export type AgentRunRuntimeEventType =
-  | 'agent.run.created'
-  | 'agent.policy.evaluated'
-  | 'agent.approval.requested'
-  | 'agent.execution.started'
-  | 'agent.execution.completed'
-  | 'agent.execution.failed'
-  | 'agent.run.completed'
-  | 'agent.stream.lifecycle'
-  | 'agent.stream.tool'
-  | 'agent.stream.assistant'
-  | 'agent.skill.evolution.candidate'
-  | 'agent.adapter.proof.required';
-
-export type AgentRunRuntimeEventBus = {
-  emit: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>;
-  snapshot?: () => unknown;
-};
-
-export type AgentRunExecutionOptions = {
-  executor?: UniversalAgentExecutor | null;
-  toolRuntime?: UniversalAgentToolRuntime | null;
-  /** Optional AbortSignal (voice barge-in / client cancel) */
-  signal?: AbortSignal | null;
-};
-
-export type AgentRunSteeringInput = {
-  text: string;
-  source?: string | null;
-  sessionId?: string | null;
-  queueItemId?: string | null;
-  replaceTargetId?: string | null;
-  backoffMs?: number | null;
-  maxAttempts?: number | null;
-  metadata?: Record<string, unknown> | null;
-};
-
-type SwarmHierarchyRuntime = Pick<DynamicHierarchySwarmService, 'launchHierarchy'>
-  & Partial<Pick<DynamicHierarchySwarmService, 'launchHierarchyAndWait'>>;
-type SwarmScalePlaneRuntime = Pick<SwarmScalePlaneService, 'launch' | 'resume' | 'listRuns' | 'getRun'>;
-
-/**
- * Structural ports mirroring SwarmScalePlaneService's private runtime contracts
- * (its LlmRuntimeLike/ToolRuntimeLike are not exported). The adapters below
- * narrow the canonical agent runtimes to these shapes without unsafe casts.
- */
-type SwarmScaleChatMessagePort = {
-  role: 'system' | 'user' | 'assistant' | 'tool';
-  content: string;
-  toolCallId?: string;
-  toolName?: string;
-  toolCalls?: ToolCall[];
-};
-
-type SwarmScaleLlmRuntimePort = {
-  chatDetailed(
-    messages: SwarmScaleChatMessagePort[],
-    tools: ToolDefinition[],
-    options: LlmRunOptions,
-  ): Promise<LlmRuntimeResult>;
-};
-
-type SwarmScaleToolRuntimePort = {
-  getToolDefinitions(): ToolDefinition[];
-  executeTool(toolName: string, args: unknown): Promise<string>;
-};
-
-export type SelfModificationRuntime = Pick<SelfModificationCommandService, 'createGoalPreview' | 'applyPreview' | 'rollbackChangeSet'>;
-export type WatchModeRuntime = Pick<ComputerUseWatchModeService, 'startRun'>;
+export type {
+  AgentRunServiceRuntime,
+  AgentRunRuntimeEventType,
+  AgentRunRuntimeEventBus,
+  AgentRunExecutionOptions,
+  AgentRunSteeringInput,
+  SelfModificationRuntime,
+  WatchModeRuntime,
+} from './AgentRunServiceRuntimeContracts.js';
 
 function defaultIdFactory(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -790,343 +658,14 @@ export class AgentRunService {
   }
 
   public createEvidencePipeline(): AgentRunEvidencePipeline {
-    const steps: AgentRunEvidencePipelineStep[] = [
-      {
-        id: 'memoryWithReceipts',
-        apply: ({ run, generatedAt }) => this.applyMemoryWithReceipts(run, generatedAt),
-      },
-      {
-        id: 'skillMcpQuarantine',
-        apply: ({ run, generatedAt }) => this.applySkillMcpQuarantine(run, generatedAt),
-      },
-      {
-        id: 'universalIntentTrustEnforcement',
-        apply: ({ run, request, generatedAt }) => this.applyUniversalIntentTrustEnforcement(run, request, generatedAt),
-      },
-      {
-        id: 'capabilityNegotiation',
-        apply: ({ run, request, generatedAt }) => this.applyCapabilityNegotiation(run, request || undefined, generatedAt),
-      },
-      {
-        id: 'toolRehearsal',
-        apply: ({ run, request, generatedAt }) => this.applyToolRehearsal(run, request || undefined, generatedAt),
-      },
-      {
-        id: 'providerArena',
-        apply: ({ run, generatedAt }) => this.applyProviderArena(run, generatedAt),
-      },
-      {
-        id: 'providerMeshConsolidation',
-        apply: ({ run, generatedAt }) => this.applyProviderMeshConsolidation(run, generatedAt),
-      },
-      {
-        id: 'crossChannelContinuity',
-        apply: ({ run, generatedAt }) => this.applyCrossChannelContinuity(run, generatedAt),
-      },
-      {
-        id: 'agentTeamCompiler',
-        apply: ({ run, generatedAt }) => this.applyAgentTeamCompiler(run, generatedAt),
-      },
-      {
-        id: 'askBeforeAssumptionPolicy',
-        apply: ({ run, generatedAt }) => this.applyAskBeforeAssumptionPolicy(run, generatedAt),
-      },
-      {
-        id: 'artifactMemory',
-        apply: ({ run, generatedAt }) => this.applyArtifactMemory(run, generatedAt),
-      },
-      {
-        id: 'capabilityAutopilot',
-        apply: ({ run, generatedAt }) => this.applycapabilityAutopilot(run, generatedAt),
-      },
-      {
-        id: 'selfingZavorthControl',
-        apply: ({ run, generatedAt }) => this.applySelfingZavorthControl(run, generatedAt),
-      },
-      {
-        id: 'runArtifactReceiptReplay',
-        apply: ({ run, generatedAt }) => this.applyRunArtifactReceiptReplay(run, generatedAt),
-      },
-      {
-        id: 'productizationEvidence',
-        apply: ({ run, generatedAt }) => this.applyProductizationEvidence(run, generatedAt),
-      },
-      {
-        id: 'productEntryRuntime',
-        apply: ({ run, generatedAt }) => this.applyProductEntryRuntime(run, generatedAt),
-      },
-      {
-        id: 'releaseInstallerRollbackPath',
-        apply: ({ run, generatedAt }) => this.applyReleaseInstallerRollbackPath(run, generatedAt),
-      },
-      {
-        id: 'publicSiteDocsDemoSync',
-        apply: ({ run, generatedAt }) => this.applyPublicSiteDocsDemoSync(run, generatedAt),
-      },
-      {
-        id: 'feedbackTelemetryProductLoop',
-        apply: ({ run, generatedAt }) => this.applyFeedbackTelemetryProductLoop(run, generatedAt),
-      },
-      {
-        id: 'publicAdoptionPilotLoop',
-        apply: ({ run, generatedAt }) => this.applyPublicAdoptionPilotLoop(run, generatedAt),
-      },
-      {
-        id: 'integrationShowcasePartnerSurface',
-        apply: ({ run, generatedAt }) => this.applyIntegrationShowcasePartnerSurface(run, generatedAt),
-      },
-      {
-        id: 'releaseAdoptionReadiness',
-        apply: ({ run, generatedAt }) => this.applyReleaseAdoptionReadiness(run, generatedAt),
-      },
-      {
-        id: 'releaseCandidatePreCanaryGate',
-        apply: ({ run, generatedAt }) => this.applyReleaseCandidatePreCanaryGate(run, generatedAt),
-      },
-      {
-        id: 'blueprintCompletionGate',
-        apply: ({ run, generatedAt }) => this.applyBlueprintCompletionGate(run, generatedAt),
-      },
-      {
-        id: 'capabilityLoopGovernance',
-        apply: ({ run, request }) => {
-          if (request) {
-            this.applyCapabilityLoopGovernance(run, request);
-          }
-        },
-      },
-    ];
-    return new AgentRunEvidencePipeline({
-      steps,
-      workerMode: this.evidenceWorkerMode,
-      worker: this.evidenceWorker,
-      asyncCollectorIds: this.asyncEvidenceCollectorIds || undefined,
-    });
+    return createDefaultEvidencePipeline(this);
   }
 
   public async run(
     input: UniversalAgentRequest,
     options: AgentRunExecutionOptions = {},
   ): Promise<UniversalAgentRunResult> {
-    const baseline = this.metadataEvidenceHelpers.startCoreDietBaseline();
-    let run: UniversalAgentRun | null = null;
-    let finalAssistantText = '';
-    try {
-      const prepared = await this.corePipeline.prepare(input, baseline);
-      run = prepared.run;
-      const activeRun = run;
-      this.onRunCreated?.(activeRun, input);
-      await runPluginOsHook({
-        event: 'agent.before_turn',
-        workspace: String(input.workspace || activeRun.workspace || '').trim() || null,
-        context: {
-          runId: activeRun.id,
-          status: activeRun.status,
-          title: activeRun.title || null,
-          channel: activeRun.channel,
-        },
-      });
-      const draftApply = this.applyIntelligenceFabricDraftGuidanceIfRequested(activeRun, input);
-      if (draftApply) {
-        return draftApply;
-      }
-      this.applyIntelligenceFabricCanary(activeRun, input, options);
-      if (prepared.blockedResult) {
-        return prepared.blockedResult;
-      }
-      const budgetDecision = prepared.budgetDecision;
-      if (!budgetDecision.allowed) {
-        const now = this.now().toISOString();
-        activeRun.status = 'completed';
-        activeRun.summary = budgetDecision.summary;
-        activeRun.updatedAt = now;
-        activeRun.events.push({
-          id: this.idFactory('agent-event'),
-          runId: activeRun.id,
-          kind: 'status',
-          title: 'Minimum budget applied',
-          detail: budgetDecision.summary,
-          status: 'done',
-          createdAt: now,
-          metadata: budgetDecision.metadata,
-        });
-        this.metadataEvidenceHelpers.timeCoreDietStage(activeRun, baseline, 'budget-short-circuit-evidence', () => (
-          this.evidencePipeline.applyBudgetShortCircuit({
-            run: activeRun,
-            request: input,
-            generatedAt: now,
-          })
-        ));
-        return this.replyPipeline.buildResult({
-          run: activeRun,
-          text: budgetDecision.summary,
-        });
-      }
-
-      const universalPreview = this.createUniversalPreviewResultIfRequested(run, input);
-      if (universalPreview) {
-        return universalPreview as UniversalAgentRunResult;
-      }
-
-      const memoryContinuity = this.createNaturalFirstMemoryContinuityIfNeeded(run, input);
-      if (memoryContinuity) {
-        return memoryContinuity;
-      }
-
-      this.applyNaturalFirstApprovalSafety(run, input);
-
-      const managedAgentPreview = this.createAgenticManagedAgentPreviewIfNeeded(run);
-      if (managedAgentPreview) {
-        return managedAgentPreview;
-      }
-
-      const swarmProposal = this.createSwarmEscalationProposalIfNeeded(run, input);
-      if (swarmProposal) {
-        return swarmProposal as UniversalAgentRunResult;
-      }
-
-      try {
-        const selfModificationPreview = await this.createSelfModificationPreviewIfNeeded(run, input);
-        if (selfModificationPreview) {
-          return selfModificationPreview as UniversalAgentRunResult;
-        }
-      } catch (error: unknown) {return this.buildFailureResult(run, error, 'selfmod');
-      }
-
-      const selfModificationActionProposal = this.createSelfModificationActionProposalIfNeeded(run, input);
-      if (selfModificationActionProposal) {
-        return selfModificationActionProposal as UniversalAgentRunResult;
-      }
-
-      const watchModeVisualProposal = this.createWatchModeVisualProposalIfNeeded(run, input);
-      if (watchModeVisualProposal) {
-        return watchModeVisualProposal as UniversalAgentRunResult;
-      }
-
-      const capabilityNegotiationProposal = this.createCapabilityNegotiationProposalIfNeeded(run, input);
-      if (capabilityNegotiationProposal) {
-        return capabilityNegotiationProposal as UniversalAgentRunResult;
-      }
-
-      const toolRehearsalProposal = this.createToolRehearsalProposalIfNeeded(run, input);
-      if (toolRehearsalProposal) {
-        return toolRehearsalProposal as UniversalAgentRunResult;
-      }
-
-      const naturalFirstApprovalFallback = this.createNaturalFirstApprovalFallbackIfNeeded(run, input);
-      if (naturalFirstApprovalFallback) {
-        return naturalFirstApprovalFallback;
-      }
-
-      await this.applyAutomaticSkillInvocationIfNeeded(run, input);
-
-      const preExecutionReview = this.metadataEvidenceHelpers.timeCoreDietStage(activeRun, baseline, 'policy-kernel-pre-execution', () => (
-        this.policyKernel.reviewPreExecution(activeRun)
-      ));
-      const approvalEvent = preExecutionReview.approval;
-      if (approvalEvent) {
-        run.events.push(approvalEvent.event);
-        run.approvals.push(approvalEvent.approval);
-        run.status = 'waiting_approval';
-        run.summary = 'Execution requires approval before touching sensitive tools.';
-        run.updatedAt = this.now().toISOString();
-        this.applyCapabilityLoopGovernance(run, input);
-        const narrative = this.applySafetyNarrative(run);
-        await this.publishRuntimeEvent(run, 'agent.approval.requested', {
-          approvalId: approvalEvent.approval.id,
-          risk: approvalEvent.approval.risk,
-          toolExposureMode: run.toolExposure.mode,
-        });
-        return this.replyPipeline.buildResult({
-          run,
-          text: [
-            'I need your approval to continue safely.',
-          '',
-          narrative.userMessage,
-        ].join('\n'),
-      });
-    }
-
-    let executorResult: UniversalAgentExecutorResult;
-    try {
-      await this.publishRuntimeEvent(run, 'agent.execution.started', {
-        executor: options.executor ? 'override' : this.executor ? 'configured' : 'runtime-resolution',
-        toolExposureMode: run.toolExposure.mode,
-      });
-      await this.publishRuntimeEvent(run, 'agent.stream.lifecycle', {
-        phase: 'executor-started',
-        title: 'Generation started',
-        summary: 'The governed executor accepted the run and is preparing the assistant response.',
-        streamStatus: 'running',
-        providerNativeTokenStreaming: false,
-      });
-      executorResult = await this.execute(run, input, options);
-    } catch (error: unknown) {
-      const err = asErrorLike(error);
-      await this.publishRuntimeEvent(run, 'agent.execution.failed', {
-        source: 'executor',
-        error: error instanceof Error ? err.message : String(error),
-      });
-      return this.buildFailureResult(run, error, 'executor');
-    }
-    this.applyExecutorResult(run, executorResult);
-    const replyText = normalizeText(
-      executorResult.replyText,
-      run.status === 'completed'
-        ? run.summary
-        : 'The request was recorded safely.',
-    );
-    finalAssistantText = replyText;
-    const assistantStream = recordOrNull(executorResult.metadata?.llmRuntimeStream);
-    if (assistantStream?.assistantStreamEmitted === true) {
-      await this.publishAssistantReplyStreamDone(run, replyText, {
-        source: 'executor-result-finalization',
-        providerNativeTokenStreaming: assistantStream.providerNativeTokenStreaming === true,
-        nativeStreamFinalizedByExecutorResult: true,
-        providerName: assistantStream.providerName || null,
-        modelName: assistantStream.modelName || null,
-      });
-    } else {
-      await this.publishAssistantReplyStream(run, replyText, {
-        source: 'executor-result',
-        providerNativeTokenStreaming: false,
-      });
-    }
-    const llmBrain = this.applyLlmBrainMaturity(run, input, executorResult);
-    await this.publishLlmBrainRuntimeEvents(run, llmBrain, input);
-    await this.publishRuntimeEvent(run, 'agent.execution.completed', {
-      status: run.status,
-      eventCount: run.events.length,
-      artifactCount: run.artifacts.length,
-      memorySignalCount: run.memorySignals.length,
-    });
-    this.applyCapabilityLoopGovernance(run, input);
-
-    this.onRunCompleted?.(run, input, replyText);
-    await this.applyNativeAutonomySpine(run, input, finalAssistantText || run.summary);
-
-      return this.replyPipeline.buildResult({
-        run,
-        text: replyText,
-      });
-    } finally {
-      if (run) {
-        await this.corePipeline.finalize(run, baseline);
-        if (!run.metadata.nativeAutonomySpine) {
-          await this.applyNativeAutonomySpine(run, input, finalAssistantText || run.summary);
-        }
-        await runPluginOsHook({
-          event: 'agent.after_turn',
-          workspace: String(input.workspace || run.workspace || '').trim() || null,
-          context: {
-            runId: run.id,
-            status: run.status,
-            summary: run.summary || null,
-            eventCount: run.events.length,
-          },
-        });
-      }
-    }
+    return executeAgentRunTurn(this, input, options);
   }
 
   public createNaturalFirstMemoryContinuityIfNeeded(
