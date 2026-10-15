@@ -25,6 +25,7 @@ import { setPluginOsMcpRuntime as clearMcp } from '../services/PluginOsMcpRuntim
 import {
   registerCoreToolCategory,
   registerCoreCommandAndCapabilityTools,
+  registerCoreBoardTools,
   bindCoreMemoryConsolidator,
   createToolRuntimeSpineServices,
   createUserModelMnemosBridge,
@@ -41,6 +42,7 @@ import { registerChannelMediaTools } from './toolRuntime/channelMediaToolRegistr
 export {
   registerCoreToolCategory,
   registerCoreCommandAndCapabilityTools,
+  registerCoreBoardTools,
   bindCoreMemoryConsolidator,
   createToolRuntimeSpineServices,
   createUserModelMnemosBridge,
@@ -54,6 +56,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   const toolRegistry = new ToolRegistry();
 
   registerCoreToolCategory(toolRegistry);
+  registerCoreBoardTools(toolRegistry);
   registerDeveloperTools(toolRegistry);
   registerChannelMediaTools(toolRegistry);
   registerWebEcosystemTools(toolRegistry);

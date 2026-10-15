@@ -27,8 +27,25 @@ import { ServiceTokens } from '../ServiceTokens.js';
 import { AutonomousMemoryConsolidationService } from '../../domain/memory/application/services/AutonomousMemoryConsolidationService.js';
 import { getSharedKnowledgeGraphStore } from '../../domain/memory/infrastructure/graph/SharedKnowledgeGraphStore.js';
 import { registerCoreTools, createUserModelMnemosBridge } from '../bootstrapToolRuntime.Core.js';
+import { BoardTool } from '../../domain/ecosystem/tools/BoardTool.js';
+import { DashboardPinTool } from '../../domain/ecosystem/tools/DashboardPinTool.js';
+import { SurfaceWidgetStore } from '../../domain/surface/widgets/SurfaceWidgetStore.js';
 
 export { registerCoreTools, createUserModelMnemosBridge };
+
+/**
+ * Registers the agentic board and dashboard-widget tools.
+ *
+ * The board tool lets the agent emit structured kanban boards (the
+ * `kind: 'board'` surface block) instead of plain text; the dashboard pin
+ * tool pins, updates and unpins universal widgets. Both share one
+ * surface widget store so boards and pinned widgets persist coherently.
+ */
+export function registerCoreBoardTools(toolRegistry: ToolRegistry): void {
+  const boardWidgetStore = new SurfaceWidgetStore({});
+  toolRegistry.register(new BoardTool({ widgetStore: boardWidgetStore, sessionId: 'default-session' }), undefined);
+  toolRegistry.register(new DashboardPinTool(boardWidgetStore), undefined);
+}
 
 /** Registers the core family tools (workspace, environment, recall, automation, session, agent, selfmod, control). */
 export function registerCoreToolCategory(toolRegistry: ToolRegistry): void {

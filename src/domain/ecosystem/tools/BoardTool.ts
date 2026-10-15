@@ -11,7 +11,7 @@
 
 import { z } from 'zod';
 
-import type { BaseTool } from './BaseTool.js';
+import { BaseTool } from './BaseTool.js';
 import { surfaceBoardBlockSchema, type ValidatedSurfaceBoardBlock } from '../../../contracts/surface/SurfaceBoardSchema.js';
 import type { SurfaceWidgetStore, PinWidgetInput } from '../../surface/widgets/SurfaceWidgetStore.js';
 
@@ -40,12 +40,12 @@ export interface BoardToolDeps {
   readonly sessionId: string;
 }
 
-export class BoardTool {
+export class BoardTool extends BaseTool {
   public readonly name = 'board';
   public readonly description =
     'Creates, updates, or views structured kanban boards. Use this tool when the answer is a process, a sequence of steps, a plan, a workflow, or any structure best represented as columns with cards — instead of plain text.';
 
-  public readonly inputSchema = {
+  public readonly parameters = {
     type: 'object' as const,
     properties: {
       action: {
@@ -76,6 +76,7 @@ export class BoardTool {
   private readonly deps: BoardToolDeps;
 
   constructor(deps: BoardToolDeps) {
+    super();
     this.deps = deps;
   }
 
