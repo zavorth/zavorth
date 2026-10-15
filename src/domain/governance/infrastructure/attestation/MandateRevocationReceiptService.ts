@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import type { ProofEvent } from '../../../../contracts/proof/ProofLedgerContract.js';
-import { ProofLedgerService } from '../../../../execution/infrastructure/proof/ProofLedgerService.js';
+import { ProofLedgerService } from '../../../execution/infrastructure/proof/ProofLedgerService.js';
 import { resolveToolApprovalSigningKeyDetails } from '../../../security/ApprovalSigningKeyService.js';
 
 export type MandateRevocationReceiptPayload = {

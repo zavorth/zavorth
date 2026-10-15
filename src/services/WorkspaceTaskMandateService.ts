@@ -193,7 +193,7 @@ export class WorkspaceTaskMandateService {
         maxRiskLevel: proposed.maxRiskLevel,
         allowPackageInstall: proposed.allowPackageInstall,
         allowNetwork: proposed.allowNetwork,
-        vigency: proposed.vigency ?? null
+        vigency: proposed.vigency ?? undefined
       }
     });
 
@@ -279,8 +279,8 @@ export class WorkspaceTaskMandateService {
         operation: 'revoke-delegation',
         reason: mandateId,
         metadata: {
-          parentMandateId: delegated.parentMandateId ?? null,
-          delegatedByAgent: delegated.delegatedByAgent ?? null,
+          parentMandateId: delegated.parentMandateId ?? undefined,
+          delegatedByAgent: delegated.delegatedByAgent ?? undefined,
         },
       });
     }
@@ -313,8 +313,8 @@ export class WorkspaceTaskMandateService {
    * classes (never literal tool names).
    */
   private deriveCapabilityTags(scope: {
-    allowedOperations: WorkspaceTaskMandate['allowedOperations'];
-    allowedBinaries: string[];
+    allowedOperations: readonly string[];
+    allowedBinaries: readonly string[];
     allowPackageInstall: boolean;
     allowNetwork: boolean;
   }): MandateCapabilityTag[] {
@@ -438,9 +438,9 @@ export class WorkspaceTaskMandateService {
       workspaceId,
       taskId: delegation.taskId ?? parent.taskId,
       description: delegation.description,
-      targetDirectories: childLimits.targetDirectories,
-      allowedOperations: childLimits.allowedOperations,
-      allowedBinaries: childLimits.allowedBinaries,
+      targetDirectories: [...childLimits.targetDirectories],
+      allowedOperations: [...delegation.allowedOperations],
+      allowedBinaries: [...delegation.allowedBinaries],
       maxRiskLevel: childLimits.maxRiskLevel,
       allowPackageInstall: childLimits.allowPackageInstall,
       allowNetwork: childLimits.allowNetwork,
@@ -471,7 +471,7 @@ export class WorkspaceTaskMandateService {
           parentMandateId: parent.mandateId,
           childMandateId: mandateId,
           delegatedByAgent: delegation.delegatedByAgent,
-          invariolateTags: consult.invariolateTags,
+          invariolateTags: [...consult.invariolateTags],
           cardApprovalId: card.approvalId,
         },
       });
