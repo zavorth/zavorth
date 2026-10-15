@@ -1,6 +1,6 @@
 import type { WebhookGateway } from '../../../../gateways/WebhookGateway.js';
 import type { ChannelConnectionInstance } from '../../../../contracts/channel/ChannelConnectionContract.js';
-import { registerBuiltinChannelDescriptors } from '../../../../gateways/channels/registerBuiltinChannels.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../transports/channelDescriptorCatalog.js';
 import {
   defaultChannelDeliveryLedgerService,
   type ChannelDeliveryLedgerService,
@@ -68,7 +68,9 @@ export class ChannelGatewayRegistry {
       description: 'Default sovereign operator profile',
       rbacRole: 'owner',
     });
-    registerBuiltinChannelDescriptors(this);
+    for (const descriptor of BUILTIN_SURFACE_DESCRIPTORS) {
+      this.registerPlatformDescriptor(descriptor);
+    }
   }
 
   registerPlatformDescriptor(descriptor: SurfacePlatformDescriptor): void {

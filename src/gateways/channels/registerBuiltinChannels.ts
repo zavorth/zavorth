@@ -1,1 +1,1 @@
-export * from '../../domain/channels/infrastructure/transports/registerBuiltinChannels.js';
+export * from '../../domain/channels/infrastructure/transports/channelDescriptorCatalog.js';

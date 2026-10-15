@@ -1,4 +1,4 @@
-import type { ChannelGatewayRegistry, SurfacePlatformDescriptor, SurfaceReadinessResult } from '../../../../gateways/ChannelGatewayRegistry.js';
+import type { SurfacePlatformDescriptor, SurfaceReadinessResult } from '../../../../gateways/ChannelGatewayRegistry.js';
 import { config } from '../../../../config/index.js';
 import { DiscordBootPolicyService } from './DiscordBootPolicyService.js';
 import { startWhatsAppBridgeSupervisorSidecar } from './whatsappBridgeAutostart.js';
@@ -374,8 +374,3 @@ export const BUILTIN_SURFACE_DESCRIPTORS: readonly SurfacePlatformDescriptor[] =
   webDescriptor,
 ];
 
-export function registerBuiltinChannelDescriptors(registry: ChannelGatewayRegistry): void {
-  for (const descriptor of BUILTIN_SURFACE_DESCRIPTORS) {
-    registry.registerPlatformDescriptor(descriptor);
-  }
-}

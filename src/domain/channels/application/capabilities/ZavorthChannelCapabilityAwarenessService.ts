@@ -17,7 +17,7 @@ import {
   type SensoryMeshCapability,
   type SensoryModality,
 } from '../../../../contracts/ChannelCapabilityContract.js';
-import { BUILTIN_SURFACE_DESCRIPTORS } from '../../infrastructure/transports/registerBuiltinChannels.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../../infrastructure/transports/channelDescriptorCatalog.js';
 import { getSharedSurfaceCommandContract } from '../../../../services/SharedSurfaceCommandContract.js';
 import {
   ChannelCapabilityEvidenceStore,
