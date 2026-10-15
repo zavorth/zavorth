@@ -108,7 +108,7 @@ export class ImageDescriberService {
       findProvider: this.findVisionProvider,
       selectModel: this.selectVisionModel,
     });
-    if (!resolution.ok) {
+    if (resolution.ok === false) {
       throw new VisionDescriberUnavailableError(unavailableMessage(resolution));
     }
     return {

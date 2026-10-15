@@ -7,8 +7,8 @@
  *
  * @module lib/cacheLayer
  */
-import { loadContextYaml } from "../../../config/contextGate.js";
-import { yamlFirst } from "../../../config/yamlPrecedence.js";
+import { loadContextYaml } from "../../shared/config/contextGate.js";
+import { yamlFirst } from "../../shared/config/yamlPrecedence.js";
 
 import crypto from "crypto";
 import { safeParseInt } from "../shared/utils/safeParseInt.js";

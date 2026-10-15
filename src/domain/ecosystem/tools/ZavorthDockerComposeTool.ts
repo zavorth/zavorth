@@ -1,4 +1,5 @@
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 
@@ -99,6 +100,9 @@ export class ZavorthDockerComposeTool extends BaseTool {
       }).toString();
 
       return `Docker Compose ${action}:\n${result.slice(0, 3000)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Docker Compose] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Docker Compose] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Docker Compose process execution' }));
+    }
   }
 }

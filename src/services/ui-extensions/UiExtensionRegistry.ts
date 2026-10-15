@@ -70,6 +70,10 @@ export class UiExtensionRegistry {
     return Array.from(this.extensions.values());
   }
 
+  public list(): readonly UiExtensionDescriptor[] {
+    return this.listAll();
+  }
+
   public recordFailure(extensionId: string, slot: UiExtensionSlot, error: unknown): void {
     const message = asErrorLike(error).message;
     logger.error(`[UiExtensionRegistry] Extension "${extensionId}" failed in slot "${slot}": ${message}`);

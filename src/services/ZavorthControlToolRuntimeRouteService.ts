@@ -72,7 +72,7 @@ export class ZavorthControlEchoRouteService {
     const edgeDecision = this.edgeHardening.evaluateRequest(req, pathname);
     if (edgeDecision) {
       this.applyHeaders(res, edgeDecision.headers);
-      if (!edgeDecision.ok) {
+      if (edgeDecision.ok === false) {
         deps.writeJson(res, edgeDecision.body, edgeDecision.statusCode);
         return true;
       }
@@ -118,7 +118,7 @@ export class ZavorthControlEchoRouteService {
             body,
             'Payload Nexus invalid.',
           );
-          if (!parsed.ok) {
+          if (parsed.ok === false) {
             deps.writeJson(res, { error: parsed.error }, 400);
             return true;
           }
@@ -135,7 +135,7 @@ export class ZavorthControlEchoRouteService {
           body,
           'Payload Echo invalid.',
         );
-        if (!parsed.ok) {
+        if (parsed.ok === false) {
           deps.writeJson(res, { error: parsed.error }, 400);
           return true;
         }
@@ -215,7 +215,7 @@ export class ZavorthControlEchoRouteService {
           body,
           'Payload de audio Echo invalid.',
         );
-        if (!parsed.ok) {
+        if (parsed.ok === false) {
           deps.writeJson(res, { error: parsed.error }, 400);
           return true;
         }
@@ -231,7 +231,7 @@ export class ZavorthControlEchoRouteService {
           languageCode: bodyDto.languageCode,
         });
 
-        if (!synthesis.ok) {
+        if (synthesis.ok === false) {
           deps.writeJson(res, { error: synthesis.error }, synthesis.statusCode);
           return true;
         }
@@ -272,7 +272,7 @@ export class ZavorthControlEchoRouteService {
           body,
           'Fields "id" (string) and "approved" (boolean) are required.',
         );
-        if (!parsed.ok) {
+        if (parsed.ok === false) {
           deps.writeJson(res, { error: parsed.error }, 400);
           return true;
         }

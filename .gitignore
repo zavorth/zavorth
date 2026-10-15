@@ -262,3 +262,6 @@ i18n-coverage-report.html
 .slim/worktrees/
 .slim/worktrees.json
 # END oh-my-opencode-slim worktrees
+
+# Canonical worktree root (outside Temp, per infrastructure directive)
+.worktrees/

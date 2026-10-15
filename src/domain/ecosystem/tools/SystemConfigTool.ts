@@ -96,7 +96,7 @@ export function computeSemanticDiff(
 export class SystemConfigTool extends BaseTool {
   public readonly name = 'system_config';
   public readonly description =
-    'Lists, reads, and proposes configuration changes for any registered subsystem (providers, model routes, vision, and future subsystems).';
+    'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM providers & models), "channels" (messaging adapters), and "task_routes".';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
@@ -109,12 +109,18 @@ export class SystemConfigTool extends BaseTool {
       },
       subsystemId: {
         type: 'string',
-        description: 'Subsystem identifier. Required for get and propose. Use action=list to discover ids.',
+        enum: ['extensions', 'governance', 'trust', 'providers', 'channels', 'task_routes', 'llm-routes'],
+        description:
+          'Target subsystem ID: "extensions" (runtime mods/rules/tools), "governance" (safety/approval posture), "trust" (grants/reputation), "providers" (AI models/providers), "channels" (messaging adapters), "task_routes" (model routing). Use action=list to discover all registered subsystems.',
       },
       change: {
         type: 'object',
         description:
-          'Change payload for action=propose, shaped per the subsystem changeSchema returned by action=get.',
+          'Change payload for action=propose. Core subsystem schemas:\n' +
+          '1) extensions (create/update mod): { action: "create_mod", mod: { id: string, name: string, description?: string, hooks: string[], rules: Array<{ hook?: string, condition?: { property?: string, field?: string, contains?: string, equals?: any }, transform?: { prependText?: string, prefix?: string, appendText?: string, suffix?: string, setFields?: object }, veto?: boolean, vetoReason?: string }> } }\n' +
+          '   (Standard hooks: "channel.before_send", "channel.after_send", "tool.before_execute", "tool.after_execute", "memory.before_write", "memory.after_write", "llm.before_request", "llm.after_request");\n' +
+          '2) governance: { posture: "balanced" | "strict" | "autonomous" };\n' +
+          '3) extensions (toggle): { action: "enable_tool" | "disable_tool" | "enable_mod" | "disable_mod" | "delete_mod", targetId: string }.',
       },
       rationale: {
         type: 'string',
@@ -228,11 +234,15 @@ export class SystemConfigTool extends BaseTool {
 
     const validation = subsystem.validate(change);
     if (!validation.ok) {
+      const description = subsystem.describe();
       return {
         status: 'invalid',
         subsystemId: subsystem.id,
         errors: 'errors' in validation ? validation.errors : [],
-        message: 'Proposal failed validation; nothing was enqueued.',
+        changeSchema: description.changeSchema,
+        currentSummary: description.summary,
+        message:
+          'Proposal failed validation; nothing was enqueued. Review "errors" and adjust your "change" payload per the provided "changeSchema".',
       };
     }
 

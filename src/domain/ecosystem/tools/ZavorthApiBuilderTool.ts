@@ -1,5 +1,6 @@
 import fs from 'fs';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 
@@ -125,7 +126,10 @@ export class ZavorthApiBuilderTool extends BaseTool {
         maxBuffer: 50 * 1024 * 1024,
       }).toString();
       return result.trim();
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async generateSpec(args: Record<string, unknown>): Promise<string> {
@@ -210,7 +214,10 @@ export class ZavorthApiBuilderTool extends BaseTool {
 
       fs.writeFileSync(specPath, JSON.stringify(spec, null, 2));
       return `Endpoint added: ${method.toUpperCase()} ${endpointPath}\nSpec updated: ${specPath}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] JSON parse failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] JSON parse failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'JSON parse failed' }));
+    }
   }
 
   private async mockServer(args: Record<string, unknown>): Promise<string> {
@@ -231,7 +238,10 @@ export class ZavorthApiBuilderTool extends BaseTool {
     }
 
       return `Mock server started on port ${port}\nSpec: ${specPath}\n\nNote: Server runs in foreground. Use a separate terminal or run with 'start' command.`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] lifecycle operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] lifecycle operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'lifecycle operation failed' }));
+    }
   }
 
   private async testEndpoint(args: Record<string, unknown>): Promise<string> {
@@ -263,7 +273,10 @@ export class ZavorthApiBuilderTool extends BaseTool {
       const result = execFileSync('curl', curlArgs, { timeout: 15000, maxBuffer: 10 * 1024 * 1024 }).toString();
 
       return `${method} ${url}:\n${result}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async validateSpec(args: Record<string, unknown>): Promise<string> {
@@ -293,7 +306,10 @@ export class ZavorthApiBuilderTool extends BaseTool {
       if (issues.length === 0) return `Spec validation passed: ${specPath}\n  Paths: ${Object.keys(spec.paths || {}).length}\n  Version: ${spec.openapi || spec.swagger}`;
 
       return `Spec validation (${issues.length} issues):\n  ${issues.join('\n  ')}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] validation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] validation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'validation failed' }));
+    }
   }
 
   private async generateClient(args: Record<string, unknown>): Promise<string> {
@@ -319,7 +335,10 @@ export class ZavorthApiBuilderTool extends BaseTool {
 
       execFileSync(generator.cmd, generator.args, { timeout: 120000, maxBuffer: 50 * 1024 * 1024 });
       return `Client SDK generated:\n  Language: ${language}\n  Output: ${outputPath}\n  Spec: ${specPath}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async generateDocs(args: Record<string, unknown>): Promise<string> {
@@ -362,7 +381,10 @@ ${pathsHtml || '<p>No endpoints defined.</p>'}
 
       fs.writeFileSync(outputPath, html);
       return `API documentation generated: ${outputPath}\n  Title: ${title}\n  Version: ${version}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] filesystem operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] filesystem operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'filesystem operation failed' }));
+    }
   }
 
   private async listRoutes(args: Record<string, unknown>): Promise<string> {
@@ -382,7 +404,10 @@ ${pathsHtml || '<p>No endpoints defined.</p>'}
       }
 
       return `API Routes (${routes.length}):\n${routes.join('\n')}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] delete operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] delete operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'delete operation failed' }));
+    }
   }
 
   private async addSchema(args: Record<string, unknown>): Promise<string> {
@@ -405,7 +430,10 @@ ${pathsHtml || '<p>No endpoints defined.</p>'}
 
       fs.writeFileSync(specPath, JSON.stringify(spec, null, 2));
       return `Schema "${schemaName}" added to ${specPath}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] JSON parse failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] JSON parse failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'JSON parse failed' }));
+    }
   }
 
   private async generateTypes(args: Record<string, unknown>): Promise<string> {
@@ -435,7 +463,10 @@ ${pathsHtml || '<p>No endpoints defined.</p>'}
 
       fs.writeFileSync(outputPath, types.join('\n'));
       return `TypeScript types generated: ${outputPath}\n  Schemas: ${Object.keys(schemas).length}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] filesystem operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] filesystem operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'filesystem operation failed' }));
+    }
   }
 
   private openapiTypeToTs(schema: Record<string, unknown>): string {
@@ -476,7 +507,10 @@ ${pathsHtml || '<p>No endpoints defined.</p>'}
         timeout: 30000,
       });
       return `Postman collection exported: ${outputPath}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] filesystem operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] filesystem operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'filesystem operation failed' }));
+    }
   }
 
   private async importPostman(args: Record<string, unknown>): Promise<string> {
@@ -490,6 +524,9 @@ ${pathsHtml || '<p>No endpoints defined.</p>'}
         timeout: 30000,
       });
       return `OpenAPI spec imported from Postman: ${outputPath}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Api Builder] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Builder] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 }

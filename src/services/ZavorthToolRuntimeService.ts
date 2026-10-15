@@ -499,7 +499,7 @@ export class ZavorthEchoService {
     }
   > {
     const result = await this.speechSynthesisService.synthesize(input);
-    if (!result.ok) {
+    if (result.ok === false) {
       return asSpeechFailure(result);
     }
     return asSpeechSuccess(result);

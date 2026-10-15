@@ -104,7 +104,7 @@ export class CanvasGenerateEndpoint {
     const generationContext = this.resolveGenerationContext(rawBody, request);
     const outcome = await this.service.generate(request.prompt, generationContext);
 
-    if (outcome.ok) {
+    if (outcome.ok === true) {
       return {
         status: 200,
         body: { ok: true, canvas: outcome.document },

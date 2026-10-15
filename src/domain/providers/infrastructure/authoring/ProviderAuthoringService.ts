@@ -163,7 +163,7 @@ export class ProviderAuthoringService {
       fs.writeFileSync(sourcePath, source, 'utf8');
 
       const gate = this.runStrictGate(sourcePath, attemptDir);
-      if (!gate.ok) {
+      if (gate.ok === false) {
         history.push({ iteration, outcome: { kind: 'gate-failed', diagnostics: gate.diagnostics } });
         continue;
       }

@@ -4,6 +4,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../logger.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 
 export class ZavorthFileSystemAdvancedTool extends BaseTool {
   public readonly name = 'zavorth_file_system_advanced';
@@ -117,7 +118,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
         ...events.slice(0, 50),
         events.length > 50 ? `... and ${events.length - 50} more` : '',
       ].filter(Boolean).join('\n');
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] resource cleanup failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] resource cleanup failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'resource cleanup failed' }));
+    }
   }
 
   private async compress(args: Record<string, unknown>): Promise<string> {
@@ -145,7 +149,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
 
       const stats = fs.statSync(targetPath);
       return `Compressed ${sourcePath} → ${targetPath} (${(stats.size / 1024).toFixed(1)} KB)`;
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] filesystem operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] filesystem operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'filesystem operation failed' }));
+    }
   }
 
   private async extract(args: Record<string, unknown>): Promise<string> {
@@ -173,7 +180,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
       }
 
       return `Extracted ${sourcePath} → ${targetPath}`;
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async batchRename(args: Record<string, unknown>): Promise<string> {
@@ -214,7 +224,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
       });
 
       return `Batch rename (${results.length} files):\n${results.join('\n').slice(0, 3000)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] parsing failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] parsing failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'parsing failed' }));
+    }
   }
 
   private async dedup(args: Record<string, unknown>): Promise<string> {
@@ -254,7 +267,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
         `Found ${duplicates.length} duplicate groups:`,
         ...duplicates.map(group => `  ${group.join('\n    ')}`),
       ].join('\n').slice(0, 5000);
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'operation failed' }));
+    }
   }
 
   private async sync(args: Record<string, unknown>): Promise<string> {
@@ -282,7 +298,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
         const result = execFileSync('rsync', rsyncArgs, { timeout: 300000 }).toString();
         return `Synced ${sourcePath} → ${targetPath}:\n${result.trim().slice(0, 2000)}`;
       }
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async checksum(args: Record<string, unknown>): Promise<string> {
@@ -320,7 +339,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
         `  SHA1: ${sha1}`,
         `  SHA256: ${sha256}`,
       ].join('\n');
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] creation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] creation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'creation failed' }));
+    }
   }
 
   private async searchContent(args: Record<string, unknown>): Promise<string> {
@@ -344,7 +366,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
         }).toString();
         return `Content search results:\n${result.trim().slice(0, 5000)}`;
       }
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async diskUsage(args: Record<string, unknown>): Promise<string> {
@@ -360,7 +385,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
         const result = execFileSync('du', ['-sh', sourcePath], { timeout: 30000 }).toString();
         return `Disk usage:\n${result.trim()}`;
       }
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async findLarge(args: Record<string, unknown>): Promise<string> {
@@ -377,7 +405,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
         const result = execFileSync('find', [sourcePath, '-type', 'f', '-size', `+${minSize}`, '-exec', 'ls', '-lh', '{}', ';'], { timeout: 30000 }).toString();
         return `Large files:\n${result.trim().slice(0, 3000)}`;
       }
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private parseSize(size: string): number {
@@ -405,7 +436,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
         const result = execFileSync('find', [sourcePath, '-type', 'f', '-empty'], { timeout: 30000 }).toString();
         return `Empty files:\n${result.trim() || 'None found'}`;
       }
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async chmod(args: Record<string, unknown>): Promise<string> {
@@ -417,7 +451,10 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       execFileSync('chmod', ['-R', pattern, sourcePath], { timeout: 15000 });
       return `Changed permissions of ${sourcePath} to ${pattern}`;
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async touch(args: Record<string, unknown>): Promise<string> {
@@ -432,6 +469,9 @@ export class ZavorthFileSystemAdvancedTool extends BaseTool {
       const now = new Date();
       fs.utimesSync(sourcePath, now, now);
       return `Updated timestamp: ${sourcePath}`;
-    } catch (error: unknown) {logger.warn('[Zavorth File System Advanced] filesystem operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth File System Advanced] filesystem operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'filesystem operation failed' }));
+    }
   }
 }

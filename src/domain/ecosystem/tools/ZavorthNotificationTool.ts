@@ -2,6 +2,7 @@ import fs from 'fs';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 
 export class ZavorthNotificationTool extends BaseTool {
   public readonly name = 'zavorth_notification';
@@ -112,7 +113,10 @@ export class ZavorthNotificationTool extends BaseTool {
         maxBuffer: 10 * 1024 * 1024,
       }).toString();
       return result.trim();
-    } catch (error: unknown) {logger.warn('[Zavorth Notification] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Notification] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private resolveTemplate(args: Record<string, unknown>): { title: string; message: string } {
@@ -161,7 +165,10 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
         execFileSync('notify-send', [title, message.slice(0, 200)], { timeout: 5000 });
         return `Desktop notification sent: ${title}`;
       }
-    } catch (error: unknown) {logger.warn('[Zavorth Notification] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Notification] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async pushNotification(_args: Record<string, unknown>): Promise<string> {
@@ -186,7 +193,10 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       ], { timeout: 15000 }).toString();
 
       return `Email notification to ${to}:\n${result.slice(0, 500)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Notification] operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Notification] operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'operation failed' }));
+    }
   }
 
   private async smsNotification(args: Record<string, unknown>): Promise<string> {
@@ -206,7 +216,10 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       ], { timeout: 15000 }).toString();
 
       return `SMS to ${to}:\n${result.slice(0, 500)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Notification] operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Notification] operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'operation failed' }));
+    }
   }
 
   private async slackNotification(args: Record<string, unknown>): Promise<string> {
@@ -240,7 +253,10 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       ], { timeout: 10000 }).toString();
 
       return result === 'ok' ? `Slack notification sent: ${title}` : `Slack response: ${result}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Notification] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Notification] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async discordNotification(args: Record<string, unknown>): Promise<string> {
@@ -274,7 +290,10 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       ], { timeout: 10000 });
 
       return `Discord notification sent: ${title}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Notification] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Notification] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async telegramNotification(args: Record<string, unknown>): Promise<string> {
@@ -299,8 +318,14 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       try {
         const parsed = JSON.parse(result);
         return parsed.ok ? `Telegram notification sent to ${chatId}` : `Telegram error: ${parsed.description}`;
-      } catch (error: unknown) {logger.warn('[Zavorth Notification] JSON parse failed', error); return ''; }
-    } catch (error: unknown) {logger.warn('[Zavorth Notification] JSON parse failed', error); return ''; }
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Notification] JSON parse failed', error);
+        return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'JSON parse failed' }));
+      }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Notification] JSON parse failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'JSON parse failed' }));
+    }
   }
 
   private async webhookNotification(args: Record<string, unknown>): Promise<string> {
@@ -329,7 +354,10 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       ], { timeout: 15000 }).toString();
 
       return `Webhook notification sent to ${url}:\n${result.slice(0, 500)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Notification] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Notification] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async teamsNotification(args: Record<string, unknown>): Promise<string> {
@@ -363,7 +391,10 @@ $toast = [Windows.UI.Notifications.ToastNotification]::new($template)
       ], { timeout: 10000 });
 
       return `Teams notification sent: ${title}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Notification] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Notification] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private statusInfo(): string {

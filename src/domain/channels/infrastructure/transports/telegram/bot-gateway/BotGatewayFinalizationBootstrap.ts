@@ -140,7 +140,7 @@ export function finalizeBotGatewayBootstrap(
         userId: String(ctx.from?.id || '').trim() || null,
         chatId: String(ctx.chat?.id || '').trim() || null,
       });
-      if (!resolved.ok) {
+      if (resolved.ok === false) {
         const reason = resolved.reason === 'forbidden'
           ? 'Action card does not belong to this user/chat.'
           : resolved.reason === 'expired'

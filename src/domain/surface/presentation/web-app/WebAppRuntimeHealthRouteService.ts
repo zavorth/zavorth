@@ -169,7 +169,7 @@ export class WebAppRuntimeHealthRouteService {
           authUserId,
           allowLocalUiWithoutAuth: isLoopback,
         });
-        if (!resolved.ok) {
+        if (resolved.ok === false) {
           const status = resolved.error === 'auth_required' ? 401 : 403;
           deps.writeJson(
             res,

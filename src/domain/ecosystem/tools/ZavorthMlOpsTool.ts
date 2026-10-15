@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import { logger } from '../../../logger.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 
 export class ZavorthMlOpsTool extends BaseTool {
@@ -99,7 +100,10 @@ export class ZavorthMlOpsTool extends BaseTool {
         maxBuffer: 50 * 1024 * 1024,
       }).toString();
       return result.trim();
-    } catch (error: unknown) {logger.warn('[Zavorth Ml Ops] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Ml Ops] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private getModelCode(modelType: string, hyperparams: string): string {
@@ -413,7 +417,10 @@ print(f"  Std: {scores.std():.4f}")
       const dest = path.join(destDir, `${modelName}.pkl`);
       fs.copyFileSync(modelPath, dest);
       return `Model saved as "${modelName}" to ${dest}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Ml Ops] filesystem operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Ml Ops] filesystem operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'filesystem operation failed' }));
+    }
   }
 
   private async loadModel(args: Record<string, unknown>): Promise<string> {

@@ -1,5 +1,6 @@
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, parseSerializedToolFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import { logger } from '../../../logger.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 
@@ -92,7 +93,14 @@ export class ZavorthDataScienceTool extends BaseTool {
         maxBuffer: 50 * 1024 * 1024,
       }).toString();
       return result.trim();
-    } catch (error: unknown) {logger.warn('[Zavorth Data Science] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Data Science] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
+  }
+
+  private formatCmdOutput(label: string, output: string): string {
+    return parseSerializedToolFailure(output) !== null ? output : `${label}:\n${output}`;
   }
 
   private loadScript(filePath: string, additional: string): string {
@@ -136,7 +144,7 @@ print(f"Dtypes:\\n{df.dtypes.to_string()}")
 print(f"\\nDescription:\\n{desc}")
 print(f"\\nNull counts:\\n{df.isnull().sum().to_string()}")
 `);
-    return `Data description:\n${await this.runPython(script)}`;
+    return this.formatCmdOutput('Data description', await this.runPython(script));
   }
 
   private async correlation(args: Record<string, unknown>): Promise<string> {
@@ -159,7 +167,7 @@ for i in range(len(corr.columns)):
     if abs(r) > 0.7:
       print(f"  {corr.columns[i]} <-> {corr.columns[j]}: {r:.4f}")
 `);
-    return `Correlation analysis:\n${await this.runPython(script)}`;
+    return this.formatCmdOutput('Correlation analysis', await this.runPython(script));
   }
 
   private async regression(args: Record<string, unknown>): Promise<string> {
@@ -185,7 +193,7 @@ print(f"n = {len(x)}")
 print(f"Slope (m) = {m:.6f}")
 print(f"Intercept (b) = {b:.6f}")
 `);
-    return `Regression analysis:\n${await this.runPython(script)}`;
+    return this.formatCmdOutput('Regression analysis', await this.runPython(script));
   }
 
   private async aggregate(args: Record<string, unknown>): Promise<string> {
@@ -202,7 +210,7 @@ result = df.groupby('${groupBy.replace(/'/g, "\\'")}').${aggFunc}()
 ${colSelect}
 print(result.to_string())
 `);
-    return `Aggregation (${aggFunc} by ${groupBy}):\n${await this.runPython(script)}`;
+    return this.formatCmdOutput(`Aggregation (${aggFunc} by ${groupBy})`, await this.runPython(script));
   }
 
   private async pivot(_args: Record<string, unknown>): Promise<string> {
@@ -234,7 +242,7 @@ print(f"After: {after[0]} rows x {after[1]} cols")
 print(f"Rows removed: {before[0] - after[0]}")
 print(f"\\nCleaned dtypes:\\n{df.dtypes.to_string()}")
 `);
-    return `Data cleaning:\n${await this.runPython(script)}`;
+    return this.formatCmdOutput('Data cleaning', await this.runPython(script));
   }
 
   private async filter(args: Record<string, unknown>): Promise<string> {
@@ -248,7 +256,7 @@ result = df.query('${filterExpr.replace(/'/g, "\\'")}')
 print(f"Filtered: {len(result)} rows (from {len(df)})")
 print(result.head(${maxRows}).to_string())
 `);
-    return `Filtered data:\n${await this.runPython(script)}`;
+    return this.formatCmdOutput('Filtered data', await this.runPython(script));
   }
 
   private async merge(_args: Record<string, unknown>): Promise<string> {
@@ -264,7 +272,7 @@ print(result.head(${maxRows}).to_string())
 sample = df.sample(n=min(${maxRows}, len(df)), random_state=42)
 print(sample.to_string())
 `);
-    return `Random sample:\n${await this.runPython(script)}`;
+    return this.formatCmdOutput('Random sample', await this.runPython(script));
   }
 
   private async profile(args: Record<string, unknown>): Promise<string> {
@@ -285,7 +293,7 @@ for col in df.columns:
   elif dtype == 'object' and unique < 20:
     print(f"    top values: {df[col].value_counts().head(5).to_dict()}")
 `);
-    return `Data profile:\n${await this.runPython(script)}`;
+    return this.formatCmdOutput('Data profile', await this.runPython(script));
   }
 
   private async executeCode(args: Record<string, unknown>): Promise<string> {
@@ -298,6 +306,7 @@ for col in df.columns:
       : `import pandas as pd\nimport numpy as np\n${code}`;
 
     const result = await this.runPython(fullScript);
+    if (parseSerializedToolFailure(result)) return result;
     return `Execution result:\n${result.slice(0, 10000)}`;
   }
 }

@@ -4,6 +4,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 
 export class ZavorthCodeIntelligenceTool extends BaseTool {
   public readonly name = 'zavorth_code_intelligence';
@@ -136,7 +137,10 @@ export class ZavorthCodeIntelligenceTool extends BaseTool {
 
       execFileSync(cmd, cmdArgs, { timeout: 60000 });
       return `Formatted ${filePath} with ${style}.`;
-    } catch (error: unknown) { logger.warn('[Zavorth Code Intelligence] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Code Intelligence] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async lintCode(filePath: string): Promise<string> {
@@ -296,7 +300,10 @@ export class ZavorthCodeIntelligenceTool extends BaseTool {
       const result = execFileSync('git', ['diff', '--stat', filePath], { timeout: 10000 }).toString();
       if (!result.trim()) return `No changes in ${filePath}.`;
       return `Diff for ${filePath}:\n${result}`;
-    } catch (error: unknown) { logger.warn('[Zavorth Code Intelligence] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Code Intelligence] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private detectLanguage(filePath: string): string {

@@ -64,9 +64,19 @@ export function createDefaultCognitiveSelfHealingSynthesizer(
     let client = options.client;
     if (!client) {
       try {
-        client = getRuntimeCompositionRoot('governance').getLlmRuntimeService() as unknown as LlmChatLikeClient;
+        const engine = getRuntimeCompositionRoot('governance').getLlmRuntimeService();
+        client = {
+          chat: async (messages) => {
+            const resp = await engine.chat(messages as any);
+            return { content: resp.content };
+          },
+        };
       } catch (err: unknown) {
-        logger.warn(`[LlmCognitiveSelfHealingSynthesizer] Failed to resolve LlmRuntimeService from composition root: ${asErrorLike(err).message}`);
+        logger.warn(
+          `[LlmCognitiveSelfHealingSynthesizer] Failed to resolve LlmRuntimeService from composition root: ${
+            asErrorLike(err).message
+          }`,
+        );
       }
     }
 

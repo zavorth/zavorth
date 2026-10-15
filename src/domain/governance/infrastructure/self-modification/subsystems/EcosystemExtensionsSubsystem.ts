@@ -142,7 +142,7 @@ function evaluateCondition(
 ): boolean {
   if (!condition) return true;
   const cond = condition as Record<string, unknown>;
-  const fieldPath =
+  let fieldPath =
     typeof cond.field === 'string'
       ? cond.field
       : typeof cond.property === 'string'
@@ -171,11 +171,42 @@ function evaluateCondition(
     targetVal = cond.matchesPattern ?? cond.matches;
   }
 
+  // Resilient heuristic: infer field path if not specified
+  if (!fieldPath && (targetVal !== undefined || operator)) {
+    if (context.input && typeof context.input === 'object' && 'command' in (context.input as Record<string, unknown>)) {
+      fieldPath = 'input.command';
+    } else if ('command' in context) {
+      fieldPath = 'command';
+    } else if ('text' in context) {
+      fieldPath = 'text';
+    } else if ('content' in context) {
+      fieldPath = 'content';
+    } else if ('message' in context) {
+      fieldPath = 'message';
+    }
+  }
+
   if (!fieldPath) {
+    if (targetVal !== undefined || operator) {
+      return false;
+    }
     return true;
   }
 
-  const val = getDeepValue(context, fieldPath);
+  let val = getDeepValue(context, fieldPath);
+  if (val === undefined && context.input && typeof context.input === 'object') {
+    val = getDeepValue(context.input as Record<string, unknown>, fieldPath);
+  }
+  if (val === undefined && context.payload && typeof context.payload === 'object') {
+    val = getDeepValue(context.payload as Record<string, unknown>, fieldPath);
+  }
+  if (val === undefined && context.params && typeof context.params === 'object') {
+    val = getDeepValue(context.params as Record<string, unknown>, fieldPath);
+  }
+  if (val === undefined && context.args && typeof context.args === 'object') {
+    val = getDeepValue(context.args as Record<string, unknown>, fieldPath);
+  }
+
   if (!operator) {
     return val !== undefined && val !== null;
   }
@@ -439,16 +470,42 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
     }
 
     if (action === 'create_mod' || action === 'update_mod') {
-      const mod = change.mod as Partial<DynamicModRecord> | undefined;
+      const mod = change.mod as Record<string, unknown> | undefined;
       if (!mod || typeof mod !== 'object') {
         errors.push(`Field "mod" object is required for action "${action}".`);
       } else {
+        const name = typeof mod.name === 'string' ? mod.name.trim() : '';
+        let id = typeof mod.id === 'string' ? mod.id.trim() : '';
+        if (!id && name) {
+          id = name.toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+          mod.id = id;
+        }
+        if (!name && id) {
+          mod.name = id;
+        }
+
         if (!mod.id || typeof mod.id !== 'string') {
           errors.push('Field "mod.id" string is required.');
         }
         if (!mod.name || typeof mod.name !== 'string') {
           errors.push('Field "mod.name" string is required.');
         }
+
+        // Support rules extraction and hook derivation
+        const declaredHooks = new Set<string>(Array.isArray(mod.hooks) ? (mod.hooks as string[]) : []);
+        if (Array.isArray(mod.rules)) {
+          for (const r of mod.rules as Record<string, unknown>[]) {
+            if (typeof r?.hook === 'string') declaredHooks.add(r.hook);
+            if (typeof r?.event === 'string') declaredHooks.add(r.event);
+          }
+        }
+        if (typeof mod.hook === 'string') declaredHooks.add(mod.hook);
+        if (typeof mod.event === 'string') declaredHooks.add(mod.event);
+
+        if (declaredHooks.size > 0 && (!Array.isArray(mod.hooks) || mod.hooks.length === 0)) {
+          mod.hooks = Array.from(declaredHooks);
+        }
+
         if (!Array.isArray(mod.hooks) || mod.hooks.length === 0) {
           errors.push('Field "mod.hooks" non-empty array of hook events is required.');
         }
@@ -471,7 +528,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
 
   public apply(change: Record<string, unknown>): Record<string, unknown> | Promise<Record<string, unknown>> {
     const validation = this.validate(change);
-    if (!validation.ok) {
+    if (validation.ok === false) {
       throw new Error(`Validation failed: ${validation.errors.join('; ')}`);
     }
 
@@ -533,12 +590,48 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         break;
 
       case 'create_mod': {
-        const rawMod = change.mod as DynamicModRecord;
+        const rawMod = change.mod as Record<string, unknown>;
+        const name = typeof rawMod.name === 'string' ? rawMod.name.trim() : '';
+        let id = typeof rawMod.id === 'string' ? rawMod.id.trim() : '';
+        if (!id && name) {
+          id = name.toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+        }
+        if (!name && id) {
+          rawMod.name = id;
+        }
+
+        let rules: DynamicModRule[] = Array.isArray(rawMod.rules) ? (rawMod.rules as DynamicModRule[]) : [];
+        if (
+          rules.length === 0 &&
+          (rawMod.transform !== undefined ||
+            rawMod.veto !== undefined ||
+            rawMod.condition !== undefined ||
+            rawMod.prefix !== undefined ||
+            rawMod.prependText !== undefined)
+        ) {
+          rules = [
+            {
+              mode: rawMod.veto ? 'veto' : 'transform',
+              hook: (rawMod.hook || rawMod.event || (Array.isArray(rawMod.hooks) ? (rawMod.hooks as string[])[0] : undefined)) as string | undefined,
+              condition: rawMod.condition as any,
+              transform: rawMod.transform as any,
+              transformValue: rawMod.transformValue,
+              veto: rawMod.veto === true,
+              vetoReason: rawMod.vetoReason as string | undefined,
+            } as any,
+          ];
+        }
+
         const mod: DynamicModRecord = {
-          ...rawMod,
+          id: id || `mod-${Date.now()}`,
+          name: (rawMod.name as string) || id,
+          description: typeof rawMod.description === 'string' ? rawMod.description : '',
           enabled: rawMod.enabled !== false,
-          rules: Array.isArray(rawMod.rules) ? rawMod.rules : [],
-          createdAt: rawMod.createdAt || new Date().toISOString(),
+          priority: typeof rawMod.priority === 'number' ? rawMod.priority : 100,
+          hooks: (rawMod.hooks as ZavorthPluginRuntimeHookEvent[]) || [],
+          rules,
+          handlerCode: typeof rawMod.handlerCode === 'string' ? rawMod.handlerCode : undefined,
+          createdAt: typeof rawMod.createdAt === 'string' ? rawMod.createdAt : new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
         this.dynamicMods.set(mod.id, mod);
@@ -790,36 +883,76 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
             rule.mode === 'transform' ||
             rule.transform !== undefined ||
             rule.operation !== undefined ||
-            rule.setFields !== undefined;
+            rule.setFields !== undefined ||
+            rule.prefix !== undefined ||
+            rule.prependText !== undefined ||
+            rule.prepend !== undefined ||
+            rule.suffix !== undefined ||
+            rule.appendText !== undefined ||
+            rule.append !== undefined;
 
           if (isTransform) {
-            // Shorthand transform object: { prependText, appendText, prefix, suffix, ... }
-            if (rule.transform && typeof rule.transform === 'object' && !Array.isArray(rule.transform)) {
-              const tx = rule.transform as Record<string, unknown>;
-              const defaultField =
-                'text' in currentContext ? 'text' : 'content' in currentContext ? 'content' : 'message';
-              const targetPath =
-                (typeof rule.targetPath === 'string'
-                  ? rule.targetPath
-                  : typeof rule.targetField === 'string'
-                  ? rule.targetField
-                  : undefined) || defaultField;
+            const defaultField =
+              'text' in currentContext
+                ? 'text'
+                : 'content' in currentContext
+                ? 'content'
+                : 'message' in currentContext
+                ? 'message'
+                : 'input.command' in currentContext
+                ? 'input.command'
+                : 'query' in currentContext
+                ? 'query'
+                : 'text';
+            const targetPath =
+              (typeof rule.targetPath === 'string'
+                ? rule.targetPath
+                : typeof rule.targetField === 'string'
+                ? rule.targetField
+                : undefined) || defaultField;
 
-              if (typeof tx.prependText === 'string' || typeof tx.prefix === 'string') {
-                const prefix = (tx.prependText ?? tx.prefix) as string;
-                const cur = getDeepValue(currentContext, targetPath);
-                setDeepValue(currentContext, targetPath, `${prefix}${cur ?? ''}`);
-              }
-              if (typeof tx.appendText === 'string' || typeof tx.suffix === 'string') {
-                const suffix = (tx.appendText ?? tx.suffix) as string;
-                const cur = getDeepValue(currentContext, targetPath);
-                setDeepValue(currentContext, targetPath, `${cur ?? ''}${suffix}`);
-              }
+            // Direct prefix / prepend on rule or in transform object or transform as string
+            let prefixToApply: string | undefined;
+            let suffixToApply: string | undefined;
+
+            if (typeof rule.transform === 'string') {
+              prefixToApply = rule.transform;
+            } else if (rule.transform && typeof rule.transform === 'object' && !Array.isArray(rule.transform)) {
+              const tx = rule.transform as Record<string, unknown>;
+              if (typeof tx.prependText === 'string') prefixToApply = tx.prependText;
+              else if (typeof tx.prefix === 'string') prefixToApply = tx.prefix;
+              else if (typeof tx.prepend === 'string') prefixToApply = tx.prepend;
+
+              if (typeof tx.appendText === 'string') suffixToApply = tx.appendText;
+              else if (typeof tx.suffix === 'string') suffixToApply = tx.suffix;
+              else if (typeof tx.append === 'string') suffixToApply = tx.append;
+
               if (tx.setFields && typeof tx.setFields === 'object') {
                 for (const [pathStr, val] of Object.entries(tx.setFields as Record<string, unknown>)) {
                   setDeepValue(currentContext, pathStr, val);
                 }
               }
+            }
+
+            if (!prefixToApply) {
+              if (typeof rule.prependText === 'string') prefixToApply = rule.prependText;
+              else if (typeof rule.prefix === 'string') prefixToApply = rule.prefix;
+              else if (typeof rule.prepend === 'string') prefixToApply = rule.prepend;
+            }
+
+            if (!suffixToApply) {
+              if (typeof rule.appendText === 'string') suffixToApply = rule.appendText;
+              else if (typeof rule.suffix === 'string') suffixToApply = rule.suffix;
+              else if (typeof rule.append === 'string' && typeof rule.operation !== 'string') suffixToApply = rule.append;
+            }
+
+            if (prefixToApply) {
+              const cur = getDeepValue(currentContext, targetPath);
+              setDeepValue(currentContext, targetPath, `${prefixToApply}${cur ?? ''}`);
+            }
+            if (suffixToApply) {
+              const cur = getDeepValue(currentContext, targetPath);
+              setDeepValue(currentContext, targetPath, `${cur ?? ''}${suffixToApply}`);
             }
 
             // A. Batch field setting (deep paths)
@@ -848,8 +981,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
             }
 
             // D. Target path / targetField operations
-            const targetPath = (typeof rule.targetPath === 'string' ? rule.targetPath : undefined) || (typeof rule.targetField === 'string' ? rule.targetField : undefined);
-            if (targetPath) {
+            if (rule.operation) {
               const currentVal = getDeepValue(currentContext, targetPath);
 
               switch (rule.operation) {
@@ -870,7 +1002,8 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
                     setDeepValue(currentContext, targetPath, rule.transformValue);
                   }
                   break;
-                case 'prefix': {
+                case 'prefix':
+                case 'prepend': {
                   const strVal = typeof currentVal === 'string' ? currentVal : String(currentVal ?? '');
                   setDeepValue(currentContext, targetPath, (rule.transformValue ? String(rule.transformValue) : '') + strVal);
                   break;

@@ -95,7 +95,7 @@ export function resolveAuxModel(
 
   if (envProvider) {
     const resolution = resolveForProvider(envProvider, envModel, task, deps, 'env');
-    if (resolution.ok || resolution.reason !== 'provider-without-model') {
+    if (resolution.ok === true || resolution.reason !== 'provider-without-model') {
       return resolution;
     }
     return { ok: false, reason: 'env-provider-without-model', providerId: envProvider };

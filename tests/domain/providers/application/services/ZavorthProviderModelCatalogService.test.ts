@@ -80,7 +80,8 @@ describe('ZavorthProviderModelCatalogService', () => {
       contractVersion: '2026-05-17.provider-model-catalog.v1',
       surface: 'provider-model-catalog',
       status: 'attention',
-      dashboardProjection: expect.objectContaining({
+      zavorthControlProjection: expect.objectContaining({
+        route: '/zavorthControl',
         endpoint: '/api/providers/model-catalog',
         executionAuthority: false,
         normalRenderMakesNoNetworkCalls: true,

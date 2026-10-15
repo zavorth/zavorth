@@ -5,6 +5,7 @@ import http from 'http';
 import https from 'https';
 import { asErrorLike } from '../../../utils/errorLike';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, parseSerializedToolFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 
@@ -257,7 +258,10 @@ const { chromium } = require('playwright');
         maxBuffer: 50 * 1024 * 1024,
       }).toString();
       return result;
-    } catch (error: unknown) {logger.warn('[Zavorth Browser Automation] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Browser Automation] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Browser Automation Playwright script process execution' }));
+    }
   }
 
   private async navigate(args: Record<string, unknown>): Promise<string> {
@@ -292,7 +296,7 @@ const { chromium } = require('playwright');
 
     try {
       const result = await this.runWithPlaywright(script);
-      if (result.startsWith('Playwright error:')) return result;
+      if (parseSerializedToolFailure(result)) return result;
       return `Navigation successful:\n${result.trim()}`;
     } catch (error: unknown) {logger.warn('[Zavorth Browser Automation] resource cleanup failed', error);
     return await this.fallbackCurl(String(args.url || ''));
@@ -304,7 +308,10 @@ const { chromium } = require('playwright');
       const { execFileSync } = await import('child_process');
       const result = execFileSync('curl', ['-s', '-L', '-o', '/dev/null', '-w', 'HTTP %{http_code}\nURL: %{url_effective}\nRedirects: %{num_redirects}\nTime: %{time_total}s', '--max-time', '30', url], { timeout: 35000 }).toString();
       return `Fallback curl check:\n${result}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Browser Automation] network request failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Browser Automation] network request failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Browser Automation fallback curl network request' }));
+    }
   }
 
   private async click(args: Record<string, unknown>): Promise<string> {
@@ -354,6 +361,7 @@ const path = require('path');
 `;
 
     const result = await this.runWithPlaywright(script);
+    if (parseSerializedToolFailure(result)) return result;
     return result.startsWith('Playwright error:') ? result : `Screenshot captured:\n${result.trim()}`;
   }
 
@@ -383,6 +391,7 @@ const { chromium } = require('playwright');
 `;
 
     const result = await this.runWithPlaywright(script);
+    if (parseSerializedToolFailure(result)) return result;
     return result.startsWith('Playwright error:') ? result : `Extracted content:\n${result.trim().slice(0, 10000)}`;
   }
 
@@ -397,7 +406,10 @@ const { chromium } = require('playwright');
         maxBuffer: 50 * 1024 * 1024,
       }).toString();
       return `Script output:\n${result.trim().slice(0, 10000)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Browser Automation] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Browser Automation] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Browser Automation script evaluation process execution' }));
+    }
   }
 
   private async waitFor(args: Record<string, unknown>): Promise<string> {
@@ -431,6 +443,7 @@ const { chromium } = require('playwright');
 `;
 
     const result = await this.runWithPlaywright(script);
+    if (parseSerializedToolFailure(result)) return result;
     return result.startsWith('Playwright error:') ? result : `Cookies for ${url}:\n${result.trim().slice(0, 5000)}`;
   }
 
@@ -442,7 +455,10 @@ const { chromium } = require('playwright');
       const { execFileSync } = await import('child_process');
       const result = execFileSync('curl', ['-s', '-L', '--max-time', '30', url], { timeout: 35000, maxBuffer: 10 * 1024 * 1024 }).toString();
       return `HTML from ${url} (first 10000 chars):\n${result.slice(0, 10000)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Browser Automation] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Browser Automation] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Browser Automation HTML fetch network request' }));
+    }
   }
 
   private async getText(args: Record<string, unknown>): Promise<string> {
@@ -467,6 +483,7 @@ const { chromium } = require('playwright');
 `;
 
     const result = await this.runWithPlaywright(script);
+    if (parseSerializedToolFailure(result)) return result;
     return result.startsWith('Playwright error:') ? result : `Text from ${url}:\n${result.trim().slice(0, 10000)}`;
   }
 
@@ -495,6 +512,7 @@ const { chromium } = require('playwright');
 `;
 
     const result = await this.runWithPlaywright(script);
+    if (parseSerializedToolFailure(result)) return result;
     return result.startsWith('Playwright error:') ? result : `PDF generated:\n${result.trim()}`;
   }
 
@@ -611,7 +629,12 @@ const { chromium } = require('playwright');
         req.on('error', (err: Error) => { resolve(`Download failed: ${err.message}`); });
         req.on('timeout', () => { req.destroy(); resolve('Download failed: timeout'); });
       });
-    } catch (error: unknown) { const err = asErrorLike(error); return `Download error: ${err instanceof Error ? err.message : String(err)}`;
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      logger.warn('[Zavorth Browser Automation] network request failed', error);
+      return serializeToolFailure(
+        buildToolExecutionFailure({ error: `Download error: ${err.message}`, operation: 'network request failed' }),
+      );
     }
   }
 
@@ -654,13 +677,21 @@ const { chromium } = require('playwright');
 `;
 
     const extractResult = await this.runWithPlaywright(extractScript);
+    if (parseSerializedToolFailure(extractResult)) return extractResult;
     if (extractResult.startsWith('Playwright error:')) return extractResult;
 
     let links: Array<{ href: string; text: string }>;
     try {
       links = JSON.parse(extractResult.trim());
-    } catch {
-      return `Failed to parse extracted links from page.`;
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      logger.warn('[Zavorth Browser Automation] parsing extracted links failed', error);
+      return serializeToolFailure(
+        buildToolExecutionFailure({
+          error: `Failed to parse extracted links from page: ${err.message}`,
+          operation: 'parsing extracted links',
+        }),
+      );
     }
 
     const seen = new Map<string, boolean>();
@@ -761,7 +792,12 @@ const { chromium } = require('playwright');
           res.on('error', (err: Error) => { resolve(`Error: ${err.message}`); });
         }).on('error', (err: Error) => { resolve(`Error: ${err.message}`); });
       });
-    } catch (error: unknown) { const err = asErrorLike(error); return `Error: ${err instanceof Error ? err.message : String(err)}`;
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      logger.warn('[Zavorth Browser Automation] network request failed', error);
+      return serializeToolFailure(
+        buildToolExecutionFailure({ error: `Error: ${err.message}`, operation: 'network request failed' }),
+      );
     }
   }
 }

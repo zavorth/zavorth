@@ -3,6 +3,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 
 export interface RepoConfig {
   name: string;
@@ -151,7 +152,10 @@ export class ZavorthMultiRepoTool extends BaseTool {
       this.saveRepos();
 
       return `Repository "${name}" synced. Branch: ${repo.branch}${repo.remote ? ', pushed to remote.' : ''}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Multi Repo] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Multi Repo] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async repoStatus(args: Record<string, unknown>): Promise<string> {
@@ -167,7 +171,10 @@ export class ZavorthMultiRepoTool extends BaseTool {
       const branch = execFileSync('git', ['branch', '--show-current'], { cwd: repo.path, timeout: 5000 }).toString().trim();
 
       return `Repository "${name}" (${branch}):\n${status || '  Clean working tree.'}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Multi Repo] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Multi Repo] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async repoDiff(args: Record<string, unknown>): Promise<string> {
@@ -181,7 +188,10 @@ export class ZavorthMultiRepoTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const diff = execFileSync('git', ['diff', '--stat'], { cwd: repo.path, timeout: 10000 }).toString();
       return `Diff for "${name}":\n${diff || '  No changes.'}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Multi Repo] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Multi Repo] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async createBranch(args: Record<string, unknown>): Promise<string> {
@@ -198,7 +208,10 @@ export class ZavorthMultiRepoTool extends BaseTool {
       repo.branch = branch;
       this.saveRepos();
       return `Branch "${branch}" created and checked out in "${name}".`;
-    } catch (error: unknown) {logger.warn('[Zavorth Multi Repo] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Multi Repo] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async createPR(args: Record<string, unknown>): Promise<string> {
@@ -212,7 +225,10 @@ export class ZavorthMultiRepoTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const result = execFileSync('gh', ['pr', 'create', '--fill'], { cwd: repo.path, timeout: 60000 }).toString();
       return `PR created for "${name}":\n${result}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Multi Repo] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Multi Repo] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private removeRepo(args: Record<string, unknown>): string {

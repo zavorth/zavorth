@@ -9,8 +9,8 @@
  *
  * @module lib/semanticCache
  */
-import { loadContextYaml } from "../../../config/contextGate.js";
-import { yamlFirst } from "../../../config/yamlPrecedence.js";
+import { loadContextYaml } from "../../shared/config/contextGate.js";
+import { yamlFirst } from "../../shared/config/yamlPrecedence.js";
 
 import crypto from "crypto";
 import { LRUCache } from "./cacheLayer";

@@ -316,7 +316,7 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
     }
 
     const validation = this.validateEnvelope(envelope);
-    if (!validation.valid) {
+    if (validation.valid === false) {
       this.patchState((state) => ({
         ...state,
         rejectedCount: state.rejectedCount + 1,
@@ -510,7 +510,7 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
 
     const destinationDir = outcome.accepted ? this.processedDir : this.rejectedDir;
     await this.moveFile(filePath, destinationDir);
-    if (!outcome.accepted) {
+    if (outcome.accepted === false) {
       this.logRepo?.log('warn', 'DiscordBridgeGateway', outcome.reason);
     }
   }

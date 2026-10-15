@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, parseSerializedToolFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 
@@ -101,7 +102,14 @@ export class ZavorthCloudStorageTool extends BaseTool {
         maxBuffer: 50 * 1024 * 1024,
       }).toString();
       return result.trim();
-    } catch (error: unknown) {logger.warn('[Zavorth Cloud Storage] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Cloud Storage] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Cloud Storage process execution' }));
+    }
+  }
+
+  private formatCmdOutput(label: string, output: string): string {
+    return parseSerializedToolFailure(output) !== null ? output : `${label}:\n${output}`;
   }
 
   private buildS3Uri(bucket: string, key: string): string {
@@ -122,16 +130,16 @@ export class ZavorthCloudStorageTool extends BaseTool {
     switch (provider) {
       case 's3': {
         const cmdArgs = ['s3', 'ls', `s3://${bucket}/${prefix}`, '--recursive', '--page-size', String(maxResults)];
-        return `S3 listing:\n${await this.runCmd('aws', cmdArgs)}`;
+        return this.formatCmdOutput('S3 listing', await this.runCmd('aws', cmdArgs));
       }
       case 'gcs': {
         const cmdArgs = ['ls', '-r', `gs://${bucket}/${prefix}*`];
         if (maxResults) cmdArgs.push('--limit', String(maxResults));
-        return `GCS listing:\n${await this.runCmd('gsutil', cmdArgs)}`;
+        return this.formatCmdOutput('GCS listing', await this.runCmd('gsutil', cmdArgs));
       }
       case 'azure': {
         const cmdArgs = ['storage', 'blob', 'list', '--container-name', bucket, '--prefix', prefix, '--num-results', String(maxResults), '--output', 'table'];
-        return `Azure listing:\n${await this.runCmd('az', cmdArgs)}`;
+        return this.formatCmdOutput('Azure listing', await this.runCmd('az', cmdArgs));
       }
       default:
         return `Error: Provider "${provider}" not supported.`;
@@ -153,17 +161,17 @@ export class ZavorthCloudStorageTool extends BaseTool {
         const cmdArgs = ['s3', 'cp', localPath, this.buildS3Uri(bucket, destKey)];
         if (args.content_type) cmdArgs.push('--content-type', String(args.content_type));
         if (args.acl) cmdArgs.push('--acl', String(args.acl));
-        return `S3 upload:\n${await this.runCmd('aws', cmdArgs)}`;
+        return this.formatCmdOutput('S3 upload', await this.runCmd('aws', cmdArgs));
       }
       case 'gcs': {
         const cmdArgs = ['cp', localPath, this.buildGcsUri(bucket, destKey)];
         if (args.content_type) cmdArgs.push('-h', `Content-Type:${args.content_type}`);
-        return `GCS upload:\n${await this.runCmd('gsutil', cmdArgs)}`;
+        return this.formatCmdOutput('GCS upload', await this.runCmd('gsutil', cmdArgs));
       }
       case 'azure': {
         const cmdArgs = ['storage', 'blob', 'upload', '--container-name', bucket, '--name', destKey, '--file', localPath];
         if (args.content_type) cmdArgs.push('--content-type', String(args.content_type));
-        return `Azure upload:\n${await this.runCmd('az', cmdArgs)}`;
+        return this.formatCmdOutput('Azure upload', await this.runCmd('az', cmdArgs));
       }
       default:
         return `Error: Provider "${provider}" not supported.`;
@@ -178,12 +186,12 @@ export class ZavorthCloudStorageTool extends BaseTool {
 
     switch (provider) {
       case 's3':
-        return `S3 download:\n${await this.runCmd('aws', ['s3', 'cp', this.buildS3Uri(bucket, key), localPath])}`;
+        return this.formatCmdOutput('S3 download', await this.runCmd('aws', ['s3', 'cp', this.buildS3Uri(bucket, key), localPath]));
       case 'gcs':
-        return `GCS download:\n${await this.runCmd('gsutil', ['cp', this.buildGcsUri(bucket, key), localPath])}`;
+        return this.formatCmdOutput('GCS download', await this.runCmd('gsutil', ['cp', this.buildGcsUri(bucket, key), localPath]));
       case 'azure': {
         const cmdArgs = ['storage', 'blob', 'download', '--container-name', bucket, '--name', key, '--file', localPath];
-        return `Azure download:\n${await this.runCmd('az', cmdArgs)}`;
+        return this.formatCmdOutput('Azure download', await this.runCmd('az', cmdArgs));
       }
       default:
         return `Error: Provider "${provider}" not supported.`;
@@ -197,12 +205,12 @@ export class ZavorthCloudStorageTool extends BaseTool {
 
     switch (provider) {
       case 's3':
-        return `S3 delete:\n${await this.runCmd('aws', ['s3', 'rm', this.buildS3Uri(bucket, key)])}`;
+        return this.formatCmdOutput('S3 delete', await this.runCmd('aws', ['s3', 'rm', this.buildS3Uri(bucket, key)]));
       case 'gcs':
-        return `GCS delete:\n${await this.runCmd('gsutil', ['rm', this.buildGcsUri(bucket, key)])}`;
+        return this.formatCmdOutput('GCS delete', await this.runCmd('gsutil', ['rm', this.buildGcsUri(bucket, key)]));
       case 'azure': {
         const cmdArgs = ['storage', 'blob', 'delete', '--container-name', bucket, '--name', key];
-        return `Azure delete:\n${await this.runCmd('az', cmdArgs)}`;
+        return this.formatCmdOutput('Azure delete', await this.runCmd('az', cmdArgs));
       }
       default:
         return `Error: Provider "${provider}" not supported.`;
@@ -217,9 +225,9 @@ export class ZavorthCloudStorageTool extends BaseTool {
 
     switch (provider) {
       case 's3':
-        return `S3 copy:\n${await this.runCmd('aws', ['s3', 'cp', this.buildS3Uri(bucket, key), this.buildS3Uri(bucket, destination)])}`;
+        return this.formatCmdOutput('S3 copy', await this.runCmd('aws', ['s3', 'cp', this.buildS3Uri(bucket, key), this.buildS3Uri(bucket, destination)]));
       case 'gcs':
-        return `GCS copy:\n${await this.runCmd('gsutil', ['cp', this.buildGcsUri(bucket, key), this.buildGcsUri(bucket, destination)])}`;
+        return this.formatCmdOutput('GCS copy', await this.runCmd('gsutil', ['cp', this.buildGcsUri(bucket, key), this.buildGcsUri(bucket, destination)]));
       default:
         return `Error: Provider "${provider}" not supported for copy.`;
     }
@@ -233,9 +241,9 @@ export class ZavorthCloudStorageTool extends BaseTool {
 
     switch (provider) {
       case 's3':
-        return `S3 move:\n${await this.runCmd('aws', ['s3', 'mv', this.buildS3Uri(bucket, key), this.buildS3Uri(bucket, destination)])}`;
+        return this.formatCmdOutput('S3 move', await this.runCmd('aws', ['s3', 'mv', this.buildS3Uri(bucket, key), this.buildS3Uri(bucket, destination)]));
       case 'gcs':
-        return `GCS move:\n${await this.runCmd('gsutil', ['mv', this.buildGcsUri(bucket, key), this.buildGcsUri(bucket, destination)])}`;
+        return this.formatCmdOutput('GCS move', await this.runCmd('gsutil', ['mv', this.buildGcsUri(bucket, key), this.buildGcsUri(bucket, destination)]));
       default:
         return `Error: Provider "${provider}" not supported for move.`;
     }
@@ -251,11 +259,11 @@ export class ZavorthCloudStorageTool extends BaseTool {
     switch (provider) {
       case 's3': {
         const result = await this.runCmd('aws', ['s3', 'presign', this.buildS3Uri(bucket, key), '--expires-in', String(expiration)]);
-        return `Presigned URL (expires in ${args.expiration_hours || 1}h):\n${result}`;
+        return this.formatCmdOutput(`Presigned URL (expires in ${args.expiration_hours || 1}h)`, result);
       }
       case 'gcs': {
         const result = await this.runCmd('gsutil', ['signurl', '-d', `${args.expiration_hours || 1}h`, this.buildGcsUri(bucket, key)]);
-        return `Presigned URL:\n${result}`;
+        return this.formatCmdOutput('Presigned URL', result);
       }
       default:
         return `Error: Presign not supported for "${provider}".`;
@@ -271,11 +279,11 @@ export class ZavorthCloudStorageTool extends BaseTool {
     switch (provider) {
       case 's3': {
         const dest = key ? this.buildS3Uri(bucket, key) : `s3://${bucket}/`;
-        return `S3 sync:\n${await this.runCmd('aws', ['s3', 'sync', localPath, dest])}`;
+        return this.formatCmdOutput('S3 sync', await this.runCmd('aws', ['s3', 'sync', localPath, dest]));
       }
       case 'gcs': {
         const dest = key ? this.buildGcsUri(bucket, key) : `gs://${bucket}/`;
-        return `GCS sync:\n${await this.runCmd('gsutil', ['-m', 'rsync', '-r', localPath, dest])}`;
+        return this.formatCmdOutput('GCS sync', await this.runCmd('gsutil', ['-m', 'rsync', '-r', localPath, dest]));
       }
       default:
         return `Error: Sync not supported for "${provider}".`;
@@ -291,14 +299,15 @@ export class ZavorthCloudStorageTool extends BaseTool {
       case 's3': {
         if (key) {
           const result = await this.runCmd('aws', ['s3api', 'head-object', '--bucket', bucket, '--key', key]);
-          return `S3 object info:\n${result}`;
+          return this.formatCmdOutput('S3 object info', result);
         }
-        await this.runCmd('aws', ['s3api', 'head-bucket', '--bucket', bucket]);
+        const result = await this.runCmd('aws', ['s3api', 'head-bucket', '--bucket', bucket]);
+        if (parseSerializedToolFailure(result)) return result;
         return `S3 bucket "${bucket}" exists.`;
       }
       case 'gcs': {
         const result = await this.runCmd('gsutil', ['stat', this.buildGcsUri(bucket, key || '*')]);
-        return `GCS info:\n${result}`;
+        return this.formatCmdOutput('GCS info', result);
       }
       default:
         return `Error: Info not supported for "${provider}".`;
@@ -316,12 +325,12 @@ export class ZavorthCloudStorageTool extends BaseTool {
         if (region !== 'us-east-1') {
           cmdArgs.push('--create-bucket-configuration', `LocationConstraint=${region}`);
         }
-        return `S3 create bucket:\n${await this.runCmd('aws', cmdArgs)}`;
+        return this.formatCmdOutput('S3 create bucket', await this.runCmd('aws', cmdArgs));
       }
       case 'gcs':
-        return `GCS create bucket:\n${await this.runCmd('gsutil', ['mb', `gs://${bucket}/`])}`;
+        return this.formatCmdOutput('GCS create bucket', await this.runCmd('gsutil', ['mb', `gs://${bucket}/`]));
       case 'azure':
-        return `Azure create container:\n${await this.runCmd('az', ['storage', 'container', 'create', '--name', bucket])}`;
+        return this.formatCmdOutput('Azure create container', await this.runCmd('az', ['storage', 'container', 'create', '--name', bucket]));
       default:
         return `Error: Provider "${provider}" not supported.`;
     }
@@ -333,11 +342,11 @@ export class ZavorthCloudStorageTool extends BaseTool {
 
     switch (provider) {
       case 's3':
-        return `S3 delete bucket:\n${await this.runCmd('aws', ['s3', 'rb', `s3://${bucket}`, '--force'])}`;
+        return this.formatCmdOutput('S3 delete bucket', await this.runCmd('aws', ['s3', 'rb', `s3://${bucket}`, '--force']));
       case 'gcs':
-        return `GCS delete bucket:\n${await this.runCmd('gsutil', ['rb', `gs://${bucket}`])}`;
+        return this.formatCmdOutput('GCS delete bucket', await this.runCmd('gsutil', ['rb', `gs://${bucket}`]));
       case 'azure':
-        return `Azure delete container:\n${await this.runCmd('az', ['storage', 'container', 'delete', '--name', bucket])}`;
+        return this.formatCmdOutput('Azure delete container', await this.runCmd('az', ['storage', 'container', 'delete', '--name', bucket]));
       default:
         return `Error: Provider "${provider}" not supported.`;
     }

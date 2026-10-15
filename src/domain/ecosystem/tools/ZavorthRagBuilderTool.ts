@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 
@@ -147,7 +148,10 @@ export class ZavorthRagBuilderTool extends BaseTool {
           maxBuffer: 10 * 1024 * 1024,
         }).toString();
         source = sourceUrl;
-      } catch (error: unknown) {logger.warn('[Zavorth Rag Builder] filesystem operation failed', error); return ''; }
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Rag Builder] filesystem operation failed', error);
+        return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Rag Builder source URL ingest network request' }));
+      }
     }
 
     const chunks = this.chunkText(content, source, chunkSize, chunkOverlap);
@@ -177,7 +181,10 @@ export class ZavorthRagBuilderTool extends BaseTool {
         }));
         this.chunks.push(...embedded);
         totalChunks += embedded.length;
-      } catch (error: unknown) {continue; }
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Rag Builder] file ingest failed', error);
+        continue;
+      }
     }
 
     this.saveChunks();

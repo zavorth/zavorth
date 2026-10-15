@@ -452,7 +452,7 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
     // only and never cross the HTTP boundary, so no signature exists there.
     if (input.rawBody !== undefined || input.headers !== undefined) {
       const signatureCheck = this.verifyWhatsAppHubSignature(input.headers ?? null, input.rawBody ?? null);
-      if (!signatureCheck.ok) {
+      if (signatureCheck.ok === false) {
         this.lastError = `WhatsApp Cloud API webhook rejected: ${signatureCheck.reason}`;
         this.writeStatus();
         return {

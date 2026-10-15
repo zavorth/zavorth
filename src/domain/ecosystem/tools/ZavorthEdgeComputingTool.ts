@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../logger.js';
@@ -126,7 +127,10 @@ export class ZavorthEdgeComputingTool extends BaseTool {
       this.saveWorkers();
 
       return `Edge function deployed:\n  ID: ${id}\n  Name: ${workerName}\n  Provider: ${provider}\n  Route: ${route}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Edge Computing] network request failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Edge Computing] network request failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Edge Computing edge worker deploy network request' }));
+    }
   }
 
   private listWorkers(): string {
@@ -190,7 +194,10 @@ export class ZavorthEdgeComputingTool extends BaseTool {
 
       const statusCode = safeParseInt(result, 0);
       return `Test ${worker.name}: HTTP ${statusCode} ${statusCode >= 200 && statusCode < 400 ? '✅' : '❌'}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Edge Computing] network request failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Edge Computing] network request failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Edge Computing worker test network request' }));
+    }
   }
 
   private listProviders(): string {

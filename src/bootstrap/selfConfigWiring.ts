@@ -18,6 +18,7 @@ import {
   type SystemLifecycleJournalHandle,
 } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleJournal.js';
 import { AutonomousSelfHealingCoordinator } from '../domain/governance/infrastructure/control-planes/AutonomousSelfHealingCoordinator.js';
+import { createDefaultCognitiveSelfHealingSynthesizer } from '../domain/governance/infrastructure/control-planes/LlmCognitiveSelfHealingSynthesizer.js';
 
 export type SelfConfigWiring = {
   readonly tool: SystemConfigTool;
@@ -98,6 +99,9 @@ export function wireSelfConfigToolRuntime(
     projectRoot,
     autoStart: true,
   });
+  if (!selfHealingCoordinator.getSynthesizer()) {
+    selfHealingCoordinator.setSynthesizer(createDefaultCognitiveSelfHealingSynthesizer({ projectRoot }));
+  }
 
   return {
     tool,

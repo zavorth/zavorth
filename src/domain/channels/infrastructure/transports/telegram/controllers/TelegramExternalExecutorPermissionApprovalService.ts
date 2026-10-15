@@ -2,6 +2,7 @@ import { Context } from 'grammy';
 import { config } from '../../../../../../config/index.js';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
+import { asRecordLike } from '../../../../../../utils/metadataAccess.js';
 import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
 import { TelegramTaskExecutorApprovalSupportService } from './TelegramTaskExecutorApprovalSupportService.js';
 
@@ -47,11 +48,11 @@ export class TelegramExternalExecutorPermissionApprovalService {
       external_executor_agent_id: resolvedAgentId,
       external_executor_agent_role: role,
       external_executor_agent_bindings: {
-        ...(existingTask.metadata?.external_executor_agent_bindings || {}),
+        ...(asRecordLike(existingTask.metadata?.external_executor_agent_bindings) || {}),
         [role]: resolvedAgentId,
       },
       external_executor_permission_ids: {
-        ...(existingTask.metadata?.external_executor_permission_ids || {}),
+        ...(asRecordLike(existingTask.metadata?.external_executor_permission_ids) || {}),
         [role]: approved.permission_id,
       },
       external_executor_permission_id: approved.permission_id,

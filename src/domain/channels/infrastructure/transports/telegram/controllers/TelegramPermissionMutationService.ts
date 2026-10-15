@@ -1,6 +1,7 @@
 import { Context } from 'grammy';
 import { config } from '@zavorth/config/index.js';
 import { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
+import { asRecordLike } from '@zavorth/utils/metadataAccess.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { TelegramPermissionDecisionService } from './TelegramPermissionDecisionService.js';
 import { TelegramPermissionPolicyService } from './TelegramPermissionPolicyService.js';
@@ -155,7 +156,7 @@ export class TelegramPermissionMutationService {
     );
     if (Object.keys(policyMetadata).length > 0) {
       assignments.metadata = {
-        ...(assignments.metadata || {}),
+        ...(asRecordLike(assignments.metadata) || {}),
         ...policyMetadata,
       };
     }

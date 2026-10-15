@@ -1,6 +1,7 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 
 export class ZavorthSshTunnelTool extends BaseTool {
   public readonly name = 'zavorth_ssh_tunnel';
@@ -101,7 +102,10 @@ export class ZavorthSshTunnelTool extends BaseTool {
       });
 
       return `SSH tunnel created:\n  ID: ${id}\n  Type: ${tunnelType}\n  ${user}@${host}:${port} -> localhost:${assignedLocalPort}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Ssh Tunnel] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Ssh Tunnel] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private listTunnels(): string {

@@ -282,7 +282,7 @@ export class SkillRegistryOpsHttpApiService {
           String(body.baseUrl || body.base_url || loadSkillsYaml().registryUrl || yamlFirst(null, env.ZAVORTH_SKILL_REGISTRY_URL, 'ZAVORTH_SKILL_REGISTRY_URL', 'skills.registryUrl', (raw) => raw.trim(), '') || '').trim() ||
           null;
         const written = ops.writeIndex(outPath, { registryBaseUrl: baseUrl, env });
-        if (!written.ok) {
+        if (written.ok === false) {
           return {
             ok: false,
             snapshot: this.buildSnapshot(workspaceRoot, env),

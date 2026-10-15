@@ -596,7 +596,7 @@ export class PluginLoadService {
 
     const bindChannel = (adapter: ZavorthPluginChannelAdapterBinding) => {
       const result = normalizeChannelBinding(manifest, adapter);
-      if (!result.ok) {
+      if (result.ok === false) {
         findings.push(result.finding);
         return;
       }
@@ -641,7 +641,7 @@ export class PluginLoadService {
       bindChannel,
       bindMemoryBackend: (backend) => {
         const result = normalizeMemoryBinding(manifest, backend);
-        if (!result.ok) {
+        if (result.ok === false) {
           findings.push(result.finding);
           return;
         }
@@ -655,7 +655,7 @@ export class PluginLoadService {
       },
       bindProvider: (provider) => {
         const result = normalizeProviderBinding(manifest, provider);
-        if (!result.ok) {
+        if (result.ok === false) {
           findings.push(result.finding);
           return;
         }
@@ -669,7 +669,7 @@ export class PluginLoadService {
       },
       bindTool: (tool) => {
         const result = normalizeToolBinding(manifest, tool);
-        if (!result.ok) {
+        if (result.ok === false) {
           findings.push(result.finding);
           return;
         }

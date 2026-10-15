@@ -105,47 +105,70 @@ export class WorkspaceProfileService {
     };
   }
 
-  public buildPlanNotes(profile: WorkspaceProfile | null | undefined): string[] {
+  /**
+   * Accepts either a full profile (getProfile output) or the task-metadata
+   * record shape written by buildTaskMetadata, mirroring the operational
+   * memory notes builder: fields are read defensively so partial records
+   * degrade to fewer notes instead of crashing.
+   */
+  public buildPlanNotes(profile: WorkspaceProfile | Record<string, unknown> | null | undefined): string[] {
     if (!profile) {
       return [];
     }
+
+    const scripts = asRecord(profile.scripts);
+    const importantPaths: unknown[] = Array.isArray(profile.important_paths)
+      ? profile.important_paths
+      : [];
+    const instructionNotes: unknown[] = Array.isArray(profile.instruction_notes)
+      ? profile.instruction_notes
+      : [];
+    const skillDirectories: unknown[] = Array.isArray(profile.skill_directories)
+      ? profile.skill_directories
+      : [];
+    const hooks: unknown[] = Array.isArray(profile.workspace_hooks)
+      ? profile.workspace_hooks
+      : [];
+    const commands: unknown[] = Array.isArray(profile.workspace_commands)
+      ? profile.workspace_commands
+      : [];
 
     const notes = [
       `Perfil do workspace: ${profile.summary}`,
     ];
 
-    if (profile.scripts.build) {
-      notes.push(`Comando de build comum: ${profile.scripts.build}`);
+    if (scripts.build) {
+      notes.push(`Comando de build comum: ${scripts.build}`);
     }
-    if (profile.scripts.test) {
-      notes.push(`Comando de teste comum: ${profile.scripts.test}`);
+    if (scripts.test) {
+      notes.push(`Comando de teste comum: ${scripts.test}`);
     }
-    if (profile.scripts.dev) {
-      notes.push(`Comando de desenvolvimento comum: ${profile.scripts.dev}`);
+    if (scripts.dev) {
+      notes.push(`Comando de desenvolvimento comum: ${scripts.dev}`);
     }
-    if (profile.important_paths.length > 0) {
-      notes.push(`Caminhos importantes: ${profile.important_paths.join(', ')}`);
+    if (importantPaths.length > 0) {
+      notes.push(`Caminhos importantes: ${importantPaths.join(', ')}`);
     }
     if (profile.instruction_summary) {
       notes.push(`Instrucoes do workspace: ${profile.instruction_summary}`);
     }
-    if (profile.instruction_notes.length > 0) {
-      notes.push(`Regras-chave do workspace: ${profile.instruction_notes.slice(0, 4).join(' | ')}`);
+    if (instructionNotes.length > 0) {
+      notes.push(`Regras-chave do workspace: ${instructionNotes.slice(0, 4).join(' | ')}`);
     }
-    if (profile.skill_directories.length > 0) {
-      notes.push(`Skills locais detectadas em: ${profile.skill_directories.join(', ')}`);
+    if (skillDirectories.length > 0) {
+      notes.push(`Skills locais detectadas em: ${skillDirectories.join(', ')}`);
     }
-    if (profile.workspace_hooks.length > 0) {
-      const hookSummary = profile.workspace_hooks
+    if (hooks.length > 0) {
+      const hookSummary = hooks
         .slice(0, 4)
-        .map((hook) => `${hook.event} -> ${hook.command}`)
+        .map((hook) => `${asRecord(hook).event} -> ${asRecord(hook).command}`)
         .join(' | ');
       notes.push(`Hooks operacionais do workspace: ${hookSummary}`);
     }
-    if (profile.workspace_commands.length > 0) {
-      const commandSummary = profile.workspace_commands
+    if (commands.length > 0) {
+      const commandSummary = commands
         .slice(0, 4)
-        .map((command) => `/${command.name} -> ${command.template}`)
+        .map((command) => `/${asRecord(command).name} -> ${asRecord(command).template}`)
         .join(' | ');
       notes.push(`Reusable workspace commands: ${commandSummary}`);
     }

@@ -293,7 +293,7 @@ export class AcpGenericChannelAdapterService {
       sourceRuntimeVersion: input.sourceRuntimeVersion || undefined,
     });
 
-    if (!normalized.ok) {
+    if (normalized.ok === false) {
       return this.buildReceipt({
         ...input,
         status: 'blocked',

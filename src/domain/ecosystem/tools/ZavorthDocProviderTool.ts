@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../../logger.js';
@@ -172,7 +173,10 @@ export class ZavorthDocProviderTool extends BaseTool {
       this.saveCache();
 
       return `Docs for ${libInfo.name}${topic ? ` (${topic})` : ''}:\n${textContent.slice(0, 3000)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Doc] cache operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Doc] cache operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Doc documentation lookup network request' }));
+    }
   }
 
   private searchDocs(args: Record<string, unknown>): string {

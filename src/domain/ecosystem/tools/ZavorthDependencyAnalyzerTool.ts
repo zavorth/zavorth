@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 
@@ -96,7 +97,10 @@ export class ZavorthDependencyAnalyzerTool extends BaseTool {
         default:
           return `Error: Package manager "${resolved}" not supported for outdated check.`;
       }
-    } catch (error: unknown) { logger.warn('[Zavorth Dependency Analyzer] operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Dependency Analyzer] operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer outdated packages check process execution' }));
+    }
   }
 
   private async auditVulnerabilities(args: Record<string, unknown>): Promise<string> {
@@ -122,7 +126,10 @@ export class ZavorthDependencyAnalyzerTool extends BaseTool {
               `  Low: ${vulns.low || 0}`,
               `  Total: ${vulns.total || 0}`,
             ].join('\n');
-          } catch (error: unknown) { logger.warn('[Zavorth Dependency Analyzer] parsing failed', error); return ''; }
+          } catch (error: unknown) {
+            logger.warn('[Zavorth Dependency Analyzer] parsing failed', error);
+            return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer audit result parsing' }));
+          }
         }
         case 'yarn':
           return `Yarn Audit:\n${await this.runCmd('yarn', ['audit'], dir)}`;
@@ -133,7 +140,10 @@ export class ZavorthDependencyAnalyzerTool extends BaseTool {
         default:
           return `Error: Package manager "${resolved}" not supported for audit.`;
       }
-    } catch (error: unknown) { logger.warn('[Zavorth Dependency Analyzer] operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Dependency Analyzer] operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer vulnerability audit process execution' }));
+    }
   }
 
   private async checkLicenses(args: Record<string, unknown>): Promise<string> {
@@ -144,13 +154,20 @@ export class ZavorthDependencyAnalyzerTool extends BaseTool {
       const result = execFileSync('npx', ['license-checker', '--summary', '--production'], { cwd: dir, timeout: 30000 }).toString();
       return `License summary:\n${result.trim().slice(0, 3000)}`;
     } catch (error: unknown) {
+      const pkgPath = path.join(dir, 'package.json');
+      if (!fs.existsSync(pkgPath)) {
+        logger.warn('[Zavorth Dependency Analyzer] license check failed', error);
+        return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer license check process execution' }));
+      }
+      logger.warn('[Zavorth Dependency Analyzer] license check failed, using package.json fallback', error);
       try {
-        const pkgPath = path.join(dir, 'package.json');
-        if (!fs.existsSync(pkgPath)) return 'Error: No package.json found.';
         const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
         const deps = { ...pkg.dependencies };
         return `Dependencies (license check requires license-checker):\n${Object.keys(deps).join(', ')}`;
-      } catch (error: unknown) { logger.warn('[Zavorth Dependency Analyzer] JSON parse failed', error); return ''; }
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Dependency Analyzer] JSON parse failed', error);
+        return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer license fallback parsing' }));
+      }
     }
   }
 
@@ -174,7 +191,10 @@ export class ZavorthDependencyAnalyzerTool extends BaseTool {
       };
       walk(parsed.dependencies || {}, 0);
       return `Dependency tree (depth ${depth}):\n${lines.join('\n').slice(0, 5000)}`;
-    } catch (error: unknown) { logger.warn('[Zavorth Dependency Analyzer] parsing failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Dependency Analyzer] parsing failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer dependency tree parsing' }));
+    }
   }
 
   private async findUnused(args: Record<string, unknown>): Promise<string> {
@@ -193,7 +213,10 @@ export class ZavorthDependencyAnalyzerTool extends BaseTool {
         `Missing dependencies (${missing.length}):`,
         ...missing.map((d: string) => ` ? ${d}`),
       ].join('\n').slice(0, 3000);
-    } catch (error: unknown) { logger.warn('[Zavorth Dependency Analyzer] parsing failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Dependency Analyzer] parsing failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer unused dependency detection parsing' }));
+    }
   }
 
   private async analyzeSize(args: Record<string, unknown>): Promise<string> {
@@ -205,7 +228,11 @@ export class ZavorthDependencyAnalyzerTool extends BaseTool {
       return `Bundle size analysis:\n${result.trim().slice(0, 2000)}`;
     } catch (error: unknown) {
       const nodeModulesPath = path.join(dir, 'node_modules');
-      if (!fs.existsSync(nodeModulesPath)) return 'Error: node_modules not found.';
+      if (!fs.existsSync(nodeModulesPath)) {
+        logger.warn('[Zavorth Dependency Analyzer] bundle size analysis failed', error);
+        return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer bundle size analysis process execution' }));
+      }
+      logger.warn('[Zavorth Dependency Analyzer] bundle size analysis failed, using node_modules fallback', error);
 
       const entries = fs.readdirSync(nodeModulesPath)
         .filter(e => !e.startsWith('.'))
@@ -244,7 +271,10 @@ export class ZavorthDependencyAnalyzerTool extends BaseTool {
         `  Peer: ${peerDeps.length}`,
         `  Total: ${deps.length + devDeps.length + peerDeps.length}`,
       ].join('\n');
-    } catch (error: unknown) { logger.warn('[Zavorth Dependency Analyzer] operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Dependency Analyzer] operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer dependency summary parsing' }));
+    }
   }
 
   private async fixVulnerabilities(args: Record<string, unknown>): Promise<string> {
@@ -258,7 +288,13 @@ export class ZavorthDependencyAnalyzerTool extends BaseTool {
         const removed = parsed.removed || 0;
         const changed = parsed.changed || 0;
         return `Vulnerability fix results:\n  Added: ${added}\n  Removed: ${removed}\n  Changed: ${changed}`;
-      } catch (error: unknown) { logger.warn('[Zavorth Dependency Analyzer] JSON parse failed', error); return ''; }
-    } catch (error: unknown) { logger.warn('[Zavorth Dependency Analyzer] JSON parse failed', error); return ''; }
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Dependency Analyzer] JSON parse failed', error);
+        return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer vulnerability fix result parsing' }));
+      }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Dependency Analyzer] JSON parse failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Dependency Analyzer vulnerability fix process execution' }));
+    }
   }
 }

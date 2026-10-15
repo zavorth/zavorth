@@ -4,6 +4,7 @@ import type {
   GatewayCanonicalStatePayload,
 } from '../../../../contracts/GatewayContract.js';
 import type { ModeEscalationSnapshot } from '../../../../contracts/ModeEscalationContract.js';
+import { asRecordLike } from '../../../../utils/metadataAccess.js';
 import { WebAppGatewayControlService } from './WebAppGatewayControlService.js';
 import { WebAppRuntimeOperationsRouteService } from './WebAppRuntimeOperationsRouteService.js';
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
@@ -351,7 +352,7 @@ export class WebAppRuntimeCanonicalStateService {
       ...payload,
       sessionId,
       commands: {
-        ...(payload.commands || {}),
+        ...(asRecordLike(payload.commands) || {}),
         enable: 'capability.enable',
         disable: 'capability.disable',
       },

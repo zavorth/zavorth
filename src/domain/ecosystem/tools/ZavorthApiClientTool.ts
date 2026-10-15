@@ -5,6 +5,7 @@ import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 
 interface ApiResponse {
   success: boolean;
@@ -120,7 +121,10 @@ export class ZavorthApiClientTool extends BaseTool {
     let parsedUrl: URL;
     try {
       parsedUrl = new URL(url);
-    } catch (error: unknown) {logger.warn('[Zavorth Api Client] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Api Client] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
 
     if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
       return `Error: protocol "${parsedUrl.protocol}" not supported. Use http: or https:.`;
@@ -152,9 +156,10 @@ export class ZavorthApiClientTool extends BaseTool {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.warn('[Zavorth Api Client] process execution failed', error);
-    const message = error instanceof Error ? err.message : String(error);
-      return `HTTP request error: ${message}`;
-  }
+      return serializeToolFailure(
+        buildToolExecutionFailure({ error: `HTTP request error: ${err.message}`, operation: 'process execution failed' }),
+      );
+    }
   }
 
   private async executeRequest(url: URL, method: string, args: Record<string, unknown>): Promise<ApiResponse> {

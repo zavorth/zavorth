@@ -1,6 +1,7 @@
 import { HYBRID_MEMORY_CONTRACT_VERSION } from '../../../../contracts/HybridMemoryContract.js';
 import { WebAppGatewaySelfmodSupport } from './web-app-gateway-control/WebAppGatewaySelfmodSupport.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
+import { asRecordLike } from '../../../../utils/metadataAccess.js';
 import { formatPostApprovalEffectReply } from '../../../../../src/domain/security/application/services/PermissionService.js';
 // Structural bag for gateway control payloads assembled from realtime
 // snapshots: tool runs, artifacts, diffs, permissions and plane payloads.
@@ -445,7 +446,7 @@ export class WebAppGatewayControlService {
         ...activeTask,
         updated_at: new Date().toISOString(),
         metadata: {
-          ...(activeTask?.metadata || {}),
+          ...(asRecordLike(activeTask?.metadata) || {}),
           gateway_abort_requested: true,
           gateway_abort_requested_at: new Date().toISOString(),
           gateway_abort_requested_by: String(input.requestedBy || deps.runtime.webUserId || 'web-operator').trim(),

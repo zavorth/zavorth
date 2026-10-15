@@ -321,6 +321,10 @@ async function loadDiskChannelPlugins(
         }
 
         const channelPlugin = (imported.default || imported.channel || imported.plugin || imported) as Record<string, unknown>;
+        const supportsMedia = Boolean(channelPlugin.supportsMedia ?? manifestRaw.supportsMedia ?? false);
+        const supportsInteractiveApprovals = Boolean(
+          channelPlugin.supportsInteractiveApprovals ?? manifestRaw.supportsInteractiveApprovals ?? false,
+        );
         const descriptor: SurfacePlatformDescriptor = (channelPlugin.descriptor as SurfacePlatformDescriptor) || {
           id: channelId,
           label: String(channelPlugin.label || manifestRaw.label || channelId),
@@ -328,10 +332,18 @@ async function loadDiskChannelPlugins(
           riskPosture: 'external-gated',
           isPublicSurface: Boolean(channelPlugin.isPublicSurface ?? manifestRaw.isPublicSurface ?? false),
           maxMessageLength: Number(channelPlugin.maxMessageLength || manifestRaw.maxMessageLength || 4000),
-          supportsMedia: Boolean(channelPlugin.supportsMedia ?? manifestRaw.supportsMedia ?? false),
-          supportsInteractiveApprovals: Boolean(
-            channelPlugin.supportsInteractiveApprovals ?? manifestRaw.supportsInteractiveApprovals ?? false,
-          ),
+          supportsMedia,
+          supportsInteractiveApprovals,
+          sensory: {
+            // Same modality derivation as the UPC manifest descriptor below.
+            modalities: supportsInteractiveApprovals
+              ? supportsMedia
+                ? ['streaming_text', 'interactive_cards', 'file_transfer']
+                : ['streaming_text', 'interactive_cards']
+              : supportsMedia
+                ? ['streaming_text', 'file_transfer']
+                : ['streaming_text'],
+          },
           probeReadiness:
             typeof channelPlugin.probeReadiness === 'function'
               ? (channelPlugin.probeReadiness as SurfacePlatformDescriptor['probeReadiness']).bind(channelPlugin)

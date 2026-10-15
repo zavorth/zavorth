@@ -113,7 +113,7 @@ export class NodeHeartbeatService {
       nodeId: input.nodeId,
       declaredCapabilityIds: input.capabilityIds || null,
     });
-    if (reapproval && !reapproval.allowed) {
+    if (reapproval && reapproval.allowed === false) {
       this.liveNodeRegistry.recordReapprovalRequired({
         node: reapproval.node,
         delta: reapproval.delta,

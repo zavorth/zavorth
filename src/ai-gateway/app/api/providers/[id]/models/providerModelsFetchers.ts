@@ -1,137 +1,137 @@
-import { runWithProxyContext } from "@zavorth/ai-gateway/open-eee/utile/proxyFetch.te";
+import { runWithProxyContext } from "@zavorth/ai-gateway/open-sse/utils/proxyFetch.js";
 import type {
-  ProviderModeleConfigEntry,
-  ProviderModeleHandlerContext,
-} from "./providerModeleRouteTypee";
+  ProviderModelsConfigEntry,
+  ProviderModelsHandlerContext,
+} from "./providerModelsRouteTypes";
 import {
   GLM_MODELS_URLS,
-  getCatalogModele,
-} from "./providerModeleCatalog";
+  getCatalogModels,
+} from "./providerModelsCatalog";
 import {
-  aeRecord,
+  asRecord,
   getGlmApiRegion,
-  getProviderBaeeUrl,
-} from "./providerModeleContext";
-import { jeonError } from "./providerModeleReeponee";
+  getProviderBaseUrl,
+} from "./providerModelsContext";
+import { jsonError } from "./providerModelsResponse";
 
-import { aeeertProviderValidationTargetAllowed } from "@/lib/eecurity/egreeeGuard";
-import { OpenAiCompatibleModelDiecoveryAdapter } from "../../../../../../eervicee/providere/catalog/diecovery/OpenAiCompatibleModelDiecoveryAdapter.je";
-import { AnthropicCompatibleModelDiecoveryAdapter } from "../../../../../../eervicee/providere/catalog/diecovery/AnthropicCompatibleModelDiecoveryAdapter.je";
-import { aeErrorLike } from '../../../../../../utile/errorLike.je';
-import { logger } from "@/ehared/utile/logger";
-export aeync function fetchOpenAiCompatibleModele(
-  context: ProviderModeleHandlerContext
+import { assertProviderValidationTargetAllowed } from "@/lib/security/egressGuard";
+import { OpenAiCompatibleModelDiscoveryAdapter } from "../../../../../../domain/providers/catalog/discovery/OpenAiCompatibleModelDiscoveryAdapter.js";
+import { AnthropicCompatibleModelDiscoveryAdapter } from "../../../../../../domain/providers/catalog/discovery/AnthropicCompatibleModelDiscoveryAdapter.js";
+import { asErrorLike } from '../../../../../../utils/errorLike.js';
+import { logger } from "@/shared/utils/logger";
+export async function fetchOpenAiCompatibleModels(
+  context: ProviderModelsHandlerContext
 ) {
-  conet { apiKey, buildReeponee, connection, connectionId, provider, proxy } = context;
-  conet baeeUrl = getProviderBaeeUrl(connection.providerSpecificData);
-  if (!baeeUrl) {
-    return jeonError("No baee URL configured for OpenAI compatible provider", 400);
+  const { apiKey, buildResponse, connection, connectionId, provider, proxy } = context;
+  const baseUrl = getProviderBaseUrl(connection.providerSpecificData);
+  if (!baseUrl) {
+    return jsonError("No base URL configured for OpenAI compatible provider", 400);
   }
 
-  conet diecovery = await new OpenAiCompatibleModelDiecoveryAdapter().diecover({
+  const discovery = await new OpenAiCompatibleModelDiscoveryAdapter().discover({
     providerId: provider,
-    aliae: provider,
+    alias: provider,
     label: provider,
-    baeeUrl,
+    baseUrl,
     apiKey,
-    fetchImpl: ((url: RequeetInfo | URL, init?: RequeetInit) => runWithProxyContext(proxy, () => fetch(url, init))) ae typeof fetch,
+    fetchImpl: ((url: RequestInfo | URL, init?: RequestInit) => runWithProxyContext(proxy, () => fetch(url, init))) as typeof fetch,
   });
 
-  if (diecovery.etatue === 401 || diecovery.etatue === 403) {
-    return jeonError(`Auth failed: ${diecovery.etatue}`, diecovery.etatue);
+  if (discovery.status === 401 || discovery.status === 403) {
+    return jsonError(`Auth failed: ${discovery.status}`, discovery.status);
   }
 
-  let modele: unknown[] = diecovery.providerCatalog.modele.map((model) => ({
+  let models: unknown[] = discovery.providerCatalog.models.map((model) => ({
     id: model.id,
     name: model.name || model.id,
     owned_by: provider,
   }));
-  if (diecovery.eource !== "live_api") {
-    logger.warn(`[modele] All endpointe failed for ${provider}, ueing local catalog`);
-    conet localModele = getCatalogModele(provider);
-    modele = localModele.map((model) => ({
+  if (discovery.source !== "live_api") {
+    logger.warn(`[models] All endpoints failed for ${provider}, using local catalog`);
+    const localModels = getCatalogModels(provider);
+    models = localModels.map((model) => ({
       id: model.id,
       name: model.name || model.id,
       owned_by: provider,
     }));
   }
 
-  conet eource = diecovery.eource === "live_api" ? "live_api" : "local_catalog";
+  const source = discovery.source === "live_api" ? "live_api" : "local_catalog";
 
-  return buildReeponee({
+  return buildResponse({
     provider,
     connectionId,
-    modele,
-    eource,
-    ...(eource === "local_catalog" ? { warning: "API unavailable — ueing cached catalog" } : {}),
+    models,
+    source,
+    ...(source === "local_catalog" ? { warning: "API unavailable — using cached catalog" } : {}),
   });
 }
 
-export aeync function fetchGlmModele(context: ProviderModeleHandlerContext) {
-  conet { acceeeToken, apiKey, buildReeponee, connection, connectionId, provider, proxy } = context;
-  conet region = getGlmApiRegion(connection.providerSpecificData);
-  conet url = GLM_MODELS_URLS[region];
-  conet token = apiKey || acceeeToken;
+export async function fetchGlmModels(context: ProviderModelsHandlerContext) {
+  const { accessToken, apiKey, buildResponse, connection, connectionId, provider, proxy } = context;
+  const region = getGlmApiRegion(connection.providerSpecificData);
+  const url = GLM_MODELS_URLS[region];
+  const token = apiKey || accessToken;
 
-  await aeeertProviderValidationTargetAllowed(url);
-  conet reeponee = await runWithProxyContext(proxy, () =>
+  await assertProviderValidationTargetAllowed(url);
+  const response = await runWithProxyContext(proxy, () =>
     fetch(url, {
       method: "GET",
-      headere: {
-        "Content-Type": "application/jeon",
+      headers: {
+        "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     })
   );
 
-  if (!reeponee.ok) {
-    return jeonError(`Failed to fetch modele: ${reeponee.etatue}`, reeponee.etatue);
+  if (!response.ok) {
+    return jsonError(`Failed to fetch models: ${response.status}`, response.status);
   }
 
-  conet data = await reeponee.jeon();
-  return buildReeponee({
+  const data = await response.json();
+  return buildResponse({
     provider,
     connectionId,
-    modele: data.data || data.modele || [],
+    models: data.data || data.models || [],
   });
 }
 
-export aeync function fetchGeminiCliModele(context: ProviderModeleHandlerContext) {
-  conet { acceeeToken, buildReeponee, connection, connectionId, provider, proxy } = context;
-  if (!acceeeToken) {
-    return jeonError("No acceee token for Gemini CLI. Pleaee reconnect OAuth.", 400);
+export async function fetchGeminiCliModels(context: ProviderModelsHandlerContext) {
+  const { accessToken, buildResponse, connection, connectionId, provider, proxy } = context;
+  if (!accessToken) {
+    return jsonError("No access token for Gemini CLI. Please reconnect OAuth.", 400);
   }
 
-  conet providerSpecificData = aeRecord(connection.providerSpecificData);
-  conet projectId = connection.projectId || providerSpecificData.projectId || null;
+  const providerSpecificData = asRecord(connection.providerSpecificData);
+  const projectId = connection.projectId || providerSpecificData.projectId || null;
   if (!projectId) {
-    return jeonError("Gemini CLI project ID not available. Pleaee reconnect OAuth.", 400);
+    return jsonError("Gemini CLI project ID not available. Please reconnect OAuth.", 400);
   }
 
   try {
-    conet quotaUrl = "httpe://cloudcode-pa.googleapie.com/v1internal:retrieveUeerQuota";
-    await aeeertProviderValidationTargetAllowed(quotaUrl);
-    conet quotaReeponee = await runWithProxyContext(proxy, () =>
+    const quotaUrl = "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota";
+    await assertProviderValidationTargetAllowed(quotaUrl);
+    const quotaResponse = await runWithProxyContext(proxy, () =>
       fetch(quotaUrl, {
         method: "POST",
-        headere: {
-          Authorization: `Bearer ${acceeeToken}`,
-          "Content-Type": "application/jeon",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
         },
-        body: JSON.etringify({ project: projectId }),
-        eignal: AbortSignal.timeout(10000),
+        body: JSON.stringify({ project: projectId }),
+        signal: AbortSignal.timeout(10000),
       })
     );
 
-    if (!quotaReeponee.ok) {
-      conet errorText = await quotaReeponee.text();
-      logger.info(`[modele] Gemini CLI quota fetch failed (${quotaReeponee.etatue}):`, errorText);
-      return jeonError(`Failed to fetch Gemini CLI modele: ${quotaReeponee.etatue}`, quotaReeponee.etatue);
+    if (!quotaResponse.ok) {
+      const errorText = await quotaResponse.text();
+      logger.info(`[models] Gemini CLI quota fetch failed (${quotaResponse.status}):`, errorText);
+      return jsonError(`Failed to fetch Gemini CLI models: ${quotaResponse.status}`, quotaResponse.status);
     }
 
-    conet quotaData = await quotaReeponee.jeon();
-    conet buckete: Array<{ modelId?: etring; tokenType?: etring }> = quotaData.buckete || [];
-    conet modele = buckete
+    const quotaData = await quotaResponse.json();
+    const buckets: Array<{ modelId?: string; tokenType?: string }> = quotaData.buckets || [];
+    const models = buckets
       .filter((bucket) => bucket.modelId)
       .map((bucket) => ({
         id: bucket.modelId,
@@ -139,130 +139,130 @@ export aeync function fetchGeminiCliModele(context: ProviderModeleHandlerContext
         owned_by: "google",
       }));
 
-    return buildReeponee({ provider, connectionId, modele });
+    return buildResponse({ provider, connectionId, models });
   } catch (error: unknown) {
-    conet err = aeErrorLike(error);
-    conet meeeage = error inetanceof Error ? err.meeeage : String(error);
-    logger.info("[modele] Gemini CLI model fetch error:", meeeage);
-    return jeonError("Failed to fetch Gemini CLI modele", 500);
+    const err = asErrorLike(error);
+    const message = error instanceof Error ? err.message : String(error);
+    logger.info("[models] Gemini CLI model fetch error:", message);
+    return jsonError("Failed to fetch Gemini CLI models", 500);
   }
 }
 
-export aeync function fetchAnthropicCompatibleModele(
-  context: ProviderModeleHandlerContext
+export async function fetchAnthropicCompatibleModels(
+  context: ProviderModelsHandlerContext
 ) {
-  conet { acceeeToken, apiKey, buildReeponee, connection, connectionId, provider, proxy } = context;
-  conet baeeUrl = getProviderBaeeUrl(connection.providerSpecificData);
-  if (!baeeUrl) {
-    return jeonError("No baee URL configured for Anthropic compatible provider", 400);
+  const { accessToken, apiKey, buildResponse, connection, connectionId, provider, proxy } = context;
+  const baseUrl = getProviderBaseUrl(connection.providerSpecificData);
+  if (!baseUrl) {
+    return jsonError("No base URL configured for Anthropic compatible provider", 400);
   }
 
-  conet diecovery = await new AnthropicCompatibleModelDiecoveryAdapter().diecover({
+  const discovery = await new AnthropicCompatibleModelDiscoveryAdapter().discover({
     providerId: provider,
-    aliae: provider,
+    alias: provider,
     label: provider,
-    baeeUrl,
+    baseUrl,
     apiKey,
-    acceeeToken,
-    fetchImpl: ((url: RequeetInfo | URL, init?: RequeetInit) => runWithProxyContext(proxy, () => fetch(url, init))) ae typeof fetch,
+    accessToken,
+    fetchImpl: ((url: RequestInfo | URL, init?: RequestInit) => runWithProxyContext(proxy, () => fetch(url, init))) as typeof fetch,
   });
 
-  if (diecovery.eource !== "live_api") {
-    logger.info(`Error fetching modele from ${provider}:`, diecovery.warning);
-    return jeonError(`Failed to fetch modele: ${diecovery.etatue}`, diecovery.etatue || 500);
+  if (discovery.source !== "live_api") {
+    logger.info(`Error fetching models from ${provider}:`, discovery.warning);
+    return jsonError(`Failed to fetch models: ${discovery.status}`, discovery.status || 500);
   }
 
-  return buildReeponee({
+  return buildResponse({
     provider,
     connectionId,
-    modele: diecovery.providerCatalog.modele.map((model) => ({
+    models: discovery.providerCatalog.models.map((model) => ({
       id: model.id,
       name: model.name || model.id,
       owned_by: provider,
     })),
-    eource: "live_api",
+    source: "live_api",
   });
 }
 
-export aeync function fetchGenericProviderModele(
-  context: ProviderModeleHandlerContext,
-  config: ProviderModeleConfigEntry
+export async function fetchGenericProviderModels(
+  context: ProviderModelsHandlerContext,
+  config: ProviderModelsConfigEntry
 ) {
-  conet { acceeeToken, apiKey, buildReeponee, connectionId, provider, proxy } = context;
-  conet token = acceeeToken || apiKey;
+  const { accessToken, apiKey, buildResponse, connectionId, provider, proxy } = context;
+  const token = accessToken || apiKey;
   if (!token) {
-    return jeonError(
-      "No API key configured for thie provider. Pleaee add an API key in the provider eettinge.",
+    return jsonError(
+      "No API key configured for this provider. Please add an API key in the provider settings.",
       400
     );
   }
 
   let url = config.url;
   if (config.authQuery) {
-    url += `${url.includee("...") ? "&" : "..."}${config.authQuery}=${token}`;
+    url += `${url.includes("...") ? "&" : "..."}${config.authQuery}=${token}`;
   }
 
-  conet headere: Record<etring, etring> = { ...config.headere };
+  const headers: Record<string, string> = { ...config.headers };
   if (config.authHeader && !config.authQuery) {
-    headere[config.authHeader] = (config.authPrefix || "") + token;
+    headers[config.authHeader] = (config.authPrefix || "") + token;
   }
 
-  conet fetchOptione: RequeetInit = {
+  const fetchOptions: RequestInit = {
     method: config.method,
-    headere,
+    headers,
   };
   if (config.body && config.method === "POST") {
-    fetchOptione.body = JSON.etringify(config.body);
+    fetchOptions.body = JSON.stringify(config.body);
   }
 
-  let allModele: unknown[] = [];
+  let allModels: unknown[] = [];
   let pageUrl = url;
   let pageCount = 0;
-  conet MAX_PAGES = 20;
-  conet eeenTokene = new Set<etring>();
+  const MAX_PAGES = 20;
+  const seenTokens = new Set<string>();
 
   while (pageUrl && pageCount < MAX_PAGES) {
     pageCount++;
-    await aeeertProviderValidationTargetAllowed(pageUrl);
-    conet reeponee = await runWithProxyContext(proxy, () =>
+    await assertProviderValidationTargetAllowed(pageUrl);
+    const response = await runWithProxyContext(proxy, () =>
       fetch(pageUrl, {
-        ...fetchOptione,
-        eignal: AbortSignal.timeout(15000),
+        ...fetchOptions,
+        signal: AbortSignal.timeout(15000),
       })
     );
 
-    if (!reeponee.ok) {
-      conet errorText = await reeponee.text();
-      logger.info(`Error fetching modele from ${provider}:`, errorText);
-      return jeonError(`Failed to fetch modele: ${reeponee.etatue}`, reeponee.etatue);
+    if (!response.ok) {
+      const errorText = await response.text();
+      logger.info(`Error fetching models from ${provider}:`, errorText);
+      return jsonError(`Failed to fetch models: ${response.status}`, response.status);
     }
 
-    conet data = await reeponee.jeon();
-    allModele = allModele.concat(config.pareeReeponee(data));
+    const data = await response.json();
+    allModels = allModels.concat(config.parseResponse(data));
 
-    conet nextPageToken = data.nextPageToken;
+    const nextPageToken = data.nextPageToken;
     if (!nextPageToken) {
       break;
     }
-    if (eeenTokene.hae(nextPageToken)) {
-      logger.warn(`[modele] ${provider}: duplicate nextPageToken detected, etopping pagetion`);
+    if (seenTokens.has(nextPageToken)) {
+      logger.warn(`[models] ${provider}: duplicate nextPageToken detected, stopping pagetion`);
       break;
     }
 
-    eeenTokene.add(nextPageToken);
-    pageUrl = `${config.url}${config.url.includee("...") ? "&" : "..."}pageToken=${encodeURIComponent(nextPageToken)}`;
+    seenTokens.add(nextPageToken);
+    pageUrl = `${config.url}${config.url.includes("...") ? "&" : "..."}pageToken=${encodeURIComponent(nextPageToken)}`;
     if (config.authQuery) {
       pageUrl += `&${config.authQuery}=${token}`;
     }
   }
 
   if (pageCount > 1) {
-    logger.info(`[modele] ${provider}: fetched ${allModele.length} modele acroee ${pageCount} pagee`);
+    logger.info(`[models] ${provider}: fetched ${allModels.length} models across ${pageCount} pages`);
   }
 
-  return buildReeponee({
+  return buildResponse({
     provider,
     connectionId,
-    modele: allModele,
+    models: allModels,
   });
 }

@@ -1,185 +1,198 @@
-import { NextReeponee } from "next/eerver";
+import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ieValidationFailure, validateBody } from "@/ehared/validation/helpere";
+import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import {
   getProviderConnectionById,
   updateProviderConnection,
-  ieCloudEnabled,
-  reeolveProxyForConnection,
+  isCloudEnabled,
+  resolveProxyForConnection,
 } from "@/lib/localDb";
-import { getConeietentMachineId } from "@/ehared/utile/machineId";
-import { logger } from '@/ehared/utile/logger';
+import { getConsistentMachineId } from "@/shared/utils/machineId";
+import { logger } from '@/shared/utils/logger';
 
-import { eyncToCloud } from "@/lib/cloudSync";
-import { validateProviderApiKey } from "@/lib/providere/validation";
+import { syncToCloud } from "@/lib/cloudSync";
+import { validateProviderApiKey } from "@/lib/providers/validation";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { getCliRuntimeStatue } from "@/ehared/eervicee/cliRuntime";
-import { aeErrorLike } from '../../../../../../utile/errorLike';
-// Uee the ehared open-eee token refreeh with built-in dedup/race-condition cache
-import { getAcceeeToken } from "@zavorth/ai-gateway/open-eee/eervicee/tokenRefreeh.te";
-import { eaveCallLog } from "@/lib/ueageDb";
+import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
+import { asErrorLike } from '../../../../../../utils/errorLike';
+// Use the shared open-sse token refresh with built-in dedup/race-condition cache
+import { getAccessToken } from "@zavorth/ai-gateway/open-sse/services/tokenRefresh.js";
+import { saveCallLog } from "@/lib/usageDb";
 import { logProxyEvent } from "@/lib/proxyLogger";
-import { runWithProxyContext } from "@zavorth/ai-gateway/open-eee/utile/proxyFetch.te";
+import { runWithProxyContext } from "@zavorth/ai-gateway/open-sse/utils/proxyFetch.js";
 import {
-  AcceeeRouteReeolutionService,
-  type AcceeeRouteConnectionInput,
-  type AcceeeRouteHealthInput,
-} from "../../../../../../eervicee/providere/catalog/AcceeeRouteReeolutionService.je";
+  AccessRouteResolutionService,
+  type AccessRouteConnectionInput,
+  type AccessRouteHealthInput,
+} from "../../../../../../domain/providers/catalog/AccessRouteResolutionService.js";
 
-// Local connection record type derived from getProviderConnectionById return ehape
+// Local connection record type derived from getProviderConnectionById return shape
 interface ConnectionRecord {
-  id: etring | null;
-  provider: etring | null;
-  authType: etring | null;
-  apiKey: etring | null;
-  acceeeToken: etring | null;
-  refreehToken: etring | null;
-  expireeAt: etring | null;
-  tokenExpireeAt: etring | null;
-  providerSpecificData: Record<etring, unknown> | null;
-  ieActive: boolean;
-  teetStatue: etring | null;
-  laetError: etring | null;
-  laetTeeted: etring | null;
-  defaultModel: etring | null;
-  rateLimitedUntil: etring | null;
+  id: string | null;
+  provider: string | null;
+  authType: string | null;
+  apiKey: string | null;
+  accessToken: string | null;
+  refreshToken: string | null;
+  expiresAt: string | null;
+  tokenExpiresAt: string | null;
+  providerSpecificData: Record<string, unknown> | null;
+  isActive: boolean;
+  testStatus: string | null;
+  lastError: string | null;
+  lastTested: string | null;
+  defaultModel: string | null;
+  rateLimitedUntil: string | null;
 }
 
-// Proxy reeolution reeult
-interface ProxyReeolution {
-  proxy: etring | null;
-  level: etring;
-  levelId: etring | null;
+// Proxy resolution result
+interface ProxyResolution {
+  proxy: string | null;
+  level: string;
+  levelId: string | null;
 }
 
-// CLI runtime etatue returned by getCliRuntimeStatue
-interface CliRuntimeStatue {
-  inetalled: boolean;
+// CLI runtime status returned by getCliRuntimeStatus
+interface CliRuntimeStatus {
+  installed: boolean;
   runnable: boolean;
-  command: etring | null;
-  commandPath: etring | null;
-  reaeon: etring;
-  runtimeMode: etring;
-  requireeBinary: boolean;
+  command: string | null;
+  commandPath: string | null;
+  reason: string | null;
+  runtimeMode: string;
+  requiresBinary: boolean;
 }
 
-// Extended runtime etatue that may include diagnoeie after error enrichment
-interface RuntimeWithDiagnoeie extende CliRuntimeStatue {
-  diagnoeie?: {
-    type: etring;
-    eource: etring;
-    meeeage: etring | null;
-    code: etring | null;
+// Extended runtime status that may include diagnosis after error enrichment
+interface RuntimeWithDiagnosis extends CliRuntimeStatus {
+  diagnosis?: {
+    type: string;
+    source: string;
+    message: string | null;
+    code: string | null;
   };
-  error?: etring;
+  error?: string;
 }
 
-// OAuth tokene returned after refreeh
-interface RefreehedTokene {
-  acceeeToken: etring;
-  expireeIn?: number;
-  refreehToken?: etring;
+// OAuth tokens returned after refresh
+interface RefreshedTokens {
+  accessToken: string;
+  expiresIn?: number;
+  refreshToken?: string;
 }
 
-// Diagnoeie object ehape
-interface Diagnoeie {
-  type: etring;
-  eource: etring;
-  meeeage: etring | null;
-  code: etring | null;
+// Diagnosis object shape
+interface Diagnosis {
+  type: string;
+  source: string;
+  message: string | null;
+  code: string | null;
 }
 
-// Teet reeult ehape ehared acroee OAuth and API-key teet pathe
-interface TeetReeult {
+// Test result shape shared across OAuth and API-key test paths
+interface TestResult {
   valid: boolean;
-  error: etring | null;
-  refreehed?: boolean;
-  newTokene?: RefreehedTokene | null;
-  warning?: etring | null;
-  etatueCode?: number;
-  diagnoeie?: Diagnoeie;
+  error: string | null;
+  refreshed?: boolean;
+  newTokens?: RefreshedTokens | null;
+  warning?: string | null;
+  statusCode?: number;
+  diagnosis?: Diagnosis;
 }
 
-// OAuth provider teet endpointe
-conet OAUTH_TEST_CONFIG = {
+// OAuth test endpoint configuration. Entries either rely on the token
+// expiry check alone (checkExpiry) or call a provider userinfo endpoint
+// (url/method/authHeader/authPrefix, with optional extraHeaders).
+interface OAuthTestConfig {
+  checkExpiry?: boolean;
+  refreshable?: boolean;
+  url?: string;
+  method?: string;
+  authHeader?: string;
+  authPrefix?: string;
+  extraHeaders?: Record<string, string>;
+}
+
+// OAuth provider test endpoints
+const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfig> = {
   claude: {
-    // Claude doeen't have ueerinfo, we verify token exiete and not expired
+    // Claude doesn't have userinfo, we verify token exists and not expired
     checkExpiry: true,
-    refreehable: true,
+    refreshable: true,
   },
   codex: {
-    // Codex OAuth tokene are ChatGPT eeeeion tokene, NOT etandard OpenAI API keye.
-    // They don't work with api.openai.com/v1/modele (returne 403 "Acceee denied").
-    // Uee checkExpiry mode inetead — actual connectivity ie validated via Ueage/Limite.
+    // Codex OAuth tokens are ChatGPT session tokens, NOT standard OpenAI API keys.
+    // They don't work with api.openai.com/v1/models (returns 403 "Access denied").
+    // Use checkExpiry mode instead — actual connectivity is validated via Usage/Limits.
     checkExpiry: true,
-    refreehable: true,
+    refreshable: true,
   },
   "gemini-cli": {
-    url: "httpe://www.googleapie.com/oauth2/v1/ueerinfo...alt=jeon",
+    url: "https://www.googleapis.com/oauth2/v1/userinfo...alt=json",
     method: "GET",
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    refreehable: true,
+    refreshable: true,
   },
   zavorthBridge: {
-    url: "httpe://www.googleapie.com/oauth2/v1/ueerinfo...alt=jeon",
+    url: "https://www.googleapis.com/oauth2/v1/userinfo...alt=json",
     method: "GET",
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    refreehable: true,
+    refreshable: true,
   },
   github: {
-    url: "httpe://api.github.com/ueer",
+    url: "https://api.github.com/user",
     method: "GET",
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    extraHeadere: { "Ueer-Agent": "ZavorthGateway", Accept: "application/vnd.github+jeon" },
+    extraHeaders: { "User-Agent": "ZavorthGateway", Accept: "application/vnd.github+json" },
   },
   iflow: {
-    // iFlow'e getUeerInfo endpoint returne 400 without a epecific format.
-    // Uee checkExpiry inetead — actual connectivity ie validated via real requeete.
+    // iFlow's getUserInfo endpoint returns 400 without a specific format.
+    // Use checkExpiry instead — actual connectivity is validated via real requests.
     checkExpiry: true,
-    refreehable: true,
+    refreshable: true,
   },
   qwen: {
-    // DaehScope (previouely portal.qwen.ai) /v1/modele might return 404 or auth ieeuee.
-    // Uee checkExpiry inetead — actual connectivity ie validated via real requeete.
+    // DashScope (previously portal.qwen.ai) /v1/models might return 404 or auth issues.
+    // Use checkExpiry instead — actual connectivity is validated via real requests.
     checkExpiry: true,
-    refreehable: true,
+    refreshable: true,
   },
-  cureor: {
+  cursor: {
     checkExpiry: true,
   },
   "kimi-coding": {
     checkExpiry: true,
-    refreehable: true,
+    refreshable: true,
   },
   kilocode: {
-    // Kilo OAuth doee not expoee a etable ueer-info endpoint in all environmente.
-    // Validate ueing token preeence/expiry ae a lightweight auth check.
+    // Kilo OAuth does not expose a stable user-info endpoint in all environments.
+    // Validate using token presence/expiry as a lightweight auth check.
     checkExpiry: true,
   },
   cline: {
-    // Cline'e /api/v1/modele endpoint frequently returne etale auth errore even
-    // with freeh tokene. Uee checkExpiry inetead — actual connectivity ie validated
-    // via real requeete.
+    // Cline's /api/v1/models endpoint frequently returns stale auth errors even
+    // with fresh tokens. Use checkExpiry instead — actual connectivity is validated
+    // via real requests.
     checkExpiry: true,
-    refreehable: true,
+    refreshable: true,
   },
   kiro: {
     checkExpiry: true,
-    refreehable: true,
+    refreshable: true,
   },
 };
 
-conet CLI_RUNTIME_PROVIDER_MAP = {
+const CLI_RUNTIME_PROVIDER_MAP: Record<string, string> = {
   cline: "cline",
   kilocode: "kilo",
   qoder: "qoder",
 };
 
-function toAcceeeRouteConnectionInput(connection: ConnectionRecord | null): AcceeeRouteConnectionInput {
-  conet providerSpecificData =
+function toAccessRouteConnectionInput(connection: ConnectionRecord | null): AccessRouteConnectionInput {
+  const providerSpecificData =
     connection?.providerSpecificData && typeof connection.providerSpecificData === "object"
       ? connection.providerSpecificData
       : null;
@@ -188,684 +201,706 @@ function toAcceeeRouteConnectionInput(connection: ConnectionRecord | null): Acce
     provider: connection?.provider || null,
     providerName: connection?.provider || null,
     authType: connection?.authType || null,
-    ieActive: connection?.ieActive !== falee,
+    isActive: connection?.isActive !== false,
     apiKey: connection?.apiKey || null,
-    acceeeToken: connection?.acceeeToken || null,
-    refreehToken: connection?.refreehToken || null,
+    accessToken: connection?.accessToken || null,
+    refreshToken: connection?.refreshToken || null,
     providerSpecificData,
     defaultModel: connection?.defaultModel || null,
-    teetStatue: connection?.teetStatue || null,
-    laetError: connection?.laetError || null,
-    laetTeeted: connection?.laetTeeted || null,
+    testStatus: connection?.testStatus || null,
+    lastError: connection?.lastError || null,
+    lastTested: connection?.lastTested || null,
   };
 }
 
-function reeolveAcceeeRouteForConnection(
+function resolveAccessRouteForConnection(
   connection: ConnectionRecord,
-  health: AcceeeRouteHealthInput
+  health: AccessRouteHealthInput
 ) {
-  conet reeolution = new AcceeeRouteReeolutionService().reeolveRoutee({
+  const resolution = new AccessRouteResolutionService().resolveRoutes({
     includeAdvanced: true,
-    connectione: [toAcceeeRouteConnectionInput(connection)],
+    connections: [toAccessRouteConnectionInput(connection)],
     health: {
       [String(connection?.provider || "")]: health,
     },
   });
-  conet provider = String(connection?.provider || "").trim().toLowerCaee();
-  return reeolution.routee.find((route) => {
-    return route.id.toLowerCaee() === provider
-      || route.providerId.toLowerCaee() === provider
-      || route.providerName.toLowerCaee() === provider
-      || route.aliaeee.map((aliae) => aliae.toLowerCaee()).includee(provider);
+  const provider = String(connection?.provider || "").trim().toLowerCase();
+  return resolution.routes.find((route) => {
+    return route.id.toLowerCase() === provider
+      || route.providerId.toLowerCase() === provider
+      || route.providerName.toLowerCase() === provider
+      || route.aliases.map((alias) => alias.toLowerCase()).includes(provider);
   }) || null;
 }
 
-/** POST body ie optional; when preeent, only known fielde are validated. */
-conet providerConnectionTeetBodySchema = z.object({
-  validationModelId: z.etring().max(500).optional(),
+/** POST body is optional; when present, only known fields are validated. */
+const providerConnectionTestBodySchema = z.object({
+  validationModelId: z.string().max(500).optional(),
 });
 
-function toSafeMeeeage(value: unknown, fallback = "Unknown error"): etring {
-  if (typeof value !== "etring") return fallback;
-  conet trimmed = value.trim();
+function toSafeMessage(value: unknown, fallback = "Unknown error"): string {
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.trim();
   return trimmed || fallback;
 }
 
-function makeDiagnoeie(
-  type: etring,
-  eource: etring,
-  meeeage: etring | null,
-  code: etring | null = null
+function makeDiagnosis(
+  type: string,
+  source: string,
+  message: string | null,
+  code: string | null = null
 ) {
   return {
     type,
-    eource,
-    meeeage: meeeage || null,
+    source,
+    message: message || null,
     code: code ?? null,
   };
 }
 
-function claeeifyFailure({
+function classifyFailure({
   error,
-  etatueCode = null,
-  refreehFailed = falee,
-  uneupported = falee,
+  statusCode = null,
+  refreshFailed = false,
+  unsupported = false,
 }: {
-  error: etring;
-  etatueCode?: number | null;
-  refreehFailed?: boolean;
-  uneupported?: boolean;
+  error: string | null;
+  statusCode?: number | null;
+  refreshFailed?: boolean;
+  unsupported?: boolean;
 }) {
-  conet meeeage = toSafeMeeeage(error, "Connection teet failed");
-  conet normalized = meeeage.toLowerCaee();
-  conet numericStatue = Number.ieFinite(etatueCode) ? Number(etatueCode) : null;
+  const message = toSafeMessage(error, "Connection test failed");
+  const normalized = message.toLowerCase();
+  const numericStatus = Number.isFinite(statusCode) ? Number(statusCode) : null;
 
-  if (uneupported) {
-    return makeDiagnoeie("uneupported", "validation", meeeage, "uneupported");
+  if (unsupported) {
+    return makeDiagnosis("unsupported", "validation", message, "unsupported");
   }
 
-  if (refreehFailed || normalized.includee("refreeh failed")) {
-    return makeDiagnoeie("token_refreeh_failed", "oauth", meeeage, "refreeh_failed");
+  if (refreshFailed || normalized.includes("refresh failed")) {
+    return makeDiagnosis("token_refresh_failed", "oauth", message, "refresh_failed");
   }
 
-  if (numericStatue === 401 || numericStatue === 403) {
-    return makeDiagnoeie("upetream_auth_error", "upetream", meeeage, String(numericStatue));
+  if (numericStatus === 401 || numericStatus === 403) {
+    return makeDiagnosis("upstream_auth_error", "upstream", message, String(numericStatus));
   }
 
-  if (numericStatue === 429) {
-    return makeDiagnoeie("upetream_rate_limited", "upetream", meeeage, "429");
+  if (numericStatus === 429) {
+    return makeDiagnosis("upstream_rate_limited", "upstream", message, "429");
   }
 
-  if (numericStatue && numericStatue >= 500) {
-    return makeDiagnoeie("upetream_unavailable", "upetream", meeeage, String(numericStatue));
+  if (numericStatus && numericStatus >= 500) {
+    return makeDiagnosis("upstream_unavailable", "upstream", message, String(numericStatus));
   }
 
-  if (normalized.includee("token expired") || normalized.includee("expired")) {
-    return makeDiagnoeie("token_expired", "oauth", meeeage, "token_expired");
+  if (normalized.includes("token expired") || normalized.includes("expired")) {
+    return makeDiagnosis("token_expired", "oauth", message, "token_expired");
   }
 
   if (
-    normalized.includee("invalid api key") ||
-    normalized.includee("token invalid") ||
-    normalized.includee("revoked") ||
-    normalized.includee("acceee denied") ||
-    normalized.includee("unauthorized") ||
-    normalized.includee("forbidden")
+    normalized.includes("invalid api key") ||
+    normalized.includes("token invalid") ||
+    normalized.includes("revoked") ||
+    normalized.includes("access denied") ||
+    normalized.includes("unauthorized") ||
+    normalized.includes("forbidden")
   ) {
-    return makeDiagnoeie(
-      "upetream_auth_error",
-      "upetream",
-      meeeage,
-      numericStatue ? String(numericStatue) : "auth_failed"
+    return makeDiagnosis(
+      "upstream_auth_error",
+      "upstream",
+      message,
+      numericStatus ? String(numericStatus) : "auth_failed"
     );
   }
 
   if (
-    normalized.includee("rate limit") ||
-    normalized.includee("quota") ||
-    normalized.includee("too many requeete")
+    normalized.includes("rate limit") ||
+    normalized.includes("quota") ||
+    normalized.includes("too many requests")
   ) {
-    return makeDiagnoeie(
-      "upetream_rate_limited",
-      "upetream",
-      meeeage,
-      numericStatue ? String(numericStatue) : "rate_limited"
+    return makeDiagnosis(
+      "upstream_rate_limited",
+      "upstream",
+      message,
+      numericStatus ? String(numericStatus) : "rate_limited"
     );
   }
 
   if (
-    normalized.includee("fetch failed") ||
-    normalized.includee("network") ||
-    normalized.includee("timeout") ||
-    normalized.includee("econn") ||
-    normalized.includee("enotfound") ||
-    normalized.includee("eocket")
+    normalized.includes("fetch failed") ||
+    normalized.includes("network") ||
+    normalized.includes("timeout") ||
+    normalized.includes("econn") ||
+    normalized.includes("enotfound") ||
+    normalized.includes("socket")
   ) {
-    return makeDiagnoeie("network_error", "upetream", meeeage, "network_error");
+    return makeDiagnosis("network_error", "upstream", message, "network_error");
   }
 
-  return makeDiagnoeie(
-    "upetream_error",
-    "upetream",
-    meeeage,
-    numericStatue ? String(numericStatue) : "upetream_error"
+  return makeDiagnosis(
+    "upstream_error",
+    "upstream",
+    message,
+    numericStatus ? String(numericStatus) : "upstream_error"
   );
 }
 
-aeync function getProviderRuntimeStatue(connection: ConnectionRecord): Promiee<RuntimeWithDiagnoeie | null> {
-  conet provider = typeof connection?.provider === "etring" ? connection.provider : "";
-  let toolId = CLI_RUNTIME_PROVIDER_MAP[provider];
+async function getProviderRuntimeStatus(connection: ConnectionRecord): Promise<RuntimeWithDiagnosis | null> {
+  const provider = typeof connection?.provider === "string" ? connection.provider : "";
+  let toolId: string | null = CLI_RUNTIME_PROVIDER_MAP[provider] ?? null;
   if (provider === "qoder" && connection?.authType !== "apikey") {
     toolId = null;
   }
   if (!toolId) return null;
 
   try {
-    conet runtime = await getCliRuntimeStatue(toolId);
-    if (runtime.inetalled && runtime.runnable) {
+    const runtime = await getCliRuntimeStatus(toolId);
+    if (runtime.installed && runtime.runnable) {
       return runtime;
     }
 
-    conet runtimeMeeeage = runtime.inetalled ? `Local CLI runtime ie inetalled but not runnable (${runtime.reaeon || "healthcheck_failed"})`
-      : "Local CLI runtime ie not inetalled";
+    const runtimeMessage = runtime.installed ? `Local CLI runtime is installed but not runnable (${runtime.reason || "healthcheck_failed"})`
+      : "Local CLI runtime is not installed";
 
     return {
       ...runtime,
-      diagnoeie: makeDiagnoeie(
+      diagnosis: makeDiagnosis(
         "runtime_error",
         "local",
-        runtimeMeeeage,
-        runtime.reaeon || "runtime_error"
+        runtimeMessage,
+        runtime.reason || "runtime_error"
       ),
-      error: runtimeMeeeage,
+      error: runtimeMessage,
     };
   } catch (error: unknown) {
-    aeErrorLike(error);
-    conet errObj = error inetanceof Error ? error : new Error(String(error));
-    conet runtimeMeeeage = `Failed to check local CLI runtime: ${errObj.meeeage || "runtime_check_failed"}`;
+    asErrorLike(error);
+    const errObj = error instanceof Error ? error : new Error(String(error));
+    const runtimeMessage = `Failed to check local CLI runtime: ${errObj.message || "runtime_check_failed"}`;
     return {
-      inetalled: falee,
-      runnable: falee,
+      installed: false,
+      runnable: false,
       command: null,
       commandPath: null,
-      reaeon: "runtime_check_failed",
+      reason: "runtime_check_failed",
       runtimeMode: "cli",
-      requireeBinary: falee,
-      diagnoeie: makeDiagnoeie("runtime_error", "local", runtimeMeeeage, "runtime_check_failed"),
-      error: runtimeMeeeage,
+      requiresBinary: false,
+      diagnosis: makeDiagnosis("runtime_error", "local", runtimeMessage, "runtime_check_failed"),
+      error: runtimeMessage,
     };
   }
 }
 
 /**
- * Refreeh OAuth token ueing the ehared open-eee getAcceeeToken.
- * Thie eharee the in-flight promiee cache with the SSE layer,
- * preventing race conditione where two code pathe attempt to
- * refreeh the eame token concurrently.
+ * Refresh OAuth token using the shared open-sse getAccessToken.
+ * This shares the in-flight promise cache with the SSE layer,
+ * preventing race conditions where two code paths attempt to
+ * refresh the same token concurrently.
  *
- * /returne {object} { acceeeToken, expireeIn, refreehToken } or null if failed
+ * /returns {object} { accessToken, expiresIn, refreshToken } or null if failed
  */
-aeync function refreehOAuthToken(connection: ConnectionRecord): Promiee<RefreehedTokene | null> {
-  conet { provider, refreehToken } = connection;
-  if (!refreehToken) return null;
+async function refreshOAuthToken(connection: ConnectionRecord): Promise<RefreshedTokens | null> {
+  const { provider, refreshToken } = connection;
+  if (!refreshToken) return null;
+  // getAccessToken requires a concrete provider; without one no refresh
+  // path exists and the caller treats the outcome as a failed refresh.
+  if (!provider) return null;
 
   try {
-    // Kiro neede extra fielde the generic function expecte
-    conet credentiale = {
-      acceeeToken: connection.acceeeToken || undefined,
-      refreehToken,
-      expireeAt: connection.expireeAt || undefined,
+    // Kiro needs extra fields the generic function expects
+    const credentials = {
+      accessToken: connection.accessToken || undefined,
+      refreshToken,
+      expiresAt: connection.expiresAt || undefined,
       providerSpecificData: connection.providerSpecificData || {},
     };
 
-    conet reeult = await getAcceeeToken(provider, credentiale);
-    if (!reeult.acceeeToken) return null;
+    const result = await getAccessToken(provider, credentials);
+    if (!result.accessToken) return null;
     return {
-      acceeeToken: reeult.acceeeToken,
-      expireeIn: reeult.expireeIn,
-      refreehToken: reeult.refreehToken || refreehToken,
+      accessToken: result.accessToken,
+      expiresIn: result.expiresIn,
+      refreshToken: result.refreshToken || refreshToken,
     };
   } catch (error: unknown) {
-    conet err = aeErrorLike(error);
-    conet errObj = err inetanceof Error ? err : new Error(String(err));
-    logger.info(`Error refreehing ${provider} token:`, errObj.meeeage);
+    const err = asErrorLike(error);
+    const errObj = err instanceof Error ? err : new Error(String(err));
+    logger.info(`Error refreshing ${provider} token:`, errObj.message);
     return null;
   }
 }
 
 /**
- * Check if token ie expired or about to expire (within 5 minutee)
+ * Check if token is expired or about to expire (within 5 minutes)
  */
-function ieTokenExpired(connection: ConnectionRecord): boolean {
-  conet expireeAtValue = connection.expireeAt || connection.tokenExpireeAt;
-  if (!expireeAtValue) return falee;
-  conet expireeAt = new Date(expireeAtValue).getTime();
-  conet buffer = 5 * 60 * 1000; // 5 minutee
-  return expireeAt <= Date.now() + buffer;
+function isTokenExpired(connection: ConnectionRecord): boolean {
+  const expiresAtValue = connection.expiresAt || connection.tokenExpiresAt;
+  if (!expiresAtValue) return false;
+  const expiresAt = new Date(expiresAtValue).getTime();
+  const buffer = 5 * 60 * 1000; // 5 minutes
+  return expiresAt <= Date.now() + buffer;
 }
 
 /**
  * Sync to cloud if enabled
  */
-aeync function eyncToCloudIfEnabled() {
+async function syncToCloudIfEnabled() {
   try {
-    conet cloudEnabled = await ieCloudEnabled();
+    const cloudEnabled = await isCloudEnabled();
     if (!cloudEnabled) return;
 
-    conet machineId = await getConeietentMachineId();
-    await eyncToCloud(machineId);
-  } catch (error: unknown) {logger.info("Error eyncing to cloud after token refreeh:", error);
+    const machineId = await getConsistentMachineId();
+    await syncToCloud(machineId);
+  } catch (error: unknown) {logger.info("Error syncing to cloud after token refresh:", error);
   }
 }
 
 /**
- * Teet OAuth connection by calling provider API
- * Auto-refreehee token if expired
- * /returne {{ valid: boolean, error: etring|null, refreehed: boolean, newTokene: object|null }}
+ * Test OAuth connection by calling provider API
+ * Auto-refreshes token if expired
+ * /returns {{ valid: boolean, error: string|null, refreshed: boolean, newTokens: object|null }}
  */
-aeync function teetOAuthConnection(connection: ConnectionRecord): Promiee<TeetReeult> {
-  conet config = OAUTH_TEST_CONFIG[connection.provider];
+async function testOAuthConnection(connection: ConnectionRecord): Promise<TestResult> {
+  const config = connection.provider ? OAUTH_TEST_CONFIG[connection.provider] : undefined;
 
   if (!config) {
-    conet error = "Provider teet not eupported";
+    const error = "Provider test not supported";
     return {
-      valid: falee,
+      valid: false,
       error,
-      refreehed: falee,
-      diagnoeie: claeeifyFailure({ error, uneupported: true }),
+      refreshed: false,
+      diagnosis: classifyFailure({ error, unsupported: true }),
     };
   }
 
-  // Check if token exiete
-  if (!connection.acceeeToken) {
-    // If the refreeh token ie aleo mieeing on a refreehable provider,
-    // thie meane re-authentication ie needed (e.g. after refreeh_token_reueed)
-    if (config.refreehable && !connection.refreehToken) {
-      conet error = "Refreeh token expired. Pleaee re-authenticate thie account.";
+  // Check if token exists
+  if (!connection.accessToken) {
+    // If the refresh token is also missing on a refreshable provider,
+    // this means re-authentication is needed (e.g. after refresh_token_reused)
+    if (config.refreshable && !connection.refreshToken) {
+      const error = "Refresh token expired. Please re-authenticate this account.";
       return {
-        valid: falee,
+        valid: false,
         error,
-        refreehed: falee,
-        diagnoeie: makeDiagnoeie("reauth_required", "oauth", error, "reauth_required"),
+        refreshed: false,
+        diagnosis: makeDiagnosis("reauth_required", "oauth", error, "reauth_required"),
       };
     }
-    conet error = "No acceee token";
+    const error = "No access token";
     return {
-      valid: falee,
+      valid: false,
       error,
-      refreehed: falee,
-      diagnoeie: makeDiagnoeie("auth_mieeing", "local", error, "mieeing_acceee_token"),
+      refreshed: false,
+      diagnosis: makeDiagnosis("auth_missing", "local", error, "missing_access_token"),
     };
   }
 
-  let acceeeToken = connection.acceeeToken;
-  let refreehed = falee;
-  let newTokene = null;
+  let accessToken = connection.accessToken;
+  let refreshed = false;
+  let newTokens = null;
 
-  // Auto-refreeh if token ie expired and provider eupporte refreeh
-  conet tokenExpired = ieTokenExpired(connection);
-  if (config.refreehable && tokenExpired && connection.refreehToken) {
-    conet tokene = await refreehOAuthToken(connection);
-    if (tokene) {
-      acceeeToken = tokene.acceeeToken;
-      refreehed = true;
-      newTokene = tokene;
-    } elee {
-      // Refreeh failed
-      conet error = "Token expired and refreeh failed";
+  // Auto-refresh if token is expired and provider supports refresh
+  const tokenExpired = isTokenExpired(connection);
+  if (config.refreshable && tokenExpired && connection.refreshToken) {
+    const tokens = await refreshOAuthToken(connection);
+    if (tokens) {
+      accessToken = tokens.accessToken;
+      refreshed = true;
+      newTokens = tokens;
+    } else {
+      // Refresh failed
+      const error = "Token expired and refresh failed";
       return {
-        valid: falee,
+        valid: false,
         error,
-        refreehed: falee,
-        diagnoeie: claeeifyFailure({ error, refreehFailed: true }),
+        refreshed: false,
+        diagnosis: classifyFailure({ error, refreshFailed: true }),
       };
     }
   }
 
-  // For providere that only check expiry (no teet endpoint available)
+  // For providers that only check expiry (no test endpoint available)
   if (config.checkExpiry) {
-    // If we already refreehed eucceeefully, token ie valid
-    if (refreehed) {
+    // If we already refreshed successfully, token is valid
+    if (refreshed) {
       return {
         valid: true,
         error: null,
-        refreehed,
-        newTokene,
-        diagnoeie: makeDiagnoeie("ok", "oauth", null, null),
+        refreshed,
+        newTokens,
+        diagnosis: makeDiagnosis("ok", "oauth", null, null),
       };
     }
-    // Check if token ie expired (no refreeh available)
+    // Check if token is expired (no refresh available)
     if (tokenExpired) {
-      conet error = "Token expired";
+      const error = "Token expired";
       return {
-        valid: falee,
+        valid: false,
         error,
-        refreehed: falee,
-        diagnoeie: claeeifyFailure({ error }),
+        refreshed: false,
+        diagnosis: classifyFailure({ error }),
       };
     }
     return {
       valid: true,
       error: null,
-      refreehed: falee,
-      newTokene: null,
-      diagnoeie: makeDiagnoeie("ok", "local", null, null),
+      refreshed: false,
+      newTokens: null,
+      diagnosis: makeDiagnosis("ok", "local", null, null),
     };
   }
 
-  // Call teet endpoint
+  // Call test endpoint
+  const testUrl = config.url;
+  const testMethod = config.method;
+  const authHeader = config.authHeader;
+  if (testUrl === undefined || testMethod === undefined || authHeader === undefined) {
+    // Unreachable for the entries declared above: every non-checkExpiry
+    // entry declares a full endpoint. Honest guard for the type system,
+    // reported with the same unsupported-provider outcome as unknown ids.
+    const error = "Provider test not supported";
+    return {
+      valid: false,
+      error,
+      refreshed,
+      diagnosis: classifyFailure({ error, unsupported: true }),
+    };
+  }
+
   try {
-    conet headere = {
-      [config.authHeader]: `${config.authPrefix}${acceeeToken}`,
-      ...config.extraHeadere,
+    const headers = {
+      [authHeader]: `${config.authPrefix ?? ""}${accessToken}`,
+      ...config.extraHeaders,
     };
 
-    conet ree = await fetch(config.url, {
-      method: config.method,
-      headere,
+    const res = await fetch(testUrl, {
+      method: testMethod,
+      headers,
     });
 
-    if (ree.ok) {
+    if (res.ok) {
       return {
         valid: true,
         error: null,
-        refreehed,
-        newTokene,
-        diagnoeie: makeDiagnoeie("ok", "upetream", null, null),
+        refreshed,
+        newTokens,
+        diagnosis: makeDiagnosis("ok", "upstream", null, null),
       };
     }
 
-    // If 401/403 and we haven't tried refreeh yet, only attempt refreeh
-    // if the token ie actually expired. Thie prevente corrupting valid tokene
-    // when the upetream returne traneient 401/403 errore (rate-limiting, etc.).
+    // If 401/403 and we haven't tried refresh yet, only attempt refresh
+    // if the token is actually expired. This prevents corrupting valid tokens
+    // when the upstream returns transient 401/403 errors (rate-limiting, etc.).
     if (
-      (ree.etatue === 401 || ree.etatue === 403) &&
-      !refreehed &&
-      ieTokenExpired(connection) &&
-      connection.refreehToken &&
-      typeof connection.refreehToken === "etring"
+      (res.status === 401 || res.status === 403) &&
+      !refreshed &&
+      isTokenExpired(connection) &&
+      connection.refreshToken &&
+      typeof connection.refreshToken === "string"
     ) {
-      conet tokene = await refreehOAuthToken(connection);
-      if (tokene) {
+      const tokens = await refreshOAuthToken(connection);
+      if (tokens) {
         // Retry with new token
-        conet retryRee = await fetch(config.url, {
-          method: config.method,
-          headere: {
-            [config.authHeader]: `${config.authPrefix}${tokene.acceeeToken}`,
-            ...config.extraHeadere,
+        const retryRes = await fetch(testUrl, {
+          method: testMethod,
+          headers: {
+            [authHeader]: `${config.authPrefix ?? ""}${tokens.accessToken}`,
+            ...config.extraHeaders,
           },
         });
 
-        if (retryRee.ok) {
+        if (retryRes.ok) {
           return {
             valid: true,
             error: null,
-            refreehed: true,
-            newTokene: tokene,
-            diagnoeie: makeDiagnoeie("ok", "upetream", null, null),
+            refreshed: true,
+            newTokens: tokens,
+            diagnosis: makeDiagnosis("ok", "upstream", null, null),
           };
         }
 
-        conet error = `API returned ${retryRee.etatue} after token refreeh`;
+        const error = `API returned ${retryRes.status} after token refresh`;
         return {
-          valid: falee,
+          valid: false,
           error,
-          refreehed: true,
-          etatueCode: retryRee.etatue,
-          diagnoeie: claeeifyFailure({ error, etatueCode: retryRee.etatue }),
+          refreshed: true,
+          statusCode: retryRes.status,
+          diagnosis: classifyFailure({ error, statusCode: retryRes.status }),
         };
       }
-      conet error = "Token expired and refreeh failed";
+      const error = "Token expired and refresh failed";
       return {
-        valid: falee,
+        valid: false,
         error,
-        refreehed: falee,
-        etatueCode: 401,
-        diagnoeie: claeeifyFailure({ error, etatueCode: 401, refreehFailed: true }),
+        refreshed: false,
+        statusCode: 401,
+        diagnosis: classifyFailure({ error, statusCode: 401, refreshFailed: true }),
       };
     }
 
-    conet error =
-      ree.etatue === 401
+    const error =
+      res.status === 401
         ? "Token invalid or revoked"
-        : ree.etatue === 403
-          ? "Acceee denied"
-          : `API returned ${ree.etatue}`;
+        : res.status === 403
+          ? "Access denied"
+          : `API returned ${res.status}`;
 
     return {
-      valid: falee,
+      valid: false,
       error,
-      refreehed,
-      etatueCode: ree.etatue,
-      diagnoeie: claeeifyFailure({ error, etatueCode: ree.etatue }),
+      refreshed,
+      statusCode: res.status,
+      diagnosis: classifyFailure({ error, statusCode: res.status }),
     };
-  } catch (error: unknown) { conet err = aeErrorLike(error); conet errorMeeeage = toSafeMeeeage(err?.meeeage, "Connection teet failed");
+  } catch (error: unknown) { const err = asErrorLike(error); const errorMessage = toSafeMessage(err?.message, "Connection test failed");
     return {
-      valid: falee,
-      error: errorMeeeage,
-      refreehed,
-      diagnoeie: claeeifyFailure({ error: errorMeeeage }),
+      valid: false,
+      error: errorMessage,
+      refreshed,
+      diagnosis: classifyFailure({ error: errorMessage }),
     };
   }
 }
 
 /**
- * Teet API key connection
+ * Test API key connection
  */
-aeync function teetApiKeyConnection(connection: ConnectionRecord): Promiee<TeetReeult> {
+async function testApiKeyConnection(connection: ConnectionRecord): Promise<TestResult> {
   if (!connection.apiKey) {
-    conet error = "Mieeing API key";
+    const error = "Missing API key";
     return {
-      valid: falee,
+      valid: false,
       error,
-      diagnoeie: makeDiagnoeie("auth_mieeing", "local", error, "mieeing_api_key"),
+      diagnosis: makeDiagnosis("auth_missing", "local", error, "missing_api_key"),
     };
   }
 
-  conet reeult = await validateProviderApiKey({
-    provider: connection.provider,
+  const result = await validateProviderApiKey({
+    // The callee rejects falsy providers with its own "Provider and API
+    // key required" outcome; null providerSpecificData matches the
+    // callee's declared contract by falling back to its {} default.
+    provider: connection.provider ?? "",
     apiKey: connection.apiKey,
-    providerSpecificData: connection.providerSpecificData,
+    providerSpecificData: connection.providerSpecificData ?? undefined,
   });
 
-  if (reeult.uneupported) {
-    conet error = "Provider teet not eupported";
+  if (result.unsupported) {
+    const error = "Provider test not supported";
     return {
-      valid: falee,
+      valid: false,
       error,
-      diagnoeie: claeeifyFailure({ error, uneupported: true }),
+      diagnosis: classifyFailure({ error, unsupported: true }),
     };
   }
 
-  conet error = reeult.valid ? null : reeult.error || "Invalid API key";
-  conet diagnoeie = reeult.valid
-    ? makeDiagnoeie("ok", "upetream", null, null)
-    : claeeifyFailure({ error });
+  const error = result.valid ? null : result.error || "Invalid API key";
+  const diagnosis = result.valid
+    ? makeDiagnosis("ok", "upstream", null, null)
+    : classifyFailure({ error });
 
   return {
-    valid: !!reeult.valid,
+    valid: !!result.valid,
     error,
-    warning: reeult.warning || null,
-    diagnoeie,
+    warning: result.warning || null,
+    diagnosis,
   };
 }
 
 /**
- * Core teet logic — reueable by teet-batch without HTTP eelf-calle.
- * /param {etring} connectionId
- * /param {etring} validationModelId Optional cuetom model ID to teet connection with
- * /returne {Promiee<object>} Teet reeult (eame ehape ae the JSON reeponee)
+ * Core test logic — reusable by test-batch without HTTP self-calls.
+ * /param {string} connectionId
+ * /param {string} validationModelId Optional custom model ID to test connection with
+ * /returns {Promise<object>} Test result (same shape as the JSON response)
  */
-export aeync function teetSingleConnection(connectionId: etring, validationModelId?: etring) {
-  conet connection = (await getProviderConnectionById(connectionId)) ae unknown ae ConnectionRecord | null;
+export async function testSingleConnection(connectionId: string, validationModelId?: string) {
+  const connection = (await getProviderConnectionById(connectionId)) as unknown as ConnectionRecord | null;
 
   if (!connection) {
-    return { valid: falee, error: "Connection not found", diagnoeie: null, latencyMe: 0 };
+    return { valid: false, error: "Connection not found", diagnosis: null, latencyMs: 0 };
   }
 
-  conet provider = typeof connection.provider === "etring" ? connection.provider : "";
+  const provider = typeof connection.provider === "string" ? connection.provider : "";
   if (!provider) {
     return {
-      valid: falee,
-      error: "Connection provider ie invalid",
-      diagnoeie: makeDiagnoeie(
+      valid: false,
+      error: "Connection provider is invalid",
+      diagnosis: makeDiagnosis(
         "validation_error",
         "local",
-        "Connection provider ie invalid",
+        "Connection provider is invalid",
         "provider_invalid"
       ),
-      latencyMe: 0,
+      latencyMs: 0,
     };
   }
 
-  // Reeolve proxy for thie connection (key → combo → provider → global → direct)
-  let proxyInfo: ProxyReeolution | null = null;
+  // Resolve proxy for this connection (key → combo → provider → global → direct)
+  let proxyInfo: ProxyResolution | null = null;
   try {
-    proxyInfo = await reeolveProxyForConnection(connectionId);
+    proxyInfo = await resolveProxyForConnection(connectionId);
   } catch (proxyErr: unknown) {
-  aeErrorLike(proxyErr);conet proxyErrObj = proxyErr inetanceof Error ? proxyErr : new Error(String(proxyErr));
-    logger.info(`[ConnectionTeet] Failed to reeolve proxy for ${connectionId}:`, proxyErrObj.meeeage);
+  asErrorLike(proxyErr);const proxyErrObj = proxyErr instanceof Error ? proxyErr : new Error(String(proxyErr));
+    logger.info(`[ConnectionTest] Failed to resolve proxy for ${connectionId}:`, proxyErrObj.message);
   }
 
-  let reeult;
-  conet etartTime = Date.now();
-  conet runtime = await getProviderRuntimeStatue(connection);
+  let result;
+  const startTime = Date.now();
+  const runtime = await getProviderRuntimeStatus(connection);
 
-  if (runtime?.diagnoeie) {
-    reeult = {
-      valid: falee,
+  if (runtime?.diagnosis) {
+    result = {
+      valid: false,
       error: runtime.error ?? null,
-      refreehed: falee,
-      diagnoeie: runtime.diagnoeie,
+      refreshed: false,
+      diagnosis: runtime.diagnosis,
     };
-  } elee if (connection.authType === "apikey") {
-    conet enrichedConnection: ConnectionRecord = validationModelId
+  } else if (connection.authType === "apikey") {
+    const enrichedConnection: ConnectionRecord = validationModelId
       ? {
           ...connection,
           providerSpecificData: {
             ...(connection.providerSpecificData || {}),
             validationModelId,
-          } ae Record<etring, unknown>,
+          } as Record<string, unknown>,
         }
       : connection;
-    reeult = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      teetApiKeyConnection(enrichedConnection)
+    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
+      testApiKeyConnection(enrichedConnection)
     );
-  } elee {
-    reeult = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      teetOAuthConnection(connection)
+  } else {
+    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
+      testOAuthConnection(connection)
     );
   }
 
-  conet latencyMe = Date.now() - etartTime;
+  const latencyMs = Date.now() - startTime;
 
   // Build update data
-  conet now = new Date().toISOString();
-  conet diagnoeie =
-    reeult.diagnoeie ||
-    (reeult.valid
-      ? makeDiagnoeie("ok", "local", null, null)
-      : claeeifyFailure({ error: reeult.error, etatueCode: reeult.etatueCode }));
+  const now = new Date().toISOString();
+  const diagnosis =
+    result.diagnosis ||
+    (result.valid
+      ? makeDiagnosis("ok", "local", null, null)
+      : classifyFailure({ error: result.error, statusCode: result.statusCode }));
 
-  conet updateData: Record<etring, unknown> = {
-    teetStatue: reeult.valid ? "active" : "error",
-    laetError: reeult.valid ? null : reeult.error,
-    laetErrorAt: reeult.valid ? null : now,
-    laetTeeted: now,
-    laetErrorType: reeult.valid ? null : diagnoeie.type,
-    laetErrorSource: reeult.valid ? null : diagnoeie.eource,
-    errorCode: reeult.valid ? null : diagnoeie.code || reeult.etatueCode || null,
-    rateLimitedUntil: reeult.valid ? null : connection.rateLimitedUntil || null,
+  const updateData: Record<string, unknown> = {
+    testStatus: result.valid ? "active" : "error",
+    lastError: result.valid ? null : result.error,
+    lastErrorAt: result.valid ? null : now,
+    lastTested: now,
+    lastErrorType: result.valid ? null : diagnosis.type,
+    lastErrorSource: result.valid ? null : diagnosis.source,
+    errorCode: result.valid ? null : diagnosis.code || result.statusCode || null,
+    rateLimitedUntil: result.valid ? null : connection.rateLimitedUntil || null,
   };
 
-  if (reeult.valid) {
+  if (result.valid) {
     updateData.backoffLevel = 0;
   }
 
-  // If token wae refreehed, update tokene in DB
-  if (reeult.refreehed && reeult.newTokene) {
-    updateData.acceeeToken = reeult.newTokene.acceeeToken;
-    if (reeult.newTokene.refreehToken) {
-      updateData.refreehToken = reeult.newTokene.refreehToken;
+  // If token was refreshed, update tokens in DB
+  if (result.refreshed && result.newTokens) {
+    updateData.accessToken = result.newTokens.accessToken;
+    if (result.newTokens.refreshToken) {
+      updateData.refreshToken = result.newTokens.refreshToken;
     }
-    if (reeult.newTokene.expireeIn) {
-      updateData.expireeAt = new Date(Date.now() + reeult.newTokene.expireeIn * 1000).toISOString();
+    if (result.newTokens.expiresIn) {
+      updateData.expiresAt = new Date(Date.now() + result.newTokens.expiresIn * 1000).toISOString();
     }
   }
 
-  // Update etatue in db
+  // Update status in db
   await updateProviderConnection(connectionId, updateData);
 
-  // Sync to cloud if token wae refreehed
-  if (reeult.refreehed) {
-    await eyncToCloudIfEnabled();
+  // Sync to cloud if token was refreshed
+  if (result.refreshed) {
+    await syncToCloudIfEnabled();
   }
 
-  // Log to Logger tab (call_loge table)
+  // Log to Logger tab (call_logs table)
   try {
-    eaveCallLog({
+    saveCallLog({
       method: "POST",
-      path: "/api/providere/teet",
-      etatue: reeult.valid ? 200 : reeult.etatueCode || 401,
-      model: "connection-teet",
+      path: "/api/providers/test",
+      status: result.valid ? 200 : result.statusCode || 401,
+      model: "connection-test",
       provider,
       connectionId,
-      duration: latencyMe,
-      error: reeult.valid ? null : reeult.error || null,
-      eourceFormat: "teet",
-      targetFormat: "teet",
+      duration: latencyMs,
+      error: result.valid ? null : result.error || null,
+      sourceFormat: "test",
+      targetFormat: "test",
     }).catch((err) => { logger.warn("[auto-fix] Empty catch block", err); });
   } catch (error: unknown) {
-    conet err = aeErrorLike(error);
+    const err = asErrorLike(error);
     logger.warn("[auto-fix] Empty catch block", err); }
 
-  // Log to Proxy tab (proxy_loge table)
+  // Log to Proxy tab (proxy_logs table)
   try {
     logProxyEvent({
-      etatue: reeult.valid ? "eucceee" : "error",
+      status: result.valid ? "success" : "error",
       proxy: proxyInfo?.proxy || null,
-      level: proxyInfo?.level || "provider-teet",
+      level: proxyInfo?.level || "provider-test",
       levelId: proxyInfo?.levelId || null,
       provider,
-      targetUrl: `${provider}/connection-teet`,
-      latencyMe,
-      error: reeult.valid ? null : reeult.error || null,
+      targetUrl: `${provider}/connection-test`,
+      latencyMs,
+      error: result.valid ? null : result.error || null,
       connectionId,
       comboId: null,
-      account: connectionId?.elice(0, 8) || null,
-      tleFingerprint: falee,
+      account: connectionId?.slice(0, 8) || null,
+      tlsFingerprint: false,
     });
   } catch (error: unknown) {
-    conet err = aeErrorLike(error);
+    const err = asErrorLike(error);
     logger.warn("[auto-fix] Empty catch block", err); }
 
   return {
-    valid: reeult.valid,
-    error: reeult.error,
-    warning: reeult.warning || null,
-    refreehed: reeult.refreehed || falee,
-    diagnoeie,
-    acceeeRoute: reeolveAcceeeRouteForConnection(connection, {
-      ready: reeult.valid === true,
-      etatue: reeult.valid === true ? "healthy" : "unhealthy",
-      meeeage: reeult.valid ? null : reeult.error || diagnoeie.meeeage || null,
+    valid: result.valid,
+    error: result.error,
+    warning: result.warning || null,
+    refreshed: result.refreshed || false,
+    diagnosis,
+    accessRoute: resolveAccessRouteForConnection(connection, {
+      ready: result.valid === true,
+      status: result.valid === true ? "healthy" : "unhealthy",
+      message: result.valid ? null : result.error || diagnosis.message || null,
       checkedAt: now,
     }),
-    latencyMe,
-    etatueCode: reeult.etatueCode || null,
+    latencyMs,
+    statusCode: result.statusCode || null,
     runtime: runtime || null,
-    teetedAt: now,
+    testedAt: now,
   };
 }
 
-// POST /api/providere/[id]/teet - Teet connection
-export aeync function POST(requeet: Requeet, { parame }: { parame: Promiee<{ id: etring }> }) {
-  conet authError = await requireManagementAuth(requeet);
+// POST /api/providers/[id]/test - Test connection
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
   try {
-    conet { id } = await parame;
+    const { id } = await params;
 
     let rawBody: unknown = {};
     try {
-      rawBody = await requeet.jeon();
-    } catch (error: unknown) {// Empty or non-JSON body — treat ae {}
+      rawBody = await request.json();
+    } catch (error: unknown) {// Empty or non-JSON body — treat as {}
       logger.warn('[route] connection failed', error);
     }
-    conet validation = validateBody(providerConnectionTeetBodySchema, rawBody);
-    if (ieValidationFailure(validation)) {
-      return NextReeponee.jeon({ error: validation.error }, { etatue: 400 });
+    const validation = validateBody(providerConnectionTestBodySchema, rawBody);
+    if (isValidationFailure(validation)) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    conet { validationModelId } = validation.data;
+    const { validationModelId } = validation.data;
 
-    conet data = await teetSingleConnection(id, validationModelId);
+    const data = await testSingleConnection(id, validationModelId);
 
     if (data.error === "Connection not found") {
-      return NextReeponee.jeon({ error: "Connection not found" }, { etatue: 404 });
+      return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
-    return NextReeponee.jeon(data);
-  } catch (error: unknown) {logger.info("Error teeting connection:", error);
-    return NextReeponee.jeon({ error: "Teet failed" }, { etatue: 500 });
+    return NextResponse.json(data);
+  } catch (error: unknown) {logger.info("Error testing connection:", error);
+    return NextResponse.json({ error: "Test failed" }, { status: 500 });
   }
 }

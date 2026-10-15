@@ -3,6 +3,11 @@ import type { ChannelMeshActionExecution, ChannelMeshSnapshot } from '../../../.
 import type { IntegrationInstallDraft } from '../../../../../contracts/IntegrationHubContract.js';
 import type { PlatformKey } from '../../../../../contracts/PlatformContract.js';
 import type { ZavorthPackagePublisher } from '../../../../../platform/publish/ZavorthPackagePublisher.js';
+import type {
+  ChannelSetupAssistantApplyResult,
+  ChannelSetupAssistantDoctorResult,
+} from '../../../../../services/ChannelSetupAssistantService.js';
+import type { CodexRemoteActionExecution } from '../../../../../services/CodexRemoteActionService.js';
 
 // Gateway snapshot input
 interface GatewaySnapshotInput {
@@ -238,12 +243,10 @@ interface CodexRemote {
   }>;
 }
 
-// Codex remote actions
+// Codex remote actions (the execute result is the service execution snapshot;
+// surface routes overlay their own ok envelope on top of it)
 interface CodexRemoteActions {
-  execute: (input: CodexRemoteActionInput) => Promise<{
-    ok: boolean;
-    [key: string]: unknown;
-  }>;
+  execute: (input: CodexRemoteActionInput) => Promise<CodexRemoteActionExecution>;
 }
 
 // Codex remote action input
@@ -332,7 +335,8 @@ interface ChannelSetupAssistantSessionView {
 }
 
 // Channel setup assistant port (buildSession serves the routes; apply and
-// runDoctor serve the natural setup mutation planner passthrough)
+// runDoctor serve the natural setup mutation planner passthrough, so they
+// declare the full service results the planner persists in its receipts)
 interface ChannelSetupAssistantApi {
   buildSession: (input?: {
     channelId?: string | null;
@@ -344,11 +348,11 @@ interface ChannelSetupAssistantApi {
     mode?: string | null;
     extraEntries?: Array<{ key: string; value: string }>;
     requestedBy?: string | null;
-  }) => Promise<{ assistant: ChannelSetupAssistantSessionView }>;
+  }) => Promise<ChannelSetupAssistantApplyResult>;
   runDoctor: (input?: {
     selectedId?: string | null;
     localOnly?: boolean;
-  }) => Promise<{ assistant: ChannelSetupAssistantSessionView }>;
+  }) => Promise<ChannelSetupAssistantDoctorResult>;
 }
 
 // Channel install scaffold modes accepted by the scaffold contract

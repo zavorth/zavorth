@@ -2,8 +2,8 @@ import { resolveCanonicalActorUserId } from "../../../../../identity/CanonicalAc
 import { SupervisedRuntimeService } from "../../../../../services/SupervisedRuntimeService.js";
 import { AutoRepairService } from "../../../../../services/AutoRepairService.js";
 import { ZavorthBridgePreferenceStore } from "../../../../../agents/ZavorthBridgePreferenceStore.js";
-import { ZavorthChannelActionService } from "../../../../../services/ZavorthChannelActionService.js";
-import { ZavorthChannelMeshService } from "../../../../../services/ZavorthChannelMeshService.js";
+import { ZavorthChannelActionService } from "../../../../../domain/channels/application/services/ZavorthChannelActionService.js";
+import { ZavorthChannelMeshService } from "../../../../../domain/channels/application/services/ZavorthChannelMeshService.js";
 import { ZavorthGatewayService } from "../../../../../services/ZavorthGatewayService.js";
 import { AIGatewayProxyService } from "../../../../../services/AIGatewayProxyService.js";
 import { ZavorthLayeredMemoryService } from "../../../../../services/ZavorthLayeredMemoryService.js";

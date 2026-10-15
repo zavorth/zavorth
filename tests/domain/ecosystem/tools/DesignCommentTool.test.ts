@@ -143,24 +143,32 @@ describe('DesignCommentTool (Wave 3 - zavorth_design_comment)', () => {
   });
 
   it('lists comments for a session via action "list"', async () => {
-    const { tool, selectionBridge } = createTestHarness(tempDir);
+    const { tool, selectionBridge, sessionService } = createTestHarness(tempDir);
+
+    // Comments are owned by sessions through attempts: create the session
+    // and anchor the selection to its active attempt so the "list" action
+    // resolves the comment through the canonical attemptId -> session
+    // relation instead of relying on a session-agnostic comment store.
+    const session = await sessionService.create({ sessionId: 'canvas:session-list' });
 
     const selection = selectionBridge.parseSelectionPayload({
       id: 'sel_list_item',
+      attemptId: session.activeAttemptId!,
+      round: 1,
       tagName: 'div',
       stableId: 'feature-card',
     });
 
     await tool.execute({
       action: 'comment',
-      session_id: 'canvas:session-list',
+      session_id: session.sessionId,
       selection_id: selection.id,
       body: 'Review contrast ratio on feature card',
     });
 
     const output = await tool.execute({
       action: 'list',
-      session_id: 'canvas:session-list',
+      session_id: session.sessionId,
     });
 
     expect(output).toContain('### Zavorth Studio — Comments for Session `canvas:session-list`');

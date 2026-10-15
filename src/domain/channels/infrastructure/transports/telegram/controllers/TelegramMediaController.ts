@@ -270,7 +270,7 @@ export class TelegramMediaController {
         forceShowTranscript: Boolean(audioConfig.echoTranscript),
       });
 
-      if (!dictation.ok) {
+      if (dictation.ok === false) {
         const hint = dictation.configureHint ? `\n\n${dictation.configureHint}` : '';
         await ctx.reply(`${dictation.message}${hint}`.trim());
         logEchoTrace(traceId, 'voice.dictation.blocked', {

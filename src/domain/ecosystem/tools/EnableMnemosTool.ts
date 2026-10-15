@@ -1,5 +1,6 @@
 import { asErrorLike } from '../../../utils/errorLike';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { execFile } from 'child_process';
 import * as util from 'util';
@@ -126,7 +127,10 @@ export class EnableMnemosTool extends BaseTool {
       } else {
         output.push(`[OK] Vector database directory validated at: ${dbDir}`);
       }
-    } catch (error: unknown) {logger.warn('[Enable Mnemos] filesystem operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Enable Mnemos] filesystem operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Enable Mnemos vault directory creation' }));
+    }
 
     const envPath = path.resolve(process.cwd(), '.env');
     if (fs.existsSync(envPath)) {

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
-import { ZavorthPackageManifestValidator } from '../../../../../contracts/package/ZavorthPackageManifestValidator.js';
-import { PackageSettingsService } from '../../../../../services/package-manifests/PackageSettingsService.js';
-import { asErrorLike } from '../../../../../utils/errorLike.js';
+import { ZavorthPackageManifestValidator } from '../../../../../../contracts/package/ZavorthPackageManifestValidator.js';
+import { PackageSettingsService } from '../../../../../../services/package-manifests/PackageSettingsService.js';
+import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import { logger } from '@/shared/utils/logger';
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {

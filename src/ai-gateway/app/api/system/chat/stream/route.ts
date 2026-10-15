@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { handleCorsOptions, CORS_HEADERS } from "@/shared/utils/cors";
-import { ChatStreamSessionService } from "../../../../../../../domain/surface/application/services/ChatStreamSessionService.js";
+import { ChatStreamSessionService } from "../../../../../../domain/surface/application/services/ChatStreamSessionService.js";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

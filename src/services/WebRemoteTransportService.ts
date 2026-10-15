@@ -199,7 +199,7 @@ export class WebRemoteTransportService {
     }
 
     const validation = validateSatelliteEnvelope(parsed);
-    if (!validation.ok) {
+    if (validation.ok === false) {
       this.sendError(session, validation.code, validation.message);
       return;
     }

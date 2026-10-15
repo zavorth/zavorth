@@ -453,7 +453,7 @@ export class HomeAssistantBridge implements IZavorthTool {
             languageCode: this.optionalText(params.attributes?.languageCode) || undefined,
         });
 
-        if (!synthesis.ok) {
+        if (synthesis.ok === false) {
             return this.fail(
                 synthesis.error,
                 input.endpointPolicy,

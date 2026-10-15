@@ -2,6 +2,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../logger.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 
 export class ZavorthNetworkDiagnosticsTool extends BaseTool {
   public readonly name = 'zavorth_network_diagnostics';
@@ -93,7 +94,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
         maxBuffer: 10 * 1024 * 1024,
       }).toString();
       return result.trim();
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async traceroute(args: Record<string, unknown>): Promise<string> {
@@ -111,7 +115,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
         const result = execFileSync('traceroute', ['-n', '-m', String(maxHops), host], { timeout: 60000 }).toString();
         return `Traceroute to ${host}:\n${result.slice(0, 3000)}`;
       }
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async portScan(args: Record<string, unknown>): Promise<string> {
@@ -158,7 +165,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
         `Closed ports (${closedPorts.length}):`,
         ...closedPorts.map(p => `  ${p} ${serviceMap[p] || ''}`),
       ].join('\n');
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] network request failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] network request failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'network request failed' }));
+    }
   }
 
   private async dnsLookup(args: Record<string, unknown>): Promise<string> {
@@ -171,7 +181,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const result = execFileSync('nslookup', ['-type=' + recordType, domain], { timeout: 10000 }).toString();
       return `DNS lookup (${recordType}) for ${domain}:\n${result}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async sslCheck(args: Record<string, unknown>): Promise<string> {
@@ -208,7 +221,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
         `  SANs: ${san.join(', ') || 'none detected'}`,
         daysLeft < 30 ? `  ⚠️ Certificate expires in ${daysLeft} days!` : '',
       ].filter(Boolean).join('\n');
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] validation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] validation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'validation failed' }));
+    }
   }
 
   private async speedTest(_args: Record<string, unknown>): Promise<string> {
@@ -222,7 +238,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
     const result = execFileSync('curl', ['-s', '-o', '/dev/null', '-w', 'Speed: %{speed_download} bytes/sec\nTime: %{time_total}s\nSize: %{size_download} bytes', '--max-time', '10', 'https://speed.hetzner.de/100MB.bin'], { timeout: 15000 }).toString();
         return `Speed test result:\n${result}`;
   }
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] network request failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] network request failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'network request failed' }));
+    }
   }
 
   private async latencyTest(args: Record<string, unknown>): Promise<string> {
@@ -243,7 +262,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
       const avg = avgMatch ? avgMatch[1] : 'unknown';
 
       return `Latency test to ${host} (${count} packets):\n${result}\nAverage latency: ${avg}ms`;
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async bandwidthMonitor(args: Record<string, unknown>): Promise<string> {
@@ -259,7 +281,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
         const result = execFileSync('ifstat', ['-b', '-n', '1', String(duration)], { timeout: (duration + 5) * 1000 }).toString();
         return `Bandwidth monitor (${duration}s):\n${result.slice(0, 2000)}`;
       }
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async mtr(args: Record<string, unknown>): Promise<string> {
@@ -272,7 +297,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const result = execFileSync('mtr', ['--report', '--report-cycles', String(count), host], { timeout: 60000 }).toString();
       return `MTR report for ${host}:\n${result.slice(0, 3000)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async dig(args: Record<string, unknown>): Promise<string> {
@@ -285,7 +313,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const result = execFileSync('dig', [domain, recordType, '+noall', '+answer', '+authority'], { timeout: 10000 }).toString();
       return `DIG ${recordType} ${domain}:\n${result}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async curlDebug(args: Record<string, unknown>): Promise<string> {
@@ -299,7 +330,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
         maxBuffer: 10 * 1024 * 1024,
       }).toString();
       return `CURL debug for ${url}:\n${result.slice(0, 5000)}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async tcpCheck(args: Record<string, unknown>): Promise<string> {
@@ -318,7 +352,10 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
         execFileSync('nc', ['-z', '-w', String(Math.ceil(timeout / 1000)), host, String(port)], { timeout: timeout + 1000 });
         return `TCP ${host}:${port} is OPEN`;
       }
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async httpHeaders(args: Record<string, unknown>): Promise<string> {
@@ -329,6 +366,9 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const result = execFileSync('curl', ['-s', '-I', '-L', '--max-time', '15', url], { timeout: 20000 }).toString();
       return `HTTP headers for ${url}:\n${result}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Network Diagnostics] network request failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Network Diagnostics] network request failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'network request failed' }));
+    }
   }
 }

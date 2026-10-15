@@ -1,7 +1,7 @@
 import { Task } from '../../../../contracts/TaskContract.js';
 import { RouteIntent } from '../../../../orchestrator/IntentRouter.js';
 import type { WorkspaceRoutingAdvice } from '../../../../services/workspace-routing-advisor/types.js';
-import { readRecord, readString } from '../../../../utils/metadataAccess.js';
+import { asRecordLike, readRecord, readString } from '../../../../utils/metadataAccess.js';
 
 export type WorkspaceLearnedRouteLike = {
   executor: string;
@@ -37,7 +37,7 @@ export class TaskWorkflowRouteOutcomeService {
     ).trim() || null;
 
     return {
-      ...(metadata.workspace_route_outcome || {}),
+      ...(asRecordLike(metadata.workspace_route_outcome) || {}),
       selected_executor: selectedExecutor,
       final_executor: String(task.executor_used || selectedExecutor || '').trim() || null,
       source: String(

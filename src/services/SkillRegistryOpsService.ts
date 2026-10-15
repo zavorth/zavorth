@@ -138,7 +138,7 @@ export class SkillRegistryOpsService {
       ).trim() || null;
     if (baseUrl) {
       const trust = assertTrustedGitSource(baseUrl, env);
-      if (!trust.ok) {
+      if (trust.ok === false) {
         throw new Error(trust.message);
       }
     }
@@ -283,7 +283,7 @@ export class SkillRegistryOpsService {
     if (repoUrl) {
       const trust = assertTrustedGitSource(repoUrl, env);
       repoAllowed = trust.ok;
-      messages.push(trust.ok ? `repo allowed: ${repoUrl}` : trust.message);
+      messages.push(trust.ok === true ? `repo allowed: ${repoUrl}` : trust.message);
     } else {
       messages.push('no --repo: local sign/export only (no git push)');
     }

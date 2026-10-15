@@ -9,8 +9,8 @@ import type { RuntimeDiagnosticsService } from "../../../../../domain/governance
 import type { SupervisedRuntimeService } from "../../../../../services/SupervisedRuntimeService.js";
 import type { AutoRepairService } from "../../../../../services/AutoRepairService.js";
 import type { ZavorthBridgePreferenceStore } from "../../../../../agents/ZavorthBridgePreferenceStore.js";
-import type { ZavorthChannelActionService } from "../../../../../services/ZavorthChannelActionService.js";
-import type { ZavorthChannelMeshService } from "../../../../../services/ZavorthChannelMeshService.js";
+import type { ZavorthChannelActionService } from "../../../../../domain/channels/application/services/ZavorthChannelActionService.js";
+import type { ZavorthChannelMeshService } from "../../../../../domain/channels/application/services/ZavorthChannelMeshService.js";
 import type { ZavorthGatewayService } from "../../../../../services/ZavorthGatewayService.js";
 import type { AIGatewayProxyService } from "../../../../../services/AIGatewayProxyService.js";
 import type { ZavorthMemoryPlaneService } from "../../../../../services/ZavorthMemoryPlaneService.js";

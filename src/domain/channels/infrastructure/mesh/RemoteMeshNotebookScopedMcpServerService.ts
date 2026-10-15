@@ -299,7 +299,7 @@ export class RemoteMeshNotebookScopedMcpServerService {
 
     const rawBody = await readBody(request, 16 * 1024);
     const parsed = parseJsonRpc(rawBody);
-    if (!parsed.ok) {
+    if (parsed.ok === false) {
       writeJson(response, 400, jsonRpcError(null, -32700, parsed.error));
       return;
     }
@@ -516,7 +516,7 @@ export class RemoteMeshNotebookScopedMcpServerService {
     }
 
     const parsed = this.parseDockerControlTarget(id, args, 'preview');
-    if (!parsed.ok) {
+    if (parsed.ok === false) {
       return parsed.error;
     }
 
@@ -652,7 +652,7 @@ export class RemoteMeshNotebookScopedMcpServerService {
     }
 
     const resolved = this.resolveProjectFileTarget(id, args);
-    if (!resolved.ok) {
+    if (resolved.ok === false) {
       return resolved.error;
     }
 

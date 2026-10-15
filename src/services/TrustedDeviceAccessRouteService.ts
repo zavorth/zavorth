@@ -86,7 +86,7 @@ export class TrustedDeviceAccessRouteService {
         userId: identity.userId,
         profileId: identity.profileId,
       });
-      if (!result.ok) {
+      if (result.ok === false) {
         deps.writeJson(res, { ok: false, error: result.reason }, result.reason === 'not-found' ? 404 : 409);
         return true;
       }
@@ -113,7 +113,7 @@ export class TrustedDeviceAccessRouteService {
         revokedBy: identity.userId,
         reason: this.readOptionalString(body.reason),
       });
-      if (!result.ok) {
+      if (result.ok === false) {
         deps.writeJson(res, { ok: false, error: result.reason }, 404);
         return true;
       }

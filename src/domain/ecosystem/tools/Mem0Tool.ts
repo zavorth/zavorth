@@ -1,4 +1,5 @@
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { MemoryRuntimeService } from '../../../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
 import { logger } from '../../../logger.js';
@@ -54,6 +55,9 @@ export class Mem0Tool extends BaseTool {
       }
 
       return results.map((entry) => `- ${entry}`).join('\n');
-    } catch (error: unknown) {logger.warn('[Mem0] search failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Mem0] search failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Mem0 semantic memory search or add' }));
+    }
   }
 }

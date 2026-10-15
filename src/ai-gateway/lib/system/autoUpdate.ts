@@ -3,7 +3,11 @@ import { closeSync, mkdirSync, openSync, existsSync } from "node:fs";
 import { access } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { logger } from '@/shared/utils/logger';const execFileAsync = promisify(execFile);
+import { logger } from '@/shared/utils/logger';
+import {
+  ZavorthResilientUpdateSupervisor,
+  type ZavorthHealthCheckResult,
+} from "../../../shared/runtime/updater/ZavorthResilientUpdateSupervisor.js";const execFileAsync = promisify(execFile);
 
 type ComposeCommand = "docker compose" | "docker-compose";
 export type AutoUpdateMode = "npm" | "docker-compose" | "source";

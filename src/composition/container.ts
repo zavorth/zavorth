@@ -15,7 +15,7 @@ import {
   SemanticRuleRegistryAdapter,
 } from '../infrastructure/memory/SemanticRuleRegistryAdapter.js';
 import { EmbeddingNodeMatcherAdapter } from '../infrastructure/memory/EmbeddingNodeMatcherAdapter.js';
-import { LocalEmbeddingService } from '../services/LocalEmbeddingService.js';
+import { LocalEmbeddingService } from '../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 import { AsyncSandboxRunnerAdapter } from '../infrastructure/autonomy/AsyncSandboxRunnerAdapter.js';
 import { ManifestCapabilityRegistryAdapter } from '../infrastructure/capability/ManifestCapabilityRegistryAdapter.js';
 import { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';

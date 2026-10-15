@@ -22,10 +22,14 @@ export const LOCALES: readonly Locale[] = SUPPORTED_LOCALES;
 export const DEFAULT_LOCALE: Locale = "en";
 export const SYSTEM_LOCALE = "system";
 
-/** Curated picker order; labels and flags derive from registry metadata. */
+/**
+ * Curated picker order; labels and flags derive from registry metadata.
+ * Codes must be canonical registry tags: regional forms ('pt-BR', 'zh-CN')
+ * resolve onto 'pt'/'zh' through LOCALE_ALIASES at lookup time and never
+ * appear here, so every picker row keeps a defined endonym and flag.
+ */
 const LANGUAGE_DISPLAY_ORDER = [
   "en",
-  "pt-BR",
   "pt",
   "es",
   "fr",
@@ -33,7 +37,7 @@ const LANGUAGE_DISPLAY_ORDER = [
   "it",
   "ja",
   "ko",
-  "zh-CN",
+  "zh",
   "ar",
   "he",
 ] as const satisfies readonly Locale[];

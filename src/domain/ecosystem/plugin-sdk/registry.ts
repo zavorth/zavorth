@@ -72,7 +72,7 @@ export class PluginSdkRegistry {
     // Admission gate: runs before any context is built and before any plugin
     // code executes. A denied plugin never reaches initialize().
     const authorization = await this.governancePort.authorize(plugin.manifest);
-    if (!authorization.allowed) {
+    if (authorization.allowed === false) {
       const blockedRecord: InstalledPluginRecord = {
         id: pluginId,
         plugin,

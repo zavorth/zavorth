@@ -1,5 +1,6 @@
 import * as http from 'http';
 import { BaseTool } from './BaseTool.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 
@@ -127,7 +128,7 @@ export class ZavorthWebhookReceiverTool extends BaseTool {
     } catch (error: unknown) {
       this.webhooks.delete(id);
       logger.warn('[Zavorth Webhook Receiver] network request failed', error);
-      return '';
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Webhook Receiver webhook listener start network request' }));
     }
   }
 

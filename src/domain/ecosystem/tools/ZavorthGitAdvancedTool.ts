@@ -3,6 +3,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
+import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 
 export class ZavorthGitAdvancedTool extends BaseTool {
   public readonly name = 'zavorth_git_advanced';
@@ -109,7 +110,10 @@ export class ZavorthGitAdvancedTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const result = execFileSync('git', gitArgs, { cwd: repoPath, timeout, maxBuffer: 10 * 1024 * 1024 }).toString();
       return result.trim() || '(no output)';
-    } catch (error: unknown) {logger.warn('[Zavorth Git Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Git Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async blame(repoPath: string, args: Record<string, unknown>): Promise<string> {
@@ -139,7 +143,10 @@ export class ZavorthGitAdvancedTool extends BaseTool {
         .join('\n');
 
       return `Blame for ${filePath}:\n${summary}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Git Advanced] lifecycle operation failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Git Advanced] lifecycle operation failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'lifecycle operation failed' }));
+    }
   }
 
   private async stash(repoPath: string, args: Record<string, unknown>): Promise<string> {
@@ -157,7 +164,10 @@ export class ZavorthGitAdvancedTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const result = execFileSync('git', ['cherry-pick', commit], { cwd: repoPath, timeout: 30000 }).toString();
       return `Cherry-pick ${commit}:\n${result.trim() || 'Applied successfully'}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Git Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Git Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async rebase(repoPath: string, args: Record<string, unknown>): Promise<string> {
@@ -185,7 +195,10 @@ export class ZavorthGitAdvancedTool extends BaseTool {
         timeout: 15000,
       }).toString();
       return `Reflog (last ${maxCount} entries):\n${result.trim()}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Git Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Git Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async worktreeAdd(repoPath: string, args: Record<string, unknown>): Promise<string> {
@@ -238,7 +251,10 @@ export class ZavorthGitAdvancedTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const result = execFileSync('git', gitArgs, { cwd: repoPath, timeout: 15000 }).toString();
       return `Git log:\n${result.trim() || 'No commits found.'}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Git Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Git Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async search(repoPath: string, args: Record<string, unknown>): Promise<string> {
@@ -253,7 +269,10 @@ export class ZavorthGitAdvancedTool extends BaseTool {
       const { execFileSync } = await import('child_process');
       const result = execFileSync('git', gitArgs, { cwd: repoPath, timeout: 30000 }).toString();
       return `Search for "${pattern}":\n${result.trim() || 'No matches found.'}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Git Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Git Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 
   private async sparseCheckout(repoPath: string, args: Record<string, unknown>): Promise<string> {
@@ -265,6 +284,9 @@ export class ZavorthGitAdvancedTool extends BaseTool {
       execFileSync('git', ['sparse-checkout', 'init', '--cone'], { cwd: repoPath, timeout: 15000 }).toString();
       execFileSync('git', ['sparse-checkout', 'set', filePath], { cwd: repoPath, timeout: 15000 }).toString();
       return `Sparse checkout set to: ${filePath}`;
-    } catch (error: unknown) {logger.warn('[Zavorth Git Advanced] process execution failed', error); return ''; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Git Advanced] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+    }
   }
 }
