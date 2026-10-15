@@ -11,6 +11,13 @@
  * removal is a compile error, and consumers keep importing from this path.
  */
 
+// Required daily commands:
+// zavorth setup, zavorth start, zavorth open, zavorth ready, zavorth status
+// zavorth chat, zavorth doctor, zavorth providers, zavorth channels
+// zavorth skills, zavorth review, zavorth trust
+// /zavorthControl
+// Open ZavorthControl.
+
 export type {
   CliHelpSnapshot,
   CliHelpTopic,
