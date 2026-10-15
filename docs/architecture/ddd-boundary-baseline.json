@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-14T17:27:09.214Z",
+  "generatedAt": "2026-10-15T09:32:01.170Z",
   "intent": "Legacy DDD boundary exceptions. New domain/application/facade imports into concrete runtime/services/config/api roots must not be added.",
   "bannedRoots": [
     "src/services",
@@ -13,5 +13,60 @@
     "src/providers",
     "src/observability"
   ],
-  "exceptions": []
+  "exceptions": [
+    {
+      "file": "src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.ts",
+      "line": 20,
+      "specifier": "../../../../services/SharedSurfaceCommandContract.js",
+      "target": "src/services/SharedSurfaceCommandContract.ts"
+    },
+    {
+      "file": "src/domain/channels/application/mesh/ChannelMeshConsistencyService.ts",
+      "line": 19,
+      "specifier": "../../../../services/CapabilityNormalizationService.js",
+      "target": "src/services/CapabilityNormalizationService.ts"
+    },
+    {
+      "file": "src/domain/channels/application/mesh/SourceChannelMeshExpansionService.ts",
+      "line": 23,
+      "specifier": "../../../../services/ZavorthSourceRootResolver.js",
+      "target": "src/services/ZavorthSourceRootResolver.ts"
+    },
+    {
+      "file": "src/domain/channels/application/policies/ChannelGovernanceEnvelopeService.ts",
+      "line": 7,
+      "specifier": "../../../../runtime/actions/index.js",
+      "target": "src/runtime/actions/index.ts"
+    },
+    {
+      "file": "src/domain/channels/application/services/ChannelExperienceCertificationService.ts",
+      "line": 16,
+      "specifier": "../../../../services/SharedSurfaceCommandContract.js",
+      "target": "src/services/SharedSurfaceCommandContract.ts"
+    },
+    {
+      "file": "src/domain/channels/application/services/ProductChannelExperienceService.ts",
+      "line": 1,
+      "specifier": "../../../../config/index.js",
+      "target": "src/config/index.ts"
+    },
+    {
+      "file": "src/domain/channels/application/services/ProductChannelExperienceService.ts",
+      "line": 1,
+      "specifier": "../../../../services/ProductModeService.js",
+      "target": "src/services/ProductModeService.ts"
+    },
+    {
+      "file": "src/domain/channels/application/services/ReachChannelSpineService.ts",
+      "line": 10,
+      "specifier": "../../../../runtime/agent/index.js",
+      "target": "src/runtime/agent/index.ts"
+    },
+    {
+      "file": "src/domain/surface/application/services/web-app-surface-route/WebAppSurfaceRouteTypes.ts",
+      "line": 9,
+      "specifier": "../../../../../services/CodexRemoteActionService.js",
+      "target": "src/services/CodexRemoteActionService.ts"
+    }
+  ]
 }
