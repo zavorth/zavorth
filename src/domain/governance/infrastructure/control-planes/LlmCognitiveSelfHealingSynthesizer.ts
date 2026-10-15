@@ -103,7 +103,7 @@ export function createDefaultCognitiveSelfHealingSynthesizer(
         ? `Affected Files & Code:\n${filesContext.join('\n\n')}`
         : '',
       '',
-      'Please analyze the root cause and provide the complete repaired code for the affected file(s).',
+      'Please provide the minimal, fully working repaired code for the affected file(s). Fix the root cause with safe defensive fallbacks, keep the file concise (under 25 lines), and return ONLY the code block.',
     ].filter(Boolean).join('\n\n');
 
     logger.info(`[LlmCognitiveSelfHealingSynthesizer] Prompting LLM for self-healing synthesis (incident: ${context.incidentId}, attempt: ${context.attempt})`);
@@ -188,8 +188,9 @@ export function createDefaultCognitiveSelfHealingSynthesizer(
         targetRelPath = 'repaired-component.ts';
       }
 
-      // Strip any accidental markdown header artifact from line 1 if present
-      let cleanCode = block.code;
+      // Strip any accidental markdown header or fence artifacts if present
+      let cleanCode = block.code.trim();
+      cleanCode = cleanCode.replace(/^```[a-zA-Z0-9_-]*\r?\n/, '').replace(/\r?\n```$/, '').trim();
       if (cleanCode.startsWith('# ') || cleanCode.startsWith('## ')) {
         const lines = cleanCode.split('\n');
         while (lines.length > 0 && (lines[0].startsWith('#') || !lines[0].trim())) {
@@ -197,6 +198,8 @@ export function createDefaultCognitiveSelfHealingSynthesizer(
         }
         cleanCode = lines.join('\n').trim();
       }
+
+      logger.info(`[LlmCognitiveSelfHealingSynthesizer] Extracted candidate code for ${targetRelPath} (${cleanCode.length} chars)`);
 
       changes.push({
         relativePath: targetRelPath,

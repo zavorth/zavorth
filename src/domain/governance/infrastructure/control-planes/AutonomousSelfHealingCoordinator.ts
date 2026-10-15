@@ -347,21 +347,8 @@ export class AutonomousSelfHealingCoordinator {
           totalAttempts: nextAttempt,
           finalError: errMsg,
         });
-        return false;
       }
-
-      // Retry with compiler / sandbox feedback for remaining attempts
-      logger.info(
-        `[AutonomousSelfHealingCoordinator] Retrying auto-heal with validation feedback for "${incidentId}" (attempt ${nextAttempt + 1}/${this.maxHealAttempts})`,
-      );
-      const enrichedDiagnostic: SelfHealingDiagnostic = {
-        ...diagnostic,
-        errors: [
-          ...(diagnostic.errors || []),
-          `[Sandbox Validation Failed on Attempt ${nextAttempt}]: ${errMsg}`,
-        ],
-      };
-      return this.handleCanaryFailure(enrichedDiagnostic);
+      return false;
     }
   }
 }

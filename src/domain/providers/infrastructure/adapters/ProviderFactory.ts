@@ -1,7 +1,7 @@
-import { type ProviderCatalogEntry } from '../../../../domain/providers/catalog/UniversalProviderCatalog.js';
-import { ZavorthProviderFuzzyResolver, ProviderMatch } from '../../../../domain/providers/catalog/ZavorthProviderFuzzyResolver.js';
-import { providerCatalogRegistry, type ProviderCatalogUpdate, type ProviderReadiness, type RegisteredProvider } from '../../../../domain/providers/catalog/ProviderCatalogRegistry.js';
-import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
+import { type ProviderCatalogEntry } from '../../catalog/UniversalProviderCatalog.js';
+import { ZavorthProviderFuzzyResolver, ProviderMatch } from '../../catalog/ZavorthProviderFuzzyResolver.js';
+import { providerCatalogRegistry, type ProviderCatalogUpdate, type ProviderReadiness, type RegisteredProvider } from '../../catalog/ProviderCatalogRegistry.js';
+import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
 import { ZavorthUniversalAdapter } from './ZavorthUniversalAdapter.js';
 import type { AdapterConfig } from '../protocols/ProtocolAdapter.js';
 import { resolveModelCapabilities, type ModelCapabilities } from '../protocols/ModelCapabilities.js';

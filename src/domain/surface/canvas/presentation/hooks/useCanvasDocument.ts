@@ -8,6 +8,14 @@
  * detected across the whole tree (title prefix match) so the Studio can
  * surface an amber integrity indicator.
  *
+ * D4 streaming: `generateStreaming` consumes the governed
+ * 'generate-stream' SSE route through the pure
+ * `consumeCanvasGenerationStream` helper and assembles partial documents
+ * progressively with `CanvasProgressiveDocumentAssembler` — the document
+ * mode renders while chunks arrive, and the workspace overlays react via
+ * the 'generating' status. SSR (no window) and body-less responses fall
+ * back to the single-shot `generate` path, which stays untouched.
+ *
  * Zero external dependencies: React hooks + the canvas domain types only.
  */
 
@@ -19,6 +27,8 @@ import type {
   CanvasPromptGenerationServiceOptions,
   CanvasGenerationOutcome,
 } from '../../application/services/CanvasPromptGenerationService.js';
+import { CanvasProgressiveDocumentAssembler } from '../../application/services/CanvasStreamingGenerationService.js';
+import { consumeCanvasGenerationStream } from './CanvasGenerationStreamConsumer.js';
 
 export type CanvasDocumentStatus = 'idle' | 'generating' | 'ready' | 'error';
 
@@ -45,6 +55,8 @@ export interface CanvasGenerateOptions {
 export interface UseCanvasDocumentResult extends CanvasDocumentState {
   setDocument: (doc: CanvasDocument | null) => void;
   generate: (prompt: string, options?: CanvasGenerateOptions) => Promise<void>;
+  /** D4: SSE-streaming generation over the governed generate-stream route. */
+  generateStreaming: (prompt: string, options?: CanvasGenerateOptions) => Promise<void>;
   reset: () => void;
 }
 
@@ -139,5 +151,80 @@ export function useCanvasDocument(
     setError(null);
   }, []);
 
-  return { document, status, error, health, setDocument, generate, reset };
+  const generateStreaming = useCallback(
+    async (prompt: string, options?: CanvasGenerateOptions): Promise<void> => {
+      // Streaming requires a browser fetch exposing response.body; SSR and
+      // body-less transports fall back to the single-shot generate path.
+      if (typeof window === 'undefined') {
+        await generate(prompt, options);
+        return;
+      }
+      setStatus('generating');
+      setError(null);
+      let response: Response | null = null;
+      try {
+        response = await fetch('/api/web/canvas/workspace', {
+          method: 'POST',
+          headers: { Accept: 'text/event-stream', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'generate-stream', prompt, context: options?.context }),
+        });
+      } catch {
+        await generate(prompt, options);
+        return;
+      }
+      if (!response.ok || !response.body) {
+        await generate(prompt, options);
+        return;
+      }
+      const assembler = new CanvasProgressiveDocumentAssembler();
+      let settled: 'done' | 'error' | null = null;
+      try {
+        await consumeCanvasGenerationStream(response, {
+          onChunk: (text) => {
+            const partial = assembler.push(text);
+            if (partial) {
+              // Progressive render: every assembled partial becomes the
+              // live document while the stream keeps flowing (status
+              // stays 'generating', so streaming overlays stay active).
+              setDocumentState(partial);
+              setHealth(inspectCanvasHealth(partial.nodes));
+            }
+          },
+          onDone: (document) => {
+            settled = 'done';
+            const finalDocument = document ?? assembler.finish();
+            setDocumentState(finalDocument);
+            setHealth(finalDocument ? inspectCanvasHealth(finalDocument.nodes) : EMPTY_HEALTH);
+            setStatus('ready');
+          },
+          onError: (message) => {
+            settled = 'error';
+            setError(new Error(message));
+            setStatus('error');
+          },
+        });
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err : new Error(String(err)));
+        setStatus('error');
+        return;
+      }
+      if (settled === null) {
+        // Truncated stream (connection cut before a terminal event):
+        // keep deterministic fail-closed semantics — assembled partials
+        // survive as a ready document, otherwise surface an error.
+        const assembled = assembler.rawLength > 0 ? assembler.finish() : null;
+        if (assembled) {
+          setDocumentState(assembled);
+          setHealth(inspectCanvasHealth(assembled.nodes));
+          setStatus('ready');
+        } else {
+          setError(new Error('Canvas generation stream ended without a completion event.'));
+          setStatus('error');
+        }
+      }
+    },
+    [generate],
+  );
+
+  return { document, status, error, health, setDocument, generate, generateStreaming, reset };
 }

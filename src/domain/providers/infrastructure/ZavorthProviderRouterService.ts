@@ -18,10 +18,10 @@ import { ZavorthContextBudgetService } from './ZavorthContextBudgetService.js';
 import {
   ProviderIntegrationRegistry,
   getDefaultProviderIntegrationRegistry,
-} from './catalog/ProviderIntegrationRegistry.js';
+} from '../catalog/ProviderIntegrationRegistry.js';
 import type {
   ProviderIntegrationRouteManifest,
-} from './catalog/ProviderIntegrationManifest.js';
+} from '../catalog/ProviderIntegrationManifest.js';
 
 // ---------------------------------------------------------------------------
 // Internal types
@@ -174,7 +174,7 @@ function resolveBaseUrl(route: ProviderIntegrationRouteManifest): string {
 
 function resolveModels(route: ProviderIntegrationRouteManifest): string[] {
   if (route.models && route.models.length > 0) {
-    return route.models.map((m) => m.modelId);
+    return route.models.map((m: { modelId: string }) => m.modelId);
   }
   return [];
 }
