@@ -4,7 +4,7 @@
  * folder removes the channel from the next scan with zero compile-time impact.
  */
 
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../config/index.js';
 import { WhatsAppGateway } from './WhatsAppGateway.js';
 import { whatsappDescriptor } from '../channelDescriptorCatalog.js';
 import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';

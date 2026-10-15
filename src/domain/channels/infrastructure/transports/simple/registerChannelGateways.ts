@@ -4,7 +4,7 @@
  * removes all twenty channels from the next scan with zero compile-time impact.
  */
 
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../config/index.js';
 import { MatrixGateway } from './MatrixGateway.js';
 import { LineGateway } from './LineGateway.js';
 import { GoogleChatGateway } from './GoogleChatGateway.js';

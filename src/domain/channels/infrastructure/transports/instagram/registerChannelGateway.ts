@@ -4,7 +4,7 @@
  * folder removes the channel from the next scan with zero compile-time impact.
  */
 
-import { config } from '../../../../../../config/index.js';
+import { config } from '../../../../../config/index.js';
 import { InstagramGateway } from '../../../../../gateways/channels/instagram/InstagramGateway.js';
 import { instagramDescriptor } from '../channelDescriptorCatalog.js';
 import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
