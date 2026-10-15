@@ -4,11 +4,11 @@ import {
   type ChannelAdapterStatus,
   type RuntimeChannelDescriptor,
   type RuntimeChannelDescriptorContract,
-} from '../contracts/ChannelMeshContract.js';
+} from '../../../../contracts/ChannelMeshContract.js';
 import { GatewayChannelAdapterRegistryService } from './GatewayChannelAdapterRegistryService.js';
 
-import type { PlatformReadiness } from '../contracts/PlatformContract.js';
-import { PlatformCapabilityService } from './PlatformCapabilityService.js';
+import type { PlatformReadiness } from '../../../../contracts/PlatformContract.js';
+import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
 
 type GatewayChannelRegistryRuntime = {
   now?: () => Date;

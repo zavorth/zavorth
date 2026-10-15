@@ -1,4 +1,4 @@
-import { ZAVORTH_CHANNEL_LONG_TAIL_ACTIVATION_CONTRACT_VERSION } from '../contracts/ChannelLongTailActivationContract.js';
+import { ZAVORTH_CHANNEL_LONG_TAIL_ACTIVATION_CONTRACT_VERSION } from '../../../../contracts/ChannelLongTailActivationContract.js';
 
 import {
   BotHttpChannelLiveClient,
@@ -6,7 +6,7 @@ import {
   WebhookChannelLiveClient,
   type ChannelLongTailAdapterFamily,
   type ChannelLongTailExecFileImpl,
-} from '../adapters/channels/ChannelLongTailLiveClients.js';
+} from '../../../../adapters/channels/ChannelLongTailLiveClients.js';
 import type {
   ChannelLongTailActivationConfigSchema,
   ChannelLongTailActivationEntry,
@@ -16,13 +16,13 @@ import type {
   ChannelLongTailActivationSnapshot,
   ChannelLongTailConfiguredDoctorReceipt,
   ChannelLongTailStagingLiveReceipt,
-} from '../contracts/ChannelLongTailActivationContract.js';
+} from '../../../../contracts/ChannelLongTailActivationContract.js';
 
-import type { LiveReadinessEntry } from '../contracts/LiveReadinessContract.js';
-import { channelIdsEqual, normalizeChannelId } from '../channels/normalizeChannelId.js';
+import type { LiveReadinessEntry } from '../../../../contracts/LiveReadinessContract.js';
+import { channelIdsEqual, normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
 import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
-import { logger } from '../logger.js';
-import { asErrorLike } from '../utils/errorLike.js';
+import { logger } from '../../../..//logger.js';
+import { asErrorLike } from '../../../../utils/errorLike.js';
 
 type ChannelLongTailActivationRuntime = {
   now?: () => Date;

@@ -1,14 +1,14 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import type {
   PlatformCapability,
   PlatformKey,
   PlatformReadiness,
-} from '../contracts/PlatformContract.js';
-import { PlatformCapabilityService } from './PlatformCapabilityService.js';
+} from '../../../../contracts/PlatformContract.js';
+import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
 
-import { EnvFileService, type EnvFileEntry, type EnvFileWriteReport } from './EnvFileService.js';
+import { EnvFileService, type EnvFileEntry, type EnvFileWriteReport } from '../../../../services/EnvFileService.js';
 import { ChannelScaffoldStrategyRegistry } from './ChannelScaffoldStrategyRegistry.js';
 import type { ChannelInstallMode } from './ChannelScaffoldStrategy.js';
 

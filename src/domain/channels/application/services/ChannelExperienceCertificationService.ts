@@ -2,24 +2,24 @@ import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
   ChannelMeshActionKind,
-} from '../contracts/ChannelMeshContract.js';
+} from '../../../../contracts/ChannelMeshContract.js';
 import type {
   ChannelExperienceCertificationCheck,
   ChannelExperienceCertificationEntry,
   ChannelExperienceCertificationStatus,
   ChannelExperienceCertificationSnapshot,
-} from '../contracts/ChannelExperienceCertificationContract.js';
+} from '../../../../contracts/ChannelExperienceCertificationContract.js';
 import type {
   ChannelExperienceConsistencyEntry,
   ChannelExperienceConsistencySnapshot,
 } from './ChannelExperienceConsistencyService.js';
 import { ChannelExperienceConsistencyService } from './ChannelExperienceConsistencyService.js';
 
-import { getSharedSurfaceCommandContract } from './SharedSurfaceCommandContract.js';
-import { createSurfaceResponse, renderSurfaceResponseForTarget } from '../domain/surface/application/surface-response/index.js';
-import { isSharedSurfaceChannelCallbackAction } from '../domain/surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
-import { resolveSharedSurfaceRenderTarget } from '../domain/surface/presentation/shared-surface/SharedSurfaceResponseSender.js';
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
+import { getSharedSurfaceCommandContract } from '../../../../services/SharedSurfaceCommandContract.js';
+import { createSurfaceResponse, renderSurfaceResponseForTarget } from '../../../surface/application/surface-response/index.js';
+import { isSharedSurfaceChannelCallbackAction } from '../../../surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
+import { resolveSharedSurfaceRenderTarget } from '../../../surface/presentation/shared-surface/SharedSurfaceResponseSender.js';
+import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
 
 type ChannelExperienceCertificationRuntime = {
   now?: () => Date;

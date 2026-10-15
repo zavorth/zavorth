@@ -2,7 +2,7 @@ import {
   isChannelOperator,
   canChannelActorWriteLearning,
   isChannelHostMutationCommand,
-} from './ChannelOperatorAuth.js';
+} from '../security/ChannelOperatorAuth.js';
 
 export function isZavorthTelegramOperator(userId: string | number | null | undefined): boolean {
   return isChannelOperator(userId);

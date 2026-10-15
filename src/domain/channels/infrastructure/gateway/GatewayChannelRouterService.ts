@@ -1,24 +1,24 @@
-import type { MessageChannel, TaskSource } from '../contracts/PlatformContract.js';
-import type { SurfaceTaskDispatcherLike } from '../orchestrator/SurfaceRuntime.js';
+import type { MessageChannel, TaskSource } from '../../../../contracts/PlatformContract.js';
+import type { SurfaceTaskDispatcherLike } from '../../../../orchestrator/SurfaceRuntime.js';
 import {
   GatewayChannelRegistryService,
   type GatewayChannelRegistryEntry,
 } from './GatewayChannelRegistryService.js';
 import {
   GatewaySessionReadModelService,
-} from '../runtime/sessions/GatewaySessionReadModelService.js';
+} from '../../../../runtime/sessions/GatewaySessionReadModelService.js';
 import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,
-} from '../runtime/sessions/GatewaySessionStoreService.js';
+} from '../../../../runtime/sessions/GatewaySessionStoreService.js';
 
 
 import type {
   GatewaySessionListSnapshot,
   GatewaySessionSnapshot,
-} from '../runtime/sessions/GatewaySessionService.js';
-import { asRecordLike, readList } from '../utils/metadataAccess.js';
-import type { WebComposerMention } from '../contracts/ui/WebComposer.js';
+} from '../../../../runtime/sessions/GatewaySessionService.js';
+import { asRecordLike, readList } from '../../../../utils/metadataAccess.js';
+import type { WebComposerMention } from '../../../../contracts/ui/WebComposer.js';
 
 export type GatewaySessionSendResult = {
   ok: boolean;

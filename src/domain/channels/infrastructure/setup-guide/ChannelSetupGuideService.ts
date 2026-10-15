@@ -1,15 +1,15 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../config/index.js';
-import { PlatformCapabilityService } from './PlatformCapabilityService.js';
-import { applyChannelSetup } from '../domain/channels/infrastructure/setup-guide/ChannelSetupGuideApplySupport.js';
-import { buildChannelSetupCatalog } from '../domain/channels/infrastructure/setup-guide/ChannelSetupGuideCatalog.js';
+import { config } from '../../../../config/index.js';
+import { PlatformCapabilityService } from '../../../../services/PlatformCapabilityService.js';
+import { applyChannelSetup } from './ChannelSetupGuideApplySupport.js';
+import { buildChannelSetupCatalog } from './ChannelSetupGuideCatalog.js';
 import type {
   ChannelSetupApplyInput,
   ChannelSetupApplyResult,
   ChannelSetupCatalogReport,
   ChannelSetupGuideRuntime,
-} from '../domain/channels/domain/ChannelSetupGuideTypes.js';
+} from '../../domain/ChannelSetupGuideTypes.js';
 
 export type {
   ChannelSetupApplyInput,
@@ -19,8 +19,8 @@ export type {
   ChannelSetupChannelId,
   ChannelSetupGuideRuntime,
   ChannelSetupMode,
-} from '../domain/channels/domain/ChannelSetupGuideTypes.js';
-export { readEnvFileMap, upsertEnvFileValues } from '../domain/channels/infrastructure/setup-guide/ChannelSetupGuideEnvSupport.js';
+} from '../../domain/ChannelSetupGuideTypes.js';
+export { readEnvFileMap, upsertEnvFileValues } from './ChannelSetupGuideEnvSupport.js';
 
 export class ChannelSetupGuideService {
   private readonly envFilePath: string;

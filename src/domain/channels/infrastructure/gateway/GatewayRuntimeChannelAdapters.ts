@@ -4,8 +4,8 @@ import type {
   ChannelConnectionSnapshot,
   ChannelStatusRow,
   ChannelStatusRowTone,
-} from '../contracts/ChannelMeshContract.js';
-import type { LiveChannelGatewayContract } from '../contracts/PlatformContract.js';
+} from '../../../../contracts/ChannelMeshContract.js';
+import type { LiveChannelGatewayContract } from '../../../../contracts/PlatformContract.js';
 export type RuntimeAwareChannelGateway = LiveChannelGatewayContract;
 
 export class WebRuntimeChannelAdapter implements ChannelAdapterContract {

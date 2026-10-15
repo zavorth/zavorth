@@ -1,8 +1,8 @@
-import { config } from '../config/index.js';
+import { config } from '../../../../config/index.js';
 import {
   buildZavorthProductModeSnapshot,
   type ZavorthProductModeSnapshot,
-} from './ProductModeService.js';
+} from '../../../../services/ProductModeService.js';
 
 export type ProductChannelJourneyId = 'web-only' | 'web+telegram';
 export type ProductChannelSurfaceId = 'control' | 'telegram' | 'discord' | 'cli' | string;

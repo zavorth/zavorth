@@ -7,16 +7,16 @@ import {
   type ChannelConnectionPlaybookStatus,
   type ChannelConnectionPlaybookStep,
   type ChannelConnectionStepStatus,
-} from '../contracts/ChannelConnectionPlaybookContract.js';
-import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../contracts/ChannelMeshContract.js';
+} from '../../../../contracts/ChannelConnectionPlaybookContract.js';
+import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../../../contracts/ChannelMeshContract.js';
 import {
   PLATFORM_KEYS,
   normalizePlatformKey,
   type PlatformKey,
-} from '../contracts/PlatformContract.js';
+} from '../../../../contracts/PlatformContract.js';
 import { ChannelSetupAssistantService, type ChannelSetupAssistantOption, type ChannelSetupAssistantSession } from './ChannelSetupAssistantService.js';
 
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
+import { ZavorthChannelMeshService } from '../services/ZavorthChannelMeshService.js';
 
 type ChannelSetupAssistantLike = Pick<ChannelSetupAssistantService, 'buildSession'>;
 type ChannelMeshLike = Pick<ZavorthChannelMeshService, 'buildSnapshot'>;

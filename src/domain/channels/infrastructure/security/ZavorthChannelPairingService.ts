@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { asErrorLike } from '../utils/errorLike';
-import { logger } from '../logger.js';
+import { asErrorLike } from '../../../../utils/errorLike';
+import { logger } from '../../../..//logger.js';
 
 export class ZavorthChannelPairingService {
   private static instance: ZavorthChannelPairingService | null = null;

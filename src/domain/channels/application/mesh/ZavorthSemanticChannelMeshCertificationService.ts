@@ -5,11 +5,11 @@ import type {
   ChannelRuntimeReceipt,
   SourceChannelMeshExpansionSnapshot,
   SourceChannelMeshPackageName,
-} from '../contracts/SourceChannelMeshExpansionContract.js';
+} from '../../../../contracts/SourceChannelMeshExpansionContract.js';
 import { SourceChannelMeshExpansionService } from './SourceChannelMeshExpansionService.js';
-import { ZAVORTH_SEMANTIC_CHANNEL_MESH_CERTIFICATION_CONTRACT_VERSION } from '../contracts/ZavorthSemanticChannelMeshCertificationContract.js';
+import { ZAVORTH_SEMANTIC_CHANNEL_MESH_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/ZavorthSemanticChannelMeshCertificationContract.js';
 
-import { SourceChannelSecretPolicyService } from './SourceChannelSecretPolicyService.js';
+import { SourceChannelSecretPolicyService } from '../../infrastructure/security/SourceChannelSecretPolicyService.js';
 import type {
   ZavorthSemanticChannelMeshCertificationSnapshot,
   ZavorthSemanticChannelMeshCertificationStatus,
@@ -18,7 +18,7 @@ import type {
   ZavorthSemanticChannelMeshClaimPriority,
   ZavorthSemanticChannelMeshClaimStatus,
   ZavorthSemanticChannelSecretScenario,
-} from '../contracts/ZavorthSemanticChannelMeshCertificationContract.js';
+} from '../../../../contracts/ZavorthSemanticChannelMeshCertificationContract.js';
 
 type Runtime = {
   now?: () => Date;

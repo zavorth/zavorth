@@ -1,8 +1,8 @@
-import { logger } from '../logger.js';
+import { logger } from '../../../..//logger.js';
 import fs from 'fs';
-import { config } from '../config/index.js';
-import { ChannelGatewayFactory } from '../gateways/ChannelGatewayFactory.js';
-import { normalizeChannelId } from '../channels/normalizeChannelId.js';
+import { config } from '../../../../config/index.js';
+import { ChannelGatewayFactory } from '../../../../gateways/ChannelGatewayFactory.js';
+import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
 import {
   inspectDiscordChannel,
   inspectSlackChannel,
@@ -19,7 +19,7 @@ inspectEmailChannel,
   writeChannelProviderDoctorReport,
   type ChannelProviderDoctorEnvironment,
 } from '../../../../channel-provider-doctor/ChannelProviderDoctorSupport.js';
-import { asRecordLike, readRecord } from '../utils/metadataAccess.js';
+import { asRecordLike, readRecord } from '../../../../utils/metadataAccess.js';
 
 export type ChannelProviderDoctorItem = {
   channelId: 'slack' | 'whatsapp' | 'discord' | 'telegram' | 'signal' | 'imessage' | 'teams' | 'email' | string;

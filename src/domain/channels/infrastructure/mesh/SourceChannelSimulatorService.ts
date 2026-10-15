@@ -4,7 +4,7 @@ import type {
   ChannelRuntimeMessage,
   ChannelRuntimeReceipt,
   ChannelSimulatorSnapshot,
-} from '../contracts/SourceChannelMeshExpansionContract.js';
+} from '../../../../contracts/SourceChannelMeshExpansionContract.js';
 
 type Runtime = {
   now?: () => Date;

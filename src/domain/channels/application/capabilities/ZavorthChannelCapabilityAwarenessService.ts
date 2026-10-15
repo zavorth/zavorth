@@ -5,7 +5,7 @@ import {
   renderSurfaceResponseForTarget,
   type SurfaceRenderedResponse,
   type SurfaceResponse,
-} from '../domain/surface/application/surface-response/index.js';
+} from '../../../surface/application/surface-response/index.js';
 import {
   CHANNEL_CAPABILITY_CONTRACT_VERSION,
   type ChannelCapabilityAdaptedResponse,
@@ -16,14 +16,14 @@ import {
   type ChannelCapabilitySnapshot,
   type SensoryMeshCapability,
   type SensoryModality,
-} from '../contracts/ChannelCapabilityContract.js';
-import { BUILTIN_SURFACE_DESCRIPTORS } from '../domain/channels/infrastructure/transports/registerBuiltinChannels.js';
-import { getSharedSurfaceCommandContract } from './SharedSurfaceCommandContract.js';
+} from '../../../../contracts/ChannelCapabilityContract.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../../infrastructure/transports/registerBuiltinChannels.js';
+import { getSharedSurfaceCommandContract } from '../../../../services/SharedSurfaceCommandContract.js';
 import {
   ChannelCapabilityEvidenceStore,
   type ChannelCapabilityDriftReport,
   type ResolvedChannelAffordance,
-} from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+} from '../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 
 type Runtime = {
   now?: () => Date;

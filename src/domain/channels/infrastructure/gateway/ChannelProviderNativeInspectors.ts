@@ -1,9 +1,9 @@
 
-import { config } from '../../config/index.js';
-import type { ChannelProviderDoctorItem } from '../ChannelProviderDoctorService.js';
-import { logger } from '../../logger.js';
-import { errorMessage } from '../../utils/errorLike.js';
-import { asRecordLike } from '../../utils/metadataAccess.js';
+import { config } from '../../../../config/index.js';
+import type { ChannelProviderDoctorItem } from './ChannelProviderDoctorService.js';
+import { logger } from '../../../..//logger.js';
+import { errorMessage } from '../../../../utils/errorLike.js';
+import { asRecordLike } from '../../../../utils/metadataAccess.js';
 type ChannelCapabilityLifecycleHint = {
   dormant: boolean;
   notes: string | null;

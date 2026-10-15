@@ -1,14 +1,14 @@
-import type { ChannelAdapterStatus } from '../contracts/ChannelMeshContract.js';
+import type { ChannelAdapterStatus } from '../../../../contracts/ChannelMeshContract.js';
 import {
   ZAVORTH_CHANNEL_CAPABILITY_ATLAS_CONTRACT_VERSION,
   type ZavorthChannelCapabilityAtlasEntry,
   type ZavorthChannelCapabilityAtlasSnapshot,
   type ZavorthChannelCapabilityAtlasState,
   type ZavorthChannelCapabilityAtlasStatus,
-} from '../contracts/ZavorthChannelCapabilityAtlasContract.js';
-import type { ChannelLongTailActivationEntry } from '../contracts/ChannelLongTailActivationContract.js';
-import { ChannelLongTailActivationService } from './ChannelLongTailActivationService.js';
-import { GatewayChannelAdapterRegistryService } from './GatewayChannelAdapterRegistryService.js';
+} from '../../../../contracts/ZavorthChannelCapabilityAtlasContract.js';
+import type { ChannelLongTailActivationEntry } from '../../../../contracts/ChannelLongTailActivationContract.js';
+import { ChannelLongTailActivationService } from '../../infrastructure/runtime-access/ChannelLongTailActivationService.js';
+import { GatewayChannelAdapterRegistryService } from '../../infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
 
 export type ZavorthChannelCapabilityAtlasRuntime = {
   now?: () => Date;

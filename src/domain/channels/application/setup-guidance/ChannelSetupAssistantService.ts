@@ -1,19 +1,19 @@
-﻿import {
+import {
   normalizePlatformKey,
   type PlatformKey,
-} from '../contracts/PlatformContract.js';
+} from '../../../../contracts/PlatformContract.js';
 import {
   ChannelInstallScaffoldService,
   type ChannelInstallApplyReport,
   type ChannelInstallMode,
   type ChannelInstallPlan,
   type ChannelInstallReport,
-} from './ChannelInstallScaffoldService.js';
+} from '../../infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import {
   ChannelProviderDoctorService,
   type ChannelProviderDoctorItem,
   type ChannelProviderDoctorReport,
-} from './ChannelProviderDoctorService.js';
+} from '../../infrastructure/gateway/ChannelProviderDoctorService.js';
 
 
 type ChannelMeshSnapshotLike = {

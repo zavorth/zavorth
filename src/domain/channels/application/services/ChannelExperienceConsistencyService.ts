@@ -1,7 +1,7 @@
-import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../contracts/ChannelMeshContract.js';
-import { isSharedSurfaceChannelCallbackAction } from '../domain/surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
+import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../../../contracts/ChannelMeshContract.js';
+import { isSharedSurfaceChannelCallbackAction } from '../../../surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
 
-import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
+import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
 
 export type ChannelExperienceConsistencyStatus = 'complete' | 'usable' | 'partial' | 'missing';
 export type ChannelExperienceCheckStatus = 'pass' | 'fail' | 'na';

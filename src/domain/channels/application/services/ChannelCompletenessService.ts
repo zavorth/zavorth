@@ -1,14 +1,14 @@
-import { ChannelGatewayFactory } from '../gateways/ChannelGatewayFactory.js';
+import { ChannelGatewayFactory } from '../../../../gateways/ChannelGatewayFactory.js';
 import type {
   ChannelGatewayCompletenessReport,
   ChannelGatewayDoctorSnapshot,
   WebhookGateway,
-} from '../gateways/WebhookGateway.js';
-import { ChannelLiveTransportRegistry } from '../gateways/ChannelLiveTransportRegistry.js';
-import { ChannelInstallScaffoldService } from './ChannelInstallScaffoldService.js';
-import { GatewayEventBus } from '../gateways/events/GatewayEventBus.js';
-import { ChannelPolicyManager } from '../channels/policies/ChannelPolicyManager.js';
-import { normalizeChannelId } from '../channels/normalizeChannelId.js';
+} from '../../../../gateways/WebhookGateway.js';
+import { ChannelLiveTransportRegistry } from '../../../../gateways/ChannelLiveTransportRegistry.js';
+import { ChannelInstallScaffoldService } from '../../infrastructure/channel-core/ChannelInstallScaffoldService.js';
+import { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
+import { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
+import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
 
 export const CHANNEL_COMPLETENESS_CONTRACT_VERSION = 'channel-completeness/1' as const;
 

@@ -1,12 +1,12 @@
-import type { ChannelMeshActionExecution } from '../contracts/ChannelMeshContract.js';
-import type { PlatformKey } from '../contracts/PlatformContract.js';
+import type { ChannelMeshActionExecution } from '../../../../contracts/ChannelMeshContract.js';
+import type { PlatformKey } from '../../../../contracts/PlatformContract.js';
 import type {
   ChannelSetupAssistantApplyResult,
   ChannelSetupAssistantDoctorResult,
   ChannelSetupAssistantService,
   ChannelSetupAssistantSession,
 } from './ChannelSetupAssistantService.js';
-import type { ChannelInstallMode } from './ChannelInstallScaffoldService.js';
+import type { ChannelInstallMode } from '../../infrastructure/channel-core/ChannelInstallScaffoldService.js';
 
 type ChannelSetupAssistantLike = Pick<ChannelSetupAssistantService, 'buildSession' | 'apply' | 'runDoctor'>;
 

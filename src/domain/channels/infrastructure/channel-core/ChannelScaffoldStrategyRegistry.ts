@@ -1,4 +1,4 @@
-import type { PlatformKey } from '../contracts/PlatformContract.js';
+import type { PlatformKey } from '../../../../contracts/PlatformContract.js';
 import type { ChannelScaffoldStrategy } from './ChannelScaffoldStrategy.js';
 import { CHANNEL_SCAFFOLD_STRATEGIES, defaultChannelScaffoldStrategy } from './ChannelScaffoldStrategies.js';
 

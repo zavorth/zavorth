@@ -1,8 +1,8 @@
 import type {
   ChannelAdapterStatus,
   ChannelFeatureSet,
-} from '../contracts/ChannelMeshContract.js';
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+} from '../../../../contracts/ChannelMeshContract.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import type {
   ChannelMeshAuthKind,
   ChannelMeshConnectorRoute,
@@ -11,17 +11,17 @@ import type {
   ChannelMeshConsistencySnapshot,
   ChannelMeshConsistencyStatus,
   ChannelMeshConsistencyTransportStrategy,
-} from '../contracts/ChannelMeshConsistencyContract.js';
-import { ZAVORTH_CHANNEL_MESH_CONSISTENCY_CONTRACT_VERSION } from '../contracts/ChannelMeshConsistencyContract.js';
+} from '../../../../contracts/ChannelMeshConsistencyContract.js';
+import { ZAVORTH_CHANNEL_MESH_CONSISTENCY_CONTRACT_VERSION } from '../../../../contracts/ChannelMeshConsistencyContract.js';
 
-import { normalizeChannelId } from '../channels/normalizeChannelId.js';
-import { getChannelFeatureProfile } from '../channels/ChannelFeatureProfile.js';
-import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
-import { CapabilityNormalizationService, DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES } from './CapabilityNormalizationService.js';
-import { GatewayChannelAdapterRegistryService } from './GatewayChannelAdapterRegistryService.js';
-import type { ChannelGatewayRegistry } from '../gateways/ChannelGatewayRegistry.js';
-import { ChannelGatewayBridge } from '../gateways/ChannelGatewayBridge.js';
-import { ChannelGatewayFactory } from '../gateways/ChannelGatewayFactory.js';
+import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
+import { getChannelFeatureProfile } from '../../../../channels/ChannelFeatureProfile.js';
+import { PLATFORM_KEYS } from '../../../../contracts/core/PlatformContract.js';
+import { CapabilityNormalizationService, DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES } from '../../../../services/CapabilityNormalizationService.js';
+import { GatewayChannelAdapterRegistryService } from '../../infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
+import type { ChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
+import { ChannelGatewayBridge } from '../../../../gateways/ChannelGatewayBridge.js';
+import { ChannelGatewayFactory } from '../../../../gateways/ChannelGatewayFactory.js';
 
 type ChannelMeshConsistencyRuntime = {
   now?: () => Date;

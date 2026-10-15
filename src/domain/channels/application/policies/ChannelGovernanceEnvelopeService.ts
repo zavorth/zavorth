@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto';
 import type {
   CanonicalChannelInboundMessage,
   CanonicalChannelPlatform,
-} from '../channels/contracts/ChannelMessageContract.js';
-import type { ChannelIntentEnvelope, ChannelPolicyDecision } from '../contracts/ChannelGovernanceContract.js';
-import { ZavorthActionCatalog } from '../runtime/actions/index.js';
+} from '../../../../channels/contracts/ChannelMessageContract.js';
+import type { ChannelIntentEnvelope, ChannelPolicyDecision } from '../../../../contracts/ChannelGovernanceContract.js';
+import { ZavorthActionCatalog } from '../../../../runtime/actions/index.js';
 
 type ChannelGovernanceEnvelopeServiceOptions = {
   now?: () => Date;

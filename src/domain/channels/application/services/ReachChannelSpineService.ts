@@ -7,18 +7,18 @@ import {
   type ReachChannelSpineReadiness,
   type ReachChannelSpineReceipt,
   type ReachChannelSpineSnapshot,
-} from '../contracts/channel/ReachChannelSpineContract.js';
+} from '../../../../contracts/channel/ReachChannelSpineContract.js';
 import {
   AgentRunService,
   CrossChannelContinuityService,
   type CrossChannelContinuitySnapshot,
   type UniversalAgentChannel,
-} from '../runtime/agent/index.js';
-import { ChannelInstallScaffoldService } from './ChannelInstallScaffoldService.js';
-import { ChannelLiveActivationService } from './ChannelLiveActivationService.js';
-import type { PlatformKey } from '../contracts/PlatformContract.js';
+} from '../../../../runtime/agent/index.js';
+import { ChannelInstallScaffoldService } from '../../infrastructure/channel-core/ChannelInstallScaffoldService.js';
+import { ChannelLiveActivationService } from '../../infrastructure/runtime-access/ChannelLiveActivationService.js';
+import type { PlatformKey } from '../../../../contracts/PlatformContract.js';
 
-export { REACH_CHANNEL_SPINE_CONTRACT_VERSION } from '../contracts/channel/ReachChannelSpineContract.js';
+export { REACH_CHANNEL_SPINE_CONTRACT_VERSION } from '../../../../contracts/channel/ReachChannelSpineContract.js';
 
 /** Operator surfaces always in the product ring. */
 const STABLE_RING: ReachChannelSpineMemberId[] = ['web', 'cli', 'telegram', 'discord', 'slack'];
