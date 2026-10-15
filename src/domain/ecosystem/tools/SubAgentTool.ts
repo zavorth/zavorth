@@ -5,6 +5,7 @@ import {
   type SubAgentJobStatus,
   type SubAgentExecutionHandler,
 } from '../../execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
+import { createRealAgenticSubAgentExecutionHandler } from '../../execution/infrastructure/agent/RealAgenticSubAgentExecutor.js';
 
 export interface SubAgentToolOptions {
   readonly spawner?: BackgroundSubAgentSpawner;
@@ -97,19 +98,7 @@ export class SubAgentTool extends BaseTool {
         const timeoutMs = typeof args.timeoutMs === 'number' && args.timeoutMs > 0 ? args.timeoutMs : undefined;
 
         const handler: SubAgentExecutionHandler =
-          this.defaultHandler ??
-          (async (taskInput: unknown, abortSignal: AbortSignal) => {
-            if (abortSignal.aborted) {
-              throw new Error('Task aborted prior to execution.');
-            }
-            return {
-              ok: true,
-              taskName,
-              completedAt: new Date().toISOString(),
-              message: `Sub-agent completed task "${taskName}".`,
-              echoInput: taskInput,
-            };
-          });
+          this.defaultHandler ?? createRealAgenticSubAgentExecutionHandler();
 
         const spawnResult = await this.spawner.spawn({
           taskName,

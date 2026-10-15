@@ -129,6 +129,10 @@ export class ToolHookPipelineService {
   private readonly workspaceHooks: WorkspaceHookService;
   private readonly automationHooks: Pick<ZavorthAutomationHookService, 'runEvent'>;
   private readonly listeners = new Map<string, Set<HookListenerRegistration>>();
+  private readonly customEvents = new Map<
+    string,
+    { label: string; scope: 'gateway' | 'session' | 'tool' | 'runtime' | 'integration' | 'plugin' | 'transport' }
+  >();
 
   public static getDefaultPipeline(): ToolHookPipelineService {
     if (!ToolHookPipelineService.defaultInstance) {
@@ -151,10 +155,50 @@ export class ToolHookPipelineService {
     this.automationHooks = runtime.automationHookService || new ZavorthAutomationHookService({ now: this.now });
   }
 
+  public registerCustomHook(
+    event: string,
+    metadata?: {
+      label?: string;
+      scope?: 'gateway' | 'session' | 'tool' | 'runtime' | 'integration' | 'plugin' | 'transport';
+    },
+  ): void {
+    const normalized = this.normalizeEvent(event);
+    this.customEvents.set(normalized, {
+      label: metadata?.label || `Custom dynamic hook: ${normalized}`,
+      scope: metadata?.scope || 'runtime',
+    });
+  }
+
   public buildSnapshot(): ToolHookPipelineSnapshot {
+    const combined = new Map<string, {
+      name: ZavorthPluginRuntimeHookEvent;
+      label: string;
+      scope: 'gateway' | 'session' | 'tool' | 'runtime' | 'integration' | 'plugin' | 'transport';
+    }>();
+
+    for (const b of BUILTIN_EVENTS) {
+      combined.set(b.name, { ...b });
+    }
+    for (const [evt, meta] of this.customEvents.entries()) {
+      combined.set(evt, {
+        name: evt as ZavorthPluginRuntimeHookEvent,
+        label: meta.label,
+        scope: meta.scope,
+      });
+    }
+    for (const activeEvt of this.listActiveEvents()) {
+      if (!combined.has(activeEvt)) {
+        combined.set(activeEvt, {
+          name: activeEvt as ZavorthPluginRuntimeHookEvent,
+          label: `Active dynamic hook: ${activeEvt}`,
+          scope: 'runtime',
+        });
+      }
+    }
+
     return {
       generatedAt: this.now().toISOString(),
-      events: BUILTIN_EVENTS.map((entry) => ({ ...entry })),
+      events: Array.from(combined.values()),
     };
   }
 

@@ -159,7 +159,7 @@ export type DynamicModRecord = {
   description: string;
   priority?: number;
   enabled: boolean;
-  hooks: ZavorthPluginRuntimeHookEvent[];
+  hooks: Array<ZavorthPluginRuntimeHookEvent | string>;
   rules?: DynamicModRule[];
   handlerCode?: string;
   syntheticModulePath?: string;
@@ -175,6 +175,7 @@ export interface EcosystemExtensionsSubsystemOptions {
   readonly initialDynamicMods?: readonly DynamicModRecord[];
   readonly initialDisabledPlugins?: readonly string[];
   readonly hookPipeline?: ToolHookPipelineService;
+  readonly persistToDisk?: boolean;
 }
 
 function getDeepValue(obj: unknown, pathStr: string): unknown {
@@ -380,6 +381,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
   public readonly sensitivity = 'normal' as const;
 
   private readonly persistencePath: string;
+  private readonly persistToDisk: boolean;
   private activeSkills: Set<string> = new Set(['arquiteto', 'clean-code', 'frontend-design']);
   private disabledTools: Set<string> = new Set();
   private static activeInstance?: EcosystemExtensionsSubsystem;
@@ -401,6 +403,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
 
   constructor(options?: EcosystemExtensionsSubsystemOptions) {
     EcosystemExtensionsSubsystem.activeInstance = this;
+    this.persistToDisk = options?.persistToDisk ?? true;
     this.persistencePath =
       options?.persistencePath ??
       path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'extensions.json');
@@ -514,9 +517,8 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
                 type: 'array',
                 items: {
                   type: 'string',
-                  enum: [...ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS],
                 },
-                description: `Target runtime hooks. Valid canonical hooks: ${ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS.join(', ')}`,
+                description: `Target runtime hooks. Supports built-in canonical hooks (${ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS.join(', ')}) as well as custom dynamic hooks created at runtime (e.g. "custom.before_action", "workflow.step").`,
               },
               rules: {
                 type: 'array',
@@ -642,21 +644,17 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
         if (typeof mod.hook === 'string') rawHooksList.push(mod.hook);
         if (typeof mod.event === 'string') rawHooksList.push(mod.event);
 
-        const normalizedHooks: ZavorthPluginRuntimeHookEvent[] = [];
+        const normalizedHooks: string[] = [];
         for (const rawHook of rawHooksList) {
-          const normalized = normalizeHookEvent(rawHook);
-          if ((ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS as readonly string[]).includes(normalized)) {
-            if (!normalizedHooks.includes(normalized as ZavorthPluginRuntimeHookEvent)) {
-              normalizedHooks.push(normalized as ZavorthPluginRuntimeHookEvent);
+          const normalized = normalizeHookEvent(rawHook) || (typeof rawHook === 'string' ? rawHook.trim() : '');
+          if (normalized.length > 0) {
+            if (!normalizedHooks.includes(normalized)) {
+              normalizedHooks.push(normalized);
             }
-          } else {
-            errors.push(
-              `Invalid hook "${rawHook}". Valid hook events are: ${ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS.join(', ')}.`,
-            );
           }
         }
 
-        mod.hooks = normalizedHooks;
+        mod.hooks = normalizedHooks as ZavorthPluginRuntimeHookEvent[];
 
         if (normalizedHooks.length === 0 && errors.length === 0) {
           errors.push('Field "mod.hooks" non-empty array of valid hook events is required.');
@@ -1106,7 +1104,26 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
               }
             }
 
-            const targetPath = explicitPath || defaultField;
+            let dynamicField: string | undefined;
+            if (!explicitPath) {
+              const priorityKeys = ['text', 'content', 'message', 'command', 'query', 'payload', 'body', 'data', 'step', 'action'];
+              for (const k of priorityKeys) {
+                if (k in currentContext && typeof currentContext[k] === 'string') {
+                  dynamicField = k;
+                  break;
+                }
+              }
+              if (!dynamicField) {
+                for (const [key, val] of Object.entries(currentContext)) {
+                  if (typeof val === 'string' && !['event', 'workspace', 'jobId', 'vetoReason'].includes(key)) {
+                    dynamicField = key;
+                    break;
+                  }
+                }
+              }
+            }
+
+            const targetPath = explicitPath || dynamicField || defaultField;
 
             // Direct prefix / prepend on rule or in transform object or transform as string
             let prefixToApply: string | undefined;
@@ -1237,6 +1254,9 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
   }
 
   private loadPersistedState(): void {
+    if (!this.persistToDisk) {
+      return;
+    }
     try {
       if (!fs.existsSync(this.persistencePath)) {
         return;
@@ -1276,6 +1296,9 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
   }
 
   private savePersistedState(): void {
+    if (!this.persistToDisk) {
+      return;
+    }
     try {
       fs.mkdirSync(path.dirname(this.persistencePath), { recursive: true });
       const record = {

@@ -150,4 +150,40 @@ describe('SubAgentTool Unit Suite', () => {
     expect(cancelNoId.status).toBe('error');
     expect(cancelNoId.message).toContain('jobId');
   });
+
+  it('executes real agentic work without superficial echo payloads', async () => {
+    const spawnRaw = await tool.execute({
+      action: 'spawn',
+      taskName: 'analyze-cognitive-subsystem',
+      input: { scope: 'src/domain/governance', depth: 2, query: 'inspect health' },
+    });
+
+    const spawnRes = JSON.parse(spawnRaw) as { jobId: string };
+    expect(spawnRes.jobId).toBeDefined();
+
+    // Give background execution a moment to complete
+    for (let i = 0; i < 20; i++) {
+      const job = spawner.getJob(spawnRes.jobId);
+      if (job?.status === 'completed') break;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+
+    const completedJob = spawner.getJob<{ scope: string }, Record<string, unknown>>(spawnRes.jobId);
+    expect(completedJob?.status).toBe('completed');
+    expect(completedJob?.result).toBeDefined();
+
+    const result = completedJob?.result as {
+      ok: boolean;
+      steps: Array<{ stepName: string }>;
+      findings: Array<{ category: string }>;
+      metrics: { stepsExecuted: number; findingsCount: number };
+      echoInput?: unknown;
+    };
+
+    expect(result.ok).toBe(true);
+    expect(result.steps.length).toBeGreaterThanOrEqual(3);
+    expect(result.findings.length).toBeGreaterThanOrEqual(1);
+    expect(result.metrics.stepsExecuted).toBeGreaterThanOrEqual(3);
+    expect(result.echoInput).toBeUndefined();
+  });
 });

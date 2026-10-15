@@ -887,7 +887,7 @@ export class SystemConfigTool extends BaseTool {
   }
 
   private requireApprovalId(args: Record<string, unknown>): string {
-    const approvalId = String(args.approvalId || '').trim();
+    const approvalId = String(args.approvalId || args.proposalId || '').trim();
     if (!approvalId) {
       throw new Error('Field "approvalId" is required for this action.');
     }

@@ -188,13 +188,14 @@ export class SelfModificationCommandService {
     this.pathPolicy = options?.pathPolicy || new SelfModificationPathPolicyService({ projectRoot: this.projectRoot });
 
     this.safeModificationService = options?.safeModificationService || new SafeModificationService(this.projectRoot);
+    this.provider = options?.provider;
     this.engine =
       options?.engine ||
       new SelfModificationService({
         projectRoot: this.projectRoot,
         safeModificationService: this.safeModificationService,
+        provider: this.provider,
       });
-    this.provider = options?.provider;
 
     const patternMemoryFile =
       options?.patternMemoryFile ||
@@ -821,8 +822,12 @@ export class SelfModificationCommandService {
     }
   }
 
-  private async planGoalChanges(goal: string): Promise<GoalPlannerResult> {
+  public async planGoal(goal: string): Promise<GoalPlannerResult> {
     return this.goalPlanner.planGoalChanges(goal);
+  }
+
+  private async planGoalChanges(goal: string): Promise<GoalPlannerResult> {
+    return this.planGoal(goal);
   }
 
   private validateCommandTarget(
@@ -846,6 +851,14 @@ export class SelfModificationCommandService {
 
   private writePreviewArtifact(artifact: PreviewArtifact): void {
     this.artifactStore.writePreviewArtifact(artifact);
+  }
+
+  public inspectPreview(previewId: string): PreviewArtifact | null {
+    return this.readPreviewArtifact(previewId);
+  }
+
+  public inspectChangeSet(changeId: string): AppliedChangeSetRecord | null {
+    return this.readAppliedChangeSetRecord(this.getHistoryArtifactPath(changeId));
   }
 
   private readPreviewArtifact(previewId: string): PreviewArtifact | null {

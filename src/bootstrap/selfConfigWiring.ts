@@ -1,9 +1,12 @@
 import path from 'node:path';
+import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { SystemConfigTool } from '../domain/ecosystem/tools/SystemConfigTool.js';
 import { SystemIntrospectTool } from '../domain/ecosystem/tools/SystemIntrospectTool.js';
 import { UiExtensionTool } from '../domain/ecosystem/tools/UiExtensionTool.js';
 import { SubAgentTool } from '../domain/ecosystem/tools/SubAgentTool.js';
+import { SelfmodTool } from '../domain/ecosystem/tools/SelfmodTool.js';
+import { createRealAgenticSubAgentExecutionHandler } from '../domain/execution/infrastructure/agent/RealAgenticSubAgentExecutor.js';
 import { createDefaultSubsystemRegistry } from '../domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
 import {
   getUnifiedApprovalHarness,
@@ -30,6 +33,7 @@ export type SelfConfigWiring = {
   readonly introspectTool: SystemIntrospectTool;
   readonly uiExtensionTool: UiExtensionTool;
   readonly subAgentTool: SubAgentTool;
+  readonly selfmodTool: SelfmodTool;
   readonly selfHealingCoordinator: AutonomousSelfHealingCoordinator;
   readonly memoryBridge: SelfHealingMemoryBridge;
   readonly subAgentSpawner: BackgroundSubAgentSpawner;
@@ -41,7 +45,7 @@ export type SelfConfigWiring = {
 
 export function wireSelfConfigToolRuntime(
   toolRegistry: ToolRegistry,
-  options: { readonly projectRoot?: string } = {},
+  options: { readonly projectRoot?: string; readonly provider?: ILlmProvider } = {},
 ): SelfConfigWiring {
   const projectRoot = options.projectRoot || process.env.ZAVORTH_PROJECT_ROOT || process.cwd();
 
@@ -124,7 +128,10 @@ export function wireSelfConfigToolRuntime(
     lifecycleBus,
   });
 
-  const subAgentTool = new SubAgentTool({ spawner: subAgentSpawner });
+  const subAgentTool = new SubAgentTool({
+    spawner: subAgentSpawner,
+    defaultHandler: createRealAgenticSubAgentExecutionHandler({ toolRegistry, projectRoot }),
+  });
   toolRegistry.register(subAgentTool, {
     toolName: 'subagent_spawn',
     surface: 'native-tool',
@@ -135,11 +142,26 @@ export function wireSelfConfigToolRuntime(
       'Spawns, monitors, lists, and cancels autonomous background sub-agents and long-running sub-tasks with lifecycle governance hooks (session.before_spawn, session.after_spawn).',
   });
 
+  const selfmodTool = new SelfmodTool({
+    projectRoot,
+    provider: options.provider,
+  });
+  toolRegistry.register(selfmodTool, {
+    toolName: 'selfmod',
+    surface: 'native-tool',
+    capabilities: ['configuration', 'filesystem', 'execution'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description:
+      'Coordinates and executes autonomous self-modification workflows under governance policy: preview, apply, rollback, plan, and inspect changesets.',
+  });
+
   return {
     tool,
     introspectTool,
     uiExtensionTool,
     subAgentTool,
+    selfmodTool,
     selfHealingCoordinator,
     memoryBridge,
     subAgentSpawner,
