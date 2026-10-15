@@ -49,6 +49,11 @@ export class ActivateCapabilitiesTool extends BaseTool {
         items: { type: 'string' },
         description: 'Optional list of specific tool names to activate immediately.',
       },
+      limit: {
+        type: 'number',
+        description:
+          'Optional maximum number of governed tools to materialize for the next native round (1-4, default 4).',
+      },
     },
     required: ['query'],
   };

@@ -203,6 +203,50 @@ describe('AgentRunToolCallRepair activate_capabilities materialization', () => {
     expect(materialized).not.toContain('zavorth_tool_plan');
     expect(materialized).not.toContain('activate_capabilities');
   });
+
+  it('does not let always-exposed Tier-0 tools starve governed materialization (production-shaped catalog)', () => {
+    const run = baseRun();
+    const tier0Names = [
+      'system_introspect',
+      'system_config',
+      'ui_extension',
+      'subagent_spawn',
+      'selfmod',
+      'selfmod_preview',
+      'selfmod_apply',
+      'self_modification',
+    ];
+    const catalog = [
+      ...tier0Names.map((name) => tool(name, `Intrinsic meta tool ${name}.`)),
+      tool('web_search', 'Search the web for current information and news.'),
+    ];
+    // Production shape: Tier-0 tools are registered and already exposed to the
+    // run; the governed recommendation is not exposed yet.
+    const knownToolNames = new Set<string>(tier0Names);
+    const toolCatalogByRun = new Map<string, ToolCatalogState>([
+      [run.id, { allTools: catalog, exposedToolNames: new Set(knownToolNames) }],
+    ]);
+    const repair = new AgentRunToolCallRepair(toolCatalogByRun);
+    const liveTools = catalog.filter((entry) => knownToolNames.has(entry.name));
+
+    const result = repair.handleActivateCapabilitiesCall({
+      run,
+      toolCall: {
+        id: 'call-activate-tier0',
+        name: 'activate_capabilities',
+        arguments: { query: 'search the web for current news', tools: ['web_search'] },
+      },
+      tools: liveTools,
+      knownToolNames,
+    });
+
+    // Tier-0 tools stay reported for transparency but never consume slots.
+    expect(result.output.activatedTools).toEqual(expect.arrayContaining(tier0Names));
+    expect(result.materializedTools).toBe(1);
+    expect(knownToolNames.has('web_search')).toBe(true);
+    const materialized = (result.output.materializedTools as Array<{ name: string }>).map((entry) => entry.name);
+    expect(materialized).toEqual(['web_search']);
+  });
 });
 
 function tool(name: string, description = name): ToolDefinition {

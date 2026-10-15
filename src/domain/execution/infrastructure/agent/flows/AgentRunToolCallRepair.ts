@@ -243,12 +243,19 @@ export class AgentRunToolCallRepair {
     const byNormalizedKey = new Map(state.allTools.map((tool) => [normalizeToolKey(tool.name), tool] as const));
     const selected: ToolDefinition[] = [];
     const seen = new Set<string>();
+    // Already-exposed tools (Tier-0 intrinsic meta-tools and anything else the
+    // run already serves) stay callable without consuming a materialization
+    // slot, so governed recommendations cannot be starved by always-on tools.
+    const isAlreadyExposed = (candidate: ToolDefinition): boolean =>
+      input.knownToolNames.has(candidate.name) || state.exposedToolNames.has(candidate.name);
     const selectIfNew = (tool: ToolDefinition | undefined): void => {
       if (!tool || seen.has(tool.name) || isMetaToolName(tool.name)) {
         return;
       }
       seen.add(tool.name);
-      selected.push(tool);
+      if (!isAlreadyExposed(tool)) {
+        selected.push(tool);
+      }
     };
 
     // Discovery-recommended tools come first, in discovery order; the remainder
