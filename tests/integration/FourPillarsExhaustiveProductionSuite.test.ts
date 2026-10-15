@@ -42,13 +42,13 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
   beforeEach(() => {
     resetSystemLifecycleBus();
     ServiceRegistry.resetForTests();
-    UiExtensionRegistry.setInstanceForTesting(null);
+    UiExtensionRegistry.resetForTests();
   });
 
   afterEach(() => {
     resetSystemLifecycleBus();
     ServiceRegistry.resetForTests();
-    UiExtensionRegistry.setInstanceForTesting(null);
+    UiExtensionRegistry.resetForTests();
   });
 
   // Scenario 1: Dynamic Provider Discovery at Runtime without code modifications

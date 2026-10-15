@@ -42,6 +42,13 @@ export class UiExtensionRegistry {
     UiExtensionRegistry.instance = inst;
   }
 
+  public static resetForTests(): void {
+    if (UiExtensionRegistry.instance) {
+      UiExtensionRegistry.instance.clear();
+    }
+    UiExtensionRegistry.instance = null;
+  }
+
   public register(extension: UiExtensionDescriptor): void {
     this.extensions.set(extension.id, extension);
     this.savePersistedState();
