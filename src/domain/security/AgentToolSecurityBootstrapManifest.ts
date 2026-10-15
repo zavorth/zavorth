@@ -108,6 +108,7 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'ZavorthTerminalBackendsTool', toolName: 'terminal_backends' },
   { className: 'AgentManagerTool', toolName: 'agent_manager' },
   { className: 'CapabilityDiscoveryTool', toolName: 'capability_discovery' },
+  { className: 'ActivateCapabilitiesTool', toolName: 'activate_capabilities' },
   { className: 'LLMRouterService', toolName: 'llm_router' },
   { className: 'ContextCompressorService', toolName: 'context_compressor' },
   { className: 'ReasoningEffortService', toolName: 'reasoning_effort' },

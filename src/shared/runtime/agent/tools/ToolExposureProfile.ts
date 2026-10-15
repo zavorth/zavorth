@@ -162,6 +162,8 @@ export const SAFE_ALWAYS_EXPOSE_TOOLS = new Set([
   'sessions.search',
   'zavorth_tool_catalog',
   'zavorth_tool_plan',
+  // Mid-turn semantic capability activation (registered runtime meta-tool)
+  'activate_capabilities',
   // Tier-0 Intrinsic Meta-Tools (Always-Available for semantic agentic routing)
   'system_introspect',
   'system_config',

@@ -1,4 +1,4 @@
-import { AgentRunToolCallRepair, COMPACT_TOOL_CATALOG_NAME, TOOL_PLANNER_NAME, type ToolCallRepair, type ToolCatalogState } from './AgentRunToolCallRepair.js';
+import { AgentRunToolCallRepair, ACTIVATE_CAPABILITIES_TOOL_NAME, COMPACT_TOOL_CATALOG_NAME, TOOL_PLANNER_NAME, type ToolCallRepair, type ToolCatalogState } from './AgentRunToolCallRepair.js';
 import { AgentRunToolResolver, MAX_EXPOSED_NATIVE_TOOLS } from './AgentRunToolResolver.js';
 import { AgentRunSpeculativeExecutor } from './AgentRunSpeculativeExecutor.js';
 import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../providers/ILlmProvider.js';
@@ -499,6 +499,35 @@ export class AgentRunNativeToolLoopService {
               buildToolEvent(input.run, toolCall.name, plan, 'done', {
                 reason: 'agent-run-tool-planning',
                 toolCallId: toolCall.id,
+              }),
+            );
+            continue;
+          }
+          if (toolCall.name === ACTIVATE_CAPABILITIES_TOOL_NAME) {
+            const activation = this.toolCallRepair.handleActivateCapabilitiesCall({
+              run: input.run,
+              request: input.request,
+              toolCall,
+              tools: input.tools,
+              knownToolNames,
+            });
+            stats.catalogSearches += 1;
+            stats.catalogMaterializedTools += activation.materializedTools;
+            roundCalls.push({
+              toolCallId: toolCall.id,
+              name: toolCall.name,
+              status: 'catalog',
+              repaired: repair?.repaired === true,
+            });
+            if (activation.materializedTools > 0) {
+              knownToolNames = new Set(input.tools.map((tool) => tool.name));
+            }
+            toolMessages.push(buildToolMessage(toolCall.name, toolCall.id, activation.output));
+            events.push(
+              buildToolEvent(input.run, toolCall.name, activation.output, 'done', {
+                reason: 'activate-capabilities',
+                toolCallId: toolCall.id,
+                materializedTools: activation.materializedTools,
               }),
             );
             continue;

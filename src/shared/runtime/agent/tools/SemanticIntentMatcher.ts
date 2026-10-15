@@ -59,7 +59,13 @@ function countSharedTokens(queryTokens: ReadonlySet<string>, text: string): numb
   return shared;
 }
 
-function cosineSimilarity(left: readonly number[], right: readonly number[]): number {
+/**
+ * Canonical cosine similarity over embedding vectors, shared by every
+ * semantic ranking/matching surface (capability discovery, tool catalog).
+ * Exported so downstream rankers reuse the exact same math as
+ * `matchSemanticDescriptors`.
+ */
+export function cosineSimilarity(left: readonly number[], right: readonly number[]): number {
   const length = Math.min(left.length, right.length);
   if (length === 0) return 0;
   let dot = 0;

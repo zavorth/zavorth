@@ -300,6 +300,15 @@ export const CORE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[]
     description: 'Discovers all capabilities Zavorth has. Read-only, no side effects.',
   },
   {
+    toolName: 'activate_capabilities',
+    surface: 'native-tool',
+    capabilities: ['local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description:
+      'Discovers and activates governed capabilities mid-turn from semantic intent, a capability family, or explicit tool names. Read-only discovery; materialization reuses the governed compact tool catalog and stays policy-gated.',
+  },
+  {
     toolName: 'nodes',
     surface: 'native-tool',
     capabilities: ['desktop', 'filesystem', 'shell', 'network', 'external-send'],

@@ -14,6 +14,7 @@ import { createProviderCapabilityMatrix } from '../../../../../composition/conta
 
 const COMPACT_TOOL_CATALOG_NAME = 'zavorth_tool_catalog';
 const TOOL_PLANNER_NAME = 'zavorth_tool_plan';
+const ACTIVATE_CAPABILITIES_TOOL_NAME = 'activate_capabilities';
 const PROVIDER_NATIVE_CAPABILITY_MATRIX = createProviderCapabilityMatrix();
 
 export function resolveToolAliases(toolName: string): string[] {
@@ -33,6 +34,12 @@ export function resolveToolAliases(toolName: string): string[] {
     zavorth_action: ['zavorth_action', 'action.lookup', 'action.preview', 'action.apply'],
     [COMPACT_TOOL_CATALOG_NAME]: [COMPACT_TOOL_CATALOG_NAME, 'tool.catalog', 'tools.search', 'tool.search'],
     [TOOL_PLANNER_NAME]: [TOOL_PLANNER_NAME, 'tool.plan', 'agent.plan', 'subagent.plan'],
+    [ACTIVATE_CAPABILITIES_TOOL_NAME]: [
+      ACTIVATE_CAPABILITIES_TOOL_NAME,
+      'activate.capabilities',
+      'capability.activate',
+      'activate_caps',
+    ],
   };
   return Array.from(new Set([
     normalized,
