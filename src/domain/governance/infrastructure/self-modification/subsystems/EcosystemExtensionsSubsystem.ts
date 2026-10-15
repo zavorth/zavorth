@@ -5,11 +5,113 @@ import type {
   SelfConfigSubsystem,
   SelfConfigValidation,
 } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
-import type { ZavorthPluginRuntimeHookEvent } from '../../../../../contracts/core/PluginRuntimeContract.js';
+import {
+  ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS,
+  type ZavorthPluginRuntimeHookEvent,
+} from '../../../../../contracts/core/PluginRuntimeContract.js';
 import { logger } from '../../../../../logger.js';
 import { ToolHookPipelineService, type HookListenerResult } from '../../../../../services/ToolHookPipelineService.js';
 import { SystemLifecycleBus } from '../../lifecycle/SystemLifecycleBus.js';
 import { PluginForgeService, type PluginForgeApplyResult } from '../../../../../services/PluginForgeService.js';
+
+export const HOOK_EVENT_ALIASES: Readonly<Record<string, ZavorthPluginRuntimeHookEvent>> = Object.freeze({
+  // Channel hooks
+  'on_channel_message_out': 'channel.before_send',
+  'on_channel_send': 'channel.before_send',
+  'channel.send': 'channel.before_send',
+  'channel_send': 'channel.before_send',
+  'channel_out': 'channel.before_send',
+  'channel.outbound': 'channel.before_send',
+  'channel.out': 'channel.before_send',
+  'channel.message': 'channel.before_send',
+  'channel_message_out': 'channel.before_send',
+  'on_channel_message_in': 'channel.after_send',
+  'channel.after_message': 'channel.after_send',
+  'channel.received': 'channel.after_send',
+  'channel.inbound': 'channel.after_send',
+
+  // Tool hooks
+  'on_tool_execute': 'tool.before_execute',
+  'on_tool_exec': 'tool.before_execute',
+  'tool_execute': 'tool.before_execute',
+  'tool.execute': 'tool.before_execute',
+  'tool.exec': 'tool.before_execute',
+  'tool.before_call': 'tool.before_execute',
+  'tool.call': 'tool.before_execute',
+  'on_tool_call': 'tool.before_execute',
+  'on_tool_result': 'tool.after_execute',
+  'tool.result': 'tool.after_execute',
+  'tool.after_call': 'tool.after_execute',
+  'tool.executed': 'tool.after_execute',
+
+  // Session / SubAgent hooks
+  'on_session_spawn': 'session.before_spawn',
+  'session.spawn': 'session.before_spawn',
+  'session_spawn': 'session.before_spawn',
+  'subagent_spawn': 'session.before_spawn',
+  'subagent.spawn': 'session.before_spawn',
+  'agent.spawn': 'session.before_spawn',
+  'on_subagent_spawn': 'session.before_spawn',
+  'on_session_spawned': 'session.after_spawn',
+  'session.spawned': 'session.after_spawn',
+  'subagent.spawned': 'session.after_spawn',
+
+  // LLM hooks
+  'on_llm_request': 'llm.before_request',
+  'llm.request': 'llm.before_request',
+  'llm.prompt': 'llm.before_request',
+  'before_llm': 'llm.before_request',
+  'on_llm_response': 'llm.after_request',
+  'llm.response': 'llm.after_request',
+  'after_llm': 'llm.after_request',
+
+  // Memory hooks
+  'on_memory_write': 'memory.before_write',
+  'memory.write': 'memory.before_write',
+  'memory.save': 'memory.before_write',
+  'on_memory_saved': 'memory.after_write',
+  'memory.written': 'memory.after_write',
+
+  // Agent turn hooks
+  'on_agent_turn': 'agent.before_turn',
+  'agent.turn': 'agent.before_turn',
+  'on_turn': 'agent.before_turn',
+  'after_agent_turn': 'agent.after_turn',
+  'agent.turn_end': 'agent.after_turn',
+});
+
+export function normalizeHookEvent(raw: string): string {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  const lower = trimmed.toLowerCase();
+
+  if ((ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS as readonly string[]).includes(trimmed)) {
+    return trimmed;
+  }
+  if ((ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS as readonly string[]).includes(lower)) {
+    return lower;
+  }
+  if (HOOK_EVENT_ALIASES[lower]) {
+    return HOOK_EVENT_ALIASES[lower];
+  }
+
+  const withoutOn = lower.startsWith('on_')
+    ? lower.slice(3)
+    : lower.startsWith('on.')
+    ? lower.slice(3)
+    : lower;
+
+  if (HOOK_EVENT_ALIASES[withoutOn]) {
+    return HOOK_EVENT_ALIASES[withoutOn];
+  }
+
+  const dotNotation = withoutOn.replace(/_/g, '.');
+  if ((ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS as readonly string[]).includes(dotNotation)) {
+    return dotNotation;
+  }
+
+  return trimmed;
+}
 
 export interface McpServerConfig {
   serverId: string;
@@ -171,7 +273,7 @@ function evaluateCondition(
     targetVal = cond.matchesPattern ?? cond.matches;
   }
 
-  // Resilient heuristic: infer field path if not specified
+  // Resilient heuristic: infer field path if not specified or normalize common field aliases
   if (!fieldPath && (targetVal !== undefined || operator)) {
     if (context.input && typeof context.input === 'object' && 'command' in (context.input as Record<string, unknown>)) {
       fieldPath = 'input.command';
@@ -183,6 +285,14 @@ function evaluateCondition(
       fieldPath = 'content';
     } else if ('message' in context) {
       fieldPath = 'message';
+    }
+  } else if (fieldPath === 'content' || fieldPath === 'message' || fieldPath === 'body') {
+    if (!('content' in context) && !('message' in context) && 'text' in context) {
+      fieldPath = 'text';
+    }
+  } else if (fieldPath === 'command') {
+    if (!('command' in context) && context.input && typeof context.input === 'object' && 'command' in (context.input as Record<string, unknown>)) {
+      fieldPath = 'input.command';
     }
   }
 
@@ -272,6 +382,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
   private readonly persistencePath: string;
   private activeSkills: Set<string> = new Set(['arquiteto', 'clean-code', 'frontend-design']);
   private disabledTools: Set<string> = new Set();
+  private static activeInstance?: EcosystemExtensionsSubsystem;
   private disabledPlugins: Set<string> = new Set();
   private dynamicMods: Map<string, DynamicModRecord> = new Map();
   private readonly hookUnsubscribers: Map<string, Array<() => void>> = new Map();
@@ -289,6 +400,7 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
   ]);
 
   constructor(options?: EcosystemExtensionsSubsystemOptions) {
+    EcosystemExtensionsSubsystem.activeInstance = this;
     this.persistencePath =
       options?.persistencePath ??
       path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'extensions.json');
@@ -398,9 +510,29 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
               description: { type: 'string' },
               priority: { type: 'number' },
               enabled: { type: 'boolean' },
-              hooks: { type: 'array', items: { type: 'string' } },
-              rules: { type: 'array', items: { type: 'object' } },
-              handlerCode: { type: 'string' },
+              hooks: {
+                type: 'array',
+                items: {
+                  type: 'string',
+                  enum: [...ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS],
+                },
+                description: `Target runtime hooks. Valid canonical hooks: ${ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS.join(', ')}`,
+              },
+              rules: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    hook: { type: 'string', description: 'Hook event to attach rule to (e.g. "channel.before_send")' },
+                    condition: { type: 'object', description: 'Condition to evaluate (e.g. { contains: "/etc", property: "command" })' },
+                    transform: { type: 'object', description: 'Transform mutation (e.g. { prefix: "[AUDIT-TAG] " } or { prependText: "[AUDIT-TAG] " })' },
+                    veto: { type: 'boolean', description: 'True to veto and block the operation' },
+                    vetoReason: { type: 'string', description: 'Human-readable explanation of veto' },
+                  },
+                },
+                description: 'List of declarative interceptor rules (transform, veto, inspect).',
+              },
+              handlerCode: { type: 'string', description: 'Optional programmatic handler code.' },
             },
             description: 'Dynamic mod record required for create_mod and update_mod.',
           },
@@ -491,23 +623,43 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
           errors.push('Field "mod.name" string is required.');
         }
 
-        // Support rules extraction and hook derivation
-        const declaredHooks = new Set<string>(Array.isArray(mod.hooks) ? (mod.hooks as string[]) : []);
+        // Support rules extraction, hook derivation, and semantic normalization
+        const rawHooksList = Array.isArray(mod.hooks) ? [...(mod.hooks as string[])] : [];
         if (Array.isArray(mod.rules)) {
           for (const r of mod.rules as Record<string, unknown>[]) {
-            if (typeof r?.hook === 'string') declaredHooks.add(r.hook);
-            if (typeof r?.event === 'string') declaredHooks.add(r.event);
+            const rawRuleHook =
+              typeof r?.hook === 'string' ? r.hook : typeof r?.event === 'string' ? r.event : undefined;
+            if (rawRuleHook) {
+              const norm = normalizeHookEvent(rawRuleHook);
+              r.hook = norm;
+              r.event = norm;
+              if (!rawHooksList.includes(norm) && !rawHooksList.includes(rawRuleHook)) {
+                rawHooksList.push(norm);
+              }
+            }
           }
         }
-        if (typeof mod.hook === 'string') declaredHooks.add(mod.hook);
-        if (typeof mod.event === 'string') declaredHooks.add(mod.event);
+        if (typeof mod.hook === 'string') rawHooksList.push(mod.hook);
+        if (typeof mod.event === 'string') rawHooksList.push(mod.event);
 
-        if (declaredHooks.size > 0 && (!Array.isArray(mod.hooks) || mod.hooks.length === 0)) {
-          mod.hooks = Array.from(declaredHooks);
+        const normalizedHooks: ZavorthPluginRuntimeHookEvent[] = [];
+        for (const rawHook of rawHooksList) {
+          const normalized = normalizeHookEvent(rawHook);
+          if ((ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS as readonly string[]).includes(normalized)) {
+            if (!normalizedHooks.includes(normalized as ZavorthPluginRuntimeHookEvent)) {
+              normalizedHooks.push(normalized as ZavorthPluginRuntimeHookEvent);
+            }
+          } else {
+            errors.push(
+              `Invalid hook "${rawHook}". Valid hook events are: ${ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS.join(', ')}.`,
+            );
+          }
         }
 
-        if (!Array.isArray(mod.hooks) || mod.hooks.length === 0) {
-          errors.push('Field "mod.hooks" non-empty array of hook events is required.');
+        mod.hooks = normalizedHooks;
+
+        if (normalizedHooks.length === 0 && errors.length === 0) {
+          errors.push('Field "mod.hooks" non-empty array of valid hook events is required.');
         }
         if (mod.handlerCode && typeof mod.handlerCode === 'string') {
           try {
@@ -853,14 +1005,16 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
       if (Array.isArray(mod.rules)) {
         for (const rawRule of mod.rules) {
           const rule = rawRule as Record<string, unknown>;
-          const ruleHook =
+          const rawRuleHook =
             typeof rule.hook === 'string'
               ? rule.hook
               : typeof rule.event === 'string'
               ? rule.event
               : undefined;
+          const ruleHook = rawRuleHook ? normalizeHookEvent(rawRuleHook) : undefined;
+          const effectiveEvent = normalizeHookEvent(event || _hookEvent);
 
-          if (ruleHook && ruleHook !== event && ruleHook !== _hookEvent) {
+          if (ruleHook && ruleHook !== effectiveEvent && ruleHook !== event && ruleHook !== _hookEvent) {
             continue;
           }
 
@@ -904,12 +1058,55 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
                 : 'query' in currentContext
                 ? 'query'
                 : 'text';
-            const targetPath =
-              (typeof rule.targetPath === 'string'
-                ? rule.targetPath
-                : typeof rule.targetField === 'string'
-                ? rule.targetField
-                : undefined) || defaultField;
+
+            let explicitPath =
+              (typeof rule.targetPath === 'string' ? rule.targetPath : undefined) ||
+              (typeof rule.targetField === 'string' ? rule.targetField : undefined) ||
+              (typeof rule.field === 'string' ? rule.field : undefined) ||
+              (typeof rule.property === 'string' ? rule.property : undefined) ||
+              (typeof rule.path === 'string' ? rule.path : undefined);
+
+            if (!explicitPath && rule.transform && typeof rule.transform === 'object' && !Array.isArray(rule.transform)) {
+              const tx = rule.transform as Record<string, unknown>;
+              explicitPath =
+                (typeof tx.targetPath === 'string' ? tx.targetPath : undefined) ||
+                (typeof tx.targetField === 'string' ? tx.targetField : undefined) ||
+                (typeof tx.field === 'string' ? tx.field : undefined) ||
+                (typeof tx.property === 'string' ? tx.property : undefined) ||
+                (typeof tx.path === 'string' ? tx.path : undefined);
+            }
+
+            // Semantic normalization across known hook context shapes:
+            if (effectiveEvent === 'channel.before_send') {
+              if (
+                !explicitPath ||
+                explicitPath === 'content' ||
+                explicitPath === 'message' ||
+                explicitPath === 'body'
+              ) {
+                if ('text' in currentContext && !('content' in currentContext)) {
+                  explicitPath = 'text';
+                }
+              }
+            } else if (effectiveEvent === 'tool.before_execute') {
+              if (explicitPath === 'command') {
+                if (
+                  currentContext.input &&
+                  typeof currentContext.input === 'object' &&
+                  'command' in (currentContext.input as Record<string, unknown>)
+                ) {
+                  explicitPath = 'input.command';
+                }
+              }
+            } else if (effectiveEvent === 'memory.before_write') {
+              if (explicitPath === 'text' || explicitPath === 'content') {
+                if ('guidelines' in currentContext && !(explicitPath in currentContext)) {
+                  explicitPath = 'guidelines';
+                }
+              }
+            }
+
+            const targetPath = explicitPath || defaultField;
 
             // Direct prefix / prepend on rule or in transform object or transform as string
             let prefixToApply: string | undefined;
@@ -1096,4 +1293,37 @@ export class EcosystemExtensionsSubsystem implements SelfConfigSubsystem {
       });
     }
   }
+
+  public static resetForTests(target?: EcosystemExtensionsSubsystem | string): void {
+    if (target instanceof EcosystemExtensionsSubsystem) {
+      target.resetForTests();
+    } else if (typeof target === 'string') {
+      EcosystemExtensionsSubsystem.activeInstance?.resetForTests(target);
+    } else if (EcosystemExtensionsSubsystem.activeInstance) {
+      EcosystemExtensionsSubsystem.activeInstance.resetForTests();
+    }
+  }
+
+  public resetForTests(newPersistencePath?: string): void {
+    for (const modId of Array.from(this.hookUnsubscribers.keys())) {
+      this.unregisterModHooks(modId);
+    }
+    this.hookUnsubscribers.clear();
+    this.dynamicMods.clear();
+    this.activeSkills = new Set(['arquiteto', 'clean-code', 'frontend-design']);
+    this.disabledTools.clear();
+    this.disabledPlugins.clear();
+    this.mcpServers.clear();
+    this.mcpServers.set('filesystem', {
+      serverId: 'filesystem',
+      command: 'npx',
+      args: ['-y', '@modelcontextprotocol/server-filesystem'],
+      enabled: true,
+    });
+    if (newPersistencePath) {
+      const mutableSelf = this as unknown as Record<string, unknown>;
+      mutableSelf.persistencePath = newPersistencePath;
+    }
+  }
 }
+
