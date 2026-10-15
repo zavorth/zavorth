@@ -780,10 +780,15 @@ export interface ActivateCapabilitiesToolDescriptor {
         readonly items: { readonly type: 'string' };
         readonly description: 'Optional list of specific tool names to activate immediately.';
       };
+      readonly limit: {
+        readonly type: 'number';
+        readonly description:
+          'Optional maximum number of governed tools to materialize for the next native round (1-4, default 4).';
+      };
     };
     readonly required: readonly ['query'];
   };
-  readonly execute: (args: { query?: string; family?: string; tools?: string[] }) => Promise<{
+  readonly execute: (args: { query?: string; family?: string; tools?: string[]; limit?: number }) => Promise<{
     activatedTools: string[];
     recommendations: NaturalCapabilityDiscoveryRecommendation[];
     intentCategory: NaturalCapabilityDiscoveryIntentCategory;
@@ -796,6 +801,7 @@ export type ActivateCapabilitiesToolArgs = {
   readonly query?: unknown;
   readonly family?: unknown;
   readonly tools?: unknown;
+  readonly limit?: unknown;
 };
 
 /**
@@ -907,10 +913,15 @@ export function createActivateCapabilitiesToolDescriptor(
           items: { type: 'string' },
           description: 'Optional list of specific tool names to activate immediately.',
         },
+        limit: {
+          type: 'number',
+          description:
+            'Optional maximum number of governed tools to materialize for the next native round (1-4, default 4).',
+        },
       },
       required: ['query'],
     },
-    execute: async (args: { query?: string; family?: string; tools?: string[] }) => {
+    execute: async (args: { query?: string; family?: string; tools?: string[]; limit?: number }) => {
       const resolution = resolveActivateCapabilitiesCall(discoveryService, args);
       if (resolution.status === 'failed') {
         throw new Error(resolution.failure.error);

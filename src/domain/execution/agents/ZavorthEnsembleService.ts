@@ -1,7 +1,4 @@
 import { randomUUID } from 'crypto';
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
 import {
   SwarmOrchestrator,
   type SwarmRole,
@@ -22,26 +19,17 @@ import {
 import { CanonicalExecutionPipelineService } from '../../../../src/domain/execution/application/services/action/CanonicalExecutionPipelineService.js';
 
 import { logger } from '../../../logger.js';
-import { tService } from '../../../i18n/services.js';
 import {
-  ZAVORTH_ENSEMBLE_OFFICIAL_CONTRACT_VERSION,
-  type LlmRuntimeChatOptions,
   type ManagedSwarm,
   type SwarmRoleDataEvent,
   type SwarmRoleFinishedEvent,
   type SwarmRoleStartedEvent,
-  type ZavorthEnsembleBenchmarkSnapshot,
   type ZavorthEnsembleBatchSnapshot,
   type ZavorthEnsembleCreateInput,
-  type ZavorthEnsembleIsolationMode,
   type ZavorthEnsembleOfficialState,
   type ZavorthEnsembleOfficialSurface,
-  type ZavorthEnsembleParallelMetrics,
   type ZavorthEnsembleReplayEvent,
-  type ZavorthEnsembleReplayInsights,
   type ZavorthEnsembleRoleLibraryEntry,
-  type ZavorthEnsembleRoleSelectionSnapshot,
-  type ZavorthEnsembleToolSpec,
   type ZavorthEnsembleTrackedSnapshot,
 } from './ZavorthEnsembleTypes.js';
 
@@ -51,17 +39,24 @@ import {
   buildTokenBudgetSnapshot,
   clampNumber,
   chunkRoles,
-  defaultRoleLibrary,
   isStrongIsolationMode,
   normalizeKey,
   normalizeToolSpecs,
-  parseJsonObject,
   resolveSyncRoleSelection,
   strongIsolationWrapper,
 } from './ZavorthEnsembleHelpers.js';
+import { ZavorthEnsembleRoleLibraryStore } from './ZavorthEnsembleRoleLibrary.js';
+import { withOfficialSurface } from './ZavorthEnsembleOfficialSurface.js';
+import {
+  prepareOfficialRoles,
+  rolesFromLibrary,
+  selectRoleIdsForObjective,
+} from './ZavorthEnsembleOfficialPlanning.js';
+import { synthesizeOfficialOutput } from './ZavorthEnsembleOfficialSynthesis.js';
 
 export class ZavorthEnsembleService {
   private readonly swarms = new Map<string, ManagedSwarm>();
+  private readonly roleLibrary: ZavorthEnsembleRoleLibraryStore;
 
   constructor(
     private readonly options: {
@@ -70,7 +65,9 @@ export class ZavorthEnsembleService {
       roleLibraryPath?: string;
       llmRuntime?: Pick<LlmRuntimeService, 'chat'> | null;
     } = {},
-  ) {}
+  ) {
+    this.roleLibrary = new ZavorthEnsembleRoleLibraryStore(options.roleLibraryPath);
+  }
 
   public launchSwarm(input: ZavorthEnsembleCreateInput): SwarmSnapshot {
     if (
@@ -268,37 +265,13 @@ export class ZavorthEnsembleService {
   }
 
   public listRoleLibrary(): ZavorthEnsembleRoleLibraryEntry[] {
-    return this.readRoleLibrary();
+    return this.roleLibrary.list();
   }
 
   public upsertRoleLibraryEntry(
     entry: Partial<ZavorthEnsembleRoleLibraryEntry> & { id: string; label: string; systemPrompt: string },
   ): ZavorthEnsembleRoleLibraryEntry {
-    const now = new Date().toISOString();
-    const current = this.readRoleLibrary();
-    const index = current.findIndex((item) => item.id === entry.id);
-    const next: ZavorthEnsembleRoleLibraryEntry = {
-      id: normalizeKey(entry.id, 'custom-role'),
-      label: String(entry.label || '').trim() || entry.id,
-      kind: entry.kind || 'custom',
-      systemPrompt: String(entry.systemPrompt || '').trim(),
-      defaultTools: Array.isArray(entry.defaultTools) ? entry.defaultTools.map(String) : [],
-      risk: entry.risk || 'unknown',
-      scope: entry.scope || 'tool_limited',
-      tags: Array.isArray(entry.tags) ? entry.tags.map(String) : [],
-      createdAt: index >= 0 ? current[index].createdAt : now,
-      updatedAt: now,
-    };
-    if (!next.systemPrompt) {
-      throw new Error('systemPrompt is required for role library.');
-    }
-    if (index >= 0) {
-      current[index] = next;
-    } else {
-      current.push(next);
-    }
-    this.writeRoleLibrary(current);
-    return next;
+    return this.roleLibrary.upsert(entry);
   }
 
   public getSwarmReplay(swarmId: string): { ok: true; events: ZavorthEnsembleReplayEvent[] } | null {
@@ -313,12 +286,13 @@ export class ZavorthEnsembleService {
     if (!input.autoSelectRoles || (input.roles?.length || 0) > 0 || (input.roleLibraryIds?.length || 0) > 0) {
       return this.launchOfficialSwarm(input);
     }
-    const library = this.readRoleLibrary();
+    const library = this.roleLibrary.list();
     const desiredRoleCount = clampNumber(input.desiredRoleCount, 1, 300, 6);
-    const selection = await this.selectRoleIdsForObjective({
+    const selection = await selectRoleIdsForObjective({
       objective: input.objective,
       desiredRoleCount,
       library,
+      llmRuntime: this.options.llmRuntime ?? null,
     });
     return this.launchOfficialSwarm({
       ...input,
@@ -336,7 +310,7 @@ export class ZavorthEnsembleService {
 
     const swarmId = String(input.swarmId || '').trim() || randomUUID();
     const createdAt = new Date().toISOString();
-    const roleLibrary = this.readRoleLibrary();
+    const roleLibrary = this.roleLibrary.list();
     const autoSelection =
       input.roleSelectionOverride ||
       resolveSyncRoleSelection({
@@ -351,7 +325,7 @@ export class ZavorthEnsembleService {
       });
     const selectedRoleIds = autoSelection.selectedRoleIds;
     const requestedRoles = Array.isArray(input.roles) ? input.roles : [];
-    const libraryRoles = this.rolesFromLibrary(
+    const libraryRoles = rolesFromLibrary(
       roleLibrary,
       selectedRoleIds.length > 0
         ? selectedRoleIds
@@ -359,7 +333,7 @@ export class ZavorthEnsembleService {
           ? ['planner', 'researcher', 'implementer', 'verifier', 'synthesizer']
           : [],
     );
-    const roles = this.prepareOfficialRoles([...requestedRoles, ...libraryRoles], {
+    const roles = prepareOfficialRoles([...requestedRoles, ...libraryRoles], {
       objective,
       maxRoles: clampNumber(input.maxRoles, 1, 300, 300),
       isolationMode: input.isolationMode || 'temp-worktree',
@@ -460,7 +434,7 @@ export class ZavorthEnsembleService {
       });
     }
 
-    const initialSnapshot = this.withOfficialSurface(
+    const initialSnapshot = withOfficialSurface(
       this.withLifecycle(
         {
           swarmId,
@@ -477,6 +451,7 @@ export class ZavorthEnsembleService {
         [],
       ),
       state,
+      { availableRoleCount: this.roleLibrary.list().length },
     );
 
     const entry: ManagedSwarm = {
@@ -520,7 +495,7 @@ export class ZavorthEnsembleService {
         }
       }
       this.pushReplay(entry.officialState, 'swarm.cancelled', `Swarm ${entry.swarmId} cancelled by the operator.`);
-      entry.lastSnapshot = this.withOfficialSurface(
+      entry.lastSnapshot = withOfficialSurface(
         {
           ...entry.lastSnapshot,
           status: 'cancelled',
@@ -528,6 +503,7 @@ export class ZavorthEnsembleService {
           synthesizedOutput: entry.officialState.synthesisSummary,
         },
         entry.officialState,
+        { availableRoleCount: this.roleLibrary.list().length },
       );
       return {
         ...entry.lastSnapshot,
@@ -668,7 +644,13 @@ export class ZavorthEnsembleService {
     const synthesizedOutput =
       finalStatus === 'cancelled'
         ? state.synthesisSummary
-        : await this.synthesizeOfficialOutput(state, allResults, finalStatus);
+        : await synthesizeOfficialOutput({
+            state,
+            results: allResults,
+            status: finalStatus,
+            llmRuntime: this.options.llmRuntime ?? null,
+            pushReplay: (type, summary, payload) => this.pushReplay(state, type, summary, payload),
+          });
     state.synthesisSummary =
       finalStatus === 'cancelled'
         ? 'Swarm cancelled by the operator.'
@@ -699,7 +681,7 @@ export class ZavorthEnsembleService {
     status: SwarmSnapshot['status'],
     synthesizedOutput: string | null,
   ): SwarmSnapshot {
-    return this.withOfficialSurface(
+    return withOfficialSurface(
       this.withLifecycle(
         {
           ...entry.lastSnapshot,
@@ -717,643 +699,8 @@ export class ZavorthEnsembleService {
         entry.subagentReceipts,
       ),
       state,
+      { availableRoleCount: this.roleLibrary.list().length },
     );
-  }
-
-  private withOfficialSurface(
-    snapshot: SwarmSnapshot,
-    state: ZavorthEnsembleOfficialState,
-  ): SwarmSnapshot & ZavorthEnsembleOfficialSurface {
-    const metrics = this.buildOfficialMetrics(snapshot, state);
-    return {
-      ...snapshot,
-      official: true,
-      experimental: false,
-      contractVersion: ZAVORTH_ENSEMBLE_OFFICIAL_CONTRACT_VERSION,
-      queue: {
-        mode: 'batch-queue',
-        status: state.queueStatus,
-        maxRoles: state.maxRoles,
-        maxConcurrency: state.maxConcurrency,
-        pendingBatchIds: state.batches.filter((batch) => batch.status === 'queued').map((batch) => batch.batchId),
-      },
-      batches: state.batches.map((batch) => ({ ...batch, roleIds: batch.roleIds.slice() })),
-      replay: {
-        eventCount: state.replay.length,
-        events: state.replay.slice(-200),
-      },
-      replayInsights: this.buildReplayInsights(snapshot, state),
-      metrics,
-      roleLibrary: {
-        persistent: true,
-        selectedRoleIds: state.selectedRoleIds.slice(),
-        availableRoleCount: this.readRoleLibrary().length,
-      },
-      isolation: {
-        mode: state.isolationMode,
-        workersIsolated: state.isolationMode !== 'direct',
-        workerRoots: state.workerRoots.map((worker) => ({ ...worker })),
-        note:
-          state.isolationMode === 'temp-worktree'
-            ? 'Each role runs in a separate temporary cwd; use docker, WSL, or external sandbox for stronger OS isolation.'
-            : 'Isolation declared by the worker profile and recorded in receipts.',
-      },
-      synthesis: {
-        mode: state.synthesisMode,
-        status: state.synthesisStatus,
-        summary: state.synthesisSummary,
-      },
-      roleSelection: {
-        ...state.roleSelection,
-        selectedRoleIds: state.roleSelection.selectedRoleIds.slice(),
-      },
-      toolExecution: this.buildToolExecutionSnapshot(snapshot, state),
-      benchmark: this.buildBenchmarkSnapshot(snapshot, state, metrics),
-      tokenBudget: state.tokenBudget,
-      strongIsolation: {
-        required: state.strongIsolationRequired,
-        satisfied: state.strongIsolationSatisfied,
-        mode: state.isolationMode,
-        wrapper: state.strongIsolationWrapper,
-        note: state.strongIsolationRequired ? 'Strong isolation was explicitly required by the operator.'
-          : 'Strong isolation is optional for this run; sensitive mutations still require approval.',
-      },
-    };
-  }
-
-  private buildOfficialMetrics(
-    snapshot: SwarmSnapshot,
-    state: ZavorthEnsembleOfficialState,
-  ): ZavorthEnsembleParallelMetrics {
-    const roles = snapshot.roles || [];
-    const completedRoles = roles.filter((role) => role.status === 'IDLE').length;
-    const timedOutRoles = roles.filter((role) => role.status === 'TIMEOUT').length;
-    const cancelledRoles = roles.filter((role) => role.status === 'CANCELLED').length;
-    const failedRoles = roles.filter((role) => !['IDLE', 'TIMEOUT', 'CANCELLED'].includes(String(role.status))).length;
-    const outputBytes = roles.reduce((total, role) => total + Buffer.byteLength(role.output.join(''), 'utf8'), 0);
-    const started = new Date(state.startedAt).getTime();
-    const elapsedMs = Number.isFinite(started) ? Math.max(0, Date.now() - started) : 0;
-    return {
-      totalRoles: state.roles.length,
-      queuedRoles: Math.max(0, state.roles.length - roles.length),
-      runningRoles: state.batches.some((batch) => batch.status === 'running') ? state.maxConcurrency : 0,
-      completedRoles,
-      failedRoles,
-      timedOutRoles,
-      cancelledRoles,
-      maxConcurrency: state.maxConcurrency,
-      batchCount: state.batches.length,
-      completedBatchCount: state.batches.filter((batch) => batch.status === 'completed').length,
-      elapsedMs,
-      outputBytes,
-      synthesisChars: snapshot.synthesizedOutput?.length || 0,
-      parallelismScore: Math.round(
-        (Math.min(state.maxConcurrency, state.roles.length) / Math.max(1, state.roles.length)) * 100,
-      ),
-    };
-  }
-
-  private buildReplayInsights(
-    snapshot: SwarmSnapshot,
-    state: ZavorthEnsembleOfficialState,
-  ): ZavorthEnsembleReplayInsights {
-    const events = state.replay;
-    const roles = snapshot.roles || [];
-    const roleOutputs = roles.map((role) => ({
-      roleId: role.roleId,
-      label: role.label,
-      status: String(role.status || 'unknown'),
-      outputBytes: Buffer.byteLength(role.output.join(''), 'utf8'),
-      eventCount: events.filter((event) => event.roleId === role.roleId).length,
-    }));
-    const completedRoles = roles.filter((role) => role.status === 'IDLE').length;
-    const failedRoles = roles.filter((role) => !['IDLE', 'PROCESSING'].includes(String(role.status))).length;
-    const outputBytes = roleOutputs.map((role) => role.outputBytes);
-    const strongest = roleOutputs.slice().sort((left, right) => right.outputBytes - left.outputBytes)[0] || null;
-    const weakest = roleOutputs.slice().sort((left, right) => left.outputBytes - right.outputBytes)[0] || null;
-    const outputSpreadBytes = outputBytes.length > 0 ? Math.max(...outputBytes) - Math.min(...outputBytes) : 0;
-    const bottlenecks: ZavorthEnsembleReplayInsights['bottlenecks'] = [];
-    if (state.batches.some((batch) => batch.status === 'failed')) {
-      bottlenecks.push({
-        id: 'batch-failed',
-        severity: 'critical',
-        summary: tService('swarm_runtime.batch_failed'),
-      });
-    }
-    if (failedRoles > 0) {
-      bottlenecks.push({
-        id: 'role-failed',
-        severity: 'warning',
-        summary: `${failedRoles} role(s) finished without clean success.`,
-      });
-    }
-    if (outputSpreadBytes > 16_000) {
-      bottlenecks.push({
-        id: 'output-spread',
-        severity: 'info',
-        summary: 'One role produced much more context than the others; review the synthesis for volume bias.',
-      });
-    }
-    const synthesisConfidence = Math.max(
-      0,
-      Math.min(
-        100,
-        Math.round(
-          100 -
-            failedRoles * 18 -
-            (state.synthesisStatus === 'completed' ? 0 : 25) - (roles.length === 0 ? 20 : 0) -
-            (bottlenecks.some((item) => item.severity === 'critical') ? 25 : 0),
-        ),
-      ),
-    );
-    return {
-      status: events.length === 0 ? 'empty' : state.queueStatus === 'running' ? 'recording' : 'ready',
-      operatorSummary:
-        events.length === 0
-          ? 'Replay still has no events.'
-          : `${events.length} event(s), ${completedRoles}/${state.roles.length} completed role(s), confidence ${synthesisConfidence}/100.`,
-      timeline: [
-        this.buildReplayTimelineItem(
-          'queued',
-          'Queue',
-          events,
-          ['swarm.queued', 'batch.queued'],
-          state.queueStatus === 'queued' ? 'active' : 'done',
-        ),
-        this.buildReplayTimelineItem(
-          'roles',
-          'Roles',
-          events,
-          ['role.started', 'role.output', 'role.finished'],
-          state.queueStatus === 'running' ? 'active' : completedRoles > 0 ? 'done' : 'pending',
-        ),
-        this.buildReplayTimelineItem(
-          'batches',
-          'Batches',
-          events,
-          ['batch.started', 'batch.finished'],
-          state.batches.some((batch) => batch.status === 'failed') ? 'failed'
-            : state.batches.some((batch) => batch.status === 'running') ? 'active'
-              : 'done',
-        ),
-        this.buildReplayTimelineItem(
-          'synthesis',
-          'Synthesis',
-          events,
-          ['swarm.synthesized', 'swarm.failed'],
-          state.synthesisStatus === 'failed' ? 'failed' : state.synthesisStatus === 'completed' ? 'done' : 'pending',
-        ),
-      ],
-      byRole: roleOutputs.map((role) => ({
-        ...role,
-        confidence:
-          role.status === 'IDLE'
-            ? Math.min(100, 70 + Math.min(20, Math.floor(role.outputBytes / 400)))
-            : role.status === 'PROCESSING'
-              ? 45
-              : 20,
-      })),
-      bottlenecks,
-      compare: {
-        completedRoles,
-        failedRoles,
-        outputSpreadBytes,
-        strongestRoleId: strongest?.roleId || null,
-        weakestRoleId: weakest?.roleId || null,
-      },
-      synthesisConfidence,
-      nextReplayAction:
-        bottlenecks.length > 0
-          ? 'Open role events and compare the synthesis before trusting the result.'
-          : state.synthesisStatus === 'completed'
-            ? 'Use the final synthesis and keep replay as evidence.'
-            : 'Wait for synthesis or cancel if the swarm stalls.',
-    };
-  }
-
-  private buildReplayTimelineItem(
-    id: string,
-    label: string,
-    events: ZavorthEnsembleReplayEvent[],
-    types: ZavorthEnsembleReplayEvent['type'][],
-    status: ZavorthEnsembleReplayInsights['timeline'][number]['status'],
-  ): ZavorthEnsembleReplayInsights['timeline'][number] {
-    return {
-      id,
-      label,
-      eventCount: events.filter((event) => types.includes(event.type)).length,
-      status,
-    };
-  }
-
-  private buildToolExecutionSnapshot(
-    snapshot: SwarmSnapshot,
-    state: ZavorthEnsembleOfficialState,
-  ): ZavorthEnsembleOfficialSurface['toolExecution'] {
-    const toolIds = state.roles.map((role) => String(role.toolSpecId || '')).filter(Boolean);
-    const commandToolCount = state.roles.filter((role) => Boolean(role.command)).length;
-    return {
-      plannedToolCount: toolIds.length,
-      executedToolCount: (snapshot.roles || []).filter(
-        (role) => toolIds.includes(role.roleId) || state.roles.find((item) => item.id === role.roleId)?.toolSpecId,
-      ).length,
-      commandToolCount,
-      approvalRequiredToolCount: state.toolSpecs.filter((tool) => tool.requiresApproval !== false).length,
-      toolIds,
-    };
-  }
-
-  private buildBenchmarkSnapshot(
-    snapshot: SwarmSnapshot,
-    state: ZavorthEnsembleOfficialState,
-    metrics: ZavorthEnsembleParallelMetrics,
-  ): ZavorthEnsembleBenchmarkSnapshot {
-    if (!state.benchmarkEnabled) {
-      return {
-        enabled: false,
-        baseline: 'not-requested',
-        elapsedMs: metrics.elapsedMs,
-        estimatedSerialMs: 0,
-        speedup: 0,
-        throughputRolesPerSecond: 0,
-        failureRate: 0,
-        qualityScore: 0,
-      };
-    }
-    const roleDurations = (snapshot.roles || []).map((role) => {
-      const started = Date.parse(String(role.startedAt || ''));
-      const finished = Date.parse(String(role.finishedAt || ''));
-      return Number.isFinite(started) && Number.isFinite(finished) ? Math.max(0, finished - started) : 0;
-    });
-    const estimatedSerialMs = roleDurations.reduce((total, value) => total + value, 0) || metrics.elapsedMs;
-    const failures = metrics.failedRoles + metrics.timedOutRoles + metrics.cancelledRoles;
-    const failureRate = Math.round((failures / Math.max(1, metrics.totalRoles)) * 1000) / 1000;
-    const qualityScore = Math.max(
-      0,
-      Math.min(
-        100,
-        Math.round(
-          100 - failureRate * 100 - (metrics.synthesisChars > 0 ? 0 : 20) - (metrics.outputBytes > 0 ? 0 : 20),
-        ),
-      ),
-    );
-    return {
-      enabled: true,
-      baseline: 'estimated-serial',
-      elapsedMs: metrics.elapsedMs,
-      estimatedSerialMs,
-      speedup: Math.round((estimatedSerialMs / Math.max(1, metrics.elapsedMs)) * 100) / 100,
-      throughputRolesPerSecond:
-        Math.round((metrics.completedRoles / Math.max(1, metrics.elapsedMs / 1000)) * 100) / 100,
-      failureRate,
-      qualityScore,
-    };
-  }
-
-  private async synthesizeOfficialOutput(
-    state: ZavorthEnsembleOfficialState,
-    results: SwarmTaskResult[],
-    status: SwarmSnapshot['status'],
-  ): Promise<string> {
-    const lines = [
-      '# Zavorth Ensemble Official Synthesis',
-      '',
-      `Status: ${status}`,
-      `Objective: ${state.objective}`,
-      `Roles: ${results.length}/${state.roles.length}`,
-      `Batches: ${state.batches.filter((batch) => batch.status === 'completed').length}/${state.batches.length}`,
-      `Max concurrency: ${state.maxConcurrency}`,
-      '',
-      '## Role results',
-    ];
-    for (const result of results) {
-      const text = result.output.join('').trim();
-      lines.push('', `### ${result.label} (${result.status})`, text ? text.slice(0, 4000) : 'No output captured.');
-    }
-    lines.push(
-      '',
-      '## Operational notes',
-      `Replay events: ${state.replay.length}`,
-      `Isolation: ${state.isolationMode}`,
-      'Mutation remains governed by Zavorth approvals and receipts.',
-    );
-    const deterministic = lines.join('\n');
-
-    if (!this.options.llmRuntime) {
-      return deterministic;
-    }
-
-    try {
-      const response = await this.options.llmRuntime.chat(
-        [
-          {
-            role: 'user',
-            content: [
-              'You are Zavorth Ensemble final synthesizer.',
-              'Create a concise, accurate final report from the role outputs below.',
-              'Preserve blockers, failed roles, metrics and next safe steps.',
-              'Do not expose chain-of-thought or raw secrets.',
-              '',
-              deterministic,
-            ].join('\n'),
-          },
-        ],
-        [],
-        {
-          allowFallback: true,
-          telemetry: {
-            surface: 'zavorth-ensemble-official',
-            runId: state.swarmId,
-            traceId: state.swarmId,
-          },
-        } satisfies LlmRuntimeChatOptions,
-      );
-      return response.content?.trim() || deterministic;
-    } catch (error: unknown) {
-      this.pushReplay(state, 'swarm.failed', 'LLM synthesis failed; deterministic synthesis was used.', {
-        error: this.getErrorMessage(error).slice(0, 240),
-      });
-      state.synthesisMode = 'deterministic';
-      return deterministic;
-    }
-  }
-
-  private async selectRoleIdsForObjective(input: {
-    objective: string;
-    desiredRoleCount: number;
-    library: ZavorthEnsembleRoleLibraryEntry[];
-  }): Promise<ZavorthEnsembleRoleSelectionSnapshot> {
-    const fallback = resolveSyncRoleSelection({
-      objective: input.objective,
-      library: input.library,
-      selectedRoleIds: [],
-      requestedRoles: [],
-      autoSelectRoles: true,
-      desiredRoleCount: input.desiredRoleCount,
-    });
-    if (!this.options.llmRuntime) {
-      return fallback;
-    }
-    try {
-      const available = input.library.map((role) => ({
-        id: role.id,
-        label: role.label,
-        kind: role.kind,
-        risk: role.risk,
-        scope: role.scope,
-        tags: role.tags,
-      }));
-      const response = await this.options.llmRuntime.chat(
-        [
-          {
-            role: 'user',
-            content: [
-              'You are Zavorth Zavorth Ensemble role selector.',
-              'Select the smallest useful role set for the objective.',
-              'Return JSON only: {"selectedRoleIds":["planner"],"rationale":"short reason"}.',
-              'Use only role IDs from the available list. Prefer planner, researcher, verifier and synthesizer for broad work.',
-              `Desired role count: ${input.desiredRoleCount}`,
-              `Objective: ${input.objective}`,
-              `Available roles: ${JSON.stringify(available)}`,
-            ].join('\n'),
-          },
-        ],
-        [],
-        {
-          allowFallback: true,
-          telemetry: {
-            surface: 'zavorth-ensemble-role-selection',
-            runId: 'zavorth-ensemble-role-selection',
-            traceId: 'zavorth-ensemble-role-selection',
-          },
-        } satisfies LlmRuntimeChatOptions,
-      );
-      const parsed = parseJsonObject(response.content);
-      const libraryIds = new Set(input.library.map((role) => role.id));
-      const selected = Array.isArray(parsed?.selectedRoleIds)
-        ? (parsed.selectedRoleIds as unknown[])
-            .map((value: unknown) => normalizeKey(value, ''))
-            .filter(
-              (value: string, index: number, values: string[]) =>
-                libraryIds.has(value) && values.indexOf(value) === index,
-            )
-            .slice(0, input.desiredRoleCount)
-        : [];
-      if (selected.length === 0) {
-        return fallback;
-      }
-      return {
-        mode: 'llm',
-        requestedRoleCount: input.desiredRoleCount,
-        selectedRoleIds: selected,
-        availableRoleCount: input.library.length,
-        rationale: String(parsed?.rationale || 'LLM selected roles from the persistent role library.').slice(0, 400),
-      };
-    } catch (error: unknown) {
-      logger.warn('[Zavorth Ensemble] parsing failed', error);
-      return fallback;
-    }
-  }
-
-  private prepareOfficialRoles(
-    roles: SwarmRole[],
-    input: {
-      objective: string;
-      maxRoles: number;
-      isolationMode: ZavorthEnsembleIsolationMode;
-      swarmId: string;
-      toolSpecs: ZavorthEnsembleToolSpec[];
-      isolationImage?: string | null;
-      wslDistro?: string | null;
-    },
-  ): SwarmRole[] {
-    return roles.slice(0, input.maxRoles).map((role, index) => {
-      const id = normalizeKey(role.id || `role-${index + 1}`, `role-${index + 1}`);
-      const cwd = this.resolveRoleCwd(input.swarmId, id, input.isolationMode, role.cwd);
-      const toolSpec =
-        !role.command && input.toolSpecs.length > 0 ? input.toolSpecs[index % input.toolSpecs.length] : null;
-      const commandRole = toolSpec ? this.applyToolSpecToRole(role, toolSpec) : role;
-      const isolatedCommand = this.applyStrongIsolationWrapper(commandRole, {
-        mode: input.isolationMode,
-        cwd,
-        isolationImage: input.isolationImage,
-        wslDistro: input.wslDistro,
-      });
-      return {
-        ...isolatedCommand,
-        id,
-        label: String(role.label || `Role ${index + 1}`).trim(),
-        systemPrompt: String(role.systemPrompt || 'Execute your part of the mission with objective, auditable output.').trim(),
-        cwd,
-        toolSpecId: toolSpec?.id || role.toolSpecId || null,
-        isolation: {
-          mode: input.isolationMode,
-          workerId: `${input.swarmId}:${id}`,
-          receiptId: `swarm-isolation:${input.swarmId}:${id}`,
-          description: `Official Zavorth Ensemble worker for ${id}.`,
-        },
-      };
-    });
-  }
-
-  private resolveRoleCwd(
-    swarmId: string,
-    roleId: string,
-    mode: ZavorthEnsembleIsolationMode,
-    requestedCwd?: string,
-  ): string {
-    if (mode === 'direct') {
-      return requestedCwd || process.cwd();
-    }
-    if (mode === 'temp-worktree') {
-      const root = path.join(os.tmpdir(), 'zavorth-zavorth-ensemble', normalizeKey(swarmId, 'swarm'), roleId);
-      fs.mkdirSync(root, { recursive: true });
-      return root;
-    }
-    return requestedCwd || process.cwd();
-  }
-
-  private applyToolSpecToRole(role: SwarmRole, tool: ZavorthEnsembleToolSpec): SwarmRole {
-    return {
-      ...role,
-      command: tool.command,
-      args: tool.args?.slice() || [],
-      cwd: tool.cwd || role.cwd,
-      stdinMode: 'none',
-      toolSpecId: tool.id,
-    };
-  }
-
-  private applyStrongIsolationWrapper(
-    role: SwarmRole,
-    input: {
-      mode: ZavorthEnsembleIsolationMode;
-      cwd: string;
-      isolationImage?: string | null;
-      wslDistro?: string | null;
-    },
-  ): SwarmRole {
-    if (!role.command) {
-      return role;
-    }
-    if (input.mode === 'docker') {
-      const image = String(input.isolationImage || 'node:22').trim();
-      return {
-        ...role,
-        command: 'docker',
-        args: [
-          'run',
-          '--rm',
-          '--network',
-          'none',
-          '-v',
-          `${input.cwd}:/workspace`,
-          '-w',
-          '/workspace',
-          image,
-          role.command,
-          ...(role.args || []),
-        ],
-        cwd: input.cwd,
-        stdinMode: 'none',
-      };
-    }
-    if (input.mode === 'wsl' && process.platform === 'win32') {
-      const distro = String(input.wslDistro || '').trim();
-      return {
-        ...role,
-        command: 'wsl.exe',
-        args: [...(distro ? ['-d', distro] : []), '--cd', input.cwd, '--', role.command, ...(role.args || [])],
-        cwd: input.cwd,
-        stdinMode: 'none',
-      };
-    }
-    return role;
-  }
-
-  private rolesFromLibrary(library: ZavorthEnsembleRoleLibraryEntry[], ids: string[]): SwarmRole[] {
-    const wanted = new Set(ids.map((id) => normalizeKey(id, '')));
-    return library
-      .filter((entry) => wanted.has(entry.id))
-      .map(
-        (entry): SwarmRole => ({
-          id: entry.id,
-          label: entry.label,
-          systemPrompt: entry.systemPrompt,
-        }),
-      );
-  }
-
-  private readRoleLibrary(): ZavorthEnsembleRoleLibraryEntry[] {
-    const filePath = this.resolveRoleLibraryPath();
-    if (!fs.existsSync(filePath)) {
-      const seeded = defaultRoleLibrary();
-      this.writeRoleLibrary(seeded);
-      return seeded;
-    }
-    try {
-      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-      if (Array.isArray(parsed)) {
-        return parsed
-          .map((entry: unknown) => this.normalizeRoleLibraryEntry(entry as Record<string, unknown>))
-          .filter(Boolean) as ZavorthEnsembleRoleLibraryEntry[];
-      }
-    } catch (error: unknown) {
-      // fall through to defaults
-      logger.warn('[Zavorth Ensemble] JSON parse failed', error);
-    }
-    const seeded = defaultRoleLibrary();
-    this.writeRoleLibrary(seeded);
-    return seeded;
-  }
-
-  private writeRoleLibrary(entries: ZavorthEnsembleRoleLibraryEntry[]): void {
-    const filePath = this.resolveRoleLibraryPath();
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, JSON.stringify(entries, null, 2), 'utf8');
-  }
-
-  private resolveRoleLibraryPath(): string {
-    return this.options.roleLibraryPath || path.resolve(process.cwd(), 'data', 'runtime', 'swarm-role-library.json');
-  }
-
-  private normalizeRoleLibraryEntry(raw: Record<string, unknown>): ZavorthEnsembleRoleLibraryEntry | null {
-    const id = normalizeKey(raw?.id, '');
-    const systemPrompt = String(raw?.systemPrompt || '').trim();
-    if (!id || !systemPrompt) {
-      return null;
-    }
-    const now = new Date().toISOString();
-    const kind = String(raw?.kind || '');
-    const risk = String(raw?.risk || '');
-    const scope = String(raw?.scope || '');
-    return {
-      id,
-      label: String(raw?.label || id).trim(),
-      kind: [
-        'planner',
-        'researcher',
-        'implementer',
-        'verifier',
-        'critic',
-        'synthesizer',
-        'operator',
-        'custom',
-      ].includes(kind)
-        ? (kind as ZavorthEnsembleRoleLibraryEntry['kind'])
-        : 'custom',
-      systemPrompt,
-      defaultTools: Array.isArray(raw?.defaultTools) ? raw.defaultTools.map(String) : [],
-      risk: ['safe', 'attention', 'danger', 'unknown'].includes(risk)
-        ? (risk as ZavorthEnsembleRoleLibraryEntry['risk'])
-        : 'unknown',
-      scope: ['read_only', 'tool_limited', 'workspace_patch'].includes(scope)
-        ? (scope as ZavorthEnsembleRoleLibraryEntry['scope'])
-        : 'tool_limited',
-      tags: Array.isArray(raw?.tags) ? raw.tags.map(String) : [],
-      createdAt: String(raw?.createdAt || now),
-      updatedAt: String(raw?.updatedAt || now),
-    };
   }
 
   private getErrorMessage(error: unknown): string {
