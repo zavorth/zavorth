@@ -27,6 +27,9 @@ import { RuntimeEventBusBridge } from '../infrastructure/execution/RuntimeEventB
 import { WorkspaceBoundTerminalRuntime } from '../infrastructure/execution/WorkspaceBoundTerminalRuntime.js';
 import { WorkspaceCommandBarrierAdmitter } from '../domain/ecosystem/tools/workspace/WorkspaceCommandSessionGate.js';
 import { config as runtimeConfig } from '../config/index.js';
+import { BoardTool } from '../domain/ecosystem/tools/BoardTool.js';
+import { DashboardPinTool } from '../domain/ecosystem/tools/DashboardPinTool.js';
+import { SurfaceWidgetStore } from '../domain/surface/widgets/SurfaceWidgetStore.js';
 
 export interface CoreControlToolChain {
   control: AgentTurnControl;
@@ -91,4 +94,10 @@ export function registerCoreControlTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthToolAdapter(tools.processControlTool));
   toolRegistry.register(new ZavorthToolAdapter(tools.terminalSessionTool));
   toolRegistry.register(new ZavorthToolAdapter(tools.actionAuditTool));
+
+  // Board and dashboard widget tools: the agent's universal board and
+  // pinned-widget capabilities, backed by the shared surface widget store.
+  const boardWidgetStore = new SurfaceWidgetStore({});
+  toolRegistry.register(new BoardTool({ widgetStore: boardWidgetStore, sessionId: 'default-session' }), undefined);
+  toolRegistry.register(new DashboardPinTool(boardWidgetStore), undefined);
 }
