@@ -25,8 +25,8 @@ export type ChannelCapabilityChannel =
   | string;
 
 export type ChannelCapabilityNativeMode =
-  | 'telegram_inline_keyboard'
-  | 'discord_components'
+  | 'inline_keyboard'
+  | 'action_row_components'
   | 'structured_text_fallback'
   | 'dense_cli'
   | 'web_api_payload';

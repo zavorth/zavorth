@@ -217,7 +217,7 @@ function buildProfiles(): ChannelCapabilityProfile[] {
     .filter((entry) => entry.handler === 'shared-service' || entry.fallbackVisible)
     .map((entry) => entry.surfaceCommand);
   return [
-    profile('telegram', 'Telegram', 'telegram', 'telegram_inline_keyboard', true, {
+    profile('telegram', 'Telegram', 'telegram', 'inline_keyboard', true, {
       buttons: true,
       menus: true,
       pagetion: true,
@@ -231,7 +231,7 @@ function buildProfiles(): ChannelCapabilityProfile[] {
       reactions: true,
       voiceReply: true,
     }, { maxTextLength: 4096, maxActionsPerRow: 2, maxButtons: 20 }, commands),
-    profile('discord', 'Discord', 'discord', 'discord_components', true, {
+    profile('discord', 'Discord', 'discord', 'action_row_components', true, {
       buttons: true,
       menus: true,
       pagetion: true,
@@ -378,7 +378,7 @@ function profile(
     commandSurface: [...new Set(commandSurface)].sort(),
     sensoryMesh: sensoryMeshFromDescriptor(channel),
     safety: {
-      mentionsSafe: channel !== 'discord' || nativeMode === 'discord_components',
+      mentionsSafe: channel !== 'discord' || nativeMode === 'action_row_components',
       mutatingActionsRequireApproval: true,
       untrustedContentDelimited: true,
       rawSecretsSerialized: false,
@@ -459,7 +459,7 @@ function buildChecks(
       check(`${profile.channel}-render`, profile.channel, channelAdapted.length === examples.length && channelAdapted.every((entry) => entry.rendered.text.length > 0), 'surface-rendered', `${profile.label} rendered ${channelAdapted.length}/${examples.length} examples.`, 'Fix channel renderer before exposing commands.'),
       check(`${profile.channel}-safety`, profile.channel, profile.safety.mentionsSafe && profile.safety.mutatingActionsRequireApproval && profile.safety.rawSecretsSerialized === false, 'safety', `${profile.label} preserves mention safety, approval and no-secret invariants.`, 'Keep channel native payloads behind policy.'),
     );
-    if (profile.nativeMode === 'telegram_inline_keyboard' || profile.nativeMode === 'discord_components') {
+    if (profile.nativeMode === 'inline_keyboard' || profile.nativeMode === 'action_row_components') {
       checks.push(check(
         `${profile.channel}-native-buttons`,
         profile.channel,
@@ -513,7 +513,7 @@ function summarize(
   return {
     profiles: profiles.length,
     requiredProfiles: requiredProfiles.length,
-    nativeChannels: profiles.filter((profile) => profile.nativeMode === 'telegram_inline_keyboard' || profile.nativeMode === 'discord_components').length,
+    nativeChannels: profiles.filter((profile) => profile.nativeMode === 'inline_keyboard' || profile.nativeMode === 'action_row_components').length,
     fallbackChannels: profiles.filter((profile) => profile.nativeMode === 'structured_text_fallback').length,
     passedChecks: checks.filter((check) => check.status === 'pass').length,
     warningChecks: checks.filter((check) => check.status === 'warn').length,
