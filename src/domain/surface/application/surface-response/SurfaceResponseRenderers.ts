@@ -10,6 +10,8 @@ import {
   renderSurfaceResponseCore,
   truncateSurfaceText,
 } from './SurfaceResponseUtils.js';
+import type { ChannelCapabilityNativeMode } from '../../../../contracts/channel/ChannelCapabilityContract.js';
+import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js';
 
 export type TelegramInlineKeyboardButton = {
   text: string;
@@ -85,6 +87,7 @@ export function renderCliSurfaceResponse(
 export function renderTelegramSurfaceResponse(
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
+  target: SurfaceRenderTarget = 'telegram',
 ): SurfaceRenderedResponse<TelegramSurfaceNativePayload> {
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 2,
@@ -106,7 +109,7 @@ export function renderTelegramSurfaceResponse(
     .filter((row) => row.length > 0);
 
   return {
-    target: 'telegram',
+    target,
     format: 'telegram-text',
     text: core.text,
     actions: core.actionRows,
@@ -120,6 +123,7 @@ export function renderTelegramSurfaceResponse(
 export function renderDiscordSurfaceResponse(
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
+  target: SurfaceRenderTarget = 'discord',
 ): SurfaceRenderedResponse<DiscordSurfaceNativePayload> {
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 5,
@@ -152,7 +156,7 @@ export function renderDiscordSurfaceResponse(
     .filter((row) => row.components.length > 0);
 
   return {
-    target: 'discord',
+    target,
     format: 'discord-markdown',
     text: escapeDiscordMentions(core.text),
     actions: core.actionRows,
@@ -170,7 +174,7 @@ export function renderFallbackMessagingSurfaceResponse(
 ): SurfaceRenderedResponse<null> {
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 1,
-    maxTextLength: resolveFallbackTextLimit(target),
+    maxTextLength: options.maxTextLength ?? 2000,
     ...options,
   });
 
@@ -183,51 +187,48 @@ export function renderFallbackMessagingSurfaceResponse(
   };
 }
 
-export function renderSurfaceResponseForTarget(
+/**
+ * Capability-first dispatch: the render path is selected by the channel's
+ * declared native mode (descriptor data carried on the surface profile),
+ * never by channel name. Channels that share a mode share rendering; any
+ * channel declaring a mode gains the behaviour immediately. Absent mode =
+ * fail-closed plain rendering.
+ */
+export function renderSurfaceResponseForMode(
   target: SurfaceRenderTarget,
+  nativeMode: ChannelCapabilityNativeMode | undefined,
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
 ): SurfaceRenderedResponse {
-  switch (target) {
-    case 'cli':
+  switch (nativeMode) {
+    case 'inline_keyboard':
+      return renderTelegramSurfaceResponse(response, options, target);
+    case 'action_row_components':
+      return renderDiscordSurfaceResponse(response, options, target);
+    case 'dense_cli':
       return renderCliSurfaceResponse(response, options);
-    case 'telegram':
-      return renderTelegramSurfaceResponse(response, options);
-    case 'discord':
-      return renderDiscordSurfaceResponse(response, options);
-    case 'slack':
-    case 'whatsapp':
-    case 'instagram':
-    case 'teams':
-    case 'email':
-    case 'signal':
-    case 'imessage':
-    case 'web':
+    case 'structured_text_fallback':
       return renderFallbackMessagingSurfaceResponse(target, response, options);
-    case 'plain':
+    case 'web_api_payload':
     default:
       return renderPlainSurfaceResponse(response, options);
   }
 }
 
-function resolveFallbackTextLimit(target: SurfaceRenderTarget): number {
-  switch (target) {
-    case 'slack':
-    case 'teams':
-      return 3000;
-    case 'email':
-      return 8000;
-    case 'whatsapp':
-    case 'instagram':
-      return 3500;
-    case 'signal':
-    case 'imessage':
-      return 1800;
-    case 'web':
-      return 6000;
-    default:
-      return 2000;
-  }
+export function renderSurfaceResponseForTarget(
+  target: SurfaceRenderTarget,
+  response: SurfaceResponse,
+  options: SurfaceRenderOptions = {},
+): SurfaceRenderedResponse {
+  // Channel-agnostic: the profile (descriptor data) declares the native mode;
+  // the renderer never compares a channel name.
+  const profile = resolveSurfaceProfileForChannel(target);
+  const declaredLimit = profile.limits?.maxTextLength;
+  const maxTextLength = declaredLimit && declaredLimit > 0 ? declaredLimit : 2000;
+  return renderSurfaceResponseForMode(target, profile.nativeMode, response, {
+    maxTextLength,
+    ...options,
+  });
 }
 
 function mapDiscordButtonStyle(style: string): 1 | 2 | 3 | 4 {

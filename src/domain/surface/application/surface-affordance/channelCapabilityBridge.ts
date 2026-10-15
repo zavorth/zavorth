@@ -28,21 +28,12 @@ export function surfaceProfileToLegacySupport(
     safeMarkdown:
       profile.preset === 'chat-interactive' ||
       profile.preset === 'rich-app' ||
-      // Capability gap: Slack/Teams render safe Markdown on a chat-basic profile;
-      // no affordance separates them from the other chat-basic channels.
-      profile.channel === 'slack' ||
-      profile.channel === 'teams',
+      isAffordanceEnabled(profile, 'safe_markdown'),
     attachments: isAffordanceEnabled(profile, 'attachment'),
-    // Transport-specific (capability gap): QR-login pairing has no affordance.
-    qrLogin: profile.channel === 'whatsapp' || profile.channel === 'web',
-    // Transport-specific (capability gap): thread binding is per transport
-    // (web yes, desktop no), so only the affordance part is capability-derived.
+    qrLogin: isAffordanceEnabled(profile, 'qr_login'),
     threadBinding:
       isAffordanceEnabled(profile, 'threaded_followup') ||
-      profile.channel === 'discord' ||
-      profile.channel === 'slack' ||
-      profile.channel === 'teams' ||
-      profile.channel === 'web',
+      isAffordanceEnabled(profile, 'thread_binding'),
     fallbackText: true,
     reactions: isAffordanceEnabled(profile, 'reactions'),
     voiceReply: isAffordanceEnabled(profile, 'voice_reply'),

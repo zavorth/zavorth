@@ -67,7 +67,7 @@ export async function replyWithSharedSurfaceResponse(
 
   // Messaging APIs often ignore non-native replyOptions; always send text.
   // Telegram/Discord gateways that understand reply_markup/components still get them.
-  const transportOptions = filterTransportReplyOptions(channel, output.replyOptions);
+  const transportOptions = filterTransportReplyOptions(output.replyOptions);
 
   if (transportOptions && Object.keys(transportOptions).length > 0) {
     await ctx.reply(finalText, transportOptions);
@@ -108,22 +108,21 @@ export async function replyWithSharedSurfaceResponse(
 }
 
 function filterTransportReplyOptions(
-  channel: string,
   replyOptions: Record<string, unknown> | null | undefined,
 ): Record<string, unknown> | null {
   if (!replyOptions) return null;
-  if (channel === 'telegram') {
-    return replyOptions.reply_markup
-      ? { reply_markup: replyOptions.reply_markup }
-      : null;
+  // Shape-driven, channel-agnostic: the projector already produced the native
+  // payload variant this transport carries. Pass exactly that shape through;
+  // anything else is text-only on the wire.
+  if (replyOptions.reply_markup) {
+    return { reply_markup: replyOptions.reply_markup };
   }
-  if (channel === 'discord') {
+  if (Array.isArray(replyOptions.components)) {
     const out: Record<string, unknown> = {};
     if (replyOptions.allowedMentions) out.allowedMentions = replyOptions.allowedMentions;
-    if (Array.isArray(replyOptions.components)) out.components = replyOptions.components;
+    if (replyOptions.components.length > 0) out.components = replyOptions.components;
     return Object.keys(out).length ? out : null;
   }
-  // whatsapp/signal/slack/etc. — text only on the wire
   return null;
 }
 
@@ -132,30 +131,22 @@ function filterTransportReplyOptions(
  * Kept for callers that only need reply option shaping from a pre-rendered native blob.
  */
 export function buildSharedSurfaceReplyOptions(
-  target: SurfaceRenderTarget,
+  _target: SurfaceRenderTarget,
   native: unknown,
 ): Record<string, unknown> | null {
-  // Delegate to projector path for telegram/discord consistency.
-  target === 'plain' || target === 'cli' || target === 'web'
-      ? target
-      : String(target);
-  // Reconstruct minimal output from an already-rendered native by reusing projector internals
-  // only when we have a full response — for legacy callers, keep previous shape:
-  if (target === 'telegram') {
-    const telegram = native as { replyMarkup?: unknown } | null;
-    return telegram?.replyMarkup ? { reply_markup: telegram.replyMarkup } : null;
+  // Shape-driven, channel-agnostic: the native payload's own shape selects the
+  // wire fields (inline-keyboard markup vs action-row components). No channel
+  // names are consulted.
+  const blob = native as { replyMarkup?: unknown; allowedMentions?: unknown; components?: unknown[] } | null;
+  if (!blob) return null;
+  if (blob.replyMarkup) {
+    return { reply_markup: blob.replyMarkup };
   }
-  if (target === 'discord') {
-    const discord = native as {
-      allowedMentions?: unknown;
-      components?: unknown[];
-    } | null;
-    if (!discord) return null;
+  const hasComponents = Array.isArray(blob.components) && blob.components.length > 0;
+  if (blob.allowedMentions || hasComponents) {
     return {
-      allowedMentions: discord.allowedMentions,
-      ...(Array.isArray(discord.components) && discord.components.length > 0
-        ? { components: discord.components }
-        : {}),
+      ...(blob.allowedMentions ? { allowedMentions: blob.allowedMentions } : {}),
+      ...(hasComponents ? { components: blob.components } : {}),
     };
   }
   return null;

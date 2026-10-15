@@ -6,6 +6,7 @@
 
 import type { IntelligenceTrustMode } from '../native/IntelligenceFabricContract.js';
 import type { SurfaceRenderTarget } from './SurfaceResponseContract.js';
+import type { ChannelCapabilityNativeMode } from '../channel/ChannelCapabilityContract.js';
 
 export const SURFACE_AFFORDANCE_CONTRACT_VERSION = 'surface-affordance/v1' as const;
 
@@ -36,7 +37,10 @@ export type SurfaceAffordanceId =
   | 'deep_link_routes'
   | 'callback_action_payloads'
   | 'compact_presentation'
-  | 'first_class_task_source';
+  | 'first_class_task_source'
+  | 'safe_markdown'
+  | 'qr_login'
+  | 'thread_binding';
 
 export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
   'text',
@@ -66,6 +70,9 @@ export const SURFACE_AFFORDANCE_IDS: readonly SurfaceAffordanceId[] = [
   'callback_action_payloads',
   'compact_presentation',
   'first_class_task_source',
+  'safe_markdown',
+  'qr_login',
+  'thread_binding',
 ] as const;
 
 export type SurfaceAffordanceLimit = {
@@ -123,6 +130,8 @@ export type SurfaceProfile = {
     maxActionsPerRow: number;
     maxButtons: number;
   };
+  /** Declared native render mode (payload variant). Absent = fail-closed plain rendering. */
+  nativeMode?: ChannelCapabilityNativeMode;
   /**
    * Governance defaults declared per preset. Overridable per channel at
    * registration; always materialized by the registry. Replaces name-based

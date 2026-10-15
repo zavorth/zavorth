@@ -10,6 +10,7 @@ import {
   type SurfaceProfilePresetId,
 } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
 import type { SurfaceRenderTarget } from '../surface-response/SurfaceResponseContract.js';
+import type { ChannelCapabilityNativeMode } from '../../../../contracts/channel/ChannelCapabilityContract.js';
 import {
   getSurfacePresetDefinition,
   isAffordanceStateEnabled,
@@ -21,6 +22,7 @@ type BuiltinChannelSpec = {
   label: string;
   preset: SurfaceProfilePresetId;
   renderTarget: SurfaceRenderTarget;
+  nativeMode?: ChannelCapabilityNativeMode;
   overrides?: RegisterSurfaceProfileInput['overrides'];
 };
 
@@ -30,6 +32,7 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'Telegram',
     preset: 'chat-interactive',
     renderTarget: 'telegram',
+    nativeMode: 'inline_keyboard',
     overrides: {
       affordances: {
         compact_presentation: { maxTextLength: 420 },
@@ -48,6 +51,7 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'Discord',
     preset: 'chat-interactive',
     renderTarget: 'discord',
+    nativeMode: 'action_row_components',
     overrides: {
       affordances: {
         inline_buttons: { maxPerRow: 5, maxTotal: 25, callbackBytes: 100 },
@@ -55,6 +59,7 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
         // Discord declares its own unified gateway ingress; any future channel
         // enables the same flow by declaring this affordance in its profile.
         unified_gateway_ingress: true,
+        thread_binding: true,
       },
       limits: {
         maxActionsPerRow: 5,
@@ -72,7 +77,14 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'WhatsApp',
     preset: 'chat-basic',
     renderTarget: 'whatsapp',
+    nativeMode: 'structured_text_fallback',
     overrides: {
+      affordances: {
+        qr_login: true,
+      },
+      limits: {
+        maxTextLength: 3500,
+      },
         metadata: {
           identityHints: { linkedBy: 'whatsapp-gateway', verificationMethod: 'whatsapp-session' },
           dispatchLinkedBy: 'whatsapp-gateway',
@@ -85,18 +97,31 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'Signal',
     preset: 'chat-basic',
     renderTarget: 'signal',
+    nativeMode: 'structured_text_fallback',
+    overrides: {
+      limits: {
+        maxTextLength: 1800,
+      },
+    },
   },
   {
     channel: 'imessage',
     label: 'iMessage',
     preset: 'chat-basic',
     renderTarget: 'imessage',
+    nativeMode: 'structured_text_fallback',
+    overrides: {
+      limits: {
+        maxTextLength: 1800,
+      },
+    },
   },
   {
     channel: 'cli',
     label: 'CLI',
     preset: 'cli',
     renderTarget: 'cli',
+    nativeMode: 'dense_cli',
     overrides: {
       displayName: 'Terminal',
       affordances: {
@@ -110,11 +135,17 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'Web',
     preset: 'rich-app',
     renderTarget: 'web',
+    nativeMode: 'structured_text_fallback',
     overrides: {
       displayName: 'ZavorthControl',
       affordances: {
         deep_link_routes: { routePrefix: '/capabilities' },
         first_class_task_source: true,
+        qr_login: true,
+        thread_binding: true,
+      },
+      limits: {
+        maxTextLength: 6000,
       },
         metadata: {
           identityHints: { linkedBy: 'web-session', verificationMethod: 'zavorthControl-auth' },
@@ -128,30 +159,63 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     label: 'Desktop',
     preset: 'rich-app',
     renderTarget: 'web',
+    nativeMode: 'structured_text_fallback',
   },
   {
     channel: 'slack',
     label: 'Slack',
     preset: 'chat-basic',
     renderTarget: 'slack',
+    nativeMode: 'structured_text_fallback',
+    overrides: {
+      affordances: {
+        safe_markdown: true,
+        thread_binding: true,
+      },
+      limits: {
+        maxTextLength: 3000,
+      },
+    },
   },
   {
     channel: 'teams',
     label: 'Teams',
     preset: 'chat-basic',
     renderTarget: 'teams',
+    nativeMode: 'structured_text_fallback',
+    overrides: {
+      affordances: {
+        safe_markdown: true,
+        thread_binding: true,
+      },
+      limits: {
+        maxTextLength: 3000,
+      },
+    },
   },
   {
     channel: 'email',
     label: 'Email',
     preset: 'chat-basic',
     renderTarget: 'email',
+    nativeMode: 'structured_text_fallback',
+    overrides: {
+      limits: {
+        maxTextLength: 8000,
+      },
+    },
   },
   {
     channel: 'instagram',
     label: 'Instagram',
     preset: 'chat-basic',
     renderTarget: 'instagram',
+    nativeMode: 'structured_text_fallback',
+    overrides: {
+      limits: {
+        maxTextLength: 3500,
+      },
+    },
   },
   {
     channel: 'plain',
@@ -310,6 +374,7 @@ function buildProfileFromInput(input: RegisterSurfaceProfileInput): SurfaceProfi
     const label = input.label ?? channel.charAt(0).toUpperCase() + channel.slice(1);
     const displayName = overrides?.displayName ?? label;
   
+    const nativeMode = (overrides as { nativeMode?: ChannelCapabilityNativeMode } | undefined)?.nativeMode;
     return {
       id: input.id,
       channel,
@@ -321,6 +386,7 @@ function buildProfileFromInput(input: RegisterSurfaceProfileInput): SurfaceProfi
       fallbackOrder,
       renderTarget,
       limits,
+      nativeMode,
       // Governance defaults: preset-declared, optionally overridden per channel.
       defaultTrustMode: overrides?.defaultTrustMode ?? presetDef.governance.defaultTrustMode,
       isSharedPublicSpace: overrides?.isSharedPublicSpace ?? presetDef.governance.isSharedPublicSpace,
@@ -339,6 +405,7 @@ function seedBuiltins(): void {
       overrides: {
         ...(spec.overrides ?? {}),
         renderTarget: spec.overrides?.renderTarget ?? spec.renderTarget,
+        nativeMode: spec.nativeMode,
       },
     });
     profile.renderTarget = coerceRenderTarget(
