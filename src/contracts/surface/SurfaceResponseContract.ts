@@ -183,7 +183,30 @@ export type SurfaceBlock =
       vaultTargetKey: string;
       allowedDestinations: string[];
       tone?: SurfaceResponseTone;
+    }
+  | {
+      kind: 'board';
+      id?: string;
+      title?: string | null;
+      columns: readonly BoardColumn[];
+      tone?: SurfaceResponseTone;
     };
+
+export interface BoardCard {
+  readonly id: string;
+  readonly title: string;
+  readonly description?: string | null;
+  readonly status?: string | null;
+  readonly labels?: readonly string[];
+  readonly assignee?: string | null;
+  readonly order?: number;
+}
+
+export interface BoardColumn {
+  readonly id?: string;
+  readonly label: string;
+  readonly cards: readonly BoardCard[];
+}
 
 export type SurfaceResponse = {
   version: SurfaceResponseVersion;
