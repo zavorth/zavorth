@@ -1,5 +1,5 @@
-import { VectorEmbeddingService } from './VectorEmbeddingService.js';
-import { LocalEmbeddingService } from './LocalEmbeddingService.js';
+import { VectorEmbeddingService } from '../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
+import { LocalEmbeddingService } from '../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 
 import {
   HYBRID_MEMORY_CONTRACT_VERSION,

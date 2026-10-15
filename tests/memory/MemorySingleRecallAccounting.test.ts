@@ -1,6 +1,6 @@
 import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
-import { MemoryRecallScorer } from '../../src/services/memory/MemoryRecallScorer.js';
-import { MemoryTrustLedger } from '../../src/services/memory/MemoryTrustLedger.js';
+import { MemoryRecallScorer } from '../../src/domain/memory/application/scoring/MemoryRecallScorer.js';
+import { MemoryTrustLedger } from '../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
 import type { MemoryCandidate } from '../../src/contracts/memory/MemoryRecallScorerContract.js';
 
 describe('Memory Single Recall Accounting (Anti-Double-Count)', () => {

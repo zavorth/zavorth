@@ -13,7 +13,7 @@ import type {
   RemReplayEpisode,
 } from '../../../../contracts/memory/MnemosRemReplayContract.js';
 import type { IProspectiveIntentionStore } from '../../../../contracts/memory/ProspectiveIntentionContract.js';
-import { ProspectiveIntentionStore } from '../../../../services/memory/ProspectiveIntentionStore.js';
+import { ProspectiveIntentionStore } from '../../../../domain/memory/infrastructure/persistence/ProspectiveIntentionStore.js';
 
 type MaintenanceAutomationPort = {
   triggerNow: (updatedBy?: string | null, note?: string | null) => { lastActionId?: string | null; note?: string | null };

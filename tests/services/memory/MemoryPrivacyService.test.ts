@@ -9,7 +9,7 @@ import {
   createMemoryPrivacyDemoLooseItems,
   detectSecretLike,
   redactSecretLikeText,
-} from '../../../src/services/memory/MemoryPrivacyService.js';
+} from '../../../src/domain/memory/application/domain/memory/application/services/MemoryPrivacyService.js';
 import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,

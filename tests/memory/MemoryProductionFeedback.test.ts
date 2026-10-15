@@ -1,5 +1,5 @@
 import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
-import { MemoryTrustLedger } from '../../src/services/memory/MemoryTrustLedger.js';
+import { MemoryTrustLedger } from '../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
 import { SharedSurfaceMemoryCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceMemoryCommandPack.js';
 import { AgentRunLlmRuntimeExecutor } from '../../src/runtime/agent/AgentRunLlmRuntimeExecutor.js';
 import type { IMessageContext } from '../../src/contracts/IMessageBroker.js';

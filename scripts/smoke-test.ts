@@ -8,7 +8,7 @@ import { ToolExecutor } from '../src/execution/ToolExecutor.js';
 import { RuntimeCompositionService } from '../src/services/RuntimeCompositionService.js';
 import { ZavorthBridgeControlService } from '../src/services/ZavorthBridgeControlService.js';
 import { ChannelProviderDoctorService } from '../src/services/ChannelProviderDoctorService.js';
-import { MemoryRuntimeService } from '../src/services/memory/MemoryRuntimeService.js';
+import { MemoryRuntimeService } from '../src/domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
 import { SandboxExecutionService } from '../src/services/SandboxExecutionService.js';
 import { PermissionService } from '../src/domain/security/application/services/PermissionService.js';
 import { runNodeMeshSmoke } from './node-mesh-smoke.js';

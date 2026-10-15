@@ -15,7 +15,7 @@ import {
 } from '../src/services/approval/ApprovalPresentationService.js';
 import { AbsorbRiskReportService } from '../src/services/capability/AbsorbRiskReportService.js';
 import { classifyHonestReadiness } from '../src/services/honesty/ReadinessHonesty.js';
-import { MemoryPrivacyService } from '../src/services/memory/MemoryPrivacyService.js';
+import { MemoryPrivacyService } from '../src/domain/memory/application/domain/memory/application/services/MemoryPrivacyService.js';
 import { WorkspaceMigrationProfileService } from '../src/services/migration/WorkspaceMigrationProfileService.js';
 import {
   ChangePreviewPresenter,

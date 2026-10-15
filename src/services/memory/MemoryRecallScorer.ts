@@ -1,2 +1,0 @@
-export * from '../../domain/memory/application/scoring/MemoryRecallScorer.js';
-export { MemoryRecallScorer, MemoryRecallScorer as default } from '../../domain/memory/application/scoring/MemoryRecallScorer.js';

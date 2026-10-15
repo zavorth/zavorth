@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { AutonomousMemoryConsolidationService } from '../../../src/services/memory/AutonomousMemoryConsolidationService.js';
+import { AutonomousMemoryConsolidationService } from '../../../src/domain/memory/application/domain/memory/application/services/AutonomousMemoryConsolidationService.js';
 import { getSharedKnowledgeGraphStore } from '../../../src/domain/memory/infrastructure/graph/SharedKnowledgeGraphStore.js';
 import { KnowledgeGraphStore } from '../../../src/domain/memory/infrastructure/graph/KnowledgeGraphStore.js';
 import { ProjectEvolutionMemoryService } from '../../../src/storage/ProjectEvolutionMemoryService.js';

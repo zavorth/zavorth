@@ -1,6 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { MemoryRuntimeService } from '../../../services/memory/MemoryRuntimeService.js';
+import { MemoryRuntimeService } from '../../../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
 import { logger } from '../../../logger.js';
 
 export class Mem0Tool extends BaseTool {

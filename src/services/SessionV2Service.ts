@@ -6,7 +6,7 @@ import { InfiniteMemoryCompressor } from '../runtime/sessions/v2/InfiniteMemoryC
 import { SessionManager } from '../runtime/sessions/v2/SessionManager.js';
 import { SessionRecorder } from '../runtime/sessions/v2/SessionRecorder.js';
 import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
-import { VectorEmbeddingService } from './VectorEmbeddingService.js';
+import { VectorEmbeddingService } from '../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 

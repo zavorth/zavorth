@@ -1,5 +1,5 @@
-import type { MemoryRuntimeService } from '../../../../../services/memory/MemoryRuntimeService.js';
-import type { MemoryHit } from '../../../../../services/memory/IMemoryBackend.js';
+import type { MemoryRuntimeService } from '../../../../../domain/memory/infrastructure/persistence/MemoryRuntimeService.js';
+import type { MemoryHit } from '../../../../../domain/memory/domain/ports/IMemoryBackend.js';
 import { logger } from '../../../../../logger.js';
 
 export interface DesktopMemoryStatusResponse {

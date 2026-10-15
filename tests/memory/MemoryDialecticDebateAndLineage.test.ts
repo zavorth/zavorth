@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { PeerReviewAdvisoryService } from '../../src/runtime/agent/advisory/PeerReviewAdvisoryService.js';
-import { MemoryRecallScorer } from '../../src/services/memory/MemoryRecallScorer.js';
+import { MemoryRecallScorer } from '../../src/domain/memory/application/scoring/MemoryRecallScorer.js';
 import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
 import type { MemoryCandidate } from '../../src/contracts/memory/MemoryRecallScorerContract.js';
 

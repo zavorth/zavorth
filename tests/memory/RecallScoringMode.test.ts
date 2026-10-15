@@ -7,7 +7,7 @@ import {
   resolveMemoryScoringRuntime,
 } from '../../src/config/recallScoringMode.js';
 import { ZavorthYamlSchema } from '../../src/config/zavorthYaml.js';
-import { MemoryTrustLedger } from '../../src/services/memory/MemoryTrustLedger.js';
+import { MemoryTrustLedger } from '../../src/domain/memory/infrastructure/persistence/MemoryTrustLedger.js';
 import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
 
 describe('recallScoringMode resolver', () => {

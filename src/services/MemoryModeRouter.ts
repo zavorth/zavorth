@@ -2,8 +2,8 @@
  * Resolve embedding backend by memory.mode: local | hybrid | cloud.
  */
 
-import { LocalEmbeddingService, type MemoryEmbeddingMode } from './LocalEmbeddingService.js';
-import { VectorEmbeddingService } from './VectorEmbeddingService.js';
+import { LocalEmbeddingService, type MemoryEmbeddingMode } from '../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import { VectorEmbeddingService } from '../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 import { logger } from '../logger.js';
 
 export type EmbeddingBackend = {

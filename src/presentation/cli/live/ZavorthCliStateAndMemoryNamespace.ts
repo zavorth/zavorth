@@ -9,7 +9,7 @@ import {
   SessionContinuumService,
   resolveSessionContinuumStorePath,
 } from '../../../services/SessionContinuumService.js';
-import { ProspectiveIntentionStore } from '../../../services/memory/ProspectiveIntentionStore.js';
+import { ProspectiveIntentionStore } from '../../../domain/memory/infrastructure/persistence/ProspectiveIntentionStore.js';
 import {
   firstArg,
   readFlag,
