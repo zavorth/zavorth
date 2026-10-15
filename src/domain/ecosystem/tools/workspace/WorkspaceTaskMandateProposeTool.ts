@@ -3,8 +3,27 @@ import path from 'path';
 import { BaseTool } from '../BaseTool.js';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { WorkspacePathGuard } from '../../mcp/workspace/WorkspacePathGuard.js';
-import { WorkspaceTaskMandateService } from '../../../../services/WorkspaceTaskMandateService.js';
+import {
+  WorkspaceTaskMandateService,
+  type WorkspaceTaskMandate,
+} from '../../../../services/WorkspaceTaskMandateService.js';
 import { logger } from '../../../../logger.js';
+
+type MandateOperation = WorkspaceTaskMandate['allowedOperations'][number];
+
+const MANDATE_OPERATION_LITERALS = [
+  'filesystem.read',
+  'filesystem.write',
+  'filesystem.mkdir',
+  'filesystem.move',
+  'command.run',
+] as const satisfies readonly MandateOperation[];
+
+const MANDATE_OPERATION_IDS: ReadonlySet<string> = new Set<string>(MANDATE_OPERATION_LITERALS);
+
+function isMandateOperation(value: unknown): value is MandateOperation {
+  return typeof value === 'string' && MANDATE_OPERATION_IDS.has(value);
+}
 
 export class WorkspaceTaskMandateProposeTool extends BaseTool {
   public readonly name = 'workspace.task_mandate.propose';
@@ -78,14 +97,26 @@ export class WorkspaceTaskMandateProposeTool extends BaseTool {
 
       const description = args.description as string;
       const targetDirectoriesInput = (args.targetDirectories as string[]) || [];
-      const allowedOperations = (args.allowedOperations as any[]) || []; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const allowedOperations: MandateOperation[] = [];
       const allowedBinaries = (args.allowedBinaries as string[]) || [];
       const maxRiskLevel = args.maxRiskLevel as 'LOW' | 'MEDIUM';
       const allowPackageInstall = !!args.allowPackageInstall;
       const allowNetwork = !!args.allowNetwork;
       const taskId = args.taskId as string | undefined;
 
-      // Validate and resolve target directories
+      // Tool args are an external boundary: narrow each operation against the
+      // mandate contract before it can enter a security grant.
+      const rawOperations = Array.isArray(args.allowedOperations) ? args.allowedOperations : [];
+      for (const candidate of rawOperations) {
+        if (!isMandateOperation(candidate)) {
+          return JSON.stringify({
+            success: false,
+            error: `Invalid allowed operation '${String(candidate)}'. Valid operations: ${MANDATE_OPERATION_LITERALS.join(', ')}.`
+          });
+        }
+        allowedOperations.push(candidate);
+      }
+
       const guard = new WorkspacePathGuard(workspaceRoot);
       const targetDirectories: string[] = [];
 
@@ -96,11 +127,11 @@ export class WorkspaceTaskMandateProposeTool extends BaseTool {
         } catch (error: unknown) {
           const err = asErrorLike(error);
           logger.warn('[Workspace Task Mandate Propose] validation failed', error);
-    return JSON.stringify({
+          return JSON.stringify({
             success: false,
             error: `Invalid target directory '${dirInput}': ${err.message || err}`
           });
-  }
+        }
       }
 
       const proposed = this.service.proposeMandate(workspaceId, {
@@ -140,10 +171,10 @@ export class WorkspaceTaskMandateProposeTool extends BaseTool {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.warn('[Workspace Task Mandate Propose] creation failed', error);
-    return JSON.stringify({
+      return JSON.stringify({
         success: false,
         error: `Error while proposing task mandate: ${err.message || err}`
       });
-  }
+    }
   }
 }

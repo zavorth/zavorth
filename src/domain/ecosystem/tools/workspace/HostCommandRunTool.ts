@@ -46,7 +46,7 @@ export class HostCommandRunTool extends BaseTool {
     required: ['operationId', 'command', 'args', 'cwd', 'shell'],
   };
 
-  private readonly db: Database;
+  private readonly db: Database | null;
   private readonly approvalService: HostCommandApprovalService;
   private readonly runnerService: HostCommandRunnerService;
   private readonly payloadCache: HostCommandPayloadCache;
@@ -58,7 +58,7 @@ export class HostCommandRunTool extends BaseTool {
     payloadCache = HostCommandPayloadCache.getInstance()
   ) {
     super();
-    this.db = db || (Database as any).instance || null; // eslint-disable-line @typescript-eslint/no-explicit-any
+    this.db = db || Database.getActiveInstance();
     this.approvalService = approvalService;
     this.runnerService = runnerService;
     this.payloadCache = payloadCache;
@@ -188,10 +188,10 @@ export class HostCommandRunTool extends BaseTool {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.warn('[Host Command Run] cache operation failed', error);
-    return JSON.stringify({
+      return JSON.stringify({
         success: false,
         error: `Host command execution failed: ${err.message || error}`
       });
-  }
+    }
   }
 }

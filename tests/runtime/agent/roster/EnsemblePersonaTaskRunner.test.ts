@@ -2,6 +2,7 @@ import { EnsemblePersonaTaskRunner } from '../../../../src/runtime/agent/roster/
 import type { ZavorthEnsembleService } from '../../../../src/agents/ZavorthEnsembleService.js';
 import type { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { Persona } from '../../../../src/runtime/agent/roster/PersonaContract.js';
+import { z } from 'zod';
 
 describe('EnsemblePersonaTaskRunner', () => {
   const basePersona: Persona = {
@@ -180,6 +181,39 @@ describe('EnsemblePersonaTaskRunner', () => {
       const [, tools] = (llmRuntime.chatDetailed as jest.Mock).mock.calls[0];
       expect(tools).toHaveLength(2);
       expect(tools.map((t: { name: string }) => t.name)).toEqual(['read_file', 'search']);
+    });
+
+    it('wires the governed tool proxy through the typed manifest port when getTool is provided', async () => {
+      const llmRuntime = createMockLlmRuntime();
+      const manifestEntry = {
+        name: 'read_file',
+        description: 'Read a file',
+        schema: z.record(z.string(), z.unknown()),
+        execute: jest.fn().mockResolvedValue('file-contents'),
+      };
+      const mockToolRegistry = {
+        getToolDefinitions: jest.fn(() => [
+          { name: 'read_file', description: 'Read a file', parameters: {} },
+        ]),
+        getTool: jest.fn((name: string) => (name === 'read_file' ? manifestEntry : undefined)),
+      };
+      const runner = new EnsemblePersonaTaskRunner({
+        llmRuntime,
+        toolRegistry: mockToolRegistry,
+      });
+
+      const result = await runner.runPersonaTask({
+        persona: {
+          ...basePersona,
+          allowedTools: ['read_file'],
+        },
+        prompt: 'Search the codebase',
+      });
+
+      expect(result.ok).toBe(true);
+      expect(mockToolRegistry.getTool).toHaveBeenCalledTimes(0);
+      const [, tools] = (llmRuntime.chatDetailed as jest.Mock).mock.calls[0];
+      expect(tools.map((t: { name: string }) => t.name)).toEqual(['read_file']);
     });
 
     it('blocks egress when prompt targets a domain outside persona.allowedDomains', async () => {

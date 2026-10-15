@@ -7,7 +7,8 @@ import type { PersonaTaskRunner, PersonaTaskRunnerInput, PersonaTaskRunnerResult
 import { ProviderResolutionLadderService } from '../../../../../services/ProviderResolutionLadderService.js';
 import { EgressNetPolicyGuard } from '../../../../../security/EgressNetPolicyGuard.js';
 import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
-import { createGovernedToolProxy } from '../../ToolRuntimeCodeModeEngine.js';
+import type { ZavorthTerminalBackendId } from '../../../../../../src/contracts/runtime/ZavorthTerminalBackendsContract.js';
+import { createGovernedToolProxy, type ToolManifestEntry } from '../../ToolRuntimeCodeModeEngine.js';
 import { getSentinelHarness } from '../../../../../security/sentinel/SentinelHarnessComposition.js';
 import type { ZavorthSubagentLifecycleSupervisor } from '../../../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { logger } from '../../../../../logger.js';
@@ -41,12 +42,7 @@ type StepHeartbeatNotifier = (step: string) => void;
 
 export interface ToolRegistryLike {
   getToolDefinitions?: () => ToolDefinition[];
-  getTool?: (name: string) => {
-    name: string;
-    description: string;
-    schema: { parse: (args: unknown) => unknown };
-    execute: (args: unknown) => Promise<unknown>;
-  } | undefined;
+  getTool?: (name: string) => ToolManifestEntry | undefined;
 }
 
 export interface EnsemblePersonaTaskRunnerOptions {
@@ -70,6 +66,18 @@ export interface EnsemblePersonaTaskRunnerOptions {
  * and fails closed with 'isolated backend not certified on this host' if the host
  * lacks verified backend readiness.
  */
+/**
+ * Terminal backend that certifies each persona isolation mode. 'temp-worktree'
+ * has no terminal backend representative, so it intentionally stays uncertified.
+ */
+const ISOLATION_TERMINAL_BACKEND: Record<PersonaIsolationMode, ZavorthTerminalBackendId | null> = {
+  direct: 'local',
+  'temp-worktree': null,
+  docker: 'docker',
+  wsl: 'wsl',
+  'external-sandbox': 'vercel-sandbox',
+};
+
 export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
   private readonly ensemble: ZavorthEnsembleService;
   private readonly llmRuntime: PersonaLlmRuntime | null;
@@ -240,12 +248,15 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     if (this.backendCertifier) {
       return this.backendCertifier(mode);
     }
+    const targetBackend = ISOLATION_TERMINAL_BACKEND[mode];
+    if (!targetBackend) {
+      return false;
+    }
     try {
       const backendService = this.terminalBackends || new ZavorthTerminalBackendsService();
-      const targetBackend = mode === 'external-sandbox' ? 'vercel-sandbox' : mode;
       const snapshot = backendService.execute({
         action: 'terminal.status',
-        backend: targetBackend as any,
+        backend: targetBackend,
       });
       const backendDesc = snapshot.backends?.find((b) => b.id === targetBackend);
       return Boolean(backendDesc?.liveReady);
@@ -351,8 +362,11 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
         tools = allTools.filter((t) => allowedSet.has(t.name.toLowerCase()));
         if (typeof this.toolRegistry.getTool === 'function') {
           // Initialize governed proxy gate to enforce tool boundary
+          const sourceRegistry = this.toolRegistry;
           createGovernedToolProxy(
-            this.toolRegistry as any,
+            {
+              getTool: (name: string) => sourceRegistry.getTool?.(name),
+            },
             new Set(input.persona.allowedTools),
           );
         }
