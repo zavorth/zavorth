@@ -22,9 +22,33 @@ export interface WorkspaceTaskMandate {
   maxRiskLevel: 'LOW' | 'MEDIUM';
   allowPackageInstall: boolean;
   allowNetwork: boolean;
-  expiresAt: string;
+  /**
+   * Open-ended validity of the mandate. Absent → the per-risk default
+   * duration applies (30 minutes, capped by the absorbed ApprovalLease
+   * risk ceilings).
+   */
+  vigency?: MandateVigency | null;
+  expiresAt: string; // '' when the mandate is valid until revoked
   createdAt: string;
 }
+
+export type MandateVigency =
+  | { kind: 'timestamp', at: number }
+  | { kind: 'duration', ms: number }
+  | { kind: 'until_revoked' };
+
+/** Default mandate TTL (absorbs the previous fixed 30-minute expiry). */
+export const MANDATE_DEFAULT_DURATION_MS = 30 * 60 * 1000;
+
+/**
+ * Per-risk duration ceilings for mandates, absorbing the ApprovalLeaseService
+ * caps: safe/low leases cap at 24h, medium at 2h. A requested duration above
+ * the ceiling is clamped down, never up.
+ */
+export const MANDATE_MAX_DURATION_MS_BY_RISK: Readonly<Record<'LOW' | 'MEDIUM', number>> = {
+  LOW: 24 * 60 * 60 * 1000,
+  MEDIUM: 2 * 60 * 60 * 1000,
+};
 
 /**
  * Workspace-plane task mandate store.
@@ -43,9 +67,11 @@ export class WorkspaceTaskMandateService {
   private readonly proposedByWorkspace: Map<string, WorkspaceTaskMandate> = new Map();
   private readonly activeByWorkspace: Map<string, WorkspaceTaskMandate> = new Map();
   private readonly auditLogger: SecurityAuditLogger;
+  private readonly now: () => number;
 
-  constructor(auditLogger?: SecurityAuditLogger) {
+  constructor(auditLogger?: SecurityAuditLogger, now: () => number = Date.now) {
     this.auditLogger = auditLogger || new SecurityAuditLogger(new LogRepository());
+    this.now = now;
   }
 
   public static getInstance(): WorkspaceTaskMandateService {
@@ -82,8 +108,16 @@ export class WorkspaceTaskMandateService {
     workspaceId: string,
     mandateData: Omit<WorkspaceTaskMandate, 'mandateId' | 'expiresAt' | 'createdAt' | 'workspaceId'>
   ): WorkspaceTaskMandate {
+    if (mandateData.vigency?.kind === 'timestamp') {
+      if (!Number.isFinite(mandateData.vigency.at)) {
+        throw new Error('Mandate vigency timestamp must be a finite epoch value.');
+      }
+      if (mandateData.vigency.at <= this.now()) {
+        throw new Error('Mandate vigency timestamp must lie in the future (fail-closed: a mandate cannot be born dead).');
+      }
+    }
     const mandateId = `mandate-${crypto.randomUUID()}`;
-    const createdAt = new Date().toISOString();
+    const createdAt = new Date(this.now()).toISOString();
     // Expiry will be calculated when approved/resolved. Setting a placeholder for now.
     const expiresAt = '';
 
@@ -123,7 +157,8 @@ export class WorkspaceTaskMandateService {
         allowedBinaries: proposed.allowedBinaries,
         maxRiskLevel: proposed.maxRiskLevel,
         allowPackageInstall: proposed.allowPackageInstall,
-        allowNetwork: proposed.allowNetwork
+        allowNetwork: proposed.allowNetwork,
+        vigency: proposed.vigency ?? null
       }
     });
 
@@ -144,10 +179,10 @@ export class WorkspaceTaskMandateService {
     const targetHashes = proposed.targetDirectories.map(dir => this.hashValue(dir));
 
     if (approved) {
-      const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+      const vigencyResolution = this.resolveVigency(proposed);
       const active: WorkspaceTaskMandate = {
         ...proposed,
-        expiresAt
+        expiresAt: vigencyResolution.expiresAt,
       };
 
       this.activeByWorkspace.set(workspaceId, active);
@@ -161,7 +196,9 @@ export class WorkspaceTaskMandateService {
         reason: active.mandateId,
         metadata: {
           taskId: active.taskId,
-          expiresAt,
+          expiresAt: vigencyResolution.expiresAt,
+          vigency: vigencyResolution.vigencyDescriptor,
+          durationClampedToCap: vigencyResolution.clampedToCap,
           targetDirectoriesRelative: relativeTargets,
           targetDirectoriesHashes: targetHashes
         }
@@ -212,14 +249,70 @@ export class WorkspaceTaskMandateService {
     return this.proposedByWorkspace.get(workspaceId) || null;
   }
 
+  /**
+   * Resolves the effective expiry for an approved mandate from its declared
+   * vigency. Absent vigency keeps the historical 30-minute default duration;
+   * explicit durations are clamped down to the per-risk ceiling absorbed from
+   * the ApprovalLeaseService caps; timestamps must point at the future
+   * (fail-closed refusal otherwise); until_revoked mandates carry an empty
+   * expiresAt that getActiveMandate treats as no time-based expiry.
+   */
+  private resolveVigency(mandate: WorkspaceTaskMandate): {
+    expiresAt: string;
+    vigencyDescriptor: { kind: 'timestamp' | 'duration' | 'until_revoked' | 'default_duration' };
+    clampedToCap: boolean;
+  } {
+    const vigency = mandate.vigency ?? null;
+    if (!vigency) {
+      return {
+        expiresAt: new Date(this.now() + MANDATE_DEFAULT_DURATION_MS).toISOString(),
+        vigencyDescriptor: { kind: 'default_duration' },
+        clampedToCap: false,
+      };
+    }
+    if (vigency.kind === 'until_revoked') {
+      return {
+        expiresAt: '',
+        vigencyDescriptor: { kind: 'until_revoked' },
+        clampedToCap: false,
+      };
+    }
+    if (vigency.kind === 'timestamp') {
+      if (!Number.isFinite(vigency.at)) {
+        throw new Error('Mandate vigency timestamp must be a finite epoch value.');
+      }
+      if (vigency.at <= this.now()) {
+        throw new Error('Mandate vigency timestamp must lie in the future (fail-closed: a mandate cannot be born dead).');
+      }
+      return {
+        expiresAt: new Date(vigency.at).toISOString(),
+        vigencyDescriptor: { kind: 'timestamp' },
+        clampedToCap: false,
+      };
+    }
+    const cap = MANDATE_MAX_DURATION_MS_BY_RISK[mandate.maxRiskLevel] ?? MANDATE_DEFAULT_DURATION_MS;
+    const effectiveMs = Math.max(0, Math.min(vigency.ms, cap));
+    return {
+      expiresAt: new Date(this.now() + effectiveMs).toISOString(),
+      vigencyDescriptor: { kind: 'duration' },
+      clampedToCap: vigency.ms > cap,
+    };
+  }
+
   public getActiveMandate(workspaceId: string): WorkspaceTaskMandate | null {
     const mandate = this.activeByWorkspace.get(workspaceId);
     if (!mandate) {
       return null;
     }
 
-    // Expired check using numeric parse
-    if (Date.now() > Date.parse(mandate.expiresAt)) {
+    // until_revoked mandates carry an empty expiresAt: only an explicit
+    // revokeMandate call (or workspace trust revocation) can retire them.
+    const isUntilRevoked = mandate.vigency?.kind === 'until_revoked';
+    const expiryMs = Date.parse(mandate.expiresAt);
+
+    // Expired check using numeric parse; empty/invalid expiry only stays
+    // alive for explicit until_revoked mandates (fail-closed otherwise).
+    if (!isUntilRevoked && !Number.isNaN(expiryMs) && this.now() > expiryMs) {
       this.activeByWorkspace.delete(workspaceId);
 
       this.auditLogger.logWorkspaceEvent({
