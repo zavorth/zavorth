@@ -69,6 +69,18 @@ describe('bootstrapToolRuntime & ToolRegistry integration', () => {
       expect(runtime.toolRegistry.getToolSecurityDefinition(studioToolName)?.source).toBe('explicit');
     }
 
+    // Mid-turn semantic capability activation meta-tool is a real runtime
+    // registration (bootstrap completed -> registry contains it, with an
+    // explicit security catalog definition).
+    expect(registeredToolNames).toContain('activate_capabilities');
+    expect(runtime.toolRegistry.getToolSecurityDefinition('activate_capabilities')?.source).toBe('explicit');
+    expect(runtime.toolRegistry.getToolSecurityDefinition('activate_capabilities')).toEqual(
+      expect.objectContaining({
+        defaultRisk: 'safe',
+        requiresConfirmation: false,
+      }),
+    );
+
     if (typeof runtime.dispose === 'function') {
       runtime.dispose();
     }

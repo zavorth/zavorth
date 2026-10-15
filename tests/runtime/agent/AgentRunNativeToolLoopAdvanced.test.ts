@@ -116,6 +116,71 @@ describe('AgentRunNativeToolLoopService advanced harness', () => {
     }));
   });
 
+  it('materializes tools activated via activate_capabilities for the next native round', async () => {
+    const tools = [
+      tool('activate_capabilities', 'Dynamically discover and activate tools mid-turn.'),
+      ...Array.from({ length: 14 }, (_, index) => tool(`catalog_item_${index}`, `Catalog filler ${index}`)),
+      tool('memory.read', 'Read long-term memory.'),
+    ];
+    const llmRuntime = {
+      chatDetailed: jest.fn()
+        .mockResolvedValueOnce(runtimeResult('', [{
+          id: 'call-memory-activated',
+          name: 'memory.read',
+          arguments: { query: 'long-term memory' },
+        }], 'tool_calls'))
+        .mockResolvedValueOnce(runtimeResult('Final answer from activated memory.', [], 'stop')),
+    };
+    const executeTool = jest.fn(async (name: string) => `${name} result`);
+    const toolRuntime = {
+      getToolDefinitions: () => tools,
+      hasTool: (name: string) => tools.some((entry) => entry.name === name),
+      isAvailable: () => true,
+      executeTool,
+    };
+    const service = buildService({ llmRuntime, toolRuntime });
+    const activeRun = run({
+      toolExposure: {
+        mode: 'safe',
+        summary: 'test',
+        tools: tools.map((entry) => ({
+          id: entry.name,
+          label: entry.name,
+          risk: 'safe' as const,
+          requiresApproval: false,
+        })),
+      },
+    });
+    const activeRequest = request('inspect the project');
+    const exposedTools = service.resolveNativeTools(activeRun, activeRequest);
+
+    // The registered meta-tool is exposed per-turn (always-safe set) while the
+    // governed memory tool stays hidden behind the exposure cap.
+    expect(exposedTools.map((entry) => entry.name)).toContain('activate_capabilities');
+    expect(exposedTools.map((entry) => entry.name)).not.toContain('memory.read');
+
+    const result = await service.run({
+      messages: [{ role: 'user', content: activeRequest.text }],
+      initialResult: runtimeResult('', [{
+        id: 'call-activate',
+        name: 'activate_capabilities',
+        arguments: { query: 'long-term memory', limit: 1 },
+      }], 'tool_calls'),
+      tools: exposedTools,
+      options: {},
+      run: activeRun,
+      request: activeRequest,
+    });
+
+    // The activated tool became callable in the very next native round.
+    expect(executeTool).toHaveBeenCalledWith('memory.read', expect.objectContaining({ query: 'long-term memory' }));
+    expect(result.stats).toEqual(expect.objectContaining({
+      catalogSearches: 1,
+      catalogMaterializedTools: 1,
+      executed: 1,
+    }));
+  });
+
   it('recovers once from provider stop reasons that indicate truncation', async () => {
     const llmRuntime = {
       chatDetailed: jest.fn(async () => runtimeResult('Recovered continuation.', [], 'stop')),

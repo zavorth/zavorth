@@ -9,10 +9,33 @@ import {
   summarizeToolDefinition,
 } from './AgentRunNativeToolLoopUtils.js';
 import { resolveToolAliases } from './AgentRunNativeToolLoopHelpers.js';
+import { matchSemanticDescriptors, type SemanticEmbedder } from '../../../../../shared/runtime/agent/tools/SemanticIntentMatcher.js';
+import { LocalEmbeddingService } from '../../../../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import {
+  NaturalCapabilityDiscoveryService,
+  resolveActivateCapabilitiesCall,
+} from '../NaturalCapabilityDiscoveryService.js';
 
 export const COMPACT_TOOL_CATALOG_NAME = 'zavorth_tool_catalog';
 export const TOOL_PLANNER_NAME = 'zavorth_tool_plan';
+export const ACTIVATE_CAPABILITIES_TOOL_NAME = 'activate_capabilities';
 export const MAX_CATALOG_MATERIALIZED_TOOLS = 4;
+
+/**
+ * Minimum cosine similarity for a semantic catalog match. Mirrors the default
+ * threshold of the canonical NaturalCapabilityDiscoveryService matcher so the
+ * catalog ranker and the capability discovery share one semantic contract.
+ */
+const CATALOG_SEMANTIC_THRESHOLD = 0.04;
+
+/** Meta-tools are never materialized as catalog search or activation results. */
+function isMetaToolName(toolName: string): boolean {
+  return (
+    toolName === COMPACT_TOOL_CATALOG_NAME
+    || toolName === TOOL_PLANNER_NAME
+    || toolName === ACTIVATE_CAPABILITIES_TOOL_NAME
+  );
+}
 
 export type ToolCallRepair = {
   toolCall: ToolCall;
@@ -27,9 +50,30 @@ export type ToolCatalogState = {
 
 export class AgentRunToolCallRepair {
   private readonly toolCatalogByRun: Map<string, ToolCatalogState>;
+  private readonly semanticEmbedder: SemanticEmbedder | null;
+  private readonly capabilityDiscovery: NaturalCapabilityDiscoveryService;
 
-  constructor(toolCatalogByRun?: Map<string, ToolCatalogState>) {
+  constructor(
+    toolCatalogByRun?: Map<string, ToolCatalogState>,
+    options?: {
+      /**
+       * Pluggable text embedder for semantic catalog ranking. Defaults to the
+       * canonical offline hashed embedding backend (deterministic, no
+       * network) — the same LocalEmbeddingService the capability discovery
+       * service uses. Pass null to disable semantic ranking and fall back to
+       * the lexical ranker.
+       */
+      semanticEmbedder?: SemanticEmbedder | null;
+      /** Capability discovery service backing activate_capabilities calls. */
+      capabilityDiscovery?: NaturalCapabilityDiscoveryService;
+    },
+  ) {
     this.toolCatalogByRun = toolCatalogByRun || new Map();
+    const localEmbeddings = new LocalEmbeddingService();
+    this.semanticEmbedder = options?.semanticEmbedder === null
+      ? null
+      : options?.semanticEmbedder || ((text: string) => localEmbeddings.embedSync(text));
+    this.capabilityDiscovery = options?.capabilityDiscovery || new NaturalCapabilityDiscoveryService();
   }
 
   public repairToolCall(toolCall: ToolCall, knownToolNames: Set<string>): ToolCallRepair {
@@ -111,7 +155,7 @@ export class AgentRunToolCallRepair {
       exposedToolNames: input.knownToolNames,
     };
     const ranked = this.rankCatalogTools(state.allTools, query).filter(
-      (tool) => ![COMPACT_TOOL_CATALOG_NAME, TOOL_PLANNER_NAME].includes(tool.name),
+      (tool) => !isMetaToolName(tool.name),
     );
 
     if (operation === 'describe') {
@@ -130,15 +174,12 @@ export class AgentRunToolCallRepair {
     }
 
     const matches = ranked.slice(0, limit);
-    let materializedTools = 0;
-    for (const tool of matches) {
-      if (!input.knownToolNames.has(tool.name)) {
-        input.tools.push(tool);
-        input.knownToolNames.add(tool.name);
-        state.exposedToolNames.add(tool.name);
-        materializedTools += 1;
-      }
-    }
+    const materializedTools = this.materializeCatalogTools({
+      tools: input.tools,
+      knownToolNames: input.knownToolNames,
+      state,
+      matches,
+    });
     this.toolCatalogByRun.set(input.run.id, state);
     return {
       materializedTools,
@@ -154,12 +195,141 @@ export class AgentRunToolCallRepair {
     };
   }
 
+  /**
+   * Handles an activate_capabilities meta-tool call inside the native tool
+   * loop. Reuses the exact same mid-turn materialization mechanism as the
+   * compact catalog: recommended tools are pushed into the run tool list and
+   * exposed name set, so they are callable in the next native round.
+   */
+  public handleActivateCapabilitiesCall(input: {
+    run: UniversalAgentRun;
+    request?: UniversalAgentRequest;
+    toolCall: ToolCall;
+    tools: ToolDefinition[];
+    knownToolNames: Set<string>;
+  }): { output: Record<string, unknown>; materializedTools: number } {
+    const args = normalizeToolArguments(input.toolCall.arguments);
+    // Explicit activation directives win: when the caller passes a family or
+    // an explicit tools list, the ambient request/run text must not hijack
+    // the query slot (otherwise `family` would be dead in real runs where
+    // run.input is never empty). The ambient text only fills the query when
+    // the call provides nothing explicit at all.
+    const explicitQuery = normalizeText(args.query) || normalizeText(args.intent);
+    const explicitFamily = normalizeText(args.family);
+    const hasExplicitTools = Array.isArray(args.tools) && args.tools.length > 0;
+    const ambientQuery = !explicitQuery && !explicitFamily && !hasExplicitTools
+      ? normalizeText(input.request?.text || input.run.input)
+      : '';
+    const resolution = resolveActivateCapabilitiesCall(this.capabilityDiscovery, {
+      query: explicitQuery || ambientQuery,
+      family: explicitFamily,
+      tools: args.tools,
+    });
+    if (resolution.status === 'failed') {
+      return {
+        materializedTools: 0,
+        output: { ...resolution.failure },
+      };
+    }
+    const limit = Math.min(
+      MAX_CATALOG_MATERIALIZED_TOOLS,
+      Math.max(1, numberFromUnknown(args.limit) || MAX_CATALOG_MATERIALIZED_TOOLS),
+    );
+    const state = this.toolCatalogByRun.get(input.run.id) || {
+      allTools: input.tools,
+      exposedToolNames: input.knownToolNames,
+    };
+    const byName = new Map(state.allTools.map((tool) => [tool.name, tool] as const));
+    const byNormalizedKey = new Map(state.allTools.map((tool) => [normalizeToolKey(tool.name), tool] as const));
+    const selected: ToolDefinition[] = [];
+    const seen = new Set<string>();
+    const selectIfNew = (tool: ToolDefinition | undefined): void => {
+      if (!tool || seen.has(tool.name) || isMetaToolName(tool.name)) {
+        return;
+      }
+      seen.add(tool.name);
+      selected.push(tool);
+    };
+
+    // Discovery-recommended tools come first, in discovery order; the remainder
+    // is filled from the semantically ranked catalog (same ranker as search).
+    for (const name of resolution.activatedTools) {
+      selectIfNew(byName.get(name) || byNormalizedKey.get(normalizeToolKey(name)));
+    }
+    for (const tool of this.rankCatalogTools(state.allTools, resolution.query)) {
+      if (selected.length >= limit) break;
+      selectIfNew(tool);
+    }
+    const matches = selected.slice(0, limit);
+    const materializedTools = this.materializeCatalogTools({
+      tools: input.tools,
+      knownToolNames: input.knownToolNames,
+      state,
+      matches,
+    });
+    this.toolCatalogByRun.set(input.run.id, state);
+    return {
+      materializedTools,
+      output: {
+        status: 'ok',
+        query: resolution.query,
+        activatedTools: resolution.activatedTools,
+        materializedTools: matches.map(summarizeToolDefinition),
+        recommendations: resolution.recommendations,
+        intentCategory: resolution.intentCategory,
+        summary: resolution.summary,
+        note:
+          materializedTools > 0
+            ? 'Activated governed tools were materialized for the next native tool round.'
+            : 'Activated governed tools were already exposed.',
+      },
+    };
+  }
+
+  /**
+   * Pushes the matched tool definitions into the live run tool list and the
+   * exposed-name sets so the next native tool round can call them. Shared by
+   * the compact catalog search and activate_capabilities — one materialization
+   * mechanism, no parallel path.
+   */
+  private materializeCatalogTools(input: {
+    tools: ToolDefinition[];
+    knownToolNames: Set<string>;
+    state: ToolCatalogState;
+    matches: ToolDefinition[];
+  }): number {
+    let materializedTools = 0;
+    for (const tool of input.matches) {
+      if (!input.knownToolNames.has(tool.name)) {
+        input.tools.push(tool);
+        input.knownToolNames.add(tool.name);
+        input.state.exposedToolNames.add(tool.name);
+        materializedTools += 1;
+      }
+    }
+    return materializedTools;
+  }
+
+  /**
+   * Ranks catalog tools for a query. Semantic cosine similarity (canonical
+   * LocalEmbeddingService pipeline shared with NaturalCapabilityDiscoveryService)
+   * is the primary ordering; the previous lexical substring score is kept as a
+   * deterministic fallback (embeddings unavailable) and tiebreak (equal
+   * cosine), so results stay stable and reproducible.
+   */
   public rankCatalogTools(tools: ToolDefinition[], query: string): ToolDefinition[] {
     const normalizedQuery = normalizeText(query).toLowerCase();
     const tokens = normalizedQuery.split(/\s+/).filter((entry) => entry.length > 2);
-    return [...tools].sort((left, right) => score(right) - score(left));
+    const semanticScores = this.resolveSemanticCatalogScores(tools, normalizedQuery);
+    return [...tools].sort((left, right) => {
+      const semanticDelta = (semanticScores.get(right.name) ?? 0) - (semanticScores.get(left.name) ?? 0);
+      if (semanticDelta !== 0) return semanticDelta;
+      const lexicalDelta = lexicalScore(right) - lexicalScore(left);
+      if (lexicalDelta !== 0) return lexicalDelta;
+      return left.name.localeCompare(right.name);
+    });
 
-    function score(tool: ToolDefinition): number {
+    function lexicalScore(tool: ToolDefinition): number {
       const haystack = `${tool.name} ${tool.description || ''} ${tool.category || ''}`.toLowerCase();
       let total = haystack.includes(normalizedQuery) && normalizedQuery ? 30 : 0;
       for (const token of tokens) {
@@ -168,6 +338,31 @@ export class AgentRunToolCallRepair {
       if (tool.dangerLevel === 'safe' || tool.requiresPermission === false) total += 2;
       return total;
     }
+  }
+
+  /**
+   * Semantic relevance per tool via the canonical matcher: hashed offline
+   * embeddings + cosine similarity. minSharedTokens is 1 (catalog search
+   * needs single-keyword relevance, unlike capability descriptors which guard
+   * against stopword collisions with 2). Returns an empty map when embeddings
+   * are unavailable — callers then fall back to the lexical ranker.
+   */
+  private resolveSemanticCatalogScores(tools: ToolDefinition[], query: string): Map<string, number> {
+    if (!this.semanticEmbedder || !query) {
+      return new Map();
+    }
+    const descriptors = tools.map((tool) => ({
+      id: tool.name,
+      label: tool.name,
+      description: `${tool.description || ''} ${tool.category || ''}`.trim(),
+      toolIds: [tool.name],
+    }));
+    const matches = matchSemanticDescriptors(query, descriptors, this.semanticEmbedder, {
+      threshold: CATALOG_SEMANTIC_THRESHOLD,
+      maxMatches: tools.length,
+      minSharedTokens: 1,
+    });
+    return new Map(matches.map((match) => [match.descriptor.id, match.score] as const));
   }
 
   public handleToolPlanningCall(input: {
@@ -188,7 +383,7 @@ export class AgentRunToolCallRepair {
         parameters: { type: 'object' as const, properties: {} },
       }));
     const ranked = this.rankCatalogTools(allTools, objective)
-      .filter((tool) => ![COMPACT_TOOL_CATALOG_NAME, TOOL_PLANNER_NAME].includes(tool.name))
+      .filter((tool) => !isMetaToolName(tool.name))
       .slice(0, 6)
       .map(summarizeToolDefinition);
     const requestedSubagents = numberFromUnknown(args.subagentCount || args.subagents);

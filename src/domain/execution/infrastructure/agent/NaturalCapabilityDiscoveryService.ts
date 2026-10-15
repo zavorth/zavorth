@@ -24,10 +24,18 @@ export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
   'system_config',
   'ui_extension',
   'subagent_spawn',
+  'selfmod',
   'selfmod_preview',
   'selfmod_apply',
   'self_modification',
 ] as const;
+
+/**
+ * Candidate id prefix of the always-on Tier-0 intrinsic meta-tool
+ * recommendations. They are injected for every discovery call, so callers
+ * validating "did anything actually match this request?" must look past them.
+ */
+const INTRINSIC_CANDIDATE_ID_PREFIX = 'intrinsic:';
 
 export type NaturalCapabilityDiscoveryIntentCategory =
   | 'workspace-inspection'
@@ -386,7 +394,7 @@ export class NaturalCapabilityDiscoveryService {
     // Always include Tier-0 Intrinsic Meta-Tools for language-agnostic LLM self-governance
     for (const metaTool of TIER_0_INTRINSIC_META_TOOLS) {
       candidates.push({
-        id: `intrinsic:${metaTool}`,
+        id: `${INTRINSIC_CANDIDATE_ID_PREFIX}${metaTool}`,
         label: `Intrinsic Meta-Tool: ${metaTool}`,
         source: 'tool-catalog',
         toolIds: [metaTool],
@@ -842,7 +850,14 @@ export function resolveActivateCapabilitiesCall(
     text: effectiveQuery,
     requestedTools,
   });
-  if (family && !query && snapshot.recommendations.length === 0) {
+  // Tier-0 intrinsic meta-tools are always-on candidates in every snapshot, so
+  // they must not count as "governed capability matched the family": an
+  // explicit family is NOT_FOUND unless it maps to at least one real
+  // (non-intrinsic) recommendation.
+  const governedRecommendations = snapshot.recommendations.filter(
+    (entry) => !entry.id.startsWith(INTRINSIC_CANDIDATE_ID_PREFIX),
+  );
+  if (family && !query && governedRecommendations.length === 0) {
     return {
       status: 'failed',
       failure: buildToolExecutionFailure({

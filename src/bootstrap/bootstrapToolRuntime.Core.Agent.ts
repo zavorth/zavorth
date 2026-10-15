@@ -1,9 +1,11 @@
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { AgentManagerTool } from '../tools/AgentManagerTool.js';
 import { CapabilityDiscoveryTool } from '../tools/CapabilityDiscoveryTool.js';
+import { ActivateCapabilitiesTool } from '../tools/ActivateCapabilitiesTool.js';
 import { AgentConsensusTool, ConsensusWithFallbackTool } from '../tools/AgentConsensusTool.js';
 import { AskUserTool, ReceiptAuditTool, CapabilityUpdateTool } from '../runtime/agent/tools/InquiryAgentTools.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { NaturalCapabilityDiscoveryService } from '../runtime/agent/NaturalCapabilityDiscoveryService.js';
 import { config as runtimeConfig } from '../config/index.js';
 
 /**
@@ -13,6 +15,16 @@ import { config as runtimeConfig } from '../config/index.js';
 export function registerCoreAgentTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new AgentManagerTool());
   toolRegistry.register(new CapabilityDiscoveryTool());
+
+  // Mid-turn semantic capability activation meta-tool. The discovery service is
+  // the canonical NaturalCapabilityDiscoveryService (offline deterministic
+  // embedder by default); the registered adapter is the runtime-facing half of
+  // the circuit closed in AgentRunToolCallRepair.handleActivateCapabilitiesCall,
+  // which materializes activated tools for the next native round.
+  toolRegistry.register(
+    new ActivateCapabilitiesTool(new NaturalCapabilityDiscoveryService()),
+    undefined,
+  );
 
   const consensusLlmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
   toolRegistry.register(
