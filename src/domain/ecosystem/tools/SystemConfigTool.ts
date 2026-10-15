@@ -117,9 +117,19 @@ export class SystemConfigTool extends BaseTool {
       change: {
         type: 'object',
         description:
-          'Change payload for action=propose. Core subsystem schemas:\n' +
-          '1) extensions (create/update mod): { action: "create_mod", mod: { id: string, name: string, description?: string, hooks: string[], rules: Array<{ hook?: string, condition?: { property?: string, field?: string, contains?: string, equals?: any }, transform?: { prependText?: string, prefix?: string, appendText?: string, suffix?: string, setFields?: object }, veto?: boolean, vetoReason?: string }> } }\n' +
-          '   (Standard hooks: "channel.before_send", "channel.after_send", "tool.before_execute", "tool.after_execute", "memory.before_write", "memory.after_write", "llm.before_request", "llm.after_request");\n' +
+          'Change payload for action=propose or action=configure. Core subsystem schemas:\n' +
+          '1) extensions (create/update mod):\n' +
+          '   { action: "create_mod", mod: { id: string, name: string, description?: string, hooks: string[], rules: Array<{ hook?: string, condition?: { property?: string, field?: string, contains?: string, equals?: any }, transform?: { prependText?: string, prefix?: string, appendText?: string, suffix?: string, setFields?: object }, veto?: boolean, vetoReason?: string }> } }\n' +
+          '   Canonical Hooks & Context Fields:\n' +
+          '   - "channel.before_send": context has "text" (field aliases "content"/"message" automatically mapped to "text");\n' +
+          '   - "channel.after_send": context has "text";\n' +
+          '   - "tool.before_execute": context has "toolName", "input.command" (field alias "command" automatically mapped to "input.command");\n' +
+          '   - "tool.after_execute": context has "toolName", "result";\n' +
+          '   - "memory.before_write": context has "guidelines" and "text";\n' +
+          '   - "session.before_spawn": context has "jobId", "taskName", "input";\n' +
+          '   - "session.after_spawn": context has "jobId", "taskName";\n' +
+          '   - "llm.before_request": context has "prompt", "model";\n' +
+          '   - "llm.after_request": context has "response", "usage".\n' +
           '2) governance: { posture: "balanced" | "strict" | "autonomous" };\n' +
           '3) extensions (toggle): { action: "enable_tool" | "disable_tool" | "enable_mod" | "disable_mod" | "delete_mod", targetId: string }.',
       },

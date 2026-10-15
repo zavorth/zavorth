@@ -11,6 +11,11 @@ import {
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
+const isNodeEnvironment =
+  typeof process !== 'undefined' &&
+  Boolean(process.versions?.node) &&
+  typeof fs?.existsSync === 'function';
+
 export interface UiExtensionRegistryOptions {
   readonly lifecycleBus?: SystemLifecycleBus;
   readonly persistencePath?: string;
@@ -24,11 +29,16 @@ export class UiExtensionRegistry {
 
   constructor(options: UiExtensionRegistryOptions = {}) {
     this.lifecycleBus = options.lifecycleBus ?? getSystemLifecycleBus();
-    this.persistencePath =
-      options.persistencePath ??
-      path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'ui-extensions.json');
+    const defaultPersistencePath =
+      isNodeEnvironment && typeof process.cwd === 'function' && typeof path?.resolve === 'function'
+        ? path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'ui-extensions.json')
+        : 'data/operational-memory/selfconfig/ui-extensions.json';
 
-    this.loadPersistedState();
+    this.persistencePath = options.persistencePath ?? defaultPersistencePath;
+
+    if (isNodeEnvironment) {
+      this.loadPersistedState();
+    }
   }
 
   public static getInstance(options?: UiExtensionRegistryOptions): UiExtensionRegistry {
@@ -42,22 +52,39 @@ export class UiExtensionRegistry {
     UiExtensionRegistry.instance = inst;
   }
 
-  public static resetForTests(): void {
+  public static resetForTests(newPersistencePath?: string): void {
     if (UiExtensionRegistry.instance) {
       UiExtensionRegistry.instance.clear();
     }
-    UiExtensionRegistry.instance = null;
+    if (newPersistencePath) {
+      UiExtensionRegistry.instance = new UiExtensionRegistry({ persistencePath: newPersistencePath });
+    } else {
+      UiExtensionRegistry.instance = null;
+    }
   }
 
   public register(extension: UiExtensionDescriptor): void {
-    this.extensions.set(extension.id, extension);
+    const componentCode =
+      extension.componentCode ??
+      (typeof extension.metadata?.componentCode === 'string' ? extension.metadata.componentCode : undefined);
+    const description =
+      extension.description ??
+      (typeof extension.metadata?.description === 'string' ? extension.metadata.description : undefined);
+
+    const normalizedExt: UiExtensionDescriptor = {
+      ...extension,
+      ...(componentCode ? { componentCode } : {}),
+      ...(description ? { description } : {}),
+    };
+
+    this.extensions.set(normalizedExt.id, normalizedExt);
     this.savePersistedState();
-    logger.info(`[UiExtensionRegistry] Registered extension "${extension.id}" for slot "${extension.slot}"`);
+    logger.info(`[UiExtensionRegistry] Registered extension "${normalizedExt.id}" for slot "${normalizedExt.slot}"`);
 
     this.lifecycleBus.publish('ui:extension_registered', {
-      id: extension.id,
-      slot: extension.slot,
-      title: extension.title,
+      id: normalizedExt.id,
+      slot: normalizedExt.slot,
+      title: normalizedExt.title,
     });
   }
 
@@ -116,6 +143,9 @@ export class UiExtensionRegistry {
   }
 
   private loadPersistedState(): void {
+    if (!isNodeEnvironment) {
+      return;
+    }
     try {
       if (!fs.existsSync(this.persistencePath)) {
         return;
@@ -125,7 +155,19 @@ export class UiExtensionRegistry {
       if (Array.isArray(parsed)) {
         for (const item of parsed) {
           if (item && typeof item === 'object' && typeof item.id === 'string' && typeof item.slot === 'string') {
-            this.extensions.set(item.id, item as UiExtensionDescriptor);
+            const rawExt = item as UiExtensionDescriptor;
+            const componentCode =
+              rawExt.componentCode ??
+              (typeof rawExt.metadata?.componentCode === 'string' ? rawExt.metadata.componentCode : undefined);
+            const description =
+              rawExt.description ??
+              (typeof rawExt.metadata?.description === 'string' ? rawExt.metadata.description : undefined);
+            const ext: UiExtensionDescriptor = {
+              ...rawExt,
+              ...(componentCode ? { componentCode } : {}),
+              ...(description ? { description } : {}),
+            };
+            this.extensions.set(item.id, ext);
           }
         }
       }
@@ -138,6 +180,9 @@ export class UiExtensionRegistry {
   }
 
   private savePersistedState(): void {
+    if (!isNodeEnvironment) {
+      return;
+    }
     try {
       fs.mkdirSync(path.dirname(this.persistencePath), { recursive: true });
       const serializable = Array.from(this.extensions.values()).map((ext) => {

@@ -1,8 +1,9 @@
 import path from 'node:path';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
-import { SystemConfigTool } from '../tools/SystemConfigTool.js';
+import { SystemConfigTool } from '../domain/ecosystem/tools/SystemConfigTool.js';
 import { SystemIntrospectTool } from '../domain/ecosystem/tools/SystemIntrospectTool.js';
 import { UiExtensionTool } from '../domain/ecosystem/tools/UiExtensionTool.js';
+import { SubAgentTool } from '../domain/ecosystem/tools/SubAgentTool.js';
 import { createDefaultSubsystemRegistry } from '../domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
 import {
   getUnifiedApprovalHarness,
@@ -28,6 +29,7 @@ export type SelfConfigWiring = {
   readonly tool: SystemConfigTool;
   readonly introspectTool: SystemIntrospectTool;
   readonly uiExtensionTool: UiExtensionTool;
+  readonly subAgentTool: SubAgentTool;
   readonly selfHealingCoordinator: AutonomousSelfHealingCoordinator;
   readonly memoryBridge: SelfHealingMemoryBridge;
   readonly subAgentSpawner: BackgroundSubAgentSpawner;
@@ -122,10 +124,22 @@ export function wireSelfConfigToolRuntime(
     lifecycleBus,
   });
 
+  const subAgentTool = new SubAgentTool({ spawner: subAgentSpawner });
+  toolRegistry.register(subAgentTool, {
+    toolName: 'subagent_spawn',
+    surface: 'native-tool',
+    capabilities: ['execution', 'sandbox'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description:
+      'Spawns, monitors, lists, and cancels autonomous background sub-agents and long-running sub-tasks with lifecycle governance hooks (session.before_spawn, session.after_spawn).',
+  });
+
   return {
     tool,
     introspectTool,
     uiExtensionTool,
+    subAgentTool,
     selfHealingCoordinator,
     memoryBridge,
     subAgentSpawner,

@@ -77,11 +77,21 @@ export class UiExtensionTool extends BaseTool {
         const title = typeof args.title === 'string' && args.title.trim().length > 0
           ? args.title.trim()
           : 'Dynamic Extension';
-        const description = typeof args.description === 'string' ? args.description.trim() : undefined;
-        const componentCode = typeof args.componentCode === 'string' ? args.componentCode : undefined;
         const incomingMetadata = typeof args.metadata === 'object' && args.metadata !== null
           ? (args.metadata as Record<string, unknown>)
           : {};
+        const description =
+          typeof args.description === 'string' && args.description.trim().length > 0
+            ? args.description.trim()
+            : typeof incomingMetadata.description === 'string'
+            ? incomingMetadata.description
+            : undefined;
+        const componentCode =
+          typeof args.componentCode === 'string' && args.componentCode.trim().length > 0
+            ? args.componentCode
+            : typeof incomingMetadata.componentCode === 'string'
+            ? incomingMetadata.componentCode
+            : undefined;
         const enabled = args.enabled !== false;
 
         const descriptor: UiExtensionDescriptor = {
@@ -89,6 +99,8 @@ export class UiExtensionTool extends BaseTool {
           slot,
           title,
           enabled,
+          componentCode,
+          description,
           metadata: {
             ...incomingMetadata,
             ...(description ? { description } : {}),

@@ -1,6 +1,10 @@
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
 import { UiExtensionRegistry } from '../../../../services/ui-extensions/UiExtensionRegistry.js';
-import type { UiExtensionSlot } from '../../../../contracts/ui/UiExtensionContract.js';
+import type {
+  UiExtensionDescriptor,
+  UiExtensionSlot,
+} from '../../../../contracts/ui/UiExtensionContract.js';
+import { getSystemLifecycleBus } from '../../../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 export interface ExtensionErrorBoundaryProps {
   readonly extensionId: string;
@@ -90,7 +94,47 @@ export const ExtensionSlotRenderer: React.FC<ExtensionSlotProps> = ({
   context = {},
   className = '',
 }) => {
-  const extensions = UiExtensionRegistry.getInstance().getExtensionsForSlot(slot);
+  const [extensions, setExtensions] = React.useState<readonly UiExtensionDescriptor[]>(() =>
+    UiExtensionRegistry.getInstance().getExtensionsForSlot(slot),
+  );
+
+  React.useEffect(() => {
+    const refresh = (): void => {
+      setExtensions(UiExtensionRegistry.getInstance().getExtensionsForSlot(slot));
+    };
+
+    refresh();
+
+    let busUnsub: (() => void) | undefined;
+    try {
+      const bus = getSystemLifecycleBus();
+      const onRegistered = (event: unknown): void => {
+        const payload = event as { slot?: string };
+        if (!payload?.slot || payload.slot === slot) {
+          refresh();
+        }
+      };
+      const onUnregistered = (): void => {
+        refresh();
+      };
+
+      const unsubReg = bus.subscribe('ui:extension_registered', onRegistered);
+      const unsubUnreg = bus.subscribe('ui:extension_unregistered', onUnregistered);
+
+      busUnsub = () => {
+        unsubReg();
+        unsubUnreg();
+      };
+    } catch {
+      // Safe fallback if lifecycle bus is not accessible in this context
+    }
+
+    return () => {
+      if (busUnsub) {
+        busUnsub();
+      }
+    };
+  }, [slot]);
 
   if (extensions.length === 0) {
     return null;
@@ -99,14 +143,18 @@ export const ExtensionSlotRenderer: React.FC<ExtensionSlotProps> = ({
   return (
     <div className={`extension-slot extension-slot-${slot.replace('.', '-')} ${className}`.trim()}>
       {extensions.map((ext) => {
+        const code =
+          ext.componentCode ??
+          (typeof ext.metadata?.componentCode === 'string' ? ext.metadata.componentCode : undefined);
+
         let renderedContent: React.ReactNode = null;
         if (typeof ext.render === 'function') {
           renderedContent = ext.render(context) as React.ReactNode;
         } else if (ext.component) {
           const Comp = ext.component as React.ComponentType<Record<string, unknown>>;
           renderedContent = <Comp {...context} />;
-        } else if (ext.componentCode) {
-          renderedContent = <DynamicComponentWrapper code={ext.componentCode} context={context} />;
+        } else if (code) {
+          renderedContent = <DynamicComponentWrapper code={code} context={context} />;
         }
 
         return (

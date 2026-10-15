@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SystemConfigTool, ConfigRateLimitError } from '../../../../src/tools/SystemConfigTool';
+import { SystemConfigTool, ConfigRateLimitError } from '../../../../src/domain/ecosystem/tools/SystemConfigTool.js';
 import { SubsystemRegistry } from '../../../../src/services/selfconfig/SubsystemRegistry';
 import { TaskRouteSubsystem } from '../../../../src/services/selfconfig/TaskRouteSubsystem';
 import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService';

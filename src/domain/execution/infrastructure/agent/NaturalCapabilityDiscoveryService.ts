@@ -12,6 +12,10 @@ import type {
 import { resolveToolGroupCatalogEntry, ToolGroupCatalog } from '../../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
 import { matchSemanticDescriptors } from '../../../../shared/runtime/agent/tools/SemanticIntentMatcher.js';
 import { LocalEmbeddingService } from '../../../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import {
+  buildToolExecutionFailure,
+  type ToolExecutionFailure,
+} from '../../../../domain/ecosystem/tools/ToolExecutionFailure.js';
 
 export const NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION = '2026-05-03.capability-discovery' as const;
 
@@ -19,6 +23,7 @@ export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
   'system_introspect',
   'system_config',
   'ui_extension',
+  'subagent_spawn',
   'selfmod_preview',
   'selfmod_apply',
   'self_modification',
@@ -757,6 +762,11 @@ export interface ActivateCapabilitiesToolDescriptor {
         readonly type: 'string';
         readonly description: 'Natural language intent or capability name to discover and pull mid-turn into active agent context.';
       };
+      readonly family: {
+        readonly type: 'string';
+        readonly description:
+          'Optional capability family or intent category (e.g. web-research, memory-recall, shell-execution). Alternative to query for machine-style activation.';
+      };
       readonly tools: {
         readonly type: 'array';
         readonly items: { readonly type: 'string' };
@@ -765,12 +775,93 @@ export interface ActivateCapabilitiesToolDescriptor {
     };
     readonly required: readonly ['query'];
   };
-  readonly execute: (args: { query: string; tools?: string[] }) => Promise<{
+  readonly execute: (args: { query?: string; family?: string; tools?: string[] }) => Promise<{
     activatedTools: string[];
     recommendations: NaturalCapabilityDiscoveryRecommendation[];
     intentCategory: NaturalCapabilityDiscoveryIntentCategory;
     summary: string;
   }>;
+}
+
+/** Raw argument bag accepted by the activate_capabilities meta-tool at runtime surfaces. */
+export type ActivateCapabilitiesToolArgs = {
+  readonly query?: unknown;
+  readonly family?: unknown;
+  readonly tools?: unknown;
+};
+
+/**
+ * Canonical resolution of one activate_capabilities call: either an activated
+ * capability snapshot (success contract of the descriptor) or a canonical
+ * ToolExecutionFailure payload (F1 contract — silent failure is forbidden).
+ */
+export type ActivateCapabilitiesResolution =
+  | {
+    readonly status: 'activated';
+    readonly query: string;
+    readonly family: string | null;
+    readonly activatedTools: string[];
+    readonly recommendations: NaturalCapabilityDiscoveryRecommendation[];
+    readonly intentCategory: NaturalCapabilityDiscoveryIntentCategory;
+    readonly summary: string;
+  }
+  | {
+    readonly status: 'failed';
+    readonly failure: ToolExecutionFailure;
+  };
+
+/**
+ * Validates and resolves an activate_capabilities call against the discovery
+ * service. Shared by the registered runtime tool adapter and the native
+ * tool-loop materialization flow so both surfaces enforce the exact same
+ * contract:
+ * - no query, family, or tools -> VALIDATION_ERROR failure;
+ * - explicit family that maps to no governed capability -> NOT_FOUND failure;
+ * - otherwise the discovery snapshot is returned for mid-turn activation.
+ */
+export function resolveActivateCapabilitiesCall(
+  discoveryService: NaturalCapabilityDiscoveryService,
+  args: ActivateCapabilitiesToolArgs,
+): ActivateCapabilitiesResolution {
+  const query = normalizeText(args.query);
+  const family = normalizeText(args.family);
+  const requestedTools = normalizeList(args.tools);
+  const effectiveQuery = query || family;
+  if (!effectiveQuery && requestedTools.length === 0) {
+    return {
+      status: 'failed',
+      failure: buildToolExecutionFailure({
+        error:
+          'activate_capabilities requires a natural-language query, a capability family, or an explicit tools list.',
+        code: 'VALIDATION_ERROR',
+        operation: 'capability activation validation',
+      }),
+    };
+  }
+  const snapshot = discoveryService.discover({
+    text: effectiveQuery,
+    requestedTools,
+  });
+  if (family && !query && snapshot.recommendations.length === 0) {
+    return {
+      status: 'failed',
+      failure: buildToolExecutionFailure({
+        error: `Unknown capability family "${family}": no governed capability matched the requested family.`,
+        code: 'NOT_FOUND',
+        operation: 'capability activation',
+        details: { requestedFamily: family },
+      }),
+    };
+  }
+  return {
+    status: 'activated',
+    query: effectiveQuery,
+    family: family || null,
+    activatedTools: snapshot.recommendedToolNames,
+    recommendations: snapshot.recommendations,
+    intentCategory: snapshot.intentCategory,
+    summary: `Activated ${snapshot.recommendedToolNames.length} capability/tool(s) for intent: ${snapshot.intentCategory}.`,
+  };
 }
 
 export function createActivateCapabilitiesToolDescriptor(
@@ -791,6 +882,11 @@ export function createActivateCapabilitiesToolDescriptor(
           description:
             'Natural language intent or capability name to discover and pull mid-turn into active agent context.',
         },
+        family: {
+          type: 'string',
+          description:
+            'Optional capability family or intent category (e.g. web-research, memory-recall, shell-execution). Alternative to query for machine-style activation.',
+        },
         tools: {
           type: 'array',
           items: { type: 'string' },
@@ -799,16 +895,16 @@ export function createActivateCapabilitiesToolDescriptor(
       },
       required: ['query'],
     },
-    execute: async (args: { query: string; tools?: string[] }) => {
-      const snapshot = discoveryService.discover({
-        text: args.query,
-        requestedTools: args.tools ?? [],
-      });
+    execute: async (args: { query?: string; family?: string; tools?: string[] }) => {
+      const resolution = resolveActivateCapabilitiesCall(discoveryService, args);
+      if (resolution.status === 'failed') {
+        throw new Error(resolution.failure.error);
+      }
       return {
-        activatedTools: snapshot.recommendedToolNames,
-        recommendations: snapshot.recommendations,
-        intentCategory: snapshot.intentCategory,
-        summary: `Activated ${snapshot.recommendedToolNames.length} capability/tool(s) for intent: ${snapshot.intentCategory}.`,
+        activatedTools: resolution.activatedTools,
+        recommendations: resolution.recommendations,
+        intentCategory: resolution.intentCategory,
+        summary: resolution.summary,
       };
     },
   };

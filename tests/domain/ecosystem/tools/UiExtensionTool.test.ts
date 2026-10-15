@@ -1,13 +1,28 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { UiExtensionTool } from '../../../../src/domain/ecosystem/tools/UiExtensionTool.js';
 import { UiExtensionRegistry } from '../../../../src/services/ui-extensions/UiExtensionRegistry.js';
 
 describe('UiExtensionTool Unit Suite', () => {
   let registry: UiExtensionRegistry;
   let tool: UiExtensionTool;
+  let tempPath: string;
 
   beforeEach(() => {
-    registry = new UiExtensionRegistry();
+    tempPath = path.join(os.tmpdir(), `test-ui-ext-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.json`);
+    registry = new UiExtensionRegistry({ persistencePath: tempPath });
     tool = new UiExtensionTool(registry);
+  });
+
+  afterEach(() => {
+    if (fs.existsSync(tempPath)) {
+      try {
+        fs.unlinkSync(tempPath);
+      } catch {
+        // Safe cleanup
+      }
+    }
   });
 
   it('registers a UI extension with componentCode and metadata', async () => {
@@ -24,6 +39,7 @@ describe('UiExtensionTool Unit Suite', () => {
     expect(res.status).toBe('success');
     expect(res.extension.id).toBe('test-card-1');
     expect(res.extension.slot).toBe('desktop.card');
+    expect(res.extension.componentCode).toContain('export default function');
     expect(res.extension.metadata.componentCode).toContain('export default function');
 
     const stored = registry.get('test-card-1');
