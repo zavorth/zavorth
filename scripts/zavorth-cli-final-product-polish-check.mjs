@@ -79,7 +79,7 @@ function ruleContainsMarkers() {
       'Subagents',
       'canExecuteMutations: false',
     ]],
-    ['src/presentation/cli//ZavorthCliSurfaceHelpers.ts', [
+    ['src/presentation/cli/surface-helpers/CliHelpPages.ts', [
       'zavorth setup',
       'zavorth start',
       'zavorth open',

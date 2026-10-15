@@ -24,9 +24,41 @@ function readBootstrapToolRuntime(): string {
   return files.map((file) => fs.readFileSync(path.join(dir, file), 'utf8')).join('\n');
 }
 
+const TOOL_ADAPTER_CONSTRUCTOR_NAME = 'ZavorthToolAdapter';
+
+/**
+ * Resolves the concrete tool class behind a bootstrap registration. The
+ * ZavorthToolAdapter is a transport-only shell, so when a registration wraps
+ * the real tool we must unwrap the target class instead of crediting the
+ * adapter itself:
+ * - `new ZavorthToolAdapter(new InnerToolClass(...))` resolves to `InnerToolClass`
+ * - `new ZavorthToolAdapter(tools.innerTool)` resolves to `InnerTool`
+ *   (the native control trio is built by `createNativeControlTools`, whose
+ *   property names are the camelCase spelling of the tool classes).
+ * Anything that cannot be unwrapped falls back to the captured constructor so
+ * the inventory gate fails loudly instead of silently passing.
+ */
+function unwrapRegisteredToolConstructor(constructorName: string, constructorArgs: string): string {
+  if (constructorName !== TOOL_ADAPTER_CONSTRUCTOR_NAME) {
+    return constructorName;
+  }
+  const directConstruction = /^new\s+([A-Za-z0-9_]+)/.exec(constructorArgs);
+  if (directConstruction) {
+    return directConstruction[1];
+  }
+  const memberAccess = /^[A-Za-z0-9_]+\.([A-Za-z0-9_]+)/.exec(constructorArgs);
+  if (memberAccess) {
+    const propertyName = memberAccess[1];
+    return propertyName.charAt(0).toUpperCase() + propertyName.slice(1);
+  }
+  return constructorName;
+}
+
 function parseBootstrapRegisteredConstructors(source: string): string[] {
-  return Array.from(source.matchAll(/toolRegistry\.register\(new\s+([A-Za-z0-9_]+)/g))
-    .map((match) => match[1])
+  return Array.from(
+    source.matchAll(/toolRegistry\.register\(new\s+([A-Za-z0-9_]+)(?:\s*\(([^)]*)\))?/g),
+  )
+    .map((match) => unwrapRegisteredToolConstructor(match[1], match[2] ?? ''))
     .sort();
 }
 
