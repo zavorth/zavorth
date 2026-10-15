@@ -63,9 +63,9 @@ import type { ZavorthSubagentInvocationGatewayService } from "../../../../../ser
 import type { PermissionService } from "../../../../../../src/domain/security/application/services/PermissionService.js";
 import type { SelfModificationCommandService } from "../../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js";
 import type { EngineeringCoreService } from "../../../../../services/EngineeringCoreService.js";
-import type { ChannelInstallScaffoldService } from "../../../../../services/ChannelInstallScaffoldService.js";
-import type { ChannelSetupAssistantService } from "../../../../../services/ChannelSetupAssistantService.js";
-import type { NaturalChannelSetupTurnService } from "../../../../../services/NaturalChannelSetupTurnService.js";
+import type { ChannelInstallScaffoldService } from "../../../../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js";
+import type { ChannelSetupAssistantService } from "../../../../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js";
+import type { NaturalChannelSetupTurnService } from "../../../../../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js";
 import type { ZavorthGovernanceControlPlaneService } from "../../../../../services/ZavorthGovernanceControlPlaneService.js";
 import type { ZavorthHubActionService } from "../../../../../services/ZavorthHubActionService.js";
 import type { ZavorthHubControlPlaneService } from "../../../../../services/ZavorthHubControlPlaneService.js";

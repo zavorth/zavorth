@@ -10,6 +10,9 @@ import { ZavorthTerminalBackendsService } from '../../../../../../src/domain/sur
 import type { ZavorthTerminalBackendId } from '../../../../../../src/contracts/runtime/ZavorthTerminalBackendsContract.js';
 import { createGovernedToolProxy, type ToolManifestEntry } from '../../ToolRuntimeCodeModeEngine.js';
 import { getSentinelHarness } from '../../../../../security/sentinel/SentinelHarnessComposition.js';
+import { evaluateDelegationLineage } from '../../../../governance/posture/DelegationLineagePolicy.js';
+import type { ApprovalPostureAgentLineage } from '../../../../governance/posture/ApprovalPostureContract.js';
+import { getUnifiedApprovalHarness } from '../../../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import type { ZavorthSubagentLifecycleSupervisor } from '../../../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 import { logger } from '../../../../../logger.js';
 
@@ -370,6 +373,7 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
             new Set(input.persona.allowedTools),
           );
         }
+        this.validateDelegationLineage(input, allTools);
       }
     }
 
@@ -390,9 +394,7 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     const messages: ChatMessage[] = [
       { role: 'system', content: input.persona.systemPrompt },
       { role: 'user', content: prompt },
-    ];
-
-    try {
+    ];    try {
       // H3: real-signal heartbeat before the LLM segment call.
       notifyStep(
         `llm segment started (${providerName || 'default-provider'}/${modelName || 'default-model'})`,
@@ -419,6 +421,48 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       return { ok: false, output: '', error: `Persona @${input.persona.id} LLM dispatch failed: ${message}` };
+    }
+  }
+
+  /**
+   * Real agentic delegation lineage for persona dispatch: the parent link
+   * carries the tool surface the parent runtime can actually prove, the
+   * leaf link carries the persona's declared attenuated set. A declared
+   * capability outside the parent surface is an amplification request: it
+   * stays unexposed (fail-closed) and a delegation-of-mandate card is
+   * registered on the approval spine so an operator decides the widening.
+   */
+  private validateDelegationLineage(input: PersonaTaskRunnerInput, parentTools: ToolDefinition[]): void {
+    const declaredTools = input.persona.allowedTools ?? [];
+    if (declaredTools.length === 0 || parentTools.length === 0) {
+      return;
+    }
+    const lineage: ApprovalPostureAgentLineage = [
+      {
+        agentId: input.sessionId?.trim() || 'persona-runner-root',
+        attenuatedCapabilities: parentTools.map((tool) => tool.name),
+      },
+      {
+        agentId: `persona:${input.persona.id}`,
+        attenuatedCapabilities: declaredTools,
+      },
+    ];
+    for (const declaredTool of declaredTools) {
+      const evaluation = evaluateDelegationLineage({ lineage, capability: declaredTool });
+      if (evaluation.withinScope || !evaluation.card) {
+        continue;
+      }
+      const card = evaluation.card;
+      const registration = getUnifiedApprovalHarness().registerDelegationMandateCard({
+        childAgentId: card.childAgentId,
+        parentAgentId: card.parentAgentId,
+        requestedCapability: card.requestedCapability,
+        reason: evaluation.reason,
+        sessionId: input.sessionId ?? null,
+      });
+      logger.warn(
+        `[PersonaTaskRunner] Persona @${input.persona.id} declared tool "${declaredTool}" outside the parent attenuated surface; delegation card ${registration.approvalId} registered and the capability stays unexposed.`,
+      );
     }
   }
 

@@ -31,6 +31,9 @@ import {
 } from '../runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { sharedSubagentStepLedger, subagentStepFromArgs, type SubagentStepLedger } from '../policy/subagentStepLedger.js';
+import { evaluateDelegationLineage } from '../domain/governance/posture/DelegationLineagePolicy.js';
+import type { ApprovalPostureAgentLineage } from '../domain/governance/posture/ApprovalPostureContract.js';
+import { getUnifiedApprovalHarness } from '../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 
 type LlmRuntimeLike = Pick<LlmRuntimeService, 'chatDetailed' | 'getPreferredProviderName'>;
 type SubagentToolRuntimeLike = {
@@ -38,9 +41,25 @@ type SubagentToolRuntimeLike = {
   executeTool(toolName: string, args: unknown): Promise<string>;
 };
 
+/**
+ * The read-only tool surface the live subagent runtime actually delegates to
+ * spawned workers. This is the attenuated leaf subset of the delegation
+ * lineage: nested runs inherit it unchanged, so a child can never hold a
+ * capability wider than its parent.
+ */
+const SUBAGENT_READ_ONLY_TOOL_NAMES: readonly string[] = [
+  'read_file',
+  'list_directory',
+  'workspace.read',
+  'workspace.list',
+  'web_search',
+  'get_datetime',
+];
+
 export type ZavorthLiveSubagentWorkerInput = {
   workerId: string;
   runId: string;
+  parentRunId: string | null;
   sessionId: string;
   task: string;
   mode: ZavorthSubagentRuntimeMode;
@@ -64,6 +83,7 @@ export type ZavorthLiveSubagentBackend = {
 export type ZavorthLiveSubagentExecutionInput = {
   executionMode: ZavorthSubagentRuntimeExecutionMode;
   runId: string;
+  parentRunId?: string | null;
   sessionId: string;
   task: string;
   mode: ZavorthSubagentRuntimeMode;
@@ -124,6 +144,7 @@ export class ZavorthLiveSubagentExecutionService {
         return await backend.runWorker({
           workerId,
           runId: input.runId,
+          parentRunId: input.parentRunId ?? null,
           sessionId: input.sessionId,
           task: input.task,
           mode: input.mode,
@@ -378,6 +399,27 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
           return stopForBudget(afterCall.exceeded, afterCall, String(result.response.content || ''));
         }
 
+        const lineageDenial = this.evaluateDelegationLineageDenial(input, toolCall.name);
+        if (lineageDenial) {
+          toolStats.denied += 1;
+          this.stepLedger.record(subagentStepFromArgs({
+            sessionId: input.sessionId,
+            toolName: toolCall.name,
+            args: toolCall.arguments,
+            outcome: 'denied',
+          }));
+          toolMessages.push({
+            role: 'tool',
+            toolCallId: toolCall.id,
+            toolName: toolCall.name,
+            content: wrapToolOutputForLlm(toolCall.name, `Denied by delegation lineage: ${lineageDenial.reason} Delegation card ${lineageDenial.approvalId} is pending operator decision.`, {
+              source: 'subagent_readonly_tool_result',
+              delegation_card_id: lineageDenial.approvalId,
+            }),
+          });
+          continue;
+        }
+
         const toolDecision = this.decideToolCall(input, toolCall.name, toolCall.arguments, knownTools);
         toolStats.policyReceiptId = toolDecision.receipt.receiptId;
         if (!toolDecision.allowed) {
@@ -538,7 +580,7 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
     }
     const task = stripAccents(input.task.toLowerCase());
     const definitions = this.toolRuntime.getToolDefinitions();
-    const allowedNames = new Set(['read_file', 'list_directory', 'workspace.read', 'workspace.list', 'web_search', 'get_datetime']);
+    const allowedNames = new Set(SUBAGENT_READ_ONLY_TOOL_NAMES);
     return definitions
       .filter((tool) => allowedNames.has(tool.name))
       .filter((tool) => {
@@ -548,6 +590,43 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
         return true;
       })
       .slice(0, 6);
+  }
+
+  /**
+   * Real delegation lineage for one live subagent run: the root main agent
+   * holds the full mandate, nested parents inherit the read-only surface
+   * unchanged, and the worker holds the attenuated read-only subset. A tool
+   * call outside that subset never executes; instead of a dry veto it emits a
+   * delegation-of-mandate card on the approval spine and denies the call
+   * with the card reference (fail-closed, operator-resolvable).
+   */
+  private evaluateDelegationLineageDenial(
+    input: ZavorthLiveSubagentWorkerInput,
+    toolName: string,
+  ): { reason: string; approvalId: string } | null {
+    const lineage: ApprovalPostureAgentLineage = [
+      {
+        agentId: input.parentRunId || 'subagent-runtime-root',
+        attenuatedCapabilities: input.parentRunId ? SUBAGENT_READ_ONLY_TOOL_NAMES : ['*'],
+      },
+      {
+        agentId: input.runId,
+        attenuatedCapabilities: SUBAGENT_READ_ONLY_TOOL_NAMES,
+      },
+    ];
+    const evaluation = evaluateDelegationLineage({ lineage, capability: toolName });
+    if (evaluation.withinScope || !evaluation.card) {
+      return null;
+    }
+    const card = evaluation.card;
+    const registration = getUnifiedApprovalHarness().registerDelegationMandateCard({
+      childAgentId: card.childAgentId,
+      parentAgentId: card.parentAgentId,
+      requestedCapability: card.requestedCapability,
+      reason: evaluation.reason,
+      sessionId: input.sessionId,
+    });
+    return { reason: evaluation.reason, approvalId: registration.approvalId };
   }
 
   private decideToolCall(

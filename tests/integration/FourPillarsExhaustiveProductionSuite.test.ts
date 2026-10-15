@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { SystemIntrospectionService } from '../../src/services/introspection/SystemIntrospectionService.js';
@@ -28,16 +29,26 @@ import { getSystemLifecycleBus, resetSystemLifecycleBus } from '../../src/servic
 import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { NaturalCapabilityDiscoveryService } from '../../src/domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
 import type { GatewayChannelAdapter } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelAdapter.js';
+import { createDefaultSubsystemRegistry } from '../../src/domain/governance/infrastructure/self-modification/createDefaultSubsystemRegistry.js';
+import { UiExtensionTool } from '../../src/domain/ecosystem/tools/UiExtensionTool.js';
+import { SystemIntrospectTool } from '../../src/domain/ecosystem/tools/SystemIntrospectTool.js';
+import { DynamicComponentCompiler } from '../../src/services/ui-extensions/DynamicComponentCompiler.js';
+import { AutonomousSelfHealingCoordinator } from '../../src/domain/governance/infrastructure/control-planes/AutonomousSelfHealingCoordinator.js';
+import { SelfHealingMemoryBridge } from '../../src/domain/governance/infrastructure/control-planes/SelfHealingMemoryBridge.js';
+import { ZavorthMemoryConsolidator } from '../../src/services/ZavorthMemoryConsolidator.js';
+import { BackgroundSubAgentSpawner } from '../../src/domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
 
 describe('Four Pillars Exhaustive Production Integration Suite', () => {
   beforeEach(() => {
     resetSystemLifecycleBus();
     ServiceRegistry.resetForTests();
+    UiExtensionRegistry.setInstanceForTesting(null);
   });
 
   afterEach(() => {
     resetSystemLifecycleBus();
     ServiceRegistry.resetForTests();
+    UiExtensionRegistry.setInstanceForTesting(null);
   });
 
   // Scenario 1: Dynamic Provider Discovery at Runtime without code modifications
@@ -1131,5 +1142,235 @@ export const serviceInstance = new HotLoadedDynamicService();
         fs.rmSync(tempDir, { recursive: true, force: true });
       }
     }
+  });
+
+  // Scenario 17: Zero-Listener Autonomous Approval Flow by Governance Posture
+  it('Scenario 17: Proposes and applies changes autonomously without test approval listeners based on governance posture', async () => {
+    const registry = createDefaultSubsystemRegistry();
+    const harness = getUnifiedApprovalHarness();
+    const bus = getSystemLifecycleBus();
+    const configTool = new SystemConfigTool({
+      registry,
+      harness,
+      lifecycleBus: bus,
+      approvalQueue: harness.getQueueService(),
+    });
+
+    // 1. In default 'balanced' posture, non-critical proposal ('llm-routes') is auto-approved without listeners
+    const proposeResultRaw = await configTool.execute({
+      action: 'propose',
+      subsystemId: 'llm-routes',
+      change: { operation: 'set', taskKey: 'code/refactor', provider: 'nvidia', model: 'glm-5.3-flash' },
+      rationale: 'Route code refactor tasks to glm-5.3-flash',
+      expectedOutcome: 'Route code refactor tasks deterministically to glm-5.3-flash',
+    });
+    const proposeResult = JSON.parse(proposeResultRaw) as { status: string; approvalId: string };
+    expect(proposeResult.status).toBe('auto_approved');
+    expect(proposeResult.approvalId).toBeDefined();
+
+    // 2. Immediately apply proposal: succeeds with ZERO test listeners!
+    const applyResultRaw = await configTool.execute({
+      action: 'apply',
+      approvalId: proposeResult.approvalId,
+    });
+    const applyResult = JSON.parse(applyResultRaw) as { status: string };
+    expect(['applied', 'success']).toContain(applyResult.status);
+
+    // 3. Proposing a change to a critical subsystem ('governance') requires approval (enters pending queue)
+    const criticalProposeRaw = await configTool.execute({
+      action: 'propose',
+      subsystemId: 'governance',
+      change: { posture: 'strict' },
+      rationale: 'Elevate runtime governance to strict',
+      expectedOutcome: 'Pending operator review for critical change',
+    });
+    const criticalPropose = JSON.parse(criticalProposeRaw) as { status: string; approvalId: string };
+    expect(criticalPropose.status).toBe('pending');
+
+    // 4. Test unified 'configure' action: changes are verified and applied atomically
+    const configureResultRaw = await configTool.execute({
+      action: 'configure',
+      subsystemId: 'llm-routes',
+      change: { operation: 'set', taskKey: 'code/review', provider: 'nvidia', model: 'glm-5.3-flash' },
+      rationale: 'Direct atomic configuration',
+      expectedOutcome: 'Apply route change atomically',
+    });
+    const configureResult = JSON.parse(configureResultRaw) as { status: string };
+    expect(configureResult.status).toBe('applied');
+  });
+
+  // Scenario 18: Persistent UiExtensionRegistry + Dynamic TSX Compilation & Crash Trapping
+  it('Scenario 18: UiExtensionRegistry persists extensions to disk, compiles TSX, and traps crashes on the lifecycle bus', async () => {
+    const extRegistry = UiExtensionRegistry.getInstance();
+    const uiTool = new UiExtensionTool(extRegistry);
+    const bus = getSystemLifecycleBus();
+
+    const testExtId = `test-sidebar-card-${Date.now()}`;
+    const componentCode = `
+      import React from 'react';
+      export default function TestSidebarCard(props) {
+        return React.createElement('div', { id: 'test-card' }, 'Dynamic Extension Active');
+      }
+    `;
+
+    // 1. Register extension via UiExtensionTool
+    const regResultRaw = await uiTool.execute({
+      action: 'register',
+      id: testExtId,
+      slot: 'desktop.sidebar',
+      title: 'Dynamic Audit Card',
+      componentCode,
+      permissions: ['read:workspace'],
+    });
+    const regResult = JSON.parse(regResultRaw) as { status: string; extension: { id: string } };
+    expect(regResult.status).toBe('success');
+    expect(regResult.extension.id).toBe(testExtId);
+
+    // 2. Discover extension in SystemIntrospectTool / SystemIntrospectionService
+    const introspectTool = new SystemIntrospectTool();
+    const introspectRaw = await introspectTool.execute({});
+    const introspect = JSON.parse(introspectRaw) as { resources: Array<{ id: string; category: string }> };
+    const discovered = introspect.resources.find((r) => r.id === `ui_ext:${testExtId}`);
+    expect(discovered).toBeDefined();
+    expect(discovered?.category).toBe('ui_extension');
+
+    // 3. Compile TSX code dynamically
+    const compiled = DynamicComponentCompiler.compile(componentCode);
+    expect(compiled.ok).toBe(true);
+    expect(typeof compiled.component).toBe('function');
+
+    // 4. Trap runtime render failure and verify lifecycle bus event
+    const failedEvents: Array<{ id: string; error: string }> = [];
+    bus.subscribe('ui:extension_failed', (evt) => {
+      failedEvents.push({ id: evt.id, error: evt.error });
+    });
+
+    extRegistry.recordFailure(testExtId, 'desktop.sidebar', new Error('Synthetic WebGL Context Crash'));
+    expect(failedEvents).toHaveLength(1);
+    expect(failedEvents[0]?.id).toBe(testExtId);
+    expect(failedEvents[0]?.error).toContain('Synthetic WebGL Context Crash');
+
+    // Cleanup
+    extRegistry.unregister(testExtId);
+  });
+
+  // Scenario 19: Evolutionary Engineering Memory Closed-Loop
+  it('Scenario 19: Captures self-healing success and updates AGENTS.md through memory hooks without manual intervention', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-scenario-19-'));
+    const agentsPath = path.join(tmpDir, 'AGENTS.md');
+    fs.writeFileSync(agentsPath, '# Project Guidelines\n\n## Lessons from Past Runs\n', 'utf8');
+
+    const bus = getSystemLifecycleBus();
+    const pipeline = new ToolHookPipelineService();
+    const consolidator = new ZavorthMemoryConsolidator(pipeline, { chat: async () => ({ content: '' }) } as any);
+    const bridge = new SelfHealingMemoryBridge({
+      lifecycleBus: bus,
+      consolidator,
+      autoStart: true,
+    });
+
+    try {
+      let beforeWriteIntercepted = false;
+      pipeline.registerListener('memory.before_write', ({ context }) => {
+        beforeWriteIntercepted = true;
+        return {
+          context: {
+            ...context,
+            guidelines: String(context.guidelines) + '\n- [Verified by Scenario 19 Hook]',
+          },
+        };
+      });
+
+      // Emit selfmod:auto_heal_succeeded
+      bus.publish('selfmod:auto_heal_succeeded', {
+        incidentId: 'incident-scenario-19',
+        previewId: 'prev-19',
+        attempt: 1,
+        lesson: {
+          incidentId: 'incident-scenario-19',
+          affectedFiles: [path.join(tmpDir, 'src/Component.tsx')],
+          rootCauseError: 'TypeError: Cannot read properties of undefined',
+          appliedFixExplanation: 'Introduced defensive optional chaining to prevent undefined access',
+          attempt: 1,
+          timestamp: new Date().toISOString(),
+          workspace: tmpDir,
+        },
+      });
+
+      await new Promise((r) => setTimeout(r, 60));
+
+      expect(beforeWriteIntercepted).toBe(true);
+      const updatedAgents = fs.readFileSync(agentsPath, 'utf8');
+      expect(updatedAgents).toContain('incident-scenario-19');
+      expect(updatedAgents).toContain('TypeError: Cannot read properties of undefined');
+      expect(updatedAgents).toContain('Introduced defensive optional chaining');
+      expect(updatedAgents).toContain('[Verified by Scenario 19 Hook]');
+    } finally {
+      bridge.stop();
+      if (fs.existsSync(tmpDir)) {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  // Scenario 20: Background SubAgent Spawner with Session Hooks & Veto
+  it('Scenario 20: SubAgent spawner executes jobs with session hooks, tracks status, and respects veto policies', async () => {
+    const pipeline = new ToolHookPipelineService();
+    const bus = getSystemLifecycleBus();
+    const spawner = new BackgroundSubAgentSpawner({
+      hookPipeline: pipeline,
+      lifecycleBus: bus,
+      defaultTimeoutMs: 2000,
+    });
+
+    const lifecycleEvents: string[] = [];
+    bus.subscribe('subagent:spawned', (evt) => lifecycleEvents.push(`spawned:${evt.taskName}`));
+    bus.subscribe('subagent:completed', (evt) => lifecycleEvents.push(`completed:${evt.taskName}`));
+
+    // 1. Successful background execution
+    const successResult = await spawner.spawn({
+      taskName: 'DataExtractorWorker',
+      input: { records: 5 },
+      handler: async (input) => {
+        await new Promise((r) => setTimeout(r, 20));
+        return { processed: (input as { records: number }).records * 10 };
+      },
+    });
+
+    expect(successResult.vetoed).toBe(false);
+    expect(successResult.status).toBe('queued');
+
+    await new Promise((r) => setTimeout(r, 50));
+
+    const completedJob = spawner.getJob(successResult.jobId);
+    expect(completedJob?.status).toBe('completed');
+    expect(completedJob?.result).toEqual({ processed: 50 });
+    expect(lifecycleEvents).toContain('spawned:DataExtractorWorker');
+    expect(lifecycleEvents).toContain('completed:DataExtractorWorker');
+
+    // 2. Mod Veto policy via session.before_spawn
+    pipeline.registerListener('session.before_spawn', ({ context }) => {
+      if (context.taskName === 'RestrictedMiningWorker') {
+        return {
+          veto: true,
+          vetoReason: 'Cryptocurrency/High-load mining workers forbidden by system policy',
+        };
+      }
+    });
+
+    const vetoedResult = await spawner.spawn({
+      taskName: 'RestrictedMiningWorker',
+      handler: async () => {
+        throw new Error('Should not execute when vetoed');
+      },
+    });
+
+    expect(vetoedResult.vetoed).toBe(true);
+    expect(vetoedResult.status).toBe('vetoed');
+    expect(vetoedResult.vetoReason).toContain('forbidden by system policy');
+
+    const vetoedJob = spawner.getJob(vetoedResult.jobId);
+    expect(vetoedJob?.status).toBe('vetoed');
+    expect(vetoedJob?.vetoReason).toContain('forbidden by system policy');
   });
 });

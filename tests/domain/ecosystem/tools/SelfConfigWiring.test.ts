@@ -41,10 +41,10 @@ describe('SelfConfig bootstrap wiring', () => {
     const result = JSON.parse(
       await wiring.tool.execute({
         action: 'propose',
-        subsystemId: 'llm-routes',
-        change: { operation: 'set', taskKey: 'code/debugging', provider: 'prov-x', model: 'model-x' },
-        rationale: 'Route code tasks deterministically',
-        expectedOutcome: 'Route becomes visible via system_config get',
+        subsystemId: 'governance',
+        change: { posture: 'strict' },
+        rationale: 'Elevate runtime governance to strict',
+        expectedOutcome: 'Pending operator review for critical change',
       }),
     ) as { status: string; approvalId: string };
 

@@ -18,6 +18,7 @@ import { SelfModificationPathPolicyService } from '../../domain/governance/infra
 import { EcosystemExtensionsSubsystem } from '../../domain/governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
 import { ToolHookPipelineService } from '../ToolHookPipelineService.js';
 import { PluginDiscoveryService } from '../PluginDiscoveryService.js';
+import { UiExtensionRegistry } from '../ui-extensions/UiExtensionRegistry.js';
 import { config } from '../../config/index.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
@@ -355,6 +356,32 @@ export class SystemIntrospectionService {
       }
     } catch (err: unknown) {
       logger.warn('[SystemIntrospectionService] Failed to introspect mods and plugins', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    // 7. Inspect UI Extensions (category: 'ui_extension')
+    try {
+      const uiRegistry = UiExtensionRegistry.getInstance();
+      for (const ext of uiRegistry.listAll()) {
+        resources.push({
+          id: `ui_ext:${ext.id}`,
+          category: 'ui_extension',
+          readiness: ext.enabled !== false ? 'operational' : 'disabled_by_policy',
+          summary: `UI Extension: ${ext.title} (${ext.slot})`,
+          metadata: {
+            extensionId: ext.id,
+            slot: ext.slot,
+            title: ext.title,
+            description: (ext.metadata?.description as string | undefined) ?? '',
+            hasComponentCode: Boolean(ext.metadata?.componentCode),
+            createdAt: ext.metadata?.createdAt as string | undefined,
+            updatedAt: ext.metadata?.updatedAt as string | undefined,
+          },
+        });
+      }
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect UI extensions', {
         error: asErrorLike(err).message,
       });
     }

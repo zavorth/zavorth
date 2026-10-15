@@ -73,6 +73,9 @@ export type SystemLifecycleEvents = {
     readonly slot: string;
     readonly title: string;
   };
+  'ui:extension_unregistered': {
+    readonly id: string;
+  };
   'ui:extension_failed': {
     readonly id: string;
     readonly slot?: string;
@@ -102,12 +105,30 @@ export type SystemLifecycleEvents = {
     readonly previewId: string;
     readonly newPreviewId?: string;
     readonly attempt: number;
+    readonly lesson?: unknown;
   };
   'selfmod:auto_heal_exhausted': {
     readonly incidentId: string;
     readonly previewId: string;
     readonly totalAttempts: number;
     readonly finalError: string;
+  };
+  'subagent:spawned': {
+    readonly jobId: string;
+    readonly taskName: string;
+    readonly parentSessionId?: string;
+  };
+  'subagent:completed': {
+    readonly jobId: string;
+    readonly taskName: string;
+    readonly durationMs: number;
+    readonly result?: unknown;
+  };
+  'subagent:failed': {
+    readonly jobId: string;
+    readonly taskName: string;
+    readonly durationMs: number;
+    readonly error: string;
   };
   'mod:registered': {
     readonly id: string;

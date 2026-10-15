@@ -19,12 +19,18 @@ import {
 } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleJournal.js';
 import { AutonomousSelfHealingCoordinator } from '../domain/governance/infrastructure/control-planes/AutonomousSelfHealingCoordinator.js';
 import { createDefaultCognitiveSelfHealingSynthesizer } from '../domain/governance/infrastructure/control-planes/LlmCognitiveSelfHealingSynthesizer.js';
+import { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
+import { ZavorthMemoryConsolidator } from '../services/ZavorthMemoryConsolidator.js';
+import { SelfHealingMemoryBridge } from '../domain/governance/infrastructure/control-planes/SelfHealingMemoryBridge.js';
+import { BackgroundSubAgentSpawner } from '../domain/execution/infrastructure/agent/BackgroundSubAgentSpawner.js';
 
 export type SelfConfigWiring = {
   readonly tool: SystemConfigTool;
   readonly introspectTool: SystemIntrospectTool;
   readonly uiExtensionTool: UiExtensionTool;
   readonly selfHealingCoordinator: AutonomousSelfHealingCoordinator;
+  readonly memoryBridge: SelfHealingMemoryBridge;
+  readonly subAgentSpawner: BackgroundSubAgentSpawner;
   readonly receiptJournal: ApprovalReceiptJournal;
   readonly lifecycleJournal: SystemLifecycleJournalHandle;
   readonly stateDirectory: string;
@@ -103,11 +109,26 @@ export function wireSelfConfigToolRuntime(
     selfHealingCoordinator.setSynthesizer(createDefaultCognitiveSelfHealingSynthesizer({ projectRoot }));
   }
 
+  const hookPipeline = ToolHookPipelineService.getDefaultPipeline();
+  const memoryConsolidator = new ZavorthMemoryConsolidator(hookPipeline);
+  const memoryBridge = new SelfHealingMemoryBridge({
+    lifecycleBus,
+    consolidator: memoryConsolidator,
+    autoStart: true,
+  });
+
+  const subAgentSpawner = BackgroundSubAgentSpawner.getInstance({
+    hookPipeline,
+    lifecycleBus,
+  });
+
   return {
     tool,
     introspectTool,
     uiExtensionTool,
     selfHealingCoordinator,
+    memoryBridge,
+    subAgentSpawner,
     receiptJournal,
     lifecycleJournal,
     stateDirectory,
@@ -115,6 +136,7 @@ export function wireSelfConfigToolRuntime(
       disposeReceiptSink();
       lifecycleJournal.dispose();
       selfHealingCoordinator.stopListening();
+      memoryBridge.stop();
     },
   };
 }

@@ -45,6 +45,16 @@ export interface AutonomousSelfHealingCoordinatorOptions {
   readonly autoStart?: boolean;
 }
 
+export interface LearnedSelfHealingLesson {
+  readonly incidentId: string;
+  readonly affectedFiles: readonly string[];
+  readonly rootCauseError: string;
+  readonly appliedFixExplanation: string;
+  readonly attempt: number;
+  readonly timestamp: string;
+  readonly workspace?: string;
+}
+
 export interface SelfHealingIncidentRecord {
   readonly incidentId: string;
   readonly previewId: string;
@@ -69,6 +79,7 @@ export class AutonomousSelfHealingCoordinator {
   private readonly incidentAttempts = new Map<string, number>();
   private readonly incidentTimestamps = new Map<string, number>();
   private readonly incidentRecords = new Map<string, SelfHealingIncidentRecord>();
+  private readonly learnedLessons: LearnedSelfHealingLesson[] = [];
   private isListening = false;
   private unsubscribeCanaryFailed: (() => void) | null = null;
 
@@ -107,6 +118,10 @@ export class AutonomousSelfHealingCoordinator {
 
   public getSynthesizer(): CognitiveSelfHealingSynthesizer | null {
     return this.synthesizer;
+  }
+
+  public getLearnedLessons(): readonly LearnedSelfHealingLesson[] {
+    return [...this.learnedLessons];
   }
 
   public startListening(): void {
@@ -312,11 +327,28 @@ export class AutonomousSelfHealingCoordinator {
           updatedAt: new Date().toISOString(),
         });
 
+        const explanation =
+          synthesis.explanation ||
+          `Repaired syntax/runtime issue in ${appliedFiles.length} file(s) and passed ratification canary.`;
+
+        const lesson: LearnedSelfHealingLesson = {
+          incidentId,
+          affectedFiles: appliedFiles,
+          rootCauseError: diagnostic.errors.join('; ') || diagnostic.reason,
+          appliedFixExplanation: explanation,
+          attempt: nextAttempt,
+          timestamp: new Date().toISOString(),
+          workspace: this.projectRoot,
+        };
+
+        this.learnedLessons.push(lesson);
+
         this.lifecycleBus.publish('selfmod:auto_heal_succeeded', {
           incidentId,
           previewId: diagnostic.previewId,
           newPreviewId,
           attempt: nextAttempt,
+          lesson,
         });
 
         this.resetIncident(incidentId);

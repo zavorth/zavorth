@@ -171,6 +171,7 @@ export async function executeSubagentSpawn(
     input,
     executionMode,
     runId,
+    parentRunId: normalizeNullable(input.parentRunId),
     sessionId,
     task,
     mode,

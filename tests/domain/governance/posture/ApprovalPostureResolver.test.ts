@@ -273,25 +273,81 @@ describe('ApprovalPostureResolver (DDD Domain Service)', () => {
     });
   });
 
-  describe('Rule 6: Agent Kind Role Boundaries', () => {
-    it('blocks modifying actions for read-only leaf subagents', () => {
+  describe('Rule 6: Agentic Delegation Lineage Attenuation', () => {
+    it('degrades an out-of-subset capability to requires_approval with a delegation card (no dry veto)', () => {
       const result = ApprovalPostureResolver.resolve({
         toolName: 'file.write',
         riskLevel: 'high',
-        agentKind: 'subagent:leaf',
+        agentLineage: [
+          { agentId: 'main', attenuatedCapabilities: ['*'] },
+          { agentId: 'subagent:researcher', attenuatedCapabilities: ['read_file', 'list_directory'] },
+        ],
         currentTimeIso: baseTime,
       });
 
-      expect(result.decision).toBe('blocked');
-      expect(result.source).toBe('subagent_role');
-      expect(result.reason).toContain('Leaf subagents are strictly read-only');
+      expect(result.decision).toBe('requires_approval');
+      expect(result.source).toBe('delegation_lineage');
+      expect(result.reason).toContain('exceeds the attenuated mandate');
+      expect(result.delegationCard).toEqual({
+        childAgentId: 'subagent:researcher',
+        parentAgentId: 'main',
+        requestedCapability: 'file.write',
+        reason: 'attenuation_exceeded',
+      });
     });
 
-    it('requires human approval for external agent mutations even if profile allows', () => {
+    it('fail-closed: an amplified lineage (child wider than parent) never yields allow', () => {
+      const result = ApprovalPostureResolver.resolve({
+        toolName: 'read_file',
+        riskLevel: 'safe',
+        profile: {
+          profileId: 'developer',
+          approvalMode: 'minimal',
+          allowedCapabilities: ['*'],
+        },
+        agentLineage: [
+          { agentId: 'main', attenuatedCapabilities: ['read_file'] },
+          { agentId: 'subagent:coder', attenuatedCapabilities: ['read_file', 'shell.exec'] },
+        ],
+        currentTimeIso: baseTime,
+      });
+
+      expect(result.decision).toBe('requires_approval');
+      expect(result.source).toBe('delegation_lineage');
+      expect(result.delegationCard?.reason).toBe('lineage_amplified');
+      expect(result.delegationCard?.childAgentId).toBe('subagent:coder');
+      expect(result.delegationCard?.parentAgentId).toBe('main');
+    });
+
+    it('keeps capabilities inside the attenuated leaf subset governed only by the other rules', () => {
+      const result = ApprovalPostureResolver.resolve({
+        toolName: 'read_file',
+        riskLevel: 'safe',
+        profile: {
+          profileId: 'developer',
+          approvalMode: 'minimal',
+          allowedCapabilities: ['read_file'],
+        },
+        agentLineage: [
+          { agentId: 'main', attenuatedCapabilities: ['*'] },
+          { agentId: 'subagent:researcher', attenuatedCapabilities: ['read_file', 'list_directory'] },
+        ],
+        currentTimeIso: baseTime,
+      });
+
+      expect(result.decision).toBe('allow');
+      expect(result.source).toBe('profile_allow');
+      expect(result.delegationCard).toBeNull();
+    });
+
+    it('requires approval for external-agent mutations outside the attenuated subset even if profile allows', () => {
       const result = ApprovalPostureResolver.resolve({
         toolName: 'workspace.edit',
         riskLevel: 'medium',
-        agentKind: 'external',
+        agentLineage: [
+          { agentId: 'operator', attenuatedCapabilities: ['*'] },
+          { agentId: 'external:harness', attenuatedCapabilities: ['workspace.read'] },
+        ],
         profile: {
           profileId: 'developer',
           approvalMode: 'minimal',
@@ -301,8 +357,8 @@ describe('ApprovalPostureResolver (DDD Domain Service)', () => {
       });
 
       expect(result.decision).toBe('requires_approval');
-      expect(result.source).toBe('subagent_role');
-      expect(result.reason).toContain('External agents require per-invocation human confirmation');
+      expect(result.source).toBe('delegation_lineage');
+      expect(result.delegationCard?.requestedCapability).toBe('workspace.edit');
     });
   });
 

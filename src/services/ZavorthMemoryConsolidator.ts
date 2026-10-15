@@ -217,4 +217,92 @@ ${gitDiff.slice(0, 4000)}
       logger.error('[MemoryConsolidator] Error during memory consolidation:', error);
     }
   }
+
+  public async recordSelfHealingLesson(lesson: {
+    readonly incidentId: string;
+    readonly affectedFiles: readonly string[];
+    readonly rootCauseError: string;
+    readonly appliedFixExplanation: string;
+    readonly timestamp?: string;
+    readonly workspace?: string;
+  }): Promise<boolean> {
+    const workspacePath = lesson.workspace ? path.resolve(lesson.workspace) : process.cwd();
+    const ts = lesson.timestamp || new Date().toISOString();
+    const filesStr = lesson.affectedFiles.map((f) => path.basename(f)).join(', ') || 'runtime modules';
+
+    const guidelineText = [
+      `#### Self-Healing Incident [${lesson.incidentId}] (${ts})`,
+      `- Root Cause: ${lesson.rootCauseError}`,
+      `- Applied Fix: ${lesson.appliedFixExplanation}`,
+      `- Affected Files: ${filesStr}`,
+    ].join('\n');
+
+    const defaultLessonBlock = `\n\n### Self-Healing Lesson (${ts.split('T')[0]})\n${guidelineText}\n`;
+    const agentsMdPath = path.join(workspacePath, 'AGENTS.md');
+
+    let effectiveGuidelines = guidelineText;
+
+    const beforeWrite = await this.hookPipeline.run<{
+      target: string;
+      guidelines: string;
+      lessonBlock?: string;
+      incidentId: string;
+    }>({
+      event: 'memory.before_write',
+      workspace: workspacePath,
+      context: {
+        target: agentsMdPath,
+        guidelines: effectiveGuidelines,
+        lessonBlock: defaultLessonBlock,
+        incidentId: lesson.incidentId,
+      },
+    });
+
+    if (!beforeWrite.ok) {
+      logger.warn('[MemoryConsolidator] memory.before_write hook blocked self-healing lesson persist.', {
+        reason: beforeWrite.vetoReason,
+      });
+      return false;
+    }
+
+    if (typeof beforeWrite.context?.guidelines === 'string') {
+      effectiveGuidelines = beforeWrite.context.guidelines;
+    }
+
+    const lessonBlock =
+      typeof beforeWrite.context?.lessonBlock === 'string' &&
+      beforeWrite.context.lessonBlock !== defaultLessonBlock
+        ? beforeWrite.context.lessonBlock
+        : `\n\n### Self-Healing Lesson (${ts.split('T')[0]})\n${effectiveGuidelines}\n`;
+
+    if (fs.existsSync(agentsMdPath)) {
+      const agentsContent = fs.readFileSync(agentsMdPath, 'utf8');
+      const sectionHeader = '## Lessons from Past Runs';
+      const index = agentsContent.indexOf(sectionHeader);
+      if (index !== -1) {
+        const insertIndex = index + sectionHeader.length;
+        const updatedContent =
+          agentsContent.slice(0, insertIndex) + lessonBlock + agentsContent.slice(insertIndex);
+        fs.writeFileSync(agentsMdPath, updatedContent, 'utf8');
+      } else {
+        const newSection = `\n\n${sectionHeader}${lessonBlock}`;
+        fs.writeFileSync(agentsMdPath, agentsContent + newSection, 'utf8');
+      }
+    }
+
+    await this.hookPipeline.run({
+      event: 'memory.after_write',
+      workspace: workspacePath,
+      context: {
+        target: agentsMdPath,
+        lessonBlock,
+        incidentId: lesson.incidentId,
+      },
+    });
+
+    logger.info('[MemoryConsolidator] Successfully recorded self-healing lesson in memory', {
+      incidentId: lesson.incidentId,
+    });
+    return true;
+  }
 }

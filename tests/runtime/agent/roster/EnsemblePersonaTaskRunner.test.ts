@@ -183,6 +183,43 @@ describe('EnsemblePersonaTaskRunner', () => {
       expect(tools.map((t: { name: string }) => t.name)).toEqual(['read_file', 'search']);
     });
 
+    it('registers a delegation card and keeps unprovable persona tools unexposed (real lineage, fail-closed)', async () => {
+      const llmRuntime = createMockLlmRuntime();
+      const mockToolRegistry = {
+        getToolDefinitions: jest.fn(() => [
+          { name: 'read_file', description: 'Read a file', parameters: {} },
+        ]),
+      };
+      const runner = new EnsemblePersonaTaskRunner({
+        llmRuntime,
+        toolRegistry: mockToolRegistry,
+      });
+
+      const result = await runner.runPersonaTask({
+        persona: {
+          ...basePersona,
+          allowedTools: ['read_file', 'shell.exec'],
+        },
+        prompt: 'Inspect and run the suite',
+        sessionId: 'session-lineage',
+      });
+
+      // Dispatch proceeds with the provable subset only...
+      expect(result.ok).toBe(true);
+      const [, tools] = (llmRuntime.chatDetailed as jest.Mock).mock.calls[0];
+      expect(tools.map((t: { name: string }) => t.name)).toEqual(['read_file']);
+      // ...and the amplification request produced an operator-resolvable card.
+      const { getUnifiedApprovalHarness } = await import(
+        '../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js'
+      );
+      const pending = getUnifiedApprovalHarness()
+        .getQueueService()
+        .getPendingItems({ sessionId: 'session-lineage' });
+      expect(pending).toHaveLength(1);
+      expect(pending[0]?.actionName).toBe('delegation:mandate:persona:sql-guru');
+      expect(pending[0]?.riskLevel).toBe('high');
+    });
+
     it('wires the governed tool proxy through the typed manifest port when getTool is provided', async () => {
       const llmRuntime = createMockLlmRuntime();
       const manifestEntry = {

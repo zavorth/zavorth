@@ -143,6 +143,65 @@ describe('UnifiedApprovalHarnessService', () => {
     });
   });
 
+  describe('Delegation-of-Mandate Cards', () => {
+    it('registers a delegation card as pending on the queue spine and coalesces duplicates per agent and session', () => {
+      const first = harness.registerDelegationMandateCard({
+        childAgentId: 'persona:scout',
+        parentAgentId: 'main',
+        requestedCapability: 'write_file',
+        reason: 'Capability "write_file" exceeds the attenuated mandate delegated to agent "persona:scout".',
+        sessionId: 'session-1',
+      });
+      expect(first.duplicate).toBe(false);
+      expect(first.approvalId).toBeTruthy();
+
+      const pending = harness.getPendingApproval(first.approvalId);
+      expect(pending).not.toBeNull();
+      expect(pending?.actionName).toBe('delegation:mandate:persona:scout');
+      expect(pending?.riskLevel).toBe('high');
+
+      const second = harness.registerDelegationMandateCard({
+        childAgentId: 'persona:scout',
+        parentAgentId: 'main',
+        requestedCapability: 'write_file',
+        reason: 'Capability "write_file" exceeds the attenuated mandate delegated to agent "persona:scout".',
+        sessionId: 'session-1',
+      });
+      expect(second.duplicate).toBe(true);
+      expect(second.approvalId).toBe(first.approvalId);
+      expect(harness.getQueueService().getPendingItems({ sessionId: 'session-1' })).toHaveLength(1);
+
+      const otherSession = harness.registerDelegationMandateCard({
+        childAgentId: 'persona:scout',
+        parentAgentId: 'main',
+        requestedCapability: 'write_file',
+        reason: 'Capability "write_file" exceeds the attenuated mandate delegated to agent "persona:scout".',
+        sessionId: 'session-2',
+      });
+      expect(otherSession.duplicate).toBe(false);
+      expect(otherSession.approvalId).not.toBe(first.approvalId);
+    });
+
+    it('never concedes a standing grant for a high-risk delegation card (fail-closed scope posture)', () => {
+      const registration = harness.registerDelegationMandateCard({
+        childAgentId: 'sub:escalator',
+        parentAgentId: null,
+        requestedCapability: 'shell.exec',
+        reason: 'Amplified lineage.',
+        sessionId: 'session-3',
+      });
+      const pending = harness.getPendingApproval(registration.approvalId);
+      expect(pending).not.toBeNull();
+      expect(() =>
+        harness.advanceApproval({
+          approvalId: registration.approvalId,
+          choice: 'allow',
+          scope: 'always',
+        }),
+      ).toThrow('Standing grants with scope "always" are prohibited for risk level "high".');
+    });
+  });
+
   describe('Fail-Closed "other" Parser', () => {
     it('parses valid safe duration expressions up to posture limit', () => {
       const parsed = harness.parseOtherChoice('approve for 10 min', 'high');

@@ -3,12 +3,14 @@ import {
   ALWAYS_BLOCKED_TOOL_IDENTIFIERS,
   ALWAYS_BLOCKED_TOOL_PATTERNS,
   type ApprovalPostureActiveLease,
+  type ApprovalPostureDelegationCard,
   type ApprovalPostureDecision,
   type ApprovalPostureEvaluationInput,
   type ApprovalPostureEvaluationResult,
   type ApprovalPostureRiskLevel,
   type ApprovalPostureSource,
 } from './ApprovalPostureContract.js';
+import { evaluateDelegationLineage } from './DelegationLineagePolicy.js';
 
 function normalizeToolName(value: string): string {
   return String(value || '').trim().toLowerCase();
@@ -238,27 +240,26 @@ export class ApprovalPostureResolver {
       }
     }
 
-    // Rule 6: Agent Kind Role Boundaries
-    const agentKind = input.agentKind || 'main';
-    if (agentKind === 'subagent:leaf') {
-      if (riskLevel === 'high' || riskLevel === 'critical' || matchesCapabilityPattern(toolName, '*.write') || matchesCapabilityPattern(toolName, 'shell.*')) {
-        return {
-          contractVersion: APPROVAL_POSTURE_CONTRACT_VERSION,
-          toolName,
-          decision: 'blocked',
-          reason: 'Leaf subagents are strictly read-only and prohibited from executing modifying actions.',
-          source: 'subagent_role',
-          riskLevel,
-          receiptId,
-          generatedAt,
-          lease: null,
-        };
-      }
-    } else if (agentKind === 'external' && candidateDecision === 'allow') {
-      if (riskLevel !== 'safe') {
+    // Rule 6: Agentic Delegation Lineage Attenuation
+    // The real delegation chain (root first, acting agent last) replaces the
+    // rigid agent-kind enum. A child link may only restrict or keep the
+    // attenuated subset of its parent; amplification or an out-of-subset
+    // capability never yields `allow` — it degrades to `requires_approval`
+    // with a delegation-of-mandate card the caller must register on an
+    // approval spine (fail-closed, no dry veto).
+    let delegationCard: ApprovalPostureDelegationCard | null = null;
+    const lineage = input.agentLineage || null;
+    if (lineage && lineage.length > 0) {
+      const lineageEvaluation = evaluateDelegationLineage({
+        lineage,
+        capability: toolName,
+        capabilityAliases: aliases,
+      });
+      if (!lineageEvaluation.withinScope) {
+        delegationCard = lineageEvaluation.card;
         candidateDecision = 'requires_approval';
-        candidateSource = 'subagent_role';
-        candidateReason = 'External agents require per-invocation human confirmation for mutations.';
+        candidateSource = 'delegation_lineage';
+        candidateReason = `${lineageEvaluation.reason} Human delegation card required.`;
       }
     }
 
@@ -283,6 +284,7 @@ export class ApprovalPostureResolver {
       receiptId,
       generatedAt,
       lease: null,
+      delegationCard,
     };
   }
 }

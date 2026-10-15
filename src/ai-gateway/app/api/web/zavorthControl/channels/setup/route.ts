@@ -4,9 +4,9 @@ import {
   isUnsafeCrossSiteMutation,
   readJsonBody,
 } from "../../../runtime-engine-state";
-import { ChannelProviderDoctorService } from "../../../../../../../services/ChannelProviderDoctorService.js";
+import { ChannelProviderDoctorService } from "../../../../../../../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js";
 
-import { ChannelSetupAssistantService } from "../../../../../../../services/ChannelSetupAssistantService.js";
+import { ChannelSetupAssistantService } from "../../../../../../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../../../utils/errorLike.js';
 export const runtime = "nodejs";

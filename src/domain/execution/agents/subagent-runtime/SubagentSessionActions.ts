@@ -112,6 +112,7 @@ export async function sendSubagentSessionMessage(
     input,
     executionMode,
     runId,
+    parentRunId: null,
     sessionId: session.sessionId,
     task: messageText,
     mode: session.mode,

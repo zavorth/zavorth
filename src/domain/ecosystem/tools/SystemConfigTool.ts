@@ -16,6 +16,7 @@ import {
   UnifiedApprovalHarnessService,
   getUnifiedApprovalHarness,
 } from '../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { v4 as randomUUID } from 'uuid';
 import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
@@ -103,9 +104,9 @@ export class SystemConfigTool extends BaseTool {
     properties: {
       action: {
         type: 'string',
-        enum: ['list', 'get', 'propose', 'status', 'apply', 'batch_propose', 'batch_apply'],
+        enum: ['list', 'get', 'propose', 'status', 'apply', 'batch_propose', 'batch_apply', 'configure'],
         description:
-          'list shows registered subsystems; get returns current state and the change schema of one subsystem; propose submits a validated change for approval; status reports the decision of a proposal; apply executes an approved proposal with canary safety; batch_propose submits multiple changes; batch_apply executes multiple changes as an atomic saga with rollback.',
+          'list shows registered subsystems; get returns current state and schema; configure atomically validates, takes snapshot, approves via governance posture, applies and verifies in a single step (when authorized by posture); propose submits a validated change for approval; status reports decision; apply executes an approved proposal; batch_propose submits multiple changes; batch_apply executes changes as an atomic saga.',
       },
       subsystemId: {
         type: 'string',
@@ -174,9 +175,12 @@ export class SystemConfigTool extends BaseTool {
     if (action === 'batch_apply') {
       return JSON.stringify(await this.handleBatchApply(args), null, 2);
     }
+    if (action === 'configure') {
+      return JSON.stringify(await this.handleConfigure(args), null, 2);
+    }
 
     throw new Error(
-      'Action is invalid. Use "list", "get", "propose", "status", "apply", "batch_propose" or "batch_apply".',
+      'Action is invalid. Use "list", "get", "configure", "propose", "status", "apply", "batch_propose" or "batch_apply".',
     );
   }
 
@@ -257,6 +261,31 @@ export class SystemConfigTool extends BaseTool {
       riskLevel,
       diffText: JSON.stringify(semanticDiff),
     });
+
+    const posture = this.getGovernancePosture();
+    const isCritical = subsystem.sensitivity === 'critical';
+    let postureAutoApproved = false;
+    let postureReason = '';
+
+    if (posture === 'autonomous') {
+      postureAutoApproved = true;
+      postureReason = 'Auto-approved by autonomous governance posture.';
+    } else if (posture === 'balanced' && !isCritical) {
+      postureAutoApproved = true;
+      postureReason = `Auto-approved by balanced governance posture for ${subsystem.sensitivity} subsystem "${subsystem.id}".`;
+    }
+
+    if (item.status !== 'auto_approved' && postureAutoApproved) {
+      this.harness().recordDecisionReceipt({
+        approvalId: item.approvalId,
+        actionName: `system_config:${subsystem.id}`,
+        choice: 'allow',
+        scope: 'once',
+        resolvedBy: `governance_posture:${posture}`,
+        reason: postureReason,
+      });
+      (item as { status: string }).status = 'auto_approved';
+    }
 
     this.proposals.set(item.approvalId, {
       id: item.approvalId,
@@ -538,6 +567,30 @@ export class SystemConfigTool extends BaseTool {
       riskLevel: maxRisk,
       diffText: JSON.stringify(steps),
     });
+
+    const posture = this.getGovernancePosture();
+    let batchAutoApproved = false;
+    let batchPostureReason = '';
+
+    if (posture === 'autonomous') {
+      batchAutoApproved = true;
+      batchPostureReason = 'Batch auto-approved by autonomous governance posture.';
+    } else if (posture === 'balanced' && maxRisk !== 'critical') {
+      batchAutoApproved = true;
+      batchPostureReason = `Batch auto-approved by balanced governance posture for ${steps.length} non-critical steps.`;
+    }
+
+    if (item.status !== 'auto_approved' && batchAutoApproved) {
+      this.harness().recordDecisionReceipt({
+        approvalId: item.approvalId,
+        actionName: `system_config:batch`,
+        choice: 'allow',
+        scope: 'once',
+        resolvedBy: `governance_posture:${posture}`,
+        reason: batchPostureReason,
+      });
+      (item as { status: string }).status = 'auto_approved';
+    }
 
     this.batchProposals.set(item.approvalId, {
       id: item.approvalId,
@@ -837,5 +890,152 @@ export class SystemConfigTool extends BaseTool {
       throw new Error(`Unknown approvalId "${approvalId}". Use an id returned by action=propose.`);
     }
     return proposal;
+  }
+
+  public getGovernancePosture(): 'autonomous' | 'balanced' | 'strict' | null {
+    const govSub = this.runtime.registry.get('governance');
+    if (govSub && typeof govSub.describe === 'function') {
+      const state = govSub.describe().state as { posture?: string } | undefined;
+      if (state?.posture === 'autonomous' || state?.posture === 'strict' || state?.posture === 'balanced') {
+        return state.posture;
+      }
+      return 'balanced';
+    }
+    return null;
+  }
+
+  private async handleConfigure(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const subsystem = this.requireSubsystem(args);
+    const change = this.requireChange(args);
+    const rationale = (typeof args.rationale === 'string' && args.rationale.trim()) || 'Configured via unified configure action.';
+    const expectedOutcome = (typeof args.expectedOutcome === 'string' && args.expectedOutcome.trim()) || 'Apply subsystem change atomically.';
+
+    this.assertRateLimit();
+
+    const gateDecision = this.gate().assertWritable({
+      fields: Object.keys(change),
+      channel: this.channel(),
+    });
+    if (!gateDecision.allowed) {
+      return {
+        status: 'blocked',
+        subsystemId: subsystem.id,
+        rule: gateDecision.rule,
+        reasons: gateDecision.reasons,
+        fieldSensitivities: gateDecision.fieldSensitivities,
+        unlockHint: gateDecision.unlockHint,
+        message: 'Configuration write blocked by config sensitivity policy; nothing was modified.',
+      };
+    }
+
+    const validation = subsystem.validate(change);
+    if (!validation.ok) {
+      const description = subsystem.describe();
+      return {
+        status: 'invalid',
+        subsystemId: subsystem.id,
+        errors: 'errors' in validation ? validation.errors : [],
+        changeSchema: description.changeSchema,
+        currentSummary: description.summary,
+        message: 'Configuration change failed validation. Review "errors" and adjust payload per "changeSchema".',
+      };
+    }
+
+    const posture = this.getGovernancePosture() ?? 'balanced';
+    const isCritical = subsystem.sensitivity === 'critical';
+    const canAutoApply = posture === 'autonomous' || (posture === 'balanced' && !isCritical);
+
+    if (!canAutoApply) {
+      const proposeResult = this.handlePropose({
+        ...args,
+        rationale,
+        expectedOutcome,
+      });
+      return {
+        ...proposeResult,
+        status: 'pending_approval',
+        governancePosture: posture,
+        message: `Change requires operator approval under current governance posture ("${posture}" for ${subsystem.sensitivity} sensitivity). Proposal created and queued for operator decision.`,
+      };
+    }
+
+    const description = subsystem.describe();
+    const semanticDiff = computeSemanticDiff(description.state, change);
+    const approvalId = `cfg-${randomUUID()}`;
+
+    this.harness().recordDecisionReceipt({
+      approvalId,
+      actionName: `system_config:${subsystem.id}`,
+      choice: 'allow',
+      scope: 'once',
+      resolvedBy: `governance_posture:${posture}`,
+      reason: `Direct configure auto-approved by ${posture} governance posture for subsystem "${subsystem.id}".`,
+    });
+
+    const snapshot = subsystem.snapshot ? subsystem.snapshot() : undefined;
+    let appliedResult: Record<string, unknown>;
+
+    try {
+      appliedResult = await Promise.resolve(subsystem.apply(change));
+    } catch (applyError) {
+      if (snapshot && subsystem.restore) {
+        await Promise.resolve(subsystem.restore(snapshot));
+        const errMessage = applyError instanceof Error ? applyError.message : String(applyError);
+        this.bus().publish('config:rolled_back', {
+          proposalId: approvalId,
+          subsystemId: subsystem.id,
+          reason: errMessage,
+        });
+        return {
+          status: 'rolled_back',
+          approvalId,
+          subsystemId: subsystem.id,
+          error: errMessage,
+          message: 'Subsystem threw an error during configure apply; automatically restored to snapshot.',
+        };
+      }
+      throw applyError;
+    }
+
+    if (subsystem.healthcheck) {
+      const healthy = await Promise.resolve(subsystem.healthcheck());
+      if (!healthy) {
+        if (snapshot && subsystem.restore) {
+          await Promise.resolve(subsystem.restore(snapshot));
+          this.bus().publish('config:rolled_back', {
+            proposalId: approvalId,
+            subsystemId: subsystem.id,
+            reason: 'Canary healthcheck failed after configure apply.',
+          });
+          return {
+            status: 'rolled_back',
+            approvalId,
+            subsystemId: subsystem.id,
+            error: 'HEALTHCHECK_FAILED',
+            message: 'Canary healthcheck failed after configure apply; automatically restored to snapshot.',
+          };
+        }
+      }
+    }
+
+    this.bus().publish('config:applied', {
+      proposalId: approvalId,
+      subsystemId: subsystem.id,
+      appliedAt: new Date().toISOString(),
+      choice: 'allow',
+      change,
+    });
+
+    return {
+      status: 'applied',
+      approvalId,
+      subsystemId: subsystem.id,
+      governancePosture: posture,
+      autoApproved: true,
+      change,
+      result: appliedResult,
+      semanticDiff,
+      message: `Configuration successfully applied to subsystem "${subsystem.id}" under ${posture} governance posture.`,
+    };
   }
 }

@@ -1090,6 +1090,41 @@ export class UnifiedApprovalHarnessService {
     });
   }
 
+  /**
+   * Registers a delegation-of-mandate card on the ordered approval queue
+   * spine when a delegated agent requests a capability outside its
+   * attenuated subset. Coalesced per child agent and session: a repeated
+   * out-of-subset request reuses the live pending card instead of stacking
+   * duplicates. Returns the pending approval id the operator resolves.
+   */
+  public registerDelegationMandateCard(input: {
+    readonly childAgentId: string;
+    readonly parentAgentId: string | null;
+    readonly requestedCapability: string;
+    readonly reason: string;
+    readonly sessionId?: string | null;
+  }): { readonly approvalId: string; readonly duplicate: boolean } {
+    const actionName = `delegation:mandate:${input.childAgentId}`;
+    const sessionId = input.sessionId?.trim() || `delegation:${input.childAgentId}`;
+    const nowIso = new Date().toISOString();
+    for (const record of this.pendingApprovals.values()) {
+      const live = !record.expiresAt || record.expiresAt > nowIso;
+      if (live && record.actionName === actionName && record.sessionId === sessionId) {
+        return { approvalId: record.approvalId, duplicate: true };
+      }
+    }
+    const item = this.adaptQueueEnqueue(
+      {
+        sessionId,
+        actionName,
+        summary: `Agent "${input.childAgentId}" requested capability "${input.requestedCapability}" beyond its delegated mandate${input.parentAgentId ? ` from parent "${input.parentAgentId}"` : ''}. ${input.reason}`,
+        riskLevel: 'high',
+      },
+      'high',
+    );
+    return { approvalId: item.approvalId, duplicate: item.status === 'auto_approved' };
+  }
+
   public consultDeviceCapability(input: {
     readonly nodeId: string;
     readonly capabilityId: string;

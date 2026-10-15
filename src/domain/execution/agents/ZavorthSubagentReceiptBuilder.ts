@@ -103,6 +103,7 @@ export async function maybeExecuteLiveWorkers(
     input: ZavorthSubagentRuntimeCommandInput;
     executionMode: ZavorthSubagentRuntimeExecutionMode;
     runId: string;
+    parentRunId: string | null;
     sessionId: string;
     task: string;
     mode: ZavorthSubagentRuntimeMode;
@@ -121,6 +122,7 @@ export async function maybeExecuteLiveWorkers(
   return liveSubagents.executeTeam({
     executionMode: input.executionMode,
     runId: input.runId,
+    parentRunId: input.parentRunId,
     sessionId: input.sessionId,
     task: input.task,
     mode: input.mode,

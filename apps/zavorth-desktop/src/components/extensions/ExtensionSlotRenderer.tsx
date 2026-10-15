@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { UiExtensionSlot } from '../../../../../src/contracts/ui/UiExtensionContract.js';
 import { UiExtensionRegistry } from '../../../../../src/services/ui-extensions/UiExtensionRegistry.js';
+import { compileDynamicComponent } from '../../../../../src/services/ui-extensions/DynamicComponentCompiler.js';
 import { ExtensionErrorBoundary } from './ExtensionErrorBoundary.js';
 
 export interface ExtensionSlotProps {
@@ -8,6 +9,14 @@ export interface ExtensionSlotProps {
   readonly context?: Record<string, unknown>;
   readonly className?: string;
 }
+
+const DynamicComponentWrapper: React.FC<{
+  code: string;
+  context: Record<string, unknown>;
+}> = ({ code, context }) => {
+  const Component = useMemo(() => compileDynamicComponent(code), [code]);
+  return <Component {...context} />;
+};
 
 export const ExtensionSlotRenderer: React.FC<ExtensionSlotProps> = ({
   slot,
@@ -29,6 +38,8 @@ export const ExtensionSlotRenderer: React.FC<ExtensionSlotProps> = ({
         } else if (ext.component) {
           const Comp = ext.component as React.ComponentType<Record<string, unknown>>;
           renderedContent = <Comp {...context} />;
+        } else if (ext.componentCode) {
+          renderedContent = <DynamicComponentWrapper code={ext.componentCode} context={context} />;
         }
 
         return (

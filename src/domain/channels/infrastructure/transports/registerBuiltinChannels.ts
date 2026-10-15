@@ -1,6 +1,6 @@
 import type { ChannelGatewayRegistry, SurfacePlatformDescriptor, SurfaceReadinessResult } from '../../../../gateways/ChannelGatewayRegistry.js';
 import { config } from '../../../../config/index.js';
-import { DiscordBootPolicyService } from '../../../../services/DiscordBootPolicyService.js';
+import { DiscordBootPolicyService } from './DiscordBootPolicyService.js';
 import { startWhatsAppBridgeSupervisorSidecar } from './whatsappBridgeAutostart.js';
 import { getChannelSetupGuidanceRegistry } from '../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { telegramSetupGuidance } from './telegram/telegramSetupGuidance.js';

@@ -113,7 +113,7 @@ type WebAppRouteDepsFactoryOptions = {
   consoleAssets: NonNullable<RuntimeRouteDepsLike["consoleAssets"]>;
   channelInstall: Pick<WebAppSurfaceRouteDeps, "channelInstall">["channelInstall"];
   channelProviderDoctor: Pick<WebAppSurfaceRouteDeps, "channelProviderDoctor">["channelProviderDoctor"];
-  channelSetupAssistant: import("../../../../services/ChannelSetupAssistantService.js").ChannelSetupAssistantService | null;
+  channelSetupAssistant: import("../../../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js").ChannelSetupAssistantService | null;
   skillCatalogApi: Pick<WebAppSurfaceRouteDeps, "skillCatalogApi">["skillCatalogApi"];
   skillMcpSidecar: Pick<WebAppSurfaceRouteDeps, "skillMcpSidecar">["skillMcpSidecar"];
   skillLibraryPresentation: Pick<WebAppSurfaceRouteDeps, "skillLibraryPresentation">["skillLibraryPresentation"];
@@ -261,7 +261,7 @@ export class WebAppRouteDepsFactoryService {
       channelSetupAssistant: (options.channelSetupAssistant || undefined) as WebAppSurfaceRouteDeps["channelSetupAssistant"],
       get naturalChannelSetupTurn() {
         return new NaturalChannelSetupTurnService({
-          assistant: options.channelSetupAssistant as import("../../../../services/ChannelSetupAssistantService.js").ChannelSetupAssistantService,
+          assistant: options.channelSetupAssistant as import("../../../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js").ChannelSetupAssistantService,
           channelActions: options.operations.channelActions || undefined,
         });
       },
