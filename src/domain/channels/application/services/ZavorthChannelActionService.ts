@@ -1,19 +1,19 @@
-import type { PlatformGatewayContract } from .../../../../contracts/PlatformContract.js.;
+import type { PlatformGatewayContract } from '../../../../contracts/PlatformContract.js';
 import type {
   ChannelLoginQrSnapshot,
   ChannelMeshActionExecution,
   ChannelMeshActionKind,
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
-} from .../../../../contracts/ChannelMeshContract.js.;
-import { ZavorthChannelMeshService } from .../domain/channels/application/services/ZavorthChannelMeshService.js.;
-import { normalizeChannelId } from .../../domain/normalizeChannelId.js.;
-import { getChannelSetupGuidanceRegistry } from .../setup-guidance/ChannelSetupGuidanceRegistry.js.;
-import { getChannelSetupPrepareChecklist } from .../setup-guidance/ChannelSetupGuidanceContract.js.;
+} from '../../../../contracts/ChannelMeshContract.js';
+import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
+import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
+import { getChannelSetupGuidanceRegistry } from '../setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { getChannelSetupPrepareChecklist } from '../setup-guidance/ChannelSetupGuidanceContract.js';
 
 export type BroadcastCapableGateway = Pick<
   PlatformGatewayContract,
-  .broadcast. | .resolveBroadcastRecipients. | .supportsRoleAwareBroadcast.
+  'broadcast' | 'resolveBroadcastRecipients' | 'supportsRoleAwareBroadcast'
 > & {
   requestLoginQr?: () => Promise<{
     ok?: boolean;
@@ -28,8 +28,8 @@ export type BroadcastCapableGateway = Pick<
 };
 
 type ChannelMeshActionPlane =
-  Pick<ZavorthChannelMeshService, .buildSnapshot.>
-  & Partial<Pick<ZavorthChannelMeshService, .reloadChannelPolicies.>>;
+  Pick<ZavorthChannelMeshService, 'buildSnapshot'>
+  & Partial<Pick<ZavorthChannelMeshService, 'reloadChannelPolicies'>>;
 
 type ZavorthChannelActionRuntime = {
   now?: () => Date;
@@ -60,10 +60,10 @@ export class ZavorthChannelActionService {
     const channelId = this.normalizeChannelId(input.channelId);
     const actionId = this.normalizeActionId(input.actionId);
     if (!channelId) {
-      throw new Error(.channelId required..);
+      throw new Error('channelId required.');
     }
     if (!actionId) {
-      throw new Error(.actionId required..);
+      throw new Error('actionId required.');
     }
 
     const snapshot = this.channelMesh.buildSnapshot({ selectedId: channelId });
@@ -73,52 +73,52 @@ export class ZavorthChannelActionService {
     }
 
     switch (actionId) {
-      case .inspect.:
-        return this.finish(actionId, selected, snapshot, .manual., .Channel inspection ready.., [
+      case 'inspect':
+        return this.finish(actionId, selected, snapshot, 'manual', 'Channel inspection ready.', [
           selected.summary,
           selected.operatorSummary,
           selected.actionHint,
         ]);
-      case .status.:
-        return this.finish(actionId, selected, snapshot, .manual., `Status for ${selected.label} ready for display.`, [
+      case 'status':
+        return this.finish(actionId, selected, snapshot, 'manual', `Status for ${selected.label} ready for display.`, [
           selected.summary,
           ...this.renderStatusRows(selected),
-          selected.lastEventAt ? `Latest event: ${selected.lastEventAt}.` : ..,
-          selected.loginQr?.supported ? `QR: ${selected.loginQr.state}. ${selected.loginQr.nextStep}` : ..,
+          selected.lastEventAt ? `Latest event: ${selected.lastEventAt}.` : '',
+          selected.loginQr?.supported ? `QR: ${selected.loginQr.state}. ${selected.loginQr.nextStep}` : '',
         ].filter(Boolean));
-      case .policy.:
-        return this.finish(actionId, selected, snapshot, .manual., `${selected.label} operational policy summary.`, [
+      case 'policy':
+        return this.finish(actionId, selected, snapshot, 'manual', `${selected.label} operational policy summary.`, [
           `Readiness: ${selected.readiness}.`,
           `Transport: ${selected.transport}.`,
-          `Inbound: ${selected.features.inbound ? .yes. : .no.} | Outbound: ${selected.features.outbound ? .yes. : .no.}.`,
-          `Threads: ${selected.features.threads ? .yes. : .no.} | Group policy: ${selected.features.groupPolicy ? .yes. : .no.}.`,
+          `Inbound: ${selected.features.inbound ? 'yes' : 'no'} | Outbound: ${selected.features.outbound ? 'yes' : 'no'}.`,
+          `Threads: ${selected.features.threads ? 'yes' : 'no'} | Group policy: ${selected.features.groupPolicy ? 'yes' : 'no'}.`,
           ...(selected.notes || []).slice(0, 4),
         ]);
-      case .policy-reload.:
+      case 'policy-reload':
         return this.executePolicyReload(selected, input.requestedBy || null);
-      case .prepare.:
+      case 'prepare':
         return this.executePrepare(selected, snapshot);
-      case .broadcast-test.:
-        return this.executeBroadcastTest(selected, snapshot, input.requestedBy || null, .broadcast-test.);
-      case .send-test.:
-        return this.executeBroadcastTest(selected, snapshot, input.requestedBy || null, .send-test.);
-      case .doctor.:
-        return this.finish(actionId, selected, snapshot, .manual., `Doctor for ${selected.label} prepared.`, [
-          selected.doctorCommand || .npm run test:channels:smoke.,
-          selected.lastHealth ? `Latest health read: ${selected.lastHealth}.` : .Latest health read unavailable..,
+      case 'broadcast-test':
+        return this.executeBroadcastTest(selected, snapshot, input.requestedBy || null, 'broadcast-test');
+      case 'send-test':
+        return this.executeBroadcastTest(selected, snapshot, input.requestedBy || null, 'send-test');
+      case 'doctor':
+        return this.finish(actionId, selected, snapshot, 'manual', `Doctor for ${selected.label} prepared.`, [
+          selected.doctorCommand || 'npm run test:channels:smoke',
+          selected.lastHealth ? `Latest health read: ${selected.lastHealth}.` : 'Latest health read unavailable.',
           selected.operatorNextStep || selected.actionHint,
         ]);
-      case .repair.:
-        return this.finish(actionId, selected, snapshot, .manual., `Repair plan for ${selected.label} prepared.`, [
+      case 'repair':
+        return this.finish(actionId, selected, snapshot, 'manual', `Repair plan for ${selected.label} prepared.`, [
           selected.operatorNextStep || selected.actionHint,
           ...this.buildPrepareChecklist(selected),
         ]);
-      case .login-qr.:
+      case 'login-qr':
         return this.executeLoginQr(selected, snapshot);
-      case .relink.:
-        return this.executeBridgeLifecycleAction(selected, snapshot, .relink.);
-      case .logout.:
-        return this.executeBridgeLifecycleAction(selected, snapshot, .logout.);
+      case 'relink':
+        return this.executeBridgeLifecycleAction(selected, snapshot, 'relink');
+      case 'logout':
+        return this.executeBridgeLifecycleAction(selected, snapshot, 'logout');
       default:
         throw new Error(`Unknown channel action: ${actionId}.`);
     }
@@ -129,26 +129,26 @@ export class ZavorthChannelActionService {
     requestedBy: string | null,
   ): Promise<ChannelMeshActionExecution> {
     if (!this.channelMesh.reloadChannelPolicies) {
-      throw new Error(.Channel Mesh does not expose policy reload in this runtime..);
+      throw new Error('Channel Mesh does not expose policy reload in this runtime.');
     }
 
     const channelId = this.normalizeChannelId(selected.id);
     const result = await this.channelMesh.reloadChannelPolicies({
       selectedId: channelId,
-      actor: requestedBy || .operator.,
-      reason: .channel-mesh-action.,
+      actor: requestedBy || 'operator',
+      reason: 'channel-mesh-action',
     });
     const receipt = result.receipt;
     const changedChannels = receipt.changedChannels.length > 0
-      ? receipt.changedChannels.join(., .)
-      : .no channel difference detected.;
+      ? receipt.changedChannels.join(', ')
+      : 'no channel difference detected';
     const refreshedSelected = result.selected || selected;
 
     return {
       generatedAt: receipt.reloadedAt || this.now().toISOString(),
       channelId,
-      actionId: .policy-reload.,
-      status: .applied.,
+      actionId: 'policy-reload',
+      status: 'applied',
       ok: true,
       summary: `${refreshedSelected.label} policy reloaded without restarting active gateways.`,
       details: [
@@ -173,10 +173,10 @@ export class ZavorthChannelActionService {
       ...this.buildPrepareChecklist(selected),
     ];
     return this.finish(
-      .prepare.,
+      'prepare',
       selected,
       snapshot,
-      .manual.,
+      'manual',
       `${selected.label} prepared for the next Channel Mesh step.`,
       details,
     );
@@ -186,7 +186,7 @@ export class ZavorthChannelActionService {
     selected: ChannelMeshSnapshotEntry,
     snapshot: ChannelMeshSnapshot,
     requestedBy: string | null,
-    actionId: Extract<ChannelMeshActionKind, .broadcast-test. | .send-test.>,
+    actionId: Extract<ChannelMeshActionKind, 'broadcast-test' | 'send-test'>,
   ): Promise<ChannelMeshActionExecution> {
     const gateway = this.broadcastGateways[this.normalizeChannelId(selected.id)] || null;
     if (!selected.features.outbound) {
@@ -194,11 +194,11 @@ export class ZavorthChannelActionService {
         actionId,
         selected,
         snapshot,
-        .manual.,
+        'manual',
         `${selected.label} does not expose enough outbound support for a test broadcast yet.`,
         [
           selected.summary,
-          .Use the channel mesh to review transport, policy, and next step before expanding rollout..,
+          'Use the channel mesh to review transport, policy, and next step before expanding rollout.',
         ],
       );
     }
@@ -207,12 +207,12 @@ export class ZavorthChannelActionService {
         actionId,
         selected,
         snapshot,
-        .manual.,
+        'manual',
         `${selected.label} is not live-ready for default sending.`,
         [
-          selected.defaultBlockReason || .Channel is configured, but has no sufficient live proof for sending..,
-          `Proof: ${selected.readinessProof || .unknown.}.`,
-          .Run doctor, validate webhook/bridge, or perform an explicit live probe before sending a real payload..,
+          selected.defaultBlockReason || 'Channel is configured, but has no sufficient live proof for sending.',
+          `Proof: ${selected.readinessProof || 'unknown'}.`,
+          'Run doctor, validate webhook/bridge, or perform an explicit live probe before sending a real payload.',
         ],
       );
     }
@@ -220,13 +220,13 @@ export class ZavorthChannelActionService {
       throw new Error(`Channel ${selected.label} does not have an operational broadcast bridge in this runtime yet.`);
     }
 
-    const roles = gateway.supportsRoleAwareBroadcast === false ? [] : [.admin., .operator.];
+    const roles = gateway.supportsRoleAwareBroadcast === false ? [] : ['admin', 'operator'];
     const recipients = await this.resolveRecipients(gateway, roles);
     const testMessage =
       `Test of Channel Mesh at ${selected.label}.\n`
       + `Transport: ${selected.transport}.\n`
-      + `Requested by: ${requestedBy || .operator.}.\n`
-      + `Sent at: ${this.now().toLocaleString(.en-US.)}.`;
+      + `Requested by: ${requestedBy || 'operator'}.\n`
+      + `Sent at: ${this.now().toLocaleString('en-US')}.`;
 
     await gateway.broadcast(testMessage, roles);
 
@@ -234,13 +234,13 @@ export class ZavorthChannelActionService {
       actionId,
       selected,
       snapshot,
-      .applied.,
+      'applied',
       `Broadcast test sent to ${selected.label}.`,
       [
         recipients.length > 0
           ? `Expected recipients: ${recipients.length}.`
-          : .Expected recipients could not be enumerated in this runtime..,
-        .The channel received a short verification payload without changing sessions or global state..,
+          : 'Expected recipients could not be enumerated in this runtime.',
+        'The channel received a short verification payload without changing sessions or global state.',
       ],
     );
   }
@@ -254,10 +254,10 @@ export class ZavorthChannelActionService {
     if (!selected.features.qrLogin && !selected.loginQr?.supported) {
       return {
         ...this.finish(
-          .login-qr.,
+          'login-qr',
           selected,
           snapshot,
-          .manual.,
+          'manual',
           `${selected.label} does not use QR login in this provider.`,
           [
             selected.loginQr?.nextStep || selected.actionHint,
@@ -267,16 +267,16 @@ export class ZavorthChannelActionService {
       };
     }
 
-    if (typeof gateway?.requestLoginQr !== .function.) {
+    if (typeof gateway?.requestLoginQr !== 'function') {
       return {
         ...this.finish(
-          .login-qr.,
+          'login-qr',
           selected,
           snapshot,
-          .manual.,
+          'manual',
           `${selected.label} does not expose QR through the active gateway yet.`,
           [
-            .Connect the local runtime that publishes qr.txt in the session or implement requestLoginQr in the gateway..,
+            'Connect the local runtime that publishes qr.txt in the session or implement requestLoginQr in the gateway.',
             selected.loginQr?.nextStep || selected.actionHint,
           ],
         ),
@@ -288,8 +288,8 @@ export class ZavorthChannelActionService {
     return {
       generatedAt: this.now().toISOString(),
       channelId,
-      actionId: .login-qr.,
-      status: receipt.ok ? .applied. : .manual.,
+      actionId: 'login-qr',
+      status: receipt.ok ? 'applied' : 'manual',
       ok: receipt.ok === true,
       summary: receipt.summary || `QR for ${selected.label} queried.`,
       details: Array.isArray(receipt.details) && receipt.details.length > 0
@@ -304,36 +304,36 @@ export class ZavorthChannelActionService {
   private async executeBridgeLifecycleAction(
     selected: ChannelMeshSnapshotEntry,
     snapshot: ChannelMeshSnapshot,
-    actionId: Extract<ChannelMeshActionKind, .relink. | .logout.>,
+    actionId: Extract<ChannelMeshActionKind, 'relink' | 'logout'>,
   ): Promise<ChannelMeshActionExecution> {
     const channelId = this.normalizeChannelId(selected.id);
     const gateway = this.broadcastGateways[channelId] || null;
-    const method = actionId === .relink. ? gateway?.relink : gateway?.logout;
+    const method = actionId === 'relink' ? gateway?.relink : gateway?.logout;
 
     if (!this.isDefaultLiveActionAllowed(selected)) {
       return this.finish(
         actionId,
         selected,
         snapshot,
-        .manual.,
-        actionId === .relink.
+        'manual',
+        actionId === 'relink'
           ? `${selected.label} pairing requires a live-ready channel.`
           : `${selected.label} logout requires a live-ready channel.`,
         [
-          selected.defaultBlockReason || .Channel has no sufficient live proof to change the session cycle..,
-          `Proof: ${selected.readinessProof || .unknown.}.`,
-          .Use prepare/doctor/login-qr before running the bridge cycle in a real runtime..,
+          selected.defaultBlockReason || 'Channel has no sufficient live proof to change the session cycle.',
+          `Proof: ${selected.readinessProof || 'unknown'}.`,
+          'Use prepare/doctor/login-qr before running the bridge cycle in a real runtime.',
         ],
       );
     }
 
-    if (typeof method === .function.) {
+    if (typeof method === 'function') {
       const receipt = await method.call(gateway);
       return this.finish(
         actionId,
         selected,
         snapshot,
-        receipt.ok === false ? .manual. : .applied.,
+        receipt.ok === false ? 'manual' : 'applied',
         receipt.summary || `${selected.label} updated session cycle.`,
         Array.isArray(receipt.details) && receipt.details.length > 0
           ? receipt.details
@@ -345,20 +345,20 @@ export class ZavorthChannelActionService {
       actionId,
       selected,
       snapshot,
-      .manual.,
-      actionId === .relink.
+      'manual',
+      actionId === 'relink'
         ? `Pairing for ${selected.label} prepared.`
         : `Session termination for ${selected.label} prepared.`,
-      actionId === .relink.
+      actionId === 'relink'
         ? [
-            .Stop the local channel runtime..,
-            .Remove or rotate the local session only after confirming no send is in progress..,
-            .Request /channels login-qr whatsapp to generate a new QR when the bridge publishes qr.txt..,
+            'Stop the local channel runtime.',
+            'Remove or rotate the local session only after confirming no send is in progress.',
+            'Request /channels login-qr whatsapp to generate a new QR when the bridge publishes qr.txt.',
           ]
         : [
-            .Stop the local runtime before removing persistent sessions..,
-            .Revoke tokens/provider in the official panel when the channel uses an external API..,
-            .Keep allowlists and audit logs intact for later investigation..,
+            'Stop the local runtime before removing persistent sessions.',
+            'Revoke tokens/provider in the official panel when the channel uses an external API.',
+            'Keep allowlists and audit logs intact for later investigation.',
           ],
     );
   }
@@ -367,13 +367,13 @@ export class ZavorthChannelActionService {
     gateway: BroadcastCapableGateway,
     roles: string[],
   ): Promise<string[]> {
-    if (typeof gateway.resolveBroadcastRecipients !== .function.) {
+    if (typeof gateway.resolveBroadcastRecipients !== 'function') {
       return [];
     }
 
     const result = await gateway.resolveBroadcastRecipients(roles);
     return Array.isArray(result)
-      ? result.map((entry) => String(entry || ..).trim()).filter(Boolean)
+      ? result.map((entry) => String(entry || '').trim()).filter(Boolean)
       : [];
   }
 
@@ -381,7 +381,7 @@ export class ZavorthChannelActionService {
     actionId: ChannelMeshActionKind,
     selected: ChannelMeshSnapshotEntry,
     snapshot: ChannelMeshSnapshot,
-    status: ChannelMeshActionExecution[.status.],
+    status: ChannelMeshActionExecution['status'],
     summary: string,
     details: string[],
   ): ChannelMeshActionExecution {
@@ -390,7 +390,7 @@ export class ZavorthChannelActionService {
       channelId: this.normalizeChannelId(selected.id),
       actionId,
       status,
-      ok: status !== .noop.,
+      ok: status !== 'noop',
       summary,
       details,
       selected: snapshot.selected,
@@ -399,27 +399,27 @@ export class ZavorthChannelActionService {
   }
 
   private normalizeChannelId(value: string | null | undefined): string {
-    return String(value || ..).trim().toLowerCase();
+    return String(value || '').trim().toLowerCase();
   }
 
-  private normalizeActionId(value: string | null | undefined): ChannelMeshActionKind | .. {
-    const normalized = String(value || ..).trim().toLowerCase().split(.:.).pop() || ..;
+  private normalizeActionId(value: string | null | undefined): ChannelMeshActionKind | '' {
+    const normalized = String(value || '').trim().toLowerCase().split(':').pop() || '';
     switch (normalized) {
-      case .inspect.:
-      case .status.:
-      case .policy.:
-      case .policy-reload.:
-      case .prepare.:
-      case .broadcast-test.:
-      case .send-test.:
-      case .doctor.:
-      case .repair.:
-      case .login-qr.:
-      case .relink.:
-      case .logout.:
+      case 'inspect':
+      case 'status':
+      case 'policy':
+      case 'policy-reload':
+      case 'prepare':
+      case 'broadcast-test':
+      case 'send-test':
+      case 'doctor':
+      case 'repair':
+      case 'login-qr':
+      case 'relink':
+      case 'logout':
         return normalized;
       default:
-        return ..;
+        return '';
     }
   }
 
@@ -435,7 +435,7 @@ export class ZavorthChannelActionService {
     });
     return declared.length > 0
       ? declared
-      : [.Review policy, transport, and channel prerequisites before expanding operation..];
+      : ['Review policy, transport, and channel prerequisites before expanding operation.'];
   }
 
   private renderStatusRows(selected: ChannelMeshSnapshotEntry): string[] {
@@ -443,7 +443,7 @@ export class ZavorthChannelActionService {
       return [
         `Readiness: ${selected.readiness}.`,
         `Transport: ${selected.transport}.`,
-        `Configured: ${selected.configured ? .yes. : .no.}.`,
+        `Configured: ${selected.configured ? 'yes' : 'no'}.`,
       ];
     }
 

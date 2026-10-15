@@ -1,33 +1,33 @@
-import type { RuntimeAccessManifestService } from .../../runtime/access/RuntimeAccessManifestService.js.;
-import type { ChannelMeshSnapshot } from .../../contracts/ChannelMeshContract.js.;
-import type { NodeMeshSnapshot } from .../../contracts/NodeMeshContract.js.;
-import type { ZavorthRemoteTransportSnapshot, ZavorthRemoteTransportService } from .../ZavorthRemoteTransportService.js.;
-import type { RuntimeAccessManifest } from .../../domain/gateway/infrastructure/runtime-access/RuntimeAccessManifestService.js.;
-import type { ZavorthChannelMeshService } from .../ZavorthChannelMeshService.js.;
-import type { ZavorthNodeMeshService } from .../ZavorthNodeMeshService.js.;
+import type { RuntimeAccessManifestService } from '../../runtime/access/RuntimeAccessManifestService.js';
+import type { ChannelMeshSnapshot } from '../../contracts/ChannelMeshContract.js';
+import type { NodeMeshSnapshot } from '../../contracts/NodeMeshContract.js';
+import type { ZavorthRemoteTransportSnapshot, ZavorthRemoteTransportService } from '../ZavorthRemoteTransportService.js';
+import type { RuntimeAccessManifest } from '../../domain/gateway/infrastructure/runtime-access/RuntimeAccessManifestService.js';
+import type { ZavorthChannelMeshService } from '../../domain/channels/application/services/ZavorthChannelMeshService.js';
+import type { ZavorthNodeMeshService } from '../ZavorthNodeMeshService.js';
 
 export type { ChannelMeshSnapshot, NodeMeshSnapshot, ZavorthRemoteTransportSnapshot, RuntimeAccessManifest };
 
-export type ZavorthDistributedRuntimePosture = .healthy. | .attention. | .critical.;
-export type ZavorthDistributedRuntimeActionSeverity = .info. | .warn. | .critical.;
+export type ZavorthDistributedRuntimePosture = 'healthy' | 'attention' | 'critical';
+export type ZavorthDistributedRuntimeActionSeverity = 'info' | 'warn' | 'critical';
 
 export type AsyncSnapshotLike = {
   buildSnapshot: (input?: Record<string, unknown>) => unknown | Promise<unknown>;
 };
 
-export type RuntimeAccessManifestLike = Pick<RuntimeAccessManifestService, .buildManifest.>;
+export type RuntimeAccessManifestLike = Pick<RuntimeAccessManifestService, 'buildManifest'>;
 
 export type DistributedRuntimeDeps = {
   now?: () => Date;
   workspaceRoot?: string | null;
-  channelMeshService?: Pick<ZavorthChannelMeshService, .buildSnapshot.> | null;
-  nodeMeshService?: Pick<ZavorthNodeMeshService, .buildSnapshot.> | null;
-  remoteTransportService?: Pick<ZavorthRemoteTransportService, .buildSnapshot.> | null;
+  channelMeshService?: Pick<ZavorthChannelMeshService, 'buildSnapshot'> | null;
+  nodeMeshService?: Pick<ZavorthNodeMeshService, 'buildSnapshot'> | null;
+  remoteTransportService?: Pick<ZavorthRemoteTransportService, 'buildSnapshot'> | null;
   runtimeAccessManifestService?: RuntimeAccessManifestLike | null;
 };
 
 export type ZavorthDistributedRuntimeCard = {
-  id: .channels. | .fleet. | .transports. | .surfaces.;
+  id: 'channels' | 'fleet' | 'transports' | 'surfaces';
   label: string;
   posture: ZavorthDistributedRuntimePosture;
   summary: string;
@@ -36,7 +36,7 @@ export type ZavorthDistributedRuntimeCard = {
 };
 
 export type ZavorthDistributedRuntimeFocus = {
-  kind: .channel. | .node. | .transport. | .surface. | null;
+  kind: 'channel' | 'node' | 'transport' | 'surface' | null;
   id: string | null;
   label: string | null;
   summary: string | null;
@@ -95,7 +95,7 @@ export type ZavorthDistributedRuntimeSnapshot = {
     remoteReady: boolean;
     warnings: number;
     implementationReady: boolean;
-    infrastructureState: .mesh_online. | .offline. | .dormant.;
+    infrastructureState: 'mesh_online' | 'offline' | 'dormant';
     infrastructureOfflineReason: string | null;
   };
   cards: ZavorthDistributedRuntimeCard[];
@@ -106,7 +106,7 @@ export type ZavorthDistributedRuntimeSnapshot = {
     command: string | null;
     reason: string;
   }>;
-  advancedChannels: ChannelMeshSnapshot[.entries.];
+  advancedChannels: ChannelMeshSnapshot['entries'];
   fleetCapabilities: ZavorthDistributedRuntimeCapabilityCoverage[];
   surfaces: ZavorthDistributedRuntimeSurfaceEntry[];
   sourceSnapshots: {
@@ -122,7 +122,7 @@ export type ZavorthDistributedRuntimeSnapshot = {
   };
 };
 
-export const ADVANCED_CHANNEL_IDS = new Set([.slack., .whatsapp., .signal., .imessage., .teams., .email.]);
+export const ADVANCED_CHANNEL_IDS = new Set(['slack', 'whatsapp', 'signal', 'imessage', 'teams', 'email']);
 
 export const ADVANCED_CHANNEL_PRIORITY: Record<string, number> = {
   slack: 0,
@@ -134,13 +134,13 @@ export const ADVANCED_CHANNEL_PRIORITY: Record<string, number> = {
 };
 
 export const ADVANCED_CAPABILITY_IDS = [
-  .browser.proxy.,
-  .files.watch.,
-  .clipboard.read.,
-  .clipboard.write.,
-  .notifications.send.,
-  .screen.capture.,
-  .camera.capture.,
-  .location.read.,
+  'browser.proxy',
+  'files.watch',
+  'clipboard.read',
+  'clipboard.write',
+  'notifications.send',
+  'screen.capture',
+  'camera.capture',
+  'location.read',
 ] as const;
 
