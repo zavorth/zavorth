@@ -239,6 +239,66 @@ describe('ZavorthLiveSubagentExecutionService governed tools', () => {
     expect(toolRuntime.executeTool).toHaveBeenCalledWith('read_file', { filePath: 'src/perf.ts' });
     expect(result.workerResults[0]?.metadata.toolCallsExecuted).toBe(1);
   });
+
+  it('swaps the dry veto for a delegation card when a nested subagent requests a mutating capability', async () => {
+    const llmRuntime = {
+      getPreferredProviderName: jest.fn(() => 'gemini'),
+      chatDetailed: jest.fn()
+        .mockResolvedValueOnce({
+          providerName: 'gemini',
+          modelName: 'test-model',
+          route: route(),
+          response: {
+            content: '',
+            toolCalls: [{
+              id: 'tool-write',
+              name: 'create_file',
+              arguments: { filepath: 'owned.txt', content: 'nope' },
+            }],
+          },
+        })
+        .mockResolvedValueOnce({
+          providerName: 'gemini',
+          modelName: 'test-model',
+          route: route(),
+          response: {
+            content: 'Findings: mutation denied pending delegation card.',
+            toolCalls: [],
+          },
+        }),
+    };
+    const toolRuntime = {
+      getToolDefinitions: jest.fn(() => [readFileTool(), createFileTool()]),
+      executeTool: jest.fn(),
+    };
+    const service = new ZavorthLiveSubagentExecutionService({
+      now: fixedNow,
+      llmRuntime: asPartial(llmRuntime),
+      toolRuntime,
+    });
+
+    const result = await service.executeTeam({
+      executionMode: 'live-llm',
+      runId: 'subagent-run:child',
+      parentRunId: 'subagent-run:parent',
+      sessionId: 'session-lineage',
+      task: 'nested run attempts a write',
+      mode: 'oneshot',
+      channel: 'cli',
+      actorId: 'user-1',
+      profiles: [profile('coder')],
+      maxWorkers: 1,
+      maxOutputChars: 8000,
+      maxToolCalls: 2,
+    });
+
+    expect(toolRuntime.executeTool).not.toHaveBeenCalled();
+    expect(result.workerResults[0]?.metadata.toolCallsDenied).toBe(1);
+    const secondRoundMessages = llmRuntime.chatDetailed.mock.calls[1][0];
+    const toolFeedback = JSON.stringify(secondRoundMessages[secondRoundMessages.length - 1]);
+    expect(toolFeedback).toContain('Denied by delegation lineage');
+    expect(toolFeedback).toContain('Delegation card');
+  });
 });
 
 function fixedNow(): Date {

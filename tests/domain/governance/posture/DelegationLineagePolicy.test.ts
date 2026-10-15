@@ -51,7 +51,7 @@ describe('DelegationLineagePolicy (pure domain policy)', () => {
       const lineage: ApprovalPostureAgentLineage = [
         { agentId: 'main', attenuatedCapabilities: ['*'] },
         { agentId: 'sub:a', attenuatedCapabilities: ['read.*'] },
-        { agentId: 'sub:b', attenuatedCapabilities: ['read_file'] },
+        { agentId: 'sub:b', attenuatedCapabilities: ['read.report'] },
       ];
       expect(findLineageAmplification(lineage)).toBeNull();
     });
@@ -59,8 +59,8 @@ describe('DelegationLineagePolicy (pure domain policy)', () => {
     it('locates the first amplifying link', () => {
       const lineage: ApprovalPostureAgentLineage = [
         { agentId: 'main', attenuatedCapabilities: ['read.*'] },
-        { agentId: 'sub:a', attenuatedCapabilities: ['read_file'] },
-        { agentId: 'sub:b', attenuatedCapabilities: ['read_file', 'shell.exec'] },
+        { agentId: 'sub:a', attenuatedCapabilities: ['read.report'] },
+        { agentId: 'sub:b', attenuatedCapabilities: ['read.report', 'shell.exec'] },
       ];
       const amplification = findLineageAmplification(lineage);
       expect(amplification).not.toBeNull();
