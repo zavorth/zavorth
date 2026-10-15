@@ -275,6 +275,12 @@ export async function runBuiltinLauncher(rawArgs: string[]): Promise<number | nu
     return runProofLedgerCli(restArgs);
   }
 
+  // Workspace task mandate governance (revoke with confirmation + signed ledger receipt).
+  if (command === 'mandate' || command === 'mandates') {
+    const { runMandateCli } = await import('./MandateCli.js');
+    return runMandateCli(restArgs);
+  }
+
   // Trust Loop approval presentation facade (does not replace premium approve flow).
   if (
     command === 'approval-presentation'
