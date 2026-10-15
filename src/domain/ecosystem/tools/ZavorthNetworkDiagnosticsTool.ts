@@ -1,8 +1,108 @@
+import net from 'net';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../../../logger.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
+
+/**
+ * Outcome of a native TCP probe:
+ * - 'open': the TCP connection completed.
+ * - 'closed': the target definitively refused the connection (ECONNREFUSED).
+ * - 'timeout': the probe deadline elapsed before any definitive answer.
+ */
+export type TcpProbeStatus = 'open' | 'closed' | 'timeout';
+
+/**
+ * Maximum number of sockets a single port scan may keep open concurrently.
+ * Keeps OS handle usage bounded while scanning large port ranges.
+ */
+const PORT_SCAN_CONCURRENCY = 16;
+
+/** Hard cap on ports per scan, preserving the previous portScan contract. */
+const PORT_SCAN_MAX_PORTS = 50;
+
+/**
+ * Validate an LLM-controlled host at the boundary before any socket opens.
+ * Only trimmed hostname/IPv4/IPv6 character sets are accepted, so shell
+ * metacharacters (spaces, `;`, `|`, `&`, `$`, quotes, newlines) fail here and
+ * the caller returns the canonical failure payload — they can never reach a
+ * shell or a resolver.
+ *
+ * Returns the normalized host, or null when the value must be rejected.
+ */
+export function normalizeProbeHost(rawHost: string): string | null {
+  const host = rawHost.trim();
+  if (host.length < 1 || host.length > 253) return null;
+  const bare = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+  if (bare.includes(':')) {
+    return /^[0-9A-Fa-f:.]{2,45}$/.test(bare) ? bare : null;
+  }
+  return /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(bare) ? bare : null;
+}
+
+/**
+ * Probe one TCP port with a native Node socket — no shell, no subprocess.
+ * Resolves 'open' when the connection completes, 'closed' on a definitive
+ * refusal (ECONNREFUSED), and 'timeout' when the deadline elapses. Hard
+ * failures (DNS resolution, unreachable network, OS errors) reject so callers
+ * can surface the canonical failure payload. The socket is destroyed on every
+ * settlement path so no handle leaks.
+ */
+export function probeTcpPort(host: string, port: number, timeoutMs: number): Promise<TcpProbeStatus> {
+  return new Promise<TcpProbeStatus>((resolve, reject) => {
+    const socket = net.createConnection({ host, port });
+    let settled = false;
+    const finish = (outcome: TcpProbeStatus): void => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(outcome);
+    };
+    socket.setTimeout(Math.max(1, timeoutMs));
+    socket.once('connect', () => finish('open'));
+    socket.once('timeout', () => finish('timeout'));
+    socket.once('error', (error: Error) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      if ((error as NodeJS.ErrnoException).code === 'ECONNREFUSED') {
+        resolve('closed');
+        return;
+      }
+      reject(error);
+    });
+  });
+}
+
+/**
+ * Probe a list of ports with a bounded worker pool — at most
+ * PORT_SCAN_CONCURRENCY sockets are open at a time. Preserves the input port
+ * order. Out-of-range ports keep the legacy "attempt failed => closed"
+ * semantics without opening a socket. Rejects on the first hard failure (for
+ * example DNS), letting the caller emit the canonical failure payload.
+ */
+export async function probeTcpPorts(
+  host: string,
+  ports: readonly number[],
+  timeoutMs: number,
+): Promise<TcpProbeStatus[]> {
+  const statuses = new Array<TcpProbeStatus>(ports.length).fill('closed');
+  let nextIndex = 0;
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      const index = nextIndex;
+      nextIndex += 1;
+      if (index >= ports.length) return;
+      const port = ports[index];
+      if (!Number.isInteger(port) || port < 1 || port > 65535) continue;
+      statuses[index] = await probeTcpPort(host, port, timeoutMs);
+    }
+  };
+  const workerCount = Math.min(PORT_SCAN_CONCURRENCY, Math.max(1, ports.length));
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return statuses;
+}
 
 export class ZavorthNetworkDiagnosticsTool extends BaseTool {
   public readonly name = 'zavorth_network_diagnostics';
@@ -122,8 +222,19 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
   }
 
   private async portScan(args: Record<string, unknown>): Promise<string> {
-    const host = String(args.host || '');
-    if (!host) return 'Error: "host" is required.';
+    const rawHost = String(args.host || '');
+    if (!rawHost) return 'Error: "host" is required.';
+
+    const host = normalizeProbeHost(rawHost);
+    if (!host) {
+      logger.warn('[Zavorth Network Diagnostics] host validation failed', { host: rawHost.trim() });
+      return serializeToolFailure(
+        buildToolExecutionFailure({
+          error: new Error(`Invalid host: ${JSON.stringify(rawHost.trim())}`),
+          operation: 'host validation failed',
+        }),
+      );
+    }
 
     const portsStr = String(args.ports || '21,22,25,53,80,110,143,443,993,995,3306,3389,5432,6379,8080,8443,27017');
     const ports = portsStr.includes('-')
@@ -131,23 +242,20 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
       : portsStr.split(',').map(p => safeParseInt(p.trim(), 0));
 
     const timeout = Number(args.timeout_ms || 3000);
-    const openPorts: number[] = [];
-    const closedPorts: number[] = [];
+    const scanPorts = ports.slice(0, PORT_SCAN_MAX_PORTS);
 
     try {
-      const { execFileSync } = await import('child_process');
+      const statuses = await probeTcpPorts(host, scanPorts, timeout);
 
-      for (const port of ports.slice(0, 50)) {
-        try {
-          if (process.platform === 'win32') {
-            execFileSync('powershell', ['-Command', `(New-Object System.Net.Sockets.TcpClient).ConnectAsync('${host}', ${port}).Wait(${timeout})`], { timeout: timeout + 1000 });
-          } else {
-            execFileSync('nc', ['-z', '-w', String(Math.ceil(timeout / 1000)), host, String(port)], { timeout: timeout + 1000 });
-          }
+      const openPorts: number[] = [];
+      const closedPorts: number[] = [];
+      scanPorts.forEach((port, index) => {
+        if (statuses[index] === 'open') {
           openPorts.push(port);
-        } catch (error: unknown) {closedPorts.push(port);
+        } else {
+          closedPorts.push(port);
         }
-      }
+      });
 
       const serviceMap: Record<number, string> = {
         21: 'FTP', 22: 'SSH', 25: 'SMTP', 53: 'DNS', 80: 'HTTP',
@@ -275,7 +383,7 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
       const { execFileSync } = await import('child_process');
 
       if (process.platform === 'win32') {
-        const result = execFileSync('powershell', ['-Command', `Get-NetAdapterStatistics | Select-Object Name, ReceivedBytes, SentBytes | Format-Table -AutoSize`], { timeout: 10000 }).toString();
+        const result = execFileSync('netstat', ['-e'], { timeout: 10000 }).toString();
         return `Network adapter statistics:\n${result}`;
       } else {
         const result = execFileSync('ifstat', ['-b', '-n', '1', String(duration)], { timeout: (duration + 5) * 1000 }).toString();
@@ -337,24 +445,39 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
   }
 
   private async tcpCheck(args: Record<string, unknown>): Promise<string> {
-    const host = String(args.host || '');
+    const rawHost = String(args.host || '');
     const port = Number(args.port || 0);
-    if (!host || !port) return 'Error: "host" and "port" are required.';
+    if (!rawHost || !port) return 'Error: "host" and "port" are required.';
+
+    const host = normalizeProbeHost(rawHost);
+    if (!host) {
+      logger.warn('[Zavorth Network Diagnostics] host validation failed', { host: rawHost.trim() });
+      return serializeToolFailure(
+        buildToolExecutionFailure({
+          error: new Error(`Invalid host: ${JSON.stringify(rawHost.trim())}`),
+          operation: 'host validation failed',
+        }),
+      );
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      return serializeToolFailure(
+        buildToolExecutionFailure({
+          error: new Error(`Invalid port: ${JSON.stringify(port)}`),
+          operation: 'port validation failed',
+        }),
+      );
+    }
 
     const timeout = Number(args.timeout_ms || 5000);
 
     try {
-      const { execFileSync } = await import('child_process');
-      if (process.platform === 'win32') {
-        const result = execFileSync('powershell', ['-Command', `$tcp = New-Object System.Net.Sockets.TcpClient; $result = $tcp.ConnectAsync('${host}', ${port}).Wait(${timeout}); if ($result) { "OPEN" } else { "CLOSED/TIMEOUT" }; $tcp.Close()`], { timeout: timeout + 2000 }).toString();
-        return `TCP ${host}:${port} is ${result.trim()}`;
-      } else {
-        execFileSync('nc', ['-z', '-w', String(Math.ceil(timeout / 1000)), host, String(port)], { timeout: timeout + 1000 });
-        return `TCP ${host}:${port} is OPEN`;
-      }
+      const status = await probeTcpPort(host, port, timeout);
+      if (status === 'open') return `TCP ${host}:${port} is OPEN`;
+      if (status === 'closed') return `TCP ${host}:${port} is CLOSED`;
+      return `TCP ${host}:${port} is TIMEOUT`;
     } catch (error: unknown) {
-      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
-      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
+      logger.warn('[Zavorth Network Diagnostics] network request failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'network request failed' }));
     }
   }
 

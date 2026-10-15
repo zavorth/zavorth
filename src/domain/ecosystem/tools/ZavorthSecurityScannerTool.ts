@@ -1,9 +1,18 @@
 import fs from 'fs';
 import path from 'path';
+import { execFile } from 'child_process';
 import { BaseTool } from './BaseTool.js';
 import { buildToolExecutionFailure, parseSerializedToolFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
+
+/**
+ * Environment variable that carries the target path to the Windows ACL
+ * report script. Environment values are inert data for the PowerShell
+ * parser, so `;`, `&`, `|` and `$()` inside a path can never become script
+ * tokens. Exported so security tests can pin the transport contract.
+ */
+export const ACL_TARGET_ENV_VAR = 'ZAVORTH_ACL_TARGET';
 
 export class ZavorthSecurityScannerTool extends BaseTool {
   public readonly name = 'zavorth_security_scanner';
@@ -417,13 +426,11 @@ export class ZavorthSecurityScannerTool extends BaseTool {
     const targetPath = String(args.target_path || '.');
 
     try {
-      const { execFileSync } = await import('child_process');
-
       if (process.platform === 'win32') {
-        const result = execFileSync('powershell', ['-Command', `Get-Acl '${targetPath}' | Format-List`], { timeout: 10000 }).toString();
-        return `File permissions for ${targetPath}:\n${result}`;
+        return await this.readWindowsAclReport(targetPath);
       }
 
+      const { execFileSync } = await import('child_process');
       const result = execFileSync('ls', ['-la', targetPath], { timeout: 10000 }).toString();
       const lines = result.split('\n');
       const worldWritable = lines.filter(l => l.match(/^[-d]?.w/));
@@ -438,6 +445,45 @@ export class ZavorthSecurityScannerTool extends BaseTool {
       logger.warn('[Zavorth Security Scanner] operation failed', error);
       return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'Zavorth Security Scanner file permissions process execution' }));
     }
+  }
+
+  /**
+   * Windows ACL report via PowerShell Get-Acl using an injection-proof
+   * transport. Node's fs API only exposes POSIX-style mode bits on Windows
+   * (no owner or ACL detail), so the detailed report still requires Get-Acl:
+   *
+   * 1. execFile only — never exec, never a script string.
+   * 2. The command is a FIXED script delivered through -EncodedCommand, so
+   *    argv is a constant array that never contains target-derived text.
+   *    Passing the path as an argv entry after a plain command-string
+   *    parameter would still be unsafe: PowerShell joins those argv entries
+   *    with spaces and re-parses them as script.
+   * 3. The target path travels through an environment variable
+   *    (ACL_TARGET_ENV_VAR), which is never parsed as code.
+   */
+  private async readWindowsAclReport(targetPath: string): Promise<string> {
+    const script = `Get-Acl -LiteralPath $env:${ACL_TARGET_ENV_VAR} | Format-List`;
+    const encodedCommand = Buffer.from(script, 'utf16le').toString('base64');
+    const report = await new Promise<string>((resolve, reject) => {
+      execFile(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-EncodedCommand', encodedCommand],
+        {
+          timeout: 10000,
+          windowsHide: true,
+          maxBuffer: 10 * 1024 * 1024,
+          env: { ...process.env, [ACL_TARGET_ENV_VAR]: targetPath },
+        },
+        (error: Error | null, stdout: string | Buffer) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+          resolve(stdout.toString());
+        },
+      );
+    });
+    return `File permissions for ${targetPath}:\n${report}`;
   }
 
   private async hardeningCheck(args: Record<string, unknown>): Promise<string> {
