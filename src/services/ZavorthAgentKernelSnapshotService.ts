@@ -13,7 +13,7 @@ import {
 import type { ProfileRuntimeBundle } from '../contracts/ProfileManifestContract.js';
 import type { ZavorthProviderActivationSnapshot } from './ZavorthProviderActivationService.js';
 import { ProfileManifestService } from './ProfileManifestService.js';
-import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
+import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthCapabilityAtlasService } from './ZavorthCapabilityAtlasService.js';
 import { ZavorthDailyProductQuietAutonomyService } from './ZavorthDailyProductQuietAutonomyService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';

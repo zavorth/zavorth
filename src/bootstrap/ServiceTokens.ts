@@ -11,7 +11,7 @@ import type { OperatorModeService } from '../services/OperatorModeService.js';
 import type { HostIdentityService } from '../services/HostIdentityService.js';
 import type { EchoOutputStageService } from '../services/EchoOutputStageService.js';
 import type { ZavorthControlService } from '../services/ZavorthControlService.js';
-import type { ZavorthChannelActionService } from '../services/ZavorthChannelActionService.js';
+import type { ZavorthChannelActionService } from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import type { OperationsReportService } from '../observability/OperationsReportService.js';
 import type { WorkflowRunService } from '../runtime/workflows/WorkflowRunService.js';
 import type { ProductObservabilityService } from '../observability/ProductObservabilityService.js';

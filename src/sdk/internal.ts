@@ -119,7 +119,7 @@ export * from '../services/SourceAbsorptionPlannerService.js';
 export * from '../services/SourceSurfaceDiffService.js';
 export * from '../services/SourceSurfaceLedgerService.js';
 export * from '../services/SourceSurfaceScannerService.js';
-export * from '../services/ProviderChannelSmokeProofService.js';
+export * from '../domain/providers/application/services/ProviderChannelSmokeProofService.js';
 export * from '../services/ProviderLongTailActivationService.js';
 export * from '../services/ProviderRuntimeActivationService.js';
 export * from '../domain/governance/infrastructure/health/QaSmokeMatrixService.js';

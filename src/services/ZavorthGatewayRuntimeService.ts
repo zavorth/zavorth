@@ -5,7 +5,7 @@ import {
 } from './AIGatewayNativeConvergenceService.js';
 import type { ChannelAdapterContract } from '../contracts/ChannelMeshContract.js';
 import type { ZavorthCapabilityCatalogService } from './ZavorthCapabilityCatalogService.js';
-import type { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
+import type { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import type { ZavorthGatewayService } from './ZavorthGatewayService.js';
 import type { ZavorthHookPlaneService } from './ZavorthHookPlaneService.js';
 import type { ZavorthMemoryPlaneService } from './ZavorthMemoryPlaneService.js';

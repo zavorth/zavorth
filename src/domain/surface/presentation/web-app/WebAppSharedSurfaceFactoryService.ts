@@ -21,8 +21,8 @@ import { ZavorthNaturalSetupControlPlaneService } from '../../../../services/Zav
 import { ZavorthAutomationControlPlaneService } from '../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js';
 import { ZavorthAutomationActionService } from '../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js';
 import { ZavorthWatchModeControlPlaneService } from '../../../../services/ZavorthWatchModeControlPlaneService.js';
-import type { ZavorthChannelActionService } from '../../../../services/ZavorthChannelActionService.js';
-import type { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';
+import type { ZavorthChannelActionService } from '../../../../domain/channels/application/services/ZavorthChannelActionService.js';
+import type { ZavorthChannelMeshService } from '../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
 import type { ZavorthSecurityMeshService } from '../../../../services/ZavorthSecurityMeshService.js';
 import type { IntegrationHubService } from '../../../../services/IntegrationHubService.js';
 import type { McpCapabilityControlPlaneService } from '../../../../services/McpCapabilityControlPlaneService.js';

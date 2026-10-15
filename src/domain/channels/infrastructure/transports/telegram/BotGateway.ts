@@ -8,7 +8,7 @@ import type { IMessageContext, SurfacePolicyContext } from '../../../../../contr
 import type { LiveChannelBroadcastGatewayContract } from '../../../../../contracts/PlatformContract.js';
 import type { ChannelIngressGateways } from '../../../../../services/ZavorthControlService.js';
 import type { RuntimeCompositionService } from '../../../../../services/RuntimeCompositionService.js';
-import type { BroadcastCapableGateway } from '../../../../../services/ZavorthChannelActionService.js';
+import type { BroadcastCapableGateway } from '../../../../../domain/channels/application/services/ZavorthChannelActionService.js';
 import type { TelegramPermissionController } from './controllers/TelegramPermissionController.js';
 import type { TelegramEchoApprovalController } from './controllers/TelegramToolRuntimeApprovalController.js';
 import type { TelegramOpsController } from './controllers/TelegramOpsController.js';

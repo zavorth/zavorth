@@ -1,6 +1,6 @@
 import { ChannelCommandParser } from '../../../../../../src/channels/commands/ChannelCommandParser';
-import { ZavorthChannelActionService } from '../../../../../../src/services/ZavorthChannelActionService';
-import { ZavorthChannelMeshService } from '../../../../../../src/services/ZavorthChannelMeshService';
+import { ZavorthChannelActionService } from '../../../../../../src/domain/channels/application/services/ZavorthChannelActionService.js';
+import { ZavorthChannelMeshService } from '../../../../../../src/domain/channels/application/services/ZavorthChannelMeshService.js';
 import { buildSharedSurfaceCommandServiceComposition } from '../../../../../../src/domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 import { SharedSurfaceControlPlaneCommandPack } from '../../../../../../src/domain/surface/presentation/shared-surface/SharedSurfaceControlPlaneCommandPack';
 import { SharedSurfacePresentationCommandPack } from '../../../../../../src/domain/surface/presentation/shared-surface/SharedSurfacePresentationCommandPack';

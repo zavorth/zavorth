@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
   ChannelMeshActionKind,
@@ -19,7 +19,7 @@ import { getSharedSurfaceCommandContract } from './SharedSurfaceCommandContract.
 import { createSurfaceResponse, renderSurfaceResponseForTarget } from '../domain/surface/application/surface-response/index.js';
 import { isSharedSurfaceChannelCallbackAction } from '../domain/surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
 import { resolveSharedSurfaceRenderTarget } from '../domain/surface/presentation/shared-surface/SharedSurfaceResponseSender.js';
-import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
+import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 
 type ChannelExperienceCertificationRuntime = {
   now?: () => Date;

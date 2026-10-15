@@ -16,7 +16,7 @@ import {
 } from '../contracts/PlatformContract.js';
 import { ChannelSetupAssistantService, type ChannelSetupAssistantOption, type ChannelSetupAssistantSession } from './ChannelSetupAssistantService.js';
 
-import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
+import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 
 type ChannelSetupAssistantLike = Pick<ChannelSetupAssistantService, 'buildSession'>;
 type ChannelMeshLike = Pick<ZavorthChannelMeshService, 'buildSnapshot'>;

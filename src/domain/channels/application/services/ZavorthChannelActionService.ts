@@ -6,7 +6,7 @@ import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
 } from '../../../../contracts/ChannelMeshContract.js';
-import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
+import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { normalizeChannelId } from '../../domain/normalizeChannelId.js';
 import { getChannelSetupGuidanceRegistry } from '../setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { getChannelSetupPrepareChecklist } from '../setup-guidance/ChannelSetupGuidanceContract.js';

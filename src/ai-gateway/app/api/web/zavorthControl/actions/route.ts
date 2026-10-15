@@ -5,7 +5,7 @@ import {
   getExperienceCoreService,
 } from '../../../experience/experienceRouteSupport';
 import { ProviderConnectionTestService } from '../../../../../../services/ProviderConnectionTestService.js';
-import { ZavorthChannelActionService } from '../../../../../../services/ZavorthChannelActionService.js';
+import { ZavorthChannelActionService } from '../../../../../../domain/channels/application/services/ZavorthChannelActionService.js';
 import { readJsonBody } from '../../../experience/experienceRouteSupport';
 
 export const runtime = 'nodejs';

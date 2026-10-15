@@ -4,7 +4,7 @@ import { ZavorthHookPlaneService } from '../../../../services/ZavorthHookPlaneSe
 import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { ZavorthNodeMeshService } from '../../../../services/ZavorthNodeMeshService.js';
 import { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
-import type { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';
+import type { ZavorthChannelMeshService } from '../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
 import type { ZavorthPlatformRegistryService } from '../../../../services/ZavorthPlatformRegistryService.js';
 import { ZavorthRemoteTransportService } from '../../../../services/ZavorthRemoteTransportService.js';
 import { ZavorthRuntimeModesService } from '../../../../services/ZavorthRuntimeModesService.js';

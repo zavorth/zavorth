@@ -6,8 +6,8 @@ import type {
   ChannelMeshSnapshotEntry,
   ChannelStatusRow,
 } from '../../../../contracts/ChannelMeshContract.js';
-import type { ZavorthChannelActionService } from '../../../../services/ZavorthChannelActionService.js';
-import type { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';
+import type { ZavorthChannelActionService } from '../../../../domain/channels/application/services/ZavorthChannelActionService.js';
+import type { ZavorthChannelMeshService } from '../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
 import type { ZavorthPluginActionService } from '../../../../services/ZavorthPluginActionService.js';
 import type { ZavorthPluginRegistryService } from '../../../../services/ZavorthPluginRegistryService.js';
 import type { ZavorthRemoteTransportActionService } from '../../../../services/ZavorthRemoteTransportActionService.js';

@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { RuntimeAccessManifestService } from '../runtime/access/RuntimeAccessManifestService.js';
-import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
+import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
 import { ZavorthDistributedRuntimeSnapshotBuilder } from './distributed-runtime/ZavorthDistributedRuntimeSnapshotBuilder.js';

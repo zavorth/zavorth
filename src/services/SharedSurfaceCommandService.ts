@@ -2,7 +2,7 @@ import type { IMessageContext } from '../contracts/IMessageBroker.js';
 import {
   ZavorthChannelActionService,
   type BroadcastCapableGateway,
-} from './ZavorthChannelActionService.js';
+} from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import type { ParsedCommand } from '../channels/commands/ChannelCommandParser.js';
 import { isSharedSurfaceServiceCommandType } from './SharedSurfaceCommandContract.js';
 import {

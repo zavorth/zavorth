@@ -12,7 +12,7 @@ import { CodexRuntimePlaneService } from './CodexRuntimePlaneService.js';
 import { ModuleSdkExportClosureService } from './ModuleSdkExportClosureService.js';
 import { OpenShellRemoteSandboxService } from './OpenShellRemoteSandboxService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
-import { ProviderChannelSmokeProofService } from './ProviderChannelSmokeProofService.js';
+import { ProviderChannelSmokeProofService } from '../domain/providers/application/services/ProviderChannelSmokeProofService.js';
 import { RuntimeFamilyClosureService } from './RuntimeFamilyClosureService.js';
 
 type FinalAbsorptionCertificationRuntime = {

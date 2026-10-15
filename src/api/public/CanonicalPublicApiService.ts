@@ -62,8 +62,8 @@ import {
 } from './canonical-public-api/session-learning-memory.js';
 import type { ArtifactQuery, CanonicalPublicApiRuntime } from './canonical-public-api/types.js';
 import { ProviderControlPlaneService } from '../../services/ProviderControlPlaneService.js';
-import { ZavorthChannelMeshService } from '../../services/ZavorthChannelMeshService.js';
-import { ZavorthChannelActionService } from '../../services/ZavorthChannelActionService.js';
+import { ZavorthChannelMeshService } from '../../domain/channels/application/services/ZavorthChannelMeshService.js';
+import { ZavorthChannelActionService } from '../../domain/channels/application/services/ZavorthChannelActionService.js';
 import { PermissionService, formatPostApprovalEffectReply } from '../../../src/domain/security/application/services/PermissionService.js';
 import { ZavorthProviderReadinessMatrixService } from '../../services/ZavorthProviderReadinessMatrixService.js';
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/ZavorthProviderReadinessMatrixContract.js';

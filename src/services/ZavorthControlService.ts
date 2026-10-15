@@ -7,7 +7,7 @@ import { initializeZavorthControlService } from '../domain/surface/presentation/
 
 import { config } from '../config/index.js';
 import { LogRepository } from '../storage/LogRepository.js';
-import type { BroadcastCapableGateway } from './ZavorthChannelActionService.js';
+import type { BroadcastCapableGateway } from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import type {
   SlackWebhookGatewayLike,
   InstagramWebhookGatewayLike,

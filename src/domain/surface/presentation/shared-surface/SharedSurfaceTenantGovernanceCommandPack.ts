@@ -1,6 +1,6 @@
 import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';
 import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
-import type { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';
+import type { ZavorthChannelMeshService } from '../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
 import type { ZavorthSessionPlaneSnapshot } from '../../../../services/ZavorthSessionPlaneService.js';
 import type { ZavorthTeamCatalogService } from '../../../../services/ZavorthTeamCatalogService.js';
 import type {

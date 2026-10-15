@@ -15,8 +15,8 @@ import type { ZavorthBridgeMobileAccessService } from '../../../../services/Zavo
 import type { ZavorthAgentOperatingSystemActionService } from '../../../../services/ZavorthAgentOperatingSystemActionService.js';
 import type { ZavorthAgentOperatingSystemService } from '../../../../services/ZavorthAgentOperatingSystemService.js';
 import type { ZavorthCapabilityCatalogService } from '../../../../services/ZavorthCapabilityCatalogService.js';
-import type { ZavorthChannelActionService } from '../../../../services/ZavorthChannelActionService.js';
-import type { ZavorthChannelMeshService } from '../../../../services/ZavorthChannelMeshService.js';
+import type { ZavorthChannelActionService } from '../../../../domain/channels/application/services/ZavorthChannelActionService.js';
+import type { ZavorthChannelMeshService } from '../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
 import type { ZavorthGatewayLauncherService } from '../../../../services/ZavorthGatewayLauncherService.js';
 import type { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';
 import type { ZavorthHookPipelineService } from '../../../../services/ZavorthHookPipelineService.js';

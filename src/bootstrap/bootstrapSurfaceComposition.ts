@@ -14,7 +14,7 @@ import { ToolRuntimeDecisionPort } from '../domain/channels/infrastructure/teleg
 import { AgentRunDecisionPort } from '../domain/governance/infrastructure/approvals/ports/AgentRunDecisionPort.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { IChannelGatewayAdapter } from '../runtime/channel-core/ChannelGatewayAdapterContract.js';
-import type { BroadcastCapableGateway } from '../services/ZavorthChannelActionService.js';
+import type { BroadcastCapableGateway } from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import { buildRuntimeChannelAdapters } from '../services/GatewayRuntimeChannelAdapters.js';
 import {
   MemoryWriteWorker,

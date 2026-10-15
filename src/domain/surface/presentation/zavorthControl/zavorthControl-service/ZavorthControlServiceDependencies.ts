@@ -50,8 +50,8 @@ export { ZavorthProactivePermissionService } from '../../../../../services/Zavor
 export { ZavorthEchoService } from '../../../../../services/ZavorthEchoService.js';
 export { WebAppOperationsDepsBridgeService } from '../../../../../services/WebAppOperationsDepsBridgeService.js';
 export { ZavorthPackagePublisher } from '../../../../../platform/publish/ZavorthPackagePublisher.js';
-export { ZavorthChannelActionService } from '../../../../../services/ZavorthChannelActionService.js';
-export { ZavorthChannelMeshService } from '../../../../../services/ZavorthChannelMeshService.js';
+export { ZavorthChannelActionService } from '../../../../../domain/channels/application/services/ZavorthChannelActionService.js';
+export { ZavorthChannelMeshService } from '../../../../../domain/channels/application/services/ZavorthChannelMeshService.js';
 export { ZavorthGatewayService } from '../../../../../services/ZavorthGatewayService.js';
 export { ZavorthHookPlaneService } from '../../../../../services/ZavorthHookPlaneService.js';
 export { ZavorthMemoryPlaneService } from '../../../../../services/ZavorthMemoryPlaneService.js';

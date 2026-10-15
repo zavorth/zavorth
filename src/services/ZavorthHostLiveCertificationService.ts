@@ -11,7 +11,7 @@ import type {
 import { ZAVORTH_HOST_LIVE_CERTIFICATION_VERSION } from '../contracts/ZavorthHostLiveCertificationContract.js';
 
 import { ChannelExperienceCertificationService } from './ChannelExperienceCertificationService.js';
-import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
+import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 
 type ChannelMeshReader = Pick<ZavorthChannelMeshService, 'buildSnapshot'>;
 type ChannelExperienceReader = Pick<ChannelExperienceCertificationService, 'buildSnapshot'>;
