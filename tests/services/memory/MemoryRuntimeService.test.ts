@@ -1,6 +1,6 @@
-import type { IMemoryBackend, MemoryRecord } from '../../../src/services/memory/IMemoryBackend';
-import { LocalMemoryBackend } from '../../../src/services/memory/LocalMemoryBackend';
-import { MemoryRuntimeService } from '../../../src/services/memory/MemoryRuntimeService';
+import type { IMemoryBackend, MemoryRecord } from '../../../src/domain/memory/domain/ports/IMemoryBackend';
+import { LocalMemoryBackend } from '../../../src/domain/memory/infrastructure/persistence/LocalMemoryBackend';
+import { MemoryRuntimeService } from '../../../src/domain/memory/infrastructure/persistence/MemoryRuntimeService';
 
 function makeLocalMock(overrides: Record<string, unknown> = {}): LocalMemoryBackend {
  return {

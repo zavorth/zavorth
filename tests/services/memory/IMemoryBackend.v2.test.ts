@@ -5,13 +5,13 @@ import {
   supportsMemoryBackendV2,
   type IMemoryBackend,
   type MemoryRecord,
-} from '../../../src/services/memory/IMemoryBackend';
+} from '../../../src/domain/memory/domain/ports/IMemoryBackend';
 import {
   asMemoryBackendV2,
   MemoryBackendCompatAdapter,
-} from '../../../src/services/memory/MemoryBackendCompat';
-import { LocalMemoryBackend } from '../../../src/services/memory/LocalMemoryBackend';
-import { Mem0MemoryBackend } from '../../../src/services/memory/Mem0MemoryBackend';
+} from '../../../src/domain/memory/domain/services/MemoryBackendCompat';
+import { LocalMemoryBackend } from '../../../src/domain/memory/infrastructure/persistence/LocalMemoryBackend';
+import { Mem0MemoryBackend } from '../../../src/domain/memory/infrastructure/persistence/Mem0MemoryBackend';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

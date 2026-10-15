@@ -1,4 +1,4 @@
-import { Mem0MemoryBackend } from '../../../src/services/memory/Mem0MemoryBackend';
+import { Mem0MemoryBackend } from '../../../src/domain/memory/infrastructure/persistence/Mem0MemoryBackend';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
