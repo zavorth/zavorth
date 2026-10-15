@@ -168,7 +168,7 @@ export function renderDiscordSurfaceResponse(
 }
 
 export function renderFallbackMessagingSurfaceResponse(
-  target: Extract<SurfaceRenderTarget, 'slack' | 'whatsapp' | 'instagram' | 'teams' | 'email' | 'signal' | 'imessage' | 'web'>,
+  target: SurfaceRenderTarget,
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
 ): SurfaceRenderedResponse<null> {

@@ -154,6 +154,8 @@ export type RegisterSurfaceProfileInput = {
     fallbackOrder: SurfaceAffordanceId[];
     limits: Partial<SurfaceProfile['limits']>;
     renderTarget: SurfaceRenderTarget | string;
+    /** Declared native render mode (payload variant). */
+    nativeMode: ChannelCapabilityNativeMode;
     defaultTrustMode: IntelligenceTrustMode;
     isSharedPublicSpace: boolean;
     /** Display alias declared by the channel (presentation identity). */
