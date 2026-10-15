@@ -1,5 +1,10 @@
 import type { Persona } from '../../../runtime/agent/roster/PersonaContract.js';
-import { AgentContextTaintTracker, globalAgentContextTaintTracker, TaintViolationError } from './AgentContextTaintTracker.js';
+import {
+  AgentContextTaintTracker,
+  globalAgentContextTaintTracker,
+  TaintViolationError,
+  type ContextQuarantineHandler,
+} from './AgentContextTaintTracker.js';
 import { LocalEgressProxy, LocalEgressViolationError } from './LocalEgressProxy.js';
 import { SurrogateTokenService, globalSurrogateTokenService } from './SurrogateTokenService.js';
 import type { SentinelIpcClient } from './SentinelIpcClient.js';
@@ -53,7 +58,10 @@ export class SentinelPersonaBridge {
 
   /**
    * Ingests untrusted external content (e.g. from web, email, third party) into a session context.
-   * Taints the session context to prevent unapproved downstream mutating actions.
+   * Taints the session context to prevent unapproved downstream mutating actions
+   * and captures the offending message for Context Quarantine (CORRECTION A):
+   * a later untaint lease can only issue after this content is masked or
+   * expunged from the session history.
    */
   public ingestUntrustedContent(input: {
     sessionId: string;
@@ -78,7 +86,31 @@ export class SentinelPersonaBridge {
       origin: input.origin,
       reason,
       metadata: { isInjection, contentLength: input.content.length },
+      offendingMessage: {
+        messageId: null,
+        role: 'user',
+        content: input.content,
+      },
     });
+  }
+
+  /**
+   * Real untaint-lease issuance flow. The lease only takes effect when every
+   * offending message captured at ingestion has been masked or expunged from
+   * the session history by the provided quarantine handler (CORRECTION A);
+   * otherwise the taint persists and the refusal is honest — the LLM would
+   * otherwise re-execute the original injection under the fresh mandate.
+   */
+  public issueUntaintLease(input: {
+    sessionId: string;
+    lease: { leaseId: string; approvedBy: string };
+    historyQuarantine: ContextQuarantineHandler;
+  }): { cleared: boolean; quarantinedMessages: number } {
+    const quarantinedMessages = this.taintTracker.getQuarantineRecords(input.sessionId).length;
+    const cleared = this.taintTracker.clearTaintWithLease(input.sessionId, input.lease, {
+      historyQuarantine: input.historyQuarantine,
+    });
+    return { cleared, quarantinedMessages };
   }
 
   /**

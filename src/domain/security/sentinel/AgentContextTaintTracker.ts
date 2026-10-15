@@ -11,10 +11,39 @@ export interface TaintEvidence {
   metadata?: Record<string, unknown>;
 }
 
+/**
+ * A message that carried the untrusted payload into the session history.
+ * Kept in tracker memory only — never persisted, never logged — so the
+ * quarantine handler can mask or expunge it from the LLM-visible history
+ * before an untaint lease takes effect (CORRECTION A: otherwise the LLM
+ * re-executes the injection under the new mandate).
+ */
+export interface TaintQuarantineRecord {
+  messageId: string | null;
+  role: string | null;
+  content: string;
+  capturedAt: string;
+}
+
+export interface TaintOffendingMessage {
+  messageId?: string | null;
+  role?: string | null;
+  content: string;
+}
+
+export interface ContextQuarantineOutcome {
+  masked: boolean;
+  reason?: string;
+}
+
+/** Masks/expunges one offending message from the session history. */
+export type ContextQuarantineHandler = (record: TaintQuarantineRecord) => ContextQuarantineOutcome;
+
 export interface TaintSessionState {
   sessionId: string;
   level: TaintLevel;
   evidenceList: TaintEvidence[];
+  quarantineRecords: TaintQuarantineRecord[];
   untaintLeaseId?: string | null;
   untaintApprovedBy?: string | null;
 }
@@ -71,6 +100,7 @@ export class AgentContextTaintTracker {
         sessionId: key,
         level: 'CLEAN',
         evidenceList: [],
+        quarantineRecords: [],
       };
       this.sessions.set(key, state);
     }
@@ -87,6 +117,11 @@ export class AgentContextTaintTracker {
     return session.evidenceList;
   }
 
+  public getQuarantineRecords(sessionId: string = 'default'): readonly TaintQuarantineRecord[] {
+    const session = this.getOrCreateSession(sessionId);
+    return session.quarantineRecords;
+  }
+
   /**
    * Marks a session as TAINTED by an external ingestion source.
    */
@@ -96,6 +131,7 @@ export class AgentContextTaintTracker {
     origin: string;
     reason: string;
     metadata?: Record<string, unknown>;
+    offendingMessage?: TaintOffendingMessage | null;
   }): TaintedValue<string> {
     const key = input.sessionId || 'default';
     const session = this.getOrCreateSession(key);
@@ -112,8 +148,21 @@ export class AgentContextTaintTracker {
     session.evidenceList.push(evidence);
     session.untaintLeaseId = null;
     session.untaintApprovedBy = null;
+    if (input.offendingMessage && input.offendingMessage.content) {
+      session.quarantineRecords.push({
+        messageId: input.offendingMessage.messageId ?? null,
+        role: input.offendingMessage.role ?? null,
+        content: input.offendingMessage.content,
+        capturedAt: evidence.timestamp,
+      });
+    }
 
-    logger.warn(`[TaintTracker] Context marked TAINTED for session "${key}"`, evidence);
+    logger.warn(`[TaintTracker] Context marked TAINTED for session "${key}"`, {
+      source: evidence.source,
+      origin: evidence.origin,
+      reason: evidence.reason,
+      quarantineCaptured: Boolean(input.offendingMessage?.content),
+    });
 
     return taintValue({
       value: `Tainted content from ${input.origin}`,
@@ -125,22 +174,52 @@ export class AgentContextTaintTracker {
   }
 
   /**
-   * Clears the TAINTED status of a session upon presentation of a valid signed human approval lease.
+   * Clears the TAINTED status of a session upon presentation of a valid signed
+   * human approval lease, enforcing Context Quarantine (CORRECTION A): when
+   * offending messages were captured, the lease is issued ONLY after a
+   * quarantine handler has masked or expunged every one of them from the
+   * session history. Without a handler — or if any message stays unmasked —
+   * the lease is refused and the taint persists, so the LLM can never
+   * re-execute the original injection under the fresh mandate.
    */
   public clearTaintWithLease(
     sessionId: string,
     lease: { leaseId: string; approvedBy: string },
+    options?: { historyQuarantine?: ContextQuarantineHandler },
   ): boolean {
     const session = this.getOrCreateSession(sessionId);
     if (!lease.leaseId || !lease.approvedBy) {
       return false;
     }
 
+    if (session.quarantineRecords.length > 0) {
+      const quarantine = options?.historyQuarantine;
+      if (!quarantine) {
+        logger.warn(
+          `[TaintTracker] Untaint lease ${lease.leaseId} refused for session "${sessionId}": ${session.quarantineRecords.length} offending message(s) still require history quarantine.`,
+        );
+        return false;
+      }
+      for (const record of session.quarantineRecords) {
+        const outcome = quarantine(record);
+        if (!outcome.masked) {
+          logger.warn(
+            `[TaintTracker] Untaint lease ${lease.leaseId} refused for session "${sessionId}": history quarantine failed (${outcome.reason || 'unmasked message'}).`,
+          );
+          return false;
+        }
+      }
+    }
+
+    const quarantinedCount = session.quarantineRecords.length;
     session.level = 'CLEAN';
+    session.quarantineRecords = [];
     session.untaintLeaseId = lease.leaseId;
     session.untaintApprovedBy = lease.approvedBy;
 
-    logger.info(`[TaintTracker] Taint status cleared for session "${sessionId}" via lease ${lease.leaseId} by ${lease.approvedBy}`);
+    logger.info(
+      `[TaintTracker] Taint status cleared for session "${sessionId}" via lease ${lease.leaseId} by ${lease.approvedBy} (history quarantined: ${quarantinedCount})`,
+    );
     return true;
   }
 
