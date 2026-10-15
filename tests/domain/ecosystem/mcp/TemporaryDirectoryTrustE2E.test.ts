@@ -3,7 +3,7 @@ import { McpClientManager } from '../../../../src/mcp/McpClientManager.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { TemporaryDirectoryTrustService } from '../../../../src/services/TemporaryDirectoryTrustService.js';
+import { TemporaryDirectoryTrustService } from '../../../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService.js';
 
 describe('Temporary Directory Trust MCP E2E Integration', () => {
   let tempWorkspace: string;

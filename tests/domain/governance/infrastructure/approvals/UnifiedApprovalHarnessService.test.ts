@@ -1,8 +1,11 @@
 import {
   UnifiedApprovalHarnessService,
   RISK_MAX_DURATION_MINUTES,
+  INVARIOLABLE_MANDATE_CAPABILITY_TAGS,
+  isAttenuatedMandateScope,
   matchesNamespacePattern,
   matchesRevokePrefix,
+  type MandateWorkspaceLimits,
 } from '../../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { GrantVaultSqliteStore } from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
@@ -199,6 +202,78 @@ describe('UnifiedApprovalHarnessService', () => {
           scope: 'always',
         }),
       ).toThrow('Standing grants with scope "always" are prohibited for risk level "high".');
+    });
+  });
+
+  describe('Mandate delegation consult (capability tags + workspace limits)', () => {
+    const parentLimits: MandateWorkspaceLimits = {
+      targetDirectories: ['C:/work/ws/src'],
+      allowedOperations: ['filesystem.read', 'filesystem.write', 'command.run'],
+      allowedBinaries: ['npm', 'git'],
+      maxRiskLevel: 'MEDIUM',
+      allowPackageInstall: true,
+      allowNetwork: true,
+    };
+
+    const attenuatedChild: MandateWorkspaceLimits = {
+      targetDirectories: ['C:/work/ws/src/components'],
+      allowedOperations: ['filesystem.read'],
+      allowedBinaries: ['npm'],
+      maxRiskLevel: 'LOW',
+      allowPackageInstall: false,
+      allowNetwork: false,
+    };
+
+    it('isAttenuatedMandateScope accepts only restricting or keeping scopes', () => {
+      expect(isAttenuatedMandateScope(parentLimits, attenuatedChild).attenuated).toBe(true);
+      expect(
+        isAttenuatedMandateScope(parentLimits, { ...attenuatedChild, allowedBinaries: ['curl'] }).attenuated,
+      ).toBe(false);
+      expect(
+        isAttenuatedMandateScope(parentLimits, { ...attenuatedChild, targetDirectories: ['C:/elsewhere'] }).attenuated,
+      ).toBe(false);
+      const lowRiskParent: MandateWorkspaceLimits = { ...parentLimits, maxRiskLevel: 'LOW' };
+      expect(
+        isAttenuatedMandateScope(lowRiskParent, { ...attenuatedChild, maxRiskLevel: 'MEDIUM' }).attenuated,
+      ).toBe(false);
+    });
+
+    it('auto-approves an attenuated delegation without invariolate tags', () => {
+      const consult = harness.consultMandateDelegation({
+        capabilityTags: ['workspace.read'],
+        parentMandateLimits: parentLimits,
+        childMandateLimits: attenuatedChild,
+        cleanHistory: true,
+      });
+      expect(consult.autoApproved).toBe(true);
+      expect(consult.status).toBe('active');
+    });
+
+    it('CORRECTION D: invariolate capability classes always require a card, even with clean history', () => {
+      for (const tag of INVARIOLABLE_MANDATE_CAPABILITY_TAGS) {
+        const consult = harness.consultMandateDelegation({
+          capabilityTags: [tag],
+          parentMandateLimits: parentLimits,
+          childMandateLimits: attenuatedChild,
+          cleanHistory: true,
+        });
+        expect(consult.autoApproved).toBe(false);
+        expect(consult.cardRequired).toBe(true);
+        expect(consult.invariolateTags).toContain(tag);
+      }
+    });
+
+    it('fail-closed: an amplified scope is refused outright, never carded', () => {
+      const consult = harness.consultMandateDelegation({
+        capabilityTags: ['workspace.read'],
+        parentMandateLimits: parentLimits,
+        childMandateLimits: { ...attenuatedChild, allowedBinaries: ['curl'] },
+        cleanHistory: true,
+      });
+      expect(consult.status).toBe('attenuation_violation');
+      expect(consult.cardRequired).toBe(false);
+      expect(consult.autoApproved).toBe(false);
+      expect(consult.reason).toContain('fail-closed');
     });
   });
 

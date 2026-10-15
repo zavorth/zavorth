@@ -131,8 +131,91 @@ export function matchesRevokePrefix(prefix: string, grantNamespace: string): boo
   return normGrant.startsWith(normPrefix);
 }
 
-export type ApprovalReceiptSink = (receipt: ApprovalReceipt) => void;
+/**
+ * Capability tags that NEVER admit auto-approval on a delegated mandate,
+ * regardless of how clean the delegation chain history is (CORRECTION D):
+ * unrestricted shell, external network, credentials and permanent deletion
+ * always degrade to an operator confirmation card.
+ */
+export const INVARIOLABLE_MANDATE_CAPABILITY_TAGS: readonly string[] = [
+  'shell.unrestricted',
+  'network.external',
+  'credentials',
+  'delete.permanent',
+] as const;
 
+export type MandateWorkspaceLimits = {
+  readonly targetDirectories: readonly string[];
+  readonly allowedOperations: readonly string[];
+  readonly allowedBinaries: readonly string[];
+  readonly maxRiskLevel: 'LOW' | 'MEDIUM';
+  readonly allowPackageInstall: boolean;
+  readonly allowNetwork: boolean;
+};
+
+export type MandateDelegationConsultResult = {
+  readonly autoApproved: boolean;
+  readonly status: 'active' | 'approval_required' | 'attenuation_violation';
+  readonly cardRequired: boolean;
+  readonly reason: string;
+  readonly invariolateTags: readonly string[];
+};
+
+function isPathWithinTargets(absolutePath: string, targets: readonly string[]): boolean {
+  const normPath = absolutePath.toLowerCase();
+  return targets.some((target) => {
+    const normTarget = target.toLowerCase();
+    if (normPath === normTarget) {
+      return true;
+    }
+    return normPath.startsWith(`${normTarget}/`) || normPath.startsWith(`${normTarget}\\`);
+  });
+}
+
+function riskOrdinal(level: 'LOW' | 'MEDIUM'): number {
+  return level === 'MEDIUM' ? 1 : 0;
+}
+
+/**
+ * Strict attenuation check for a delegated mandate scope: the child may only
+ * restrict or keep the parent scope — every child operation/binary must
+ * exist in the parent sets, every child target must lie inside the parent
+ * targets, the child risk ceiling may not exceed the parent's, and the
+ * child flags may only be true where the parent's already are.
+ */
+export function isAttenuatedMandateScope(parent: MandateWorkspaceLimits, child: MandateWorkspaceLimits): {
+  attenuated: boolean;
+  violations: string[];
+} {
+  const violations: string[] = [];
+  for (const operation of child.allowedOperations) {
+    if (!parent.allowedOperations.includes(operation)) {
+      violations.push(`operation "${operation}" is not part of the parent mandate`);
+    }
+  }
+  for (const binary of child.allowedBinaries) {
+    if (!parent.allowedBinaries.includes(binary)) {
+      violations.push(`binary "${binary}" is not part of the parent mandate allowlist`);
+    }
+  }
+  for (const target of child.targetDirectories) {
+    if (!isPathWithinTargets(target, parent.targetDirectories)) {
+      violations.push('target directory lies outside the parent mandate targets');
+    }
+  }
+  if (riskOrdinal(child.maxRiskLevel) > riskOrdinal(parent.maxRiskLevel)) {
+    violations.push('risk ceiling exceeds the parent mandate ceiling');
+  }
+  if (child.allowPackageInstall && !parent.allowPackageInstall) {
+    violations.push('package install was not conceded by the parent mandate');
+  }
+  if (child.allowNetwork && !parent.allowNetwork) {
+    violations.push('network access was not conceded by the parent mandate');
+  }
+  return { attenuated: violations.length === 0, violations };
+}
+
+export type ApprovalReceiptSink = (receipt: ApprovalReceipt) => void;
 const registeredReceiptSinks: ApprovalReceiptSink[] = [];
 
 export function registerApprovalReceiptSink(sink: ApprovalReceiptSink): () => void {
@@ -1123,6 +1206,53 @@ export class UnifiedApprovalHarnessService {
       'high',
     );
     return { approvalId: item.approvalId, duplicate: item.status === 'auto_approved' };
+  }
+
+  /**
+   * Tag-based consult for mandate delegation: validates strict attenuation
+   * between the parent and child workspace limits and applies the CORRECTION D
+   * invariant — the invariolate capability classes (unrestricted shell,
+   * external network, credentials, permanent deletion) always require an
+   * operator confirmation card, and a clean delegation history never waives
+   * it. Only an attenuated, non-invariolate delegation can auto-activate.
+   */
+  public consultMandateDelegation(input: {
+    readonly capabilityTags: readonly string[];
+    readonly parentMandateLimits: MandateWorkspaceLimits;
+    readonly childMandateLimits: MandateWorkspaceLimits;
+    readonly cleanHistory: boolean;
+  }): MandateDelegationConsultResult {
+    const attenuation = isAttenuatedMandateScope(input.parentMandateLimits, input.childMandateLimits);
+    if (!attenuation.attenuated) {
+      return {
+        autoApproved: false,
+        status: 'attenuation_violation',
+        cardRequired: false,
+        reason: `Delegated mandate amplifies the parent scope (fail-closed): ${attenuation.violations.join('; ')}.`,
+        invariolateTags: [],
+      };
+    }
+
+    const invariolateTags = input.capabilityTags.filter((tag) =>
+      INVARIOLABLE_MANDATE_CAPABILITY_TAGS.includes(tag),
+    );
+    if (invariolateTags.length > 0) {
+      return {
+        autoApproved: false,
+        status: 'approval_required',
+        cardRequired: true,
+        reason: `Delegation carries invariolate capability class(es) ${invariolateTags.join(', ')}: a clean history never waives the operator confirmation card.`,
+        invariolateTags,
+      };
+    }
+
+    return {
+      autoApproved: true,
+      status: 'active',
+      cardRequired: false,
+      reason: 'Delegated mandate strictly attenuates the parent scope and carries no invariolate capability class.',
+      invariolateTags: [],
+    };
   }
 
   public consultDeviceCapability(input: {

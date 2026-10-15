@@ -4,6 +4,12 @@ import { SecurityAuditLogger } from '../domain/security/application/services/Sec
 import { LogRepository } from '../storage/LogRepository.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import type { MandateWorkspaceLimits } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import {
+  GitReversibilityProvider,
+  ReversibilityProviderRegistry,
+  type ReversibilityCoverage,
+} from '../domain/governance/infrastructure/reversibility/ReversibilityProvider.js';
 
 export interface WorkspaceTaskMandate {
   mandateId: string;
@@ -28,9 +34,31 @@ export interface WorkspaceTaskMandate {
    * risk ceilings).
    */
   vigency?: MandateVigency | null;
+  /** Set when this mandate was delegated by an agent from a parent mandate. */
+  parentMandateId?: string | null;
+  /** The agent that requested this delegated mandate. */
+  delegatedByAgent?: string | null;
   expiresAt: string; // '' when the mandate is valid until revoked
   createdAt: string;
 }
+
+export type MandateCapabilityTag =
+  | 'workspace.read'
+  | 'workspace.write'
+  | 'command.run'
+  | 'package.install'
+  | 'shell.unrestricted'
+  | 'network.external'
+  | 'credentials'
+  | 'delete.permanent';
+
+export type MandateDelegationOutcome = {
+  status: 'active' | 'approval_required' | 'attenuation_violation';
+  mandate: WorkspaceTaskMandate | null;
+  cardApprovalId: string | null;
+  violations: string[];
+  reason: string;
+};
 
 export type MandateVigency =
   | { kind: 'timestamp', at: number }
@@ -66,12 +94,19 @@ export class WorkspaceTaskMandateService {
   private static instance: WorkspaceTaskMandateService | null = null;
   private readonly proposedByWorkspace: Map<string, WorkspaceTaskMandate> = new Map();
   private readonly activeByWorkspace: Map<string, WorkspaceTaskMandate> = new Map();
+  private readonly delegatedByMandateId: Map<string, WorkspaceTaskMandate> = new Map();
   private readonly auditLogger: SecurityAuditLogger;
   private readonly now: () => number;
+  private readonly reversibilityRegistry: ReversibilityProviderRegistry;
 
-  constructor(auditLogger?: SecurityAuditLogger, now: () => number = Date.now) {
+  constructor(
+    auditLogger?: SecurityAuditLogger,
+    now: () => number = Date.now,
+    reversibilityRegistry?: ReversibilityProviderRegistry,
+  ) {
     this.auditLogger = auditLogger || new SecurityAuditLogger(new LogRepository());
     this.now = now;
+    this.reversibilityRegistry = reversibilityRegistry ?? new ReversibilityProviderRegistry([new GitReversibilityProvider()]);
   }
 
   public static getInstance(): WorkspaceTaskMandateService {
@@ -224,12 +259,31 @@ export class WorkspaceTaskMandateService {
   }
 
   /**
-   * Revokes an active mandate.
+   * Revokes an active mandate. Delegated child mandates of the same workspace
+   * cascade-revoke with it — a delegation can never outlive its parent grant.
    */
   public revokeMandate(workspaceId: string): void {
     const active = this.activeByWorkspace.get(workspaceId);
     this.activeByWorkspace.delete(workspaceId);
     this.proposedByWorkspace.delete(workspaceId);
+
+    for (const [mandateId, delegated] of [...this.delegatedByMandateId.entries()]) {
+      if (delegated.workspaceId !== workspaceId) {
+        continue;
+      }
+      this.delegatedByMandateId.delete(mandateId);
+      this.auditLogger.logWorkspaceEvent({
+        event: 'workspace_task_mandate_delegation_revoked',
+        workspaceId,
+        toolName: 'workspace.task_mandate',
+        operation: 'revoke-delegation',
+        reason: mandateId,
+        metadata: {
+          parentMandateId: delegated.parentMandateId ?? null,
+          delegatedByAgent: delegated.delegatedByAgent ?? null,
+        },
+      });
+    }
 
     if (active) {
       this.auditLogger.logWorkspaceEvent({
@@ -247,6 +301,212 @@ export class WorkspaceTaskMandateService {
 
   public getProposedMandate(workspaceId: string): WorkspaceTaskMandate | null {
     return this.proposedByWorkspace.get(workspaceId) || null;
+  }
+
+  public getDelegatedMandate(mandateId: string): WorkspaceTaskMandate | null {
+    return this.delegatedByMandateId.get(mandateId) || null;
+  }
+
+  /**
+   * Derives the capability tags a delegation request actually carries from
+   * its declared scope, so the harness consult judges the real capability
+   * classes (never literal tool names).
+   */
+  private deriveCapabilityTags(scope: {
+    allowedOperations: WorkspaceTaskMandate['allowedOperations'];
+    allowedBinaries: string[];
+    allowPackageInstall: boolean;
+    allowNetwork: boolean;
+  }): MandateCapabilityTag[] {
+    const tags: MandateCapabilityTag[] = [];
+    if (scope.allowedOperations.includes('filesystem.read')) {
+      tags.push('workspace.read');
+    }
+    if (
+      scope.allowedOperations.includes('filesystem.write') ||
+      scope.allowedOperations.includes('filesystem.mkdir') ||
+      scope.allowedOperations.includes('filesystem.move')
+    ) {
+      tags.push('workspace.write');
+    }
+    if (scope.allowedOperations.includes('command.run')) {
+      tags.push('command.run');
+      if (scope.allowedBinaries.includes('*')) {
+        tags.push('shell.unrestricted');
+      }
+    }
+    if (scope.allowPackageInstall) {
+      tags.push('package.install');
+    }
+    if (scope.allowNetwork) {
+      tags.push('network.external');
+    }
+    return tags;
+  }
+
+  /**
+   * Delegates the active mandate to a child agent scope with Strict
+   * Attenuation: the delegated scope may only restrict or keep the parent
+   * scope, never widen it. An amplified delegation is refused outright
+   * (fail-closed). The CORRECTION D invariant lives in the harness consult:
+   * unrestricted shell, external network, credentials and permanent deletion
+   * always produce an operator card — a clean delegation history never
+   * waives it. Non-invariolate attenuated delegations activate immediately.
+   */
+  public delegateMandate(
+    workspaceId: string,
+    delegation: {
+      parentMandateId: string;
+      description: string;
+      targetDirectories: string[];
+      allowedOperations: WorkspaceTaskMandate['allowedOperations'];
+      allowedBinaries: string[];
+      maxRiskLevel: 'LOW' | 'MEDIUM';
+      allowPackageInstall: boolean;
+      allowNetwork: boolean;
+      delegatedByAgent: string;
+      cleanHistory: boolean;
+      vigency?: MandateVigency | null;
+      taskId?: string;
+    },
+  ): MandateDelegationOutcome {
+    const parent = this.getActiveMandate(workspaceId);
+    if (!parent || parent.mandateId !== delegation.parentMandateId) {
+      return {
+        status: 'attenuation_violation',
+        mandate: null,
+        cardApprovalId: null,
+        violations: ['parent mandate is not active for this workspace'],
+        reason: 'Parent mandate is not active; delegation refused (fail-closed).',
+      };
+    }
+
+    const workspaceRoot = WorkspaceResolver.resolve(workspaceId);
+    const childLimits: MandateWorkspaceLimits = {
+      targetDirectories: delegation.targetDirectories.map((dir) =>
+        WorkspaceResolver.ensurePathInsideWorkspace(workspaceRoot, dir),
+      ),
+      allowedOperations: delegation.allowedOperations,
+      allowedBinaries: delegation.allowedBinaries,
+      maxRiskLevel: delegation.maxRiskLevel,
+      allowPackageInstall: delegation.allowPackageInstall,
+      allowNetwork: delegation.allowNetwork,
+    };
+    const parentLimits: MandateWorkspaceLimits = {
+      targetDirectories: parent.targetDirectories,
+      allowedOperations: parent.allowedOperations,
+      allowedBinaries: parent.allowedBinaries,
+      maxRiskLevel: parent.maxRiskLevel,
+      allowPackageInstall: parent.allowPackageInstall,
+      allowNetwork: parent.allowNetwork,
+    };
+
+    const derivedTags = this.deriveCapabilityTags(childLimits);
+    const consult = getUnifiedApprovalHarness().consultMandateDelegation({
+      capabilityTags: derivedTags,
+      parentMandateLimits: parentLimits,
+      childMandateLimits: childLimits,
+      cleanHistory: delegation.cleanHistory,
+    });
+
+    if (consult.status === 'attenuation_violation') {
+      this.auditLogger.logWorkspaceEvent({
+        event: 'workspace_task_mandate_delegation_refused',
+        workspaceId,
+        toolName: 'workspace.task_mandate',
+        operation: 'delegate',
+        reason: consult.reason,
+        metadata: {
+          parentMandateId: parent.mandateId,
+          violations: consult.reason,
+          delegatedByAgent: delegation.delegatedByAgent,
+        },
+      });
+      return {
+        status: 'attenuation_violation',
+        mandate: null,
+        cardApprovalId: null,
+        violations: [consult.reason],
+        reason: consult.reason,
+      };
+    }
+
+    const mandateId = `mandate-${crypto.randomUUID()}`;
+    const createdAt = new Date(this.now()).toISOString();
+    const child: WorkspaceTaskMandate = {
+      mandateId,
+      workspaceId,
+      taskId: delegation.taskId ?? parent.taskId,
+      description: delegation.description,
+      targetDirectories: childLimits.targetDirectories,
+      allowedOperations: childLimits.allowedOperations,
+      allowedBinaries: childLimits.allowedBinaries,
+      maxRiskLevel: childLimits.maxRiskLevel,
+      allowPackageInstall: childLimits.allowPackageInstall,
+      allowNetwork: childLimits.allowNetwork,
+      vigency: delegation.vigency ?? null,
+      parentMandateId: parent.mandateId,
+      delegatedByAgent: delegation.delegatedByAgent,
+      expiresAt: '',
+      createdAt,
+    };
+    const vigencyResolution = this.resolveVigency(child);
+    child.expiresAt = vigencyResolution.expiresAt;
+
+    if (consult.status === 'approval_required') {
+      const card = getUnifiedApprovalHarness().registerDelegationMandateCard({
+        childAgentId: delegation.delegatedByAgent,
+        parentAgentId: null,
+        requestedCapability: derivedTags.join(', ') || 'workspace:mandate:delegation',
+        reason: consult.reason,
+        sessionId: workspaceId,
+      });
+      this.auditLogger.logWorkspaceEvent({
+        event: 'workspace_task_mandate_delegation_card_required',
+        workspaceId,
+        toolName: 'workspace.task_mandate',
+        operation: 'delegate',
+        reason: consult.reason,
+        metadata: {
+          parentMandateId: parent.mandateId,
+          childMandateId: mandateId,
+          delegatedByAgent: delegation.delegatedByAgent,
+          invariolateTags: consult.invariolateTags,
+          cardApprovalId: card.approvalId,
+        },
+      });
+      return {
+        status: 'approval_required',
+        mandate: null,
+        cardApprovalId: card.approvalId,
+        violations: [],
+        reason: consult.reason,
+      };
+    }
+
+    this.delegatedByMandateId.set(mandateId, child);
+    this.auditLogger.logWorkspaceEvent({
+      event: 'workspace_task_mandate_delegated',
+      workspaceId,
+      toolName: 'workspace.task_mandate',
+      operation: 'delegate',
+      reason: mandateId,
+      metadata: {
+        parentMandateId: parent.mandateId,
+        childMandateId: mandateId,
+        delegatedByAgent: delegation.delegatedByAgent,
+        capabilityTags: derivedTags,
+        expiresAt: child.expiresAt,
+        targetDirectoriesRelative: child.targetDirectories.map((dir) => this.getRelativePath(dir, workspaceRoot)),
+      },
+    });
+    return {
+      status: 'active',
+      mandate: child,
+      cardApprovalId: null,
+      violations: [],
+      reason: consult.reason,
+    };
   }
 
   /**
@@ -479,6 +739,31 @@ export class WorkspaceTaskMandateService {
       return { allowed: false, reason: 'Path is outside mandate target directories', blockFallback: true };
     }
 
+    // Reversibility lock: dispensing approval for an in-zone write REQUIRES an
+    // active, clean ReversibilityProvider (git or shadow stash) covering the
+    // path. Without coverage the write degrades honestly to a one-shot
+    // approval card — no provider coverage is ever faked.
+    const coverage: ReversibilityCoverage | null = this.reversibilityRegistry.coversWriteTo(workspaceRoot, absolutePath);
+    if (!coverage) {
+      this.auditLogger.logWorkspaceEvent({
+        event: 'workspace_write_reversibility_degraded',
+        workspaceId,
+        toolName: 'workspace.filesystem.write',
+        operation,
+        reason: activeMandate.mandateId,
+        metadata: {
+          taskId: activeMandate.taskId,
+          pathHash: this.hashValue(absolutePath),
+          providers: this.reversibilityRegistry.listProviders().map((provider) => provider.id),
+        },
+      });
+      return {
+        allowed: false,
+        reason: 'No active reversibility provider covers this path; a one-shot write approval card is required.',
+        blockFallback: true,
+      };
+    }
+
     // Log auto approval event
     const pathHash = this.hashValue(absolutePath);
     const pathSuffix = path.basename(absolutePath);
@@ -492,7 +777,9 @@ export class WorkspaceTaskMandateService {
       metadata: {
         pathHash,
         pathSuffix,
-        taskId: activeMandate.taskId
+        taskId: activeMandate.taskId,
+        reversibilityProviderId: coverage.providerId,
+        reversibilityReason: coverage.reason,
       }
     });
 
