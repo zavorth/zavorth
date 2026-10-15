@@ -122,7 +122,26 @@ export function buildSurfaceCapabilitiesBlock(ctx: SurfaceCapabilityContext): st
     }
   }
 
+  lines.push(buildBoardAffordanceBlock());
+
   return lines.join('\n');
+}
+
+/**
+ * Universal board affordance guidance: teaches the agent WHEN to structure
+ * a response as a board (planning, roadmaps, task backlogs, execution
+ * pipelines, project status, step sequences) instead of long prose lists.
+ * Language-agnostic: the agent writes board content in the conversation
+ * language; column names follow the user's context and vocabulary.
+ */
+function buildBoardAffordanceBlock(): string {
+  return [
+    '',
+    '## Board & Widget Affordance',
+    'When the user asks for planning, a roadmap, a task backlog, an execution pipeline, project status, or a step-by-step process: structure the response as a board using the `board` tool instead of long prose lists.',
+    'Build the board with logically labeled columns (e.g. Backlog / In Progress / Review / Done, or whatever matches the user\'s context and language), concise card titles, actionable descriptions, and a coherent tone.',
+    'When the user asks for ongoing tracking of a critical board, pin it to their workspace with the `dashboard_pin` tool so it stays visible across sessions.',
+  ].join('\n');
 }
 
 export class DynamicSystemPromptService {
