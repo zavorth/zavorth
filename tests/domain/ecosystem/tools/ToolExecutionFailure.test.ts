@@ -24,7 +24,7 @@ describe('ToolExecutionFailure contract', () => {
     expect(failure.suggestedAction).toBeTruthy();
   });
 
-  it('prefers permission and not-found signals from the message over the operation tag', () => {
+  it('operation tag takes precedence; message signals are the fallback', () => {
     expect(classifyToolFailureCode('process execution failed', 'EACCES: permission denied')).toBe('PROCESS_ERROR');
     expect(classifyToolFailureCode(undefined, 'EACCES: permission denied, open /etc/shadow')).toBe('PERMISSION_DENIED');
     expect(classifyToolFailureCode(undefined, 'ENOENT: no such file or directory')).toBe('NOT_FOUND');

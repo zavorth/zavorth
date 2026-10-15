@@ -222,8 +222,8 @@ export class ZavorthNetworkDiagnosticsTool extends BaseTool {
         daysLeft < 30 ? `  ⚠️ Certificate expires in ${daysLeft} days!` : '',
       ].filter(Boolean).join('\n');
     } catch (error: unknown) {
-      logger.warn('[Zavorth Network Diagnostics] validation failed', error);
-      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'validation failed' }));
+      logger.warn('[Zavorth Network Diagnostics] process execution failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'process execution failed' }));
     }
   }
 

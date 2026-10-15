@@ -405,8 +405,8 @@ ${pathsHtml || '<p>No endpoints defined.</p>'}
 
       return `API Routes (${routes.length}):\n${routes.join('\n')}`;
     } catch (error: unknown) {
-      logger.warn('[Zavorth Api Builder] delete operation failed', error);
-      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'delete operation failed' }));
+      logger.warn('[Zavorth Api Builder] JSON parse failed', error);
+      return serializeToolFailure(buildToolExecutionFailure({ error, operation: 'JSON parse failed' }));
     }
   }
 
