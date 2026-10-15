@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ContextPlane } from '../../src/context/contextPlane.js';
-import { IsolationPlane } from '../../src/isolation/isolationPlane.js';
-import { GovernanceMetricsLedger } from '../../src/observability/governanceMetrics.js';
-import { HybridPatchEngine } from '../../src/patch/hybridPatchEngine.js';
-import { resetPolicyBundleCacheForTests, resolvePolicyBundle } from '../../src/policy/policyBundle.js';
-import { UnifiedPolicyKernel } from '../../src/policy/unifiedPolicyKernel.js';
-import { HandoffAuditor } from '../../src/policy/handoffAuditor.js';
-import { SecuritySessionBreaker } from '../../src/policy/securitySessionBreaker.js';
+import { ContextPlane } from '../../../../src/context/contextPlane.js';
+import { IsolationPlane } from '../../../../src/isolation/isolationPlane.js';
+import { GovernanceMetricsLedger } from '../../../../src/observability/governanceMetrics.js';
+import { HybridPatchEngine } from '../../../../src/patch/hybridPatchEngine.js';
+import { resetPolicyBundleCacheForTests, resolvePolicyBundle } from '../../../../src/policy/policyBundle.js';
+import { UnifiedPolicyKernel } from '../../../../src/policy/unifiedPolicyKernel.js';
+import { HandoffAuditor } from '../../../../src/policy/handoffAuditor.js';
+import { SecuritySessionBreaker } from '../../../../src/policy/securitySessionBreaker.js';
 
 const originalBundlePath = process.env.ZAVORTH_POLICY_BUNDLE_PATH;
 

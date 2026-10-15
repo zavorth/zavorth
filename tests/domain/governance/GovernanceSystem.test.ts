@@ -11,7 +11,7 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { GovernanceSystem } from '../../src/runtime/governance/GovernanceSystem';
+import { GovernanceSystem } from '../../../src/runtime/governance/GovernanceSystem';
 
 
 describe('GovernanceSystem', () => {

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ApprovalReceiptJournal } from '../../../src/domain/governance/infrastructure/approvals/ApprovalReceiptJournal.js';
-import type { ApprovalReceipt } from '../../../src/contracts/approval/UnifiedApprovalContract.js';
+import { ApprovalReceiptJournal } from '../../../../../src/domain/governance/infrastructure/approvals/ApprovalReceiptJournal.js';
+import type { ApprovalReceipt } from '../../../../../src/contracts/approval/UnifiedApprovalContract.js';
 
 function makeReceipt(approvalId: string): ApprovalReceipt {
   return {

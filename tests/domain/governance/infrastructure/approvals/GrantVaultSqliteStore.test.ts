@@ -4,9 +4,9 @@ import os from 'node:os';
 import {
   GrantVaultSqliteStore,
   type PersistedGrantRecord,
-} from '../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { GovernedApprovalLeaseGate } from '../../../src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
-import type { ApprovalLease } from '../../../src/approval-leases/ApprovalLeaseTypes.js';
+} from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
+import { GovernedApprovalLeaseGate } from '../../../../../src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
+import type { ApprovalLease } from '../../../../../src/approval-leases/ApprovalLeaseTypes.js';
 
 describe('GrantVaultSqliteStore', () => {
   let tempDir: string;

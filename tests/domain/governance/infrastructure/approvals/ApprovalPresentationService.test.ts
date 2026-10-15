@@ -1,7 +1,7 @@
 import {
   APPROVAL_PRESENTATION_CONTRACT_VERSION,
   type ApprovalPresentationCard,
-} from '../../../src/contracts/approval/ApprovalPresentationContract.js';
+} from '../../../../../src/contracts/approval/ApprovalPresentationContract.js';
 import {
   formatLeaseExpiry,
   formatRiskLabel,
@@ -9,19 +9,19 @@ import {
   mapLeaseRiskToProofRisk,
   buildEffectsSummaryFromLease,
   normalizePresentationRisk,
-} from '../../../src/domain/governance/infrastructure/approvals/approvalPresentationFormatters.js';
+} from '../../../../../src/domain/governance/infrastructure/approvals/approvalPresentationFormatters.js';
 import {
   ApprovalPresentationService,
   decisionActionToProofStatus,
   isOpenCard,
   type ApprovalLeaseLike,
-} from '../../../src/domain/governance/infrastructure/approvals/ApprovalPresentationService.js';
+} from '../../../../../src/domain/governance/infrastructure/approvals/ApprovalPresentationService.js';
 import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,
-} from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
-import type { ApprovalLease } from '../../../src/approval-leases/ApprovalLeaseTypes.js';
-import { shouldRunApprovalPresentationCli } from '../../../src/cli/ApprovalPresentationCli.js';
+} from '../../../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
+import type { ApprovalLease } from '../../../../../src/approval-leases/ApprovalLeaseTypes.js';
+import { shouldRunApprovalPresentationCli } from '../../../../../src/cli/ApprovalPresentationCli.js';
 
 const FIXED_NOW = new Date('2026-07-11T12:00:00.000Z');
 

@@ -4,19 +4,19 @@ import path from 'node:path';
 import {
   UnifiedApprovalHarnessService,
   type HarnessSnapshotMap,
-} from '../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+} from '../../../../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import {
   GrantVaultSqliteStore,
-} from '../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { JsonFileApprovalSnapshotStore } from '../../../src/domain/governance/infrastructure/approvals/JsonFileApprovalSnapshotStore.js';
+} from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
+import { JsonFileApprovalSnapshotStore } from '../../../../../src/domain/governance/infrastructure/approvals/JsonFileApprovalSnapshotStore.js';
 import {
   OrderedApprovalQueueService,
   type QueueSnapshotMap,
-} from '../../../src/application/governance/OrderedApprovalQueueService.js';
+} from '../../../../../src/application/governance/OrderedApprovalQueueService.js';
 import {
   BatchApprovalCoordinator,
   type BatchSnapshotMap,
-} from '../../../src/application/governance/BatchApprovalCoordinator.js';
+} from '../../../../../src/application/governance/BatchApprovalCoordinator.js';
 
 describe('Approval state persistence (restart survival)', () => {
   let tmp: string;

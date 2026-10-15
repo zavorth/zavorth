@@ -1,4 +1,4 @@
-import { ZavorthUserResponseRendererService } from '../../../src/domain/surface/application/services/compose/ZavorthUserResponseRendererService';
+import { ZavorthUserResponseRendererService } from '../../../../../src/domain/surface/application/services/compose/ZavorthUserResponseRendererService';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
