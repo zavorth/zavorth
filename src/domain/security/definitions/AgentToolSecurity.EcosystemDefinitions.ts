@@ -417,4 +417,20 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     requiresConfirmation: true,
     description: 'Data pipeline with extract, transform, load, filter, aggregate, sort.',
   },
+  {
+    toolName: 'board',
+    surface: 'native-tool',
+    capabilities: ['local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Agentic board operations — create, update, and read kanban board blocks persisted in the surface widget store with signed receipts.',
+  },
+  {
+    toolName: 'dashboard_pin',
+    surface: 'native-tool',
+    capabilities: ['local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Pin, update, or unpin living dashboard widgets across Web Control, Desktop, CLI, and mobile Mini Apps.',
+  },
 ];
