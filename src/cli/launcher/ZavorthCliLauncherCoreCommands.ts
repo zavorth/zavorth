@@ -250,7 +250,7 @@ export async function runZavorthCliLauncherCoreCommands(
   }
 
   if (command === 'memory' && ['encryption', 'encrypt', 'privacy', 'status', 'migrate', 'migration', 'preview', 'plan', 'apply', 'enable', 'rollback', 'restore'].includes(String(restArgs[0] || 'status').trim().toLowerCase())) {
-    const { runZavorthMemoryEncryptionCommand } = await import('../ZavorthCliMemoryEncryptionCommand.js');
+    const { runZavorthMemoryEncryptionCommand } = await import('../ZavorthMemoryEncryptionCommand.js');
     const memoryArgs = ['encryption', 'encrypt', 'privacy'].includes(String(restArgs[0] || '').trim().toLowerCase())
       ? restArgs.slice(1)
       : restArgs;

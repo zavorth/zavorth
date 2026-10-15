@@ -19,7 +19,6 @@ import {
 import {
   runGuidedMissions,
   runProductizationProtectedRuntime,
-  resolveProductizationView,
   runExperienceProfiles,
   runNativeLearningLoop,
   runConversationalSetup,
@@ -30,10 +29,13 @@ import {
   runChannelCapabilityAtlas,
   runChannelDeepening,
   runProviderChannelWizard,
-  runChannelLongTailActivation,
   runGatewayMatrix,
 } from '../ZavorthCliExperienceCommands.js';
-import { normalizeMeshActivationArgs } from '../ZavorthCliRuntimeCommands.js';
+import {
+  normalizeMeshActivationArgs,
+  resolveProductizationView,
+  runChannelLongTailActivation,
+} from '../ZavorthCliRuntimeCommands.js';
 import { runRiskBudgetCli } from '../RiskBudgetCli.js';
 
 export async function runZavorthCliLauncherProductCommands(

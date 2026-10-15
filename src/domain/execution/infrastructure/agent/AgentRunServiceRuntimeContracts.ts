@@ -73,11 +73,11 @@ import type { SelfModificationCommandService } from '../../../../domain/governan
 import type { ComputerUseWatchModeService } from '../../../../services/ComputerUseWatchModeService.js';
 import type {
   UniversalAgentExecutor,
-  UniversalAgentToolRuntime,
   UniversalAgentRequest,
   UniversalAgentRun,
 } from './UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentLlmRuntime } from './flows/AgentRunLlmRuntimeExecutor.js';
+import type { UniversalAgentToolRuntime } from './flows/AgentRunToolRuntimeHandsExecutor.js';
 import type { ToolCall, ToolDefinition } from '../../../../providers/ILlmProvider.js';
 import type {
   LlmRunOptions,

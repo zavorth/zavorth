@@ -32,6 +32,10 @@ import {
 import {
   runZavorthConvergenceDoctor,
   runZavorthProductHardeningDoctor,
+  runProductizationProtectedRuntime,
+} from '../ZavorthCliExperienceCommands.js';
+import { runZavorthMinimalRuntimeNamespace } from '../ZavorthCliMinimalRuntimeNamespace.js';
+import {
   runPremiumDoctor,
   runRuntimeResourceDoctor,
   runOperationalSecurityDoctor,
@@ -41,8 +45,6 @@ import {
   runAiFirstOwnerControlledDefault,
   runZavorthEchoWakeCommand,
 } from '../ZavorthCliSystemCommands.js';
-import { runZavorthMinimalRuntimeNamespace } from '../ZavorthCliMinimalRuntimeNamespace.js';
-import { runProductizationProtectedRuntime } from '../ZavorthCliExperienceCommands.js';
 
 export async function runZavorthCliLauncherOpsCommands(
   command: string,

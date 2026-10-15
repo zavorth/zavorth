@@ -40,7 +40,6 @@ import {
   runExecutionBackends,
   runSkillEcosystem,
   runGatewayMatrix,
-  runProviderLongTailActivation,
   runProviderCapabilityCatalog,
   runProviderCapabilityMatrix,
   runNativeIntegrations,
@@ -58,6 +57,7 @@ import {
   runExperienceLayerDailyUseCertification,
   runGatewaySpine,
   normalizeMeshActivationArgs,
+  runProviderLongTailActivation,
 } from '../ZavorthCliRuntimeCommands.js';
 import { runDiagnosticsExport } from '../ZavorthCliSystemCommands.js';
 import { runProviderChannelWizard } from '../ZavorthCliExperienceCommands.js';
