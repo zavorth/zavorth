@@ -1,5 +1,5 @@
-import { ChannelConnectionPlaybookService } from '../../src/services/ChannelConnectionPlaybookService.js';
-import type { ChannelSetupAssistantSession } from '../../src/services/ChannelSetupAssistantService.js';
+import { ChannelConnectionPlaybookService } from '../../src/domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.js';
+import type { ChannelSetupAssistantSession } from '../../src/domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
 import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../src/contracts/ChannelMeshContract.js';
 import { PLATFORM_KEYS, type PlatformKey } from '../../src/contracts/PlatformContract.js';
 

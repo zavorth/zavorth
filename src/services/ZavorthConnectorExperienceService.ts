@@ -1,10 +1,10 @@
-import { ChannelProviderDoctorService, type ChannelProviderDoctorReport } from './ChannelProviderDoctorService.js';
+import { ChannelProviderDoctorService, type ChannelProviderDoctorReport } from '../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
 import {
   ChannelSetupAssistantService,
   type ChannelSetupAssistantApplyResult,
   type ChannelSetupAssistantSession,
-} from './ChannelSetupAssistantService.js';
-import type { ChannelInstallMode } from './ChannelInstallScaffoldService.js';
+} from '../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
+import type { ChannelInstallMode } from '../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { ZavorthProductDemoService } from './ZavorthProductDemoService.js';
 import type { ZavorthProductDemoConnectorCheck } from '../contracts/ZavorthProductDemoContract.js';
 import { normalizePlatformKey, type PlatformKey } from '../contracts/PlatformContract.js';

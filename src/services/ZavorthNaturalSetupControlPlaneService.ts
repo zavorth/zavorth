@@ -15,14 +15,14 @@ import { ZavorthChannelMeshService } from '../domain/channels/application/servic
 import {
   NaturalChannelSetupTurnService,
   type NaturalChannelSetupTurnResult,
-} from './NaturalChannelSetupTurnService.js';
+} from '../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
 
 
 import {
   ChannelSetupAssistantService,
   type ChannelSetupAssistantOption,
   type ChannelSetupAssistantSession,
-} from './ChannelSetupAssistantService.js';
+} from '../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
 
 type NaturalSetupPosture = 'healthy' | 'attention' | 'critical';
 type NaturalSetupSeverity = 'info' | 'warn' | 'critical';

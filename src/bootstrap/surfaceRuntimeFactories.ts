@@ -22,8 +22,8 @@ import { GoalLoopStatusProjectionService } from '../services/GoalLoopStatusProje
 import { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';
 import { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';
 import { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
-import { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
-import { GatewayChannelRouterService } from '../services/GatewayChannelRouterService.js';
+import { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import { MemoryService } from '../domain/memory/infrastructure/persistence/MemoryService.js';
 import { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { SelfModificationCommandService } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';

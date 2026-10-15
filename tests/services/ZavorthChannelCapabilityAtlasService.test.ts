@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthChannelCapabilityAtlasService } from '../../src/services/ZavorthChannelCapabilityAtlasService.js';
+import { ZavorthChannelCapabilityAtlasService } from '../../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAtlasService.js';
 
 describe('ZavorthChannelCapabilityAtlasService', () => {
   it('exposes core and long-tail channels in one canonical atlas', () => {

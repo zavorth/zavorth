@@ -5,7 +5,7 @@ import type {
 } from '../contracts/RemainingRuntimeDecisionsContract.js';
 import { ZAVORTH_REMAINING_RUNTIME_DECISIONS_CONTRACT_VERSION } from '../contracts/RemainingRuntimeDecisionsContract.js';
 
-import { ChannelMeshConsistencyService } from './ChannelMeshConsistencyService.js';
+import { ChannelMeshConsistencyService } from '../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { MemoryArtifactConsistencyService } from './MemoryArtifactConsistencyService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 import { SatelliteAppConsistencyService } from './WebRemoteAppConsistencyService.js';

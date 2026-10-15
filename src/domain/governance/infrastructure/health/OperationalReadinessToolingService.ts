@@ -17,7 +17,7 @@ import type { ProviderMeshReadinessSnapshot } from '../../../../contracts/Provid
 import type { SatelliteAppConsistencySnapshot } from '../../../../contracts/SatelliteAppConsistencyContract.js';
 import type { ZavorthPluginManifest } from '../../../../contracts/PluginManifestContract.js';
 import { CapabilityNormalizationService } from '../../../../services/CapabilityNormalizationService.js';
-import { ChannelMeshConsistencyService } from '../../../../services/ChannelMeshConsistencyService.js';
+import { ChannelMeshConsistencyService } from '../../../../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { MemoryArtifactConsistencyService } from '../../../../services/MemoryArtifactConsistencyService.js';
 import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';
 import { SatelliteAppConsistencyService } from '../../../../services/WebRemoteAppConsistencyService.js';

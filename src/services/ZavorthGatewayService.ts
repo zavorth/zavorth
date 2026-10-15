@@ -23,7 +23,7 @@ import { ZavorthChannelMeshService } from '../domain/channels/application/servic
 import {
   GatewayChannelRegistryService,
   type GatewayChannelRegistryEntry,
-} from './GatewayChannelRegistryService.js';
+} from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 
 import { ZavorthMemoryPlaneService } from './ZavorthMemoryPlaneService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';

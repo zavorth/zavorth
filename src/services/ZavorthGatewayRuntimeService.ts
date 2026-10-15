@@ -19,8 +19,8 @@ import type { ZavorthSessionPlaneService } from './ZavorthSessionPlaneService.js
 import type { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import type { ZavorthToolSurfaceService } from './ZavorthToolSurfaceService.js';
 import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
-import type { GatewayChannelRegistryService } from './GatewayChannelRegistryService.js';
-import type { GatewayChannelRouterService } from './GatewayChannelRouterService.js';
+import type { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import type { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import type { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
 import type { GatewaySessionService } from '../runtime/sessions/GatewaySessionService.js';
 import type { GatewaySessionStoreService } from '../runtime/sessions/GatewaySessionStoreService.js';

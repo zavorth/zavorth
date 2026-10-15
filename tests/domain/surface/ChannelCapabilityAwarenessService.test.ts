@@ -1,5 +1,5 @@
 import { buildModelsSurfaceResponseExample } from '../../../src/domain/surface/application/surface-response';
-import { ZavorthChannelCapabilityAwarenessService } from '../../../src/services/ZavorthChannelCapabilityAwarenessService';
+import { ZavorthChannelCapabilityAwarenessService } from '../../../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
 import { ChannelCapabilityEvidenceStore } from '../../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
 
 type AnyAsPartial = {

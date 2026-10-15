@@ -1,5 +1,5 @@
 import { RuntimeRecoveryService } from '../../src/services/RuntimeRecoveryService';
-import { DiscordGatewayRepairFlowService } from '../../src/services/DiscordGatewayRepairFlowService';
+import { DiscordGatewayRepairFlowService } from '../../src/domain/channels/infrastructure/transports/DiscordGatewayRepairFlowService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

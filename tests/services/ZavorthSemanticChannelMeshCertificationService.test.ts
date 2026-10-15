@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ZavorthSemanticChannelMeshCertificationService } from '../../src/services/ZavorthSemanticChannelMeshCertificationService.js';
+import { ZavorthSemanticChannelMeshCertificationService } from '../../src/domain/channels/application/mesh/ZavorthSemanticChannelMeshCertificationService.js';
 
 describe('ZavorthSemanticChannelMeshCertificationService S4', () => {
   const now = () => new Date('2026-05-05T17:00:00.000Z');

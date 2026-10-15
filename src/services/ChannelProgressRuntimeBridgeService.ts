@@ -5,7 +5,7 @@ import type {
   AgentRunRuntimeEventBus,
   AgentRunRuntimeEventType,
 } from '../runtime/agent/index.js';
-import { ChannelProgressSurfaceService } from './ChannelProgressSurfaceService.js';
+import { ChannelProgressSurfaceService } from '../domain/channels/application/surface-ports/ChannelProgressSurfaceService.js';
 
 type ChannelProgressRuntimeBridgeRuntime = {
   progressSurface?: Pick<ChannelProgressSurfaceService, 'publish' | 'snapshot'> | null;

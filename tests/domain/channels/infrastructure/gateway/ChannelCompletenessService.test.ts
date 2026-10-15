@@ -1,4 +1,4 @@
-import { ChannelCompletenessService } from '../../../../../src/services/ChannelCompletenessService';
+import { ChannelCompletenessService } from '../../../../../src/domain/channels/application/services/ChannelCompletenessService.js';
 import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory';
 
 describe('ChannelCompletenessService — all factory channels first-class', () => {

@@ -3,7 +3,7 @@ import {
   LocalBridgeChannelLiveClient,
   WebhookChannelLiveClient,
 } from '../../src/adapters/channels/ChannelLongTailLiveClients.js';
-import { ChannelLongTailActivationService } from '../../src/services/ChannelLongTailActivationService.js';
+import { ChannelLongTailActivationService } from '../../src/domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 
 import { LiveReadinessService } from '../../src/domain/governance/infrastructure/health/LiveReadinessService';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { GatewayChannelAdapterRegistryService } from '../../src/services/GatewayChannelAdapterRegistryService.js';
+import { GatewayChannelAdapterRegistryService } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
 import { ProviderIntegrationRegistry } from '../../src/domain/providers/catalog/ProviderIntegrationRegistry.js';
 
 const REFERENCE_CHANNEL_IDS = [

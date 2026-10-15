@@ -7,7 +7,7 @@ import { ChannelGatewayFactory } from '../../../src/gateways/ChannelGatewayFacto
 import {
   CHANNEL_COMPLETENESS_CONTRACT_VERSION,
   ChannelCompletenessService,
-} from '../../../src/services/ChannelCompletenessService.js';
+} from '../../../src/domain/channels/application/services/ChannelCompletenessService.js';
 
 /** Known historical long-tail ids — assert only if factory lists them. */
 const LONG_TAIL_CANDIDATES = [
@@ -96,7 +96,7 @@ describe('Channel long-tail contract parity ( A5)', () => {
       };
     }) | null = null;
     try {
-      const mod = await import('../../../src/services/ChannelLongTailActivationService.js');
+      const mod = await import('../../../src/domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js');
       LongTail = mod.ChannelLongTailActivationService;
     } catch {
       LongTail = null;

@@ -4,7 +4,7 @@ import type { RuntimeDiagnosticsService } from '../../../../domain/governance/in
 import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
 import type { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { SharedSurfaceCommandService } from '../../../../services/SharedSurfaceCommandService.js';
-import { NaturalChannelSetupTurnService } from '../../../../services/NaturalChannelSetupTurnService.js';
+import { NaturalChannelSetupTurnService } from '../../../../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
 import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
 import { McpToolPolicy } from '../../../../mcp/McpToolPolicy.js';
 import { SkillTrustPolicyService } from '../../../../services/SkillTrustPolicyService.js';
@@ -73,7 +73,7 @@ import type { CodexRemoteActionService } from '../../../../services/CodexRemoteA
 import type { ComputerUseWatchModePolicyFileService } from '../../../../services/ComputerUseWatchModePolicyFileService.js';
 import type { ComputerUseWatchModeStateFileService } from '../../../../services/ComputerUseWatchModeStateFileService.js';
 import type { ComputerUseWatchModeService } from '../../../../services/ComputerUseWatchModeService.js';
-import type { ChannelSetupAssistantService } from '../../../../services/ChannelSetupAssistantService.js';
+import type { ChannelSetupAssistantService } from '../../../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
 import type { EngineeringCoreService } from '../../../../services/EngineeringCoreService.js';

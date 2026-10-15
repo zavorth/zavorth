@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'fs';
 import {join, resolve} from 'path';
-import { CHANNEL_COMPLETENESS_CONTRACT_VERSION } from '../../src/services/ChannelCompletenessService.js';
+import { CHANNEL_COMPLETENESS_CONTRACT_VERSION } from '../../src/domain/channels/application/services/ChannelCompletenessService.js';
 import { resolveChannelCompletenessIntent, formatChannelCompletenessHelp, runChannelCompletenessCli } from './stubs/ChannelCompletenessCli.js';
 
 

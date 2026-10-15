@@ -1,12 +1,12 @@
-import { GatewayChannelAdapterRegistryService } from '../../src/services/GatewayChannelAdapterRegistryService.js';
-import { GatewayChannelRegistryService } from '../../src/services/GatewayChannelRegistryService.js';
+import { GatewayChannelAdapterRegistryService } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
+import { GatewayChannelRegistryService } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import {
   DiscordRuntimeChannelAdapter,
   SlackRuntimeChannelAdapter,
   TelegramRuntimeChannelAdapter,
   WhatsAppRuntimeChannelAdapter,
   WebRuntimeChannelAdapter,
-} from '../../src/services/GatewayRuntimeChannelAdapters.js';
+} from '../../src/domain/channels/infrastructure/gateway/GatewayRuntimeChannelAdapters.js';
 
 describe('GatewayChannelRegistryService', () => {
   it('updates an existing registry with runtime adapters after bootstrap wiring completes', () => {

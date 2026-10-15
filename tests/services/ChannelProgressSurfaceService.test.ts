@@ -1,4 +1,4 @@
-import { ChannelProgressSurfaceService, type ChannelProgressSender } from '../../src/services/ChannelProgressSurfaceService';
+import { ChannelProgressSurfaceService, type ChannelProgressSender } from '../../src/domain/channels/application/surface-ports/ChannelProgressSurfaceService.js';
 
 describe('ChannelProgressSurfaceService', () => {
   it('edits one Telegram progress message across lifecycle updates', async () => {

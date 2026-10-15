@@ -10,7 +10,7 @@
 
 export type { FirstRunPersonalizationService } from '../../services/FirstRunPersonalizationService.js';
 export type { ZavorthFirstRunHumanOnboardingService } from '../../services/ZavorthFirstRunHumanOnboardingService.js';
-export type { GatewayChannelAdapterRegistryService } from '../../services/GatewayChannelAdapterRegistryService.js';
+export type { GatewayChannelAdapterRegistryService } from '../../domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
 export type { ChannelApprovalMessageKey } from '../../services/localization/channelApprovalStrings.js';
 export type { NormalizedInboundMessage } from '../../runtime/agent/contracts/index.js';
 export type { EchoVoiceTelemetryService } from '../../domain/observability/infrastructure/EchoVoiceTelemetryService.js';
@@ -49,14 +49,14 @@ export function createZavorthFirstRunHumanOnboardingService(
   return new module.ZavorthFirstRunHumanOnboardingService(...args);
 }
 
-type GatewayChannelAdapterRegistryModule = typeof import('../../services/GatewayChannelAdapterRegistryService.js');
+type GatewayChannelAdapterRegistryModule = typeof import('../../domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js');
 
 /** Creates the gateway channel adapter registry used by the channel mesh service. */
 export function createGatewayChannelAdapterRegistryService(
   ...args: ConstructorParameters<GatewayChannelAdapterRegistryModule['GatewayChannelAdapterRegistryService']>
 ): InstanceType<GatewayChannelAdapterRegistryModule['GatewayChannelAdapterRegistryService']> {
   const module = lazyRequire(
-    '../../services/GatewayChannelAdapterRegistryService.js',
+    '../../domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js',
     'GatewayChannelAdapterRegistryService',
   ) as GatewayChannelAdapterRegistryModule;
   return new module.GatewayChannelAdapterRegistryService(...args);

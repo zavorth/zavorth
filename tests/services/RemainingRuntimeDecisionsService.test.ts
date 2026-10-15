@@ -1,4 +1,4 @@
-import { ChannelMeshConsistencyService } from '../../src/services/ChannelMeshConsistencyService.js';
+import { ChannelMeshConsistencyService } from '../../src/domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { MemoryArtifactConsistencyService } from '../../src/services/MemoryArtifactConsistencyService.js';
 import { ReleaseCertificationService } from '../../src/domain/governance/infrastructure/release/ReleaseCertificationService.js';
 import { RemainingRuntimeDecisionsService } from '../../src/services/RemainingRuntimeDecisionsService.js';

@@ -41,8 +41,8 @@ import type { ZavorthTenantGovernanceService } from '../../../../services/Zavort
 import type { ZavorthToolSurfaceService } from '../../../../services/ZavorthToolSurfaceService.js';
 import type { CodexRemoteActionService } from '../../../../services/CodexRemoteActionService.js';
 import type { CodexRemoteControlPlaneService } from '../../../../services/CodexRemoteControlPlaneService.js';
-import type { GatewayChannelRegistryService } from '../../../../services/GatewayChannelRegistryService.js';
-import type { GatewayChannelRouterService } from '../../../../services/GatewayChannelRouterService.js';
+import type { GatewayChannelRegistryService } from '../../../../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import type { GatewayChannelRouterService } from '../../../../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import type { GatewayCompatibilityDoctorService } from '../../../../services/GatewayCompatibilityDoctorService.js';
 import type { GatewayUpstreamSyncService } from '../../../../services/GatewayUpstreamSyncService.js';
 import type { IntegrationHubService } from '../../../../services/IntegrationHubService.js';

@@ -19,9 +19,9 @@ import type {
   IntegrationHubMcpServerEntry,
   IntegrationHubProviderEntry,
 } from '../contracts/IntegrationHubContract.js';
-import type { GatewayChannelRegistryEntry } from './GatewayChannelRegistryService.js';
+import type { GatewayChannelRegistryEntry } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
-import { GatewayChannelRegistryService } from './GatewayChannelRegistryService.js';
+import { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { SkillCatalogService } from '../skills/SkillCatalogService.js';
 import type { SkillCatalogEntry } from '../skills/SkillCatalogContract.js';

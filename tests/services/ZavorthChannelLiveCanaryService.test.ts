@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { ZavorthChannelLiveCanaryService } from '../../src/services/ZavorthChannelLiveCanaryService.js';
+import { ZavorthChannelLiveCanaryService } from '../../src/domain/channels/infrastructure/runtime-access/ZavorthChannelLiveCanaryService.js';
 
 describe('ZavorthChannelLiveCanaryService', () => {
   it('reports honest setup state without performing external IO', () => {

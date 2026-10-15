@@ -1,4 +1,4 @@
-import { ProductChannelExperienceService } from '../../src/services/ProductChannelExperienceService';
+import { ProductChannelExperienceService } from '../../src/domain/channels/application/services/ProductChannelExperienceService.js';
 import { buildZavorthProductModeSnapshot } from '../../src/services/ProductModeService';
 
 describe('ProductChannelExperienceService', () => {

@@ -1,9 +1,9 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ChannelInstallScaffoldService } from '../../src/services/ChannelInstallScaffoldService.js';
-import { ChannelSetupAssistantService } from '../../src/services/ChannelSetupAssistantService.js';
-import { NaturalChannelSetupTurnService } from '../../src/services/NaturalChannelSetupTurnService.js';
+import { ChannelInstallScaffoldService } from '../../src/domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
+import { ChannelSetupAssistantService } from '../../src/domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
+import { NaturalChannelSetupTurnService } from '../../src/domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

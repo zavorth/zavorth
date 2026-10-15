@@ -6,7 +6,7 @@ import {
 import { listBootableChannelDescriptors } from '../../../../../src/gateways/channels/channelGatewayBoot.js';
 import { EXTERNALLY_MANAGED_CHANNEL_KEYS } from '../../../../../src/gateways/channels/managedShutdown.js';
 import { buildCapabilityManifests } from '../../../../../src/services/capability-lifecycle/CapabilityLifecycleManifests.js';
-import { ZavorthChannelCapabilityAwarenessService } from '../../../../../src/services/ZavorthChannelCapabilityAwarenessService.js';
+import { ZavorthChannelCapabilityAwarenessService } from '../../../../../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
 import { ServiceTokens } from '../../../../../src/bootstrap/ServiceTokens.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

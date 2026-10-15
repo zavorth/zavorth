@@ -1,6 +1,6 @@
 import path from 'path';
 import { MemoryService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryService.js';
-import { ChannelProgressSurfaceService } from '../../../../services/ChannelProgressSurfaceService.js';
+import { ChannelProgressSurfaceService } from '../../../../domain/channels/application/surface-ports/ChannelProgressSurfaceService.js';
 import { IntegrationConnectorMeshService } from '../../../../services/IntegrationConnectorMeshService.js';
 import { TaskBoardPlaneService } from '../../../../services/TaskBoardPlaneService.js';
 import { ZavorthMnemosQueryService } from '../../../../services/ZavorthMnemosQueryService.js';

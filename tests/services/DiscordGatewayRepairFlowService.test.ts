@@ -1,4 +1,4 @@
-import { DiscordGatewayRepairFlowService } from '../../src/services/DiscordGatewayRepairFlowService';
+import { DiscordGatewayRepairFlowService } from '../../src/domain/channels/infrastructure/transports/DiscordGatewayRepairFlowService.js';
 import os from 'os';
 import fs from 'fs';
 import path from 'path';

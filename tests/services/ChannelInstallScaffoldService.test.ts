@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ChannelInstallScaffoldService } from '../../src/services/ChannelInstallScaffoldService.js';
+import { ChannelInstallScaffoldService } from '../../src/domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 
 describe('ChannelInstallScaffoldService', () => {
   const tempDirs: string[] = [];

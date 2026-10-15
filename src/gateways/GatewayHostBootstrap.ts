@@ -50,7 +50,7 @@ export async function bootstrapGateway(env: NodeJS.ProcessEnv): Promise<GatewayR
   logger.info('[Bootstrap] Gateway Running. Ready for events.');
 
   try {
-    const { getChannelPairingService } = await import('../services/ZavorthChannelPairingService.js');
+    const { getChannelPairingService } = await import('../domain/channels/infrastructure/security/ZavorthChannelPairingService.js');
     const pairingService = getChannelPairingService();
     const code = pairingService.generateCode();
     logger.info(`\n==================================================`);
@@ -82,7 +82,7 @@ export async function startGatewayHost(
   logger.info(`[Bootstrap] Gateway Host listening on ${url}`);
 
   try {
-    const { getChannelPairingService } = await import('../services/ZavorthChannelPairingService.js');
+    const { getChannelPairingService } = await import('../domain/channels/infrastructure/security/ZavorthChannelPairingService.js');
     const pairingService = getChannelPairingService();
     const code = pairingService.generateCode();
     logger.info(`\n==================================================`);

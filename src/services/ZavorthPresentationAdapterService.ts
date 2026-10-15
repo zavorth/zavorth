@@ -20,7 +20,7 @@ import {
   ZavorthChannelCapabilitiesService,
   getChannelCapabilitiesService,
   type ChannelCapabilities,
-} from './ZavorthChannelCapabilitiesService.js';
+} from '../domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
 
 export type ResponseContentType =
   | 'text'

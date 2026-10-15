@@ -1,5 +1,5 @@
-import { GatewayChannelRegistryService } from '../../src/services/GatewayChannelRegistryService.js';
-import { GatewayChannelRouterService } from '../../src/services/GatewayChannelRouterService.js';
+import { GatewayChannelRegistryService } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import { GatewayChannelRouterService } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import { GatewaySessionReadModelService } from '../../src/domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
 import { GatewaySessionService } from '../../src/domain/surface/infrastructure/session/GatewaySessionService.js';
 import { GatewaySessionStoreService } from '../../src/domain/surface/infrastructure/session/GatewaySessionStoreService.js';

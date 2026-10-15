@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { ZavorthChannelPairingService, getChannelPairingService } from '../../src/services/ZavorthChannelPairingService';
-import { ZavorthChannelMessageMiddleware } from '../../src/services/ZavorthChannelMessageMiddleware';
+import { ZavorthChannelPairingService, getChannelPairingService } from '../../src/domain/channels/infrastructure/security/ZavorthChannelPairingService.js';
+import { ZavorthChannelMessageMiddleware } from '../../src/domain/channels/infrastructure/gateway/ZavorthChannelMessageMiddleware.js';
 
 
 describe('ZavorthChannelPairingService', () => {

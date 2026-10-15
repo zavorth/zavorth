@@ -1,4 +1,4 @@
-import { ChannelMeshConsistencyService } from '../../src/services/ChannelMeshConsistencyService.js';
+import { ChannelMeshConsistencyService } from '../../src/domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import { ProviderMeshReadinessService } from '../../src/services/ProviderMeshReadinessService.js';
 import { RuntimeAdapterClosureService } from '../../src/services/RuntimeAdapterClosureService.js';
 

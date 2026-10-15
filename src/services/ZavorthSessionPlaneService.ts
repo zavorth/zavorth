@@ -5,7 +5,7 @@ import {
 import {
   GatewayChannelRegistryService,
   type GatewayChannelRegistryEntry,
-} from './GatewayChannelRegistryService.js';
+} from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import {
   GatewaySessionStoreService,
   type GatewayCanonicalSessionTarget,

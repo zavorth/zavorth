@@ -14,7 +14,7 @@ import type {
   GatewaySessionToolDescriptor,
 } from '../../runtime/sessions/GatewaySessionToolsService.js';
 import type { ZavorthProductModeSnapshot } from '../../services/ProductModeService.js';
-import type { ProductChannelExperienceSnapshot } from '../../services/ProductChannelExperienceService.js';
+import type { ProductChannelExperienceSnapshot } from '../../domain/channels/application/services/ProductChannelExperienceService.js';
 import type { ModeEscalationSnapshot } from '../ModeEscalationContract.js';
 import type { HybridMemoryRecallResult } from '../HybridMemoryContract.js';
 import type { ZavorthAgentGatewaySnapshot } from '../../runtime/agent/index.js';

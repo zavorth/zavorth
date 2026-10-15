@@ -1,4 +1,4 @@
-import { ZavorthChannelCapabilitiesService } from '../../src/services/ZavorthChannelCapabilitiesService';
+import { ZavorthChannelCapabilitiesService } from '../../src/domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
 import {
   ZavorthPresentationAdapterService,
   type UniversalResponse,

@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index';
 import { buildZavorthConfig } from '../../src/config/sections/configFactory';
-import { ChannelProviderDoctorService } from '../../src/services/ChannelProviderDoctorService';
+import { ChannelProviderDoctorService } from '../../src/domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
 
 describe('ChannelProviderDoctorService', () => {
   const originalEnv = process.env;

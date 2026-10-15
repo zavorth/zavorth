@@ -13,8 +13,8 @@ import { ZavorthSessionPlaneService } from '../../../../services/ZavorthSessionP
 import { ZavorthSessionToolsService } from '../../../../runtime/sessions/ZavorthSessionToolsService.js';
 import { ZavorthTeamCatalogService } from '../../../../services/ZavorthTeamCatalogService.js';
 import { ZavorthToolSurfaceService } from '../../../../services/ZavorthToolSurfaceService.js';
-import { GatewayChannelRegistryService } from '../../../../services/GatewayChannelRegistryService.js';
-import { GatewayChannelRouterService } from '../../../../services/GatewayChannelRouterService.js';
+import { GatewayChannelRegistryService } from '../../../../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import { GatewayChannelRouterService } from '../../../../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import { GatewaySessionReadModelService } from '../../../../runtime/sessions/GatewaySessionReadModelService.js';
 import { GatewaySessionService } from '../../../../runtime/sessions/GatewaySessionService.js';
 import { GatewaySessionStoreService } from '../../../../runtime/sessions/GatewaySessionStoreService.js';

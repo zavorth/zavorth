@@ -1,7 +1,7 @@
 import type { ChannelAdapterStatus, ChannelFeatureSet } from '../../../../../src/contracts/ChannelMeshContract.js';
 import { ProviderChannelSmokeProofService } from '../../../../../src/domain/providers/application/services/ProviderChannelSmokeProofService.js';
 import { ProviderMeshReadinessService } from '../../../../../src/services/ProviderMeshReadinessService.js';
-import { ChannelMeshConsistencyService } from '../../../../../src/services/ChannelMeshConsistencyService.js';
+import { ChannelMeshConsistencyService } from '../../../../../src/domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 
 const features = (overrides: Partial<ChannelFeatureSet> = {}): ChannelFeatureSet => ({
   inbound: true,

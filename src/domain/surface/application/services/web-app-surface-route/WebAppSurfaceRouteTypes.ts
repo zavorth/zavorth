@@ -6,7 +6,7 @@ import type { ZavorthPackagePublisher } from '../../../../../platform/publish/Za
 import type {
   ChannelSetupAssistantApplyResult,
   ChannelSetupAssistantDoctorResult,
-} from '../../../../../services/ChannelSetupAssistantService.js';
+} from '../../../../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
 import type { CodexRemoteActionExecution } from '../../../../../services/CodexRemoteActionService.js';
 
 // Gateway snapshot input

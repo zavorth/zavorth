@@ -12,7 +12,7 @@ import type {
   MnemosDreamCycleSnapshot,
 } from '../contracts/MnemosDreamCycleContract.js';
 
-import { ZavorthChannelLiveCertificationService } from './ZavorthChannelLiveCertificationService.js';
+import { ZavorthChannelLiveCertificationService } from '../domain/channels/application/services/ZavorthChannelLiveCertificationService.js';
 import { ZavorthDynamicMissionHarnessService } from './ZavorthDynamicMissionHarnessService.js';
 import { ZavorthExecutionBackendProviderService } from './ZavorthExecutionBackendProviderService.js';
 import { ZavorthExperienceLearningDaemonService } from './ZavorthExperienceLearningDaemonService.js';

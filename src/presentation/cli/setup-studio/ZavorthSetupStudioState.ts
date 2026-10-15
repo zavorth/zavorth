@@ -9,7 +9,7 @@ import {
 import { INTEGRATION_CHANNEL_MANIFESTS } from '../../../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalogChannels.js';
 import { buildZavorthSetupStudioSteps } from './steps/ZavorthSetupStudioSteps.js';
 
-import { ChannelLongTailActivationService } from '../../../services/ChannelLongTailActivationService.js';
+import { ChannelLongTailActivationService } from '../../../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
 import { ZavorthCapabilityActionSurfaceService } from '../../../services/ZavorthCapabilityActionSurfaceService.js';
 import { ZavorthSetupStudioConfigStore } from './ZavorthSetupStudioConfigStore.js';

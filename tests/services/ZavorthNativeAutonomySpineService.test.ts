@@ -1,4 +1,4 @@
-import { ZavorthChannelLiveCertificationService } from '../../src/services/ZavorthChannelLiveCertificationService.js';
+import { ZavorthChannelLiveCertificationService } from '../../src/domain/channels/application/services/ZavorthChannelLiveCertificationService.js';
 import { ZavorthExecutionBackendProviderService } from '../../src/services/ZavorthExecutionBackendProviderService.js';
 import { ZavorthExperienceLearningDaemonService } from '../../src/services/ZavorthExperienceLearningDaemonService.js';
 import { ZavorthNativeAutonomySpineService } from '../../src/services/ZavorthNativeAutonomySpineService.js';

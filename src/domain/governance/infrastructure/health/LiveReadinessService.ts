@@ -10,7 +10,7 @@ import type {
   LiveReadinessStatus,
 } from '../../../../contracts/LiveReadinessContract.js';
 import { ZAVORTH_LIVE_READINESS_CONTRACT_VERSION } from '../../../../contracts/LiveReadinessContract.js';
-import { ChannelMeshConsistencyService } from '../../../../services/ChannelMeshConsistencyService.js';
+import { ChannelMeshConsistencyService } from '../../../../domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 
 import type { ProviderMeshReadinessProviderEntry } from '../../../../contracts/ProviderMeshReadinessContract.js';
 import type { RuntimeFamilyClosureEntry } from '../../../../contracts/RuntimeFamilyClosureContract.js';

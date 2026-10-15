@@ -11,8 +11,8 @@ import type {
   IntegrationProbeSnapshot,
   IntegrationProbeTransport,
 } from '../contracts/IntegrationHubContract.js';
-import type { ChannelProviderDoctorReport } from './ChannelProviderDoctorService.js';
-import { ChannelProviderDoctorService } from './ChannelProviderDoctorService.js';
+import type { ChannelProviderDoctorReport } from '../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
+import { ChannelProviderDoctorService } from '../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
 import { getChannelSetupGuidanceRegistry } from '../domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { IntegrationConnectorMeshService } from './IntegrationConnectorMeshService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';

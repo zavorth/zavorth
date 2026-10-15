@@ -4,7 +4,7 @@ import {
   type ZavorthControlSetupChecklistItemStatus,
   type ZavorthControlSetupChecklistSnapshot,
 } from '../contracts/ZavorthControlSetupChecklistContract.js';
-import { ChannelConnectionPlaybookService } from './ChannelConnectionPlaybookService.js';
+import { ChannelConnectionPlaybookService } from '../domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.js';
 
 import { ExecutionBackendPlaybookService } from './ExecutionBackendPlaybookService.js';
 import { ProviderConnectionPlaybookService } from './ProviderConnectionPlaybookService.js';

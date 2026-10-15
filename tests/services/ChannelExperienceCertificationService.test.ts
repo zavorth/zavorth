@@ -4,7 +4,7 @@ import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
 } from '../../src/contracts/ChannelMeshContract';
-import { ChannelExperienceCertificationService } from '../../src/services/ChannelExperienceCertificationService';
+import { ChannelExperienceCertificationService } from '../../src/domain/channels/application/services/ChannelExperienceCertificationService.js';
 
 const FIXED_NOW = new Date('2026-05-10T12:00:00.000Z');
 

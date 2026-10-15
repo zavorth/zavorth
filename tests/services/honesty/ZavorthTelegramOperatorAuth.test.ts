@@ -2,7 +2,7 @@ import {
   canTelegramActorWriteLearning,
   isTelegramHostMutationCommand,
   isZavorthTelegramOperator,
-} from '../../../src/services/ZavorthTelegramOperatorAuth.js';
+} from '../../../src/domain/channels/infrastructure/telegram/ZavorthTelegramOperatorAuth.js';
 
 jest.mock('../../../src/config/index.js', () => ({
   config: {

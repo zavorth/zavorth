@@ -1,7 +1,7 @@
 import {
   REACH_CHANNEL_SPINE_CONTRACT_VERSION,
   ReachChannelSpineService,
-} from '../../../../../src/services/ReachChannelSpineService.js';
+} from '../../../../../src/domain/channels/application/services/ReachChannelSpineService.js';
 import { REACH_CHANNEL_SPINE_CONTRACT_VERSION as CONTRACT_VERSION } from '../../../../../src/contracts/channel/ReachChannelSpineContract.js';
 
 describe('ReachChannelSpineService', () => {

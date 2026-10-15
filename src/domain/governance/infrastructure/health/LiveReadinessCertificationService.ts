@@ -12,8 +12,8 @@ import type {
 } from '../../../../contracts/LiveReadinessCertificationContract.js';
 import { ZAVORTH_LIVE_READINESS_CERTIFICATION_CONTRACT_VERSION } from '../../../../contracts/LiveReadinessCertificationContract.js';
 
-import { ChannelLiveActivationService } from '../../../../services/ChannelLiveActivationService.js';
-import { ChannelLongTailActivationService } from '../../../../services/ChannelLongTailActivationService.js';
+import { ChannelLiveActivationService } from '../../../../domain/channels/infrastructure/runtime-access/ChannelLiveActivationService.js';
+import { ChannelLongTailActivationService } from '../../../../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 import { DiagnosticsQaMigrationLivePlaneService } from './DiagnosticsQaMigrationLivePlaneService.js';
 import { FileDocumentDiffLivePlaneService } from '../../../../services/FileDocumentDiffLivePlaneService.js';
 import { LiveReadinessService } from './LiveReadinessService.js';

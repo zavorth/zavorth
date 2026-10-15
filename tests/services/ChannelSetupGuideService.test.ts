@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ChannelSetupGuideService } from '../../src/services/ChannelSetupGuideService.js';
+import { ChannelSetupGuideService } from '../../src/domain/channels/infrastructure/setup-guide/ChannelSetupGuideService.js';
 import { getChannelSetupGuidanceRegistry } from '../../src/domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { instagramSetupGuidance } from '../../src/domain/channels/infrastructure/transports/instagram/instagramSetupGuidance.js';
 import { signalSetupGuidance } from '../../src/domain/channels/infrastructure/transports/signal/signalSetupGuidance.js';

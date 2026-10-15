@@ -12,7 +12,7 @@ import { logger } from '../logger.js';
  * - WhatsApp: WhatsAppChannelAdapter.ts → onMessageReceived → eventBus.emit
  */
 
-import { ZavorthChannelMessageMiddleware } from '../services/ZavorthChannelMessageMiddleware.js';
+import { ZavorthChannelMessageMiddleware } from '../domain/channels/infrastructure/gateway/ZavorthChannelMessageMiddleware.js';
 
 // Singleton instance for use across gateways
 

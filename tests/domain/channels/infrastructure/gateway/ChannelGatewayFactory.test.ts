@@ -5,7 +5,7 @@ import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewa
 import { PLATFORM_KEYS } from '../../../../../src/contracts/core/PlatformContract.js';
 import { GatewayRuntime } from '../../../../../src/gateways/core/GatewayRuntime.js';
 import { ZavorthPresentationAdapterService } from '../../../../../src/services/ZavorthPresentationAdapterService.js';
-import { getChannelCapabilitiesService } from '../../../../../src/services/ZavorthChannelCapabilitiesService.js';
+import { getChannelCapabilitiesService } from '../../../../../src/domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

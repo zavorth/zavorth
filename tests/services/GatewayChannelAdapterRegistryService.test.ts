@@ -1,4 +1,4 @@
-import { GatewayChannelAdapterRegistryService } from '../../src/services/GatewayChannelAdapterRegistryService.js';
+import { GatewayChannelAdapterRegistryService } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
 import {
   DiscordRuntimeChannelAdapter,
   IMessageRuntimeChannelAdapter,
@@ -7,7 +7,7 @@ import {
   TelegramRuntimeChannelAdapter,
   WhatsAppRuntimeChannelAdapter,
   WebRuntimeChannelAdapter,
-} from '../../src/services/GatewayRuntimeChannelAdapters.js';
+} from '../../src/domain/channels/infrastructure/gateway/GatewayRuntimeChannelAdapters.js';
 
 describe('GatewayChannelAdapterRegistryService', () => {
   it('overlays runtime descriptors onto canonical adapters', () => {

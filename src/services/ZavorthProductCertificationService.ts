@@ -11,7 +11,7 @@ import {
 
 import { ZavorthAgentKernelSnapshotService } from './ZavorthAgentKernelSnapshotService.js';
 import { ZavorthProductExcellenceService } from './ZavorthProductExcellenceService.js';
-import { ZavorthChannelLiveCanaryService } from './ZavorthChannelLiveCanaryService.js';
+import { ZavorthChannelLiveCanaryService } from '../domain/channels/infrastructure/runtime-access/ZavorthChannelLiveCanaryService.js';
 import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthProviderActivationService } from './ZavorthProviderActivationService.js';
 import { logger } from '../logger.js';

@@ -8,7 +8,7 @@ import type {
 import { ZAVORTH_NATIVE_INTEGRATION_CONTRACT_VERSION } from '../contracts/native/ZavorthNativeIntegrationContract.js';
 
 import { GROUPS, PRIMITIVES } from './CapabilityNormalizationCatalog.js';
-import { ChannelLongTailActivationService } from './ChannelLongTailActivationService.js';
+import { ChannelLongTailActivationService } from '../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 import { ProviderIntegrationRegistry } from './providers/catalog/ProviderIntegrationRegistry.js';
 
 export type ZavorthNativeIntegrationRuntime = {

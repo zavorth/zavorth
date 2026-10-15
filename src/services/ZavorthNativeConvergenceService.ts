@@ -13,7 +13,7 @@ import {
 } from '../contracts/ConvergenceReadinessContract.js';
 
 import { buildZavorthCliRuntimeTuiSnapshot } from '../cli/hud/ZavorthCliRuntimeTuiProjection.js';
-import { ChannelLongTailActivationService } from './ChannelLongTailActivationService.js';
+import { ChannelLongTailActivationService } from '../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 import { ProviderLongTailActivationService } from './ProviderLongTailActivationService.js';
 import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
 import { ZavorthMnemosFtsIndexService } from './ZavorthMnemosFtsIndexService.js';

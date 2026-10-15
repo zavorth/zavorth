@@ -8,7 +8,7 @@ import {
   inspectSlackChannel,
   inspectTelegramChannel,
   inspectWhatsAppChannel,
-} from './channel-provider-doctor/ChannelProviderNativeInspectors.js';
+} from '../../../../channel-provider-doctor/ChannelProviderNativeInspectors.js';
 
 import {
 inspectEmailChannel,
@@ -18,7 +18,7 @@ inspectEmailChannel,
   safeReadChannelProviderDoctorJson,
   writeChannelProviderDoctorReport,
   type ChannelProviderDoctorEnvironment,
-} from './channel-provider-doctor/ChannelProviderDoctorSupport.js';
+} from '../../../../channel-provider-doctor/ChannelProviderDoctorSupport.js';
 import { asRecordLike, readRecord } from '../utils/metadataAccess.js';
 
 export type ChannelProviderDoctorItem = {

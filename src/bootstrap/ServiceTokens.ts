@@ -36,8 +36,8 @@ import type { GatewaySessionService } from '../runtime/sessions/GatewaySessionSe
 import type { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
 import type { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
 import type { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
-import type { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
-import type { GatewayChannelRouterService } from '../services/GatewayChannelRouterService.js';
+import type { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import type { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 import type { MemoryService } from '../domain/memory/infrastructure/persistence/MemoryService.js';
 import type { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneService.js';
 import type { ZavorthMemoryPlaneService } from '../services/ZavorthMemoryPlaneService.js';

@@ -1,4 +1,4 @@
-import { ZavorthChannelDeepeningService } from '../../src/services/ZavorthChannelDeepeningService.js';
+import { ZavorthChannelDeepeningService } from '../../src/domain/channels/application/services/ZavorthChannelDeepeningService.js';
 
 describe('ZavorthChannelDeepeningService', () => {
   it('builds an all-channel readiness map with setup, doctor, pairing, proof and outbox coverage', () => {

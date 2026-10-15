@@ -8,7 +8,7 @@ import {
 } from '../../channels/formatting/ChannelMessageLimitDirectory.js';
 import {
   getChannelCapabilitiesService,
-} from '../../services/ZavorthChannelCapabilitiesService.js';
+} from '../../domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
 import { GatewaySessionRouter } from '../session-routing/GatewaySessionRouter.js';
 import { GatewayLifecycle } from './GatewayLifecycle.js';
 import { attachSystemLifecycleGatewayBridge } from '../events/lifecycleGatewayBridge.js';

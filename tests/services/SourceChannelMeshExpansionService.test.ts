@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { SlackChannelPack } from '../../src/adapters/channels/SlackChannelPack.js';
 import { WhatsAppChannelPack } from '../../src/adapters/channels/WhatsAppChannelPack.js';
-import { SourceChannelMeshExpansionService } from '../../src/services/SourceChannelMeshExpansionService.js';
-import { SourceChannelSecretPolicyService } from '../../src/services/SourceChannelSecretPolicyService.js';
-import { SourceChannelSimulatorService } from '../../src/services/SourceChannelSimulatorService.js';
+import { SourceChannelMeshExpansionService } from '../../src/domain/channels/application/mesh/SourceChannelMeshExpansionService.js';
+import { SourceChannelSecretPolicyService } from '../../src/domain/channels/infrastructure/security/SourceChannelSecretPolicyService.js';
+import { SourceChannelSimulatorService } from '../../src/domain/channels/infrastructure/mesh/SourceChannelSimulatorService.js';
 
 describe('SourceChannelMeshExpansionService Connector registry', () => {
   const now = () => new Date('2026-05-05T16:00:00.000Z');

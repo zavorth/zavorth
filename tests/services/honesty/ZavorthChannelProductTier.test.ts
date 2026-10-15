@@ -2,7 +2,7 @@ import {
   channelMayClaimProduction,
   listChannelProductTiers,
   resolveChannelProductTier,
-} from '../../../src/services/ZavorthChannelProductTier.js';
+} from '../../../src/domain/channels/domain/contracts/ZavorthChannelProductTier.js';
 
 describe('ZavorthChannelProductTier', () => {
   it('lists T0-T3 catalog entries', () => {

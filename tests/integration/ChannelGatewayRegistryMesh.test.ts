@@ -1,5 +1,5 @@
 import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
-import { ChannelMeshConsistencyService } from '../../src/services/ChannelMeshConsistencyService.js';
+import { ChannelMeshConsistencyService } from '../../src/domain/channels/application/mesh/ChannelMeshConsistencyService.js';
 import {
   ChannelGatewayRegistry,
   type SurfacePlatformDescriptor,

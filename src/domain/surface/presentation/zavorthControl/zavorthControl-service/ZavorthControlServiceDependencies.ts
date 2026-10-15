@@ -69,9 +69,9 @@ export { RemoteTransportDoctorService } from '../../../../../services/RemoteTran
 export { ZavorthSessionPlaneService } from '../../../../../services/ZavorthSessionPlaneService.js';
 export { ZavorthSessionToolsService } from '../../../../../../src/domain/surface/infrastructure/session/ZavorthSessionToolsService.js';
 export { ZavorthToolSurfaceService } from '../../../../../services/ZavorthToolSurfaceService.js';
-export { GatewayChannelAdapterRegistryService } from '../../../../../services/GatewayChannelAdapterRegistryService.js';
-export { GatewayChannelRegistryService } from '../../../../../services/GatewayChannelRegistryService.js';
-export { GatewayChannelRouterService } from '../../../../../services/GatewayChannelRouterService.js';
+export { GatewayChannelAdapterRegistryService } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
+export { GatewayChannelRegistryService } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+export { GatewayChannelRouterService } from '../../../../../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
 export { GatewaySessionReadModelService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionReadModelService.js';
 export { GatewaySessionService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionService.js';
 export { GatewaySessionStoreService } from '../../../../../../src/domain/surface/infrastructure/session/GatewaySessionStoreService.js';
@@ -88,7 +88,7 @@ export {
   TeamsRuntimeChannelAdapter,
   EmailRuntimeChannelAdapter,
   WhatsAppRuntimeChannelAdapter,
-} from '../../../../../services/GatewayRuntimeChannelAdapters.js';
+} from '../../../../../domain/channels/infrastructure/gateway/GatewayRuntimeChannelAdapters.js';
 export { NodeInvokeService } from '../../../../../services/NodeInvokeService.js';
 export { NodePairingService } from '../../../../../services/NodePairingService.js';
 

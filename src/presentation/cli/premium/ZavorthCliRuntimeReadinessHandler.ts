@@ -270,8 +270,8 @@ export async function runExperienceLayerDailyUseCertification(rawArgs: string[] 
 }
 
 export async function runGatewaySpine(rawArgs: string[] = []): Promise<number> {
-  const { GatewayChannelRegistryService } = await import('../../../services/GatewayChannelRegistryService.js');
-  const { GatewaySpineService } = await import('../../../services/GatewaySpineService.js');
+  const { GatewayChannelRegistryService } = await import('../../../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js');
+  const { GatewaySpineService } = await import('../../../domain/channels/infrastructure/gateway/GatewaySpineService.js');
   const view = String(rawArgs[0] || 'status').trim().toLowerCase();
   const asJson = rawArgs.includes('--json');
   const service = new GatewaySpineService({

@@ -26,9 +26,9 @@ import { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewa
 import { ZavorthMutationPlaneService } from '../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { ZavorthPublicTunnelService } from '../../../../services/ZavorthPublicTunnelService.js';
 import { CapabilityLifecycleService } from '../../../../services/CapabilityLifecycleService.js';
-import { ChannelInstallScaffoldService } from '../../../../services/ChannelInstallScaffoldService.js';
-import { ChannelProviderDoctorService } from '../../../../services/ChannelProviderDoctorService.js';
-import { ChannelSetupAssistantService } from '../../../../services/ChannelSetupAssistantService.js';
+import { ChannelInstallScaffoldService } from '../../../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
+import { ChannelProviderDoctorService } from '../../../../domain/channels/infrastructure/gateway/ChannelProviderDoctorService.js';
+import { ChannelSetupAssistantService } from '../../../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
 import { CompanionControlService } from '../../../../services/CompanionControlService.js';
 import { CompanionWorkspaceOptimizerService } from '../../../../services/CompanionWorkspaceOptimizerService.js';
 import { ComputerUseWatchModePolicyFileService } from '../../../../services/ComputerUseWatchModePolicyFileService.js';

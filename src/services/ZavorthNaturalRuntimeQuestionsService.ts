@@ -5,7 +5,7 @@ import {
   type ZavorthNaturalRuntimeQuestionsSnapshot,
 } from '../contracts/ZavorthNaturalRuntimeQuestionsContract.js';
 import type { ZavorthTerminalBackendDescriptor } from '../contracts/ZavorthTerminalBackendsContract.js';
-import { GatewaySpineService } from './GatewaySpineService.js';
+import { GatewaySpineService } from '../domain/channels/infrastructure/gateway/GatewaySpineService.js';
 import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.js';
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';

@@ -1,4 +1,4 @@
-import { ZavorthChannelMessageMiddleware } from '../../src/services/ZavorthChannelMessageMiddleware';
+import { ZavorthChannelMessageMiddleware } from '../../src/domain/channels/infrastructure/gateway/ZavorthChannelMessageMiddleware.js';
 
 describe('ZavorthChannelMessageMiddleware', () => {
   let middleware: ZavorthChannelMessageMiddleware;

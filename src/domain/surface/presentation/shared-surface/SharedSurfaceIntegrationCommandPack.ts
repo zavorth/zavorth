@@ -15,7 +15,7 @@ import type { ZavorthRemoteTransportService } from '../../../../services/Zavorth
 import {
   ChannelExperienceConsistencyService,
   type ChannelExperienceConsistencySnapshot,
-} from '../../../../services/ChannelExperienceConsistencyService.js';
+} from '../../../../domain/channels/application/services/ChannelExperienceConsistencyService.js';
 import type {
   SurfaceBlock,
   SurfaceReceiptStatus,

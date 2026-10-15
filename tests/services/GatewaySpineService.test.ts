@@ -1,5 +1,5 @@
-import { GatewaySpineService } from '../../src/services/GatewaySpineService.js';
-import type { GatewayChannelRegistrySnapshot } from '../../src/services/GatewayChannelRegistryService.js';
+import { GatewaySpineService } from '../../src/domain/channels/infrastructure/gateway/GatewaySpineService.js';
+import type { GatewayChannelRegistrySnapshot } from '../../src/domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 
 describe('GatewaySpineService', () => {
   it('builds a canonical gateway spine snapshot shared by Web, CLI and Telegram', () => {
