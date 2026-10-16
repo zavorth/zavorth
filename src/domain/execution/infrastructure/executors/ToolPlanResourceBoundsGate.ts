@@ -200,6 +200,7 @@ export class ToolPlanResourceBoundsGate {
     if (ledger) {
       try {
         const event = ledger.append({
+          runId: null,
           kind: 'approval',
           surface: 'tool-executor',
           title: `Plan resource bounds violation: ${rule}`,
