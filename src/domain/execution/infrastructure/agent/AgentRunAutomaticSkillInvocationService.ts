@@ -1,8 +1,17 @@
-import type { ILlmProvider, LlmResponse } from '../../../../providers/ILlmProvider.js';
 import type { UniversalAgentRequest, UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
-import { SkillRouter } from '../../../../skills/SkillRouter.js';
-import { CanonicalSkillLoader } from '../../../../domain/ecosystem/skills/CanonicalSkillLoader.js';
-import { UniversalSkillBridgeRuntimeService } from '../../../../skills/UniversalSkillBridgeRuntimeService.js';
+import { CanonicalSkillLoader, type SkillMetadata } from '../../../../domain/ecosystem/skills/CanonicalSkillLoader.js';
+import type { SkillSelection } from '../../../../domain/ecosystem/skills/SkillRouter.js';
+import { UniversalSkillBridgeRuntimeService } from '../../../../domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.js';
+import {
+  getUnifiedApprovalHarness,
+  type UnifiedApprovalHarnessService,
+} from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { LocalEmbeddingService } from '../../../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import {
+  cosineSimilarity,
+  type SemanticEmbedder,
+} from '../../../../shared/runtime/agent/tools/SemanticIntentMatcher.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export type AgentRunAutomaticSkillInvocationSnapshot = {
@@ -12,7 +21,8 @@ export type AgentRunAutomaticSkillInvocationSnapshot = {
   status: 'selected' | 'skipped' | 'blocked' | 'failed';
   selectedSkillName: string | null;
   supportSkillName: string | null;
-  mode: 'dry-run';
+  /** Live executions only (F4). Legacy persisted snapshots may still carry 'dry-run'. */
+  mode: 'live' | 'dry-run';
   bridgeStatus: string | null;
   receiptIds: string[];
   promptEnvelopeText: string | null;
@@ -21,40 +31,116 @@ export type AgentRunAutomaticSkillInvocationSnapshot = {
   skillCount: number;
 };
 
-type Runtime = {
-  now?: () => Date;
-  skillLoader?: Pick<CanonicalSkillLoader, 'loadAll'>;
-  skillRouter?: Pick<SkillRouter, 'routeSelection'>;
-  skillBridge?: Pick<UniversalSkillBridgeRuntimeService, 'invoke'>;
-};
+/**
+ * Semantic affinity floor for auto-selection — mirrors the canonical
+ * capability-discovery threshold (F2) so tool and skill selection share one
+ * semantic contract.
+ */
+export const AUTO_SKILL_SEMANTIC_THRESHOLD = 0.04;
+
+type SkillSelector = (requestText: string, skills: SkillMetadata[]) => Promise<SkillSelection>;
 
 type ApplyInput = {
   run: UniversalAgentRun;
   request: UniversalAgentRequest;
 };
 
-const DEFAULT_ROUTER_PROVIDER: ILlmProvider = {
-  name: 'zavorth-auto-skill-router',
-  async chat(): Promise<LlmResponse> {
-    return {
-      content: '{"primarySkillName":null,"supportSkillName":null}',
-      toolCalls: [],
-      finishReason: 'stop',
-    };
-  },
+type Runtime = {
+  now?: () => Date;
+  skillLoader?: Pick<CanonicalSkillLoader, 'loadAll'>;
+  skillSelector?: SkillSelector;
+  skillBridge?: Pick<UniversalSkillBridgeRuntimeService, 'invoke'>;
+  approvalHarness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval'>;
+  embedder?: SemanticEmbedder;
 };
+
+/** Declarative skill descriptor: name, description, frontmatter aliases and bundle tags. */
+function buildSkillDescriptor(skill: SkillMetadata): string {
+  return [skill.name, skill.description, ...(skill.aliases || []), ...(skill.bundleTags || [])]
+    .map((part) => String(part || '').trim())
+    .filter(Boolean)
+    .join(' ');
+}
+
+function normalizePhrase(text: string): string {
+  return collapseWhitespace(text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, ' '))
+    .trim();
+}
+
+/** Explicit skill id/alias mention scan — declarative short-circuit, same semantics as SkillRouter. */
+function findExplicitSkillMentions(userMessage: string, skills: SkillMetadata[]): string[] {
+  const normalizedMessage = ` ${normalizePhrase(userMessage)} `;
+  const mentions: Array<{ skillName: string; index: number }> = [];
+  for (const skill of skills) {
+    const aliases = new Set<string>([skill.name, skill.name.replaceAll('-', ' ')]);
+    for (const declaredAlias of skill.aliases || []) {
+      aliases.add(declaredAlias);
+      aliases.add(declaredAlias.replaceAll('-', ' '));
+    }
+    let bestIndex = Number.POSITIVE_INFINITY;
+    for (const alias of aliases) {
+      const index = normalizedMessage.indexOf(` ${normalizePhrase(alias)} `);
+      if (index !== -1 && index < bestIndex) {
+        bestIndex = index;
+      }
+    }
+    if (bestIndex !== Number.POSITIVE_INFINITY) {
+      mentions.push({ skillName: skill.name, index: bestIndex });
+    }
+  }
+  mentions.sort((a, b) => a.index - b.index);
+  return Array.from(new Set(mentions.map((mention) => mention.skillName)));
+}
+
+/**
+ * Default declarative skill selector (F4): explicit skill id/alias mentions
+ * short-circuit; otherwise selection runs by semantic affinity between the
+ * request text and each skill's declared descriptor through the canonical F2
+ * embedding pipeline (deterministic offline backend by default). No LLM stub:
+ * the null-returning dry router was eliminated.
+ */
+export function selectSkillsBySemanticAffinity(embedder: SemanticEmbedder): SkillSelector {
+  return async (requestText, skills) => {
+    const explicit = findExplicitSkillMentions(requestText, skills);
+    if (explicit.length > 0) {
+      return { primarySkillName: explicit[0] ?? null, supportSkillName: explicit[1] ?? null };
+    }
+    const requestVector = embedder(requestText);
+    if (!requestVector) {
+      return { primarySkillName: null, supportSkillName: null };
+    }
+    let best: { name: string; score: number } | null = null;
+    for (const skill of skills) {
+      const descriptorVector = embedder(buildSkillDescriptor(skill));
+      if (!descriptorVector) continue;
+      const score = cosineSimilarity(requestVector, descriptorVector);
+      if (score >= AUTO_SKILL_SEMANTIC_THRESHOLD && (!best || score > best.score)) {
+        best = { name: skill.name, score };
+      }
+    }
+    return { primarySkillName: best?.name ?? null, supportSkillName: null };
+  };
+}
 
 export class AgentRunAutomaticSkillInvocationService {
   private readonly now: () => Date;
   private readonly skillLoader: Pick<CanonicalSkillLoader, 'loadAll'>;
-  private readonly skillRouter: Pick<SkillRouter, 'routeSelection'>;
+  private readonly skillSelector: SkillSelector;
   private readonly skillBridge: Pick<UniversalSkillBridgeRuntimeService, 'invoke'>;
+  private readonly approvalHarness: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval'>;
 
   constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
     this.skillLoader = runtime.skillLoader || new CanonicalSkillLoader({ quiet: true });
-    this.skillRouter = runtime.skillRouter || new SkillRouter(DEFAULT_ROUTER_PROVIDER);
+    const embedder: SemanticEmbedder = runtime.embedder
+      || ((text: string) => new LocalEmbeddingService().embedSync(text));
+    this.skillSelector = runtime.skillSelector || selectSkillsBySemanticAffinity(embedder);
     this.skillBridge = runtime.skillBridge || new UniversalSkillBridgeRuntimeService({ now: this.now });
+    this.approvalHarness = runtime.approvalHarness || getUnifiedApprovalHarness();
   }
 
   public async apply(input: ApplyInput): Promise<AgentRunAutomaticSkillInvocationSnapshot> {
@@ -80,7 +166,7 @@ export class AgentRunAutomaticSkillInvocationService {
       });
     }
 
-    const selection = await this.skillRouter.routeSelection(input.request.text, skills);
+    const selection = await this.skillSelector(input.request.text, skills);
     const selectedSkill = selection.primarySkillName
       ? skills.find((skill) => skill.name === selection.primarySkillName) || null
       : null;
@@ -95,7 +181,29 @@ export class AgentRunAutomaticSkillInvocationService {
         bridgeStatus: null,
         receiptIds: [],
         promptEnvelopeText: null,
-        reason: 'No governed skill was selected for this turn.',
+        reason: 'No governed skill matched this turn with enough semantic affinity.',
+        skillCount: skills.length,
+      });
+    }
+
+    // F4 governance invariant: auto-invocation only proceeds when the active
+    // workspace mandate (standing grant) covers the skill namespace.
+    const governance = this.approvalHarness.evaluateAutoApproval({
+      actionName: `skill.invoke:${selectedSkill.name}`,
+      riskLevel: 'low',
+      sessionId: input.run.sessionId,
+    });
+    if (!governance.autoApproved) {
+      return this.finalizeSnapshot({
+        run: input.run,
+        generatedAt,
+        status: 'blocked',
+        selectedSkillName: selectedSkill.name,
+        supportSkillName: selection.supportSkillName || null,
+        bridgeStatus: 'approval-required',
+        receiptIds: [],
+        promptEnvelopeText: null,
+        reason: `Auto-skill invocation blocked by the UnifiedApprovalHarness: ${governance.reason || 'no active workspace mandate covers this skill.'}`,
         skillCount: skills.length,
       });
     }
@@ -104,7 +212,7 @@ export class AgentRunAutomaticSkillInvocationService {
       const bridgeSnapshot = await this.skillBridge.invoke({
         skillName: selectedSkill.name,
         intent: input.request.text,
-        mode: 'dry-run',
+        mode: 'live',
         channel: input.request.channel,
         sessionId: input.run.sessionId,
         actorId: input.run.userId,
@@ -130,7 +238,7 @@ export class AgentRunAutomaticSkillInvocationService {
           ? null
           : normalizeText((bridgeSnapshot as { promptEnvelope?: { text?: unknown } | null }).promptEnvelope?.text) || null,
         reason: blockedByBridge ? `Auto-skill invocation blocked by governed bridge (${bridgeStatus || 'blocked'}).`
-          : `Auto-selected governed skill "${selectedSkill.name}" em modo dry-run.`,
+          : `Auto-selected governed skill "${selectedSkill.name}" invoked live under the active workspace mandate.`,
         skillCount: skills.length,
       });
     } catch (error: unknown) {
@@ -169,7 +277,7 @@ export class AgentRunAutomaticSkillInvocationService {
       status: input.status,
       selectedSkillName: input.selectedSkillName,
       supportSkillName: input.supportSkillName,
-      mode: 'dry-run',
+      mode: 'live',
       bridgeStatus: input.bridgeStatus,
       receiptIds: input.receiptIds,
       promptEnvelopeText: input.promptEnvelopeText,
@@ -224,6 +332,7 @@ function readSnapshot(value: unknown): AgentRunAutomaticSkillInvocationSnapshot 
   if (!status) {
     return null;
   }
+  const legacyMode = String(record.mode || '').trim() === 'dry-run' ? 'dry-run' : 'live';
   return {
     contractVersion: 'agent-run-automatic-skill-invocation/1',
     source: 'AgentRunAutomaticSkillInvocationService',
@@ -231,7 +340,7 @@ function readSnapshot(value: unknown): AgentRunAutomaticSkillInvocationSnapshot 
     status,
     selectedSkillName: normalizeNullable(record.selectedSkillName),
     supportSkillName: normalizeNullable(record.supportSkillName),
-    mode: 'dry-run',
+    mode: legacyMode,
     bridgeStatus: normalizeNullable(record.bridgeStatus),
     receiptIds: Array.isArray(record.receiptIds) ? record.receiptIds.map((item) => String(item ?? '').trim()).filter(Boolean) : [],
     promptEnvelopeText: normalizeNullable(record.promptEnvelopeText),
