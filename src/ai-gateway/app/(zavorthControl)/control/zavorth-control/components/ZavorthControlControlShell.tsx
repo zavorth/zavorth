@@ -26,6 +26,7 @@ import { useZavorthControlOperatorWorkbench } from './useZavorthControlOperatorW
 import { useZavorthControlSalesPackBusinessMode } from './useZavorthControlSalesPackBusinessMode';
 import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { ZavorthControlResizableSidebar } from './ZavorthControlResizableSidebar';
+import { CanvasArtifactDrawerHost } from './CanvasArtifactDrawerHost';
 import { ExtensionSlotRenderer } from '@/shared/components/extensions/ExtensionSlotRenderer';
 import type { ZavorthControlRunObservatorySnapshot } from '../contracts/index';
 import type { CanvasPanelProps } from './ZavorthControlCanvasPanel.js';
@@ -400,6 +401,8 @@ export function ZavorthControlControlShell({
         <span>viewModel.dynamicWorkflow / Dynamic Workflow / viewModel.effortControl / Effort Control</span>
         <span>ctrlKey metaKey wsReconnectAttempt={model.wsReconnectAttempt}</span>
       </div>
+
+      <CanvasArtifactDrawerHost />
     </div>
   );
 }

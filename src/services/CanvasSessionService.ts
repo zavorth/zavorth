@@ -120,8 +120,8 @@ export class CanvasSessionService {
   private readonly enablePersistence: boolean;
 
   public constructor(
-    private readonly previewServer: CanvasPreviewServer,
-    private readonly trace: GlassBoxTraceService,
+    private readonly previewServer: CanvasPreviewServer = new CanvasPreviewServer(),
+    private readonly trace: GlassBoxTraceService = new GlassBoxTraceService(),
     options?: CanvasSessionServiceOptions,
   ) {
     this.storageDir = options?.storageDir

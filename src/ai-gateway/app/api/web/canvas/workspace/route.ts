@@ -118,6 +118,12 @@ export async function GET(request: Request) {
       const recurrences = getCanvasTelemetrySink().recurrences(threshold);
       return NextResponse.json({ ok: true, result: { recurrences } });
     }
+    if (getAction === "latest-visual-artifact") {
+      const services = getCanvasServices();
+      const session = await services.sessionService.getOrCreate(url.searchParams.get("sessionId"));
+      const artifact = services.sessionService.getLatestVisualArtifact(session.sessionId);
+      return NextResponse.json({ ok: true, result: { artifact } });
+    }
     const snapshot = await workspace.buildSnapshot({
       limit: Number(url.searchParams.get("limit") || 12),
       includeSources: url.searchParams.get("includeSources") !== "false",

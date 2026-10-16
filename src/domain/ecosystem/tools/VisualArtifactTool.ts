@@ -1,0 +1,128 @@
+import { BaseTool } from './BaseTool.js';
+import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import { CanvasSessionService } from '../../../services/CanvasSessionService.js';
+import { canvasNodeSchema } from '../../surface/canvas/domain/CanvasNodeSchemas.js';
+
+export type VisualArtifactKind = 'chart' | 'table' | 'form_approval' | 'code_preview' | 'document';
+
+const VISUAL_ARTIFACT_KINDS: readonly VisualArtifactKind[] = [
+  'chart',
+  'table',
+  'form_approval',
+  'code_preview',
+  'document',
+];
+
+export class VisualArtifactTool extends BaseTool {
+  public readonly name = 'emit_visual_artifact';
+
+  public readonly description =
+    'Emits a semantic visual artifact into the Zavorth Studio artifact drawer. The payload carries canvas nodes (validated against the governed canvas schemas); the drawer renders them as interactive widgets without any hand-written UI. Presentation-only: opening the drawer never mutates workspace data.';
+
+  public readonly parameters: ToolDefinition['parameters'] = {
+    type: 'object',
+    properties: {
+      title: {
+        type: 'string',
+        description: 'Human-readable artifact title (e.g. "Network port audit").',
+      },
+      kind: {
+        type: 'string',
+        enum: [...VISUAL_ARTIFACT_KINDS],
+        description: 'Presentation intent for the drawer: chart, table, form_approval, code_preview, or document.',
+      },
+      payload: {
+        type: 'object',
+        description: 'The artifact body as canvas nodes: { "nodes": [ { "id", "type": "card"|"metric"|"flow"|"ticker"|"container", ... } ] }. Validated against the governed canvas schemas before persistence.',
+      },
+      session_id: {
+        type: 'string',
+        description: 'Optional existing canvas session ID. A session is created on demand when omitted.',
+      },
+    },
+    required: ['title', 'kind', 'payload'],
+  };
+
+  public readonly service: CanvasSessionService;
+  public lastResult: {
+    attemptId: string;
+    sessionId: string;
+    title: string;
+    kind: VisualArtifactKind;
+  } | null = null;
+
+  public constructor(options?: { service?: CanvasSessionService }) {
+    super();
+    this.service = options?.service || new CanvasSessionService();
+  }
+
+  public async execute(args: Record<string, unknown>): Promise<string> {
+    const title = typeof args.title === 'string' && args.title.trim() ? args.title.trim() : '';
+    if (!title) {
+      throw new Error('emit_visual_artifact requires a non-empty title.');
+    }
+
+    const kind = VISUAL_ARTIFACT_KINDS.find((candidate) => candidate === args.kind);
+    if (!kind) {
+      throw new Error(
+        `emit_visual_artifact requires kind to be one of: ${VISUAL_ARTIFACT_KINDS.join(', ')}.`,
+      );
+    }
+
+    const payload = (args.payload ?? null) as { nodes?: unknown } | null;
+    const rawNodes = Array.isArray(payload?.nodes) ? payload.nodes : null;
+    if (!rawNodes || rawNodes.length === 0) {
+      throw new Error('emit_visual_artifact requires payload.nodes to be a non-empty array of canvas nodes.');
+    }
+
+    const parsedNodes = rawNodes.map((node, index) => {
+      const validated = canvasNodeSchema.safeParse(node);
+      if (!validated.success) {
+        throw new Error(
+          `payload.nodes[${index}] is not a valid canvas node: ${validated.error.issues
+            .map((issue) => issue.message)
+            .join('; ')}`,
+        );
+      }
+      return validated.data;
+    });
+
+    const sessionIdInput =
+      typeof args.session_id === 'string' && args.session_id.trim() ? args.session_id.trim() : null;
+    const session = await this.service.getOrCreate(sessionIdInput);
+
+    const document = {
+      schemaVersion: '1.0.0',
+      canvasId: `artifact-${globalThis.crypto.randomUUID().slice(0, 8)}`,
+      title,
+      nodes: parsedNodes,
+    };
+
+    const record = this.service.recordVisualArtifact(session.sessionId, {
+      title,
+      kind,
+      document,
+    });
+
+    if (!record) {
+      throw new Error(`Canvas session "${session.sessionId}" rejected the visual artifact emission.`);
+    }
+
+    this.lastResult = {
+      attemptId: record.attemptId,
+      sessionId: record.sessionId,
+      title: record.title,
+      kind,
+    };
+
+    return [
+      `### Visual artifact emitted to the Studio drawer`,
+      `- **Title**: ${title}`,
+      `- **Kind**: ${kind}`,
+      `- **Nodes**: ${parsedNodes.length} validated canvas node(s)`,
+      `- **Session**: \`${record.sessionId}\``,
+      `- **Attempt**: \`${record.attemptId}\``,
+      `- **Drawer**: the artifact is live — the Studio drawer renders it reactively.`,
+    ].join('\n');
+  }
+}
