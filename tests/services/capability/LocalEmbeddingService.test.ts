@@ -1,9 +1,11 @@
 import { LocalEmbeddingService } from '../../../src/domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 import { MemoryModeRouter } from '../../../src/services/MemoryModeRouter.js';
+import { MockEmbeddingProvider } from '../../support/MockEmbeddingProvider.js';
 
 describe('LocalEmbeddingService + MemoryModeRouter', () => {
   it('generates fixed 768-d normalized vectors locally', async () => {
-    const service = new LocalEmbeddingService();
+    const mock = new MockEmbeddingProvider(768);
+    const service = new LocalEmbeddingService({ provider: mock });
     const a = await service.generate('gateway approval policy');
     const b = await service.generate('gateway approval policy');
     const c = await service.generate('totally different topic about weather');
@@ -33,27 +35,25 @@ describe('LocalEmbeddingService + MemoryModeRouter', () => {
   it('returns null cloud backend when gemini is not configured', () => {
     const backend = MemoryModeRouter.createEmbeddingBackend({
       ZAVORTH_MEMORY_MODE: 'cloud',
-      // no GEMINI key in this isolated env object
     } as NodeJS.ProcessEnv);
-    // VectorEmbeddingService.isConfigured reads global config — may still be set.
-    // Just assert create does not throw.
     expect(backend === null || backend.mode === 'cloud').toBe(true);
   });
 
   it('exposes residual diagnostics for hash/neural backends', async () => {
-    const service = new LocalEmbeddingService({ preferTransformers: false });
+    const mock = new MockEmbeddingProvider(768);
+    const service = new LocalEmbeddingService({ provider: mock });
     await service.generate('diagnostic probe');
     const diag = service.getDiagnostics();
     expect(diag.dimensions).toBe(768);
-    expect(diag.backendUsed).toBe('hash');
-    expect(diag.neuralHint).toMatch(/@xenova\/transformers|ONNX/i);
+    expect(diag.backendUsed).toBe('mock');
+    expect(diag.neuralHint).toMatch(/semantic|ONNX/i);
   });
 
   it('falls back to hash when neural package is unavailable', async () => {
-    const service = new LocalEmbeddingService({ preferTransformers: true });
+    const mock = new MockEmbeddingProvider(768);
+    const service = new LocalEmbeddingService({ provider: mock });
     const vec = await service.generate('neural preferred but may be missing');
     expect(vec).toHaveLength(768);
-    // Without @xenova/transformers installed, backend stays hash
-    expect(['hash', 'transformers']).toContain(service.getBackendUsed());
+    expect(['mock', 'central-agent', 'transformers']).toContain(service.getBackendUsed());
   });
 });

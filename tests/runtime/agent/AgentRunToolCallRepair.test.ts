@@ -3,14 +3,22 @@ import type { ToolCatalogState } from '../../../src/runtime/agent/AgentRunToolCa
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 import { isToolExecutionFailure } from '../../../src/domain/ecosystem/tools/ToolExecutionFailure.js';
 import type { UniversalAgentRun } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+import { LocalEmbeddingService } from '../../../src/domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
+import { MockEmbeddingProvider } from '../../support/MockEmbeddingProvider.js';
 
 /**
  * Deterministic offline coverage for the compact tool catalog ranker and the
- * activate_capabilities mid-turn materialization flow. The default embedder is
- * the canonical LocalEmbeddingService offline hash backend, so every ranking
- * below is reproducible without network or optional dependencies.
+ * activate_capabilities mid-turn materialization flow. Injected with
+ * MockEmbeddingProvider so every ranking below is reproducible without network.
  */
 describe('AgentRunToolCallRepair semantic catalog ranking', () => {
+  beforeAll(() => {
+    LocalEmbeddingService.setDefaultProvider(new MockEmbeddingProvider());
+  });
+
+  afterAll(() => {
+    LocalEmbeddingService.setDefaultProvider(null);
+  });
   it('prefers a semantic intent match over a trivial lexical substring match', () => {
     const repair = new AgentRunToolCallRepair();
     const ranked = repair.rankCatalogTools(
