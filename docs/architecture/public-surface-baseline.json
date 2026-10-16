@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-16T06:28:18.168Z",
+  "generatedAt": "2026-10-16T07:51:02.199Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [
@@ -8229,17 +8229,6 @@
       "tSurface",
       "tTelegram"
     ],
-    "src/infrastructure/external-agents/index.ts": [
-      "AcpTransportProbe",
-      "CliTransportProbe",
-      "HttpTransportProbe",
-      "McpTransportProbe",
-      "UnifiedReceiptMapper",
-      "isLoopbackOrPrivateHostname",
-      "isWindows",
-      "readBodyCapped",
-      "withProbeTimeout"
-    ],
     "src/infrastructure/surface-adapters/index.ts": [
       "AGUIAdapter",
       "AgentRunRuntimeEvent",
@@ -9422,13 +9411,6 @@
       "readBodyCapped",
       "withProbeTimeout"
     ],
-    "src/shared/runtime/adapters/external-executor/index.ts": [
-      "FixtureExternalExecutorSidecarClient",
-      "QUARANTINED_EXTERNAL_EXECUTOR_SIDECAR_LIFECYCLE",
-      "QuarantinedExternalExecutorSidecarAdapter",
-      "QuarantinedExternalExecutorSidecarAdapterOptions",
-      "QuarantinedExternalExecutorSidecarClient"
-    ],
     "src/shared/runtime/operator/index.ts": [
       "OPERATOR_CONTINUITY_ENVELOPE_KIND",
       "OPERATOR_CONTINUITY_ENVELOPE_VERSION",
@@ -9454,55 +9436,6 @@
       "requestFromActionGatewayInput",
       "resultFromActionResult",
       "resultFromToolOutcome"
-    ],
-    "src/shared/runtime/uni/index.ts": [
-      "C10NaturalSecurityEvaluation",
-      "C10NaturalSecurityEvaluationSnapshot",
-      "C10NaturalSecurityExpectationId",
-      "C10NaturalSecurityStatus",
-      "C10NaturalSecuritySuiteId",
-      "C10NaturalSecuritySuiteSnapshot",
-      "ConversationalPermissionGrant",
-      "ConversationalPermissionRequest",
-      "ConversationalPermissionScopeBoundary",
-      "ConversationalPermissionService",
-      "ConversationalPermissionUsage",
-      "ConversationalPermissionUseDecision",
-      "IntentSafetyClassifier",
-      "NaturalClarificationPolicy",
-      "NaturalClarificationPolicyService",
-      "PermissionNarrative",
-      "PermissionNarrativeService",
-      "TrustPostureService",
-      "TrustPostureSnapshot",
-      "TrustSliderLevel",
-      "TrustSliderPermissionBoundary",
-      "TrustSliderPolicyDecision",
-      "TrustSliderPolicyDecisionStatus",
-      "TrustSliderPolicyInput",
-      "TrustSliderPolicyService",
-      "TrustSliderPolicySnapshot",
-      "TrustSliderReceipt",
-      "TrustSliderReceiptDirection",
-      "TrustSliderRuntimeProfile",
-      "TrustSliderSandboxTier",
-      "UniversalIntentCategory",
-      "UniversalIntentContextHints",
-      "UniversalIntentDecision",
-      "UniversalIntentEvaluationHarness",
-      "UniversalIntentInput",
-      "UniversalIntentNextSafeAction",
-      "UniversalIntentPermissionScope",
-      "UniversalIntentRiskHints",
-      "UniversalIntentRiskLevel",
-      "UniversalIntentSafetyClassification",
-      "UniversalIntentService",
-      "UniversalIntentSideEffect",
-      "UniversalIntentSignalSnapshot",
-      "UniversalIntentTrustMode",
-      "UniversalIntentUserRole",
-      "UserAbstractionProfile",
-      "UserAbstractionProfileService"
     ]
   }
 }
