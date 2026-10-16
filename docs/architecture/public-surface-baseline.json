@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-15T09:32:04.065Z",
+  "generatedAt": "2026-10-16T06:28:18.168Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [
@@ -131,15 +131,6 @@
       "mapProviderCockpit",
       "scanZavorthControlSnapshotForSourceIdentityLeaks"
     ],
-    "src/ai-gateway/lib/acp/index.ts": [
-      "AcpManager",
-      "AcpSession",
-      "CliAgentInfo",
-      "acpManager",
-      "detectInstalledAgents",
-      "getAgentById",
-      "getAvailableAgents"
-    ],
     "src/ai-gateway/lib/compliance/index.ts": [
       "cleanupExpiredLogs",
       "getAuditLog",
@@ -154,19 +145,6 @@
     ],
     "src/ai-gateway/lib/oauth/providers/index.ts": [
       "PROVIDERS"
-    ],
-    "src/ai-gateway/lib/oauth/services/index.ts": [
-      "ClaudeService",
-      "CodexService",
-      "CursorService",
-      "GeminiCLIService",
-      "GitHubService",
-      "KiroService",
-      "OAuthService",
-      "OpenAIService",
-      "QoderService",
-      "QwenService",
-      "ZavorthBridgeService"
     ],
     "src/ai-gateway/lib/plugins/index.ts": [
       "ApiKeyInfo",
@@ -184,11 +162,6 @@
       "runOnResponse",
       "setPluginEnabled",
       "unregisterPlugin"
-    ],
-    "src/ai-gateway/lib/promptCache/index.ts": [
-      "analyzePrefix",
-      "generatePromptCacheKey",
-      "shouldInjectCacheControl"
     ],
     "src/ai-gateway/lib/providers/validation/index.ts": [
       "validateClaudeCodeCompatibleProvider",
@@ -247,19 +220,6 @@
       "translateToOllama",
       "translateToOpenAI"
     ],
-    "src/ai-gateway/shared/components/expressive/index.ts": [
-      "AgentState",
-      "ChatMessage",
-      "ContentBlock",
-      "ExpressivePromptBar",
-      "ExpressiveResponseRenderer",
-      "SparkIndicator",
-      "ToolCallBlock",
-      "useAgentStream"
-    ],
-    "src/ai-gateway/shared/hooks/index.ts": [
-      "useTheme"
-    ],
     "src/ai-gateway/shared/utils/index.ts": [
       "cn",
       "generateId",
@@ -267,29 +227,6 @@
       "getRelativeTime",
       "safeParseInt",
       "safeParseIntBounded"
-    ],
-    "src/ai-gateway/store/index.ts": [
-      "useNotificationStore",
-      "useProviderStore",
-      "useThemeStore",
-      "useUserStore"
-    ],
-    "src/ai-gateway/types/index.ts": [
-      "ApiKey",
-      "CallLog",
-      "Combo",
-      "ComboDefaults",
-      "ComboNode",
-      "ComboStrategy",
-      "KVPair",
-      "ModelUsageStats",
-      "ProviderConnection",
-      "ProviderNode",
-      "ProviderUsageStats",
-      "ProxyConfig",
-      "Settings",
-      "UsageEntry",
-      "UsageStats"
     ],
     "src/application/external-agents/index.ts": [
       "ExternalAgentConnectInput",
@@ -1031,6 +968,10 @@
       "ZavorthNormalizedInboundMessage",
       "ZavorthOutboundReplyInput",
       "ZavorthReplyPipelinePacket"
+    ],
+    "src/contracts/CodexRemoteActionContract.ts": [
+      "CodexRemoteActionExecution",
+      "CodexRemoteActionId"
     ],
     "src/contracts/CodexRuntimeContract.ts": [
       "CodexRuntimePublicAuditVocabulary",
@@ -3512,6 +3453,11 @@
       "ChangePreviewConfidence",
       "ChangePreviewDiffLine"
     ],
+    "src/contracts/ProductModeContract.ts": [
+      "ZavorthProductMode",
+      "ZavorthProductModeSnapshot",
+      "ZavorthProfile"
+    ],
     "src/contracts/proof/ProofLedgerContract.ts": [
       "PROOF_EVENT_KINDS",
       "PROOF_EVENT_STATUSES",
@@ -5608,6 +5554,8 @@
       "ZAVORTH_SATELLITE_DEVICE_LIVE_PLANE_CONTRACT_VERSION"
     ],
     "src/contracts/scheduler/ZavorthScheduledTaskContract.ts": [
+      "ToolApprovalVigency",
+      "ToolResourceBounds",
       "ZAVORTH_SCHEDULED_TASK_APPROVAL_TOOL",
       "ZAVORTH_SCHEDULED_TASK_CONTRACT_VERSION",
       "ZavorthScheduledTaskApprovalEnvelope",
@@ -6399,6 +6347,7 @@
       "PresentationSurfaceId"
     ],
     "src/contracts/ui/UiExtensionContract.ts": [
+      "StandardUiExtensionSlot",
       "UiExtensionDescriptor",
       "UiExtensionFailureEvent",
       "UiExtensionSlot"
@@ -8331,42 +8280,6 @@
       "renderZavorthCliQuickStart",
       "runZavorthCliQuickStart"
     ],
-    "src/providers/auth/index.ts": [
-      "ApiKeyAuth",
-      "AuthProvider",
-      "AwsSdkAuth",
-      "DeviceCodeAuth",
-      "OAuthAuth",
-      "ResolvedCredentials",
-      "VertexAuth",
-      "getAuth",
-      "registerAuth"
-    ],
-    "src/providers/catalog/index.ts": [
-      "FetchCatalog",
-      "ModelCapabilitiesSourceDeps",
-      "ModelCatalog",
-      "ModelInfo",
-      "StaticCatalog",
-      "VisionCapabilitySource",
-      "VisionQuery",
-      "VisionResolution",
-      "getCatalog",
-      "listCatalogs",
-      "registerCatalog",
-      "resolveVisionSync",
-      "resolveVisionWithOptionalLive",
-      "setLiveVisionDepsForTests"
-    ],
-    "src/providers/compat/index.ts": [
-      "AnthropicCompat",
-      "CompatLayer",
-      "DeepSeekCompat",
-      "GoogleCompat",
-      "OpenAICompat",
-      "getCompat",
-      "registerCompat"
-    ],
     "src/providers/plugins/index.ts": [
       "ProviderPlugin",
       "ProviderPluginDeclaration",
@@ -8399,29 +8312,6 @@
       "resolveEnvModelPin",
       "scoreCandidates",
       "selectModel"
-    ],
-    "src/providers/thinking/index.ts": [
-      "AnthropicThinking",
-      "DeepSeekThinking",
-      "GoogleThinking",
-      "OpenAIThinking",
-      "ThinkingAdapter",
-      "ThinkingLevelConfig",
-      "getThinking",
-      "registerThinking"
-    ],
-    "src/providers/transports/index.ts": [
-      "AnthropicTransport",
-      "BedrockTransport",
-      "CodexTransport",
-      "GeminiInteractionsTransport",
-      "GeminiInteractionsTransportOptions",
-      "GeminiTransport",
-      "KeyRotationHooks",
-      "OpenAITransport",
-      "RotatingKeyClient",
-      "StreamingKeyOperation",
-      "TransportAdapter"
     ],
     "src/runtime/agent/context/index.ts": [
       "CanonicalColdContextInput",
