@@ -1,27 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-16T19:49:52.602Z",
+  "generatedAt": "2026-10-16T21:17:25.839Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
-    "src/acp/index.ts": [
-      "AcpServerCapability",
-      "AcpServerManifest",
-      "AcpServerManifestEntry",
-      "AcpServerSessionReceipt",
-      "AcpServerSessionStatus",
-      "AcpServerSnapshot",
-      "AcpServerToolDef",
-      "ZAVORTH_ACP_SERVER_CONTRACT_VERSION",
-      "ZavorthAcpServer",
-      "buildDefaultManifest"
-    ],
-    "src/adapters/claude/index.ts": [
-      "ClaudeAgentSdkCredentialRoute",
-      "ClaudeAgentSdkRuntimeAdapter",
-      "ClaudeAgentSdkRuntimeAdapterOptions",
-      "ClaudeAgentSdkToolPolicyMode",
-      "createClaudeAgentSdkRuntimeFromEnv"
-    ],
     "src/adapters/codex/index.ts": [
       "CodexAppServerRpcAdapter",
       "CodexModelCatalogAdapter",
@@ -33,59 +14,6 @@
       "OpenShellConfigAdapter",
       "OpenShellSandboxLifecycleAdapter",
       "OpenShellSshTransportAdapter"
-    ],
-    "src/adapters/speech/stt/index.ts": [
-      "CliSttProviderConfig",
-      "CliTranscriptionAdapter",
-      "HttpSttProviderConfig",
-      "HttpTranscriptionAdapter",
-      "ISpeechTranscriptionAdapter",
-      "InProcessSttProviderConfig",
-      "InProcessTranscriptionAdapter",
-      "McpSttProviderConfig",
-      "McpTranscriptionAdapter",
-      "STT_PROVIDER_CONFIG_FILENAME",
-      "STT_TRANSPORT_TYPES",
-      "SdkSttProviderConfig",
-      "SdkTranscriptionAdapter",
-      "SttBackendRegistry",
-      "SttProviderConfig",
-      "SttProviderPackLoader",
-      "SttTranscribeInput",
-      "SttTranscribeOutput",
-      "SttTransportFactory",
-      "SttTransportType",
-      "WebsocketSttProviderConfig",
-      "WebsocketTranscriptionAdapter",
-      "resolveSttApiKey",
-      "sttProviderConfigSchema"
-    ],
-    "src/adapters/speech/tts/index.ts": [
-      "CliSynthesisAdapter",
-      "CliTtsProviderConfig",
-      "GeminiVoiceServiceTtsProviderConfig",
-      "GeminiVoiceSynthesisAdapter",
-      "HttpSynthesisAdapter",
-      "HttpTtsProviderConfig",
-      "ISpeechSynthesisAdapter",
-      "InProcessSynthesisAdapter",
-      "InProcessTtsProviderConfig",
-      "McpSynthesisAdapter",
-      "McpTtsProviderConfig",
-      "SdkSynthesisAdapter",
-      "SdkTtsProviderConfig",
-      "TTS_PROVIDER_CONFIG_FILENAME",
-      "TTS_TRANSPORT_TYPES",
-      "TtsBackendRegistry",
-      "TtsProviderConfig",
-      "TtsProviderPackLoader",
-      "TtsSynthesizeInput",
-      "TtsSynthesizeOutput",
-      "TtsTransportFactory",
-      "TtsTransportType",
-      "TtsVoiceInfo",
-      "resolveTtsApiKey",
-      "ttsProviderConfigSchema"
     ],
     "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/index.ts": [
       "ZAVORTH_CONTROL_RUNTIME_CONTRACT_VERSION",
@@ -103,20 +31,6 @@
       "ZavorthControlRunObservatoryRun",
       "ZavorthControlRunObservatorySnapshot",
       "ZavorthControlRunObservatoryStatusIndex"
-    ],
-    "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/index.ts": [
-      "ZAVORTH_CONTROL_NATIVE_FIRST_RUNTIME_NOW",
-      "ZAVORTH_CONTROL_NATIVE_FIRST_RUNTIME_PROJECTION_VERSION",
-      "ZAVORTH_CONTROL_RUNTIME_CONTRACT_VERSION",
-      "ZAVORTH_CONTROL_RUNTIME_PROJECTION_VERSION",
-      "buildProviderCockpit",
-      "buildZavorthControlAdapterInputFromZavorthAgentGatewaySnapshot",
-      "buildZavorthControlAdapterInputFromZavorthControlRuntimeProjection",
-      "buildZavorthControlNativeFirstRuntimeProjection",
-      "buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot",
-      "buildZavorthControlViewModelFromZavorthAgentGatewaySnapshot",
-      "buildZavorthControlZavorthControlViewModel",
-      "createZavorthControlNativeFirstConsumerIntegrationFixtureSource"
     ],
     "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/index.ts": [
       "ZAVORTH_CONTROL_NATIVE_FIRST_RUNTIME_NOW",
@@ -181,30 +95,6 @@
       "stopTool",
       "unpinVersion"
     ],
-    "src/ai-gateway/models/index.ts": [
-      "createApiKey",
-      "createProviderConnection",
-      "createProviderNode",
-      "deleteApiKey",
-      "deleteModelAlias",
-      "deleteProviderConnection",
-      "deleteProviderConnectionsByProvider",
-      "deleteProviderNode",
-      "getApiKeys",
-      "getMitmAlias",
-      "getModelAliases",
-      "getProviderConnectionById",
-      "getProviderConnections",
-      "getProviderNodeById",
-      "getProviderNodes",
-      "isCloudEnabled",
-      "resolveProxyForProvider",
-      "setMitmAliasAll",
-      "setModelAlias",
-      "updateProviderConnection",
-      "updateProviderNode",
-      "validateApiKey"
-    ],
     "src/ai-gateway/open-sse/executors/index.ts": [
       "CredentialRefreshResult",
       "ExecutorCredentials",
@@ -227,27 +117,6 @@
       "getRelativeTime",
       "safeParseInt",
       "safeParseIntBounded"
-    ],
-    "src/application/external-agents/index.ts": [
-      "ExternalAgentConnectInput",
-      "ExternalAgentConnectResult",
-      "ExternalAgentConnectService",
-      "ExternalAgentConnectServiceRuntime",
-      "ResolvableAgentProfile",
-      "SessionResumeDecision",
-      "SessionResumeInput",
-      "SessionResumeService",
-      "SessionResumeServiceRuntime",
-      "TransportChainResolverService",
-      "TransportNegotiationInput",
-      "TransportNegotiationResult",
-      "TransportNegotiationService",
-      "TransportNegotiationServiceRuntime",
-      "TransportProbe",
-      "TransportProbeService",
-      "TransportProbeServiceRuntime",
-      "resolveInvocationChain",
-      "transportRichness"
     ],
     "src/application/interaction/index.ts": [
       "InquiryLeaseBridge",
@@ -8872,34 +8741,6 @@
       "UserAbstractionProfile",
       "UserAbstractionProfileService"
     ],
-    "src/runtime/zavorth-runtime-adapters/external-executor/index.ts": [
-      "FixtureExternalExecutorSidecarClient",
-      "QUARANTINED_EXTERNAL_EXECUTOR_SIDECAR_LIFECYCLE",
-      "QuarantinedExternalExecutorSidecarAdapter",
-      "QuarantinedExternalExecutorSidecarAdapterOptions",
-      "QuarantinedExternalExecutorSidecarClient"
-    ],
-    "src/sdk/index.ts": [
-      "LiveReadinessCertificationService",
-      "ZavorthContextRecoveryAssimilationService",
-      "ZavorthCrossSurfaceRuntimeProjectionService",
-      "ZavorthDailyProductExperienceService",
-      "ZavorthGovernedScheduledTaskRegistryService",
-      "ZavorthLiveCanaryApplyGateRollbackDrillService",
-      "ZavorthLiveCanaryControlledExecutorService",
-      "ZavorthLiveCanaryExecutionAdapterReviewService",
-      "ZavorthOperationalRolloutEvalService",
-      "ZavorthReasoningActionPatternService",
-      "ZavorthScheduledTaskDailyOpsReadinessService",
-      "ZavorthScheduledTaskExecutionGatewayRuntimeService",
-      "ZavorthScheduledTaskLiveTickCertificationService",
-      "ZavorthScheduledTaskOperationalGuardService",
-      "ZavorthScheduledTaskPersistenceService",
-      "ZavorthScheduledTaskSurfaceService",
-      "ZavorthTemporalAutonomyDailyUseCertificationService",
-      "ZavorthToolOrchestrationVerificationService",
-      "ZavorthUxRolloutEvidenceCanaryService"
-    ],
     "src/sdk/module/index.ts": [
       "CreateZavorthModuleManifestInput",
       "ZavorthModuleDefinition",
@@ -8938,24 +8779,6 @@
     ],
     "src/services/evaluation/index.ts": [
       "BenchmarkGateService"
-    ],
-    "src/services/experience-skill-learning/index.ts": [
-      "ExperienceSkillDraftSearchHit",
-      "ExperienceSkillDraftSummary",
-      "ExperienceSkillLearningLoopService",
-      "ExperienceSkillLearningResult",
-      "ExperienceSkillLearningStatusSnapshot",
-      "ExperienceSkillLearningTurnInput",
-      "ExperienceSkillPromotePreview",
-      "ExperienceSkillPromoteResult",
-      "ExperienceSkillWeeklyMetrics",
-      "UserLearningProfile",
-      "computeReuseScore",
-      "computeSuccessRate",
-      "getIsoWeekKey",
-      "goalSimilarity",
-      "isExperienceSkillLearningLoopEnabled",
-      "tokenizeSearchQuery"
     ],
     "src/services/learned-knowledge/index.ts": [
       "AboutYouFact",
@@ -9109,13 +8932,6 @@
       "isWindows",
       "readBodyCapped",
       "withProbeTimeout"
-    ],
-    "src/shared/runtime/adapters/external-executor/index.ts": [
-      "FixtureExternalExecutorSidecarClient",
-      "QUARANTINED_EXTERNAL_EXECUTOR_SIDECAR_LIFECYCLE",
-      "QuarantinedExternalExecutorSidecarAdapter",
-      "QuarantinedExternalExecutorSidecarAdapterOptions",
-      "QuarantinedExternalExecutorSidecarClient"
     ],
     "src/shared/runtime/uni/index.ts": [
       "C10NaturalSecurityEvaluation",
