@@ -20,6 +20,7 @@ import type { PermissionRequest } from '../../../../contracts/PermissionRequest.
 export interface ISurfaceDecisionSpine {
   registerDecisionPort(id: string, port: unknown): void;
   getGatewayPort(): unknown;
+  findClaimingType?(intentId: string): unknown;
 }
 
 /**
@@ -46,23 +47,17 @@ export interface IBotGateway {
   getSurfaceTaskDispatcher(): unknown;
   getEchoOutputStage(): unknown;
   getHostIdentityService(): unknown;
-  /** Surface lifecycle consumed by the channel-gateway bootstrap wiring. */
-  startZavorthControlSurface(): unknown;
-  isStarted(): boolean;
-  /** Surface capabilities consumed by permission watchers and execution flows. */
+  getExecutionController(): unknown;
+  getOpsController(): unknown;
   getBotApi(): unknown;
+  getExecutionGateway(): unknown;
   formatPermissionCreatedMessage(permission: PermissionRequest): string;
   buildPermissionKeyboard(permission: PermissionRequest): unknown;
-  getExecutionGateway(): unknown;
+  startZavorthControlSurface(): Promise<void> | void;
+  isStarted(): boolean;
   attachSharedSurfaceCommandService(sharedSurfaceApi: unknown): void;
   attachCoreOrchestrator(coreOrchestrator: unknown): void;
   attachChannelBroadcastGateways(gateways: Record<string, unknown>): void;
   attachChannelIngressGateways(ingress: Record<string, unknown>): void;
-  startZavorthControlSurface(): Promise<void> | void;
-  isStarted(): boolean;
-  getBotApi(): unknown;
-  formatPermissionCreatedMessage(permission: unknown): string;
-  buildPermissionKeyboard(permission: unknown): unknown;
-  getExecutionGateway(): unknown;
   stop?(): Promise<void> | void;
 }

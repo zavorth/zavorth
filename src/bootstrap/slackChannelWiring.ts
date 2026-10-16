@@ -14,13 +14,13 @@
  * without aborting the boot loop).
  */
 
-import { config } from '../../../../../../config/index.js';
-import { SlackGateway } from '../SlackGateway.js';
+import { config } from '../config/index.js';
+import { SlackGateway } from '../domain/channels/infrastructure/transports/slack/SlackGateway.js';
 import {
   SlackChannel,
   type SlackTransportApi,
-} from '../SlackChannel.js';
-import { createCanonicalChannelCoreDeps } from '../../../../application/wiring/canonicalChannelWiringSupport.js';
+} from '../domain/channels/infrastructure/transports/slack/SlackChannel.js';
+import { createCanonicalChannelCoreDeps } from './canonicalChannelWiringSupport.js';
 
 /**
  * SlackGateway-compatible facade exposing the canonical SlackChannel as the

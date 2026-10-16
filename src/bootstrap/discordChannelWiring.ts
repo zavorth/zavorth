@@ -15,13 +15,13 @@
  * channel without credentials).
  */
 
-import { config } from '../../../../../../config/index.js';
-import { DiscordGateway } from '../DiscordGateway.js';
+import { config } from '../config/index.js';
+import { DiscordGateway } from '../domain/channels/infrastructure/transports/discord/DiscordGateway.js';
 import {
   DiscordChannel,
   type DiscordTransportApi,
-} from '../DiscordChannel.js';
-import { createCanonicalChannelCoreDeps } from '../../../../application/wiring/canonicalChannelWiringSupport.js';
+} from '../domain/channels/infrastructure/transports/discord/DiscordChannel.js';
+import { createCanonicalChannelCoreDeps } from './canonicalChannelWiringSupport.js';
 
 /**
  * DiscordGateway-compatible facade exposing the canonical DiscordChannel as
