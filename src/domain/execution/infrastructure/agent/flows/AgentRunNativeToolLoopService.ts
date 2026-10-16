@@ -442,7 +442,7 @@ export class AgentRunNativeToolLoopService {
           stats.requested += 1;
           const repair = repairs[index];
           if (toolCall.name === COMPACT_TOOL_CATALOG_NAME) {
-            const catalogResult = this.toolCallRepair.handleToolCatalogCall({
+            const catalogResult = await this.toolCallRepair.handleToolCatalogCall({
               run: input.run,
               request: input.request,
               toolCall,
@@ -471,7 +471,7 @@ export class AgentRunNativeToolLoopService {
             continue;
           }
           if (toolCall.name === TOOL_PLANNER_NAME) {
-            const plan = this.toolCallRepair.handleToolPlanningCall({
+            const plan = await this.toolCallRepair.handleToolPlanningCall({
               run: input.run,
               request: input.request,
               toolCall,
@@ -494,7 +494,7 @@ export class AgentRunNativeToolLoopService {
             continue;
           }
           if (toolCall.name === ACTIVATE_CAPABILITIES_TOOL_NAME) {
-            const activation = this.toolCallRepair.handleActivateCapabilitiesCall({
+            const activation = await this.toolCallRepair.handleActivateCapabilitiesCall({
               run: input.run,
               request: input.request,
               toolCall,
