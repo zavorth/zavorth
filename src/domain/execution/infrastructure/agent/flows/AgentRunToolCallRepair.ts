@@ -221,7 +221,9 @@ export class AgentRunToolCallRepair {
         note:
           materializedTools > 0
             ? 'Matching governed tools were materialized for the next native tool round.'
-            : 'Matching governed tools were already exposed.',
+            : ranked.length > 0
+              ? 'Matching governed tools were already exposed.'
+              : 'No governed tool matched this search with enough signal — refine the query intent and search again.',
       },
     };
   }

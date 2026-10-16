@@ -231,6 +231,30 @@ describe('AgentRunToolCallRepair activate_capabilities materialization', () => {
     expect(materialized.map((entry) => entry.name)).not.toContain('activate_capabilities');
   });
 
+  it('returns a reformulate diagnostic when the port discards noise (empty ranking)', async () => {
+    const port = fakePort([]);
+    const repair = new AgentRunToolCallRepair(undefined, { capabilitySearchPort: port });
+    const run = baseRun();
+
+    const result = await repair.handleToolCatalogCall({
+      run,
+      toolCall: {
+        id: 'call-catalog-noise',
+        name: COMPACT_TOOL_CATALOG_NAME,
+        arguments: { operation: 'search', query: 'zzz qqq nothing matches' },
+      },
+      tools: [tool('read_file', 'Read local files.')],
+      knownToolNames: new Set(['read_file']),
+    });
+
+    expect(result.materializedTools).toBe(0);
+    const note = String((result.output as { note?: unknown }).note ?? '');
+    expect(note).toContain('No governed tool matched');
+    expect(note).toContain('refine the query intent');
+    // The chain keeps running: status stays ok, nothing random injected.
+    expect((result.output as { status?: unknown }).status).toBe('ok');
+  });
+
   it('does not let always-exposed Tier-0 tools starve governed materialization (production-shaped catalog)', async () => {
     const run = baseRun();
     const tier0Names = [
