@@ -29,7 +29,7 @@ import {
   type SecurityPolicyBrokerRequest,
 } from '../security/SecurityPolicyBroker.js';
 import type { SecurityProfileId } from '../security/SecurityProfile.js';
-import { SkillLoader, type SkillMetadata } from '../skills/SkillLoader.js';
+import { CanonicalSkillLoader, type SkillMetadata } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ZavorthPathCompactor } from '../skills/ZavorthPathCompactor.js';
 import {
   UniversalSkillBridgeRuntimeService,
@@ -49,7 +49,7 @@ type DecideSecurityPolicy = (
 
 type Runtime = {
   now?: () => Date;
-  skillLoader?: Pick<SkillLoader, 'loadAll'>;
+  skillLoader?: Pick<CanonicalSkillLoader, 'loadAll'>;
   subagentRuntime?: Pick<ZavorthSubagentRuntimeService, 'execute'>;
   skillBridge?: Pick<UniversalSkillBridgeRuntimeService, 'invoke'>;
   autoSubagentPolicy?: Pick<ZavorthSubagentAutoInvocationPolicyService, 'decide'>;
@@ -91,7 +91,7 @@ type IntentAnalysis = {
 
 export class ZavorthNaturalInvocationRouter {
   private readonly now: () => Date;
-  private readonly skillLoader: Pick<SkillLoader, 'loadAll'>;
+  private readonly skillLoader: Pick<CanonicalSkillLoader, 'loadAll'>;
   private readonly subagentRuntime: Pick<ZavorthSubagentRuntimeService, 'execute'>;
   private readonly skillBridge: Pick<UniversalSkillBridgeRuntimeService, 'invoke'>;
   private readonly autoSubagentPolicy: Pick<ZavorthSubagentAutoInvocationPolicyService, 'decide'>;
@@ -100,7 +100,7 @@ export class ZavorthNaturalInvocationRouter {
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.skillLoader = runtime.skillLoader || new SkillLoader();
+    this.skillLoader = runtime.skillLoader || new CanonicalSkillLoader();
     this.subagentRuntime = runtime.subagentRuntime || new ZavorthSubagentRuntimeService({
       now: this.now,
     });

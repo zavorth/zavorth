@@ -1,4 +1,4 @@
-import { SkillLoader } from './SkillLoader.js';
+import { CanonicalSkillLoader } from './CanonicalSkillLoader.js';
 import type {
   SkillCatalogBundle,
   SkillCatalogEntry,
@@ -7,16 +7,16 @@ import type {
 
 type SkillCatalogRuntime = {
   now?: () => Date;
-  skillLoader?: Pick<SkillLoader, 'loadAll'>;
+  skillLoader?: Pick<CanonicalSkillLoader, 'loadAll'>;
 };
 
 export class SkillCatalogService {
   private readonly now: () => Date;
-  private readonly skillLoader: Pick<SkillLoader, 'loadAll'>;
+  private readonly skillLoader: Pick<CanonicalSkillLoader, 'loadAll'>;
 
   constructor(runtime: SkillCatalogRuntime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.skillLoader = runtime.skillLoader || new SkillLoader({ quiet: true });
+    this.skillLoader = runtime.skillLoader || new CanonicalSkillLoader({ quiet: true });
   }
 
   public listEntries(): SkillCatalogEntry[] {

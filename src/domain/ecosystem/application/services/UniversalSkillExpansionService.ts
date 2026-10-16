@@ -23,7 +23,7 @@ import {
   createUniversalSkillBridgeRegistryService,
 } from '../contracts/SkillsRuntimePort.js';
 import { SkillCatalogService } from '../../skills/SkillCatalogService.js';
-import { SkillLoader } from '../../skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../../skills/CanonicalSkillLoader.js';
 import { UniversalSkillBridgeRuntimeService } from '../../skills/UniversalSkillBridgeRuntimeService.js';
 
 type Runtime = {
@@ -482,7 +482,7 @@ export class UniversalSkillExpansionService {
     const trustPolicy = createSkillTrustPolicyService({ projectRoot });
     return createUniversalSkillBridgeRegistryService({
       skillCatalogService: new SkillCatalogService({
-        skillLoader: new SkillLoader({
+        skillLoader: new CanonicalSkillLoader({
           sourceRegistryService: {
             listSearchSources: () => sourceRegistry
               .listSources({ includeDisabled: true })

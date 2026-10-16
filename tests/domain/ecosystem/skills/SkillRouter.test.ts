@@ -1,5 +1,5 @@
-import { SkillRouter } from '../../../../src/skills/SkillRouter';
-import type { SkillMetadata } from '../../../../src/skills/SkillLoader';
+﻿import { SkillRouter } from '../../../../src/skills/SkillRouter';
+import type { SkillMetadata } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

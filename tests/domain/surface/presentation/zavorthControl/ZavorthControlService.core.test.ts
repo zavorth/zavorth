@@ -1,6 +1,6 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import { config } from '../../../../../src/config/index.js';
-import { SkillLoader } from '../../../../../src/skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ZavorthControlService } from '../../../../../src/services/ZavorthControlService';
 import { RuntimeInstallJourneyService } from '../../../../../src/runtime/access/RuntimeInstallJourneyService.js';
 import { RuntimeOfficialRemoteAccessService } from '../../../../../src/runtime/access/RuntimeOfficialRemoteAccessService.js';
@@ -1055,13 +1055,13 @@ describe('ZavorthControlService', () => {
           expect.objectContaining({
             source: 'telegram',
             label: 'Telegram',
-            activity: 'telegram · completed',
+            activity: 'telegram Â· completed',
             linked: expect.any(Boolean),
           }),
           expect.objectContaining({
             source: 'web',
             label: 'Web',
-            activity: 'web-task · running',
+            activity: 'web-task Â· running',
             linked: expect.any(Boolean),
           }),
         ]),

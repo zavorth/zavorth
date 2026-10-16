@@ -1,7 +1,7 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SkillLoader } from '../../../../src/skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillSourceRegistryService } from '../../../../src/services/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../../../../src/services/SkillTrustPolicyService.js';
 import { logger } from '../../../../src/logger.js';
@@ -163,7 +163,7 @@ describe('SkillLoader', () => {
       'utf8',
     );
 
-    const loader = new SkillLoader({
+    const loader = new CanonicalSkillLoader({
       sourceRegistryService: new SkillSourceRegistryService({
         projectRoot: workspaceRoot,
         configFile: path.join(workspaceRoot, 'config', 'skill-sources.json'),
@@ -256,7 +256,7 @@ describe('SkillLoader', () => {
       'utf8',
     );
 
-    const loader = new SkillLoader({
+    const loader = new CanonicalSkillLoader({
       sourceRegistryService: new SkillSourceRegistryService({
         projectRoot: workspaceRoot,
         configFile: path.join(workspaceRoot, 'config', 'skill-sources.json'),
@@ -332,7 +332,7 @@ describe('SkillLoader', () => {
       'utf8',
     );
 
-    const loader = new SkillLoader({
+    const loader = new CanonicalSkillLoader({
       sourceRegistryService: new SkillSourceRegistryService({
         projectRoot: workspaceRoot,
         configFile: path.join(workspaceRoot, 'config', 'skill-sources.json'),
@@ -402,7 +402,7 @@ describe('SkillLoader', () => {
       'utf8',
     );
 
-    const loader = new SkillLoader({
+    const loader = new CanonicalSkillLoader({
       sourceRegistryService: new SkillSourceRegistryService({
         projectRoot: workspaceRoot,
         configFile: path.join(workspaceRoot, 'config', 'skill-sources.json'),
@@ -456,7 +456,7 @@ describe('SkillLoader', () => {
     writeAgentsOnlyConfig(workspaceRoot);
     const warnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => {});
 
-    const loader = new SkillLoader({
+    const loader = new CanonicalSkillLoader({
       sourceRegistryService: new SkillSourceRegistryService({
         projectRoot: workspaceRoot,
         configFile: path.join(workspaceRoot, 'config', 'skill-sources.json'),
@@ -516,7 +516,7 @@ describe('SkillLoader', () => {
     writeAgentsOnlyConfig(workspaceRoot);
     const warnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => {});
 
-    const loader = new SkillLoader({
+    const loader = new CanonicalSkillLoader({
       sourceRegistryService: new SkillSourceRegistryService({
         projectRoot: workspaceRoot,
         configFile: path.join(workspaceRoot, 'config', 'skill-sources.json'),

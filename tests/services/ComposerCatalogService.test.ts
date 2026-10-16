@@ -1,4 +1,4 @@
-import type { SkillMetadata } from '../../src/skills/SkillLoader';
+﻿import type { SkillMetadata } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader';
 import { ComposerCatalogService } from '../../src/domain/surface/application/services/compose/ComposerCatalogService';
 
 type AnyAsPartial = {

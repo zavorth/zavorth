@@ -1,8 +1,8 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { ZavorthSandboxCapabilityProvisioner } from '../../src/services/ZavorthSandboxCapabilityProvisioner.js';
-import type { SkillMetadata } from '../../src/skills/SkillLoader.js';
+import type { SkillMetadata } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ZavorthPathCompactor } from '../../src/skills/ZavorthPathCompactor.js';
 
 type AnyAsPartial = {

@@ -12,7 +12,7 @@ import {
   type ZavorthNativeSkillPresetId,
 } from '../contracts/native/ZavorthNativeIntelligencePackContract.js';
 
-import { SkillLoader } from '../skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillSourceRegistryService } from './SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from './SkillTrustPolicyService.js';
 
@@ -292,7 +292,7 @@ export class ZavorthNativeIntelligencePackService {
 
   private resolveSkillCatalog(projectRoot: string): Pick<SkillCatalogService, 'listEntries'> {
     return this.skillCatalogService || new SkillCatalogService({
-      skillLoader: new SkillLoader({
+      skillLoader: new CanonicalSkillLoader({
         sourceRegistryService: new SkillSourceRegistryService({ projectRoot }),
         skillTrustPolicyService: new SkillTrustPolicyService({ projectRoot }),
         quiet: true,

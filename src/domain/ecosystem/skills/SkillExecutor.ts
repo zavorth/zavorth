@@ -1,5 +1,5 @@
 import { logger } from '../../../logger.js';
-import { SkillLoader, SkillMetadata } from './SkillLoader.js';
+import { CanonicalSkillLoader, SkillMetadata } from './CanonicalSkillLoader.js';
 
 export interface ActiveSkill {
   metadata: SkillMetadata;
@@ -10,9 +10,9 @@ export interface ActiveSkill {
  * SkillExecutor - assembles the context of active skills.
  */
 export class SkillExecutor {
-  private loader: SkillLoader;
+  private loader: CanonicalSkillLoader;
 
-  constructor(loader: SkillLoader) {
+  constructor(loader: CanonicalSkillLoader) {
     this.loader = loader;
   }
 

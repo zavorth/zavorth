@@ -37,14 +37,14 @@ import type {
   SkillMetadata,
 } from './SkillCatalogContract.js';
 
-import { SkillLoader } from './SkillLoader.js';
+import { CanonicalSkillLoader } from './CanonicalSkillLoader.js';
 import { ZavorthSkillPreprocessorService } from './ZavorthSkillPreprocessorService.js';
 import { ZavorthPathCompactor } from './ZavorthPathCompactor.js';
 import { ZavorthRuntimeStateBusService } from '../../../services/ZavorthRuntimeStateBusService.js';type Runtime = {
   now?: () => Date;
   projectRoot?: string;
   runtimeStateBus?: Pick<ZavorthRuntimeStateBusService, 'dispatch'> | null;
-  skillLoader?: Pick<SkillLoader, 'loadAll' | 'buildSkillPrompt'>;
+  skillLoader?: Pick<CanonicalSkillLoader, 'loadAll' | 'buildSkillPrompt'>;
   skillTrustPolicyService?: Pick<SkillTrustPolicyService, 'evaluateSource' | 'evaluateSkill'>;
   contentScannerService?: Pick<SkillContentScannerService, 'scanSkillDirectory'>;
   existsSync?: typeof fs.existsSync;
@@ -75,7 +75,7 @@ const MAX_MAX_PROMPT_CHARS = 60000;
 export class UniversalSkillBridgeRuntimeService {
   private readonly now: () => Date;
   private readonly projectRoot: string;
-  private readonly skillLoader: Pick<SkillLoader, 'loadAll' | 'buildSkillPrompt'>;
+  private readonly skillLoader: Pick<CanonicalSkillLoader, 'loadAll' | 'buildSkillPrompt'>;
   private readonly skillTrustPolicy: Pick<SkillTrustPolicyService, 'evaluateSkill'>;
   private readonly contentScanner: Pick<SkillContentScannerService, 'scanSkillDirectory'>;
   private readonly existsSyncImpl: typeof fs.existsSync;
@@ -91,7 +91,7 @@ export class UniversalSkillBridgeRuntimeService {
       projectRoot: this.projectRoot,
     });
     this.skillTrustPolicy = skillTrustPolicy;
-    this.skillLoader = runtime.skillLoader || new SkillLoader({
+    this.skillLoader = runtime.skillLoader || new CanonicalSkillLoader({
       sourceRegistryService: new SkillSourceRegistryService({ projectRoot: this.projectRoot }),
       skillTrustPolicyService: skillTrustPolicy,
     });

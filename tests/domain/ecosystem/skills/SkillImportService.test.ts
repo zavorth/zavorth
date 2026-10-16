@@ -1,8 +1,8 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { SkillImportService } from '../../../../src/skills/SkillImportService.js';
-import { SkillLoader } from '../../../../src/skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillSourceRegistryService } from '../../../../src/services/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../../../../src/services/SkillTrustPolicyService.js';
 
@@ -163,7 +163,7 @@ describe('SkillImportService', () => {
     expect(origin.governance.licensePolicy.label).toBe('review');
     expect(origin.governance.audit.lastEventId).toContain('import-');
 
-    const loader = new SkillLoader({
+    const loader = new CanonicalSkillLoader({
       sourceRegistryService: sourceRegistry,
       skillTrustPolicyService: trustPolicy,
     });

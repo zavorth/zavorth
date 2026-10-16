@@ -1,8 +1,8 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import JSZip from 'jszip';
-import { SkillLoader } from '../../../../src/skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillSourceRegistryService } from '../../../../src/services/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../../../../src/services/SkillTrustPolicyService.js';
 import { UniversalSkillTrustImportService } from '../../../../src/skills/UniversalSkillTrustImportService.js';
@@ -319,7 +319,7 @@ describe('UniversalSkillTrustImportService Preview engine', () => {
       projectRoot: root,
       policyFile: path.join(root, 'config', 'skill-allowlist.json'),
     });
-    const loaded = new SkillLoader({
+    const loaded = new CanonicalSkillLoader({
       sourceRegistryService: sourceRegistry,
       skillTrustPolicyService: trustPolicy,
     }).loadAll({ quiet: true });

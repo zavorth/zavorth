@@ -1,6 +1,6 @@
 import { ZavorthSubagentRuntimeService } from '../agents/ZavorthSubagentRuntimeService.js';
-import type { SkillMetadata } from '../skills/SkillLoader.js';
-import { SkillLoader } from '../skills/SkillLoader.js';
+import type { SkillMetadata } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
+import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import {
   ZAVORTH_SUBAGENT_SKILL_LIVE_COMPLETION_CONTRACT_VERSION,
   type ZavorthSubagentSkillCompletionEntry,
@@ -14,20 +14,20 @@ import { logger } from '../logger.js';
 
 type Runtime = {
   now?: () => Date;
-  skillLoader?: Pick<SkillLoader, 'loadAll'>;
+  skillLoader?: Pick<CanonicalSkillLoader, 'loadAll'>;
   subagentRuntime?: Pick<ZavorthSubagentRuntimeService, 'execute'>;
   naturalRouter?: Pick<ZavorthNaturalInvocationRouter, 'plan'>;
 };
 
 export class ZavorthSubagentSkillLiveCompletionService {
   private readonly now: () => Date;
-  private readonly skillLoader: Pick<SkillLoader, 'loadAll'>;
+  private readonly skillLoader: Pick<CanonicalSkillLoader, 'loadAll'>;
   private readonly subagentRuntime: Pick<ZavorthSubagentRuntimeService, 'execute'>;
   private readonly naturalRouter: Pick<ZavorthNaturalInvocationRouter, 'plan'>;
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.skillLoader = runtime.skillLoader || new SkillLoader();
+    this.skillLoader = runtime.skillLoader || new CanonicalSkillLoader();
     this.subagentRuntime = runtime.subagentRuntime || new ZavorthSubagentRuntimeService({
       now: this.now,
     });

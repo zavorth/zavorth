@@ -1,6 +1,6 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import { config } from '../../../../../src/config/index.js';
-import { SkillLoader } from '../../../../../src/skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ZavorthControlService } from '../../../../../src/services/ZavorthControlService';
 import { RuntimeInstallJourneyService } from '../../../../../src/runtime/access/RuntimeInstallJourneyService.js';
 import { RuntimeOfficialRemoteAccessService } from '../../../../../src/runtime/access/RuntimeOfficialRemoteAccessService.js';

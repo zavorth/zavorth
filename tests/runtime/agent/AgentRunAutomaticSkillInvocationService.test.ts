@@ -1,6 +1,6 @@
-import { AgentRunService } from '../../../src/runtime/agent/AgentRunService.js';
+﻿import { AgentRunService } from '../../../src/runtime/agent/AgentRunService.js';
 import { AgentRunAutomaticSkillInvocationService } from '../../../src/runtime/agent/AgentRunAutomaticSkillInvocationService.js';
-import type { SkillMetadata } from '../../../src/skills/SkillLoader.js';
+import type { SkillMetadata } from '../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 
 function skill(name: string): SkillMetadata {
   return {

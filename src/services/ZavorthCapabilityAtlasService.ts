@@ -423,7 +423,7 @@ function definitions(): AtlasDefinition[] {
       ['skills', 'curator', 'skill curation', 'skill lifecycle'],
       ['skills.governance.status', 'skills.governance.set'],
       ['zavorth skills status', 'npm run zavorth:skills-curator-plane:check --silent'],
-      ['src/domain/ecosystem/skills/SkillCuratorPlaneService.ts', 'src/domain/ecosystem/skills/SkillLoader.ts', 'src/domain/ecosystem/skills/UniversalSkillIntakeService.ts'],
+      ['src/domain/ecosystem/skills/SkillCuratorPlaneService.ts', 'src/domain/ecosystem/skills/CanonicalSkillLoader.ts', 'src/domain/ecosystem/skills/UniversalSkillIntakeService.ts'],
       ['docs/capabilities-and-plugins.md'],
       surfaces({ llm: true, actionHarness: true, cli: true, zavorthControl: true, tui: true, docs: true }),
       'approval-gated'),

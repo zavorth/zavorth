@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import {
@@ -7,7 +7,7 @@ import {
   computeSuccessRate,
   isExperienceSkillLearningLoopEnabled,
 } from '../../src/services/ExperienceSkillLearningLoopService';
-import { SkillLoader } from '../../src/skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillSourceRegistryService } from '../../src/services/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../../src/services/SkillTrustPolicyService.js';
 
@@ -805,9 +805,9 @@ describe('ExperienceSkillLearningLoopService', () => {
     expect(manifest.name).toBe(promoted.skillName);
     expect(String(manifest.description || '').length).toBeGreaterThan(0);
 
-    // Scope SkillLoader to temp projectRoot only — no real repo config pollution.
+    // Scope SkillLoader to temp projectRoot only â€” no real repo config pollution.
     // Missing config files fall back to defaults: workspace-agents -> .agents/skills (mode: all).
-    const loader = new SkillLoader({
+    const loader = new CanonicalSkillLoader({
       sourceRegistryService: new SkillSourceRegistryService({ projectRoot: root }),
       skillTrustPolicyService: new SkillTrustPolicyService({ projectRoot: root }),
       quiet: true,

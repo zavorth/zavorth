@@ -1,5 +1,5 @@
 import path from 'path';
-import type { SkillMetadata } from '../../../../skills/SkillLoader.js';
+import type { SkillMetadata } from '../../skills/CanonicalSkillLoader.js';
 import type { ResolvedMcpServerManifestEntry } from '../../../../mcp/McpManifest.js';
 import type { LearningCandidateSnapshot } from '../../../../services/ZavorthLearningPlaneService.js';
 import type { ZavorthPlatformCatalogEntry } from '../../../../services/ZavorthPlatformCatalogSourceService.js';

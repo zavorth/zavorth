@@ -1,6 +1,6 @@
 import { logger } from '../../../logger.js';
 import { ILlmProvider, ChatMessage } from '../../../providers/ILlmProvider.js';
-import { SkillMetadata } from './SkillLoader.js';
+import { SkillMetadata } from './CanonicalSkillLoader.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export interface SkillSelection {

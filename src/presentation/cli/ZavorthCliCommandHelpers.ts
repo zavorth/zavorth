@@ -843,7 +843,7 @@ async function buildDefaultCliRuntime(options: {
   let legacyUnifiedGateway: ZavorthCliRuntime['legacyUnifiedGateway'] = null;
 
   if (includeLegacyUnifiedGateway) {
-    const contextEngineRuntime = createContextEngineRuntime(logRepo, process.cwd());
+    const contextEngineRuntime = createContextEngineRuntime(logRepo);
     wireLegacyUnifiedGatewayAgentCallback({
       logRepo,
       contextEngine: contextEngineRuntime.contextEngine,

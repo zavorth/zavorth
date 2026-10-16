@@ -1,4 +1,4 @@
-import type { SkillMetadata } from '../../../../src/skills/SkillLoader.js';
+﻿import type { SkillMetadata } from '../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillCatalogService } from '../../../../src/skills/SkillCatalogService.js';
 
 describe('SkillCatalogService', () => {

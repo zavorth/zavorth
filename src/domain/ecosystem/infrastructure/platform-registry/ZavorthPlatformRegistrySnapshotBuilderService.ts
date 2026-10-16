@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { SkillLoader, type SkillMetadata } from '../../../../skills/SkillLoader.js';
+import { CanonicalSkillLoader, type SkillMetadata } from '../../skills/CanonicalSkillLoader.js';
 import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../../../../mcp/McpManifest.js';
 import {
   ZavorthPlatformCatalogSourceService,
@@ -54,7 +54,7 @@ export class ZavorthPlatformRegistrySnapshotBuilderService {
     listRecipes: Pick<ZavorthPlatformCatalogSourceService, 'listRecipes'>['listRecipes'];
     readSyncStatus: Pick<ZavorthPlatformCatalogSourceService, 'readSyncStatus'>['readSyncStatus'];
   };
-  private readonly skillLoader: Pick<SkillLoader, 'loadAll'>;
+  private readonly skillLoader: Pick<CanonicalSkillLoader, 'loadAll'>;
   private readonly skillSourceRegistry: Pick<SkillSourceRegistryService, 'listSearchSources'>;
   private readonly mcpManifestLoader: Pick<McpManifestLoader, 'load'>;
   private readonly learningPlane: Pick<ZavorthLearningPlaneService, 'buildSnapshot'> | null;
@@ -97,7 +97,7 @@ export class ZavorthPlatformRegistrySnapshotBuilderService {
           summary: 'Remote registry disabled.',
         }),
     };
-    this.skillLoader = runtime.skillLoader || new SkillLoader();
+    this.skillLoader = runtime.skillLoader || new CanonicalSkillLoader();
     this.skillSourceRegistry = runtime.skillSourceRegistryService || new SkillSourceRegistryService();
     this.mcpManifestLoader = runtime.mcpManifestLoader || new McpManifestLoader();
     const pluginState = runtime.pluginStateService || new PluginStateService();
@@ -258,7 +258,7 @@ export class ZavorthPlatformRegistrySnapshotBuilderService {
       .map((entry) => this.entryMapper.fromCatalogDiscovery(entry));
   }
 
-  private safeLoadSkills(options?: Parameters<SkillLoader['loadAll']>[0]): SkillMetadata[] {
+  private safeLoadSkills(options?: Parameters<CanonicalSkillLoader['loadAll']>[0]): SkillMetadata[] {
     try {
       return this.skillLoader.loadAll(options);
     } catch (error: unknown) {logger.warn('[Zavorth Platform Registry Snapshot Builder] load operation failed', error); return []; }

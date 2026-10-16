@@ -1,4 +1,4 @@
-import type { SkillMetadata } from '../../src/skills/SkillLoader.js';
+﻿import type { SkillMetadata } from '../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ZavorthSubagentSkillLiveCompletionService } from '../../src/services/ZavorthSubagentSkillLiveCompletionService.js';
 
 describe('ZavorthSubagentSkillLiveCompletionService Runtime gateway', () => {

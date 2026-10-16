@@ -1,4 +1,4 @@
-import type { SkillLoader } from '../../../../skills/SkillLoader.js';
+import type { CanonicalSkillLoader } from '../../skills/CanonicalSkillLoader.js';
 import type { McpManifestLoader } from '../../../../mcp/McpManifest.js';
 import type {
   ZavorthPlatformCatalogCollection,
@@ -24,7 +24,7 @@ export type ZavorthPlatformRegistrySnapshotBuilderRuntime = {
     ZavorthPlatformCatalogSourceService,
     'listEntries' | 'listCollections' | 'listRecipes' | 'readSyncStatus'
   >;
-  skillLoader?: Pick<SkillLoader, 'loadAll'>;
+  skillLoader?: Pick<CanonicalSkillLoader, 'loadAll'>;
   skillSourceRegistryService?: Pick<SkillSourceRegistryService, 'listSearchSources'>;
   mcpManifestLoader?: Pick<McpManifestLoader, 'load'>;
   pluginStateService?: Pick<PluginStateService, 'getState' | 'resolveState'>;

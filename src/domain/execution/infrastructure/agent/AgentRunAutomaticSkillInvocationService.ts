@@ -1,7 +1,7 @@
 import type { ILlmProvider, LlmResponse } from '../../../../providers/ILlmProvider.js';
 import type { UniversalAgentRequest, UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 import { SkillRouter } from '../../../../skills/SkillRouter.js';
-import { SkillLoader } from '../../../../skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../../../../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { UniversalSkillBridgeRuntimeService } from '../../../../skills/UniversalSkillBridgeRuntimeService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
@@ -23,7 +23,7 @@ export type AgentRunAutomaticSkillInvocationSnapshot = {
 
 type Runtime = {
   now?: () => Date;
-  skillLoader?: Pick<SkillLoader, 'loadAll'>;
+  skillLoader?: Pick<CanonicalSkillLoader, 'loadAll'>;
   skillRouter?: Pick<SkillRouter, 'routeSelection'>;
   skillBridge?: Pick<UniversalSkillBridgeRuntimeService, 'invoke'>;
 };
@@ -46,13 +46,13 @@ const DEFAULT_ROUTER_PROVIDER: ILlmProvider = {
 
 export class AgentRunAutomaticSkillInvocationService {
   private readonly now: () => Date;
-  private readonly skillLoader: Pick<SkillLoader, 'loadAll'>;
+  private readonly skillLoader: Pick<CanonicalSkillLoader, 'loadAll'>;
   private readonly skillRouter: Pick<SkillRouter, 'routeSelection'>;
   private readonly skillBridge: Pick<UniversalSkillBridgeRuntimeService, 'invoke'>;
 
   constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.skillLoader = runtime.skillLoader || new SkillLoader({ quiet: true });
+    this.skillLoader = runtime.skillLoader || new CanonicalSkillLoader({ quiet: true });
     this.skillRouter = runtime.skillRouter || new SkillRouter(DEFAULT_ROUTER_PROVIDER);
     this.skillBridge = runtime.skillBridge || new UniversalSkillBridgeRuntimeService({ now: this.now });
   }

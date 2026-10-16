@@ -1,9 +1,9 @@
-import http from 'http';
+﻿import http from 'http';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../../../../src/config/index.js';
-import { SkillLoader } from '../../../../../src/skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../../../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { ZavorthControlService } from '../../../../../src/services/ZavorthControlService';
 import { ZavorthCapabilityCatalogService } from '../../../../../src/services/ZavorthCapabilityCatalogService';
 import { IntegrationHubService } from '../../../../../src/services/IntegrationHubService';

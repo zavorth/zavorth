@@ -12,7 +12,7 @@ import {
   COMMAND_ALIASES,
   CHANNEL_COMMAND_CATALOG,
 } from '../../../../../channels/commands/ChannelCommandCatalog.js';
-import { SkillLoader, type SkillMetadata } from '../../../../../skills/SkillLoader.js';
+import { CanonicalSkillLoader, type SkillMetadata } from '../../../../ecosystem/skills/CanonicalSkillLoader.js';
 import type { WorkflowRunSnapshot } from '../../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import type { IComposerWorkflowRunReaderPort } from '../../../domain/ports/IComposerArtifactRuntimePort.js';
 import { createDefaultComposerWorkflowRunReader } from '../../../infrastructure/adapters/ComposerArtifactLegacyAdapter.js';
@@ -56,7 +56,7 @@ export class ComposerCatalogService {
     this.permissionService = options.permissionService || null;
     this.commandCatalog = options.commandCatalog || CHANNEL_COMMAND_CATALOG;
     this.commandAliases = options.commandAliases || COMMAND_ALIASES;
-    this.loadSkills = options.loadSkills || (() => new SkillLoader().loadAll());
+    this.loadSkills = options.loadSkills || (() => new CanonicalSkillLoader().loadAll());
     this.workflowRunService = options.workflowRunService || createDefaultComposerWorkflowRunReader();
     this.taskLimit = Math.max(1, options.taskLimit || 8);
     this.permissionLimit = Math.max(1, options.permissionLimit || 50);

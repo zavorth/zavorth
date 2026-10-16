@@ -3,7 +3,8 @@ import { logger } from '../logger.js';
  * bootstrapContextEngine.ts - Context Engine + Cognitive Firewall initialization.
  *
  * Called during Zavorth bootstrap to:
- * 1. Scan dynamic skills through SkillScanner.
+ * 1. Load the canonical skill catalog (CanonicalSkillLoader, single loader)
+ *    and project the Cognitive Firewall dynamic map from the same skills.
  * 2. Start the ContextEngine for short-term memory.
  * 3. Start LegacyUnifiedGatewayAdapter as the legacy conversational fallback.
  * 4. Create the EpisodicMemoryBridge from short-term to long-term memory.
@@ -15,7 +16,12 @@ import { logger } from '../logger.js';
 import { ConversationalAgent } from '../agents/ConversationalAgent.js';
 import { ContextEngine } from '../context-engine/ContextEngine.js';
 import { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
-import { SkillLoader, type SkillLoadResult } from '../context-engine/SkillLoader.js';
+import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
+import {
+  projectCognitiveFirewallSkillMap,
+  type CognitiveFirewallSkillMap,
+} from '../domain/ecosystem/skills/CognitiveFirewallSkillProjection.js';
+import { setDynamicIntentToolMap } from '../cognitive-firewall/ToolGatekeeper.js';
 import { EpisodicMemoryBridge } from '../context-engine/EpisodicMemoryBridge.js';
 import { canActorWriteLearning } from '../services/ZavorthLearningWriteAuth.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
@@ -23,14 +29,14 @@ import type { ToolRuntimeService } from '../services/tools/ToolRuntimeService.js
 import type { LogRepository } from '../storage/LogRepository.js';
 
 export const GlobalContextReloadEvents = {
-  reloadSkills: (): SkillLoadResult | null => null,
+  reloadSkills: (): CognitiveFirewallSkillMap | null => null,
 };
 
 export interface ContextEngineRuntime {
   contextEngine: ContextEngine;
   legacyUnifiedGateway: LegacyUnifiedGatewayAdapter;
-  skillLoader: SkillLoader;
-  skillLoadResult: SkillLoadResult;
+  skillLoader: CanonicalSkillLoader;
+  skillLoadResult: CognitiveFirewallSkillMap;
   episodicMemoryBridge: EpisodicMemoryBridge;
 }
 
@@ -39,13 +45,17 @@ type LegacyUnifiedGatewayAgentRuntime = {
   getLlmRuntime(): LlmRuntimeService;
 };
 
-export function createContextEngineRuntime(logRepo: LogRepository, basePath?: string): ContextEngineRuntime {
-  const root = basePath || process.cwd();
-
-  // 1. Scan dynamic skills.
-  const skillLoader = new SkillLoader();
-  const skillLoadResult = skillLoader.loadAll(root);
-  GlobalContextReloadEvents.reloadSkills = () => skillLoader.reload(root);
+export function createContextEngineRuntime(logRepo: LogRepository): ContextEngineRuntime {
+  // 1. Load the canonical skill catalog (single loader) and project the
+  // Cognitive Firewall dynamic intent map from the same loaded skills.
+  const skillLoader = new CanonicalSkillLoader({ quiet: true });
+  const skillLoadResult = projectCognitiveFirewallSkillMap(skillLoader.loadAll());
+  setDynamicIntentToolMap(skillLoadResult.categoryMap);
+  GlobalContextReloadEvents.reloadSkills = () => {
+    const reloaded = projectCognitiveFirewallSkillMap(skillLoader.loadAll({ quiet: true }));
+    setDynamicIntentToolMap(reloaded.categoryMap);
+    return reloaded;
+  };
 
   logRepo.log(
     'info',
