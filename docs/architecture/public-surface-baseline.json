@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-16T08:43:12.766Z",
+  "generatedAt": "2026-10-16T17:00:41.755Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [
@@ -7644,13 +7644,6 @@
       "ZavorthReplyPort",
       "ZavorthToolExposureProfile"
     ],
-    "src/runtime/agent/executors/index.ts": [
-      "GOVERNED_EXECUTOR_BOUNDARY",
-      "GovernedExecutorAdapter",
-      "GovernedExecutorAdapterOptions",
-      "GovernedExecutorBoundary",
-      "createGovernedExecutorAdapter"
-    ],
     "src/runtime/agent/index.ts": [
       "AGENT_SELF_CONFIG_CONTRACT_VERSION",
       "AGENT_TEAM_COMPILER_CONTRACT_VERSION",
@@ -8261,56 +8254,6 @@
       "normalizeImportedCapabilityTrustState",
       "sanitizeTrustPlaneText",
       "summarizeImportedCapabilityTrust"
-    ],
-    "src/runtime/external-agents/external-executor/index.ts": [
-      "FixtureExternalExecutorSidecarClient",
-      "QUARANTINED_EXTERNAL_EXECUTOR_SIDECAR_LIFECYCLE",
-      "QuarantinedExternalExecutorSidecarAdapter",
-      "QuarantinedExternalExecutorSidecarAdapterOptions",
-      "QuarantinedExternalExecutorSidecarClient"
-    ],
-    "src/runtime/operator/index.ts": [
-      "OPERATOR_CONTINUITY_ENVELOPE_KIND",
-      "OPERATOR_CONTINUITY_ENVELOPE_VERSION",
-      "OperatorContinuityDecision",
-      "OperatorContinuityDecisionSource",
-      "OperatorContinuityEnvelope",
-      "OperatorContinuityExecutionMode",
-      "OperatorContinuityIds",
-      "OperatorContinuityKernel",
-      "OperatorContinuityKernelRuntime",
-      "OperatorContinuityReceipt",
-      "OperatorContinuityRequest",
-      "OperatorContinuityResult",
-      "OperatorContinuitySurface",
-      "createOperatorContinuityIds",
-      "decisionFromActionResult",
-      "decisionFromBroker",
-      "decisionFromEffectBoundary",
-      "digestOperatorPayload",
-      "extractOperatorContinuityPublicView",
-      "isOperatorContinuityEnvelope",
-      "mergeCorrelation",
-      "requestFromActionGatewayInput",
-      "resultFromActionResult",
-      "resultFromToolOutcome"
-    ],
-    "src/runtime/reply/index.ts": [
-      "ChannelCapabilityMatrix",
-      "ChannelReplyCapabilities",
-      "MemoryReplyDelivery",
-      "MemoryReplyPort",
-      "OutboundPolicy",
-      "OutboundPolicyInput",
-      "ReplyChunker",
-      "ReplyChunkerInput",
-      "ReplyPipeline",
-      "ReplyPipelineInput",
-      "ReplyPipelineOptions",
-      "ReplyTextChunk",
-      "TelegramReplyDelivery",
-      "TelegramReplyPortAdapter",
-      "TelegramReplySender"
     ],
     "src/runtime/review/index.ts": [
       "GOVERNED_REVIEW_CONTRACT_VERSION",
