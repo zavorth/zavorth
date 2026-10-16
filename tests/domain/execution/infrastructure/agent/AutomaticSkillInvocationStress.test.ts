@@ -1,10 +1,10 @@
 import {
   AgentRunAutomaticSkillInvocationService,
-} from '../../../../src/domain/execution/infrastructure/agent/AgentRunAutomaticSkillInvocationService.js';
+} from '../../../../../src/domain/execution/infrastructure/agent/AgentRunAutomaticSkillInvocationService.js';
 import type {
   UniversalAgentRun,
   UniversalAgentRequest,
-} from '../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { SkillMetadata } from '../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 
 function skill(name: string, aliases: string[] = []): SkillMetadata {
@@ -135,7 +135,7 @@ describe('AgentRunAutomaticSkillInvocationService under 50-way concurrency (F5-2
         }),
       },
     });
-    const { run, request } = buildPair(999);
+    const { run, request } = buildPair(998);
 
     const results = await Promise.allSettled([
       service.apply({ run, request }),

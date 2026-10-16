@@ -1,4 +1,4 @@
-import { AgentRunToolResolver } from '../../../src/runtime/agent/AgentRunToolResolver.js';
+import { AgentRunToolResolver } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolResolver.js';
 import { ToolEffectRegistry } from '../../../src/tools/governance/index.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 import type {
