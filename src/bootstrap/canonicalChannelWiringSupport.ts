@@ -15,15 +15,15 @@
  *                     through the shared ChannelRuntimeEventBusPort
  */
 
-import { AgentActionBarrier } from '../../../../domain/agent-control/AgentActionBarrier.js';
-import { SqliteTurnControlStore } from '../../../../domain/agent-control/SqliteTurnControlStore.js';
-import { resolveChannelSurfaceOps } from '../surface-ports/ChannelSurfaceOpsResolver.js';
-import type { ChannelRuntimeEventBusPort } from '../../domain/ports/ChannelRuntimeEventBusPort.js';
-import type { CentralChannelRuntimeContract } from '../../infrastructure/channel-core/CentralChannelRuntimeContract.js';
-import type { AgentRunRuntimeEventType } from '../../../../runtime/agent/index.js';
-import { ChannelProgressRuntimeBridgeService } from '../../../../services/ChannelProgressRuntimeBridgeService.js';
-import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
-import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
+import { AgentActionBarrier } from '../domain/agent-control/AgentActionBarrier.js';
+import { SqliteTurnControlStore } from '../domain/agent-control/SqliteTurnControlStore.js';
+import { resolveChannelSurfaceOps } from '../domain/channels/application/surface-ports/ChannelSurfaceOpsResolver.js';
+import type { ChannelRuntimeEventBusPort } from '../domain/channels/domain/ports/ChannelRuntimeEventBusPort.js';
+import type { CentralChannelRuntimeContract } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import type { AgentRunRuntimeEventType } from '../runtime/agent/index.js';
+import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgressRuntimeBridgeService.js';
+import { ServiceRegistry } from './ServiceRegistry.js';
+import { ServiceTokens } from './ServiceTokens.js';
 
 /** Core-owned dependencies shared by every canonical channel facade. */
 export interface CanonicalChannelCoreDeps {
