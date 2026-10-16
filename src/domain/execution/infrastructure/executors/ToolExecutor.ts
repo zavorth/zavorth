@@ -30,6 +30,9 @@ import { decideSecurityPolicy, type SecurityPolicyBrokerDecision } from '../../.
 import { ToolSecurityGate, describeArgKeys } from './ToolSecurityGate.js';
 import { attemptSelfHeal } from './ToolAutoDebugger.js';
 import { ToolPlanResourceBoundsGate } from './ToolPlanResourceBoundsGate.js';
+import { collectPathLikeArgValues } from './ToolPlanResourceBoundsGate.js';
+import { DeterministicRiskSignalCombiner } from '../../../governance/infrastructure/risk-signals/DeterministicRiskSignalCombiner.js';
+import { extractToolSecurityApprovalEnvelope } from '../../../../security/ToolApprovalEnvelope.js';
 
 export {
   isSelfHealableErrorText,
@@ -49,6 +52,7 @@ type ToolExecutorRuntime = {
   toolCircuitBreaker?: ToolExecutionCircuitBreaker | null;
   metrics?: GovernanceMetricsLedger | null;
   planResourceBoundsGate?: ToolPlanResourceBoundsGate | null;
+  riskSignalCombiner?: DeterministicRiskSignalCombiner | null;
 };
 
 /**
@@ -69,6 +73,7 @@ export class ToolExecutor {
   private readonly innerLoopGate: InnerLoopGate;
   private readonly securityGate: ToolSecurityGate;
   private readonly planResourceBoundsGate: ToolPlanResourceBoundsGate;
+  private readonly riskSignalCombiner: DeterministicRiskSignalCombiner;
   private lastContinuityEnvelope: OperatorContinuityEnvelope | null = null;
 
   constructor(
@@ -96,6 +101,7 @@ export class ToolExecutor {
       securityPolicyEngine: runtime.securityPolicyEngine || null,
     });
     this.planResourceBoundsGate = runtime.planResourceBoundsGate || new ToolPlanResourceBoundsGate();
+    this.riskSignalCombiner = runtime.riskSignalCombiner || new DeterministicRiskSignalCombiner();
   }
 
   public getToolCircuitBreaker(): ToolExecutionCircuitBreaker {
@@ -410,6 +416,37 @@ export class ToolExecutor {
         planBoundsRule: planResourceBoundsDecision.reason,
       });
       throw new Error(boundsMessage);
+    }
+
+    // Deterministic risk signals (Phase 3): deny-only safety net over the
+    // injected signal providers. Any single deny fails closed immediately;
+    // abstention leaves the legacy broker flow in charge (never relaxes).
+    const envelopeAttached = extractToolSecurityApprovalEnvelope(input, metadata) !== null;
+    const riskSignalVerdict = this.riskSignalCombiner.combine({
+      toolName,
+      capabilityTags: securityDecision.capabilities,
+      workspaceRoot: workspace,
+      targetPaths: collectPathLikeArgValues(input),
+      sessionId: String(metadata.sessionId || input.sessionId || '').trim() || null,
+      lineage: null,
+      mandateTags: null,
+      hasExplicitApproval: authorizedLeaseId !== null || envelopeAttached,
+    });
+    if (riskSignalVerdict.decision === 'deny') {
+      const riskMessage = `Tool "${toolName}" was blocked by deterministic risk signals: ${riskSignalVerdict.reasons.join('; ')}.`;
+      continuity = this.finalizeBlockedContinuity(continuity, {
+        action: 'deny',
+        allowed: false,
+        rule: 'RISK_SIGNAL_DENIAL',
+        reasons: [riskMessage],
+        summary: riskMessage,
+      });
+      await this.recordTelemetry(traceId, 'tool.failed', 'blocked_by_risk_signals', {
+        toolName,
+        argKeys,
+        riskSignalReasons: riskSignalVerdict.reasons,
+      });
+      throw new Error(riskMessage);
     }
 
     const securityBrokerDecision = this.securityGate.evaluateSecurityPolicyBroker(
