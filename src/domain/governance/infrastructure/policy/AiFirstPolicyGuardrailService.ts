@@ -380,7 +380,9 @@ export class AiFirstPolicyGuardrailService {
       }));
     }
 
-    if (RISK_RANK[plan.risk.level] < RISK_RANK[input.universalIntent.risk]) {
+    const planRisk = RISK_RANK[plan.risk.level] ?? 0;
+    const intentRisk = RISK_RANK[input.universalIntent.risk as AiFirstRoutePlanRisk] ?? 0;
+    if (planRisk < intentRisk) {
       mismatches.push(this.mismatch({
         kind: 'risk-understated',
         severity: input.universalIntent.risk === 'danger' ? 'high' : 'medium',

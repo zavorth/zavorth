@@ -139,8 +139,9 @@ export class CentralAgentEmbeddingProvider implements IEmbeddingProvider {
     if (this.pipelinePromise) return this.pipelinePromise;
     this.pipelinePromise = (async () => {
       try {
-        const mod = await import('@xenova/transformers');
-        const pipeline = (mod as { pipeline?: unknown }).pipeline;
+        const dynamicImport = new Function('specifier', 'return import(specifier)') as (specifier: string) => Promise<unknown>;
+        const mod = await dynamicImport('@xenova/transformers');
+        const pipeline = (mod as { pipeline?: unknown })?.pipeline;
         if (typeof pipeline !== 'function') return null;
         const model = process.env.ZAVORTH_LOCAL_EMBEDDING_MODEL || 'Xenova/all-MiniLM-L6-v2';
         const extractor = await pipeline('feature-extraction', model);

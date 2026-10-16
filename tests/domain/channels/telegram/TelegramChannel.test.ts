@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
-import type { Mock } from 'vitest';
+import { describe, it, expect, jest } from '@jest/globals';
+const vi = jest;
+type Mock = ReturnType<typeof jest.fn>;
 import type { ActionAdmission } from '../../../../src/domain/agent-control/AgentActionBarrier.js';
 import type { ChannelSemanticInteractionEvent } from '../../../../src/domain/channels/application/surface-ports/ChannelSurfaceOpsPort.js';
 import {

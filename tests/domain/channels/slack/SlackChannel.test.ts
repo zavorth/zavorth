@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, jest } from '@jest/globals';
+const vi = jest;
 import { createHmac } from 'node:crypto';
 import type { ActionAdmission } from '../../../../src/domain/agent-control/AgentActionBarrier.js';
 import type { ChannelSemanticInteractionEvent } from '../../../../src/domain/channels/application/surface-ports/ChannelSurfaceOpsPort.js';

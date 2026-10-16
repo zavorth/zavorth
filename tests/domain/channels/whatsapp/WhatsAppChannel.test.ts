@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, jest, beforeAll, beforeEach, afterAll } from '@jest/globals';
+const vi = jest;
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -26,9 +27,11 @@ import { WhatsAppGateway } from '../../../../src/domain/channels/infrastructure/
  * POST validation (fail-closed).
  */
 
-vi.mock('../../../../src/config/index.js', async (importOriginal) => {
-  const actualConfigModule = await importOriginal<Record<string, unknown>>();
-  const configFactory = await import('../../../../src/config/sections/configFactory.js');
+jest.mock('../../../../src/config/index.js', () => {
+  const actualConfigModule = jest.requireActual('../../../../src/config/index.js') as Record<string, unknown>;
+  const configFactory = jest.requireActual('../../../../src/config/sections/configFactory.js') as typeof import(
+    '../../../../src/config/sections/configFactory.js'
+  );
 
   // The real config singleton freezes env-derived values at module load.
   // Expose a lazy view that rebuilds the config from process.env on every

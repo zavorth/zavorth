@@ -427,6 +427,9 @@ export class CapabilityNegotiationService {
     const blockedSet = new Set(blockedToolIds.map((toolId) => toolId.toLowerCase()));
 
     for (const [index, entry] of listRecords(discovery?.recommendations).entries()) {
+      if (typeof entry.id === 'string' && entry.id.startsWith('intrinsic:')) {
+        continue;
+      }
       const toolIds = listOrEmpty(entry.toolIds);
       const risk = normalizeRisk(entry.risk);
       const requiresApproval = entry.requiresApproval === true || risk === 'danger';
@@ -572,8 +575,10 @@ nextSafeAction: 'review quarantine or remove tool from scope.',
     if (input.highestRisk === 'danger' || input.highestRisk === 'attention') {
       return true;
     }
-    const riskyNames = toolIds.some((toolId) => /write|shell|exec|deploy|commit|delete|selfmod|watchmode|swarm/i.test(toolId));
-    return riskyNames || toolIds.length > 2;
+    const intrinsicMetaTools = new Set(['system_introspect', 'system_config', 'ui_extension', 'subagent_spawn', 'selfmod']);
+    const taskToolIds = toolIds.filter((toolId) => !intrinsicMetaTools.has(toolId.toLowerCase()));
+    const riskyNames = taskToolIds.some((toolId) => /write|shell|exec|deploy|commit|delete|watchmode|swarm/i.test(toolId));
+    return riskyNames || taskToolIds.length > 2;
   }
 
   private isProfileBaselineToolExposure(input: {

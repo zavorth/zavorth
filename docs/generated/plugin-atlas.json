@@ -1,6 +1,6 @@
 {
   "schemaVersion": "zavorth.plugin-atlas.v1",
-  "generatedAt": "2026-10-12T17:11:15.346Z",
+  "generatedAt": "2026-10-16T18:17:37.384Z",
   "source": {
     "curated": "config/plugin-marketplace-curated.json",
     "capabilityGroups": "config/plugin-os-capability-groups.json"

@@ -299,7 +299,7 @@ export class CatalogIntentResolver {
       const capabilityTokens = tokenizeSemantic(capabilityText);
       const capabilityTokenSet = new Set(expandSemanticTokens(capabilityTokens));
       const capVector = this.embeddingService.embedSync(expandSemanticTokens(capabilityTokens).join(' '));
-      const semanticScore = computeCosineSimilarity(queryVector, capVector);
+      const semanticScore = queryVector && capVector ? computeCosineSimilarity(queryVector, capVector) : 0;
 
       const matchedTokens: string[] = [];
       const missingTokens: string[] = [];

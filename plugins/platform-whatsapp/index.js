@@ -2,6 +2,7 @@ const https = require('node:https');
 
 function register(ctx) {
   const logger = ctx.getLogger();
+  let isListening = false;
 
   function resolveToken() {
     return String(
@@ -28,9 +29,9 @@ function register(ctx) {
       tokenPresent,
       phoneNumberIdPresent,
       ready,
-      // Never return token or phone number id values — presence only.
+      started: isListening,
       message: ready
-        ? 'WhatsApp credentials present; send available when network.external is granted.'
+        ? 'WhatsApp credentials present; live Cloud API delivery available.'
         : 'Set WHATSAPP_TOKEN (or WHATSAPP_CLOUD_TOKEN / META_WHATSAPP_TOKEN) and WHATSAPP_PHONE_NUMBER_ID.',
       setup: ready
         ? null
@@ -39,6 +40,50 @@ function register(ctx) {
             'export WHATSAPP_PHONE_NUMBER_ID=...',
           ],
     };
+  }
+
+  async function handleInboundWebhook(rawPayload) {
+    try {
+      const entry = rawPayload?.entry?.[0];
+      const change = entry?.changes?.[0]?.value;
+      const message = change?.messages?.[0];
+      if (!message) return;
+
+      const from = message.from;
+      const text = message.text?.body || message.interactive?.button_reply?.title || '';
+      if (!from || !text) return;
+
+      const canonicalEvent = {
+        eventId: `whatsapp-${message.id || Date.now()}`,
+        channelId: 'whatsapp',
+        channelType: 'direct',
+        platform: 'whatsapp',
+        chatId: String(from),
+        messageId: String(message.id || ''),
+        sender: {
+          actorUserId: `whatsapp:${from}`,
+          platformUserId: String(from),
+          displayName: change.contacts?.[0]?.profile?.name || 'WhatsApp User',
+        },
+        message: {
+          text,
+          timestamp: new Date(Number(message.timestamp || Date.now() / 1000) * 1000).toISOString(),
+        },
+        isGroup: false,
+        rawPayload,
+      };
+
+      if (typeof ctx.dispatchInbound === 'function') {
+        ctx.dispatchInbound(canonicalEvent);
+      } else if (typeof ctx.getCentralRuntime === 'function') {
+        const central = ctx.getCentralRuntime();
+        if (central && typeof central.receiveCanonicalEvent === 'function') {
+          await central.receiveCanonicalEvent(canonicalEvent);
+        }
+      }
+    } catch (err) {
+      logger.warn('whatsapp webhook ingress processing failed', { error: errMsg(err) });
+    }
   }
 
   async function sendMessage(input) {
@@ -77,7 +122,7 @@ function register(ctx) {
       };
     }
 
-    const to = String((input && (input.to || input.phone || input.recipient)) || '')
+    const to = String((input && (input.to || input.phone || input.recipient || input.chatId)) || '')
       .trim()
       .replace(/[^\d+]/gu, '');
     const text = String((input && (input.text || input.message || input.body || input.content)) || '').trim();
@@ -95,12 +140,36 @@ function register(ctx) {
     }
 
     const path = `/v19.0/${encodeURIComponent(phoneNumberId)}/messages`;
-    const body = {
-      messaging_product: 'whatsapp',
-      to,
-      type: 'text',
-      text: { body: text.slice(0, 4096) },
-    };
+    let body;
+
+    const buttons = Array.isArray(input.buttons) && input.buttons.length > 0 ? input.buttons : null;
+    if (buttons && buttons.length <= 3) {
+      body = {
+        messaging_product: 'whatsapp',
+        to,
+        type: 'interactive',
+        interactive: {
+          type: 'button',
+          body: { text: text.slice(0, 1024) },
+          action: {
+            buttons: buttons.map((b, idx) => ({
+              type: 'reply',
+              reply: {
+                id: typeof b === 'string' ? `btn_${idx}` : (b.id || b.value || `btn_${idx}`),
+                title: (typeof b === 'string' ? b : (b.text || b.label || String(b))).slice(0, 20),
+              },
+            })),
+          },
+        },
+      };
+    } else {
+      body = {
+        messaging_product: 'whatsapp',
+        to,
+        type: 'text',
+        text: { body: text.slice(0, 4096) },
+      };
+    }
 
     try {
       const result = await postWhatsApp(path, token, body);
@@ -111,7 +180,6 @@ function register(ctx) {
         channel: 'whatsapp',
         to,
         messageId,
-        // Do not echo token or full API secrets.
         message: messageId ? `WhatsApp message sent (${messageId})` : 'WhatsApp message sent',
       };
     } catch (error) {
@@ -142,15 +210,28 @@ function register(ctx) {
     }
   });
 
-  ctx.bindChannel({
+  ctx.bindCapability('platform.whatsapp.webhook', async ({ input }) => {
+    await handleInboundWebhook(input);
+    return { output: { ok: true } };
+  });
+
+  const channelSpec = {
     id: 'whatsapp',
     capabilityId: 'platform.whatsapp.send',
     label: 'WhatsApp',
-    metadata: { pack: 'platform' },
+    metadata: { pack: 'platform', nativeMode: 'cloud_api' },
     send: async (payload) => sendMessage(payload || {}),
-  });
+    start: () => { isListening = true; },
+    stop: () => { isListening = false; },
+  };
 
-  logger.info('platform-whatsapp registered');
+  if (typeof ctx.registerPlatform === 'function') {
+    ctx.registerPlatform(channelSpec);
+  } else {
+    ctx.bindChannel(channelSpec);
+  }
+
+  logger.info('platform-whatsapp registered with live Cloud API delivery and interactive replies');
 }
 
 function postWhatsApp(apiPath, token, body) {
@@ -182,7 +263,6 @@ function postWhatsApp(apiPath, token, body) {
               reject(error);
             }
           } else {
-            // Never include Authorization material; API error bodies are safe to truncate.
             reject(new Error(`WhatsApp HTTP ${status}: ${raw.slice(0, 240)}`));
           }
         });

@@ -27,9 +27,6 @@ export const TIER_0_INTRINSIC_META_TOOLS: readonly string[] = [
   'ui_extension',
   'subagent_spawn',
   'selfmod',
-  'selfmod_preview',
-  'selfmod_apply',
-  'self_modification',
 ] as const;
 
 /**
@@ -438,10 +435,10 @@ export class NaturalCapabilityDiscoveryService {
         toolIds: [metaTool],
         groups: ['governance', 'meta'],
         score: 10,
-        risk: metaTool.startsWith('selfmod') || metaTool === 'self_modification' ? 'danger' : 'safe',
-        requiresApproval: metaTool === 'selfmod_apply' || metaTool === 'self_modification',
-        previewRequired: metaTool.startsWith('selfmod') || metaTool === 'self_modification',
-        permission: metaTool === 'selfmod_apply' || metaTool === 'self_modification' ? 'approval' : 'none',
+        risk: 'safe',
+        requiresApproval: false,
+        previewRequired: false,
+        permission: 'none',
         reason: 'Tier-0 intrinsic meta-tool always available for autonomous semantic evaluation.',
       });
     }

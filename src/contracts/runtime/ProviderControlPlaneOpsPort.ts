@@ -661,7 +661,7 @@ export function readProviderControlPlaneOps(): ProviderControlPlaneOpsPort {
   if (typeof dynamicRequire !== 'function') {
     throw new ProviderControlPlaneOpsUnavailableError();
   }
-  cachedOps = (dynamicRequire('../../infrastructure/providers/ProviderControlPlaneOpsBridge.js') as OpsBridgeModule)
+  cachedOps = (dynamicRequire('../../shared/infrastructure/providers/ProviderControlPlaneOpsBridge.js') as OpsBridgeModule)
     .providerControlPlaneOpsBridge;
   return cachedOps;
 }
