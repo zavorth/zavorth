@@ -1,4 +1,4 @@
-﻿import { Context } from 'grammy';
+import { Context } from 'grammy';
 import { TypingHeartbeat } from '../../../../../../channels/presence/TypingHeartbeat.js';
 import { ParsedCommand } from '../../../../../../channels/commands/ChannelCommandParser.js';
 import { Task } from '@zavorth/contracts/TaskContract.js';
@@ -10,7 +10,7 @@ import {
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
-} from '............/services/WorkflowRunService.js';
+} from '../../../../../../services/WorkflowRunService.js';
 import { telegramLegacySurfacePolicyService } from './TelegramLegacySurfacePolicyService.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 

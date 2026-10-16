@@ -1,4 +1,4 @@
-﻿import { ZavorthCapabilityCatalogService } from '../../../../services/ZavorthCapabilityCatalogService.js';
+import { ZavorthCapabilityCatalogService } from '../../../../services/ZavorthCapabilityCatalogService.js';
 import { ZavorthGatewayService } from '../../../../services/ZavorthGatewayService.js';
 import { ZavorthHookPlaneService } from '../../../../services/ZavorthHookPlaneService.js';
 import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
@@ -30,7 +30,7 @@ import { WebRealtimeService } from '../../../../../src/domain/surface/infrastruc
 import { WorkspaceOperationalMemoryService } from '../../../../runtime/context/WorkspaceOperationalMemoryService.js';
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
-import { WorkflowRunService } from '......../services/WorkflowRunService.js';
+import { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
 import { TaskManagerLike as SessionTaskManagerLike, PermissionServiceLike as SessionPermissionServiceLike } from '../../../../runtime/sessions/GatewaySessionService.js';
 
 export type WebAppRealtimeInfrastructure = {

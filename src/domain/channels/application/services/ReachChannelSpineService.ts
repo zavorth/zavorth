@@ -28,6 +28,11 @@ export interface CrossChannelContinuitySnapshot {
   targetChannel?: string;
   steps?: string[];
   handoffs: CrossChannelContinuityHandoffEntry[];
+  policy?: {
+    approvalRequiredForChannelSwitch?: boolean;
+    noCrossChannelMessageSent?: boolean;
+    [key: string]: unknown;
+  };
   session: {
     continuityKey?: string;
     [key: string]: unknown;
@@ -240,16 +245,31 @@ export class ReachChannelSpineService {
     this.install = runtime.channelInstallService || new ChannelInstallScaffoldService();
     this.liveActivation = runtime.channelLiveActivationService || new ChannelLiveActivationService({ now: this.now });
     this.continuity = runtime.continuityService || {
-      buildSnapshot: (input: Record<string, unknown>) => ({
-        sessionId: String(input.sessionId || ''),
-        sourceChannel: String(input.sourceChannel || ''),
-        targetChannel: String(input.targetChannel || ''),
-        steps: ['Continuity bridged via ReachChannelSpineService.'],
-        handoffs: [],
-        session: {
-          continuityKey: `${String(input.userId || 'spine-operator')}:${String(input.sessionId || 'reach-channel-spine')}`,
-        },
-      }),
+      buildSnapshot: (input: Record<string, unknown>) => {
+        const run = (input.run || {}) as Record<string, unknown>;
+        const metadata = (run.metadata || {}) as Record<string, unknown>;
+        const handoffs = (metadata.crossChannelHandoffs || []) as CrossChannelContinuityHandoffEntry[];
+        const user = String(run.userId || input.userId || 'spine-operator');
+        const session = String(run.sessionId || input.sessionId || 'reach-channel-spine');
+        return {
+          sessionId: session,
+          sourceChannel: String(input.sourceChannel || run.channel || ''),
+          targetChannel: String(input.targetChannel || ''),
+          steps: ['Continuity bridged via ReachChannelSpineService.'],
+          handoffs: Array.isArray(handoffs) ? handoffs : [],
+          policy: {
+            approvalRequiredForChannelSwitch: true,
+            noCrossChannelMessageSent: true,
+            noSessionForkCreated: true,
+            originalChannelPreserved: true,
+            sameGatewayRequired: true,
+            secretsSerialized: false,
+          },
+          session: {
+            continuityKey: `${user}:${session}`,
+          },
+        };
+      },
     };
     this.runs = runtime.agentRunService || {
       createRun: (input: Record<string, unknown>) => ({

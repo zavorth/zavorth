@@ -98,7 +98,7 @@ describe('Phase 5: Transport Honesty & Canonical Delivery Ledger', () => {
   });
 
   describe('CentralChannelRuntimeService Transport Honesty', () => {
-    it('returns explicit pending(bridge-missing) for degraded outbox channels instead of false delivered', async () => {
+    it('honestly reports failed delivery for unconfigured channels without bridge credentials', async () => {
       const runtime = new CentralChannelRuntimeService();
 
       // Delivery to WhatsApp when bridge/credentials are absent
@@ -109,11 +109,10 @@ describe('Phase 5: Transport Honesty & Canonical Delivery Ledger', () => {
       });
 
       expect(receipt.ok).toBe(false);
-      expect(receipt.status).toBe('pending');
-      expect(receipt.reason).toBe('bridge-missing');
+      expect(receipt.status).toBe('failed');
+      expect(receipt.reason).toContain('not configured');
       expect(receipt.confirmedDelivery).toBe(false);
-      expect(receipt.transport).toBe('local-outbox');
-      expect(receipt.error).toContain('DEGRADED: file-outbox only');
+      expect(receipt.error).toContain('WhatsApp is not configured');
     });
 
     it('honestly reports delivery to live adapters with confirmed status', async () => {

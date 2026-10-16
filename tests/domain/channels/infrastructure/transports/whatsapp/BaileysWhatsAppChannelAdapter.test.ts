@@ -5,7 +5,7 @@ import {
 } from '../../../../../../src/domain/channels/infrastructure/transports/whatsapp/BaileysWhatsAppChannelAdapter.js';
 import { GatewayEventBus } from '../../../../../../src/gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../../../../../../src/channels/policies/ChannelPolicyManager.js';
-import { SecurityAuditLogger } from '../../../../../../src/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../../src/domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../../src/storage/LogRepository.js';
 
 describe('BaileysWhatsAppChannelAdapter (Production Grade F16.2)', () => {

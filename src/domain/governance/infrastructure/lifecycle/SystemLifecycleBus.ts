@@ -140,6 +140,17 @@ export type SystemLifecycleEvents = {
     readonly event: string;
     readonly error: string;
   };
+  'whatsapp:qr': {
+    readonly qr: string;
+    readonly dataUrl?: string;
+    readonly timestamp?: string;
+  };
+  'whatsapp:connected': {
+    readonly jid?: string;
+  };
+  'whatsapp:disconnected': {
+    readonly reason?: string;
+  };
 };
 
 export interface SystemLifecycleSelfHealingDiagnostic {
@@ -178,6 +189,9 @@ export const SYSTEM_LIFECYCLE_EVENT_KEYS: readonly SystemLifecycleEventKey[] = [
   'selfmod:auto_heal_exhausted',
   'mod:registered',
   'mod:failure',
+  'whatsapp:qr',
+  'whatsapp:connected',
+  'whatsapp:disconnected',
 ];
 
 export type SystemLifecycleEventHandler<E extends SystemLifecycleEventKey> = (
@@ -271,6 +285,7 @@ let defaultBusInstance: SystemLifecycleBus | null = null;
 export function getSystemLifecycleBus(): SystemLifecycleBus {
   if (!defaultBusInstance) {
     defaultBusInstance = new SystemLifecycleBus();
+    (globalThis as Record<string, unknown>).__zavorthLifecycleBus = defaultBusInstance;
   }
   return defaultBusInstance;
 }

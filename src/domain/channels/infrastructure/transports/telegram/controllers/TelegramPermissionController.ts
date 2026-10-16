@@ -1,4 +1,4 @@
-﻿import { Context, InlineKeyboard } from 'grammy';
+import { Context, InlineKeyboard } from 'grammy';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import {
@@ -13,7 +13,7 @@ import { HostIdentityService } from '../../../../../../services/HostIdentityServ
 import { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
-import type { WorkflowRunService } from '............/services/WorkflowRunService.js';
+import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import { TelegramZavorthBridgeController } from './TelegramZavorthBridgeController.js';
 import {
   TelegramPermissionDecisionService,

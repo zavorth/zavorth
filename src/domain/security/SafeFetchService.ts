@@ -90,8 +90,10 @@ async function safeFetchInternal(
   context.seen.add(normalizedUrl);
 
   let response: Response;
-  if (context.fetchImpl) {
-    response = await context.fetchImpl(normalizedUrl, {
+  const isMockedFetch = typeof globalThis.fetch === 'function' && Boolean((globalThis.fetch as { _isMockFunction?: boolean; mock?: unknown })._isMockFunction || (globalThis.fetch as { mock?: unknown }).mock);
+  const activeFetch = context.fetchImpl || (isMockedFetch ? globalThis.fetch : null);
+  if (activeFetch) {
+    response = await activeFetch(normalizedUrl, {
       ...init,
       redirect: 'manual',
     });

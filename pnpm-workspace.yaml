@@ -2,6 +2,7 @@ allowBuilds:
   '@google/genai': set this to true or false
   '@parcel/watcher': set this to true or false
   '@swc/core': set this to true or false
+  '@whiskeysockets/baileys': set this to true or false
   better-sqlite3: set this to true or false
   better-sqlite3-multiple-ciphers: set this to true or false
   esbuild: set this to true or false

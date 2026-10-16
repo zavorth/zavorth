@@ -17,7 +17,7 @@ const WIRING_KEYS = ['telegram', 'discord', 'whatsapp', 'instagram', 'slack', 's
 const NEUTRAL_OPERATOR_SURFACE_SOURCES = [
   'src/bootstrap/operatorSurfaceComposition.ts',
   'src/bootstrap/operatorSurfaceFactories.ts',
-  'src/services/approvals/SurfaceDecisionSpineComposer.ts',
+  'src/domain/governance/application/services/SurfaceDecisionSpineComposer.ts',
 ];
 
 const NEUTRAL_TASK_SOURCES = [

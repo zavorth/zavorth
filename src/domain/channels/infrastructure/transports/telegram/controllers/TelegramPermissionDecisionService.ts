@@ -1,9 +1,9 @@
-﻿import { Context } from 'grammy';
+import { Context } from 'grammy';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { PermissionRequest, PermissionScope } from '../../../../../../contracts/PermissionRequest.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { PermissionService, type PermissionMetadataValue, type PostApprovalEffectResult, formatPostApprovalEffectReply } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
-import type { WorkflowRunService } from '............/services/WorkflowRunService.js';
+import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import type { ZavorthBridgeCompanionBridge } from '../../../../../../agents/ZavorthBridgeCompanionBridge.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';

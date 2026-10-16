@@ -1,4 +1,4 @@
-﻿import { Context } from 'grammy';
+import { Context } from 'grammy';
 import { ParsedCommand } from '../../../../../../channels/commands/ChannelCommandParser.js';
 import { Task } from '@zavorth/contracts/TaskContract.js';
 import { RouteIntent } from '../../../../../../orchestrator/IntentRouter.js';
@@ -7,7 +7,7 @@ import { WorkspaceRoutingAdvice } from '@zavorth/runtime/context/WorkspaceRoutin
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
-} from '............/services/WorkflowRunService.js';
+} from '../../../../../../services/WorkflowRunService.js';
 import { telegramLegacySurfacePolicyService } from './TelegramLegacySurfacePolicyService.js';
 
 import { buildTaskEventSurfaceResponse } from '../../../../../../infrastructure/channels/surface-bridge/ChannelSurfaceResponseBuilders.js';

@@ -1,7 +1,7 @@
-﻿import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
-import { FileDeliveryService } from '............/services/FileDeliveryService.js';
+import { FileDeliveryService } from '../../../../../../services/FileDeliveryService.js';
 import { SnippetService } from '../../../../../../services/SnippetService.js';
 import { MemoryService } from '../../../../../../domain/memory/infrastructure/persistence/MemoryService.js';
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
@@ -78,7 +78,7 @@ import type { BotGatewaySupport } from './BotGatewaySupport.js';
 import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import type { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import type { NaturalConversationIngressMetadata } from './support/BotGatewayMessageProcessing.js';
-import type { WorkflowRunService } from '............/services/WorkflowRunService.js';
+import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import type { ProductObservabilityService } from '../../../../../../observability/ProductObservabilityService.js';
 
 type BotGatewayControllerTarget = {
@@ -367,7 +367,7 @@ export function initializeBotGatewayControllers(
   gateway.pipelineController = new TelegramPipelineController(
     () =>
       // eslint-disable-next-line @typescript-eslint/no-var-requires
-      new (require('../../../../../../gateways/channels/runtime/workflows/MultiAgentPipeline.js').MultiAgentPipeline)(
+      new (require('../../../telegram/pipeline/MultiAgentPipeline.js').MultiAgentPipeline)(
         gateway.executionGateway,
         {
           taskManager,

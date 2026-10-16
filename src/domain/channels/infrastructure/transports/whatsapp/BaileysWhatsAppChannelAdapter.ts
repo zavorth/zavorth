@@ -180,7 +180,6 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
     logger.info(`[BaileysAdapter] Initializing native WhatsApp client (authDir: ${this.authDir})`);
 
     try {
-      // @ts-expect-error Optional dynamic import of Baileys
       const baileysModule = await import('@whiskeysockets/baileys').catch(() => null);
 
       if (!baileysModule) {
@@ -200,11 +199,7 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
 
       sock.ev.on('creds.update', saveCreds);
 
-      sock.ev.on('connection.update', async (update: {
-        connection?: string;
-        lastDisconnect?: { error?: { output?: { statusCode?: number } } };
-        qr?: string;
-      }) => {
+      sock.ev.on('connection.update', async (update: any) => {
         const { connection, lastDisconnect, qr } = update;
 
         if (qr) {
@@ -276,12 +271,7 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
         }
       });
 
-      sock.ev.on('messages.upsert', async (upsert: {
-        messages?: Array<{
-          key?: { remoteJid?: string; fromMe?: boolean; id?: string };
-          message?: Record<string, unknown>;
-        }>;
-      }) => {
+      sock.ev.on('messages.upsert', async (upsert: any) => {
         for (const msg of upsert.messages || []) {
           if (!msg.key || msg.key.fromMe) {
             continue;

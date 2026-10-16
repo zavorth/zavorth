@@ -1,11 +1,11 @@
-﻿import { Task } from '../../../../contracts/TaskContract.js';
+import { Task } from '../../../../contracts/TaskContract.js';
 import { ApprovalManager } from '../../../../orchestrator/ApprovalManager.js';
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';
 import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../../../monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../services/TaskSecurityPostureService.js';
-import type { WorkflowRunService } from '......../services/WorkflowRunService.js';
+import type { WorkflowRunService } from '../../../../services/WorkflowRunService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { getAgentPermissionService } from '../permissions/AgentPermissionService.js';
@@ -65,7 +65,7 @@ export class TaskApprovalService {
       const currentTask = this.deps.taskManager.getTask(taskId);
       if (!currentTask) {
         throw new Error(
-          `No pending task matched that reference. Use /approve, /approve 1, or tap Approve â€” not a long id.`,
+          `No pending task matched that reference. Use /approve, /approve 1, or tap Approve — not a long id.`,
         );
       }
 
@@ -211,7 +211,7 @@ export class TaskApprovalService {
     let choiceRaw = 'once';
 
     if (taskRef && CHOICES.has(taskRef.toLowerCase()) && parts.length === 1) {
-      // `/approve once` (bare approve + scope) â€” no task ref.
+      // `/approve once` (bare approve + scope) — no task ref.
       choiceRaw = taskRef.toLowerCase();
       taskRef = '';
     } else if (taskRef) {
@@ -246,10 +246,10 @@ export class TaskApprovalService {
         return pending[0].task_id;
       }
       if (pending.length === 0) {
-        throw new Error('No pending task to approve. Use /approve, /approve 1, or tap Approve â€” not a long id.');
+        throw new Error('No pending task to approve. Use /approve, /approve 1, or tap Approve — not a long id.');
       }
       throw new Error(
-        `Several tasks are waiting (${pending.length}). Use /approve 1 (or 2â€¦), or tap Approve â€” not a long id.`,
+        `Several tasks are waiting (${pending.length}). Use /approve 1 (or 2…), or tap Approve — not a long id.`,
       );
     }
 
@@ -260,8 +260,8 @@ export class TaskApprovalService {
       }
       throw new Error(
         pending.length === 0
-          ? 'No pending task to approve. Use /approve, /approve 1, or tap Approve â€” not a long id.'
-          : `No pending task at position ${index}. Use /approve 1${pending.length > 1 ? `â€¦${pending.length}` : ''}, or tap Approve â€” not a long id.`,
+          ? 'No pending task to approve. Use /approve, /approve 1, or tap Approve — not a long id.'
+          : `No pending task at position ${index}. Use /approve 1${pending.length > 1 ? `…${pending.length}` : ''}, or tap Approve — not a long id.`,
       );
     }
 
