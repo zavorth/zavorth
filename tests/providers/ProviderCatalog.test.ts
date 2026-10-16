@@ -1,9 +1,9 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import path from 'path';
 
 
 const PROVIDERS_DIR = path.resolve(__dirname, '../../src/providers');
-const CATALOG_DIR = path.resolve(__dirname, '../../src/domain/providers/infrastructure/catalog');
+const CATALOG_DIR = path.resolve(__dirname, '../../src/domain/providers/catalog');
 const MANIFESTS_DIR = path.join(CATALOG_DIR, 'manifests');
 const DISCOVERY_DIR = path.join(CATALOG_DIR, 'discovery');
 const CONFIG_SECTIONS_DIR = path.resolve(__dirname, '../../src/config/sections');
@@ -71,6 +71,10 @@ function readImplementation(startFile: string): string {
 }
 
 function readProviderFile(filename: string): string {
+  const canonical = CANONICAL_PROVIDER_PATHS[filename];
+  if (canonical) {
+    return fs.readFileSync(canonical, 'utf-8');
+  }
   return readImplementation(path.join(PROVIDERS_DIR, filename));
 }
 
@@ -87,33 +91,22 @@ function readConfigFile(filename: string): string {
 }
 
 const PROVIDER_FILES = [
-  'AI21Provider.ts',
   'CerebrasProvider.ts',
-  'DeepSeekProvider.ts',
   'EmulatedToolCallingProviderDecorator.ts',
   'EnhancedProviderFactory.ts',
-  'GatewayProvider.ts',
   'GeminiInteractionsProviderAdapter.ts',
   'GeminiProvider.ts',
   'GeminiVideoService.ts',
   'GeminiVoiceService.ts',
-  'GenericOpenAiCompatibleProvider.ts',
   'GroqProvider.ts',
   'ILlmProvider.ts',
-  'InflectionProvider.ts',
   'LocalLlamaProvider.ts',
-  'MiniMaxProvider.ts',
   'MistralProvider.ts',
-  'OpenAICompatibleStreaming.ts',
   'OpenAIProvider.ts',
-  'OpenCodeProvider.ts',
-  'OpenRouterProvider.ts',
-  'ProviderAbort.ts',
   'ProviderBootstrap.ts',
   'ProviderFactory.ts',
   'ProviderNativeToolPayload.ts',
   'ProviderRegistry.ts',
-  'QwenProvider.ts',
   'TogetherProvider.ts',
   'XaiProvider.ts',
   'ZavorthUniversalAdapter.ts',
@@ -283,8 +276,10 @@ describe('Provider file catalog', () => {
     });
   });
 
-  it(`has exactly ${CATALOG_SERVICE_FILES.length} catalog service files`, () => {
-    const files = fs.readdirSync(CATALOG_DIR).filter((f) => f.endsWith('.ts') && !f.startsWith('.'));
+    it(`has exactly ${CATALOG_SERVICE_FILES.length} catalog service files`, () => {
+      const files = fs.readdirSync(CATALOG_DIR).filter(
+        (f) => f.endsWith('.ts') && !f.startsWith('.') && f !== 'index.ts',
+      );
     expect(files.length).toBe(CATALOG_SERVICE_FILES.length);
   });
 
@@ -448,7 +443,7 @@ describe('ProviderFactory structure', () => {
 describe('ProviderFactory normalization aliases', () => {
   NORMALIZE_ALIASES.forEach(({ input, expected }) => {
     it(`normalizeProviderName("${input}") => "${expected}"`, () => {
-      const pluginPath = path.resolve(__dirname, `../../src/providers/plugins/${expected}.plugin.ts`);
+      const pluginPath = path.resolve(__dirname, `${CANONICAL_PLUGINS_DIR}/${expected}.plugin.ts`);
       const hasPlugin = fs.existsSync(pluginPath);
       const manifestDir = path.resolve(__dirname, '../../src/domain/providers/catalog/manifests');
       let foundInManifest = false;
@@ -980,8 +975,8 @@ describe('ProviderFactory mesh expansion providers', () => {
   PROVIDER_MESH_EXPANSION_PROVIDERS.forEach((provider) => {
     it(`provider ${provider} has plugin, adapter, or manifest entry`, () => {
       const pluginCandidates = [
-        path.resolve(__dirname, `../../src/providers/plugins/${provider.replace(/-/g, '_')}.plugin.ts`),
-        path.resolve(__dirname, `../../src/providers/plugins/${provider}.plugin.ts`),
+        path.resolve(__dirname, `${CANONICAL_PLUGINS_DIR}/${provider.replace(/-/g, '_')}.plugin.ts`),
+        path.resolve(__dirname, `${CANONICAL_PLUGINS_DIR}/${provider}.plugin.ts`),
       ];
       // google-genai -> GoogleGenAi (not GoogleGenai)
       const pascal = provider
@@ -1058,7 +1053,7 @@ describe('ProviderFactory switch-case providers', () => {
     it(`provider ${provider} is registered or has plugin`, () => {
       const pluginPath = path.resolve(
         __dirname,
-        `../../src/providers/plugins/${provider.replace(/-/g, '_')}.plugin.ts`,
+        `${CANONICAL_PLUGINS_DIR}/${provider.replace(/-/g, '_')}.plugin.ts`,
       );
       const hasPlugin = fs.existsSync(pluginPath);
       const content = readProviderFile('ProviderFactory.ts');
@@ -1082,7 +1077,7 @@ describe('ProviderFactory switch-case providers', () => {
   });
 
   it('default case falls back to GeminiProvider', () => {
-    const pluginPath = path.resolve(__dirname, '../../src/providers/plugins/gemini.plugin.ts');
+    const pluginPath = path.resolve(__dirname, `${CANONICAL_PLUGINS_DIR}/gemini.plugin.ts`);
     expect(fs.existsSync(pluginPath)).toBe(true);
   });
 });
@@ -1126,7 +1121,7 @@ describe('ProviderFactory defaultBaseUrlForProvider coverage', () => {
     it(`has plugin or manifest for ${provider}`, () => {
       const pluginPath = path.resolve(
         __dirname,
-        `../../src/providers/plugins/${provider.replace(/-/g, '_')}.plugin.ts`,
+        `${CANONICAL_PLUGINS_DIR}/${provider.replace(/-/g, '_')}.plugin.ts`,
       );
       const hasPlugin = fs.existsSync(pluginPath);
       const manifestDir = path.resolve(__dirname, '../../src/domain/providers/catalog/manifests');

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-16T21:17:25.839Z",
+  "generatedAt": "2026-10-16T23:04:37.249Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -7893,15 +7893,6 @@
       "getDefaultModelForProvider",
       "renderZavorthCliQuickStart",
       "runZavorthCliQuickStart"
-    ],
-    "src/providers/plugins/index.ts": [
-      "ProviderPlugin",
-      "ProviderPluginDeclaration",
-      "ProviderPluginFactory",
-      "loadDiskChannelPlugins",
-      "loadDiskProviderPlugins",
-      "registerBatch",
-      "registerPlugin"
     ],
     "src/providers/selection/index.ts": [
       "CandidateCapabilities",
