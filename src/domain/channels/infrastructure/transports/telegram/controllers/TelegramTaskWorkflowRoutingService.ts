@@ -1,4 +1,4 @@
-import { ParsedCommand } from '../../../../../../channels/commands/ChannelCommandParser.js';
+﻿import { ParsedCommand } from '../../../../../../channels/commands/ChannelCommandParser.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { RouteIntent } from '../../../../../../orchestrator/IntentRouter.js';
 import type { WorkspaceRoutingAdvice } from '../../../../../../runtime/context/WorkspaceRoutingAdvisor.js';
@@ -6,7 +6,7 @@ import { readRecord, readString } from '../../../../../../utils/metadataAccess.j
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
-} from '../../../../../../runtime/workflows/WorkflowRunService.js';
+} from '............/services/WorkflowRunService.js';
 import { TaskWorkflowRouteOutcomeService } from '../../../../../../runtime/context/TaskWorkflowRouteOutcomeService.js';
 
 import { TelegramTaskWorkflowWorkspaceContextBuilder } from './TelegramTaskWorkflowWorkspaceContextBuilder.js';

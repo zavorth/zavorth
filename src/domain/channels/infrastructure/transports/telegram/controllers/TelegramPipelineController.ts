@@ -1,9 +1,9 @@
-import { Context } from 'grammy';
-import { MultiAgentPipeline } from '../../../../../../runtime/workflows/MultiAgentPipeline.js';
+﻿import { Context } from 'grammy';
+import { MultiAgentPipeline } from '....../telegram/pipeline/MultiAgentPipeline.js';
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
-} from '../../../../../../runtime/workflows/WorkflowRunService.js';
+} from '............/services/WorkflowRunService.js';
 
 type PipelineFactory = () => Pick<MultiAgentPipeline, 'runReviewPipeline' | 'runWorkflow' | 'resumeWorkflow' | 'closeWorkflowRun' | 'runSddLoop'>;
 type WorkspaceResolver = (commandType: string) => string;

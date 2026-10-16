@@ -1,4 +1,4 @@
-import type { ExecutionResult } from "../contracts/ExecutionContract.js";
+﻿import type { ExecutionResult } from "../contracts/ExecutionContract.js";
 import {
   type ZavorthExecutionCorrelation,
   type ZavorthExecutionLifecycleStatus,
@@ -6,7 +6,7 @@ import {
 } from "../contracts/ExecutionLifecycleContract.js";
 import { config } from "../config/index.js";
 
-import { ArtifactPipelineService } from "../runtime/artifacts/ArtifactPipelineService.js";
+import { ArtifactPipelineService } from "./ArtifactPipelineService.js";
 import { WorkflowExternalizedStateService } from "./WorkflowExternalizedStateService.js";
 import { WorkflowRunSupport } from "./workflow-run/WorkflowRunSupport.js";
 import type {

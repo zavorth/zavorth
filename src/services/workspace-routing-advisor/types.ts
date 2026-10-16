@@ -1,4 +1,4 @@
-import type { ParsedCommand } from '../../channels/commands/ChannelCommandParser.js';
+﻿import type { ParsedCommand } from '../../channels/commands/ChannelCommandParser.js';
 import type { RouteIntent } from '../../orchestrator/IntentRouter.js';
 import type { WorkspaceProfile } from '../WorkspaceProfileService.js';
 import type { WorkspaceOperationalMemory } from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
@@ -7,7 +7,7 @@ import type {
   WorkspaceTaskKind,
   WorkspaceTaskSubtype,
 } from '../WorkspaceTaskKind.js';
-import type { WorkflowKind } from '../../runtime/workflows/WorkflowRunService.js';
+import type { WorkflowKind } from '../WorkflowRunService.js';
 
 import type {
   ApprovedPolicyAggregate,

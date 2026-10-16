@@ -1,10 +1,10 @@
-import { OperationsHealthService } from '../observability/OperationsHealthService.js';
+﻿import { OperationsHealthService } from '../observability/OperationsHealthService.js';
 import { OperationsDashboardService } from '../services/OperationsDashboardService.js';
 import { OperatorBriefService } from '../observability/OperatorBriefService.js';
 import { OperationsReportService } from '../observability/OperationsReportService.js';
 import { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
 import { SessionContinuityService } from '../runtime/context/SessionContinuityService.js';
-import { WorkflowRunService } from '../runtime/workflows/WorkflowRunService.js';
+import { WorkflowRunService } from '../services/WorkflowRunService.js';
 import { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { ZavorthChannelActionService } from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import { ZavorthControlService } from '../services/ZavorthControlService.js';

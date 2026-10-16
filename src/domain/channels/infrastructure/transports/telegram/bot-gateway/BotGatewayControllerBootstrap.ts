@@ -1,7 +1,7 @@
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+﻿import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { DeepSearchService } from '../../../../../../services/DeepSearchService.js';
-import { FileDeliveryService } from '../../../../../../runtime/artifacts/FileDeliveryService.js';
+import { FileDeliveryService } from '............/services/FileDeliveryService.js';
 import { SnippetService } from '../../../../../../services/SnippetService.js';
 import { MemoryService } from '../../../../../../domain/memory/infrastructure/persistence/MemoryService.js';
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
@@ -78,7 +78,7 @@ import type { BotGatewaySupport } from './BotGatewaySupport.js';
 import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import type { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import type { NaturalConversationIngressMetadata } from './support/BotGatewayMessageProcessing.js';
-import type { WorkflowRunService } from '../../../../../../runtime/workflows/WorkflowRunService.js';
+import type { WorkflowRunService } from '............/services/WorkflowRunService.js';
 import type { ProductObservabilityService } from '../../../../../../observability/ProductObservabilityService.js';
 
 type BotGatewayControllerTarget = {

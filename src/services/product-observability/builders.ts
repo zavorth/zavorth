@@ -1,6 +1,6 @@
-import type { PermissionRequest } from '../../contracts/PermissionRequest.js';
+﻿import type { PermissionRequest } from '../../contracts/PermissionRequest.js';
 import type { Task } from '../../contracts/TaskContract.js';
-import type { WorkflowRunSnapshot, WorkflowRunStageSnapshot } from '../../runtime/workflows/WorkflowRunService.js';
+import type { WorkflowRunSnapshot, WorkflowRunStageSnapshot } from '../WorkflowRunService.js';
 import type {
   ApprovalExecutorStat,
   ApprovedPolicyStat,

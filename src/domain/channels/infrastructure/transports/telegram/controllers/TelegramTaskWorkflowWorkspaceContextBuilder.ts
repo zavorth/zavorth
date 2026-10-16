@@ -1,9 +1,9 @@
-import { Task } from '../../../../../../contracts/TaskContract.js';
+﻿import { Task } from '../../../../../../contracts/TaskContract.js';
 import { asRecordLike, readList, readString } from '../../../../../../utils/metadataAccess.js';
 import type {
   WorkflowKind,
   WorkflowWorkspaceContext,
-} from '../../../../../../runtime/workflows/WorkflowRunService.js';
+} from '............/services/WorkflowRunService.js';
 
 interface RawWorkflowExecutorEntry {
   workflow?: unknown;

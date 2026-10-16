@@ -1,4 +1,4 @@
-import { resolveCanonicalActorUserId } from "../../../../../../identity/CanonicalActorResolver.js";
+﻿import { resolveCanonicalActorUserId } from "../../../../../../identity/CanonicalActorResolver.js";
 import type { LiveChannelBroadcastGatewayContract } from "../../../../../../contracts/PlatformContract.js";
 import { TaskManager } from "../../../../../../orchestrator/TaskManager.js";
 import { LogRepository } from "../../../../../../storage/LogRepository.js";
@@ -17,7 +17,7 @@ import { OperatorBriefService } from "../../../../../../observability/OperatorBr
 import { OperationsReportService } from "../../../../../../observability/OperationsReportService.js";
 import { ProductObservabilityService } from "../../../../../../observability/ProductObservabilityService.js";
 import { SessionContinuityService } from "../../../../../../runtime/context/SessionContinuityService.js";
-import { WorkflowRunService } from "../../../../../../runtime/workflows/WorkflowRunService.js";
+import { WorkflowRunService } from "............/services/WorkflowRunService.js";
 import type { LegacyUnifiedGatewayAdapter } from "../../../../../../context-engine/LegacyUnifiedGatewayAdapter.js";
 import type { ZavorthAgentGateway } from "../../../../../../runtime/agent/index.js";
 import type { McpRuntimeService } from "../../../../../../mcp/McpRuntimeService.js";

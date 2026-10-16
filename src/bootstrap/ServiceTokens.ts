@@ -1,4 +1,4 @@
-import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+﻿import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
 import type { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRuntimeService.js';
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
@@ -13,7 +13,7 @@ import type { EchoOutputStageService } from '../services/EchoOutputStageService.
 import type { ZavorthControlService } from '../services/ZavorthControlService.js';
 import type { ZavorthChannelActionService } from '../domain/channels/application/services/ZavorthChannelActionService.js';
 import type { OperationsReportService } from '../observability/OperationsReportService.js';
-import type { WorkflowRunService } from '../runtime/workflows/WorkflowRunService.js';
+import type { WorkflowRunService } from '../services/WorkflowRunService.js';
 import type { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
 import type { AuditLogger } from '../monitoring/AuditLogger.js';
 import type { SecurityLockService } from '../domain/governance/application/services/SecurityLockService.js';

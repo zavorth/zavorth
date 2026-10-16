@@ -1,4 +1,4 @@
-import type { ToolEffectMapping } from '../../../tools/governance/ToolEffectMapper.js';
+import type { ToolEffectMapping } from '../../../domain/ecosystem/tools/governance/ToolEffectMapper.js';
 import { RehearsalRunner } from './RehearsalRunner.js';
 import type { RehearsalResult } from './RehearsalResult.js';
 

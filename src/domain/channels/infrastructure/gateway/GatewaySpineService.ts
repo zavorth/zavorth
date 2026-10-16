@@ -8,7 +8,7 @@ import {
   type GatewaySpineSnapshot,
   type GatewaySpineStatus,
   type GatewaySpineSurfaceProjection,
-} from '../../../../contracts/GatewaySpineContract.js';
+} from '../../../../contracts/channel/GatewaySpineContract.js';
 
 import type {
 GatewayChannelRegistryEntry,

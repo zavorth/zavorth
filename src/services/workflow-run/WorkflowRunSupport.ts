@@ -1,10 +1,10 @@
-import { WorkflowExternalizedStateService } from '../WorkflowExternalizedStateService.js';
+﻿import { WorkflowExternalizedStateService } from '../WorkflowExternalizedStateService.js';
 import { SmartOutputService } from '../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../config/index.js';
-import type { ArtifactPipelineService } from '../../runtime/artifacts/ArtifactPipelineService.js';
+import type { ArtifactPipelineService } from '../ArtifactPipelineService.js';
 import {
   type ZavorthExecutionCorrelation,
   type ZavorthExecutionLifecycleStatus,

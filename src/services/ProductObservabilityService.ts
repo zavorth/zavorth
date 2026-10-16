@@ -1,4 +1,4 @@
-import { WorkflowRunService } from '../runtime/workflows/WorkflowRunService.js';
+﻿import { WorkflowRunService } from './WorkflowRunService.js';
 import {
   collectApprovedPolicyLearning,
   collectApprovalExecutorStats,

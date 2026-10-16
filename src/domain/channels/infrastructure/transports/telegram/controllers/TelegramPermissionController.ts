@@ -1,4 +1,4 @@
-import { Context, InlineKeyboard } from 'grammy';
+﻿import { Context, InlineKeyboard } from 'grammy';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import {
@@ -13,7 +13,7 @@ import { HostIdentityService } from '../../../../../../services/HostIdentityServ
 import { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { TaskSecurityPostureService } from '../../../../../../services/TaskSecurityPostureService.js';
-import type { WorkflowRunService } from '../../../../../../runtime/workflows/WorkflowRunService.js';
+import type { WorkflowRunService } from '............/services/WorkflowRunService.js';
 import { TelegramZavorthBridgeController } from './TelegramZavorthBridgeController.js';
 import {
   TelegramPermissionDecisionService,
@@ -303,7 +303,7 @@ export class TelegramPermissionController {
   }
 
   /**
-   * F5e — Telegram message_reaction → semantic permission choice.
+   * F5e â€” Telegram message_reaction â†’ semantic permission choice.
    */
   public async handleMessageReaction(ctx: Context): Promise<void> {
     const reactionUpdate = ctx.messageReaction || ctx.update?.message_reaction;
@@ -384,7 +384,7 @@ export class TelegramPermissionController {
   }
 
   /**
-   * F5f — After Zavorth STT (AudioTranscriptionService), try permission intent.
+   * F5f â€” After Zavorth STT (AudioTranscriptionService), try permission intent.
    * Returns true when the transcript was consumed as an approval decision.
    */
   public async tryHandleVoicePermissionTranscript(
@@ -536,7 +536,7 @@ export class TelegramPermissionController {
     } else {
       await ctx.answerCallbackQuery({ text: `Allow ${choice}...` }).catch(() => undefined);
     }
-    // F5a — clear controls after decision (lifecycle op; best-effort)
+    // F5a â€” clear controls after decision (lifecycle op; best-effort)
     const messageId = String(ctx.callbackQuery?.message?.message_id || '').trim();
     const messageCtx = ctx as unknown as TelegramMessageEditContext;
     for (const op of resolveChannelSurfaceOps().buildPostDecisionLifecycle({

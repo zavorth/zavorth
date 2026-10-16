@@ -1,8 +1,8 @@
-import { Context } from 'grammy';
+﻿import { Context } from 'grammy';
 import { Task } from '@zavorth/contracts/TaskContract.js';
 import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
 import { StateMachine } from '../../../../../../orchestrator/StateMachine.js';
-import { ArtifactPipelineService } from '@zavorth/runtime/artifacts/ArtifactPipelineService.js';
+import { ArtifactPipelineService } from '............/services/ArtifactPipelineService.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { asRecordLike, readRecord, readString } from '../../../../../../utils/metadataAccess.js';

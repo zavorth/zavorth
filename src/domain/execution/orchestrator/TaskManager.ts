@@ -1,11 +1,11 @@
-import { v4 as uuidv4 } from 'uuid';
+﻿import { v4 as uuidv4 } from 'uuid';
 import { ApprovalStatus, Task, TaskStatus } from '../../../contracts/TaskContract.js';
 import { TelegramResponse } from '../../../contracts/TelegramResponse.js';
 import { TaskRepository } from '../../../storage/TaskRepository.js';
 import { LogRepository } from '../../../storage/LogRepository.js';
 import { StateMachine } from './StateMachine.js';
 import { DurableProgressCardService } from '../../../services/progress/DurableProgressCardService.js';
-import { ArtifactPipelineService } from '../../../runtime/artifacts/ArtifactPipelineService.js';
+import { ArtifactPipelineService } from '....../services/ArtifactPipelineService.js';
 import { TaskSecurityPostureService } from '../../../services/TaskSecurityPostureService.js';
 import { asRecordLike, readString } from '../../../utils/metadataAccess.js';
 import type { TaskLifecycleState } from '../../../contracts/runtime/SurfaceRuntimePort.js';

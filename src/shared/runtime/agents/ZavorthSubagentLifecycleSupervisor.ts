@@ -6,10 +6,10 @@ import process from 'node:process';
 import {
   createSubagentResultReceipt,
   type SubagentResultReceipt,
-} from '../../../runtime/agent/subagents/SubagentResultReceipt.js';
-import { createSubagentCapabilityScope } from '../../../runtime/agent/subagents/SubagentCapabilityScope.js';
+} from '../../../domain/execution/infrastructure/agent/subagents/SubagentResultReceipt.js';
+import { createSubagentCapabilityScope } from '../../../domain/execution/infrastructure/agent/subagents/SubagentCapabilityScope.js';
 import { createSubagentBudget } from '../../../runtime/agent/subagents/SubagentBudget.js';
-import { createSubagentApprovalBoundary } from '../../../runtime/agent/subagents/SubagentApprovalBoundary.js';
+import { createSubagentApprovalBoundary } from '../../../domain/execution/infrastructure/agent/subagents/SubagentApprovalBoundary.js';
 import type { ZavorthProcessKillswitch } from '../../../execution/ZavorthProcessKillswitch.js';
 import { logger } from '../../../logger.js';
 

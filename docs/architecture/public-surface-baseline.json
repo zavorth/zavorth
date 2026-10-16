@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-16T18:29:52.726Z",
+  "generatedAt": "2026-10-16T19:49:52.602Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [
@@ -9116,32 +9116,6 @@
       "QuarantinedExternalExecutorSidecarAdapter",
       "QuarantinedExternalExecutorSidecarAdapterOptions",
       "QuarantinedExternalExecutorSidecarClient"
-    ],
-    "src/shared/runtime/operator/index.ts": [
-      "OPERATOR_CONTINUITY_ENVELOPE_KIND",
-      "OPERATOR_CONTINUITY_ENVELOPE_VERSION",
-      "OperatorContinuityDecision",
-      "OperatorContinuityDecisionSource",
-      "OperatorContinuityEnvelope",
-      "OperatorContinuityExecutionMode",
-      "OperatorContinuityIds",
-      "OperatorContinuityKernel",
-      "OperatorContinuityKernelRuntime",
-      "OperatorContinuityReceipt",
-      "OperatorContinuityRequest",
-      "OperatorContinuityResult",
-      "OperatorContinuitySurface",
-      "createOperatorContinuityIds",
-      "decisionFromActionResult",
-      "decisionFromBroker",
-      "decisionFromEffectBoundary",
-      "digestOperatorPayload",
-      "extractOperatorContinuityPublicView",
-      "isOperatorContinuityEnvelope",
-      "mergeCorrelation",
-      "requestFromActionGatewayInput",
-      "resultFromActionResult",
-      "resultFromToolOutcome"
     ],
     "src/shared/runtime/uni/index.ts": [
       "C10NaturalSecurityEvaluation",

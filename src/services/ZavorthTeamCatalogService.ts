@@ -1,9 +1,9 @@
-import {
+﻿import {
   WorkflowRunService,
   type WorkflowKind,
   type WorkflowRunSnapshot,
   type WorkflowStageExecutor,
-} from '../runtime/workflows/WorkflowRunService.js';
+} from './WorkflowRunService.js';
 import { DiscordSurfacePolicyService } from './DiscordSurfacePolicyService.js';
 
 type WorkflowRunServiceLike = Pick<WorkflowRunService, 'listRuns'>;
