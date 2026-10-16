@@ -1,5 +1,7 @@
 import { logger } from '../../../logger.js';
 import { AgentContextTaintTracker, globalAgentContextTaintTracker } from './AgentContextTaintTracker.js';
+import { globalContainedSessionRegistry } from './ContainedSessionRegistry.js';
+import { ScopedContainmentService } from './ScopedContainmentService.js';
 import { SentinelPersonaBridge } from './SentinelPersonaBridge.js';
 import { SurrogateTokenService, globalSurrogateTokenService } from './SurrogateTokenService.js';
 import { ZavorthSentinelDaemon, getDefaultSentinelSocketPath } from './ZavorthSentinelDaemon.js';
@@ -39,6 +41,7 @@ export class SentinelHarnessComposition {
   private readonly subagentSupervisor: ZavorthSubagentLifecycleSupervisor;
   private readonly killswitch: ZavorthProcessKillswitch;
   private ipcClient: SentinelIpcClient | null = null;
+  private containment: ScopedContainmentService | null = null;
   private state: SentinelHarnessState = 'not-started';
   private startedAt: string | null = null;
   private lastError: string | null = null;
@@ -83,6 +86,11 @@ export class SentinelHarnessComposition {
 
   public getTaintTracker(): AgentContextTaintTracker {
     return globalAgentContextTaintTracker;
+  }
+
+  public getContainment(): ScopedContainmentService {
+    this.containment ??= new ScopedContainmentService({ containment: globalContainedSessionRegistry });
+    return this.containment;
   }
 
   public getSurrogateTokenService(): SurrogateTokenService {

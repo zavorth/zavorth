@@ -10,15 +10,24 @@ import { createTelegramSurfaceGateway } from './wiring/telegramChannelWiring.js'
 import { telegramDescriptor } from '../channelDescriptorCatalog.js';
 import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
 
+// Single-construction seam: the foundation phase (startZavorthControlSurface)
+// constructs the primary surface gateway first; the polymorphic gateway map
+// reuses the same instance. The module is a first-class peer - no caller
+// receives special treatment, and a deleted transport folder simply
+// disappears from the registry scan.
+let constructedSurfaceGateway: ReturnType<typeof createTelegramSurfaceGateway> | null = null;
+
 registerChannelGatewayModule({
   id: 'telegram',
   descriptor: telegramDescriptor,
   // Legacy gateway constructors are heterogeneous; the shared options object
   // is forwarded exactly as the former static manifest did.
   createGateway: (options) => new TelegramGateway(options as never),
-  // The primary surface gateway (BotGateway facade) is constructed by the
-  // channel wiring; the bootstrap resolves it through this hook without any
-  // compile-time telegram dependency.
-  createSurfaceGateway: (context) => createTelegramSurfaceGateway(context as Parameters<typeof createTelegramSurfaceGateway>[0]),
+  createSurfaceGateway: (context) => {
+    if (!constructedSurfaceGateway) {
+      constructedSurfaceGateway = createTelegramSurfaceGateway(context);
+    }
+    return constructedSurfaceGateway;
+  },
   isConfigured: () => Boolean(String(config.telegramBotToken || '').trim() && String(config.telegramDefaultChatId || '').trim()),
 });

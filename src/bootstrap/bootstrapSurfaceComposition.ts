@@ -102,7 +102,8 @@ export function composeSurfaceRuntime(
   coreOrchestrator.attachSurfaceTaskDispatcher(botGateway.getSurfaceTaskDispatcher() as never);
   coreOrchestrator.attachSharedSurfaceCommandService(sharedSurfaceApi);
   coreOrchestrator.attachAgentGateway(foundation.agentGateway);
-  coreOrchestrator.registerGateway('telegram', botGateway as never);
+  // Zero privileges: every channel (telegram included) registers through the
+  // polymorphic gateway map below - no per-name registrations remain.
 
   if (foundation.contextEngine) {
     coreOrchestrator.attachContextEngine(foundation.contextEngine);
@@ -131,7 +132,7 @@ export function composeSurfaceRuntime(
     }
   }
 
-  const gateways = buildSurfaceGateways(coreOrchestrator, foundation, botGateway);
+  const gateways = buildSurfaceGateways(coreOrchestrator, foundation);
 
   if (typeof centralChannelRuntime.registerChannelAdapter === 'function') {
     for (const gatewayKey of Object.keys(gateways) as SurfaceGatewayKey[]) {
@@ -192,22 +193,18 @@ export function composeSurfaceRuntime(
 }
 
 /**
- * Compose surface gateways polymorphically: every channel module that
- * declares a surface factory contributes its gateway; per-channel
- * construction policies live inside the modules. The primary surface
- * gateway (constructed during the foundation phase) is passed through.
+ * Compose surface gateways polymorphically with ZERO privileges: every
+ * channel module that declares a surface factory contributes exactly the
+ * same way - telegram included. Deleting any transport folder removes its
+ * module from the registry and the map is built from what remains.
  */
 function buildSurfaceGateways(
   coreOrchestrator: CoreOrchestrator,
   foundation: BootstrapFoundation,
-  botGateway: IBotGateway,
 ): SurfaceGatewayMap {
-  const gateways: SurfaceGatewayMap = { telegram: botGateway };
+  const gateways: SurfaceGatewayMap = {};
   for (const module of listChannelGatewayModules()) {
-    // The primary surface gateway is already constructed by the foundation
-    // phase (startZavorthControlSurface resolves the telegram module); skip
-    // re-construction here.
-    if (module.id === 'telegram' || !module.createSurfaceGateway) {
+    if (!module.createSurfaceGateway) {
       continue;
     }
     try {

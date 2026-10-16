@@ -1,6 +1,7 @@
 import path from 'path';
 import crypto from 'crypto';
 import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+import { globalContainedSessionRegistry } from '../domain/security/sentinel/ContainedSessionRegistry.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 import { getUnifiedApprovalHarness } from '../../src/domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
@@ -598,6 +599,13 @@ export class WorkspaceTaskMandateService {
     cwd: string,
     riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
   ): { allowed: boolean; reason: string; blockFallback: boolean } {
+    if (globalContainedSessionRegistry.isRestricted({ workspaceId })) {
+      return {
+        allowed: false,
+        reason: 'Workspace is contained: mandate auto-approval suspended, a signed human re-proof card is required.',
+        blockFallback: true,
+      };
+    }
     const policy = this.resolveCommandApprovalPolicy(workspaceId, workspaceRoot, command, cwd, riskLevel);
     const consult = getUnifiedApprovalHarness().consultWorkspaceTaskMandate({
       workspaceId,
@@ -699,6 +707,13 @@ export class WorkspaceTaskMandateService {
     absolutePath: string,
     operation: 'filesystem.write' | 'filesystem.mkdir' | 'filesystem.move'
   ): { allowed: boolean; reason: string; blockFallback: boolean } {
+    if (globalContainedSessionRegistry.isRestricted({ workspaceId })) {
+      return {
+        allowed: false,
+        reason: 'Workspace is contained: mandate auto-approval suspended, a signed human re-proof card is required.',
+        blockFallback: true,
+      };
+    }
     const policy = this.resolveWriteApprovalPolicy(workspaceId, workspaceRoot, absolutePath, operation);
     const consult = getUnifiedApprovalHarness().consultWorkspaceTaskMandate({
       workspaceId,

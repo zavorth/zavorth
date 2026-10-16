@@ -1,4 +1,5 @@
 import { taintValue, type TaintedValue } from '../../../runtime/taint/TaintedValue.js';
+import type { ApprovalPostureAgentLineage } from '../../governance/posture/ApprovalPostureContract.js';
 import { logger } from '../../../logger.js';
 
 export type TaintLevel = 'CLEAN' | 'TAINTED';
@@ -46,6 +47,10 @@ export interface TaintSessionState {
   quarantineRecords: TaintQuarantineRecord[];
   untaintLeaseId?: string | null;
   untaintApprovedBy?: string | null;
+  /** Workspace the tainted chain is bound to (Phase 4 scoped containment). */
+  workspaceId?: string | null;
+  /** Delegation lineage bound at taint time (Phase 4 scoped containment). */
+  lineage?: ApprovalPostureAgentLineage | null;
 }
 
 export class TaintViolationError extends Error {
@@ -132,6 +137,8 @@ export class AgentContextTaintTracker {
     reason: string;
     metadata?: Record<string, unknown>;
     offendingMessage?: TaintOffendingMessage | null;
+    workspaceId?: string | null;
+    lineage?: ApprovalPostureAgentLineage | null;
   }): TaintedValue<string> {
     const key = input.sessionId || 'default';
     const session = this.getOrCreateSession(key);
@@ -148,6 +155,12 @@ export class AgentContextTaintTracker {
     session.evidenceList.push(evidence);
     session.untaintLeaseId = null;
     session.untaintApprovedBy = null;
+    if (input.workspaceId !== undefined) {
+      session.workspaceId = input.workspaceId;
+    }
+    if (input.lineage !== undefined) {
+      session.lineage = input.lineage;
+    }
     if (input.offendingMessage && input.offendingMessage.content) {
       session.quarantineRecords.push({
         messageId: input.offendingMessage.messageId ?? null,

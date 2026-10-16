@@ -33,6 +33,11 @@ import { ToolPlanResourceBoundsGate } from './ToolPlanResourceBoundsGate.js';
 import { collectPathLikeArgValues } from './ToolPlanResourceBoundsGate.js';
 import { DeterministicRiskSignalCombiner } from '../../../governance/infrastructure/risk-signals/DeterministicRiskSignalCombiner.js';
 import { extractToolSecurityApprovalEnvelope } from '../../../../security/ToolApprovalEnvelope.js';
+import {
+  ContainedSessionRegistry,
+  globalContainedSessionRegistry,
+} from '../../../security/sentinel/ContainedSessionRegistry.js';
+import { maskContainedText } from '../../../security/sentinel/ContainedReadFilter.js';
 
 export {
   isSelfHealableErrorText,
@@ -53,6 +58,7 @@ type ToolExecutorRuntime = {
   metrics?: GovernanceMetricsLedger | null;
   planResourceBoundsGate?: ToolPlanResourceBoundsGate | null;
   riskSignalCombiner?: DeterministicRiskSignalCombiner | null;
+  containment?: ContainedSessionRegistry | null;
 };
 
 /**
@@ -74,6 +80,7 @@ export class ToolExecutor {
   private readonly securityGate: ToolSecurityGate;
   private readonly planResourceBoundsGate: ToolPlanResourceBoundsGate;
   private readonly riskSignalCombiner: DeterministicRiskSignalCombiner;
+  private readonly containment: ContainedSessionRegistry;
   private lastContinuityEnvelope: OperatorContinuityEnvelope | null = null;
 
   constructor(
@@ -102,6 +109,7 @@ export class ToolExecutor {
     });
     this.planResourceBoundsGate = runtime.planResourceBoundsGate || new ToolPlanResourceBoundsGate();
     this.riskSignalCombiner = runtime.riskSignalCombiner || new DeterministicRiskSignalCombiner();
+    this.containment = runtime.containment || globalContainedSessionRegistry;
   }
 
   public getToolCircuitBreaker(): ToolExecutionCircuitBreaker {
@@ -738,6 +746,11 @@ export class ToolExecutor {
         });
       }
 
+      // Contained sessions (Phase 4 DLP): mask secrets before the result
+      // fans out to receipts, telemetry, hooks and the agent loop, so a
+      // contained agent can never leak credentials through a tool return.
+      finalResult = this.maskResultForContainment(finalResult, input, metadata, workspace);
+
       continuity = this.continuityKernel.attachResult(continuity, resultFromToolOutcome({
         ok: true,
         status: 'applied',
@@ -871,7 +884,25 @@ export class ToolExecutor {
   }
 
   /**
-    * Appends the tool-loop reflection advisory to the tool result string. The
+   * Masks secrets in a tool result delivered while the session is
+   * contained. Clean sessions pay one registry lookup and keep the
+   * original text untouched.
+   */
+  private maskResultForContainment(
+    result: string,
+    input: Record<string, unknown>,
+    metadata: Record<string, unknown>,
+    workspace: string | null,
+  ): string {
+    const sessionId = String(metadata.sessionId || input.sessionId || '').trim() || null;
+    if (!this.containment.isRestricted({ sessionId, workspaceId: workspace })) {
+      return result;
+    }
+    return maskContainedText(result);
+  }
+
+  /**
+   * Appends the tool-loop reflection advisory to the tool result string. The
     * agent loop wraps this string as the tool response message, so the WARN
     * reflection reaches the LLM in tool-result shape.
     */
