@@ -17,9 +17,15 @@ import {
 import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import {
   createToolSecurityApprovalEnvelope,
+  createToolSecurityBatchApprovalEnvelope,
+  parseToolApprovalVigency,
   verifyToolSecurityApprovalEnvelope,
+  verifyToolSecurityBatchApprovalEnvelope,
+  type ToolApprovalVigency,
+  type ToolResourceBounds,
   type ToolSecurityApprovalEnvelope,
 } from '../../../../../domain/security/ToolApprovalEnvelope.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../domain/security/AgentToolSecurityCatalog.js';
 import {
   nextRunFromNaturalSchedule,
   parseNaturalSchedule,
@@ -82,8 +88,9 @@ export class ZavorthGovernedScheduledTaskRegistryService {
     const schedule = parseSchedule(normalized.scheduleRaw, this.now());
     const scope = buildScope(normalized);
     const approvalArgs = buildApprovalArgs(scope, normalized.budget, schedule, normalized.renewalPolicy);
-    const approvalEnvelope = resolveApprovalEnvelope(normalized, approvalArgs, this.now());
+    const approvalEnvelope = resolveApprovalEnvelope(normalized, approvalArgs, scope, normalized.budget, this.now());
     const approvalVerification = verifyApprovalEnvelope(approvalEnvelope, approvalArgs, this.now());
+    const batchApproval = resolveBatchApproval(normalized, scope, normalized.budget, this.now());
     const noCompoundBlocked = normalized.noCompound && detectsCompoundScheduling(scope);
     const budgetBlocked = exceedsBudgetCeiling(normalized.budget);
     const checks = buildChecks({
@@ -104,7 +111,7 @@ export class ZavorthGovernedScheduledTaskRegistryService {
     });
     const registration = buildRegistrationPlan(status, normalized, schedule);
     const receipts = buildReceipts(status, approvalEnvelope, approvalVerification, registration, noCompoundBlocked, budgetBlocked);
-    const summary = summarize(checks, status, approvalVerification, registration, normalized.killSwitchEnabled, noCompoundBlocked);
+    const summary = summarize(checks, status, approvalVerification, batchApproval.verification, registration, normalized.killSwitchEnabled, noCompoundBlocked);
 
     return {
       generatedAt,
@@ -119,6 +126,8 @@ export class ZavorthGovernedScheduledTaskRegistryService {
       renewalPolicy: normalized.renewalPolicy,
       approvalEnvelope,
       approvalVerification,
+      batchApprovalEnvelope: batchApproval.envelope,
+      batchApprovalVerification: batchApproval.verification,
       checks,
       registration,
       receipts,

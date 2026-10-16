@@ -1,9 +1,11 @@
-export type UiExtensionSlot =
+export type StandardUiExtensionSlot =
   | 'desktop.sidebar'
   | 'desktop.card'
   | 'desktop.modal'
   | 'dashboard.tab'
   | 'dashboard.widget';
+
+export type UiExtensionSlot = StandardUiExtensionSlot | (string & Record<never, never>);
 
 export interface UiExtensionDescriptor<TProps = Record<string, unknown>> {
   readonly id: string;

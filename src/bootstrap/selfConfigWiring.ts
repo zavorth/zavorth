@@ -112,7 +112,12 @@ export function wireSelfConfigToolRuntime(
     autoStart: true,
   });
   if (!selfHealingCoordinator.getSynthesizer()) {
-    selfHealingCoordinator.setSynthesizer(createDefaultCognitiveSelfHealingSynthesizer({ projectRoot }));
+    selfHealingCoordinator.setSynthesizer(
+      createDefaultCognitiveSelfHealingSynthesizer({
+        projectRoot,
+        provider: options.provider,
+      }),
+    );
   }
 
   const hookPipeline = ToolHookPipelineService.getDefaultPipeline();

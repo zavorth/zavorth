@@ -16,6 +16,7 @@ import {
   type ValidationReport,
 } from '../self-modification/SelfModificationValidationSandbox.js';
 import { createDefaultCognitiveSelfHealingSynthesizer } from './LlmCognitiveSelfHealingSynthesizer.js';
+import { UiExtensionRegistry } from '../../../../services/ui-extensions/UiExtensionRegistry.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
@@ -42,6 +43,7 @@ export interface AutonomousSelfHealingCoordinatorOptions {
   readonly canaryMonitor?: SelfModCanaryMonitor;
   readonly projectRoot?: string;
   readonly synthesizer?: CognitiveSelfHealingSynthesizer;
+  readonly uiExtensionRegistry?: UiExtensionRegistry;
   readonly autoStart?: boolean;
 }
 
@@ -76,12 +78,14 @@ export class AutonomousSelfHealingCoordinator {
   private readonly projectRoot: string;
   private synthesizer: CognitiveSelfHealingSynthesizer | null;
 
+  private readonly uiExtensionRegistry: UiExtensionRegistry;
   private readonly incidentAttempts = new Map<string, number>();
   private readonly incidentTimestamps = new Map<string, number>();
   private readonly incidentRecords = new Map<string, SelfHealingIncidentRecord>();
   private readonly learnedLessons: LearnedSelfHealingLesson[] = [];
   private isListening = false;
   private unsubscribeCanaryFailed: (() => void) | null = null;
+  private unsubscribeUiExtensionFailed: (() => void) | null = null;
 
   constructor(options?: AutonomousSelfHealingCoordinatorOptions) {
     this.maxHealAttempts = options?.maxHealAttempts ?? 2;
@@ -92,6 +96,7 @@ export class AutonomousSelfHealingCoordinator {
     this.hotLoader = options?.hotLoader ?? DynamicModuleHotLoader.getInstance();
     this.canaryMonitor = options?.canaryMonitor ?? SelfModCanaryMonitor.getInstance();
     this.synthesizer = options?.synthesizer ?? createDefaultCognitiveSelfHealingSynthesizer({ projectRoot: this.projectRoot });
+    this.uiExtensionRegistry = options?.uiExtensionRegistry ?? UiExtensionRegistry.getInstance();
 
     if (options?.autoStart !== false) {
       this.startListening();
@@ -128,18 +133,28 @@ export class AutonomousSelfHealingCoordinator {
     if (this.isListening) {
       return;
     }
-    const handler: SystemLifecycleEventHandler<'selfmod:canary_failed'> = (payload) => {
+    const canaryHandler: SystemLifecycleEventHandler<'selfmod:canary_failed'> = (payload) => {
       void this.handleCanaryFailure(payload);
     };
-    this.unsubscribeCanaryFailed = this.lifecycleBus.subscribe('selfmod:canary_failed', handler);
+    this.unsubscribeCanaryFailed = this.lifecycleBus.subscribe('selfmod:canary_failed', canaryHandler);
+
+    const uiFailedHandler: SystemLifecycleEventHandler<'ui:extension_failed'> = (payload) => {
+      void this.handleUiExtensionFailure(payload);
+    };
+    this.unsubscribeUiExtensionFailed = this.lifecycleBus.subscribe('ui:extension_failed', uiFailedHandler);
+
     this.isListening = true;
-    logger.info('[AutonomousSelfHealingCoordinator] Started listening for "selfmod:canary_failed" events');
+    logger.info('[AutonomousSelfHealingCoordinator] Started listening for "selfmod:canary_failed" and "ui:extension_failed" events');
   }
 
   public stopListening(): void {
     if (this.unsubscribeCanaryFailed) {
       this.unsubscribeCanaryFailed();
       this.unsubscribeCanaryFailed = null;
+    }
+    if (this.unsubscribeUiExtensionFailed) {
+      this.unsubscribeUiExtensionFailed();
+      this.unsubscribeUiExtensionFailed = null;
     }
     this.isListening = false;
   }
@@ -376,6 +391,132 @@ export class AutonomousSelfHealingCoordinator {
         this.lifecycleBus.publish('selfmod:auto_heal_exhausted', {
           incidentId,
           previewId: diagnostic.previewId,
+          totalAttempts: nextAttempt,
+          finalError: errMsg,
+        });
+      }
+      return false;
+    }
+  }
+
+  public async handleUiExtensionFailure(payload: {
+    readonly id: string;
+    readonly slot?: string;
+    readonly error: string;
+  }): Promise<boolean> {
+    const extensionId = payload.id;
+    const incidentId = `ui-heal:${extensionId}`;
+    const currentAttempts = this.incidentAttempts.get(incidentId) ?? 0;
+
+    // Circuit Breaker: prevent infinite self-healing loops
+    if (currentAttempts >= this.maxHealAttempts) {
+      const finalError = `Circuit breaker tripped for UI extension incident "${incidentId}": maximum attempts (${this.maxHealAttempts}) reached.`;
+      logger.warn(`[AutonomousSelfHealingCoordinator] ${finalError}`);
+
+      this.lifecycleBus.publish('selfmod:auto_heal_exhausted', {
+        incidentId,
+        previewId: extensionId,
+        totalAttempts: currentAttempts,
+        finalError,
+      });
+      return false;
+    }
+
+    const nextAttempt = currentAttempts + 1;
+    this.incidentAttempts.set(incidentId, nextAttempt);
+    this.incidentTimestamps.set(incidentId, Date.now());
+
+    this.lifecycleBus.publish('selfmod:auto_heal_started', {
+      incidentId,
+      previewId: extensionId,
+      attempt: nextAttempt,
+      maxAttempts: this.maxHealAttempts,
+      reason: payload.error,
+    });
+
+    const extension = this.uiExtensionRegistry.get(extensionId);
+    if (!extension || !extension.componentCode) {
+      logger.warn(
+        `[AutonomousSelfHealingCoordinator] Cannot auto-heal UI extension "${extensionId}": extension not found or has no componentCode.`,
+      );
+      return false;
+    }
+
+    if (!this.synthesizer) {
+      const finalError = 'No cognitive synthesizer registered for UI auto-heal.';
+      logger.error(`[AutonomousSelfHealingCoordinator] ${finalError}`);
+      this.lifecycleBus.publish('selfmod:auto_heal_exhausted', {
+        incidentId,
+        previewId: extensionId,
+        totalAttempts: nextAttempt,
+        finalError,
+      });
+      return false;
+    }
+
+    try {
+      const fakeRelPath = `src/ui-extensions/${extensionId}.tsx`;
+      const diagnostic: SelfHealingDiagnostic = {
+        previewId: extensionId,
+        incidentId,
+        triggeredAt: new Date().toISOString(),
+        reason: `UI Extension runtime failure in slot "${extension.slot}": ${payload.error}`,
+        errors: [payload.error],
+        rolledBack: false,
+        modifiedFiles: [fakeRelPath],
+        failedCode: {
+          [fakeRelPath]: extension.componentCode,
+        },
+      };
+
+      const synthesis = await this.synthesizer(diagnostic, {
+        attempt: nextAttempt,
+        maxAttempts: this.maxHealAttempts,
+        incidentId,
+      });
+
+      const repairedChange = synthesis.changes?.find((c) => c.content && c.content.trim().length > 0);
+      if (!repairedChange) {
+        throw new Error('Synthesizer produced no repaired componentCode for UI extension.');
+      }
+
+      // Update the extension in UiExtensionRegistry with repaired code
+      this.uiExtensionRegistry.register({
+        ...extension,
+        componentCode: repairedChange.content,
+        updatedAt: new Date().toISOString(),
+      });
+
+      const lesson: LearnedSelfHealingLesson = {
+        incidentId,
+        affectedFiles: [fakeRelPath],
+        rootCauseError: payload.error,
+        appliedFixExplanation: synthesis.explanation || `Repaired TSX component code for UI extension "${extensionId}".`,
+        attempt: nextAttempt,
+        timestamp: new Date().toISOString(),
+        workspace: this.projectRoot,
+      };
+      this.learnedLessons.push(lesson);
+
+      this.lifecycleBus.publish('selfmod:auto_heal_succeeded', {
+        incidentId,
+        previewId: extensionId,
+        attempt: nextAttempt,
+        lesson,
+      });
+
+      this.resetIncident(incidentId);
+      logger.info(
+        `[AutonomousSelfHealingCoordinator] Successfully auto-healed UI extension "${extensionId}" on attempt ${nextAttempt}`,
+      );
+      return true;
+    } catch (err: unknown) {
+      const errMsg = asErrorLike(err).message;
+      logger.error(`[AutonomousSelfHealingCoordinator] UI auto-heal failed for "${extensionId}": ${errMsg}`);
+      if (nextAttempt >= this.maxHealAttempts) {
+        this.lifecycleBus.publish('selfmod:auto_heal_exhausted', {
+          incidentId,
+          previewId: extensionId,
           totalAttempts: nextAttempt,
           finalError: errMsg,
         });

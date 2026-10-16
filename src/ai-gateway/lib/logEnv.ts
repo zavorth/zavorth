@@ -1,5 +1,5 @@
-import path from "path";
-import { loadObservabilityYaml, selectRawNumber, selectRawString } from "../../config/observabilityGate.js";
+﻿import path from "path";
+import { loadObservabilityYaml, selectRawNumber, selectRawString } from "@zavorth/config/observabilityGate.js";
 
 const DEFAULT_APP_LOG_RETENTION_DAYS = 7;
 const DEFAULT_CALL_LOG_RETENTION_DAYS = 7;

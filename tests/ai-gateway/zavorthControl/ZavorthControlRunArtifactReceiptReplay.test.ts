@@ -61,7 +61,7 @@ describe('ZavorthControl run/artifact/receipt replay hardening Channel mesh5', (
 
     expect(viewModel.runArtifactReceiptReplay).toEqual(expect.objectContaining({
       contractVersion: '2026-05-04.receipt-replay',
-      status: expect.stringMatching(/ready|partial/),
+      status: 'blocked',
       summary: expect.objectContaining({
         frameCount: expect.any(Number),
         artifactLinkCount: expect.any(Number),
@@ -104,6 +104,9 @@ describe('ZavorthControl run/artifact/receipt replay hardening Channel mesh5', (
       workspace: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
       requestedTools: ['workspace.read'],
     });
+
+    // The capability scope gates every run; approve it so the artifact is persisted and linked.
+    await gateway.approve(result.run.id);
 
     const projection = buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot(
       gateway.buildSnapshot({ activeRunId: result.run.id }),

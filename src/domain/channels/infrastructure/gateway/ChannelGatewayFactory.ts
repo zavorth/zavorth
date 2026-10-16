@@ -1,4 +1,13 @@
-import { config } from '../../../../config/index.js';
+/**
+ * Channel gateway factory (plugin-first, Door-1 extinct).
+ *
+ * This file holds ZERO compile-time imports of concrete channels. Gateways
+ * come exclusively from the ChannelGatewayModuleRegistry, populated by the
+ * scan-based loader (per-transport register modules) and by disk plugin
+ * registration flows. Deleting any transport folder removes its channel from
+ * the next scan without breaking compilation anywhere in the repository.
+ */
+
 import { PLATFORM_KEYS } from '../../../../contracts/core/PlatformContract.js';
 import { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
@@ -7,171 +16,14 @@ import { SecurityAuditLogger } from '../../../../domain/security/application/ser
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import type { WebhookGateway, WebhookGatewayOptions } from '../../../../gateways/WebhookGateway.js';
 import { ChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
-import { MatrixGateway } from '../../../../gateways/channels/simple/MatrixGateway.js';
-import { LineGateway } from '../../../../gateways/channels/simple/LineGateway.js';
-import { GoogleChatGateway } from '../../../../gateways/channels/simple/GoogleChatGateway.js';
-import { FeishuGateway } from '../../../../gateways/channels/simple/FeishuGateway.js';
-import { IrcGateway } from '../../../../gateways/channels/simple/IrcGateway.js';
-import { QQGateway } from '../../../../gateways/channels/simple/QQGateway.js';
-import { ZaloGateway } from '../../../../gateways/channels/simple/ZaloGateway.js';
-import { WeComGateway } from '../../../../gateways/channels/simple/WeComGateway.js';
-import { WeixinGateway } from '../../../../gateways/channels/simple/WeixinGateway.js';
-import { YuanbaoGateway } from '../../../../gateways/channels/simple/YuanbaoGateway.js';
-import { SmsGateway } from '../../../../gateways/channels/simple/SmsGateway.js';
-import { HomeAssistantGateway } from '../../../../gateways/channels/simple/HomeAssistantGateway.js';
-import { VoiceCallGateway } from '../../../../gateways/channels/simple/VoiceCallGateway.js';
-import { GoogleMeetGateway } from '../../../../gateways/channels/simple/GoogleMeetGateway.js';
-import { TwitchGateway } from '../../../../gateways/channels/simple/TwitchGateway.js';
-import { NextcloudTalkGateway } from '../../../../gateways/channels/simple/NextcloudTalkGateway.js';
-import { MattermostGateway } from '../../../../gateways/channels/simple/MattermostGateway.js';
-import { SynologyChatGateway } from '../../../../gateways/channels/simple/SynologyChatGateway.js';
-import { ClickClackGateway } from '../../../../gateways/channels/simple/ClickClackGateway.js';
-import { NostrGateway } from '../../../../gateways/channels/simple/NostrGateway.js';
-import { TelegramGateway } from '../../../../domain/channels/infrastructure/transports/telegram/TelegramGateway.js';
-import { DiscordGateway } from '../transports/discord/DiscordGateway.js';
-import { SlackGateway } from '../transports/slack/SlackGateway.js';
-import { WhatsAppGateway } from '../transports/whatsapp/WhatsAppGateway.js';
-import { SignalGateway } from '../../../../gateways/channels/signal/SignalGateway.js';
-import { IMessageGateway } from '../../../../gateways/channels/imessage/IMessageGateway.js';
-import { TeamsGateway } from '../../../../gateways/channels/teams/TeamsGateway.js';
-import { EmailGateway } from '../../../../gateways/channels/email/EmailGateway.js';
-import { InstagramGateway } from '../../../../gateways/channels/instagram/InstagramGateway.js';
+import {
+  listChannelGatewayModules,
+  listChannelGatewayModuleIds,
+  resolveChannelGatewayModule,
+  type IChannelGatewayModule,
+} from './ChannelGatewayModuleRegistry.js';
 import { logger } from '../../../../logger.js';
 import { applyLiveGatewayWebhookCompat } from '../../../../gateways/liveGatewayWebhookCompat.js';
-
-// Gateway constructors are intentionally heterogeneous (single options object
-// vs broker/runtime pairs); the factory treats them uniformly and forwards one
-// shared options argument.
-type GatewayClass = new (...args: any[]) => unknown;
-
-type GatewayRegistration = {
-  id: string;
-  GatewayClass: GatewayClass;
-  isConfigured: () => boolean;
-};
-
-type ChannelManifestEntry = Omit<GatewayRegistration, 'id'>;
-
-// Canonical per-channel construction data. Each key must exist in PLATFORM_KEYS so that
-// the single registry drives both the contract and the factory (Open-Closed via one list).
-const CHANNEL_MANIFEST: Record<string, ChannelManifestEntry> = {
-  matrix: {
-    GatewayClass: MatrixGateway,
-    isConfigured: () => Boolean(String(config.matrixBaseUrl || '').trim() && String(config.matrixAccessToken || '').trim()),
-  },
-  line: {
-    GatewayClass: LineGateway,
-    isConfigured: () => Boolean(String(config.lineChannelAccessToken || '').trim()),
-  },
-  'google-chat': {
-    GatewayClass: GoogleChatGateway,
-    isConfigured: () => Boolean(String(config.googleChatWebhookUrl || '').trim()),
-  },
-  feishu: {
-    GatewayClass: FeishuGateway,
-    isConfigured: () => Boolean(String(config.feishuWebhookUrl || '').trim()),
-  },
-  irc: {
-    GatewayClass: IrcGateway,
-    isConfigured: () => Boolean(String(config.ircBridgeUrl || '').trim() || String(config.ircWebhookUrl || '').trim() || String(config.ircScriptPath || '').trim()),
-  },
-  qq: {
-    GatewayClass: QQGateway,
-    isConfigured: () => Boolean(String(config.qqBotWebhookUrl || '').trim() || String(config.qqSendUrl || '').trim()),
-  },
-  zalo: {
-    GatewayClass: ZaloGateway,
-    isConfigured: () => Boolean(String(config.zaloSendUrl || '').trim() && String(config.zaloAccessToken || '').trim()),
-  },
-  wecom: {
-    GatewayClass: WeComGateway,
-    isConfigured: () => Boolean(String(config.wecomWebhookUrl || '').trim()),
-  },
-  weixin: {
-    GatewayClass: WeixinGateway,
-    isConfigured: () => Boolean(String(config.weixinBridgeUrl || '').trim() || String(config.weixinBridgeScript || '').trim()),
-  },
-  yuanbao: {
-    GatewayClass: YuanbaoGateway,
-    isConfigured: () => Boolean(String(config.yuanbaoBridgeUrl || '').trim() || String(config.yuanbaoBridgeScript || '').trim()),
-  },
-  sms: {
-    GatewayClass: SmsGateway,
-    isConfigured: () => Boolean((String(config.smsSendUrl || '').trim() || String(config.smsApiBaseUrl || '').trim()) && String(config.smsProviderToken || '').trim()),
-  },
-  'home-assistant': {
-    GatewayClass: HomeAssistantGateway,
-    isConfigured: () => Boolean(String(config.homeAssistantWebhookUrl || '').trim() || (String(config.homeAssistantUrl || '').trim() && String(config.homeAssistantToken || '').trim())),
-  },
-  'voice-call': {
-    GatewayClass: VoiceCallGateway,
-    isConfigured: () => Boolean(String(config.voiceCallBridgeUrl || '').trim() || String(config.voiceCallBridgeScript || '').trim()),
-  },
-  'google-meet': {
-    GatewayClass: GoogleMeetGateway,
-    isConfigured: () => Boolean(String(config.googleMeetBridgeUrl || '').trim() || String(config.googleMeetBridgeScript || '').trim()),
-  },
-  twitch: {
-    GatewayClass: TwitchGateway,
-    isConfigured: () => Boolean(String(config.twitchBridgeUrl || '').trim() || String(config.twitchWebhookUrl || '').trim() || String(config.twitchScriptPath || '').trim()),
-  },
-  'nextcloud-talk': {
-    GatewayClass: NextcloudTalkGateway,
-    isConfigured: () => Boolean(String(config.nextcloudTalkWebhookUrl || '').trim()),
-  },
-  mattermost: {
-    GatewayClass: MattermostGateway,
-    isConfigured: () => Boolean(String(config.mattermostWebhookUrl || '').trim()),
-  },
-  'synology-chat': {
-    GatewayClass: SynologyChatGateway,
-    isConfigured: () => Boolean(String(config.synologyChatWebhookUrl || '').trim()),
-  },
-  clickclack: {
-    GatewayClass: ClickClackGateway,
-    isConfigured: () => Boolean(String(config.clickclackWebhookUrl || '').trim()),
-  },
-  nostr: {
-    GatewayClass: NostrGateway,
-    isConfigured: () => Boolean(String(config.nostrBridgeUrl || '').trim()),
-  },
-  telegram: {
-    GatewayClass: TelegramGateway,
-    isConfigured: () => Boolean(String(config.telegramBotToken || '').trim() && String(config.telegramDefaultChatId || '').trim()),
-  },
-  discord: {
-    GatewayClass: DiscordGateway,
-    isConfigured: () => Boolean(String(config.discordWebhookUrl || '').trim()),
-  },
-  slack: {
-    GatewayClass: SlackGateway,
-    isConfigured: () => Boolean(String(config.slackWebhookUrl || '').trim()),
-  },
-  whatsapp: {
-    GatewayClass: WhatsAppGateway,
-    isConfigured: () => Boolean(String(config.whatsappBridgeUrl || '').trim() || String(config.whatsappWebhookUrl || '').trim()),
-  },
-  signal: {
-    GatewayClass: SignalGateway,
-    isConfigured: () => Boolean(String(config.signalJsonRpcUrl || '').trim() || String(config.signalCliPath || '').trim()),
-  },
-  imessage: {
-    GatewayClass: IMessageGateway,
-    isConfigured: () => Boolean(String(config.imessageBridgeUrl || '').trim() || String(config.imessageBridgeScript || '').trim()),
-  },
-  teams: {
-    GatewayClass: TeamsGateway,
-    isConfigured: () => Boolean(String(config.teamsWebhookUrl || '').trim()),
-  },
-  email: {
-    GatewayClass: EmailGateway,
-    isConfigured: () => Boolean(String(config.emailSmtpHost || '').trim() || String(config.emailImapHost || '').trim()),
-  },
-  instagram: {
-    GatewayClass: InstagramGateway,
-    isConfigured: () => Boolean(String(config.instagramAccessToken || '').trim()),
-  },
-};
 
 function buildOrderIndex(keys: readonly string[]): Map<string, number> {
   return new Map(keys.map((key, index) => [key, index]));
@@ -179,52 +31,56 @@ function buildOrderIndex(keys: readonly string[]): Map<string, number> {
 
 const PLATFORM_ORDER = buildOrderIndex(PLATFORM_KEYS);
 
-const GATEWAY_REGISTRATIONS: GatewayRegistration[] = Object.keys(CHANNEL_MANIFEST)
-  .sort((left, right) => (PLATFORM_ORDER.get(left) ?? Number.MAX_SAFE_INTEGER) - (PLATFORM_ORDER.get(right) ?? Number.MAX_SAFE_INTEGER))
-  .map((id) => {
-    const manifest = CHANNEL_MANIFEST[id];
-    if (!manifest) {
-      // Defensive: PLATFORM_KEYS may gain an id before its manifest entry lands.
-      throw new Error(`ChannelGatewayFactory is missing a manifest entry for platform "${id}".Add it to CHANNEL_MANIFEST.`);
-    }
-    return { id, ...manifest };
-  });
-
-const unregisteredPlatform = PLATFORM_KEYS.find((key) => !CHANNEL_MANIFEST[key]);
-if (unregisteredPlatform) {
-  logger.warn(
-    `[ChannelGatewayFactory] platform "${unregisteredPlatform}" is declared in PLATFORM_KEYS but has no CHANNEL_MANIFEST entry; skipping until configured.`,
+function orderedModules(): readonly IChannelGatewayModule[] {
+  return [...listChannelGatewayModules()].sort(
+    (left, right) =>
+      (PLATFORM_ORDER.get(left.id) ?? Number.MAX_SAFE_INTEGER) -
+      (PLATFORM_ORDER.get(right.id) ?? Number.MAX_SAFE_INTEGER),
   );
+}
+
+function warnUnregisteredPlatforms(): void {
+  const registered = new Set(listChannelGatewayModuleIds());
+  const unregistered = PLATFORM_KEYS.find((key) => !registered.has(key));
+  if (unregistered) {
+    logger.warn(
+      `[ChannelGatewayFactory] platform "${unregistered}" is declared in PLATFORM_KEYS but has no registered gateway module; it will appear once its transport self-registers.`,
+    );
+  }
 }
 
 export class ChannelGatewayFactory {
   static createFromId(channelId: string, options?: Partial<WebhookGatewayOptions>): WebhookGateway | null {
     const normalized = normalizeChannelId(channelId);
-    const registration = GATEWAY_REGISTRATIONS.find((entry) => {
-      const id = normalizeChannelId(entry.id);
-      return id === normalized || entry.id === String(channelId || '').trim().toLowerCase();
-    });
-    if (!registration) {
+    const module =
+      resolveChannelGatewayModule(normalized) ??
+      resolveChannelGatewayModule(String(channelId || '').trim().toLowerCase());
+    if (!module) {
       return null;
     }
     const baseOptions = ChannelGatewayFactory.buildBaseOptions(options);
-    const gateway = new registration.GatewayClass(baseOptions) as Record<string, unknown>;
-    ChannelGatewayFactory.enrichLiveGateway(gateway, registration.id, baseOptions);
+    const gateway = module.createGateway(baseOptions) as unknown as Record<string, unknown>;
+    ChannelGatewayFactory.enrichLiveGateway(gateway, module.id, baseOptions);
     return gateway as unknown as WebhookGateway;
   }
 
   static createAll(options?: Partial<WebhookGatewayOptions>): ChannelGatewayRegistry {
     const registry = new ChannelGatewayRegistry();
     const baseOptions = ChannelGatewayFactory.buildBaseOptions(options);
+    warnUnregisteredPlatforms();
 
-    for (const registration of GATEWAY_REGISTRATIONS) {
+    for (const module of orderedModules()) {
       try {
-        const gateway = new registration.GatewayClass(baseOptions) as Record<string, unknown>;
-        ChannelGatewayFactory.enrichLiveGateway(gateway, registration.id, baseOptions);
+        const gateway = module.createGateway(baseOptions) as unknown as Record<string, unknown>;
+        ChannelGatewayFactory.enrichLiveGateway(gateway, module.id, baseOptions);
         registry.registerGateway(gateway as never);
-      } catch (error: unknown) {// Gateway construction failed; skip silently
-      logger.warn('[Channel way Factory] creation failed', error);
-    }
+        if (module.descriptor) {
+          registry.registerPlatformDescriptor(module.descriptor);
+        }
+      } catch (error: unknown) {
+        // Gateway construction failed; isolate the channel and continue.
+        logger.warn(`[ChannelGatewayFactory] creation failed for "${module.id}"`, error);
+      }
     }
 
     return registry;
@@ -233,25 +89,29 @@ export class ChannelGatewayFactory {
   static createConfigured(options?: Partial<WebhookGatewayOptions>): ChannelGatewayRegistry {
     const registry = new ChannelGatewayRegistry();
     const baseOptions = ChannelGatewayFactory.buildBaseOptions(options);
+    warnUnregisteredPlatforms();
 
-    for (const registration of GATEWAY_REGISTRATIONS) {
-      if (!registration.isConfigured()) {
+    for (const module of orderedModules()) {
+      if (!module.isConfigured()) {
         continue;
       }
       try {
-        const gateway = new registration.GatewayClass(baseOptions) as Record<string, unknown>;
-        ChannelGatewayFactory.enrichLiveGateway(gateway, registration.id, baseOptions);
+        const gateway = module.createGateway(baseOptions) as unknown as Record<string, unknown>;
+        ChannelGatewayFactory.enrichLiveGateway(gateway, module.id, baseOptions);
         registry.registerGateway(gateway as never);
-      } catch (error: unknown) {// Gateway construction failed; skip silently
-      logger.warn('[Channel way Factory] creation failed', error);
-    }
+        if (module.descriptor) {
+          registry.registerPlatformDescriptor(module.descriptor);
+        }
+      } catch (error: unknown) {
+        logger.warn(`[ChannelGatewayFactory] creation failed for "${module.id}"`, error);
+      }
     }
 
     return registry;
   }
 
   static listSupportedChannelIds(): string[] {
-    return GATEWAY_REGISTRATIONS.map((entry) => entry.id);
+    return [...listChannelGatewayModuleIds()];
   }
 
   private static enrichLiveGateway(

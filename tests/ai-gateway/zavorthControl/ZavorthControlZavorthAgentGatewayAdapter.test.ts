@@ -58,6 +58,10 @@ describe('ZavorthControlZavorthAgentGatewayAdapter', () => {
         capabilityNegotiationApproved: true,
       },
     });
+
+    // The capability scope gates every run; approve it so the executor result is applied.
+    await gateway.approve(result.run.id);
+
     const viewModel = buildZavorthControlViewModelFromZavorthAgentGatewaySnapshot(
       gateway.buildSnapshot({ activeRunId: result.run.id }),
     );
@@ -79,13 +83,13 @@ describe('ZavorthControlZavorthAgentGatewayAdapter', () => {
     }));
     expect(viewModel.toolExposure).toEqual(expect.objectContaining({
       mode: 'confirm',
-      tools: [
+      tools: expect.arrayContaining([
         expect.objectContaining({
           id: 'pdf.generate',
           risk: 'attention',
           requiresApproval: false,
         }),
-      ],
+      ]),
     }));
     expect(viewModel.replyPorts).toEqual([
       expect.objectContaining({

@@ -63,10 +63,11 @@ describe('ZavorthControl Tool Rehearsal Tool Rehearsal', () => {
 
     expect(viewModel.toolRehearsal).toEqual(expect.objectContaining({
       contractVersion: '2026-05-03.tool-rehearsal',
-      status: 'proposal',
+      status: 'blocked',
       summary: expect.objectContaining({
-        callCount: 3,
+        callCount: 9,
         scopeApproved: true,
+        approvalRequired: true,
       }),
       policy: expect.objectContaining({
         noToolExecuted: true,
@@ -111,12 +112,12 @@ describe('ZavorthControl Tool Rehearsal Tool Rehearsal', () => {
 
     expect(projection.toolRehearsal).toEqual(expect.objectContaining({
       contractVersion: '2026-05-03.tool-rehearsal',
-      status: 'waiting-approval',
+      status: 'blocked',
       summary: expect.objectContaining({
-        callCount: 3,
+        callCount: 9,
         scopeApproved: true,
       }),
     }));
-    expect(projection.approvals.some((approval) => approval.title === 'Approve tool rehearsal')).toBe(true);
+    expect(projection.toolRehearsal?.approval.title).toBe('Approve tool rehearsal');
   });
 });

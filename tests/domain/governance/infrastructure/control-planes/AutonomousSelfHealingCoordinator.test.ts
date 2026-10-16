@@ -15,6 +15,7 @@ import {
 } from '../../../../../src/domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { DynamicModuleHotLoader } from '../../../../../src/domain/governance/infrastructure/control-planes/DynamicModuleHotLoader.js';
 import { ServiceRegistry } from '../../../../../src/bootstrap/ServiceRegistry.js';
+import { UiExtensionRegistry } from '../../../../../src/services/ui-extensions/UiExtensionRegistry.js';
 
 describe('AutonomousSelfHealingCoordinator Unit Suite', () => {
   const lifecycleBus = getSystemLifecycleBus();
@@ -246,5 +247,75 @@ describe('AutonomousSelfHealingCoordinator Unit Suite', () => {
     expect(success).toBe(false);
     // File on disk remained untouched
     expect(fs.readFileSync(targetFile, 'utf8')).toBe(initialContent);
+  });
+
+  it('autonomously heals failed UI extensions and updates registry', async () => {
+    const uiRegistry = UiExtensionRegistry.getInstance();
+    const brokenCode = 'export default function Widget() { return <div>Broken; }';
+    const healedCode = 'export default function Widget() { return <div>Healed</div>; }';
+    const extId = `test-heal-widget-${Date.now()}`;
+
+    uiRegistry.register({
+      id: extId,
+      slot: 'desktop.sidebar',
+      title: 'Healing Test Widget',
+      componentCode: brokenCode,
+      enabled: true,
+    });
+
+    let autoHealStarted = false;
+    let autoHealSucceeded = false;
+
+    const unsubStarted = lifecycleBus.subscribe('selfmod:auto_heal_started', (event) => {
+      if (event.incidentId === `ui-heal:${extId}`) {
+        autoHealStarted = true;
+      }
+    });
+
+    const unsubSucceeded = lifecycleBus.subscribe('selfmod:auto_heal_succeeded', (event) => {
+      if (event.incidentId === `ui-heal:${extId}`) {
+        autoHealSucceeded = true;
+      }
+    });
+
+    const synthesizer: CognitiveSelfHealingSynthesizer = async (diagnostic, context) => {
+      expect(diagnostic.previewId).toBe(extId);
+      expect(context.attempt).toBe(1);
+      return {
+        changes: [
+          {
+            relativePath: `src/ui-extensions/${extId}.tsx`,
+            content: healedCode,
+          },
+        ],
+        explanation: 'Fixed JSX closing tag',
+      };
+    };
+
+    const coordinator = new AutonomousSelfHealingCoordinator({
+      maxHealAttempts: 2,
+      lifecycleBus,
+      synthesizer,
+      autoStart: true,
+    });
+
+    // Directly invoke handleUiExtensionFailure
+    const healed = await coordinator.handleUiExtensionFailure({
+      id: extId,
+      slot: 'desktop.sidebar',
+      error: 'SyntaxError: Unexpected token ;',
+    });
+
+    expect(healed).toBe(true);
+    expect(autoHealStarted).toBe(true);
+    expect(autoHealSucceeded).toBe(true);
+
+    const updatedExt = uiRegistry.get(extId);
+    expect(updatedExt?.componentCode).toBe(healedCode);
+
+    coordinator.stopListening();
+    unsubStarted();
+    unsubSucceeded();
+    uiRegistry.unregister(extId);
   });
 });

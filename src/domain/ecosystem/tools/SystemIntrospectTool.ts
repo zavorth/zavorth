@@ -10,7 +10,7 @@ import type {
 export class SystemIntrospectTool extends BaseTool {
   public readonly name = 'system_introspect';
   public readonly description =
-    'Introspects Zavorth runtime capabilities, readiness states (operational, unconfigured, partial_stub, disabled_by_policy, degraded), task routes, channels, tools, mods, and governance posture. Returns live ground-truth evidence.';
+    'Introspects Zavorth runtime capabilities, readiness states (operational, unconfigured, partial_stub, disabled_by_policy, degraded), task routes, channels, tools, mods, UI extensions, visual components (desktop/dashboard screens), and governance posture. Returns live ground-truth evidence.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
@@ -28,6 +28,9 @@ export class SystemIntrospectTool extends BaseTool {
           'mod',
           'subsystem',
           'surface',
+          'ui_extension',
+          'visual_component',
+          'path_grant',
         ],
         description: 'Category of resources to introspect. Defaults to "all".',
       },

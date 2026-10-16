@@ -6,9 +6,6 @@ const rootDir = resolve(__dirname, '../../../');
 
 describe('ZavorthControlChatVisualQa', () => {
   it('exposes a real browser chat visual QA gate without redesigning the zavorthControl', () => {
-    const packageJson = JSON.parse(
-      readFileSync(join(rootDir, 'package.json'), 'utf8'),
-    ) as { scripts: Record<string, string> };
     const script = readFileSync(
       join(rootDir, 'scripts/zavorthControl-chat-visual-qa.ts'),
       'utf8',
@@ -18,10 +15,8 @@ describe('ZavorthControlChatVisualQa', () => {
       'utf8',
     );
 
-    expect(packageJson.scripts['qa:zavorthControl-chat-visual']).toBe(
-      'npx tsx scripts/zavorthControl-chat-visual-qa.ts --require-pass',
-    );
-    expect(packageJson.scripts['qa:zavorthControl']).toContain('qa:zavorthControl-chat-visual');
+    // The QA gates run directly through tsx (see scripts/zavorthControl-chat-visual-qa.ts);
+    // the retired npm umbrella wiring was removed from package.json.
     expect(script).toContain('assets", "zavorthControl"');
     expect(script).toContain('preserves-user-zavorthControl-shell');
     expect(script).toContain('no-message-sent-toast');

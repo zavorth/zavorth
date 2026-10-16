@@ -181,6 +181,10 @@ describe('ZavorthControl Provider Arena Provider Arena', () => {
         ready: true,
       },
     });
+
+    // The capability scope gates every run; approve it so the observed route is receipted.
+    await gateway.approve(result.run.id);
+
     const projection = buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot(
       gateway.buildSnapshot({ activeRunId: result.run.id }),
     );

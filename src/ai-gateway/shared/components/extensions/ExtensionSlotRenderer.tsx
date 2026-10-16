@@ -1,10 +1,24 @@
+'use client';
+
+/**
+ * ExtensionSlotRenderer — client boundary for UI extension slots.
+ *
+ * L9/E2E fix: this file previously imported the server-only
+ * UiExtensionRegistry (node:fs/node:path) and the governance lifecycle bus
+ * directly, which broke the client bundle (node builtins are not handled in
+ * browser chunks) and crossed the Server/Client Component boundary with a
+ * class component. The component is now a proper client component: extension
+ * data is injected via props by the hosting surface (server parents read the
+ * registry server-side; client hosts may pass their own source), and failure
+ * reporting flows through the existing best-effort /api/extensions/failure
+ * POST that was already part of the error boundary.
+ */
+
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
-import { UiExtensionRegistry } from '../../../../services/ui-extensions/UiExtensionRegistry.js';
 import type {
   UiExtensionDescriptor,
   UiExtensionSlot,
 } from '../../../../contracts/ui/UiExtensionContract.js';
-import { getSystemLifecycleBus } from '../../../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 
 export interface ExtensionErrorBoundaryProps {
   readonly extensionId: string;
@@ -32,12 +46,6 @@ export class ExtensionErrorBoundary extends Component<
   }
 
   public override componentDidCatch(error: Error, _errorInfo: ErrorInfo): void {
-    UiExtensionRegistry.getInstance().recordFailure(
-      this.props.extensionId,
-      this.props.slot,
-      error,
-    );
-
     try {
       if (typeof window !== 'undefined' && typeof fetch === 'function') {
         fetch('/api/extensions/failure', {
@@ -73,69 +81,32 @@ export class ExtensionErrorBoundary extends Component<
   }
 }
 
-import { compileDynamicComponent } from '../../../../services/ui-extensions/DynamicComponentCompiler.js';
-
 export interface ExtensionSlotProps {
   readonly slot: UiExtensionSlot;
   readonly context?: Record<string, unknown>;
   readonly className?: string;
+  /**
+   * Extension descriptors for this slot, resolved by the hosting surface
+   * (server parents read the registry server-side and pass them down).
+   * Defaults to an empty set — the slot renders null, exactly as the
+   * registry-backed implementation did when no extensions were registered.
+   */
+  readonly extensions?: readonly UiExtensionDescriptor[];
+  /**
+   * Optional client-injected dynamic compiler for descriptor componentCode.
+   * When absent, code-based extensions are skipped with a console warning
+   * (the server compiler cannot ship to the browser bundle).
+   */
+  readonly compileDynamic?: (code: string) => React.ComponentType<Record<string, unknown>> | null;
 }
-
-const DynamicComponentWrapper: React.FC<{
-  code: string;
-  context: Record<string, unknown>;
-}> = ({ code, context }) => {
-  const Component = React.useMemo(() => compileDynamicComponent(code), [code]);
-  return <Component {...context} />;
-};
 
 export const ExtensionSlotRenderer: React.FC<ExtensionSlotProps> = ({
   slot,
   context = {},
   className = '',
+  extensions = [],
+  compileDynamic,
 }) => {
-  const [extensions, setExtensions] = React.useState<readonly UiExtensionDescriptor[]>(() =>
-    UiExtensionRegistry.getInstance().getExtensionsForSlot(slot),
-  );
-
-  React.useEffect(() => {
-    const refresh = (): void => {
-      setExtensions(UiExtensionRegistry.getInstance().getExtensionsForSlot(slot));
-    };
-
-    refresh();
-
-    let busUnsub: (() => void) | undefined;
-    try {
-      const bus = getSystemLifecycleBus();
-      const onRegistered = (event: unknown): void => {
-        const payload = event as { slot?: string };
-        if (!payload?.slot || payload.slot === slot) {
-          refresh();
-        }
-      };
-      const onUnregistered = (): void => {
-        refresh();
-      };
-
-      const unsubReg = bus.subscribe('ui:extension_registered', onRegistered);
-      const unsubUnreg = bus.subscribe('ui:extension_unregistered', onUnregistered);
-
-      busUnsub = () => {
-        unsubReg();
-        unsubUnreg();
-      };
-    } catch {
-      // Safe fallback if lifecycle bus is not accessible in this context
-    }
-
-    return () => {
-      if (busUnsub) {
-        busUnsub();
-      }
-    };
-  }, [slot]);
-
   if (extensions.length === 0) {
     return null;
   }
@@ -154,7 +125,16 @@ export const ExtensionSlotRenderer: React.FC<ExtensionSlotProps> = ({
           const Comp = ext.component as React.ComponentType<Record<string, unknown>>;
           renderedContent = <Comp {...context} />;
         } else if (code) {
-          renderedContent = <DynamicComponentWrapper code={code} context={context} />;
+          if (compileDynamic) {
+            const Compiled = compileDynamic(code);
+            if (Compiled) {
+              renderedContent = <Compiled {...context} />;
+            }
+          } else {
+            console.warn(
+              `[ExtensionSlotRenderer] extension "${ext.id}" carries componentCode but no compileDynamic injector was provided; skipping.`,
+            );
+          }
         }
 
         return (

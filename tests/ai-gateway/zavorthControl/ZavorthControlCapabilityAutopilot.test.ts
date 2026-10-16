@@ -37,7 +37,7 @@ describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
         },
       },
     });
-    run.metadata.CapabilityAutopilot = new CapabilityAutopilotService().buildSnapshot({
+    run.metadata.capabilityAutopilot = new CapabilityAutopilotService().buildSnapshot({
       run,
       generatedAt: run.updatedAt,
     });
@@ -52,11 +52,11 @@ describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      CapabilityAutopilot: asPartial(run.metadata.CapabilityAutopilot),
+      capabilityAutopilot: asPartial(run.metadata.capabilityAutopilot),
     });
 
-    expect(viewModel.CapabilityAutopilot).toEqual(expect.objectContaining({
-      contractVersion: '2026-05-03.personal-ops',
+    expect(viewModel.capabilityAutopilot).toEqual(expect.objectContaining({
+      contractVersion: '2026-05-03.capability',
       status: 'waiting-approval',
       summary: expect.objectContaining({
         suggestionCount: expect.any(Number),
@@ -68,7 +68,7 @@ describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
         approvalsRequiredForMutation: true,
       }),
     }));
-    expect(viewModel.CapabilityAutopilot?.suggestions[0]?.actions.previewCommand).toContain('zavorth personal-ops preview');
+    expect(viewModel.capabilityAutopilot?.suggestions[0]?.actions.previewCommand).toContain('zavorth capability preview');
   });
 
   it('maps gateway snapshots with Personal Ops Autopilot into runtime projection', async () => {
@@ -97,12 +97,15 @@ describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
       requestedTools: ['workspace.read'],
     });
 
+    // The capability scope gates every run; approve it so the executor result is applied.
+    await gateway.approve(result.run.id);
+
     const projection = buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot(
       gateway.buildSnapshot({ activeRunId: result.run.id }),
     );
 
-    expect(projection.CapabilityAutopilot).toEqual(expect.objectContaining({
-      contractVersion: '2026-05-03.personal-ops',
+    expect(projection.capabilityAutopilot).toEqual(expect.objectContaining({
+      contractVersion: '2026-05-03.capability',
       summary: expect.objectContaining({
         budgetIssueCount: 1,
         suggestionCount: expect.any(Number),

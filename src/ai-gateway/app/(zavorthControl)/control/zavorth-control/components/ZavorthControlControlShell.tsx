@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { buildZavorthControlZavorthControlViewModel } from '../adapters/ZavorthControlAdapter';
 import { ZavorthControlChatSurface } from './ZavorthControlChatSurface';
 import {
@@ -27,7 +27,6 @@ import { useZavorthControlSalesPackBusinessMode } from './useZavorthControlSales
 import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { ZavorthControlResizableSidebar } from './ZavorthControlResizableSidebar';
 import { ExtensionSlotRenderer } from '@/shared/components/extensions/ExtensionSlotRenderer';
-import { logger } from '@/shared/utils/logger';
 import type { ZavorthControlRunObservatorySnapshot } from '../contracts/index';
 import type { CanvasPanelProps } from './ZavorthControlCanvasPanel.js';
 import type { CanvasRuntimeTelemetryBridge } from '../../../../../../domain/surface/canvas/index.js';
@@ -351,7 +350,7 @@ export function ZavorthControlControlShell({
   };
 
   const runObservatory = () => {
-    logger.info('Run Observatory', formatZavorthControlRunObservatoryQuery({ query: filteredRunObservatory?.query || {} }));
+    console.info('Run Observatory', formatZavorthControlRunObservatoryQuery({ query: filteredRunObservatory?.query || {} }));
   };
 
   return (

@@ -53,6 +53,16 @@ describe('SelfmodTool Canonical Suite', () => {
         summary: `Rolled back ${changeId}`,
         restoredFiles: 2,
       })),
+      planGoal: jest.fn().mockImplementation(async (goal) => ({
+        goal: String(goal),
+        summary: `Plan for ${goal}`,
+        changes: [],
+        validationPlan: ['jest tests/core'],
+        resourceImpact: { diskMb: 1 },
+        requiresApproval: false,
+        approvalReasons: [],
+        blockedCandidates: [],
+      })),
       inspectPreview: jest.fn().mockImplementation((previewId) => {
         if (previewId === 'preview-single-123') {
           return {
@@ -108,7 +118,7 @@ describe('SelfmodTool Canonical Suite', () => {
       'src/domain/agent.ts',
       'add telemetry logging',
       'agent',
-      {},
+      { buildMode: true, ownerOrTrusted: true },
     );
   });
 
@@ -135,7 +145,7 @@ describe('SelfmodTool Canonical Suite', () => {
     expect(mockService.createGoalPreview).toHaveBeenCalledWith(
       'modernize dependency injection pattern',
       'agent',
-      {},
+      { buildMode: true, ownerOrTrusted: true },
     );
   });
 
@@ -221,18 +231,16 @@ describe('SelfmodTool Canonical Suite', () => {
     const res = JSON.parse(rawResult) as {
       status: string;
       action: string;
-      mode: string;
+      goal: string;
       resourceImpact: { diskMb: number };
     };
 
     expect(res.status).toBe('success');
     expect(res.action).toBe('plan');
-    expect(res.mode).toBe('goal');
+    expect(res.goal).toBe('refactor database layer to sqlite');
     expect(res.resourceImpact.diskMb).toBe(1);
-    expect(mockService.createGoalPreview).toHaveBeenCalledWith(
+    expect(mockService.planGoal).toHaveBeenCalledWith(
       'refactor database layer to sqlite',
-      'agent',
-      {},
     );
   });
 
@@ -297,5 +305,76 @@ describe('SelfmodTool Canonical Suite', () => {
     const errPlan = JSON.parse(await tool.execute({ action: 'plan' }));
     expect(errPlan.status).toBe('error');
     expect(errPlan.message).toContain('goal');
+  });
+
+  it('reads file content and line metrics with action=read', async () => {
+    const mockService = createMockCommandService();
+    const tool = new SelfmodTool({ commandService: mockService });
+
+    const rawResult = await tool.execute({
+      action: 'read',
+      filePath: 'package.json',
+    });
+
+    const res = JSON.parse(rawResult) as {
+      status: string;
+      action: string;
+      filePath: string;
+      lineCount: number;
+      content: string;
+    };
+
+    expect(res.status).toBe('success');
+    expect(res.action).toBe('read');
+    expect(res.filePath).toBe('package.json');
+    expect(res.lineCount).toBeGreaterThan(0);
+    expect(res.content).toContain('name');
+  });
+
+  it('rejects path traversal attempts on action=read', async () => {
+    const mockService = createMockCommandService();
+    const tool = new SelfmodTool({ commandService: mockService });
+
+    const rawResult = await tool.execute({
+      action: 'read',
+      filePath: '../../../../etc/passwd',
+    });
+
+    const res = JSON.parse(rawResult) as {
+      status: string;
+      message: string;
+    };
+
+    expect(res.status).toBe('error');
+    expect(res.message).toContain('escapes workspace root boundary');
+  });
+
+  it('proposes and applies file modifications with action=modify', async () => {
+    const mockService = createMockCommandService();
+    const tool = new SelfmodTool({ commandService: mockService });
+
+    const rawResult = await tool.execute({
+      action: 'modify',
+      filePath: 'src/domain/agent.ts',
+      content: 'export const agent = true;',
+      summary: 'Add agent constant',
+    });
+
+    const res = JSON.parse(rawResult) as {
+      status: string;
+      action: string;
+      stage: string;
+      previewId: string;
+      changeId: string;
+      receiptPath: string;
+    };
+
+    expect(res.status).toBe('success');
+    expect(res.action).toBe('modify');
+    expect(res.stage).toBe('apply');
+    expect(res.changeId).toBe('change-applied-999');
+    expect(res.receiptPath).toBe('.zavorth/approvals/receipt-999.json');
+    expect(mockService.createMultiFilePreview).toHaveBeenCalled();
+    expect(mockService.applyPreview).toHaveBeenCalledWith('preview-multi-789', 'agent');
   });
 });

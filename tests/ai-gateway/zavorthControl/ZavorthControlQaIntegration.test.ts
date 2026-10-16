@@ -9,38 +9,28 @@ describe('ZavorthControlQaIntegration', () => {
     readFileSync(join(rootDir, 'package.json'), 'utf8'),
   ) as { scripts: Record<string, string> };
 
-  it('exposes a single ZavorthControl QA script for product and CI flows', () => {
-    const zavorthControlQa = packageJson.scripts['qa:zavorthControl'];
-    for (const gate of [
-      'npm run zavorth-control:check --silent',
-      'npm run runtime-api-v1:check --silent',
-      'npm run qa:zavorthControl-response-cortex --silent',
-      'npm run qa:zavorthControl-provider-cockpit-visual --silent',
-      'npm run qa:zavorthControl-provider-cockpit-live --silent',
-      'npm run qa:zavorthControl-chat-visual --silent',
-      'npm run qa:zavorthControl-composer-affordances --silent',
-      'npm run qa:zavorthControl-browser-preview --silent',
-      'npm run qa:zavorthControl-real --silent',
-      'npm run qa:zavorthControl-cockpit --silent',
-    ]) {
-      expect(zavorthControlQa).toContain(gate);
-    }
+  it('exposes the ZavorthControl visual QA gates through product scripts', () => {
+    // The dedicated ZavorthControl QA gates run the visual QA script and keep
+    // a parity check for CI.
+    expect(packageJson.scripts['zavorth:zavorthControl-visual-qa']).toContain(
+      'zavorth-control-visual-qa.ts',
+    );
+    expect(packageJson.scripts['zavorth:zavorthControl-visual-qa:check']).toContain(
+      'zavorth-control-visual-qa-check.mjs',
+    );
   });
 
-  it('keeps the cockpit gate inside the dedicated ZavorthControl QA script', () => {
-    const zavorthControlQa = packageJson.scripts['qa:zavorthControl'];
-
-    expect(zavorthControlQa).toContain('qa:zavorthControl-cockpit');
-    expect(zavorthControlQa).toContain('qa:zavorthControl-browser-preview');
-    expect(zavorthControlQa).toContain('qa:zavorthControl-real');
-    expect(zavorthControlQa).toContain('qa:zavorthControl-chat-visual');
-    expect(zavorthControlQa).toContain('qa:zavorthControl-composer-affordances');
-    expect(zavorthControlQa).toContain('qa:zavorthControl-response-cortex');
-    expect(zavorthControlQa).toContain('zavorth-control:check');
+  it('keeps the zavorthControl suite in dedicated jest CI groups', () => {
+    expect(packageJson.scripts['test:ci:ai-gateway']).toContain('--group=zavorth-control');
+    expect(packageJson.scripts['test:ci:domain-zavorthControl']).toContain('--group=domain-zavorthControl');
   });
 
   it('runs the ZavorthControl gate in the local CI core path', () => {
-    expect(packageJson.scripts['qa:ci:core']).toContain('npm run qa:zavorthControl --silent');
+    // The local core gate runs the ai-gateway type check before anything else.
+    expect(packageJson.scripts['gate']).toContain('npm run check:ai-gateway');
+    expect(packageJson.scripts['check:ai-gateway']).toContain(
+      'tsconfig.check-ai-gateway.json --noEmit',
+    );
   });
 
   it('runs the ZavorthControl gate before the long product QA matrix', () => {

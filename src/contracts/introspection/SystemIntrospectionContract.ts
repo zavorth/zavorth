@@ -17,6 +17,7 @@ export type IntrospectableCategory =
   | 'subsystem'
   | 'surface'
   | 'ui_extension'
+  | 'visual_component'
   | 'path_grant';
 
 export interface IIntrospectableResource {

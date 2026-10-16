@@ -22,9 +22,10 @@ describe('ZavorthControl Provider & Model Catalog Implementation', () => {
       readFileSync(resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/runtime-refresh.ts'), 'utf8'),
       readFileSync(resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/runtime-provider-panels.ts'), 'utf8'),
     ].join('\n');
-    const packageJson = JSON.parse(readFileSync(resolve(__dirname, '../../../package.json'), 'utf8')) as {
-      scripts: Record<string, string>;
-    };
+    // The catalog gate scripts run directly through tsx / node; the retired npm
+    // wiring was removed from package.json.
+    const catalogScript = readFileSync(resolve(__dirname, '../../../scripts/zavorth-provider-model-catalog.ts'), 'utf8');
+    const catalogCheckScript = readFileSync(resolve(__dirname, '../../../scripts/zavorth-provider-model-catalog-check.mjs'), 'utf8');
 
     expect(routeSource).toContain("pathname === '/api/providers/model-catalog'");
     expect(routeSource).toContain('buildProviderModelCatalogProjection');
@@ -35,8 +36,7 @@ describe('ZavorthControl Provider & Model Catalog Implementation', () => {
     expect(runtimeBridgeSource).toContain('/api/providers/model-catalog');
     expect(runtimeBridgeSource).toContain('updateProviderModelCatalog');
     expect(runtimeBridgeSource).toContain('state.providerModelCatalog');
-    expect(packageJson.scripts['zavorth:provider-model-catalog']).toContain('zavorth-provider-model-catalog.ts');
-    expect(packageJson.scripts['zavorth:provider-model-catalog:check']).toContain('zavorth-provider-model-catalog-check.mjs');
-    expect(packageJson.scripts['qa:zavorth-provider-model-catalog']).toContain('zavorth-provider-model-catalog-check.mjs');
+    expect(catalogScript).toContain('ZavorthProviderModelCatalogService');
+    expect(catalogCheckScript).toContain('ZavorthProviderModelCatalogService');
   });
 });

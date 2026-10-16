@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   ZavorthControlCanvasPanel,
@@ -24,7 +24,7 @@ describe('R6: ZavorthControlCanvasPanel Interactive Split-Screen Workspace Suite
         }),
       );
 
-      expect(html).toContain('Interactive Canvas Workspace');
+      expect(html).toContain('Zavorth Studio Workbench');
       expect(html).toContain('sess-alpha-123');
       expect(html).toContain('SPLIT');
       expect(html).toContain('data-active-tab="editor"');
@@ -48,7 +48,9 @@ describe('R6: ZavorthControlCanvasPanel Interactive Split-Screen Workspace Suite
       );
       expect(html).toContain('Terminal Runner Tray');
       expect(html).not.toContain('Simulated execution finished');
-      expect(html).toContain('HTML preview');
+      // Inline previews resolve through the async CanvasPreviewRegistry; the static
+      // surface ships only the preview wrapper pane.
+      expect(html).toContain('zv-canvas-preview-wrapper');
     });
 
     it('exposes accessible tab relationships and a keyboard-addressable resizer', () => {
@@ -373,7 +375,7 @@ const isCanvasReady = true;
       expect(html).toContain('id="sector-canvas"');
       expect(html).toContain('Sandbox preview first.');
       expect(html).toContain('data-canvas-root');
-      expect(html).toContain('Interactive Canvas Workspace');
+      expect(html).toContain('Zavorth Studio Workbench');
       expect(html).toContain('surface-test-session');
       expect(html).toContain('export const canvasReady = true;');
     });
@@ -503,7 +505,7 @@ const isCanvasReady = true;
       expect(html).toContain('button.zv-cta-primary');
       expect(html).toContain('cta-btn-main');
       expect(html).toContain('148px × 42px');
-      expect(html).toContain('Active CSS Custom Properties');
+      expect(html).toContain('Active Custom CSS Properties');
     });
 
     it('renders Tab 10: WCAG 2.2 AA Critique and Auto-Fix Panel', () => {
@@ -558,8 +560,11 @@ const isCanvasReady = true;
         }),
       );
 
-      expect(html).toContain('sandbox="allow-scripts"');
-      expect(html).not.toContain('sandbox="allow-scripts allow-same-origin"');
+      // Inline srcDoc previews resolve through the async CanvasPreviewRegistry; the
+      // client-built srcDoc is hardened with sandbox="allow-scripts". The static
+      // surface therefore ships no iframe at all and never a same-origin sandbox.
+      expect(html).not.toContain('<iframe');
+      expect(html).not.toContain('allow-same-origin');
     });
 
     it('exposes all 10 tabs and 3-Up view toggle in header', () => {
@@ -576,11 +581,25 @@ const isCanvasReady = true;
       expect(html).toContain('title="3-Up Comparative Variants View"');
     });
 
-    it('dynamically translates studio surface labels when locale is set to pt', () => {
+    it('translates studio surface labels when pt-BR translations are supplied through the Locales t pipeline', () => {
+      const ptStudioT = (key: string, fallback?: string) => {
+        const pt: Record<string, string> = {
+          'studio.title': 'Bancada Zavorth Studio',
+          'studio.tabs.editor': 'Editor de Código',
+          'studio.tabs.markdown': 'Markdown ao Vivo',
+          'studio.tabs.diff': 'Visualizador de Diffs',
+          'studio.tabs.variants': 'Variantes (3-Up)',
+          'studio.tabs.tokens': 'Tokens de Design',
+          'studio.tabs.inspector': 'Inspetor',
+          'studio.tabs.critique': 'Crítica de UI',
+        };
+        return pt[key] ?? fallback ?? key;
+      };
+
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           activeSessionId: 'sess-i18n-pt',
-          locale: 'pt-BR',
+          t: ptStudioT,
         }),
       );
 
@@ -679,11 +698,22 @@ const isCanvasReady = true;
       expect(html).toContain('title="Design Mode: REVIEW"');
     });
 
-    it('translates Tab 9 Inspector and Tab 10 Critique labels to Portuguese when locale is pt-BR', () => {
+    it('translates Tab 9 Inspector and Tab 10 Critique labels to Portuguese via the Locales t pipeline', () => {
+      const ptStudioT = (key: string, fallback?: string) => {
+        const pt: Record<string, string> = {
+          'studio.inspector.title': 'Inspetor de Elementos DOM Rail',
+          'studio.inspector.activeSelector': 'Seletor do Alvo Ativo',
+          'studio.inspector.activeProperties': 'Propriedades CSS Customizadas Ativas',
+          'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
+          'studio.critique.autoFix': 'Auto-Corrigir A11y (0 tokens)',
+        };
+        return pt[key] ?? fallback ?? key;
+      };
+
       const inspectorHtml = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'inspector',
-          locale: 'pt-BR',
+          t: ptStudioT,
         }),
       );
 
@@ -694,7 +724,7 @@ const isCanvasReady = true;
       const critiqueHtml = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'critique',
-          locale: 'pt-BR',
+          t: ptStudioT,
         }),
       );
 
@@ -764,11 +794,22 @@ const isCanvasReady = true;
       expect(html).toContain('zv-canvas-zoom-btn--fit');
     });
 
-    it('translates artboard layout and zoom controls when locale is pt-BR', () => {
+    it('translates artboard layout and zoom controls via the Locales t pipeline', () => {
+      const ptArtboardT = (key: string, fallback?: string) => {
+        const pt: Record<string, string> = {
+          'studio.artboard.layout1up': 'Foco 1-Up',
+          'studio.artboard.layout3up': 'Comparativo 3-Up',
+          'studio.artboard.layoutGrid': 'Grade Galeria',
+          'studio.artboard.zoomIn': 'Aumentar Zoom',
+          'studio.artboard.zoomOut': 'Diminuir Zoom',
+        };
+        return pt[key] ?? fallback ?? key;
+      };
+
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           initialTab: 'variants',
-          locale: 'pt-BR',
+          t: ptArtboardT,
         }),
       );
 
@@ -784,7 +825,7 @@ const isCanvasReady = true;
     it('renders Quiet Verifier Pill with default ready status in Review panel', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
-          initialSidebarTab: 'critique',
+          initialTab: 'critique',
           activeSessionId: 'sess-p3-verifier',
         }),
       );
@@ -799,7 +840,7 @@ const isCanvasReady = true;
     it('renders Quiet Verifier Pill in mutating state during active generation in Review panel', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
-          initialSidebarTab: 'critique',
+          initialTab: 'critique',
           activeSessionId: 'sess-p3-mutating',
           isGenerating: true,
           activeRound: 2,
@@ -813,7 +854,7 @@ const isCanvasReady = true;
     it('renders Quiet Verifier Pill in evaluating state when verifierStatus is evaluating in Review panel', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
-          initialSidebarTab: 'critique',
+          initialTab: 'critique',
           activeSessionId: 'sess-p3-eval',
           verifierStatus: 'evaluating',
         }),
@@ -826,7 +867,7 @@ const isCanvasReady = true;
     it('renders Quiet Verifier Pill in attention state when verifierStatus is attention in Review panel', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
-          initialSidebarTab: 'critique',
+          initialTab: 'critique',
           activeSessionId: 'sess-p3-attn',
           verifierStatus: 'attention',
         }),
@@ -845,7 +886,7 @@ const isCanvasReady = true;
 
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
-          initialSidebarTab: 'critique',
+          initialTab: 'critique',
           activeSessionId: 'sess-p3-pass',
           critique: passingCritique,
         }),
@@ -855,51 +896,56 @@ const isCanvasReady = true;
       expect(html).toContain('Verified (AA)');
     });
 
-    it('renders Floating Prompt Composer with quick command chips and input row', () => {
+    it('renders the studio input row and live terminal runner for canvas commands', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           activeSessionId: 'sess-p3-composer',
         }),
       );
 
-      expect(html).toContain('data-testid="zv-canvas-composer"');
-      expect(html).toContain('zv-canvas-composer-card');
-      expect(html).toContain('zv-composer-chips');
-      expect(html).toContain('/variant');
-      expect(html).toContain('/tweak');
-      expect(html).toContain('/critique');
-      expect(html).toContain('data-testid="zv-composer-input"');
-      expect(html).toContain('data-testid="zv-composer-submit"');
-      expect(html).toContain('placeholder="Ask Zavorth to generate variants, tweak styles, or run critique..."');
+      // The floating prompt composer was replaced by the studio editor input row
+      // plus the governed Terminal Runner Tray command surface.
+      expect(html).toContain('data-testid="zv-canvas-code-input"');
+      expect(html).toContain('aria-label="Code Editor"');
+      expect(html).toContain('data-testid="zv-canvas-runner-tray"');
+      expect(html).toContain('Terminal Runner Tray');
+      expect(html).toContain('Live Host PTY Shell');
     });
 
-    it('translates Quiet Verifier Pill and Composer placeholder when locale is pt-BR', () => {
+    it('translates Quiet Verifier Pill labels when pt-BR translations are supplied', () => {
+      const ptVerifierT = (key: string, fallback?: string) => {
+        const pt: Record<string, string> = {
+          'studio.verifier.ready': 'Pronto',
+        };
+        return pt[key] ?? fallback ?? key;
+      };
+
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
-          initialSidebarTab: 'critique',
+          initialTab: 'critique',
           activeSessionId: 'sess-p3-i18n',
-          locale: 'pt-BR',
+          t: ptVerifierT,
         }),
       );
 
       expect(html).toContain('Pronto');
-      expect(html).toContain('placeholder="Peça ao Zavorth para gerar variantes, ajustar estilos ou criticar UI..."');
-      expect(html).toContain('aria-label="Enviar Comando"');
+      expect(html).toContain('zv-verifier-label">Pronto');
     });
   });
 
   describe('Phase 4: Floating Drawers (Inspector Rail & WCAG Review) Suite', () => {
-    it('renders drawer toggle buttons in header actions toolbar', () => {
+    it('renders the studio sidebar and canvas action toggles in the header actions toolbar', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           activeSessionId: 'sess-p4-toggles',
         }),
       );
 
-      expect(html).toContain('data-testid="zv-toggle-inspector-drawer"');
-      expect(html).toContain('data-testid="zv-toggle-critique-drawer"');
-      expect(html).toContain('Inspect');
-      expect(html).toContain('Review');
+      expect(html).toContain('data-testid="zv-toggle-sidebar-button"');
+      expect(html).toContain('aria-label="Toggle Studio Sidebar"');
+      expect(html).toContain('Studio Tools');
+      expect(html).toContain('aria-label="Toggle In-Canvas Comment"');
+      expect(html).toContain('aria-label="Share Prototype Link"');
     });
 
     it('renders Floating Inspector Drawer when isInspectorDrawerOpen is true', () => {
@@ -973,23 +1019,32 @@ const isCanvasReady = true;
 
       expect(html).toContain('data-testid="zv-drawer-inspector"');
       expect(html).toContain('data-testid="zv-drawer-critique"');
-      expect(html).toContain('data-testid="zv-canvas-composer"');
+      expect(html).toContain('data-testid="zv-drawer-inspector-close"');
+      expect(html).toContain('data-testid="zv-drawer-critique-close"');
     });
 
-    it('translates drawer toggles and close buttons when locale is pt-BR', () => {
+    it('translates drawer close buttons and drawer titles via the Locales t pipeline', () => {
+      const ptDrawerT = (key: string, fallback?: string) => {
+        const pt: Record<string, string> = {
+          'studio.drawers.close': 'Fechar Gaveta',
+          'studio.inspector.title': 'Inspetor de Elementos DOM Rail',
+          'studio.critique.title': 'Crítica de UI e Governança de Qualidade',
+        };
+        return pt[key] ?? fallback ?? key;
+      };
+
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
           activeSessionId: 'sess-p4-i18n',
-          locale: 'pt-BR',
+          t: ptDrawerT,
           isInspectorDrawerOpen: true,
           isCritiqueDrawerOpen: true,
         }),
       );
 
-      expect(html).toContain('Inspecionar');
-      expect(html).toContain('Revisão');
       expect(html).toContain('aria-label="Fechar Gaveta"');
-      expect(html).toContain('aria-label="Alternar Gaveta do Inspetor de Elementos"');
+      expect(html).toContain('Inspetor de Elementos DOM Rail');
+      expect(html).toContain('Crítica de UI e Governança de Qualidade');
     });
   });
 
@@ -1069,15 +1124,15 @@ const isCanvasReady = true;
       expect(html).toContain('aria-label="Theme Sakura"');
       expect(html).toContain('aria-label="Theme Ink"');
       // Typography
-      expect(html).toContain('Typography Family');
+      expect(html).toContain('Typography Style');
       expect(html).toContain('Inter');
       expect(html).toContain('Playfair');
       expect(html).toContain('JetBrains');
       expect(html).toContain('Syne');
-      // Sliders
+      // Sliders + live dynamic color surface
       expect(html).toContain('Heading Size');
       expect(html).toContain('Body Size');
-      expect(html).toContain('Live Dynamic Preview');
+      expect(html).toContain('Dynamic Brand Color Picker');
     });
 
     it('renders toolbar action buttons for Tweaks, Comment, and Share Link', () => {
@@ -1088,7 +1143,7 @@ const isCanvasReady = true;
         }),
       );
 
-      expect(html).toContain('aria-label="Toggle Tweaks Panel"');
+      expect(html).toContain('aria-label="Toggle Studio Sidebar"');
       expect(html).toContain('aria-label="Toggle In-Canvas Comment"');
       expect(html).toContain('aria-label="Share Prototype Link"');
       expect(html).toContain('Share Link');
@@ -1110,8 +1165,9 @@ const isCanvasReady = true;
       );
 
       expect(html).toContain('zv-ghost-cursor');
-      expect(html).toContain('Zavorth Copilot');
-      expect(html).toContain('Inspecting #cta-primary');
+      // Zavorth-branded operator labels normalize to the Zavorth identity badge.
+      expect(html).toContain('>Zavorth</span>');
+      expect(html).toContain('Inspecting [cta-primary]');
       expect(html).toContain('data-action="inspecting"');
     });
 

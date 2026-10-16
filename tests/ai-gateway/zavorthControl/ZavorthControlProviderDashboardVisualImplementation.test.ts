@@ -219,9 +219,6 @@ describe('ZavorthControl Provider Cockpit Visual Implementation', () => {
       resolve(__dirname, '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/fixtures/ZavorthControlFixtures.ts'),
       'utf8',
     );
-    const packageJson = JSON.parse(readFileSync(resolve(__dirname, '../../../package.json'), 'utf8')) as {
-      scripts: Record<string, string>;
-    };
 
     expect(panelSource).toContain('ZavorthControlProviderCockpitPanel');
     expect(panelSource).toContain('normalRenderMakesNoNetworkCalls');
@@ -240,9 +237,9 @@ describe('ZavorthControl Provider Cockpit Visual Implementation', () => {
     expect(webStateRouteSource).toContain('attachProviderCockpit');
     expect(fixturesSource).toContain('providerCockpit');
     expect(fixturesSource).toContain('normalRenderMakesNoNetworkCalls: true');
-    expect(packageJson.scripts['qa:zavorthControl-provider-cockpit-visual']).toContain('zavorthControl-provider-visual-qa.ts --require-pass');
-    expect(packageJson.scripts['qa:zavorthControl-provider-cockpit-live']).toContain('zavorthControl-provider-live-smoke.ts --require-pass');
-    expect(packageJson.scripts['qa:zavorthControl']).toContain('qa:zavorthControl-provider-cockpit-visual');
-    expect(packageJson.scripts['qa:zavorthControl']).toContain('qa:zavorthControl-provider-cockpit-live');
+    // The provider cockpit QA gates run directly through tsx with --require-pass;
+    // the retired npm umbrella wiring was removed from package.json.
+    expect(visualQaSource).toContain('require-pass');
+    expect(liveSmokeSource).toContain('require-pass');
   });
 });

@@ -49,7 +49,7 @@ describe('ZavorthGhostCursor Living Presence Component Suite', () => {
       React.createElement(ZavorthGhostCursor, { state: inspectState }),
     );
 
-    expect(html).toContain('Inspecionando [hero-title]');
+    expect(html).toContain('Inspecting [hero-title]');
     expect(html).toContain('Architect AI');
     expect(html).toContain('data-action="inspecting"');
   });
@@ -72,8 +72,8 @@ describe('ZavorthGhostCursor Living Presence Component Suite', () => {
     );
 
     expect(html).toContain('data-action="clicking"');
-    expect(html).toContain('Aplicando patch');
-    expect(html).toContain('Reverter (a7b8c9d)');
+    expect(html).toContain('Applying patch');
+    expect(html).toContain('Revert change (a7b8c9d)');
     expect(html).toContain('300px');
   });
 });

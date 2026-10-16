@@ -237,6 +237,10 @@ describe('ZavorthControlUniversalRuntimeReadiness', () => {
         },
       },
     });
+
+    // The capability scope gates every run; approve it so execution, artifacts and memory signals are applied.
+    await gateway.approve(completed.run.id);
+
     const viewModel = buildZavorthControlViewModelFromZavorthAgentGatewaySnapshot(
       gateway.buildSnapshot({ activeRunId: completed.run.id }),
     );

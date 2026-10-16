@@ -22,3 +22,7 @@ export type {
   ZavorthScheduledTaskRunSummary,
   ZavorthScheduledTaskSnapshot,
 } from '../../domain/ecosystem/application/contracts/ZavorthScheduledTaskContract.js';
+export type {
+  ToolApprovalVigency,
+  ToolResourceBounds,
+} from '../../domain/security/ToolApprovalEnvelope.js';

@@ -1,4 +1,6 @@
 import { ToolDefinition } from '../../../providers/ILlmProvider.js';
+import type { ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
+import { resolveToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 /**
  * BaseTool — Abstract base class for all agent tools.
@@ -24,6 +26,14 @@ export abstract class BaseTool {
 
   /** Optional lifecycle teardown hook executed on unregister or disposal. */
   public dispose?(): void | Promise<void>;
+
+  /**
+   * Declarative self-description (F3 contract) carried under
+   * `metadata.declarative`, or null when the tool has not declared it yet.
+   */
+  public getDeclarativeMetadata(): ToolDeclarativeMetadata | null {
+    return resolveToolDeclarativeMetadata(this.metadata);
+  }
 
   /**
    * Returns the tool definition in JSON Schema format for the LLM.

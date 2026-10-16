@@ -125,6 +125,8 @@ describe('ZavorthControlRuntimeProjection', () => {
       idFactory: createIdFactory(),
       defaultProviderLabel: 'Gemini',
       defaultModelLabel: 'gemini-2.5-flash',
+      // A failed executor result finalizes the durable workflow as failed instead of rescheduling retries.
+      workflowMaxAttempts: 1,
       executor: ({ request }) => ({
         status: request.text.includes('falhe') ? 'failed' : 'completed',
         summary: `Resultado para ${request.traceId}.`,
@@ -132,7 +134,7 @@ describe('ZavorthControlRuntimeProjection', () => {
       }),
     });
 
-    await gateway.handle({
+    const first = await gateway.handle({
       requestId: 'request-projection-observatory-a',
       traceId: 'trace-projection-observatory-a',
       userId: 'grey',
@@ -141,7 +143,11 @@ describe('ZavorthControlRuntimeProjection', () => {
       text: 'responda sem ferramenta',
       requestedTools: [],
     });
-    const failed = await gateway.handle({
+
+    // The capability scope gates every run; approve it so the executor result is applied.
+    await gateway.approve(first.run.id);
+
+    const second = await gateway.handle({
       requestId: 'request-projection-observatory-b',
       traceId: 'trace-projection-observatory-b',
       userId: 'grey',
@@ -153,6 +159,10 @@ describe('ZavorthControlRuntimeProjection', () => {
         estimatedCostUnits: 3,
       },
     });
+
+    // Approve the failing run too; the executor failure is finalized (maxAttempts: 1).
+    await gateway.approve(second.run.id);
+    const failed = { run: second.run };
 
     const snapshot = gateway.buildSnapshot({
       activeTraceId: 'trace-projection-observatory-b',

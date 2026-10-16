@@ -88,6 +88,10 @@ describe('Plan 111 Surface controls ZavorthControl assimilation', () => {
 
     const [sourceEvent] = await adapter.pullTestEvents();
     const bridged = await channelBridge.bridgeInboundEvent(sourceEvent);
+
+    // The capability scope gates every run; approve it so the bridged event is executed and projected as ready.
+    await gateway.approve(bridged.result.run.id);
+
     const [sourceSession] = await adapter.listSessions();
     const sessionBridge = new RuntimeAdapterSessionMemoryBridge({
       adapter,
@@ -141,7 +145,8 @@ describe('Plan 111 Surface controls ZavorthControl assimilation', () => {
           }),
           expect.objectContaining({
             role: 'assistant',
-            text: 'Evento bridged visivel no ZavorthControl.',
+            // The capability-scope gate is the bridge reply surfaced for gated bridged runs.
+            text: expect.stringContaining('Capability Negotiation'),
           }),
         ]),
       }),
@@ -249,6 +254,10 @@ describe('Plan 111 Surface controls ZavorthControl assimilation', () => {
       sessionId: 'session-surface-controls-realtime',
       text: 'atualize o zavorthControl',
     });
+
+    // The capability scope gates every run; approve it so the realtime artifact is persisted.
+    await gateway.approve(result.run.id);
+
     const projection = buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot(
       gateway.buildSnapshot({ activeRunId: result.run.id }),
     );

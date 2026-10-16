@@ -40,8 +40,10 @@ export class SystemIntrospectionService {
   private readonly taskRouteStore: TaskRouteStoreService;
   private readonly pathPolicy: SelfModificationPathPolicyService;
   private readonly pluginDiscovery: PluginDiscoveryService;
+  private readonly projectRoot: string;
 
   constructor(options: SystemIntrospectionServiceOptions = {}) {
+    this.projectRoot = options.projectRoot || process.cwd();
     this.subsystemRegistry = options.subsystemRegistry || new SubsystemRegistry();
     this.channelRegistry = options.channelRegistry || new ChannelGatewayRegistry();
     this.taskRouteStore = options.taskRouteStore || new TaskRouteStoreService();
@@ -49,7 +51,7 @@ export class SystemIntrospectionService {
     this.pluginDiscovery =
       options.pluginDiscovery ||
       new PluginDiscoveryService({
-        projectRoot: options.projectRoot || process.cwd(),
+        projectRoot: this.projectRoot,
       });
   }
 
@@ -384,6 +386,88 @@ export class SystemIntrospectionService {
       logger.warn('[SystemIntrospectionService] Failed to introspect UI extensions', {
         error: asErrorLike(err).message,
       });
+    }
+
+    // 8. Inspect Visual Components (Desktop & Dashboard screens)
+    try {
+      resources.push(...this.scanVisualComponents());
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect visual components', {
+        error: asErrorLike(err).message,
+      });
+    }
+
+    return resources;
+  }
+
+  public scanVisualComponents(): readonly IIntrospectableResource[] {
+    const resources: IIntrospectableResource[] = [];
+    const scanTargets: Array<{ readonly rootDir: string; readonly surface: 'desktop' | 'web_dashboard' }> = [
+      {
+        rootDir: path.join(this.projectRoot, 'apps', 'zavorth-desktop', 'src'),
+        surface: 'desktop',
+      },
+      {
+        rootDir: path.join(this.projectRoot, 'src', 'ai-gateway'),
+        surface: 'web_dashboard',
+      },
+    ];
+
+    const walk = (currentDir: string, surface: 'desktop' | 'web_dashboard'): void => {
+      if (!fs.existsSync(currentDir)) {
+        return;
+      }
+      try {
+        const entries = fs.readdirSync(currentDir, { withFileTypes: true });
+        for (const entry of entries) {
+          const fullPath = path.join(currentDir, entry.name);
+          if (entry.isDirectory()) {
+            if (
+              entry.name === 'node_modules' ||
+              entry.name === '.next' ||
+              entry.name === 'dist' ||
+              entry.name === 'build' ||
+              entry.name === '.git'
+            ) {
+              continue;
+            }
+            walk(fullPath, surface);
+          } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
+            const relPath = path.relative(this.projectRoot, fullPath).replace(/\\/g, '/');
+            const compName = entry.name.replace(/\.tsx$/, '');
+            let size = 0;
+            let mtime = new Date().toISOString();
+            try {
+              const stat = fs.statSync(fullPath);
+              size = stat.size;
+              mtime = stat.mtime.toISOString();
+            } catch {}
+
+            resources.push({
+              id: `visual_component:${relPath}`,
+              category: 'visual_component',
+              readiness: 'operational',
+              summary: `Visual Component (${surface}): ${compName} (${relPath})`,
+              sourceFiles: [relPath],
+              metadata: {
+                path: relPath,
+                surface,
+                componentName: compName,
+                fileSizeBytes: size,
+                lastModified: mtime,
+              },
+            });
+          }
+        }
+      } catch (err: unknown) {
+        logger.warn(
+          `[SystemIntrospectionService] Failed to scan visual components in "${currentDir}": ${asErrorLike(err).message}`,
+        );
+      }
+    };
+
+    for (const target of scanTargets) {
+      walk(target.rootDir, target.surface);
     }
 
     return resources;

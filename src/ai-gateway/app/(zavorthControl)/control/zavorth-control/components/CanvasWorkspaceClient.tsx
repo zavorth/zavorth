@@ -76,13 +76,20 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
   );
 
   /**
-   * G9.4 + D4: resolved canvas locale strings (pills, fallback canvas,
-   * studio workspace) — a single resolution shared by every canvas
-   * surface rendered below. Static catalog locales resolve synchronously;
-   * anything beyond the catalog resolves dynamically through the governed
-   * resolve-locale action (fail-closed onto the static fallback).
+   * G9.4 + D4 + L9: resolved canvas locale strings (pills, fallback canvas,
+   * studio workspace) — a single resolution shared by every canvas surface
+   * rendered below. The session language is the explicit surface locale;
+   * when the surface declares none, the BROWSER language is the session
+   * language (organic detection — out-of-catalog tags then resolve through
+   * the governed resolve-locale action). Static catalog locales resolve
+   * synchronously; everything else is fail-closed onto the static fallback.
    */
-  const canvasLocale = useCanvasDynamicLocale(panelProps.locale).strings;
+  const sessionLocale =
+    panelProps.locale
+    || (typeof navigator !== 'undefined'
+      ? (navigator.languages?.[0] ?? navigator.language)
+      : undefined);
+  const canvasLocale = useCanvasDynamicLocale(sessionLocale).strings;
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;

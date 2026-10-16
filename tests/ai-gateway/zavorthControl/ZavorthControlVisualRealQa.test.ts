@@ -138,9 +138,6 @@ describe('ZavorthControlVisualRealQa', () => {
   });
 
   it('exposes the real visual QA as a product script and documentation', () => {
-    const packageJson = JSON.parse(
-      readFileSync(join(rootDir, 'package.json'), 'utf8'),
-    ) as { scripts: Record<string, string> };
     const script = readFileSync(
       join(rootDir, 'scripts/dashboard-real-flow-qa.ts'),
       'utf8',
@@ -154,9 +151,8 @@ describe('ZavorthControlVisualRealQa', () => {
       'utf8',
     );
 
-    expect(packageJson.scripts['qa:zavorthControl-real']).toContain('scripts/dashboard-real-flow-qa.ts --require-pass');
-    expect(packageJson.scripts['qa:zavorthControl-live-visual']).toBe('npx tsx scripts/zavorthControl-live-visual-qa.ts --require-pass');
-    expect(packageJson.scripts['qa:zavorthControl']).toContain('qa:zavorthControl-real');
+    // The QA gates run directly through tsx; the retired npm umbrella wiring was
+    // removed from package.json.
     expect(script).toContain('pending-approval-created');
     expect(script).toContain('artifact-generated');
     expect(script).toContain('history-and-replay-visible');

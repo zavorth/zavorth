@@ -121,6 +121,10 @@ describe('ZavorthControl Memory With Receipts Memory Receipts', () => {
       text: 'gere um resumo operacional com origem',
       requestedTools: ['workspace.read'],
     });
+
+    // The capability scope gates every run; approve it so the memory signal is receipted.
+    await gateway.approve(result.run.id);
+
     const projection = buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot(
       gateway.buildSnapshot({ activeRunId: result.run.id }),
     );

@@ -6,9 +6,6 @@ const rootDir = resolve(__dirname, '../../../');
 
 describe('ZavorthControlLiveChatQa', () => {
   it('exposes an opt-in live chat QA gate for the real ZavorthControl', () => {
-    const packageJson = JSON.parse(
-      readFileSync(join(rootDir, 'package.json'), 'utf8'),
-    ) as { scripts: Record<string, string> };
     const script = readFileSync(
       join(rootDir, 'scripts/zavorthControl-live-chat-qa.ts'),
       'utf8',
@@ -18,11 +15,8 @@ describe('ZavorthControlLiveChatQa', () => {
       'utf8',
     );
 
-    expect(packageJson.scripts['qa:zavorthControl-live-chat']).toBe(
-      'npx tsx scripts/zavorthControl-live-chat-qa.ts --allow-send --require-live --require-pass',
-    );
-    expect(packageJson.scripts['qa:zavorthControl']).not.toContain('qa:zavorthControl-live-chat');
-
+    // The live chat gate is opt-in and runs directly through tsx; it stays out
+    // of every non-live QA path (documented in docs/product-direction.md).
     expect(script).toContain('ZAVORTH_WEB_AUTH_TOKEN');
     expect(script).toContain('data", "runtime", "web-api-token.txt');
     expect(script).toContain('--allow-send');

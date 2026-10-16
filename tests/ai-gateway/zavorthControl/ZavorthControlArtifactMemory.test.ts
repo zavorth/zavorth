@@ -108,6 +108,9 @@ describe('ZavorthControl Artifact Memory Artifact Memory', () => {
       requestedTools: ['workspace.read'],
     });
 
+    // The capability scope gates every run; approve it so the artifact is persisted and indexed.
+    await gateway.approve(result.run.id);
+
     const projection = buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot(
       gateway.buildSnapshot({ activeRunId: result.run.id }),
     );

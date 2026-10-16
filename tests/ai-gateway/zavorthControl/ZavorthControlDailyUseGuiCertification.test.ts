@@ -24,12 +24,14 @@ describe('ZavorthControl daily-use GUI certification wiring', () => {
 
   it('keeps the certification documented as a pre-desktop gate', () => {
     const docs = read('docs/protocol/runtime-api-v1.md');
-    const packageJson = read('package.json');
 
     expect(docs).toContain('/api/web/zavorthControl/gui-certification-v1');
     expect(docs).toContain('Daily-Use GUI Certification');
     expect(docs).toContain('status, health, providers, channels, approvals, receipts, missions, chat, events and governed actions');
-    expect(packageJson).toContain('ZavorthDailyUseGuiCertificationService.test.ts');
-    expect(packageJson).toContain('ZavorthControlDailyUseGuiCertification.test.ts');
+
+    // The certification suites run as part of the jest test matrix (testMatch
+    // **/*.test.ts); the retired npm script wiring was removed from package.json.
+    expect(fs.existsSync(path.join(root, 'tests/services/ZavorthDailyUseGuiCertificationService.test.ts'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'tests/ai-gateway/zavorthControl/ZavorthControlDailyUseGuiCertification.test.ts'))).toBe(true);
   });
 });

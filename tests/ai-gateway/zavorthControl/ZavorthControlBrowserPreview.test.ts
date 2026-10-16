@@ -18,23 +18,34 @@ describe('ZavorthControlBrowserPreview', () => {
     expect(script).toContain('sessionStorage');
   });
 
-  it('exposes the browser preview through package scripts and ZavorthControl QA', () => {
-    const packageJson = JSON.parse(
-      readFileSync(join(rootDir, 'package.json'), 'utf8'),
-    ) as { scripts: Record<string, string> };
+  it('keeps the browser preview invocable with fixture selection', () => {
+    const script = readFileSync(
+      join(rootDir, 'scripts', 'zavorthControl-browser-preview.ts'),
+      'utf8',
+    );
 
-    expect(packageJson.scripts['zavorthControl:preview']).toContain('scripts/zavorthControl-browser-preview.ts');
-    expect(packageJson.scripts['qa:zavorthControl-browser-preview']).toContain('ZavorthControlBrowserPreview.test.ts');
-    expect(packageJson.scripts['qa:zavorthControl']).toContain('qa:zavorthControl-browser-preview');
+    // The preview runs directly through tsx (no npm wrapper); fixture selection
+    // is part of the preview script CLI.
+    expect(script).toContain('--fixture=');
+    expect(script).toContain('listZavorthControlZavorthControlFixturePreviewOptions');
   });
 
   it('documents that fixture previews are an internal QA surface', () => {
-    const packageJson = JSON.parse(
-      readFileSync(join(rootDir, 'package.json'), 'utf8'),
-    ) as { scripts: Record<string, string> };
+    const script = readFileSync(
+      join(rootDir, 'scripts', 'zavorthControl-browser-preview.ts'),
+      'utf8',
+    );
+    const visualQa = readFileSync(
+      join(rootDir, 'src', 'services', 'ZavorthControlVisualQaService.ts'),
+      'utf8',
+    );
 
-    expect(packageJson.scripts['zavorthControl:preview']).toContain('scripts/zavorthControl-browser-preview.ts');
-    expect(packageJson.scripts['qa:zavorthControl-browser-preview']).toContain('--fixture=all');
+    // Fixture previews stay an internal QA surface: the preview writes into the
+    // internal .tmp output dir and the visual QA pipeline references the preview,
+    // never the product shell.
+    expect(script).toContain('.tmp", "zavorthControl-browser-preview"');
+    expect(visualQa).toContain('/control/review?fixture=all');
+    expect(visualQa).toContain('zavorthControl-browser-preview');
   });
 
   it('keeps the ZavorthControl QA surface wired to the browser preview pipeline', () => {

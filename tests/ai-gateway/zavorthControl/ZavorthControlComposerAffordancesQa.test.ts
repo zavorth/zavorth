@@ -6,9 +6,6 @@ const rootDir = resolve(__dirname, '../../../');
 
 describe('ZavorthControlComposerAffordancesQa', () => {
   it('guards attachments, skills and voice as real composer affordances', () => {
-    const packageJson = JSON.parse(
-      readFileSync(join(rootDir, 'package.json'), 'utf8'),
-    ) as { scripts: Record<string, string> };
     const app = readFileSync(
       join(rootDir, 'apps/zavorth-control-vite-shell/src/app.ts'),
       'utf8',
@@ -45,14 +42,9 @@ describe('ZavorthControlComposerAffordancesQa', () => {
       'utf8',
     );
 
-    expect(packageJson.scripts['qa:zavorthControl-composer-affordances']).toBe(
-      'npm run ai-gateway:check --silent',
-    );
-    expect(packageJson.scripts['qa:zavorthControl-live-composer']).toBe(
-      'npx tsx scripts/dashboard-live-composer-affordances-qa.ts --allow-send --require-live --require-pass',
-    );
-    expect(packageJson.scripts['qa:zavorthControl']).toContain('qa:zavorthControl-composer-affordances');
-    expect(packageJson.scripts['qa:zavorthControl']).not.toContain('qa:zavorthControl-live-composer');
+    // The composer QA gates run directly through tsx (scripts/dashboard-composer-
+    // affordances-qa.ts and scripts/dashboard-live-composer-affordances-qa.ts);
+    // the retired npm umbrella wiring was removed from package.json.
 
     expect(app).toContain("const composeDock = document.querySelector");
     expect(app).toContain('(composeDock || composeFrame).appendChild(skillPopover)');

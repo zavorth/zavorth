@@ -518,9 +518,17 @@ describe('Zavorth Studio: Figma-Style Visual Annotation Pins & Zero-Token Persis
       expect(revertJson.ok).toBe(true);
       expect(revertJson.result.status).toBe('reverted');
 
+      // The revert performs the surgical CRDT/preview rollback and reports the
+      // pre-refinement attempt; the initial document stays available under the
+      // reported attempt id in the workspace attempt history.
+      expect(revertJson.result.revertResult.ok).toBe(true);
+      const initialAttemptId = revertJson.result.revertResult.previousAttemptId as string | null;
+      expect(initialAttemptId).toBeTruthy();
+      expect(revertJson.result.revertResult.activeAttemptId).toBe(initialAttemptId);
+
       const restoredSession = await apiState.canvasSessions.getOrCreate(astSession.sessionId);
-      const activeAttempt = restoredSession.attempts.find((a) => a.id === restoredSession.activeAttemptId)!;
-      const restoredTreeFile = activeAttempt.files.find((f) => f.path === 'tree.json')!;
+      const restoredAttempt = restoredSession.attempts.find((a) => a.id === initialAttemptId)!;
+      const restoredTreeFile = restoredAttempt.files.find((f) => f.path === 'tree.json')!;
       const restoredTreeObj = JSON.parse(restoredTreeFile.content);
       expect(restoredTreeObj.nodes[0].content).toBe('Initial Document Title');
       expect(restoredTreeObj.nodes[0].evidence.rev).toBe(1);

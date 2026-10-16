@@ -16,8 +16,8 @@ export class UiExtensionTool extends BaseTool {
     properties: {
       action: {
         type: 'string',
-        enum: ['register', 'unregister', 'list', 'get'],
-        description: 'Action to perform on UI extensions.',
+        enum: ['register', 'unregister', 'list', 'get', 'inspect'],
+        description: 'Action to perform on UI extensions: "register", "unregister", "list", "get", or "inspect".',
       },
       id: {
         type: 'string',
@@ -25,14 +25,8 @@ export class UiExtensionTool extends BaseTool {
       },
       slot: {
         type: 'string',
-        enum: [
-          'desktop.sidebar',
-          'desktop.card',
-          'desktop.modal',
-          'dashboard.tab',
-          'dashboard.widget',
-        ],
-        description: 'Target UI slot location for the extension component.',
+        description:
+          'Target UI slot location for the extension component. Supports standard slots ("desktop.sidebar", "desktop.card", "desktop.modal", "dashboard.tab", "dashboard.widget") or any custom surface slot format (e.g. "desktop.footer", "mobile.card", "canvas.overlay").',
       },
       title: {
         type: 'string',
@@ -137,12 +131,13 @@ export class UiExtensionTool extends BaseTool {
         });
       }
 
+      case 'inspect':
       case 'get': {
         const id = typeof args.id === 'string' ? args.id.trim() : '';
         if (!id) {
           return JSON.stringify({
             status: 'error',
-            message: 'Parameter "id" is required for get action.',
+            message: 'Parameter "id" is required for inspect / get action.',
           });
         }
         const ext = this.registry.get(id);

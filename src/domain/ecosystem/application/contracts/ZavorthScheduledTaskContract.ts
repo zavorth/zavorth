@@ -1,4 +1,5 @@
 import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/ZavorthCrossSurfaceRuntimeProjectionContract.js';
+import type { ToolApprovalVigency, ToolResourceBounds } from '../../../../domain/security/ToolApprovalEnvelope.js';
 
 export const ZAVORTH_SCHEDULED_TASK_CONTRACT_VERSION =
   '2026-05-12.governed-scheduled-task-checkpoint-1' as const;
@@ -26,6 +27,12 @@ export type ZavorthScheduledTaskRenewalPolicy =
   | 'expire_and_notify'
   | 'auto_renew_disabled';
 
+/**
+ * Structurally compatible with the canonical tool approval envelope. The
+ * optional `resourceBounds` field carries the signed ADR C resource limits
+ * and `allowedToolNames` is present on batch envelopes produced by the
+ * canonical plan flow.
+ */
 export type ZavorthScheduledTaskApprovalEnvelope = {
   kind: 'tool-security-approval';
   version: 1;
@@ -37,6 +44,8 @@ export type ZavorthScheduledTaskApprovalEnvelope = {
   approvalId: string | null;
   approvedBy: string | null;
   signature: string;
+  allowedToolNames?: string[];
+  resourceBounds?: ToolResourceBounds;
 };
 
 export type ZavorthScheduledTaskApprovalVerification = {
@@ -81,6 +90,8 @@ export type ZavorthScheduledTaskInput = {
     approvalId?: string | null;
     approvedBy?: string | null;
     ttlMs?: number | null;
+    /** Explicit Phase 1 mandate vigency; defaults to duration(ttlMs). */
+    vigency?: ToolApprovalVigency | null;
     envelope?: ZavorthScheduledTaskApprovalEnvelope | null;
   } | null;
   policy?: {
@@ -222,6 +233,14 @@ export type ZavorthScheduledTaskSnapshot = {
   renewalPolicy: ZavorthScheduledTaskRenewalPolicy;
   approvalEnvelope: ZavorthScheduledTaskApprovalEnvelope | null;
   approvalVerification: ZavorthScheduledTaskApprovalVerification;
+  /**
+   * Batch envelope over the planned tool sequence with signed resource
+   * bounds (ADR C), emitted by the canonical plan flow when the owner
+   * approves a scope with allowed tools. Null when no fresh owner
+   * approval exists or the plan is empty.
+   */
+  batchApprovalEnvelope: ZavorthScheduledTaskApprovalEnvelope | null;
+  batchApprovalVerification: ZavorthScheduledTaskApprovalVerification;
   checks: ZavorthScheduledTaskCheck[];
   registration: ZavorthScheduledTaskRegistrationPlan;
   receipts: ZavorthScheduledTaskReceipt[];
@@ -232,6 +251,7 @@ export type ZavorthScheduledTaskSnapshot = {
     warningChecks: number;
     failedChecks: number;
     approvalVerified: boolean;
+    batchApprovalVerified: boolean;
     registrationReady: boolean;
     blockedByKillSwitch: boolean;
     blockedByNoCompound: boolean;

@@ -6,6 +6,8 @@ import type {
 } from './AutonomousSelfHealingCoordinator.js';
 import type { SelfHealingDiagnostic } from './SelfModCanaryMonitor.js';
 import type { SandboxValidationChange } from '../self-modification/SelfModificationValidationSandbox.js';
+import { ProviderFactory } from '../../../providers/infrastructure/adapters/ProviderFactory.js';
+import type { ILlmProvider, ChatMessage } from '../../../providers/domain/ports/ILanguageModelProvider.js';
 import { getRuntimeCompositionRoot } from '../../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
@@ -16,6 +18,7 @@ export interface LlmChatLikeClient {
 
 export interface LlmCognitiveSelfHealingSynthesizerOptions {
   readonly client?: LlmChatLikeClient;
+  readonly provider?: ILlmProvider;
   readonly modelHint?: string;
   readonly projectRoot?: string;
 }
@@ -62,12 +65,28 @@ export function createDefaultCognitiveSelfHealingSynthesizer(
     context: AutonomousSelfHealingContext,
   ): Promise<{ readonly changes: readonly SandboxValidationChange[]; readonly explanation?: string }> => {
     let client = options.client;
+    if (!client && options.provider) {
+      client = {
+        chat: async (messages) => {
+          const chatMessages: ChatMessage[] = messages.map((m) => ({
+            role: m.role,
+            content: m.content,
+          }));
+          const resp = await options.provider!.chat(chatMessages);
+          return { content: resp.content };
+        },
+      };
+    }
     if (!client) {
       try {
         const engine = getRuntimeCompositionRoot('governance').getLlmRuntimeService();
         client = {
           chat: async (messages) => {
-            const resp = await engine.chat(messages as any);
+            const chatMessages: ChatMessage[] = messages.map((m) => ({
+              role: m.role,
+              content: m.content,
+            }));
+            const resp = await engine.chat(chatMessages);
             return { content: resp.content };
           },
         };
@@ -75,6 +94,27 @@ export function createDefaultCognitiveSelfHealingSynthesizer(
         logger.warn(
           `[LlmCognitiveSelfHealingSynthesizer] Failed to resolve LlmRuntimeService from composition root: ${
             asErrorLike(err).message
+          }`,
+        );
+      }
+    }
+    if (!client) {
+      try {
+        const provider = ProviderFactory.create();
+        client = {
+          chat: async (messages) => {
+            const chatMessages: ChatMessage[] = messages.map((m) => ({
+              role: m.role,
+              content: m.content,
+            }));
+            const resp = await provider.chat(chatMessages);
+            return { content: resp.content };
+          },
+        };
+      } catch (providerErr: unknown) {
+        logger.warn(
+          `[LlmCognitiveSelfHealingSynthesizer] Failed to resolve ProviderFactory provider: ${
+            asErrorLike(providerErr).message
           }`,
         );
       }

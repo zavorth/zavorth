@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 
 "use client";
 
-import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 const BUSINESS_MODE_STORAGE_KEY = "zavorth.zavorthControl.businessMode.enabled";
@@ -346,7 +345,7 @@ async function readJsonResponse(response: Response): Promise<unknown> {
   }
   try {
     return JSON.parse(text);
-  } catch (error: unknown) {logger.warn('[use Zavorth Control Sales Pack Business Mode] JSON parse failed', error); return text; }
+  } catch (error: unknown) {console.warn('[use Zavorth Control Sales Pack Business Mode] JSON parse failed', error); return text; }
 }
 
 function readErrorMessage(payload: unknown, fallback: string): string {
