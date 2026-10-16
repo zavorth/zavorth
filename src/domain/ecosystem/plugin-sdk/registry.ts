@@ -187,6 +187,7 @@ export class PluginSdkRegistry {
       exec: (command, argv, options) => sandbox.exec(command, argv, options),
       assertWebSocket: (url) => sandbox.assertWebSocket(url),
       registerMiddleware: (input) => {
+        sandbox.assertPermission('middleware.intercept', 'register middleware on the governed chain');
         if (!middlewareChainService) {
           throw new Error(`[PluginRegistry] Middleware chain service is not available; cannot register middleware for "${pluginId}".`);
         }

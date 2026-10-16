@@ -135,4 +135,62 @@ describe('PluginManifestValidator', () => {
       ]),
     );
   });
+
+  it('should accept and preserve each canonical module kind (F4-3a)', () => {
+    const base = {
+      version: '1.0.0',
+      description: 'Plugin with declared module kind',
+      main: 'dist/index.js',
+      capabilities: ['tools'],
+      permissions: [],
+    };
+
+    const plugin = PluginManifestValidator.validate({ ...base, name: 'full-plugin', moduleKind: 'plugin' });
+    expect(plugin.valid).toBe(true);
+    expect(plugin.manifest?.moduleKind).toBe('plugin');
+
+    const channel = PluginManifestValidator.validate({ ...base, name: 'channel-plugin', moduleKind: 'channel' });
+    expect(channel.valid).toBe(true);
+    expect(channel.manifest?.moduleKind).toBe('channel');
+
+    const tool = PluginManifestValidator.validate({ ...base, name: 'tool-plugin', moduleKind: 'tool' });
+    expect(tool.valid).toBe(true);
+    expect(tool.manifest?.moduleKind).toBe('tool');
+  });
+
+  it('should reject an invented module kind (fail-closed)', () => {
+    const raw = {
+      name: 'widget-plugin',
+      version: '1.0.0',
+      description: 'Plugin with invented module kind',
+      main: 'dist/index.js',
+      capabilities: ['tools'],
+      permissions: [],
+      moduleKind: 'widget',
+    };
+
+    const result = PluginManifestValidator.validate(raw);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('Manifest "moduleKind" must be one of plugin | channel | tool'),
+      ]),
+    );
+  });
+
+  it('should keep legacy manifests valid without moduleKind (treated as full plugin)', () => {
+    const raw = {
+      name: 'legacy-plugin',
+      version: '1.0.0',
+      description: 'Manifest predating the moduleKind contract',
+      main: 'dist/index.js',
+      capabilities: ['tools'],
+      permissions: [],
+    };
+
+    const result = PluginManifestValidator.validate(raw);
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+    expect(result.manifest?.moduleKind).toBeUndefined();
+  });
 });

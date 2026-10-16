@@ -43,7 +43,7 @@ describe('PluginSandbox', () => {
       'session.read',
     ]);
     expect(enforced).toEqual(
-      new Set(['network.http', 'filesystem.read', 'filesystem.write', 'shell.exec', 'network.websocket']),
+      new Set(['network.http', 'filesystem.read', 'filesystem.write', 'shell.exec', 'network.websocket', 'middleware.intercept']),
     );
     const covered = new Set<string>([...enforced, ...knownUnenforced]);
     expect(covered).toEqual(new Set<string>([...PLUGIN_PERMISSIONS]));

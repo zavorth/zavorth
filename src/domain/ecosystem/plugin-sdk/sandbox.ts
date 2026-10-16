@@ -10,6 +10,7 @@
  * - filesystem.write   → writeFile() (confined to the plugin root)
  * - shell.exec         → exec() (shell-free argv execution)
  * - network.websocket  → assertWebSocket() (permission + scheme/egress check)
+ * - middleware.intercept → PluginSdkRegistry.registerMiddleware() (asserted at the call site)
  * The remaining permissions (audio/screen/memory/session) stay cooperative;
  * they cannot be enforced in-process and are tracked as known-unenforced.
  * Install-time gating lives in PluginSandboxPolicyService.
@@ -64,7 +65,7 @@ export class PluginSandbox {
 
   /** True when the sandbox can enforce the permission via a call site. */
   public static isEnforced(permission: PluginPermission): boolean {
-    return ['network.http', 'filesystem.read', 'filesystem.write', 'shell.exec', 'network.websocket'].includes(permission);
+    return ['network.http', 'filesystem.read', 'filesystem.write', 'shell.exec', 'network.websocket', 'middleware.intercept'].includes(permission);
   }
 
   public getRootDir(): string {

@@ -55,6 +55,12 @@ export interface PluginManifest {
   capabilities: PluginCapability[];
   permissions: PluginPermission[];
   /**
+   * Canonical module kind (F4-3a): `plugin` is a full package, `channel`
+   * declares a channel/surface adapter, `tool` declares a governed tool
+   * surface. Absent is treated as `plugin` (legacy manifests stay valid).
+   */
+  moduleKind?: 'plugin' | 'channel' | 'tool';
+  /**
    * Execution trust tier: `first_party` runs in-process with the host;
    * `third_party` runs brokered through the sandbox worker. Absent is
    * treated as `third_party`.
@@ -74,6 +80,9 @@ export interface ManifestValidationResult {
   manifest?: PluginManifest;
 }
 
+const PLUGIN_MODULE_KINDS = ['plugin', 'channel', 'tool'] as const;
+export type PluginModuleKind = (typeof PLUGIN_MODULE_KINDS)[number];
+
 const KNOWN_MANIFEST_FIELDS = new Set([
   'name',
   'version',
@@ -85,6 +94,7 @@ const KNOWN_MANIFEST_FIELDS = new Set([
   'main',
   'capabilities',
   'permissions',
+  'moduleKind',
   'trust',
   'settingsSchema',
   'minZavorthVersion',
@@ -150,6 +160,12 @@ export class PluginManifestValidator {
       });
     }
 
+    if (raw.moduleKind !== undefined && !(PLUGIN_MODULE_KINDS as readonly string[]).includes(String(raw.moduleKind))) {
+      errors.push(
+        `Manifest "moduleKind" must be one of plugin | channel | tool (received ${JSON.stringify(raw.moduleKind)})`,
+      );
+    }
+
     if (raw.trust !== undefined && raw.trust !== 'first_party' && raw.trust !== 'third_party') {
       errors.push('Manifest "trust" must be "first_party" or "third_party"');
     }
@@ -180,6 +196,9 @@ export class PluginManifestValidator {
       main: String(raw.main).trim(),
       capabilities: (raw.capabilities as PluginCapability[]) || [],
       permissions: (raw.permissions as PluginPermission[]) || [],
+      moduleKind: (PLUGIN_MODULE_KINDS as readonly string[]).includes(String(raw.moduleKind))
+        ? (raw.moduleKind as PluginModuleKind)
+        : undefined,
       trust: raw.trust === 'first_party' || raw.trust === 'third_party' ? raw.trust : undefined,
       settingsSchema: typeof raw.settingsSchema === 'object' && raw.settingsSchema !== null
         ? (raw.settingsSchema as Record<string, PluginSettingField>)
