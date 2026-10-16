@@ -9,6 +9,40 @@ const DISCOVERY_DIR = path.join(CATALOG_DIR, 'discovery');
 const CONFIG_SECTIONS_DIR = path.resolve(__dirname, '../../src/config/sections');
 
 /**
+ * The legacy provider plugins moved to the domain layer; the shipped plugin
+ * tree is now read from its canonical directory.
+ */
+const CANONICAL_PLUGINS_DIR = path.resolve(
+  __dirname,
+  '../../src/domain/providers/infrastructure/plugins',
+);
+
+/**
+ * The 11 legacy root barrels were deleted after their implementations moved
+ * into the domain adapters layer. Assertions that describe provider behaviour
+ * read the canonical implementation directly instead of following the barrel.
+ */
+const CANONICAL_PROVIDER_PATHS: Record<string, string> = {
+  'AI21Provider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/AI21Provider.ts'),
+  'DeepSeekProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/DeepSeekProvider.ts'),
+  'GatewayProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/GatewayProvider.ts'),
+  'GenericOpenAiCompatibleProvider.ts': path.resolve(
+    __dirname,
+    '../../src/domain/providers/infrastructure/adapters/GenericOpenAiCompatibleProvider.ts',
+  ),
+  'InflectionProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/InflectionProvider.ts'),
+  'MiniMaxProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/MiniMaxProvider.ts'),
+  'OpenAICompatibleStreaming.ts': path.resolve(
+    __dirname,
+    '../../src/domain/providers/infrastructure/adapters/OpenAICompatibleStreaming.ts',
+  ),
+  'OpenCodeProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/OpenCodeProvider.ts'),
+  'OpenRouterProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/OpenRouterProvider.ts'),
+  'ProviderAbort.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/ProviderAbort.ts'),
+  'QwenProvider.ts': path.resolve(__dirname, '../../src/domain/providers/infrastructure/adapters/QwenProvider.ts'),
+};
+
+/**
  * Most of these modules became one-line barrels when provider code moved into
  * the domain layer. Reading the barrel would assert against `export * from ...`,
  * so follow the chain to the implementation the assertions actually describe.

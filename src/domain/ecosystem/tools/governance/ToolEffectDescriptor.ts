@@ -4,6 +4,7 @@ import type { EffectResourceKind, EffectSensitivity } from '../../../../runtime/
 export type ToolEffectLevel =
   | 'observation'
   | 'draft'
+  | 'presentation'
   | 'workspace_mutation'
   | 'external_egress'
   | 'credential_or_config'
@@ -39,6 +40,8 @@ export function descriptorToIntentKind(level: ToolEffectLevel): ActionIntentKind
       return 'tool_call';
     case 'draft':
       return 'draft';
+    case 'presentation':
+      return 'tool_call';
     case 'workspace_mutation':
       return 'workspace_mutation';
     case 'external_egress':

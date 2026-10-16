@@ -9,9 +9,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PackageManifestAdapterService } from '../../src/services/package-manifests/PackageManifestAdapterService.js';
 import { ZavorthPackageManifestValidator } from '../../src/contracts/package/ZavorthPackageManifestValidator.js';
-import type { ProviderPlugin } from '../../src/providers/plugins/ProviderPlugin.js';
+import type { ProviderPlugin } from '../../src/domain/providers/infrastructure/plugins/ProviderPlugin.js';
 
-const PLUGINS_DIR = path.resolve(__dirname, '..', '..', 'src', 'providers', 'plugins');
+const PLUGINS_DIR = path.resolve(__dirname, '..', '..', 'src', 'domain', 'providers', 'infrastructure', 'plugins');
 
 function listProviderPluginFiles(): string[] {
   return fs
@@ -43,7 +43,7 @@ describe('Provider plugins UPC parity', () => {
   });
 
   it.each(files)('%s roundtrips losslessly and validates as a UPC package', async (file) => {
-    const specifier = `../../src/providers/plugins/${file.replace(/\.ts$/, '.js')}`;
+    const specifier = `../../src/domain/providers/infrastructure/plugins/${file.replace(/\.ts$/, '.js')}`;
     const imported = (await import(specifier)) as Record<string, unknown>;
     const plugin = unwrapProviderPlugin(imported);
 

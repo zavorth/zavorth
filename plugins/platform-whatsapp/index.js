@@ -132,8 +132,15 @@ function register(ctx) {
 
         if (qr) {
           latestQr = qr;
+          console.log('\n[WhatsApp] Escaneie o QR Code abaixo no seu WhatsApp (Aparelhos Conectados -> Conectar Aparelho):\n');
           try {
-            qrcodeTerminal.generate(qr, { small: true });
+            const terminalQr =
+              (typeof qrcodeTerminal?.generate === 'function' ? qrcodeTerminal.generate : null) ||
+              (typeof qrcodeTerminal?.default?.generate === 'function' ? qrcodeTerminal.default.generate : null) ||
+              (await import('qrcode-terminal')).default?.generate;
+            if (typeof terminalQr === 'function') {
+              terminalQr(qr, { small: true });
+            }
           } catch (_) {}
 
           let dataUrl = '';

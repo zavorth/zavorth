@@ -33,6 +33,10 @@ const DRAFT_TOOLS = new Set([
   'zavorth_design_comment',
 ]);
 
+const PRESENTATION_TOOLS = new Set([
+  'emit_visual_artifact',
+]);
+
 const WORKSPACE_MUTATION_TOOLS = new Set([
   'create_file',
   'write_file',
@@ -126,6 +130,15 @@ export class ToolEffectRegistry {
 
 export function buildDefaultToolEffectDescriptors(): ToolEffectDescriptor[] {
   return [
+    descriptor(
+      'emit_visual_artifact',
+      'presentation',
+      'emit visual artifact to the studio drawer',
+      'workspace',
+      'Renders a semantic visual artifact (chart, table, approval form, code preview, document) inside the Studio artifact drawer. Presentation-only: opens the drawer, never mutates workspace data.',
+      undefined,
+      { drawer: true, artifactKinds: ['chart', 'table', 'form_approval', 'code_preview', 'document'] },
+    ),
     descriptor('get_datetime', 'observation', 'read current date/time', 'time', 'Current time lookup.'),
     descriptor('read_file', 'observation', 'read file', 'workspace', 'Workspace file read.'),
     descriptor('list_directory', 'observation', 'list directory', 'workspace', 'Workspace directory listing.'),
@@ -196,6 +209,9 @@ function inferToolEffectLevel(
   if (DRAFT_TOOLS.has(toolName) || toolName.includes('preview') || toolName.includes('draft')) {
     return 'draft';
   }
+  if (PRESENTATION_TOOLS.has(toolName) || hasAnyToolNamePart(nameParts, ['emit', 'render', 'artifact'])) {
+    return 'presentation';
+  }
   if (DESTRUCTIVE_TOOLS.has(toolName) || toolName.includes('delete') || toolName.includes('shell') || toolName.includes('bash') || toolName.includes('powershell')) {
     return 'irreversible_or_destructive';
   }
@@ -253,7 +269,7 @@ function descriptor(
     operation,
     defaultResourceKind,
     ...(defaultSensitivity ? { defaultSensitivity } : {}),
-    requiresEffectBoundary: level !== 'observation',
+    requiresEffectBoundary: level !== 'observation' && level !== 'presentation',
     safeObservation: level === 'observation',
     description,
     argumentResourceHints: defaultArgumentResourceHints(defaultResourceKind),

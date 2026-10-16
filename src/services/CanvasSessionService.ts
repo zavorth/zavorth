@@ -1,5 +1,6 @@
 import { CanvasPreviewServer } from './CanvasPreviewServer';
 import { randomUUID } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {
@@ -114,6 +115,7 @@ function statusFromSpeculative(status: ZavorthSpeculativeAttempt['status']): Can
 
 export class CanvasSessionService {
   private readonly sessions = new Map<string, CanvasSessionSnapshot>();
+  private readonly visualArtifactEvents = new EventEmitter();
   private readonly storageDir: string;
   private readonly enablePersistence: boolean;
 
@@ -378,6 +380,98 @@ export class CanvasSessionService {
       metadata: { sessionId, designMode: mode },
     });
     return session;
+  }
+
+  /**
+   * Persists an agent-emitted visual artifact as a dedicated attempt (the
+   * document travels as a JSON file on the attempt) and notifies listeners
+   * on the session-scoped artifact channel.
+   */
+  public recordVisualArtifact(
+    sessionId: string,
+    input: { title: string; kind: string; document: Record<string, unknown> },
+  ): { attemptId: string; sessionId: string; title: string; kind: string; document: Record<string, unknown> } | null {
+    const session = this.sessions.get(sessionId) || null;
+    if (!session) return null;
+    const attemptId = `artifact-${randomUUID().slice(0, 8)}`;
+    session.attempts.unshift({
+      id: attemptId,
+      round: session.attempts.length + 1,
+      status: 'ready',
+      summary: `Visual artifact: ${input.title} (${input.kind})`,
+      sandboxWorkspace: null,
+      files: [{
+        path: `artifacts/${attemptId}.canvas.json`,
+        mimeType: 'application/json',
+        content: JSON.stringify(input.document, null, 2),
+      }],
+      diffs: [],
+      logs: [],
+      previewUrl: null,
+      createdAt: new Date().toISOString(),
+      metadata: { visualArtifact: true, kind: input.kind, title: input.title },
+    });
+    session.activeAttemptId = attemptId;
+    session.updatedAt = new Date().toISOString();
+    this.persistSession(session);
+    this.visualArtifactEvents.emit('visual-artifact', {
+      sessionId,
+      attemptId,
+      title: input.title,
+      kind: input.kind,
+      document: input.document,
+    });
+    this.trace.append({
+      kind: 'canvas',
+      title: 'Visual artifact emitted',
+      detail: `${input.kind}: ${input.title}`,
+      engineId: session.engineId,
+      status: 'info',
+      metadata: { sessionId, attemptId, kind: input.kind },
+    });
+    return { attemptId, sessionId, title: input.title, kind: input.kind, document: input.document };
+  }
+
+  /** Subscribes to session-scoped visual-artifact emissions. Returns an unsubscriber. */
+  public onVisualArtifact(
+    listener: (event: {
+      sessionId: string;
+      attemptId: string;
+      title: string;
+      kind: string;
+      document: Record<string, unknown>;
+    }) => void,
+  ): () => void {
+    this.visualArtifactEvents.on('visual-artifact', listener);
+    return () => {
+      this.visualArtifactEvents.off('visual-artifact', listener);
+    };
+  }
+
+  /** Latest agent-emitted visual artifact for a session (newest first), or null. */
+  public getLatestVisualArtifact(
+    sessionId: string,
+  ): { attemptId: string; title: string; kind: string; document: Record<string, unknown> } | null {
+    const session = this.sessions.get(sessionId);
+    if (!session) return null;
+    for (const attempt of session.attempts) {
+      const marker = attempt.metadata?.visualArtifact as boolean | undefined;
+      if (marker !== true) continue;
+      const file = attempt.files.find((candidate) => candidate.path.startsWith('artifacts/'));
+      if (!file) continue;
+      try {
+        const metadata = attempt.metadata as { kind?: string; title?: string };
+        return {
+          attemptId: attempt.id,
+          title: metadata.title ?? attempt.summary ?? 'Visual artifact',
+          kind: metadata.kind ?? 'document',
+          document: JSON.parse(file.content) as Record<string, unknown>,
+        };
+      } catch {
+        continue;
+      }
+    }
+    return null;
   }
 
   public recordEgress(sessionId: string, event: CanvasEgressEvent): CanvasSessionSnapshot | null {
