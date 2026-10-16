@@ -27,7 +27,7 @@ import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../runtime/agent/index.js';
-import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
+import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import type { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
 import type { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
@@ -188,7 +188,7 @@ export const ServiceTokens = {
   BotGateway: {
     id: Symbol.for('zavorth.BotGateway'),
     description: 'BotGateway',
-  } as ServiceToken<BotGateway>,
+  } as ServiceToken<IBotGateway>,
   CoreOrchestrator: {
     id: Symbol.for('zavorth.CoreOrchestrator'),
     description: 'CoreOrchestrator',
