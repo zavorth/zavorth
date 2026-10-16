@@ -6,12 +6,13 @@ import {
   getUnifiedApprovalHarness,
   type UnifiedApprovalHarnessService,
 } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
-import { LocalEmbeddingService } from '../../../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
-import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {
-  cosineSimilarity,
-  type SemanticEmbedder,
-} from '../../../../shared/runtime/agent/tools/SemanticIntentMatcher.js';
+  type CapabilitySearchOptions,
+  type DeclarativeCapabilityManifest,
+  type ICapabilitySearchPort,
+} from '../../../../domain/ecosystem/domain/contracts/ICapabilitySearchPort.js';
+import { LocalDeterministicSearchAdapter } from '../../../../domain/ecosystem/infrastructure/retrieval/LocalDeterministicSearchAdapter.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export type AgentRunAutomaticSkillInvocationSnapshot = {
@@ -31,13 +32,6 @@ export type AgentRunAutomaticSkillInvocationSnapshot = {
   skillCount: number;
 };
 
-/**
- * Semantic affinity floor for auto-selection — mirrors the canonical
- * capability-discovery threshold (F2) so tool and skill selection share one
- * semantic contract.
- */
-export const AUTO_SKILL_SEMANTIC_THRESHOLD = 0.04;
-
 type SkillSelector = (requestText: string, skills: SkillMetadata[]) => Promise<SkillSelection>;
 
 type ApplyInput = {
@@ -51,16 +45,11 @@ type Runtime = {
   skillSelector?: SkillSelector;
   skillBridge?: Pick<UniversalSkillBridgeRuntimeService, 'invoke'>;
   approvalHarness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval'>;
-  embedder?: SemanticEmbedder;
+  /** Hexagonal retrieval port (Frente de Modernização do Retrieval). */
+  capabilitySearchPort?: ICapabilitySearchPort;
+  /** Search options passthrough for the default port-based selector. */
+  capabilitySearchOptions?: CapabilitySearchOptions;
 };
-
-/** Declarative skill descriptor: name, description, frontmatter aliases and bundle tags. */
-function buildSkillDescriptor(skill: SkillMetadata): string {
-  return [skill.name, skill.description, ...(skill.aliases || []), ...(skill.bundleTags || [])]
-    .map((part) => String(part || '').trim())
-    .filter(Boolean)
-    .join(' ');
-}
 
 function normalizePhrase(text: string): string {
   return collapseWhitespace(text
@@ -96,33 +85,44 @@ function findExplicitSkillMentions(userMessage: string, skills: SkillMetadata[])
   return Array.from(new Set(mentions.map((mention) => mention.skillName)));
 }
 
+/** Builds the declarative retrieval manifest for one loaded skill. */
+function toCapabilityManifest(skill: SkillMetadata): DeclarativeCapabilityManifest {
+  return {
+    capabilityId: skill.name,
+    name: skill.name,
+    description: [
+      skill.description,
+      ...(skill.aliases || []),
+      ...(skill.bundleTags || []),
+    ]
+      .map((part) => String(part || '').trim())
+      .filter(Boolean)
+      .join(' '),
+  };
+}
+
 /**
- * Default declarative skill selector (F4): explicit skill id/alias mentions
- * short-circuit; otherwise selection runs by semantic affinity between the
- * request text and each skill's declared descriptor through the canonical F2
- * embedding pipeline (deterministic offline backend by default). No LLM stub:
- * the null-returning dry router was eliminated.
+ * Default skill selector (Frente de Modernização do Retrieval): explicit
+ * skill id/alias mentions short-circuit; otherwise selection runs exclusively
+ * through the ICapabilitySearchPort (RRF hybrid lexical+dense fusion with a
+ * relative statistical cutoff — no arbitrary similarity thresholds). The
+ * manifest-hash cache makes re-indexing per turn cheap (only changed skills).
  */
-export function selectSkillsBySemanticAffinity(embedder: SemanticEmbedder): SkillSelector {
+export function createDefaultSkillSelector(
+  port: ICapabilitySearchPort,
+  options: CapabilitySearchOptions = {},
+): SkillSelector {
   return async (requestText, skills) => {
     const explicit = findExplicitSkillMentions(requestText, skills);
     if (explicit.length > 0) {
       return { primarySkillName: explicit[0] ?? null, supportSkillName: explicit[1] ?? null };
     }
-    const requestVector = embedder(requestText);
-    if (!requestVector) {
-      return { primarySkillName: null, supportSkillName: null };
-    }
-    let best: { name: string; score: number } | null = null;
-    for (const skill of skills) {
-      const descriptorVector = embedder(buildSkillDescriptor(skill));
-      if (!descriptorVector) continue;
-      const score = cosineSimilarity(requestVector, descriptorVector);
-      if (score >= AUTO_SKILL_SEMANTIC_THRESHOLD && (!best || score > best.score)) {
-        best = { name: skill.name, score };
-      }
-    }
-    return { primarySkillName: best?.name ?? null, supportSkillName: null };
+    await port.indexCapabilities(skills.map(toCapabilityManifest));
+    const matches = await port.search(requestText, { limit: 2, ...options });
+    return {
+      primarySkillName: matches[0]?.capabilityId ?? null,
+      supportSkillName: matches[1]?.capabilityId ?? null,
+    };
   };
 }
 
@@ -136,9 +136,9 @@ export class AgentRunAutomaticSkillInvocationService {
   constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
     this.skillLoader = runtime.skillLoader || new CanonicalSkillLoader({ quiet: true });
-    const embedder: SemanticEmbedder = runtime.embedder
-      || ((text: string) => new LocalEmbeddingService().embedSync(text));
-    this.skillSelector = runtime.skillSelector || selectSkillsBySemanticAffinity(embedder);
+    const capabilitySearchPort = runtime.capabilitySearchPort || new LocalDeterministicSearchAdapter();
+    this.skillSelector = runtime.skillSelector
+      || createDefaultSkillSelector(capabilitySearchPort, runtime.capabilitySearchOptions);
     this.skillBridge = runtime.skillBridge || new UniversalSkillBridgeRuntimeService({ now: this.now });
     this.approvalHarness = runtime.approvalHarness || getUnifiedApprovalHarness();
   }

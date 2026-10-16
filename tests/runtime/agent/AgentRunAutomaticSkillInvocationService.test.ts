@@ -1,8 +1,8 @@
 ﻿import {
   AgentRunAutomaticSkillInvocationService,
-  AUTO_SKILL_SEMANTIC_THRESHOLD,
-  selectSkillsBySemanticAffinity,
+  createDefaultSkillSelector,
 } from '../../../src/domain/execution/infrastructure/agent/AgentRunAutomaticSkillInvocationService.js';
+import type { ICapabilitySearchPort } from '../../../src/domain/ecosystem/domain/contracts/ICapabilitySearchPort.js';
 import type { UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { UniversalAgentRequest } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { SkillMetadata } from '../../../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
@@ -76,44 +76,39 @@ function buildRun(requestText: string, prefix: string): { run: UniversalAgentRun
   return { run, request };
 }
 
-describe('selectSkillsBySemanticAffinity (F4 declarative default)', () => {
-  it('mirrors the canonical F2 semantic threshold', () => {
-    expect(AUTO_SKILL_SEMANTIC_THRESHOLD).toBe(0.04);
-  });
-
-  it('selects by semantic affinity through the embedder when no explicit mention exists', async () => {
-    const embedder = (text: string): number[] | null => {
-      if (text === 'help me fix this crash') return [1, 0];
-      if (text.includes('debugging')) return [0.9, 0.1];
-      if (text.includes('system-design')) return [0, 1];
-      return null;
+describe('createDefaultSkillSelector (hexagonal port-based default)', () => {
+  function fakePort(matches: string[], track: { searched: boolean; indexed: boolean }): ICapabilitySearchPort {
+    return {
+      search: async () => {
+        track.searched = true;
+        return matches.map((capabilityId, index) => ({
+          capabilityId,
+          score: 1 / (index + 1),
+          matchKind: 'hybrid' as const,
+          provenance: 'test',
+        }));
+      },
+      indexCapabilities: async () => {
+        track.indexed = true;
+      },
     };
-    const selector = selectSkillsBySemanticAffinity(embedder);
+  }
 
-    const selection = await selector('help me fix this crash', [
-      skill('debugging'),
-      skill('system-design'),
-    ]);
+  it('maps the port ranking to primary and support skills', async () => {
+    const track = { searched: false, indexed: false };
+    const selector = createDefaultSkillSelector(fakePort(['debugging', 'system-design'], track));
 
+    const selection = await selector('help me fix this crash', [skill('debugging'), skill('system-design')]);
+
+    expect(track.indexed).toBe(true);
+    expect(track.searched).toBe(true);
     expect(selection.primarySkillName).toBe('debugging');
-    expect(selection.supportSkillName).toBeNull();
+    expect(selection.supportSkillName).toBe('system-design');
   });
 
-  it('skips selection when affinity is below the threshold', async () => {
-    const embedder = (text: string): number[] | null => {
-      if (text === 'random small talk') return [1, 0];
-      if (text.includes('debugging')) return [0, 1];
-      return null;
-    };
-    const selector = selectSkillsBySemanticAffinity(embedder);
-
-    const selection = await selector('random small talk', [skill('debugging')]);
-
-    expect(selection.primarySkillName).toBeNull();
-  });
-
-  it('short-circuits on explicit skill mentions even when the embedder is unavailable', async () => {
-    const selector = selectSkillsBySemanticAffinity(() => null);
+  it('short-circuits on explicit skill mentions without touching the port', async () => {
+    const track = { searched: false, indexed: false };
+    const selector = createDefaultSkillSelector(fakePort([], track));
 
     const selection = await selector('please run the debugging skill now', [
       skill('debugging'),
@@ -121,6 +116,18 @@ describe('selectSkillsBySemanticAffinity (F4 declarative default)', () => {
     ]);
 
     expect(selection.primarySkillName).toBe('debugging');
+    expect(track.searched).toBe(false);
+    expect(track.indexed).toBe(false);
+  });
+
+  it('treats an empty port ranking as no selection (relative cutoff honored)', async () => {
+    const track = { searched: false, indexed: false };
+    const selector = createDefaultSkillSelector(fakePort([], track));
+
+    const selection = await selector('random small talk', [skill('debugging')]);
+
+    expect(selection.primarySkillName).toBeNull();
+    expect(selection.supportSkillName).toBeNull();
   });
 });
 
