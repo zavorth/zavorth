@@ -21,7 +21,7 @@ import type {
 
 
 import { SourceChannelSimulatorService } from '../../infrastructure/mesh/SourceChannelSimulatorService.js';
-import { resolveZavorthSourceRoot } from '../../../../services/ZavorthSourceRootResolver.js';
+import { resolveZavorthSourceRoot } from '../../../../utils/ZavorthSourceRootResolver.js';
 import { logger } from '../../../..//logger.js';
 
 type Runtime = {

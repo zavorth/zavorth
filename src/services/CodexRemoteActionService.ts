@@ -18,20 +18,15 @@ import {
   GatewaySessionStoreService,
   type GatewaySessionSpawnSnapshot,
 } from '../runtime/sessions/GatewaySessionStoreService.js';
+import type {
+  CodexRemoteActionId,
+  CodexRemoteActionExecution,
+} from '../contracts/CodexRemoteActionContract.js';
 
-type CodexRemoteActionId =
-  | 'inspect'
-  | 'select-profile'
-  | 'create-profile'
-  | 'update-profile'
-  | 'delete-profile'
-  | 'spawn-web-session'
-  | 'start-session'
-  | 'resume-session'
-  | 'stop-session'
-  | 'open-web-session'
-  | 'approve-permission'
-  | 'reject-permission';
+export type {
+  CodexRemoteActionId,
+  CodexRemoteActionExecution,
+};
 
 type CodexRemoteActionRuntime = {
   controlPlaneService?: Pick<CodexRemoteControlPlaneService, 'buildSnapshot'>;
@@ -53,26 +48,6 @@ type CodexRemoteActionRuntime = {
 
 type SessionSpawnerLike = {
   spawnSession: (input: { userId: string; platform?: string | null }) => GatewaySessionSpawnSnapshot | Promise<GatewaySessionSpawnSnapshot>;
-};
-
-export type CodexRemoteActionExecution = {
-  action: {
-    status: 'completed' | 'pending-approval' | 'rejected';
-    actionId: CodexRemoteActionId;
-    label: string;
-    note: string;
-    targetPanel: 'codex-remote';
-    selectedProfileId?: string | null;
-    openSessionId?: string | null;
-    handoffCommand?: string | null;
-    codexSessionId?: string | null;
-    permissionId?: string | null;
-  };
-  codexRemote: CodexRemoteControlPlaneSnapshot;
-  profile: CodexRemoteExecutionProfile | null;
-  spawnedSession: GatewaySessionSpawnSnapshot | null;
-  session: CodexRemoteBrokerSessionDetail | null;
-  permission: PermissionRequest | null;
 };
 
 export class CodexRemoteActionService {

@@ -113,10 +113,20 @@ class RegistryInterceptor extends ToolRegistry {
   }
 }
 
+type McpManagerHealthResult = {
+  serverId: string;
+  status: 'online' | 'offline';
+  latencyMs: number;
+  toolCount: number;
+  serverVersion: string | null;
+  error: string | null;
+};
+
 type McpManagerLike = {
   readonly name: string;
   connect(registry: ToolRegistry): Promise<void>;
   disconnect(): Promise<void>;
+  healthCheck?(): Promise<McpManagerHealthResult>;
 };
 
 type McpManagerFactory = (entry: ResolvedMcpServerManifestEntry) => McpManagerLike;
@@ -128,7 +138,9 @@ export type McpRuntimeServerSnapshot = {
   status: 'manifest_only' | 'connected' | 'failed' | 'disabled' | 'stopped';
   toolCount: number;
   toolNames: string[];
-  command: string;
+  transport: 'stdio' | 'streamable-http' | 'sse';
+  endpoint: string | null;
+  command: string | null;
   args: string[];
   lastAttemptedAt: string | null;
   lastConnectedAt: string | null;
@@ -172,7 +184,18 @@ export class McpRuntimeService {
     private readonly logRepo?: LogRepository,
     private readonly manifestLoader: McpManifestLoader = new McpManifestLoader(),
     private readonly managerFactory: McpManagerFactory = (entry) =>
-      new McpClientManager(entry.id, entry.command, entry.args, entry.env, entry.allowedEnv),
+      new McpClientManager({
+        id: entry.id,
+        transport: entry.transport,
+        command: entry.command,
+        args: entry.args,
+        env: entry.env,
+        allowedEnv: entry.allowedEnv,
+        url: entry.url,
+        headers: entry.headers,
+        headerRefs: entry.headerRefs,
+        ...(entry.oauth ? { oauth: entry.oauth } : {}),
+      }),
     stateFile: string = config.mcpRuntimeStateFile,
     private readonly policyFileService: McpToolPolicyFileService = new McpToolPolicyFileService(),
   ) {
@@ -194,14 +217,11 @@ export class McpRuntimeService {
       servers.map((server) => [
         server.id,
         {
-          id: server.id,
-          capability: String(server.capability || '').trim() || null,
+          ...this.serverSnapshotIdentity(server),
           enabled: server.enabled !== false,
           status: server.enabled === false ? 'disabled' : 'manifest_only',
           toolCount: 0,
           toolNames: [],
-          command: server.command,
-          args: [...server.args],
           lastAttemptedAt: null,
           lastConnectedAt: null,
           lastError: null,
@@ -255,14 +275,11 @@ export class McpRuntimeService {
     for (const { manager, server, discovered, attemptedAt, error } of perServerData) {
       if (error) {
         this.entries.set(server.id, {
-          id: server.id,
-          capability: String(server.capability || '').trim() || null,
+          ...this.serverSnapshotIdentity(server),
           enabled: true,
           status: 'failed',
           toolCount: 0,
           toolNames: [],
-          command: server.command,
-          args: [...server.args],
           lastAttemptedAt: attemptedAt,
           lastConnectedAt: null,
           lastError: getErrorMessage(error),
@@ -284,14 +301,11 @@ export class McpRuntimeService {
       this.managers.push(manager);
       const connectedAt = new Date().toISOString();
       this.entries.set(server.id, {
-        id: server.id,
-        capability: String(server.capability || '').trim() || null,
+        ...this.serverSnapshotIdentity(server),
         enabled: true,
         status: 'connected',
         toolCount: registeredNames.length,
         toolNames: registeredNames,
-        command: server.command,
-        args: [...server.args],
         lastAttemptedAt: attemptedAt,
         lastConnectedAt: connectedAt,
         lastError: null,
@@ -389,14 +403,11 @@ export class McpRuntimeService {
 
     if (serverEntry.enabled === false) {
       this.entries.set(serverId, {
-        id: serverId,
-        capability: String(serverEntry.capability || '').trim() || null,
+        ...this.serverSnapshotIdentity(serverEntry),
         enabled: false,
         status: 'disabled',
         toolCount: 0,
         toolNames: [],
-        command: serverEntry.command,
-        args: [...serverEntry.args],
         lastAttemptedAt: null,
         lastConnectedAt: null,
         lastError: null,
@@ -414,14 +425,11 @@ export class McpRuntimeService {
 
       const connectedAt = new Date().toISOString();
       this.entries.set(serverId, {
-        id: serverId,
-        capability: String(serverEntry.capability || '').trim() || null,
+        ...this.serverSnapshotIdentity(serverEntry),
         enabled: true,
         status: 'connected',
         toolCount: registeredToolNames.length,
         toolNames: registeredToolNames,
-        command: serverEntry.command,
-        args: [...serverEntry.args],
         lastAttemptedAt: attemptedAt,
         lastConnectedAt: connectedAt,
         lastError: null,
@@ -435,15 +443,12 @@ export class McpRuntimeService {
       );
 
       return { ok: true, toolCount: registeredToolNames.length, toolNames: registeredToolNames, error: null };
-    } catch (error: unknown) {this.entries.set(serverId, {
-        id: serverId,
-        capability: String(serverEntry.capability || '').trim() || null,
+      } catch (error: unknown) {this.entries.set(serverId, {
+        ...this.serverSnapshotIdentity(serverEntry),
         enabled: true,
         status: 'failed',
         toolCount: 0,
         toolNames: [],
-        command: serverEntry.command,
-        args: [...serverEntry.args],
         lastAttemptedAt: attemptedAt,
         lastConnectedAt: null,
         lastError: getErrorMessage(error),
@@ -463,6 +468,34 @@ ${getErrorMessage(error)}`,
 
   public readSnapshot(): McpRuntimeSnapshot {
     return this.buildSnapshot(Array.from(this.entries.values()));
+  }
+
+  /**
+   * Live handshake health probe for a connected server: a real listTools
+   * round-trip on the active manager's client. Returns null when the server
+   * has no live manager (not connected, disabled, or manager without probe).
+   */
+  public async healthProbe(serverId: string): Promise<McpManagerHealthResult | null> {
+    const manager = this.managers.find((entry) => entry.name === serverId);
+    if (!manager || typeof manager.healthCheck !== 'function') {
+      return null;
+    }
+    return manager.healthCheck();
+  }
+
+  /** Shared server-identity fields for snapshot entries (transport-aware). */
+  private serverSnapshotIdentity(server: ResolvedMcpServerManifestEntry): Pick<
+    McpRuntimeServerSnapshot,
+    'id' | 'capability' | 'transport' | 'endpoint' | 'command' | 'args'
+  > {
+    return {
+      id: server.id,
+      capability: String(server.capability || '').trim() || null,
+      transport: server.transport,
+      endpoint: server.url,
+      command: server.command,
+      args: [...server.args],
+    };
   }
 
   /**

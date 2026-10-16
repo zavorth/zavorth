@@ -71,17 +71,17 @@ describe('Temporary Directory Trust MCP E2E Integration', () => {
     const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
-    const manager = new McpClientManager(
-      'workspace',
-      npxCmd,
-      ['tsx', serverScript],
-      {
+    const manager = new McpClientManager({
+      id: 'workspace',
+      command: npxCmd,
+      args: ['tsx', serverScript],
+      env: {
         ZAVORTH_WORKSPACE_ROOT: tempWorkspace,
         ZAVORTH_WORKSPACE_SESSION_ID: workspaceId,
         ZAVORTH_ACTIVE_TEMP_TRUSTS: envVal,
       },
-      ['PATH']
-    );
+      allowedEnv: ['PATH'],
+    });
     activeManagers.push(manager);
 
     await manager.connect(registry);

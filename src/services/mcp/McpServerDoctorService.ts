@@ -1,160 +1,91 @@
 /**
- * MCP Server Doctor & Health Inspector Service.
- * Provides live ping, protocol handshake verification, tool catalog discovery, and latency measurement across MCP servers.
- * Servers are registered dynamically; no hardcoded fake data.
+ * MCP Server Doctor — real-state inspector over the configured manifest and
+ * the live runtime snapshot. No ghost registries, no fabricated data, no
+ * test-process spawns: health comes from live manager handshakes
+ * (real listTools round-trips) or from the last known runtime state.
  */
 
-import { spawn } from 'child_process';
-import { sanitizedProviderFetch } from '../../security/SanitizedProviderFetch.js';
+import type { ResolvedMcpServerManifestEntry } from '../../domain/ecosystem/mcp/McpManifest.js';
+import type { PluginOsMcpRuntimeHandle } from '../PluginOsMcpRuntimeAccess.js';
 
 export interface McpServerHealthReport {
   serverId: string;
   name: string;
-  transport: 'stdio' | 'sse' | 'http';
-  endpointOrCommand: string;
+  transport: 'stdio' | 'streamable-http' | 'sse';
+  endpointOrCommand: string | null;
+  enabled: boolean;
+  runtimeStatus: 'manifest_only' | 'connected' | 'failed' | 'disabled' | 'stopped';
   status: 'online' | 'degraded' | 'offline';
-  latencyMs: number;
-  protocolVersion: string;
-  toolsCount: number;
-  tools: Array<{
-    name: string;
-    description?: string;
-    enabled: boolean;
-    requiresApproval: boolean;
-  }>;
+  latencyMs: number | null;
+  toolCount: number;
+  toolNames: string[];
+  protocolVersion: string | null;
+  lastError: string | null;
+  lastConnectedAt: string | null;
   checkedAt: string;
-  error?: string;
 }
 
-export class McpServerDoctorService {
-  private static servers = new Map<string, McpServerHealthReport>();
+export type McpDoctorDeps = {
+  /** Servers configured in the manifest (real, operator-owned source). */
+  configured: ResolvedMcpServerManifestEntry[];
+  /** Live runtime handle; null when the runtime is not wired yet. */
+  runtime: PluginOsMcpRuntimeHandle | null;
+};
 
-  static async inspectAll(): Promise<McpServerHealthReport[]> {
-    const results: McpServerHealthReport[] = [];
-    for (const server of this.servers.values()) {
-      const updated = await this.pingServer(server.serverId);
-      if (updated) {
-        results.push(updated);
-      } else {
-        results.push({ ...server, status: 'offline', checkedAt: new Date().toISOString() });
-      }
+export class McpServerDoctorService {
+  static async inspectAll(deps: McpDoctorDeps): Promise<McpServerHealthReport[]> {
+    const reports: McpServerHealthReport[] = [];
+    for (const entry of deps.configured) {
+      const report = await McpServerDoctorService.buildReport(deps, entry);
+      reports.push(report);
     }
-    return results;
+    return reports;
   }
 
-  static async pingServer(serverId: string): Promise<McpServerHealthReport | null> {
-    const cleanId = serverId.trim().toLowerCase();
-    const server = this.servers.get(cleanId);
-    if (!server) {
+  static async inspectServer(deps: McpDoctorDeps, serverId: string): Promise<McpServerHealthReport | null> {
+    const entry = deps.configured.find(
+      (candidate) => candidate.id.toLowerCase() === serverId.trim().toLowerCase(),
+    );
+    if (!entry) {
       return null;
     }
+    return McpServerDoctorService.buildReport(deps, entry);
+  }
 
-    const start = Date.now();
-    let status: 'online' | 'degraded' | 'offline' = 'offline';
-    let error: string | undefined;
-    let toolsCount = server.toolsCount;
-    let tools = server.tools;
+  private static async buildReport(
+    deps: McpDoctorDeps,
+    entry: ResolvedMcpServerManifestEntry,
+  ): Promise<McpServerHealthReport> {
+    const snapshotEntry = deps.runtime?.readSnapshot?.()?.entries?.find(
+      (candidate) => candidate.id === entry.id,
+    ) || null;
 
-    try {
-      if (server.transport === 'http' || server.transport === 'sse') {
-        const url = server.endpointOrCommand;
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        const res = await sanitizedProviderFetch(url, { method: 'HEAD', signal: controller.signal });
-        clearTimeout(timer);
-        status = res.status < 500 ? 'online' : 'degraded';
-      } else if (server.transport === 'stdio') {
-        const result = await this.pingStdioServer(server.endpointOrCommand);
-        status = result.success ? 'online' : 'offline';
-        error = result.error;
-        if (result.tools) {
-          tools = result.tools;
-          toolsCount = result.tools.length;
-        }
-      }
-    } catch (err: unknown) {
-      status = 'offline';
-      error = err instanceof Error ? err.message : String(err);
-    }
+    const runtimeStatus = (snapshotEntry?.status as McpServerHealthReport['runtimeStatus'] | undefined)
+      ?? (entry.enabled ? 'manifest_only' : 'disabled');
 
-    const latencyMs = Date.now() - start;
+    const liveProbe = runtimeStatus === 'connected' && typeof deps.runtime?.healthProbe === 'function'
+      ? await deps.runtime.healthProbe(entry.id)
+      : null;
 
-    const updated: McpServerHealthReport = {
-      ...server,
+    const status: McpServerHealthReport['status'] = liveProbe
+      ? liveProbe.status === 'online' ? 'online' : 'degraded'
+      : runtimeStatus === 'connected' ? 'degraded' : 'offline';
+
+    return {
+      serverId: entry.id,
+      name: entry.id,
+      transport: entry.transport,
+      endpointOrCommand: entry.url ?? entry.command,
+      enabled: entry.enabled,
+      runtimeStatus,
       status,
-      latencyMs,
-      toolsCount,
-      tools,
+      latencyMs: liveProbe?.latencyMs ?? null,
+      toolCount: liveProbe?.toolCount ?? snapshotEntry?.toolCount ?? 0,
+      toolNames: snapshotEntry?.toolNames ?? [],
+      protocolVersion: liveProbe?.serverVersion ?? null,
+      lastError: snapshotEntry?.lastError ?? null,
+      lastConnectedAt: snapshotEntry?.lastConnectedAt ?? null,
       checkedAt: new Date().toISOString(),
-      error,
     };
-
-    this.servers.set(cleanId, updated);
-    return updated;
-  }
-
-  private static pingStdioServer(command: string): Promise<{
-    success: boolean;
-    error?: string;
-    tools?: McpServerHealthReport['tools'];
-  }> {
-    return new Promise((resolve) => {
-      const trimmed = command.trim();
-      let cmd: string;
-      let args: string[];
-      if (trimmed.startsWith(process.execPath)) {
-        cmd = process.execPath;
-        args = trimmed.slice(process.execPath.length).trim().split(/\s+/).filter(Boolean);
-      } else {
-        const parts = trimmed.split(/\s+/);
-        cmd = parts[0] || '';
-        args = parts.slice(1);
-      }
-      const child = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-      const timeout = setTimeout(() => {
-        child.kill();
-        resolve({ success: false, error: 'Timeout: server did not respond within 5s' });
-      }, 5000);
-
-      let stdout = '';
-      let stderr = '';
-      child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString(); });
-      child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString(); });
-
-      child.on('close', (code) => {
-        clearTimeout(timeout);
-        if (code === 0 || stdout.includes('tools/list')) {
-          resolve({ success: true });
-        } else {
-          resolve({ success: false, error: stderr || `Process exited with code ${code}` });
-        }
-      });
-
-      child.on('error', (err) => {
-        clearTimeout(timeout);
-        resolve({ success: false, error: err.message });
-      });
-    });
-  }
-
-  static toggleTool(serverId: string, toolName: string, enabled: boolean): boolean {
-    const server = this.servers.get(serverId.trim().toLowerCase());
-    if (!server) return false;
-    const tool = server.tools.find((t) => t.name.toLowerCase() === toolName.trim().toLowerCase());
-    if (!tool) return false;
-    tool.enabled = enabled;
-    return true;
-  }
-
-  static registerServer(report: McpServerHealthReport): void {
-    this.servers.set(report.serverId.toLowerCase(), report);
-  }
-
-  static removeServer(serverId: string): boolean {
-    return this.servers.delete(serverId.toLowerCase());
-  }
-
-  static reset(): void {
-    this.servers.clear();
   }
 }

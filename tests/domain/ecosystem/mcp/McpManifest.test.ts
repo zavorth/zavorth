@@ -3,32 +3,28 @@ import os from 'os';
 import path from 'path';
 import { McpManifestLoader } from '../../../../src/mcp/McpManifest';
 
+function writeManifest(entries: unknown[]): string {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mcp-manifest-'));
+  const manifestPath = path.join(tempDir, 'mcp-servers.json');
+  fs.writeFileSync(manifestPath, JSON.stringify(entries, null, 2), 'utf8');
+  return manifestPath;
+}
+
 describe('McpManifestLoader', () => {
   it('resolves placeholders from the manifest file', () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mcp-manifest-'));
-    const manifestPath = path.join(tempDir, 'mcp-servers.json');
-
-    fs.writeFileSync(
-      manifestPath,
-      JSON.stringify(
-        [
-          {
-            id: 'filesystem',
-            enabled: true,
-            command: '${npxCommand}',
-            args: ['-y', '@modelcontextprotocol/server-filesystem', '${workspaceRoot}'],
-            env: {
-              ZAVORTH_TARGET: '${defaultWorkspace}',
-              OPTIONAL_ENV: '${env:ZAVORTH_TEST_ENV}',
-            },
-            allowedEnv: ['PATH', ' ZAVORTH_MCP_TEST_ALLOWED ', ''],
-          },
-        ],
-        null,
-        2,
-      ),
-      'utf8',
-    );
+    const manifestPath = writeManifest([
+      {
+        id: 'filesystem',
+        enabled: true,
+        command: '${npxCommand}',
+        args: ['-y', '@modelcontextprotocol/server-filesystem', '${workspaceRoot}'],
+        env: {
+          ZAVORTH_TARGET: '${defaultWorkspace}',
+          OPTIONAL_ENV: '${env:ZAVORTH_TEST_ENV}',
+        },
+        allowedEnv: ['PATH', ' ZAVORTH_MCP_TEST_ALLOWED ', ''],
+      },
+    ]);
 
     process.env.ZAVORTH_TEST_ENV = 'from-env';
 
@@ -46,6 +42,7 @@ describe('McpManifestLoader', () => {
       {
         id: 'filesystem',
         enabled: true,
+        transport: 'stdio',
         command: 'npx.cmd',
         args: ['-y', '@modelcontextprotocol/server-filesystem', 'C:/workspace-root'],
         env: {
@@ -53,9 +50,71 @@ describe('McpManifestLoader', () => {
           OPTIONAL_ENV: 'from-env',
         },
         allowedEnv: ['PATH', 'ZAVORTH_MCP_TEST_ALLOWED'],
+        url: null,
+        headers: {},
+        headerRefs: {},
         capability: undefined,
       },
     ]);
+  });
+
+  it('resolves remote transports with url, headers, header refs and oauth', () => {
+    const manifestPath = writeManifest([
+      {
+        id: 'remote-api',
+        enabled: true,
+        transport: 'streamable-http',
+        url: 'https://mcp.example.com/${env:ZAVORTH_MCP_TEST_HOST}/mcp',
+        headers: { 'X-Custom': 'custom-${defaultWorkspace}' },
+        headerRefs: { Authorization: 'vault://mcp-remote-token' },
+        oauth: {
+          tokenPath: '.zavorth/tokens/remote-api.json',
+          clientId: 'client-1',
+          tokenEndpoint: 'https://auth.example.com/token',
+          scopes: ['mcp:read'],
+        },
+      },
+    ]);
+
+    process.env.ZAVORTH_MCP_TEST_HOST = 'api.internal';
+
+    const loader = new McpManifestLoader(manifestPath, {
+      npxCommand: 'npx.cmd',
+      workspaceRoot: 'C:/workspace-root',
+      defaultWorkspace: 'C:/project',
+      projectRoot: 'C:/project',
+      nodeCommand: 'node.exe',
+    });
+
+    const [server] = loader.loadEnabled();
+    expect(server).toEqual(
+      expect.objectContaining({
+        id: 'remote-api',
+        transport: 'streamable-http',
+        command: null,
+        url: 'https://mcp.example.com/api.internal/mcp',
+        headers: { 'X-Custom': 'custom-C:/project' },
+        headerRefs: { Authorization: 'vault://mcp-remote-token' },
+        oauth: {
+          tokenPath: '.zavorth/tokens/remote-api.json',
+          clientId: 'client-1',
+          tokenEndpoint: 'https://auth.example.com/token',
+          scopes: ['mcp:read'],
+        },
+      }),
+    );
+  });
+
+  it('fails loud when a stdio entry has no command', () => {
+    const manifestPath = writeManifest([{ id: 'broken', transport: 'stdio' }]);
+    const loader = new McpManifestLoader(manifestPath, { npxCommand: 'npx.cmd' });
+    expect(() => loader.load()).toThrow('requires "command"');
+  });
+
+  it('fails loud when a remote entry has no url', () => {
+    const manifestPath = writeManifest([{ id: 'broken-remote', transport: 'sse' }]);
+    const loader = new McpManifestLoader(manifestPath, { npxCommand: 'npx.cmd' });
+    expect(() => loader.load()).toThrow('requires "url"');
   });
 
   it('keeps the bundled MCP manifest wired to registry-backed candidates without enabling them by default', () => {
@@ -77,6 +136,7 @@ describe('McpManifestLoader', () => {
     expect(servers.every((server) => !Object.keys(server.env).some((key) => /token|secret|key|password/i.test(key)))).toBe(true);
     expect(byId.get('filesystem')).toEqual(
       expect.objectContaining({
+        transport: 'stdio',
         command: 'npx.cmd',
         args: ['-y', '@modelcontextprotocol/server-filesystem', 'C:/workspace-root'],
         capability: 'filesystem',

@@ -1,6 +1,6 @@
 ﻿import { McpRuntimeService } from '../../../../src/mcp/McpRuntimeService.js';
 import { ToolRegistry } from '../../../../src/tools/ToolRegistry.js';
-import { McpManifestLoader } from '../../../../src/mcp/McpManifest.js';
+import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../../../../src/mcp/McpManifest.js';
 import { McpToolPolicyFileService } from '../../../../src/services/McpToolPolicyFileService.js';
 import { McpClientManager } from '../../../../src/mcp/McpClientManager.js';
 import fs from 'fs';
@@ -118,8 +118,8 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
     }).toString();
   }
 
-  const trackingFactory = (entry: Record<string, unknown>) => {
-    const manager = new McpClientManager(entry.id, entry.command, entry.args, entry.env, entry.allowedEnv);
+  const trackingFactory = (entry: ResolvedMcpServerManifestEntry) => {
+    const manager = new McpClientManager(entry);
     activeManagers.push(manager);
     return manager;
   };

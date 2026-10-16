@@ -109,8 +109,7 @@ export class SystemIntrospectionService {
 
         const isOutboxOnly =
           desc.transportType === 'local-outbox' ||
-          probeResult?.mode === 'outbox-ready' ||
-          (typeof probeResult?.reason === 'string' && probeResult.reason.includes('file-outbox'));
+          probeResult?.mode === 'outbox-ready';
 
         if (isOutboxOnly) {
           readiness = 'partial_stub';

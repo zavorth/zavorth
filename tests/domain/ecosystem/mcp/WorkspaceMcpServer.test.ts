@@ -68,16 +68,16 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
     const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
-    const manager = new McpClientManager(
-      'workspace',
-      npxCmd,
-      ['tsx', serverScript],
-      {
+    const manager = new McpClientManager({
+      id: 'workspace',
+      command: npxCmd,
+      args: ['tsx', serverScript],
+      env: {
         ZAVORTH_WORKSPACE_ROOT: tempDir,
         ZAVORTH_WORKSPACE_SESSION_ID: 'test-session-id',
       },
-      ['PATH']
-    );
+      allowedEnv: ['PATH'],
+    });
     activeManagers.push(manager);
 
     await manager.connect(registry);
@@ -104,16 +104,16 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
     const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
-    const manager = new McpClientManager(
-      'workspace',
-      npxCmd,
-      ['tsx', serverScript],
-      {
+    const manager = new McpClientManager({
+      id: 'workspace',
+      command: npxCmd,
+      args: ['tsx', serverScript],
+      env: {
         ZAVORTH_WORKSPACE_ROOT: tempDir,
         ZAVORTH_WORKSPACE_SESSION_ID: 'test-session-id',
       },
-      ['PATH']
-    );
+      allowedEnv: ['PATH'],
+    });
     activeManagers.push(manager);
 
     await manager.connect(registry);
@@ -165,16 +165,16 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
     const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
-    const manager = new McpClientManager(
-      'workspace',
-      npxCmd,
-      ['tsx', serverScript],
-      {
+    const manager = new McpClientManager({
+      id: 'workspace',
+      command: npxCmd,
+      args: ['tsx', serverScript],
+      env: {
         ZAVORTH_WORKSPACE_ROOT: nonGitDir,
         ZAVORTH_WORKSPACE_SESSION_ID: 'test-session-id',
       },
-      ['PATH']
-    );
+      allowedEnv: ['PATH'],
+    });
     activeManagers.push(manager);
 
     await manager.connect(registry);
@@ -191,16 +191,16 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
     const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
-    const manager = new McpClientManager(
-      'workspace',
-      npxCmd,
-      ['tsx', serverScript],
-      {
+    const manager = new McpClientManager({
+      id: 'workspace',
+      command: npxCmd,
+      args: ['tsx', serverScript],
+      env: {
         ZAVORTH_WORKSPACE_ROOT: tempDir,
         ZAVORTH_WORKSPACE_SESSION_ID: 'test-session-id',
       },
-      ['PATH']
-    );
+      allowedEnv: ['PATH'],
+    });
     activeManagers.push(manager);
 
     await manager.connect(registry);
@@ -225,16 +225,16 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
     const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
-    const manager = new McpClientManager(
-      'workspace',
-      npxCmd,
-      ['tsx', serverScript],
-      {
+    const manager = new McpClientManager({
+      id: 'workspace',
+      command: npxCmd,
+      args: ['tsx', serverScript],
+      env: {
         ZAVORTH_WORKSPACE_ROOT: tempDir,
         ZAVORTH_WORKSPACE_SESSION_ID: 'test-session-id',
       },
-      ['PATH']
-    );
+      allowedEnv: ['PATH'],
+    });
     activeManagers.push(manager);
 
     await manager.connect(registry);
@@ -338,18 +338,18 @@ if (err.code !== 'EPERM') throw err;
     const serverScript = path.resolve('src/domain/ecosystem/mcp/workspace/WorkspaceMcpServer.ts');
     const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
-    const manager = new McpClientManager(
-      'workspace',
-      npxCmd,
-      ['tsx', serverScript],
-      {
+    const manager = new McpClientManager({
+      id: 'workspace',
+      command: npxCmd,
+      args: ['tsx', serverScript],
+      env: {
         ZAVORTH_WORKSPACE_ROOT: tempDir,
         ZAVORTH_WORKSPACE_SESSION_ID: 'test-session-id',
         ZAVORTH_HOME: tempDir,
         ZAVORTH_AUDIT_HASH_KEY: 'test-hash-key-123',
       },
-      ['PATH']
-    );
+      allowedEnv: ['PATH'],
+    });
     activeManagers.push(manager);
 
     await manager.connect(registry);

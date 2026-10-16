@@ -24,6 +24,15 @@ export type PluginOsMcpInvokeResult = {
   setup?: string[];
 };
 
+export type PluginOsMcpHealthResult = {
+  serverId: string;
+  status: 'online' | 'offline';
+  latencyMs: number;
+  toolCount: number;
+  serverVersion: string | null;
+  error: string | null;
+};
+
 export type PluginOsMcpRuntimeHandle = {
   invoke?(input: PluginOsMcpInvokeInput): Promise<PluginOsMcpInvokeResult | unknown>;
   callTool?(
@@ -31,8 +40,22 @@ export type PluginOsMcpRuntimeHandle = {
     tool: string,
     args?: Record<string, unknown>,
   ): Promise<PluginOsMcpInvokeResult | unknown>;
+  healthProbe?(serverId: string): Promise<PluginOsMcpHealthResult | null>;
   readSnapshot?(): {
-    entries?: Array<{ id: string; status?: string; toolNames?: string[]; enabled?: boolean }>;
+    generatedAt?: string;
+    entries?: Array<{
+      id: string;
+      status?: string;
+      enabled?: boolean;
+      transport?: 'stdio' | 'streamable-http' | 'sse';
+      endpoint?: string | null;
+      command?: string | null;
+      toolCount?: number;
+      toolNames?: string[];
+      capability?: string | null;
+      lastError?: string | null;
+      lastConnectedAt?: string | null;
+    }>;
     summary?: Record<string, unknown>;
   };
 };

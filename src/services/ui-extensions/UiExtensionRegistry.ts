@@ -109,7 +109,21 @@ export class UiExtensionRegistry {
     return this.extensions.get(extensionId) || null;
   }
 
+  private lastLoadedMtimeMs = 0;
+
   public getExtensionsForSlot(slot: UiExtensionSlot): readonly UiExtensionDescriptor[] {
+    if (isNodeEnvironment) {
+      try {
+        if (fs.existsSync(this.persistencePath)) {
+          const stat = fs.statSync(this.persistencePath);
+          if (stat.mtimeMs > this.lastLoadedMtimeMs) {
+            this.loadPersistedState();
+          }
+        }
+      } catch {
+        // Safe fallback on file lock/concurrency
+      }
+    }
     const result: UiExtensionDescriptor[] = [];
     for (const ext of this.extensions.values()) {
       if (ext.slot === slot && ext.enabled !== false) {
@@ -120,6 +134,16 @@ export class UiExtensionRegistry {
   }
 
   public listAll(): readonly UiExtensionDescriptor[] {
+    if (isNodeEnvironment) {
+      try {
+        if (fs.existsSync(this.persistencePath)) {
+          const stat = fs.statSync(this.persistencePath);
+          if (stat.mtimeMs > this.lastLoadedMtimeMs) {
+            this.loadPersistedState();
+          }
+        }
+      } catch {}
+    }
     return Array.from(this.extensions.values());
   }
 
@@ -150,6 +174,8 @@ export class UiExtensionRegistry {
       if (!fs.existsSync(this.persistencePath)) {
         return;
       }
+      const stat = fs.statSync(this.persistencePath);
+      this.lastLoadedMtimeMs = stat.mtimeMs;
       const raw = fs.readFileSync(this.persistencePath, 'utf8');
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {

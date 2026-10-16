@@ -8,34 +8,162 @@ import { ZavorthAgentEvalTool } from '../../../../src/tools/ZavorthAgentEvalTool
 import { ZavorthPrivacyVaultTool } from '../../../../src/tools/ZavorthPrivacyVaultTool';
 
 describe('ZavorthMcpMarketplaceTool', () => {
-  const tool = new ZavorthMcpMarketplaceTool({ registryDir: fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-')) });
+  function configuredEntries(): import('../../../../src/mcp/McpManifest').ResolvedMcpServerManifestEntry[] {
+    return [
+      {
+        id: 'filesystem',
+        enabled: true,
+        transport: 'stdio',
+        command: 'npx.cmd',
+        args: ['-y', 'server-filesystem'],
+        env: {},
+        allowedEnv: ['PATH'],
+        url: null,
+        headers: {},
+        headerRefs: {},
+        capability: 'filesystem',
+      },
+      {
+        id: 'remote-api',
+        enabled: true,
+        transport: 'streamable-http',
+        command: null,
+        args: [],
+        env: {},
+        allowedEnv: [],
+        url: 'https://mcp.example.com/mcp',
+        headers: {},
+        headerRefs: {},
+      },
+    ];
+  }
+
+  let registryDir: string;
+  let tool: ZavorthMcpMarketplaceTool;
+
+  beforeEach(() => {
+    registryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-'));
+    tool = new ZavorthMcpMarketplaceTool({
+      registryDir,
+      manifestLoader: { load: configuredEntries },
+    });
+  });
+
+  afterEach(() => {
+    fs.rmSync(registryDir, { recursive: true, force: true });
+  });
 
   it('exposes correct name', () => { expect(tool.name).toBe('zavorth_mcp_marketplace'); });
   it('returns error without action', async () => { expect(await tool.execute({})).toContain('Error'); });
-  it('lists servers', async () => { expect(await tool.execute({ action: 'list' })).toContain('MCP Servers'); });
-  it('searches servers', async () => { expect(await tool.execute({ action: 'search', query: 'github' })).toContain('GitHub'); });
-  it('searches by category', async () => { expect(await tool.execute({ action: 'search', category: 'database' })).toContain('PostgreSQL'); });
-  it('gets server info', async () => { expect(await tool.execute({ action: 'info', server_id: 'filesystem' })).toContain('Filesystem'); });
-  it('returns error for non-existent server', async () => { expect(await tool.execute({ action: 'info', server_id: 'nonexistent' })).toContain('not found'); });
-  it('lists categories', async () => { expect(await tool.execute({ action: 'categories' })).toContain('filesystem'); });
-  it('installs a server', async () => {
-    const result = await tool.execute({ action: 'install', server_id: 'github' });
-    expect(result).toContain('installed');
+
+  it('lists only real sources — no fabricated catalog', async () => {
+    const result = await tool.execute({ action: 'list' });
+    expect(result).toContain('filesystem');
+    expect(result).toContain('remote-api');
+    expect(result).toContain('source: configured');
+    // Zero-fabrication proofs: the pre-F4 invented catalog and metrics are gone.
+    expect(result).not.toContain('GitHub');
+    expect(result).not.toContain('Brave Search');
+    expect(result).not.toContain('⭐');
+    expect(result).not.toContain('⬇️');
   });
-  it('lists installed servers', async () => {
-    await tool.execute({ action: 'install', server_id: 'postgres' });
-    const result = await tool.execute({ action: 'installed' });
-    expect(result).toContain('postgres');
+
+  it('searches configured servers by real fields', async () => {
+    const result = await tool.execute({ action: 'search', query: 'filesystem' });
+    expect(result).toContain('filesystem');
+    const empty = await tool.execute({ action: 'search', query: 'totally-unknown-server' });
+    expect(empty).toContain('No MCP servers found');
   });
-  it('checks for updates', async () => {
+
+  it('gets server info with real provenance and no invented metrics', async () => {
+    const result = await tool.execute({ action: 'info', server_id: 'filesystem' });
+    expect(result).toContain('Source: configured');
+    expect(result).toContain('Transport: stdio');
+    expect(result).toContain('npx.cmd');
+    expect(result).not.toContain('Rating');
+    expect(result).not.toContain('Downloads');
+  });
+
+  it('returns error for non-existent server', async () => {
+    expect(await tool.execute({ action: 'info', server_id: 'nonexistent' })).toContain('not found');
+  });
+
+  it('lists categories from real entries', async () => {
+    const result = await tool.execute({ action: 'categories' });
+    expect(result).toContain('filesystem');
+    expect(result).toContain('uncategorized');
+  });
+
+  it('records real installation records and lists installed', async () => {
+    const install = await tool.execute({ action: 'install', server_id: 'filesystem' });
+    expect(install).toContain('install recorded');
+    expect(install).toContain('config/mcp-servers.json');
+
+    const installed = await tool.execute({ action: 'installed' });
+    expect(installed).toContain('filesystem');
+  });
+
+  it('removes real installation records on uninstall', async () => {
+    await tool.execute({ action: 'install', server_id: 'filesystem' });
+    const uninstall = await tool.execute({ action: 'uninstall', server_id: 'filesystem' });
+    expect(uninstall).toContain('install record removed');
+  });
+
+  it('shows operator catalog entries with auditable provenance for curated metrics', async () => {
+    const operatorCatalogPath = path.join(registryDir, 'mcp-catalog.json');
+    fs.writeFileSync(
+      operatorCatalogPath,
+      JSON.stringify([
+        {
+          id: 'curated-api',
+          name: 'Curated API',
+          description: 'Operator curated MCP entry.',
+          category: 'operator',
+          downloads: 42,
+          rating: 4.5,
+          verified: true,
+        },
+      ]),
+      'utf8',
+    );
+    const curatedTool = new ZavorthMcpMarketplaceTool({
+      registryDir,
+      manifestLoader: { load: () => [] },
+      operatorCatalogPath,
+    });
+
+    const info = await curatedTool.execute({ action: 'info', server_id: 'curated-api' });
+    expect(info).toContain('Source: operator-catalog');
+    expect(info).toContain('Rating (operator catalog): 4.5/5');
+    expect(info).toContain('Downloads (operator catalog): 42');
+
+    const list = await curatedTool.execute({ action: 'list' });
+    expect(list).toContain('curated-api');
+  });
+
+  it('ignores invalid operator catalog entries (fail-loud warning, rest loads)', async () => {
+    const operatorCatalogPath = path.join(registryDir, 'mcp-catalog.json');
+    fs.writeFileSync(
+      operatorCatalogPath,
+      JSON.stringify([{ id: 'valid-entry', name: 'Valid' }, { name: 'missing-id' }]),
+      'utf8',
+    );
+    const curatedTool = new ZavorthMcpMarketplaceTool({
+      registryDir,
+      manifestLoader: { load: () => [] },
+      operatorCatalogPath,
+    });
+
+    const list = await curatedTool.execute({ action: 'list' });
+    expect(list).toContain('valid-entry');
+    expect(list).not.toContain('missing-id');
+  });
+
+  it('checks updates over real records only', async () => {
     const result = await tool.execute({ action: 'check_updates' });
     expect(result).toBeTruthy();
   });
-  it('uninstalls a server', async () => {
-    await tool.execute({ action: 'install', server_id: 'slack' });
-    const result = await tool.execute({ action: 'uninstall', server_id: 'slack' });
-    expect(result).toContain('uninstalled');
-  });
+
   it('returns error for invalid action', async () => { expect(await tool.execute({ action: 'dance' })).toContain('invalid'); });
 });
 

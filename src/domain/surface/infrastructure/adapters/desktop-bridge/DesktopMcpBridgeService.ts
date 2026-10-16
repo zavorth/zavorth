@@ -40,7 +40,7 @@ export class DesktopMcpBridgeService {
       const servers = this.mcpManager.list();
       return servers.map((s: McpServerManifestEntry) => ({
         name: s.id,
-        command: s.command,
+        command: s.command || '',
         args: s.args || [],
         env: s.env || {},
         enabled: s.enabled !== false,

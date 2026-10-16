@@ -5,11 +5,23 @@ import type {
   CanonicalChannelPlatform,
 } from '../../../../channels/contracts/ChannelMessageContract.js';
 import type { ChannelIntentEnvelope, ChannelPolicyDecision } from '../../../../contracts/ChannelGovernanceContract.js';
-import { ZavorthActionCatalog } from '../../../../runtime/actions/index.js';
+
+export interface ChannelActionCandidateLookup {
+  readonly actionId: string;
+  readonly risk: 'unknown' | 'safe' | 'attention' | 'danger';
+  readonly requiresPreview: boolean;
+  readonly requiresApproval: boolean;
+  readonly score: number;
+}
+
+export interface ChannelActionCatalogPort {
+  lookup(input: { query: string; limit?: number }): readonly ChannelActionCandidateLookup[];
+}
 
 type ChannelGovernanceEnvelopeServiceOptions = {
   now?: () => Date;
   allowedRecipients?: Partial<Record<CanonicalChannelPlatform, string[]>>;
+  actionCatalog?: ChannelActionCatalogPort;
 };
 
 const PROMPT_INJECTION_PATTERNS = [
@@ -31,12 +43,14 @@ const SHELL_PATTERNS = [
 export class ChannelGovernanceEnvelopeService {
   private readonly now: () => Date;
   private readonly allowedRecipients: Partial<Record<CanonicalChannelPlatform, string[]>>;
-  private readonly actionCatalog: ZavorthActionCatalog;
+  private readonly actionCatalog: ChannelActionCatalogPort;
 
   constructor(options: ChannelGovernanceEnvelopeServiceOptions = {}) {
     this.now = options.now || (() => new Date());
     this.allowedRecipients = options.allowedRecipients || {};
-    this.actionCatalog = new ZavorthActionCatalog();
+    this.actionCatalog = options.actionCatalog || {
+      lookup: () => [],
+    };
   }
 
   public normalizeInbound(message: CanonicalChannelInboundMessage): ChannelIntentEnvelope {

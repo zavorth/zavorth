@@ -15,7 +15,7 @@ import type {
 } from './ChannelExperienceConsistencyService.js';
 import { ChannelExperienceConsistencyService } from './ChannelExperienceConsistencyService.js';
 
-import { getSharedSurfaceCommandContract } from '../../../../services/SharedSurfaceCommandContract.js';
+import { getSharedSurfaceCommandContract } from '../../domain/contracts/SharedSurfaceCommandContract.js';
 import { createSurfaceResponse, renderSurfaceResponseForTarget } from '../../../surface/application/surface-response/index.js';
 import { isSharedSurfaceChannelCallbackAction } from '../../../surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
 import { resolveSharedSurfaceRenderTarget } from '../../../surface/presentation/shared-surface/SharedSurfaceResponseSender.js';

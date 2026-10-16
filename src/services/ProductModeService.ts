@@ -1,30 +1,11 @@
 import fs from 'fs';
 import { readZavorthEnv } from '../config/configHelpers.js';
 import { config } from '../config/index.js';
-import type { ZavorthProfile } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
-import { normalizeZavorthProfile } from '../../src/domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
+import { normalizeZavorthProfile } from '../domain/execution/infrastructure/scheduler/RuntimeProfileService.js';
 import { logger } from '../logger.js';
 
-export type ZavorthProductMode = 'chat' | 'assistant' | 'builder' | 'operator';
-
-export type ZavorthProductModeSnapshot = {
-  id: ZavorthProductMode;
-  label: string;
-  summary: string;
-  description: string;
-  defaultRuntimeProfile: ZavorthProfile;
-  runtimeProfile: ZavorthProfile;
-  profileAligned: boolean;
-  visibleSurfaces: string[];
-  hiddenByDefault: string[];
-  escalationTargets: ZavorthProductMode[];
-  commands: {
-    show: string;
-    set: string;
-    cliStatus: string;
-    cliSet: string;
-  };
-};
+import type { ZavorthProductMode, ZavorthProductModeSnapshot, ZavorthProfile } from '../contracts/ProductModeContract.js';
+export type { ZavorthProductMode, ZavorthProductModeSnapshot, ZavorthProfile };
 
 type ProductModeMeta = Omit<ZavorthProductModeSnapshot, 'runtimeProfile' | 'profileAligned' | 'commands'>;
 

@@ -7,7 +7,7 @@ import type {
   ChannelSetupAssistantApplyResult,
   ChannelSetupAssistantDoctorResult,
 } from '../../../../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
-import type { CodexRemoteActionExecution } from '../../../../../services/CodexRemoteActionService.js';
+import type { CodexRemoteActionExecution } from '../../../../../contracts/CodexRemoteActionContract.js';
 
 // Gateway snapshot input
 interface GatewaySnapshotInput {

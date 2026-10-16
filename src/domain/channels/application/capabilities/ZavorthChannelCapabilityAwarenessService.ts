@@ -18,7 +18,7 @@ import {
   type SensoryModality,
 } from '../../../../contracts/ChannelCapabilityContract.js';
 import { BUILTIN_SURFACE_DESCRIPTORS } from '../../infrastructure/transports/channelDescriptorCatalog.js';
-import { getSharedSurfaceCommandContract } from '../../../../services/SharedSurfaceCommandContract.js';
+import { getSharedSurfaceCommandContract } from '../../domain/contracts/SharedSurfaceCommandContract.js';
 import {
   ChannelCapabilityEvidenceStore,
   type ChannelCapabilityDriftReport,

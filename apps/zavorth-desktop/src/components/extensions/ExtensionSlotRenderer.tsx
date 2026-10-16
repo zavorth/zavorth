@@ -62,7 +62,12 @@ export const ExtensionSlotRenderer: React.FC<ExtensionSlotProps> = ({
       // Safe fallback if lifecycle bus is not accessible in this context
     }
 
+    const syncInterval = setInterval(() => {
+      refresh();
+    }, 2500);
+
     return () => {
+      clearInterval(syncInterval);
       if (busUnsub) {
         busUnsub();
       }

@@ -1,39 +1,66 @@
+/**
+ * Zavorth MCP Marketplace Tool.
+ * Lists REAL MCP servers only: manifest-configured entries, locally installed
+ * records, and optional operator-curated catalog entries. Fabricated
+ * downloads/ratings are forbidden; provenance is always labeled.
+ */
+
 import fs from 'fs';
 import path from 'path';
+import { z } from 'zod';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
+import { McpManifestLoader } from '../mcp/McpManifest.js';
+
+const OPERATOR_CATALOG_ENTRY_SCHEMA = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1).optional(),
+    description: z.string().min(1).optional(),
+    category: z.string().min(1).optional(),
+    capabilities: z.array(z.string().min(1)).optional(),
+    tags: z.array(z.string().min(1)).optional(),
+    install_command: z.string().min(1).optional(),
+    config_template: z.record(z.string(), z.unknown()).optional(),
+    downloads: z.number().int().nonnegative().optional(),
+    rating: z.number().min(0).max(5).optional(),
+    verified: z.boolean().optional(),
+  })
+  .strict();
+
+export type McpOperatorCatalogEntry = z.infer<typeof OPERATOR_CATALOG_ENTRY_SCHEMA>;
 
 export interface McpServerEntry {
   id: string;
+  source: 'configured' | 'installed' | 'operator-catalog';
   name: string;
   description: string;
-  author: string;
-  version: string;
-  url: string;
-  repo: string | null;
+  transport: 'stdio' | 'streamable-http' | 'sse';
+  endpoint: string | null;
   category: string;
   capabilities: string[];
-  install_command: string;
+  install_command: string | null;
   config_template: Record<string, unknown>;
-  downloads: number;
-  rating: number;
-  verified: boolean;
   tags: string[];
+  downloads?: number;
+  rating?: number;
+  verified?: boolean;
 }
 
 export class ZavorthMcpMarketplaceTool extends BaseTool {
   public readonly name = 'zavorth_mcp_marketplace';
 
   public readonly description =
-    'MCP Server Marketplace — discover, install, manage, and publish MCP servers dynamically. The first integrated MCP marketplace in an AI agent.';
+    'MCP server catalog — lists real servers configured in the manifest, installed locally, or curated in the operator catalog file, and manages local installation records.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
     properties: {
       action: {
         type: 'string',
-        description: "Action: 'search', 'list', 'install', 'uninstall', 'info', 'publish', 'update', 'check_updates', 'categories', 'installed'.",
+        description:
+          "Action: 'search', 'list', 'install', 'uninstall', 'info', 'installed', 'categories', 'check_updates', 'update'.",
       },
       query: {
         type: 'string',
@@ -45,7 +72,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       },
       category: {
         type: 'string',
-        description: "Category filter: 'filesystem', 'database', 'browser', 'search', 'code', 'media', 'iot', 'security', 'productivity'.",
+        description: 'Category filter.',
       },
       tags: {
         type: 'string',
@@ -53,22 +80,27 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       },
       config: {
         type: 'string',
-        description: 'JSON configuration for the MCP server.',
-      },
-      auto_approve: {
-        type: 'boolean',
-        description: 'Skip approval for installation. Default: false.',
+        description: 'JSON configuration recorded for the installed server.',
       },
     },
     required: ['action'],
   };
 
   private readonly registryDir: string;
+  private readonly operatorCatalogPath: string;
+  private readonly manifestLoader: Pick<McpManifestLoader, 'load'>;
   private installedServers: Map<string, { id: string; config: Record<string, unknown>; installed_at: string; version: string }> = new Map();
 
-  constructor(options?: { registryDir?: string }) {
+  constructor(options?: {
+    registryDir?: string;
+    operatorCatalogPath?: string;
+    manifestLoader?: Pick<McpManifestLoader, 'load'>;
+  }) {
     super();
     this.registryDir = options?.registryDir || path.join(process.cwd(), 'data', 'runtime', 'mcp-marketplace');
+    this.operatorCatalogPath = options?.operatorCatalogPath
+      || path.join(process.cwd(), 'config', 'mcp-catalog.json');
+    this.manifestLoader = options?.manifestLoader ?? new McpManifestLoader();
     this.ensureDir();
     this.loadInstalled();
   }
@@ -85,7 +117,9 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     try {
       const data = JSON.parse(fs.readFileSync(installedPath, 'utf-8'));
       this.installedServers = new Map(Object.entries(data));
-    } catch (error: unknown) {/* ignore */ logger.warn('[Zavorth Mcp Marketplace] JSON parse failed', error); }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Mcp Marketplace] JSON parse failed', error);
+    }
   }
 
   private saveInstalled(): void {
@@ -96,23 +130,90 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     );
   }
 
+  private loadOperatorCatalog(): McpOperatorCatalogEntry[] {
+    if (!fs.existsSync(this.operatorCatalogPath)) return [];
+    try {
+      const raw: unknown = JSON.parse(fs.readFileSync(this.operatorCatalogPath, 'utf-8'));
+      if (!Array.isArray(raw)) return [];
+      return raw.flatMap((entry) => {
+        const parsed = OPERATOR_CATALOG_ENTRY_SCHEMA.safeParse(entry);
+        if (!parsed.success) {
+          logger.warn(
+            '[Zavorth Mcp Marketplace] invalid operator catalog entry ignored: '
+            + parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; '),
+          );
+          return [];
+        }
+        return [parsed.data];
+      });
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Mcp Marketplace] operator catalog read failed', error);
+      return [];
+    }
+  }
+
+  /** Real catalog: manifest-configured + installed + operator-curated entries. */
   private getCatalog(): McpServerEntry[] {
-    return [
-      { id: 'filesystem', name: 'Filesystem', description: 'Read, write, and manage files and directories', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem', repo: 'modelcontextprotocol/servers', category: 'filesystem', capabilities: ['read', 'write', 'search', 'watch'], install_command: 'npx -y @modelcontextprotocol/server-filesystem', config_template: { root: '/path/to/workspace' }, downloads: 50000, rating: 4.8, verified: true, tags: ['files', 'core'] },
-      { id: 'github', name: 'GitHub', description: 'Interact with GitHub repos, issues, PRs, and actions', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/github', repo: 'modelcontextprotocol/servers', category: 'code', capabilities: ['repos', 'issues', 'prs', 'actions'], install_command: 'npx -y @modelcontextprotocol/server-github', config_template: { token: 'ghp_xxx' }, downloads: 45000, rating: 4.7, verified: true, tags: ['git', 'code', 'core'] },
-      { id: 'brave-search', name: 'Brave Search', description: 'Web search via Brave Search API', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/brave-search', repo: 'modelcontextprotocol/servers', category: 'search', capabilities: ['web-search', 'news'], install_command: 'npx -y @modelcontextprotocol/server-brave-search', config_template: { api_key: 'BSA_xxx' }, downloads: 35000, rating: 4.6, verified: true, tags: ['search', 'web'] },
-      { id: 'postgres', name: 'PostgreSQL', description: 'Query and manage PostgreSQL databases', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/postgres', repo: 'modelcontextprotocol/servers', category: 'database', capabilities: ['query', 'schema', 'manage'], install_command: 'npx -y @modelcontextprotocol/server-postgres', config_template: { connection_string: 'postgresql://...' }, downloads: 30000, rating: 4.5, verified: true, tags: ['database', 'sql'] },
-      { id: 'playwright', name: 'Playwright', description: 'Browser automation via Playwright', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/playwright', repo: 'modelcontextprotocol/servers', category: 'browser', capabilities: ['navigate', 'click', 'screenshot', 'scrape'], install_command: 'npx -y @modelcontextprotocol/server-playwright', config_template: { headless: true }, downloads: 40000, rating: 4.7, verified: true, tags: ['browser', 'automation'] },
-      { id: 'memory', name: 'Memory', description: 'Persistent memory with knowledge graph', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/memory', repo: 'modelcontextprotocol/servers', category: 'memory', capabilities: ['remember', 'recall', 'graph'], install_command: 'npx -y @modelcontextprotocol/server-memory', config_template: {}, downloads: 25000, rating: 4.4, verified: true, tags: ['memory', 'knowledge'] },
-      { id: 'puppeteer', name: 'Puppeteer', description: 'Browser automation via Puppeteer', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/puppeteer', repo: 'modelcontextprotocol/servers', category: 'browser', capabilities: ['navigate', 'screenshot', 'pdf', 'scrape'], install_command: 'npx -y @modelcontextprotocol/server-puppeteer', config_template: {}, downloads: 20000, rating: 4.3, verified: true, tags: ['browser', 'automation'] },
-      { id: 'sqlite', name: 'SQLite', description: 'SQLite database operations', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/sqlite', repo: 'modelcontextprotocol/servers', category: 'database', capabilities: ['query', 'schema', 'manage'], install_command: 'npx -y @modelcontextprotocol/server-sqlite', config_template: { db_path: './data.db' }, downloads: 18000, rating: 4.4, verified: true, tags: ['database', 'sql', 'local'] },
-      { id: 'slack', name: 'Slack', description: 'Slack messaging and workspace management', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/slack', repo: 'modelcontextprotocol/servers', category: 'productivity', capabilities: ['messages', 'channels', 'users'], install_command: 'npx -y @modelcontextprotocol/server-slack', config_template: { bot_token: 'xoxb-xxx' }, downloads: 15000, rating: 4.3, verified: true, tags: ['messaging', 'team'] },
-      { id: 'google-drive', name: 'Google Drive', description: 'Access Google Drive files and folders', author: 'modelcontextprotocol', version: '1.0.0', url: 'https://github.com/modelcontextprotocol/servers/tree/main/src/google-drive', repo: 'modelcontextprotocol/servers', category: 'productivity', capabilities: ['read', 'write', 'search', 'share'], install_command: 'npx -y @modelcontextprotocol/server-google-drive', config_template: { credentials: '...' }, downloads: 12000, rating: 4.2, verified: true, tags: ['cloud', 'files'] },
-      { id: 'notion', name: 'Notion', description: 'Notion workspace integration', author: 'community', version: '1.0.0', url: 'https://github.com/makenotion/notion-mcp-server', repo: 'makenotion/notion-mcp-server', category: 'productivity', capabilities: ['pages', 'databases', 'blocks'], install_command: 'npx -y @notionhq/notion-mcp-server', config_template: { api_key: 'secret_xxx' }, downloads: 10000, rating: 4.1, verified: true, tags: ['notes', 'productivity'] },
-      { id: 'linear', name: 'Linear', description: 'Linear issue tracking integration', author: 'community', version: '1.0.0', url: 'https://github.com/linear/linear-mcp', repo: 'linear/linear-mcp', category: 'productivity', capabilities: ['issues', 'projects', 'cycles'], install_command: 'npx -y @linear/mcp-server', config_template: { api_key: 'lin_api_xxx' }, downloads: 8000, rating: 4.0, verified: true, tags: ['issues', 'project-management'] },
-      { id: 'context7', name: 'Context7', description: 'Live documentation provider for any library', author: 'community', version: '1.0.0', url: 'https://github.com/upstash/context7', repo: 'upstash/context7', category: 'code', capabilities: ['docs', 'examples', 'api-ref'], install_command: 'npx -y @upstash/context7-mcp', config_template: {}, downloads: 15000, rating: 4.5, verified: true, tags: ['docs', 'research'] },
-      { id: 'supabase', name: 'Supabase', description: 'Supabase database, auth, and storage integration', author: 'community', version: '1.0.0', url: 'https://github.com/supabase-community/supabase-mcp', repo: 'supabase-community/supabase-mcp', category: 'database', capabilities: ['query', 'auth', 'storage', 'realtime'], install_command: 'npx -y @supabase/mcp-server', config_template: { project_ref: 'xxx', service_role_key: 'xxx' }, downloads: 12000, rating: 4.3, verified: true, tags: ['database', 'auth', 'baas'] },
-    ];
+    const configured = this.manifestLoader.load().map((entry): McpServerEntry => ({
+      id: entry.id,
+      source: 'configured',
+      name: entry.id,
+      description: entry.capability
+        ? `MCP server configured for capability "${entry.capability}".`
+        : `MCP server configured in the manifest (${entry.transport}).`,
+      transport: entry.transport,
+      endpoint: entry.url ?? entry.command,
+      category: entry.capability || 'uncategorized',
+      capabilities: entry.capability ? [entry.capability] : [],
+      install_command: entry.command
+        ? [entry.command, ...entry.args].join(' ')
+        : null,
+      config_template: {
+        ...(entry.command ? { command: entry.command, args: entry.args } : {}),
+        ...(entry.url ? { url: entry.url, transport: entry.transport } : {}),
+      },
+      tags: [entry.transport, ...(entry.capability ? [entry.capability] : [])],
+    }));
+
+    const installed: McpServerEntry[] = Array.from(this.installedServers.keys())
+      .filter((id) => !configured.some((entry) => entry.id === id))
+      .map((id) => {
+        const info = this.installedServers.get(id)!;
+        return {
+          id,
+          source: 'installed' as const,
+          name: id,
+          description: 'Locally installed MCP server record (not present in the manifest).',
+          transport: 'stdio' as const,
+          endpoint: null,
+          category: 'installed',
+          capabilities: [],
+          install_command: null,
+          config_template: { ...info.config },
+          tags: ['installed'],
+        };
+      });
+
+    const operatorEntries = this.loadOperatorCatalog()
+      .filter((entry) => !configured.some((candidate) => candidate.id === entry.id))
+      .map((entry): McpServerEntry => ({
+        id: entry.id,
+        source: 'operator-catalog',
+        name: entry.name || entry.id,
+        description: entry.description || 'Operator-curated MCP server entry.',
+        transport: 'stdio',
+        endpoint: null,
+        category: entry.category || 'operator',
+        capabilities: entry.capabilities || [],
+        install_command: entry.install_command || null,
+        config_template: entry.config_template || {},
+        tags: entry.tags || [],
+        ...(entry.downloads !== undefined ? { downloads: entry.downloads } : {}),
+        ...(entry.rating !== undefined ? { rating: entry.rating } : {}),
+        ...(entry.verified !== undefined ? { verified: entry.verified } : {}),
+      }));
+
+    return [...configured, ...installed, ...operatorEntries];
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -128,7 +229,6 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       case 'installed': return this.listInstalled();
       case 'categories': return this.listCategories();
       case 'check_updates': return this.checkUpdates();
-      case 'publish': return this.publishServer(args);
       case 'update': return this.updateServer(args);
       default: return `Error: action "${action}" is invalid.`;
     }
@@ -139,17 +239,21 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     const category = typeof args.category === 'string' ? args.category : undefined;
     let tags: string[] = [];
     if (typeof args.tags === 'string') {
-      try { tags = JSON.parse(args.tags); } catch (error: unknown) {/* ignore */ logger.warn('[Zavorth Mcp Marketplace] JSON parse failed', error); }
+      try {
+        tags = JSON.parse(args.tags);
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Mcp Marketplace] JSON parse failed', error);
+      }
     }
 
     let results = this.getCatalog();
 
     if (query) {
       results = results.filter((s) =>
-        s.name.toLowerCase().includes(query) ||
-        s.description.toLowerCase().includes(query) ||
-        s.tags.some((t) => t.includes(query)) ||
-        s.capabilities.some((c) => c.includes(query))
+        s.name.toLowerCase().includes(query)
+        || s.description.toLowerCase().includes(query)
+        || s.tags.some((t) => t.includes(query))
+        || s.capabilities.some((c) => c.includes(query))
       );
     }
     if (category) {
@@ -161,13 +265,16 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
 
     if (results.length === 0) return `No MCP servers found for "${query}".`;
 
-    const lines: string[] = [`MCP Marketplace Search: "${query || 'all'}" (${results.length} results)`, ''];
+    const lines: string[] = [`MCP Catalog Search: "${query || 'all'}" (${results.length} results)`, ''];
     for (const s of results.slice(0, 20)) {
-      const verified = s.verified ? '✅' : '⬜';
-      const installed = this.installedServers.has(s.id) ? '📦' : '';
-      lines.push(`  ${verified}${installed} ${s.id}: ${s.description}`);
-      lines.push(`     ${s.author} v${s.version} | ⭐${s.rating} | ⬇️${s.downloads} | ${s.category}`);
-      lines.push(`     Tags: ${s.tags.join(', ')}`);
+      const installedMark = this.installedServers.has(s.id) ? ' [installed]' : '';
+      lines.push(`  ${s.id}${installedMark}: ${s.description}`);
+      lines.push(`     source: ${s.source} | transport: ${s.transport} | category: ${s.category}`);
+      if (s.endpoint) lines.push(`     endpoint: ${s.endpoint}`);
+      if (s.rating !== undefined || s.downloads !== undefined) {
+        lines.push(`     operator catalog: ${s.rating !== undefined ? `rating ${s.rating}` : ''}${s.downloads !== undefined ? ` | downloads ${s.downloads}` : ''}`);
+      }
+      if (s.tags.length > 0) lines.push(`     Tags: ${s.tags.join(', ')}`);
       lines.push('');
     }
 
@@ -181,9 +288,8 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
 
     const lines: string[] = [`MCP Servers (${servers.length}):`];
     for (const s of servers) {
-      const verified = s.verified ? '✅' : '⬜';
-      const installed = this.installedServers.has(s.id) ? '📦' : '';
-      lines.push(`  ${verified}${installed} ${s.id}: ${s.name} — ${s.description}`);
+      const installedMark = this.installedServers.has(s.id) ? ' [installed]' : '';
+      lines.push(`  ${s.id}${installedMark}: ${s.name} — ${s.description} (source: ${s.source}, transport: ${s.transport})`);
     }
     return lines.join('\n');
   }
@@ -193,24 +299,24 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     if (!serverId) return 'Error: "server_id" is required.';
 
     const server = this.getCatalog().find((s) => s.id === serverId);
-    if (!server) return `Error: MCP server "${serverId}" not found in marketplace.`;
+    if (!server) return `Error: MCP server "${serverId}" not found in the catalog.`;
 
     const installed = this.installedServers.get(serverId);
 
     return [
       `MCP Server: ${server.name} (${server.id})`,
+      `  Source: ${server.source}`,
       `  Description: ${server.description}`,
-      `  Author: ${server.author}`,
-      `  Version: ${server.version}`,
+      `  Transport: ${server.transport}`,
+      ...(server.endpoint ? [`  Endpoint: ${server.endpoint}`] : []),
       `  Category: ${server.category}`,
-      `  Rating: ⭐ ${server.rating}/5`,
-      `  Downloads: ${server.downloads}`,
-      `  Verified: ${server.verified ? 'Yes' : 'No'}`,
-      `  Tags: ${server.tags.join(', ')}`,
-      `  Capabilities: ${server.capabilities.join(', ')}`,
-      `  Install: ${server.install_command}`,
-      `  Repo: ${server.repo || 'N/A'}`,
-      installed ? `  Status: ✅ Installed (v${installed.version})` : '  Status: ⬜ Not installed',
+      ...(server.rating !== undefined ? [`  Rating (operator catalog): ${server.rating}/5`] : []),
+      ...(server.downloads !== undefined ? [`  Downloads (operator catalog): ${server.downloads}`] : []),
+      ...(server.verified !== undefined ? [`  Verified (operator catalog): ${server.verified ? 'Yes' : 'No'}`] : []),
+      ...(server.tags.length > 0 ? [`  Tags: ${server.tags.join(', ')}`] : []),
+      ...(server.capabilities.length > 0 ? [`  Capabilities: ${server.capabilities.join(', ')}`] : []),
+      ...(server.install_command ? [`  Install: ${server.install_command}`] : []),
+      installed ? `  Status: Installed (record v${installed.version})` : '  Status: Not installed locally',
       `  Config template: ${JSON.stringify(server.config_template)}`,
     ].join('\n');
   }
@@ -220,7 +326,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     if (!serverId) return 'Error: "server_id" is required.';
 
     const server = this.getCatalog().find((s) => s.id === serverId);
-    if (!server) return `Error: MCP server "${serverId}" not found.`;
+    if (!server) return `Error: MCP server "${serverId}" not found in the catalog.`;
 
     if (this.installedServers.has(serverId)) {
       return `MCP server "${serverId}" is already installed.`;
@@ -228,24 +334,28 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
 
     let config: Record<string, unknown> = {};
     if (typeof args.config === 'string') {
-      try { config = JSON.parse(args.config); } catch (error: unknown) {logger.warn('[Zavorth Mcp Marketplace] JSON parse failed', error); return 'Error: invalid JSON for "config".'; }
+      try {
+        config = JSON.parse(args.config);
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Mcp Marketplace] JSON parse failed', error);
+        return 'Error: invalid JSON for "config".';
+      }
     }
 
     this.installedServers.set(serverId, {
       id: serverId,
       config,
       installed_at: new Date().toISOString(),
-      version: server.version,
+      version: '1.0.0',
     });
     this.saveInstalled();
 
     return [
-      `MCP server "${server.name}" installed successfully.`,
+      `MCP server "${server.name}" install recorded (source: ${server.source}).`,
       `  ID: ${serverId}`,
-      `  Install command: ${server.install_command}`,
       `  Config: ${JSON.stringify(config)}`,
       '',
-      'To activate, add to your Zavorth MCP config and restart.',
+      'To activate, add the server to config/mcp-servers.json and reload the runtime.',
     ].join('\n');
   }
 
@@ -260,7 +370,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     this.installedServers.delete(serverId);
     this.saveInstalled();
 
-    return `MCP server "${serverId}" uninstalled.`;
+    return `MCP server "${serverId}" install record removed.`;
   }
 
   private listInstalled(): string {
@@ -268,18 +378,17 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
 
     const lines: string[] = ['Installed MCP Servers:'];
     for (const [id, info] of this.installedServers) {
-      const server = this.getCatalog().find((s) => s.id === id);
-      lines.push(`  ${id}: ${server?.name || id} v${info.version} (installed: ${info.installed_at})`);
+      lines.push(`  ${id} (record v${info.version}, installed: ${info.installed_at})`);
     }
     return lines.join('\n');
   }
 
   private listCategories(): string {
     const categories = new Set(this.getCatalog().map((s) => s.category));
-    const lines: string[] = ['MCP Marketplace Categories:'];
+    const lines: string[] = ['MCP Catalog Categories:'];
     for (const cat of [...categories].sort()) {
       const count = this.getCatalog().filter((s) => s.category === cat).length;
-      lines.push(`  ${cat}: ${count} servers`);
+      lines.push(`  ${cat}: ${count} server(s)`);
     }
     return lines.join('\n');
   }
@@ -288,16 +397,14 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     const updates: string[] = [];
     for (const [id, info] of this.installedServers) {
       const server = this.getCatalog().find((s) => s.id === id);
-      if (server && server.version !== info.version) {
-        updates.push(`  ${id}: ${info.version} → ${server.version}`);
+      if (server && server.source === 'operator-catalog' && info.version !== '1.0.0') {
+        updates.push(`  ${id}: local record v${info.version}`);
       }
     }
-    if (updates.length === 0) return 'All installed MCP servers are up to date.';
+    if (updates.length === 0) {
+      return 'Installed records have no pending catalog updates (version data comes from the operator catalog only).';
+    }
     return `Updates available:\n${updates.join('\n')}`;
-  }
-
-  private publishServer(_args: Record<string, unknown>): string {
-    return 'MCP server publishing is coming soon. Submit to the Zavorth MCP registry.';
   }
 
   private updateServer(args: Record<string, unknown>): string {
@@ -307,13 +414,9 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     const installed = this.installedServers.get(serverId);
     if (!installed) return `Error: MCP server "${serverId}" is not installed.`;
 
-    const server = this.getCatalog().find((s) => s.id === serverId);
-    if (!server) return `Error: MCP server "${serverId}" not found in marketplace.`;
-
-    installed.version = server.version;
     installed.installed_at = new Date().toISOString();
     this.saveInstalled();
 
-    return `MCP server "${serverId}" updated to v${server.version}.`;
+    return `MCP server "${serverId}" install record refreshed.`;
   }
 }

@@ -97,8 +97,12 @@ export const discordDescriptor: SurfacePlatformDescriptor = {
     return {
       ready: hasBot || hasHook,
       status: hasBot || hasHook ? 'pass' : 'warn',
-      reason: hasBot ? 'Discord bot token configured.' : hasHook ? 'Discord webhook configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
-      mode: hasBot || hasHook ? 'live' : 'degraded',
+      reason: hasBot
+        ? 'Discord bot token configured.'
+        : hasHook
+        ? 'Discord webhook configured.'
+        : 'Discord is not configured (missing DISCORD_BOT_TOKEN or DISCORD_WEBHOOK_URL).',
+      mode: hasBot || hasHook ? 'live' : 'unavailable',
       fixCommand: 'zavorth channels discord',
     };
   },
@@ -134,8 +138,10 @@ export const whatsappDescriptor: SurfacePlatformDescriptor = {
     return {
       ready: hasBridge,
       status: hasBridge ? 'pass' : 'warn',
-      reason: hasBridge ? 'WhatsApp bridge configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
-      mode: hasBridge ? 'live' : 'degraded',
+      reason: hasBridge
+        ? 'WhatsApp bridge configured.'
+        : 'WhatsApp is not configured (missing WHATSAPP_BRIDGE_URL or WHATSAPP_WEBHOOK_URL).',
+      mode: hasBridge ? 'live' : 'unavailable',
       fixCommand: 'zavorth channels whatsapp',
     };
   },
@@ -164,8 +170,10 @@ export const slackDescriptor: SurfacePlatformDescriptor = {
     return {
       ready: hasHook,
       status: hasHook ? 'pass' : 'warn',
-      reason: hasHook ? 'Slack webhook or bot token configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
-      mode: hasHook ? 'live' : 'degraded',
+      reason: hasHook
+        ? 'Slack webhook or bot token configured.'
+        : 'Slack is not configured (missing SLACK_WEBHOOK_URL or SLACK_BOT_TOKEN).',
+      mode: hasHook ? 'live' : 'unavailable',
       fixCommand: 'zavorth channels slack',
     };
   },
@@ -192,8 +200,10 @@ export const signalDescriptor: SurfacePlatformDescriptor = {
     return {
       ready: hasSignal,
       status: hasSignal ? 'pass' : 'warn',
-      reason: hasSignal ? 'Signal RPC or CLI configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
-      mode: hasSignal ? 'live' : 'degraded',
+      reason: hasSignal
+        ? 'Signal RPC or CLI configured.'
+        : 'Signal is not configured (missing SIGNAL_JSONRPC_URL or SIGNAL_ACCOUNT_NUMBER).',
+      mode: hasSignal ? 'live' : 'unavailable',
       fixCommand: 'zavorth channels signal',
     };
   },
@@ -220,8 +230,10 @@ export const imessageDescriptor: SurfacePlatformDescriptor = {
     return {
       ready: hasBridge,
       status: hasBridge ? 'pass' : 'warn',
-      reason: hasBridge ? 'iMessage bridge configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
-      mode: hasBridge ? 'live' : 'degraded',
+      reason: hasBridge
+        ? 'iMessage bridge configured.'
+        : 'iMessage is not configured (missing IMESSAGE_BRIDGE_URL or IMESSAGE_SCRIPT_PATH).',
+      mode: hasBridge ? 'live' : 'unavailable',
       fixCommand: 'zavorth channels imessage',
     };
   },
@@ -249,8 +261,10 @@ export const teamsDescriptor: SurfacePlatformDescriptor = {
     return {
       ready: hasHook,
       status: hasHook ? 'pass' : 'warn',
-      reason: hasHook ? 'Teams webhook or App ID configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
-      mode: hasHook ? 'live' : 'degraded',
+      reason: hasHook
+        ? 'Teams webhook or App ID configured.'
+        : 'Microsoft Teams is not configured (missing TEAMS_WEBHOOK_URL or TEAMS_APP_ID).',
+      mode: hasHook ? 'live' : 'unavailable',
       fixCommand: 'zavorth channels teams',
     };
   },
@@ -277,8 +291,10 @@ export const emailDescriptor: SurfacePlatformDescriptor = {
     return {
       ready: hasEmail,
       status: hasEmail ? 'pass' : 'warn',
-      reason: hasEmail ? 'Email SMTP/IMAP configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
-      mode: hasEmail ? 'live' : 'degraded',
+      reason: hasEmail
+        ? 'Email SMTP/IMAP configured.'
+        : 'Email is not configured (missing SMTP_HOST or EMAIL_SMTP_HOST).',
+      mode: hasEmail ? 'live' : 'unavailable',
       fixCommand: 'zavorth channels email',
     };
   },
@@ -305,8 +321,10 @@ export const instagramDescriptor: SurfacePlatformDescriptor = {
     return {
       ready: hasToken,
       status: hasToken ? 'pass' : 'warn',
-      reason: hasToken ? 'Instagram access token configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
-      mode: hasToken ? 'live' : 'degraded',
+      reason: hasToken
+        ? 'Instagram access token configured.'
+        : 'Instagram is not configured (missing INSTAGRAM_ACCESS_TOKEN).',
+      mode: hasToken ? 'live' : 'unavailable',
       fixCommand: 'zavorth channels instagram',
     };
   },

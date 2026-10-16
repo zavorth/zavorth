@@ -169,7 +169,7 @@
     "src/**/*",
     "devtools/**/*"
   ],
-"exclude": [
+  "exclude": [
     "node_modules",
     "dist",
     "src/ai-gateway",
@@ -184,7 +184,11 @@
     "src/runtime/supervised-launcher.ts.tmp.ts",
     "src/presentation/web",
     "src/web",
-    ".slim/worktrees/**/*",
-    ".zavorth/worktrees/**/*"
+    ".slim",
+    ".slim/**/*",
+    ".zavorth",
+    ".zavorth/**/*",
+    ".agents",
+    ".agents/**/*"
   ]
 }

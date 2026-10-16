@@ -1,14 +1,21 @@
 import { logger } from '../../../logger.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import { buildChildProcessEnv } from '../../../security/ChildProcessEnv.js';
 import { createMcpAgentToolSecurityDefinition } from '../../../security/AgentToolSecurityCatalog.js';
 import { McpToolWrapper } from '../tools/McpToolWrapper.js';
 import { ToolRegistry } from '../tools/ToolRegistry.js';
 import { inferCapabilityRiskClass } from '../../../runtime/capability/McpCapabilityBridge.js';
-import { asErrorLike } from '../../../utils/errorLike';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from '../tools/ToolDeclarativeMetadata.js';
+import {
+  isHttpTransport,
+  McpTransportFactory,
+  type McpReconnectPolicy,
+  type McpServerSpec,
+  type McpTransportKind,
+  withMcpReconnect,
+} from './McpTransportFactory.js';
 
 interface McpToolInputSchema {
   type?: string;
@@ -22,56 +29,160 @@ interface McpToolInputSchemaProperty {
   enum?: string[];
 }
 
-export function buildMcpChildEnv(
-  explicitEnv: Record<string, string> = {},
-  allowedEnv: string[] = [],
-  hostEnv: NodeJS.ProcessEnv = process.env,
-): Record<string, string> {
-  return buildChildProcessEnv({ explicitEnv, allowedEnv, hostEnv });
-}
+/** Server spec consumed by the manager: transport-agnostic by design. */
+export type McpManagerSpec = McpServerSpec;
+
+/** Default resilient reconnect policy for remote (HTTP/SSE) transports. */
+export const DEFAULT_HTTP_RECONNECT_POLICY: Readonly<McpReconnectPolicy> = Object.freeze({
+  enabled: true,
+  initialDelayMs: 500,
+  maxDelayMs: 30_000,
+  maxAttempts: 5,
+  jitterRatio: 0.3,
+});
+
+export type McpManagerHealth = {
+  serverId: string;
+  status: 'online' | 'offline';
+  latencyMs: number;
+  toolCount: number;
+  serverVersion: string | null;
+  error: string | null;
+};
 
 /**
- * McpClientManager - Responsible for managing child processes (local MCP servers),
- * invoking their tools and registering them in the Zavorth ToolRegistry dynamically.
+ * McpClientManager - Owns the live connection to one MCP server over any
+ * canonical transport (stdio, streamable-http, sse), discovers its tools and
+ * registers them in the Zavorth ToolRegistry dynamically. Remote transports
+ * reconnect with exponential backoff and jitter on transient failures.
  */
 export class McpClientManager {
-  private client: Client;
-  private transport: StdioClientTransport;
+  public readonly name: string;
+  public readonly transportKind: McpTransportKind;
+
+  private readonly spec: McpManagerSpec;
+  private readonly transportFactory: Pick<McpTransportFactory, 'create'>;
+  private readonly reconnectPolicy: McpReconnectPolicy;
+  private client: Client | null = null;
+  private transport: Transport | null = null;
 
   constructor(
-    public readonly name: string,
-    command: string,
-    args: string[],
-    env?: Record<string, string>,
-    allowedEnv: string[] = [],
+    spec: McpManagerSpec,
+    options?: {
+      transportFactory?: Pick<McpTransportFactory, 'create'>;
+      reconnectPolicy?: McpReconnectPolicy;
+    },
   ) {
-    const childEnv = buildMcpChildEnv(env || {}, allowedEnv);
-
-    this.transport = new StdioClientTransport({
-      command,
-      args,
-      env: childEnv,
-    });
-
-    this.client = new Client({ name: 'zavorth-host', version: '1.0.0' }, { capabilities: {} });
+    this.name = String(spec.id || '').trim();
+    this.transportKind = spec.transport || 'stdio';
+    this.spec = spec;
+    this.transportFactory = options?.transportFactory ?? new McpTransportFactory();
+    this.reconnectPolicy = options?.reconnectPolicy ?? DEFAULT_HTTP_RECONNECT_POLICY;
   }
 
   /**
-   * Connects to the STDIO server, discovers tools and registers them in the registry.
+   * Connects to the server over its declared transport, discovers tools and
+   * registers them in the registry. Remote transports retry transient
+   * failures with backoff + jitter so a flaky endpoint does not require a
+   * Zavorth restart.
    */
   public async connect(registry: ToolRegistry): Promise<void> {
-    logger.info(`[MCP] Attempting STDIO connection to server: ${this.name}...`);
-    await this.client.connect(this.transport);
-    logger.info(`[MCP] Server [${this.name}] connected successfully!`);
+    logger.info(`[MCP] Connecting to server ${this.name} over ${this.transportKind}...`);
+    // A failed connect attempt poisons both the SDK Protocol instance and the
+    // transport, so every attempt (initial or retry) builds a fresh pair.
+    const doConnect = async (): Promise<void> => {
+      const transport = await this.transportFactory.create(this.spec);
+      const client = new Client({ name: 'zavorth-host', version: '1.0.0' }, { capabilities: {} });
+      try {
+        await client.connect(transport);
+      } catch (error: unknown) {
+        this.client = null;
+        this.transport = null;
+        throw error;
+      }
+      this.client = client;
+      this.transport = transport;
+    };
+    if (isHttpTransport(this.transportKind) && this.reconnectPolicy.enabled) {
+      await withMcpReconnect(
+        this.reconnectPolicy,
+        doConnect,
+        (attempt, error) => {
+          logger.warn(
+            `[MCP] Connect attempt ${attempt + 1} failed for ${this.name}: ${asErrorLike(error).message}`,
+          );
+        },
+      );
+    } else {
+      await doConnect();
+    }
 
+    logger.info(`[MCP] Server [${this.name}] connected successfully!`);
     await this.discoverAndRegisterTools(registry);
+  }
+
+  /**
+   * Live handshake health probe: a real listTools round-trip on the connected
+   * client, measuring latency and tool count. Never spawns test processes.
+   */
+  public async healthCheck(): Promise<McpManagerHealth> {
+    const startedAt = Date.now();
+    if (!this.transport || !this.client) {
+      return {
+        serverId: this.name,
+        status: 'offline',
+        latencyMs: 0,
+        toolCount: 0,
+        serverVersion: null,
+        error: 'never connected',
+      };
+    }
+    try {
+      const response = await this.client.listTools();
+      return {
+        serverId: this.name,
+        status: 'online',
+        latencyMs: Date.now() - startedAt,
+        toolCount: response?.tools?.length ?? 0,
+        serverVersion: this.readServerVersion(),
+        error: null,
+      };
+    } catch (error: unknown) {
+      return {
+        serverId: this.name,
+        status: 'offline',
+        latencyMs: Date.now() - startedAt,
+        toolCount: 0,
+        serverVersion: null,
+        error: asErrorLike(error).message,
+      };
+    }
+  }
+
+  private readServerVersion(): string | null {
+    try {
+      const version = (this.client as { getServerVersion?: () => unknown } | null)?.getServerVersion?.();
+      if (typeof version === 'string') return version;
+      if (version && typeof version === 'object' && 'version' in version) {
+        const raw = (version as { version?: unknown }).version;
+        if (typeof raw === 'string' && raw.length > 0) return raw;
+      }
+      return null;
+    } catch {
+      return null;
+    }
   }
 
   /**
    * Requests the list of tools this server has and converts them to LLM JSON Schema.
    */
   private async discoverAndRegisterTools(registry: ToolRegistry): Promise<void> {
-    const response = await this.client.listTools();
+    const client = this.client;
+    if (!client) {
+      logger.warn(`[MCP] Server ${this.name} has no live client; skipping tool discovery.`);
+      return;
+    }
+    const response = await client.listTools();
 
     if (!response || !response.tools) {
       logger.warn(`[MCP] No tools exposed by server ${this.name}.`);
@@ -109,7 +220,7 @@ export class McpClientManager {
 
       const safeName = this.resolveNonCollidingToolName(registry, baseToolName);
       const mcpTool = new McpToolWrapper(
-        this.client,
+        client,
         safeName,
         tool.name,
         tool.description || `External MCP tool: ${tool.name}`,
@@ -149,14 +260,17 @@ export class McpClientManager {
   }
 
   /**
-   * Gracefully disconnects the process and stdio stream.
+   * Gracefully disconnects the transport (closes the stdio child or the
+   * remote connection).
    */
   public async disconnect(): Promise<void> {
     logger.info(`[MCP] Disconnecting server ${this.name}...`);
     try {
-      await this.transport.close();
-    } catch (error: unknown) { const err = asErrorLike(error); logger.error(`[MCP] Error disconnecting transport: ${err.message}`);
+      await this.transport?.close();
+    } catch (error: unknown) {
+      logger.error(`[MCP] Error disconnecting transport: ${asErrorLike(error).message}`);
     }
+    this.transport = null;
   }
 }
 

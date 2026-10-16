@@ -1,8 +1,7 @@
-import { config } from '../../../../config/index.js';
-import {
-  buildZavorthProductModeSnapshot,
-  type ZavorthProductModeSnapshot,
-} from '../../../../services/ProductModeService.js';
+import type {
+  ZavorthProductModeSnapshot,
+  ZavorthProfile,
+} from '../../../../contracts/ProductModeContract.js';
 
 export type ProductChannelJourneyId = 'web-only' | 'web+telegram';
 export type ProductChannelSurfaceId = 'control' | 'telegram' | 'discord' | 'cli' | string;
@@ -46,6 +45,7 @@ export type ProductChannelExperienceSnapshot = {
 
 type ProductChannelExperienceDeps = {
   now?: () => Date;
+  productModeProvider?: () => ZavorthProductModeSnapshot;
 };
 
 type BuildSnapshotInput = {
@@ -60,17 +60,42 @@ type BuildSnapshotInput = {
 
 const SECONDARY_CHANNEL_LABELS = ['Discord', 'Slack', 'WhatsApp', 'Instagram', 'Signal', 'Teams', 'Email', 'iMessage'];
 
+function buildDefaultProductModeSnapshot(): ZavorthProductModeSnapshot {
+  const mode = (process.env.ZAVORTH_PRODUCT_MODE as 'chat' | 'assistant' | 'builder' | 'operator') || 'builder';
+  return {
+    id: mode,
+    label: `Zavorth ${mode.charAt(0).toUpperCase() + mode.slice(1)}`,
+    summary: 'Sovereign product mode experience.',
+    description: 'Sovereign product mode.',
+    defaultRuntimeProfile: 'core',
+    runtimeProfile: (process.env.ZAVORTH_PROFILE as ZavorthProfile) || 'core',
+    profileAligned: true,
+    visibleSurfaces: ['chat', 'approvals', 'artifacts'],
+    hiddenByDefault: [],
+    escalationTargets: ['builder', 'operator'],
+    commands: {
+      show: '/mode',
+      set: '/mode set',
+      cliStatus: 'zavorth mode',
+      cliSet: 'zavorth mode set',
+    },
+  };
+}
+
 export class ProductChannelExperienceService {
   private readonly now: () => Date;
+  private readonly productModeProvider?: () => ZavorthProductModeSnapshot;
 
   constructor(deps: ProductChannelExperienceDeps = {}) {
     this.now = deps.now || (() => new Date());
+    this.productModeProvider = deps.productModeProvider;
   }
 
   public buildSnapshot(input: BuildSnapshotInput = {}): ProductChannelExperienceSnapshot {
     const productMode =
       input.productMode
-      || buildZavorthProductModeSnapshot(config.zavorthProductMode, config.zavorthProfile);
+      || (this.productModeProvider?.())
+      || buildDefaultProductModeSnapshot();
     const modeId = productMode.id;
     const isBasicMode = modeId === 'chat' || modeId === 'assistant';
     const telegramReady = input.telegramReady === true;

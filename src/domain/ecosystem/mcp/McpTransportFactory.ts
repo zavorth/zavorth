@@ -5,8 +5,16 @@ import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 
 import type { SecureStorageService } from '../../../services/SecureStorageService.js';
 import { McpOAuthManager } from './McpOAuthManager.js';
-import { buildMcpChildEnv } from './McpClientManager.js';
+import { buildChildProcessEnv } from '../../../security/ChildProcessEnv.js';
 import { logger } from '../../../logger.js';
+
+export function buildMcpChildEnv(
+  explicitEnv: Record<string, string> = {},
+  allowedEnv: string[] = [],
+  hostEnv: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
+  return buildChildProcessEnv({ explicitEnv, allowedEnv, hostEnv });
+}
 
 export type McpTransportKind = 'stdio' | 'streamable-http' | 'sse';
 

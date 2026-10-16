@@ -1,0 +1,45 @@
+import type { PermissionRequest } from './PermissionRequest.js';
+import type { GatewaySessionSpawnSnapshot } from '../runtime/sessions/GatewaySessionStoreService.js';
+import type {
+  CodexRemoteControlPlaneSnapshot,
+} from '../services/CodexRemoteControlPlaneService.js';
+import type {
+  CodexRemoteExecutionProfile,
+} from '../services/CodexRemoteProfileRegistryService.js';
+import type {
+  CodexRemoteBrokerSessionDetail,
+} from '../services/CodexRemoteSessionBrokerService.js';
+
+export type CodexRemoteActionId =
+  | 'inspect'
+  | 'select-profile'
+  | 'create-profile'
+  | 'update-profile'
+  | 'delete-profile'
+  | 'spawn-web-session'
+  | 'start-session'
+  | 'resume-session'
+  | 'stop-session'
+  | 'open-web-session'
+  | 'approve-permission'
+  | 'reject-permission';
+
+export type CodexRemoteActionExecution = {
+  action: {
+    status: 'completed' | 'pending-approval' | 'rejected';
+    actionId: CodexRemoteActionId;
+    label: string;
+    note: string;
+    targetPanel: 'codex-remote';
+    selectedProfileId?: string | null;
+    openSessionId?: string | null;
+    handoffCommand?: string | null;
+    codexSessionId?: string | null;
+    permissionId?: string | null;
+  };
+  codexRemote: CodexRemoteControlPlaneSnapshot;
+  profile: CodexRemoteExecutionProfile | null;
+  spawnedSession: GatewaySessionSpawnSnapshot | null;
+  session: CodexRemoteBrokerSessionDetail | null;
+  permission: PermissionRequest | null;
+};

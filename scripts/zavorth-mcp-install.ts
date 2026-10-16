@@ -5,7 +5,7 @@ import { config } from '../src/config/index.js';
 import { McpManagementService } from '../src/mcp/McpManagementService.js';
 import { McpDiscoverySandbox, SafeMcpInstaller } from '../src/mcp/SafeMcpInstaller.js';
 import { McpToolPolicyFileService } from '../src/services/McpToolPolicyFileService.js';
-import { SecurityAuditLogger } from '../src/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../src/domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../src/storage/LogRepository.js';
 
 const args = process.argv.slice(2);

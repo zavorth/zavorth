@@ -1,24 +1,39 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../config/index.js';
+import type { McpServerOAuthSpec, McpTransportKind } from './McpTransportFactory.js';
 
 export type McpServerManifestEntry = {
   id: string;
   enabled?: boolean;
-  command: string;
+  /** Transport kind; defaults to stdio. Remote kinds require `url`. */
+  transport?: McpTransportKind;
+  /** Required for stdio transports. */
+  command?: string;
   args?: string[];
   env?: Record<string, string>;
   allowedEnv?: string[];
+  /** Required for remote transports (streamable-http, sse). */
+  url?: string;
+  headers?: Record<string, string>;
+  /** Vault references resolved at connect time; secrets never live in the manifest. */
+  headerRefs?: Record<string, string>;
+  oauth?: McpServerOAuthSpec;
   capability?: string;
 };
 
 export type ResolvedMcpServerManifestEntry = {
   id: string;
   enabled: boolean;
-  command: string;
+  transport: McpTransportKind;
+  command: string | null;
   args: string[];
   env: Record<string, string>;
   allowedEnv: string[];
+  url: string | null;
+  headers: Record<string, string>;
+  headerRefs: Record<string, string>;
+  oauth?: McpServerOAuthSpec;
   capability?: string;
 };
 
@@ -52,14 +67,27 @@ export class McpManifestLoader {
   }
 
   private resolveEntry(entry: McpServerManifestEntry): ResolvedMcpServerManifestEntry {
-    if (!entry.id || !entry.command) {
-      throw new Error('Each MCP server must define at least "id" and "command" in the manifest.');
+    const id = String(entry.id || '').trim();
+    if (!id) {
+      throw new Error('Each MCP server must define "id" in the manifest.');
+    }
+
+    const transport: McpTransportKind = entry.transport || 'stdio';
+    const command = entry.command ? this.interpolate(String(entry.command)) : null;
+    const url = entry.url ? this.interpolate(String(entry.url)) : null;
+
+    if (transport === 'stdio' && !command) {
+      throw new Error(`MCP server "${id}" requires "command" for stdio transport.`);
+    }
+    if (transport !== 'stdio' && !url) {
+      throw new Error(`MCP server "${id}" requires "url" for ${transport} transport.`);
     }
 
     return {
-      id: String(entry.id).trim(),
+      id,
       enabled: entry.enabled !== false,
-      command: this.interpolate(String(entry.command)),
+      transport,
+      command,
       args: Array.isArray(entry.args) ? entry.args.map((value) => this.interpolate(String(value))) : [],
       env: Object.fromEntries(
         Object.entries(entry.env || {}).map(([key, value]) => [key, this.interpolate(String(value))]),
@@ -69,6 +97,14 @@ export class McpManifestLoader {
           .map((value) => String(value || '').trim())
           .filter(Boolean)
         : [],
+      url,
+      headers: Object.fromEntries(
+        Object.entries(entry.headers || {}).map(([key, value]) => [key, this.interpolate(String(value))]),
+      ),
+      headerRefs: Object.fromEntries(
+        Object.entries(entry.headerRefs || {}).map(([key, value]) => [key, String(value)]),
+      ),
+      oauth: entry.oauth,
       capability: entry.capability ? this.interpolate(String(entry.capability)) : undefined,
     };
   }

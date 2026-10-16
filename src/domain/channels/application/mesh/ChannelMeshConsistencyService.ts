@@ -17,7 +17,10 @@ import { ZAVORTH_CHANNEL_MESH_CONSISTENCY_CONTRACT_VERSION } from '../../../../c
 import { normalizeChannelId } from '../../../../channels/normalizeChannelId.js';
 import { getChannelFeatureProfile } from '../../../../channels/ChannelFeatureProfile.js';
 import { PLATFORM_KEYS } from '../../../../contracts/core/PlatformContract.js';
-import { CapabilityNormalizationService, DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES } from '../../../../services/CapabilityNormalizationService.js';
+import {
+  readProviderControlPlaneOps,
+  type CapabilitySourceNormalizer,
+} from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { GatewayChannelAdapterRegistryService } from '../../infrastructure/gateway/GatewayChannelAdapterRegistryService.js';
 import type { ChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
 import { ChannelGatewayBridge } from '../../../../gateways/ChannelGatewayBridge.js';
@@ -26,7 +29,7 @@ import { ChannelGatewayFactory } from '../../../../gateways/ChannelGatewayFactor
 type ChannelMeshConsistencyRuntime = {
   now?: () => Date;
   sourceChannels?: string[];
-  normalizationService?: CapabilityNormalizationService;
+  normalizationService?: CapabilitySourceNormalizer;
   adapterRegistry?: Pick<GatewayChannelAdapterRegistryService, 'listAdapters'>;
   adapterStatuses?: ChannelAdapterStatus[];
   gatewayRegistry?: ChannelGatewayRegistry;
@@ -94,14 +97,14 @@ const TRANSPORT_FALLBACK_BOT_APIS = new Set<string>(['zalouser', 'zalo-user']);
 
 export class ChannelMeshConsistencyService {
   private readonly now: () => Date;
-  private readonly normalization: CapabilityNormalizationService;
+  private readonly normalization: CapabilitySourceNormalizer;
   private readonly sourceChannels: string[];
   private readonly adapterStatuses: ChannelAdapterStatus[];
 
   constructor(runtime: ChannelMeshConsistencyRuntime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.normalization = runtime.normalizationService || new CapabilityNormalizationService();
-    this.sourceChannels = runtime.sourceChannels || DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES
+    this.normalization = runtime.normalizationService || readProviderControlPlaneOps().createCapabilityNormalizationService();
+    this.sourceChannels = runtime.sourceChannels || readProviderControlPlaneOps().getDefaultPrivateCapabilitySourceModules()
       .filter((sourceName) => this.normalization.resolveSourceModule(sourceName).primitiveId === 'channel.message');
 
     runtime.adapterRegistry || new GatewayChannelAdapterRegistryService({

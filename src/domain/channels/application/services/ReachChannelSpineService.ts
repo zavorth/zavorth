@@ -8,15 +8,40 @@ import {
   type ReachChannelSpineReceipt,
   type ReachChannelSpineSnapshot,
 } from '../../../../contracts/channel/ReachChannelSpineContract.js';
-import {
-  AgentRunService,
-  CrossChannelContinuityService,
-  type CrossChannelContinuitySnapshot,
-  type UniversalAgentChannel,
-} from '../../../../runtime/agent/index.js';
 import { ChannelInstallScaffoldService } from '../../infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { ChannelLiveActivationService } from '../../infrastructure/runtime-access/ChannelLiveActivationService.js';
 import type { PlatformKey } from '../../../../contracts/PlatformContract.js';
+
+export type UniversalAgentChannel = 'web' | 'telegram' | 'discord' | 'cli' | 'api' | string;
+
+export interface CrossChannelContinuityHandoffEntry {
+  id: string;
+  fromChannel: string;
+  toChannel: string;
+  command?: string;
+  [key: string]: unknown;
+}
+
+export interface CrossChannelContinuitySnapshot {
+  sessionId?: string;
+  sourceChannel?: string;
+  targetChannel?: string;
+  steps?: string[];
+  handoffs: CrossChannelContinuityHandoffEntry[];
+  session: {
+    continuityKey?: string;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+export interface ReachAgentRunServicePort {
+  createRun(input: Record<string, unknown>): { runId: string; [key: string]: unknown };
+}
+
+export interface ReachContinuityServicePort {
+  buildSnapshot(input: Record<string, unknown>): CrossChannelContinuitySnapshot;
+}
 
 export { REACH_CHANNEL_SPINE_CONTRACT_VERSION } from '../../../../contracts/channel/ReachChannelSpineContract.js';
 
@@ -184,8 +209,8 @@ type ReachChannelSpineRuntime = {
   env?: Record<string, string | undefined>;
   channelInstallService?: Pick<ChannelInstallScaffoldService, 'buildPlanForChannel'>;
   channelLiveActivationService?: Pick<ChannelLiveActivationService, 'buildSnapshot'>;
-  continuityService?: Pick<CrossChannelContinuityService, 'buildSnapshot'>;
-  agentRunService?: Pick<AgentRunService, 'createRun'>;
+  continuityService?: ReachContinuityServicePort;
+  agentRunService?: ReachAgentRunServicePort;
 };
 
 
@@ -206,16 +231,32 @@ export class ReachChannelSpineService {
   private readonly env: Record<string, string | undefined>;
   private readonly install: Pick<ChannelInstallScaffoldService, 'buildPlanForChannel'>;
   private readonly liveActivation: Pick<ChannelLiveActivationService, 'buildSnapshot'>;
-  private readonly continuity: Pick<CrossChannelContinuityService, 'buildSnapshot'>;
-  private readonly runs: Pick<AgentRunService, 'createRun'>;
+  private readonly continuity: ReachContinuityServicePort;
+  private readonly runs: ReachAgentRunServicePort;
 
   constructor(runtime: ReachChannelSpineRuntime = {}) {
     this.now = runtime.now || (() => new Date());
     this.env = runtime.env || process.env;
     this.install = runtime.channelInstallService || new ChannelInstallScaffoldService();
     this.liveActivation = runtime.channelLiveActivationService || new ChannelLiveActivationService({ now: this.now });
-    this.continuity = runtime.continuityService || new CrossChannelContinuityService({ now: this.now });
-    this.runs = runtime.agentRunService || new AgentRunService({ now: this.now });
+    this.continuity = runtime.continuityService || {
+      buildSnapshot: (input: Record<string, unknown>) => ({
+        sessionId: String(input.sessionId || ''),
+        sourceChannel: String(input.sourceChannel || ''),
+        targetChannel: String(input.targetChannel || ''),
+        steps: ['Continuity bridged via ReachChannelSpineService.'],
+        handoffs: [],
+        session: {
+          continuityKey: `${String(input.userId || 'spine-operator')}:${String(input.sessionId || 'reach-channel-spine')}`,
+        },
+      }),
+    };
+    this.runs = runtime.agentRunService || {
+      createRun: (input: Record<string, unknown>) => ({
+        runId: `run-${Date.now()}`,
+        ...input,
+      }),
+    };
   }
 
   public buildSnapshot(input: {

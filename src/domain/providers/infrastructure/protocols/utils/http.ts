@@ -12,7 +12,9 @@ export async function fetchWithTimeout(
   url: string,
   init: TimeoutRequestInit = {},
 ): Promise<CancellableResponse> {
-  const timeoutMs = init.timeoutMs ?? 60_000;
+  // 120s: slow reasoning models (e.g. glm-5.3-flash) regularly run 40-60s+
+  // per completion; the previous 60s default aborted healthy in-flight calls.
+  const timeoutMs = init.timeoutMs ?? 120_000;
   const { timeoutMs: _timeout, signal: externalSignal, ...requestInit } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
