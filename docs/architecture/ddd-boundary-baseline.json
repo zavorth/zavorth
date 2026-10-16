@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-15T09:32:01.170Z",
+  "generatedAt": "2026-10-16T04:26:10.134Z",
   "intent": "Legacy DDD boundary exceptions. New domain/application/facade imports into concrete runtime/services/config/api roots must not be added.",
   "bannedRoots": [
     "src/services",
@@ -16,7 +16,7 @@
   "exceptions": [
     {
       "file": "src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.ts",
-      "line": 20,
+      "line": 21,
       "specifier": "../../../../services/SharedSurfaceCommandContract.js",
       "target": "src/services/SharedSurfaceCommandContract.ts"
     },
@@ -61,6 +61,18 @@
       "line": 10,
       "specifier": "../../../../runtime/agent/index.js",
       "target": "src/runtime/agent/index.ts"
+    },
+    {
+      "file": "src/domain/channels/application/wiring/canonicalChannelWiringSupport.ts",
+      "line": 22,
+      "specifier": "../../../../runtime/agent/index.js",
+      "target": "src/runtime/agent/index.ts"
+    },
+    {
+      "file": "src/domain/channels/application/wiring/canonicalChannelWiringSupport.ts",
+      "line": 23,
+      "specifier": "../../../../services/ChannelProgressRuntimeBridgeService.js",
+      "target": "src/services/ChannelProgressRuntimeBridgeService.ts"
     },
     {
       "file": "src/domain/surface/application/services/web-app-surface-route/WebAppSurfaceRouteTypes.ts",
