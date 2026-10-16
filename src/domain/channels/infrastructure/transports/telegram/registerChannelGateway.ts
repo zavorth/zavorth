@@ -25,7 +25,7 @@ registerChannelGatewayModule({
   createGateway: (options) => new TelegramGateway(options as never),
   createSurfaceGateway: (context) => {
     if (!constructedSurfaceGateway) {
-      constructedSurfaceGateway = createTelegramSurfaceGateway(context);
+      constructedSurfaceGateway = createTelegramSurfaceGateway(context as never);
     }
     return constructedSurfaceGateway;
   },
