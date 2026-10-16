@@ -59,11 +59,28 @@ export function defineChannel(options: DefineChannelOptions): DefinedChannel {
 
   let profile: SurfaceProfile;
   try {
+    // Capability-to-mode derivation: a channel declaring interactive-button
+    // affordances renders in inline_keyboard mode; everything else degrades
+    // to structured text. Declaring the capability IS what grants the
+    // behaviour - no platform name is ever consulted.
+    const declaresInlineButtons = Boolean(
+      options.affordances?.inline_buttons ||
+        options.affordances?.button_rows ||
+        options.affordances?.url_button,
+    );
     profile = ops.registerProfile({
       id,
       label,
       preset: options.preset ?? 'chat-basic',
-      overrides: options.affordances ? { affordances: options.affordances } : undefined,
+      overrides: options.affordances
+        ? {
+            affordances: options.affordances,
+            nativeMode: declaresInlineButtons ? 'inline_keyboard' : 'structured_text_fallback',
+            ...(options.maxMessageLength ? { limits: { maxTextLength: options.maxMessageLength } } : {}),
+          }
+        : options.maxMessageLength
+          ? { limits: { maxTextLength: options.maxMessageLength } }
+          : undefined,
     });
   } catch {
     profile = ops.resolveProfileForChannel(id);
@@ -157,9 +174,15 @@ export function defineChannel(options: DefineChannelOptions): DefinedChannel {
     probeReadiness,
     metadata: options.metadata,
     sensory: {
-      modalities: supportsMedia
-        ? ['streaming_text', 'file_transfer', 'headless_signals']
-        : ['streaming_text', 'headless_signals'],
+      // Capability-driven modalities: interactive-button affordances grant
+      // the interactive_cards modality, media support grants file_transfer.
+      // Declaring the capability is what grants the sensory behaviour.
+      modalities: [
+        'streaming_text',
+        ...(supportsMedia ? (['file_transfer'] as const) : []),
+        ...(supportsInteractiveApprovals ? (['interactive_cards'] as const) : []),
+        'headless_signals',
+      ],
     },
   };
 

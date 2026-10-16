@@ -15,9 +15,9 @@
  *   // -> fail-closed plain rendering with the declared transport ceiling
  */
 
-import { registerSurfaceProfile } from '../../../../../src/domain/surface/application/surface-affordance/index.js';
-import type { ChannelCapabilities } from '../../../../../src/domain/channels/domain/contracts/ChannelCapabilities.js';
-import { DEFAULT_CHANNEL_CAPABILITIES } from '../../../../../src/domain/channels/domain/contracts/ChannelCapabilities.js';
+import { registerSurfaceProfile } from '../../../../src/domain/surface/application/surface-affordance/index.js';
+import type { ChannelCapabilities } from '../../../../src/domain/channels/domain/contracts/ChannelCapabilities.js';
+import { DEFAULT_CHANNEL_CAPABILITIES } from '../../../../src/domain/channels/domain/contracts/ChannelCapabilities.js';
 
 export interface MockCapabilityChannel {
   readonly id: string;
