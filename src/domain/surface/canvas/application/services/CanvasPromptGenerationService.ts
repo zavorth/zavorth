@@ -1,5 +1,5 @@
-/**
- * CanvasPromptGenerationService — Marco G1 orchestrator: turns a
+﻿/**
+ * CanvasPromptGenerationService â€” Marco G1 orchestrator: turns a
  * natural-language prompt (plus optional context) into a VALID canvas
  * document (CanvasDocument / CanvasNode tree).
  *
@@ -15,7 +15,6 @@
  *   document scope) so orphaned or colliding references cannot survive.
  */
 
-import crypto from 'node:crypto';
 import {
   canvasDocumentSchema,
   canvasNodeSchema,
@@ -51,7 +50,7 @@ export class CanvasPromptGenerationService {
 
   constructor(options: CanvasPromptGenerationServiceOptions) {
     this.provider = options.provider;
-    this.idFactory = options.idFactory ?? ((prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`);
+    this.idFactory = options.idFactory ?? ((prefix: string) => `${prefix}-${globalThis.crypto.randomUUID().slice(0, 8)}`);
   }
 
   /**
@@ -91,7 +90,7 @@ export class CanvasPromptGenerationService {
 
     const parsed = canvasDocumentSchema.safeParse(candidate);
     if (!parsed.success) {
-      // G4: partial salvage — a schema failure does not doom the whole
+      // G4: partial salvage â€” a schema failure does not doom the whole
       // document; valid nodes survive and invalid ones become diagnostic
       // cards. Full fallback only when nothing is salvageable.
       const salvaged = this.attemptPartialSalvage(candidate, trimmedPrompt);
@@ -193,7 +192,7 @@ export class CanvasPromptGenerationService {
 
   /**
    * G4 partial salvage: node-by-node validation walk. Valid nodes survive
-   * (recursively — containers keep their valid children); unrecoverable
+   * (recursively â€” containers keep their valid children); unrecoverable
    * nodes are replaced by informative diagnostic cards. Returns null when
    * NOTHING is salvageable (the caller then engages the full fallback).
    */

@@ -98,10 +98,21 @@ describe('isCanvasLocaleStringsLike — payload structural guard', () => {
         generate: 'Generate',
         regenerate: 'Regenerate',
         promptPlaceholder: '...',
-        modeDocumentLabel: 'Document',
-        // integritySalvaged formatter missing
+        // modeDocumentLabel missing
       }),
     ).toBe(false);
+  });
+
+  it('accepts wire payloads without the integritySalvaged formatter (JSON cannot transport functions)', () => {
+    expect(
+      isCanvasLocaleStringsLike({
+        generate: 'Generate',
+        regenerate: 'Regenerate',
+        promptPlaceholder: 'Describe the panel you want to generate...',
+        modeDocumentLabel: 'Document',
+        // integritySalvaged is rebound client-side by the hook after acceptance
+      }),
+    ).toBe(true);
   });
 });
 

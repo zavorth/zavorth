@@ -76,7 +76,9 @@ export function mapResolvedLocaleSource(raw: unknown): CanvasDynamicLocaleSource
 /**
  * Light structural guard so a malformed route payload can never replace
  * valid strings (fail-closed): a bundle must carry the representative
- * string keys and the integritySalvaged formatter to be accepted.
+ * string keys. The integritySalvaged formatter is deliberately NOT part
+ * of the wire contract (JSON cannot transport functions) — the hook
+ * rebinds it client-side from the static catalog after acceptance.
  */
 export function isCanvasLocaleStringsLike(value: unknown): value is CanvasLocaleStrings {
   if (!value || typeof value !== 'object') return false;
@@ -85,8 +87,7 @@ export function isCanvasLocaleStringsLike(value: unknown): value is CanvasLocale
     typeof record.generate === 'string' &&
     typeof record.regenerate === 'string' &&
     typeof record.promptPlaceholder === 'string' &&
-    typeof record.modeDocumentLabel === 'string' &&
-    typeof record.integritySalvaged === 'function'
+    typeof record.modeDocumentLabel === 'string'
   );
 }
 
@@ -116,10 +117,10 @@ export function useCanvasDynamicLocale(localeTag: string | undefined): UseCanvas
     setResolution({ phase: 'loading', tag: requestedTag });
     void (async () => {
       try {
-        const response = await fetch('/api/web/canvas/workspace', {
+        const response = await fetch('/api/locale/resolve', {
           method: 'POST',
           headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'resolve-locale', locale: requestedTag }),
+          body: JSON.stringify({ sessionLocale: requestedTag }),
           signal: controller.signal,
         });
         const payload = (await response.json()) as {
@@ -128,10 +129,18 @@ export function useCanvasDynamicLocale(localeTag: string | undefined): UseCanvas
         };
         if (cancelled) return;
         if (payload.ok === true && isCanvasLocaleStringsLike(payload.result?.strings)) {
+          const wireStrings = payload.result.strings;
+          // JSON cannot transport functions: rebind the integritySalvaged
+          // formatter client-side from the static EN catalog (consistent with
+          // the service-side rebinding design).
+          const strings: CanvasLocaleStrings = {
+            ...wireStrings,
+            integritySalvaged: resolveCanvasLocaleFromCatalog('en').integritySalvaged,
+          };
           setResolution({
             phase: 'resolved',
             tag: requestedTag,
-            strings: payload.result.strings,
+            strings,
             source: mapResolvedLocaleSource(payload.result?.source),
           });
         } else {
