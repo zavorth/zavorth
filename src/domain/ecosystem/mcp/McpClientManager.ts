@@ -89,7 +89,8 @@ export class McpClientManager {
   public async connect(registry: ToolRegistry): Promise<void> {
     logger.info(`[MCP] Connecting to server ${this.name} over ${this.transportKind}...`);
     // A failed connect attempt poisons both the SDK Protocol instance and the
-    // transport, so every attempt (initial or retry) builds a fresh pair.
+    // transport, so every attempt (initial or retry) builds a fresh pair and
+    // the failed pair is destroyed best-effort (zero socket/listener leaks).
     const doConnect = async (): Promise<void> => {
       const transport = await this.transportFactory.create(this.spec);
       const client = new Client({ name: 'zavorth-host', version: '1.0.0' }, { capabilities: {} });
@@ -98,6 +99,11 @@ export class McpClientManager {
       } catch (error: unknown) {
         this.client = null;
         this.transport = null;
+        try {
+          await transport.close();
+        } catch {
+          // Best-effort teardown: the failed transport may already be dead.
+        }
         throw error;
       }
       this.client = client;

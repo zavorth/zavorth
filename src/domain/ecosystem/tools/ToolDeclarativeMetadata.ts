@@ -61,12 +61,15 @@ export function isToolDeclarativeMetadata(value: unknown): value is ToolDeclarat
 
 /**
  * Resolves the declarative metadata carried under
- * `metadata[TOOL_DECLARATIVE_METADATA_KEY]`. Returns null when the tool did
- * not declare valid metadata — callers then fall back to
- * UNDECLARED_TOOL_METADATA.
+ * `metadata[TOOL_DECLARATIVE_METADATA_KEY]`. Only OWN properties are read —
+ * a prototype-injected `declarative` is ignored (fail-closed against
+ * inheritance attacks). Returns null when the tool did not declare valid
+ * metadata — callers then fall back to UNDECLARED_TOOL_METADATA.
  */
 export function resolveToolDeclarativeMetadata(metadata: unknown): ToolDeclarativeMetadata | null {
-  if (!metadata || typeof metadata !== 'object') return null;
+  if (!metadata || typeof metadata !== 'object' || !Object.prototype.hasOwnProperty.call(metadata, TOOL_DECLARATIVE_METADATA_KEY)) {
+    return null;
+  }
   const candidate = (metadata as Record<string, unknown>)[TOOL_DECLARATIVE_METADATA_KEY];
   return isToolDeclarativeMetadata(candidate) ? candidate : null;
 }
