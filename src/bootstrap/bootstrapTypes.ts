@@ -1,14 +1,5 @@
-import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
-import type { DiscordGateway } from '../domain/channels/infrastructure/transports/discord/DiscordGateway.js';
-import type { DiscordBridgeGateway } from '../domain/channels/infrastructure/transports/discord/DiscordBridgeGateway.js';
-import type { WhatsAppGateway } from '../domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.js';
+import type { IBotGateway, ISurfaceGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
-import type { InstagramGateway } from '../gateways/channels/instagram/InstagramGateway.js';
-import type { SlackGateway } from '../domain/channels/infrastructure/transports/slack/SlackGateway.js';
-import type { SignalGateway } from '../gateways/channels/signal/SignalGateway.js';
-import type { IMessageGateway } from '../gateways/channels/imessage/IMessageGateway.js';
-import type { TeamsGateway } from '../gateways/channels/teams/TeamsGateway.js';
-import type { EmailGateway } from '../gateways/channels/email/EmailGateway.js';
 import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
 import type { TaskManager } from '../orchestrator/TaskManager.js';
@@ -74,22 +65,27 @@ export interface BootstrapRuntimeServices {
   };
 }
 
-export interface SurfaceGatewayMap {
-  telegram: BotGateway;
-  discord: DiscordGateway | DiscordBridgeGateway;
-  whatsapp: WhatsAppGateway;
-  instagram: InstagramGateway;
-  slack: SlackGateway;
-  signal: SignalGateway;
-  imessage: IMessageGateway;
-  teams: TeamsGateway;
-  email: EmailGateway;
-}
+/**
+ * Agnostic surface gateway map: keyed by channel id, typed by structural
+ * contracts. Concrete channel classes are never imported here, which keeps
+ * deleting any transport folder compile-safe across the repository.
+ */
+export type SurfaceGatewayKey =
+  | 'telegram'
+  | 'discord'
+  | 'whatsapp'
+  | 'instagram'
+  | 'slack'
+  | 'signal'
+  | 'imessage'
+  | 'teams'
+  | 'email'
+  | (string & {});
 
-export type SurfaceGatewayKey = keyof SurfaceGatewayMap;
+export type SurfaceGatewayMap = { [gatewayKey: string]: IBotGateway | ISurfaceGateway };
 
 export interface BootstrapSurfaceRuntime {
-  botGateway: BotGateway;
+  botGateway: IBotGateway;
   coreOrchestrator: CoreOrchestrator;
   sharedSurfaceCommandService: SharedSurfaceCommandService;
   sharedGatewayChannelRegistry: GatewayChannelRegistryService;

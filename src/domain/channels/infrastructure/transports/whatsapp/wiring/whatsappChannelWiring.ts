@@ -16,13 +16,13 @@
  * without aborting the boot loop).
  */
 
-import { config } from '../config/index.js';
-import { WhatsAppGateway } from '../domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.js';
+import { config } from '../../../../../../config/index.js';
+import { WhatsAppGateway } from '../WhatsAppGateway.js';
 import {
   WhatsAppChannel,
   type WhatsAppTransportApi,
-} from '../domain/channels/infrastructure/transports/whatsapp/WhatsAppChannel.js';
-import { createCanonicalChannelCoreDeps } from './canonicalChannelWiringSupport.js';
+} from '../WhatsAppChannel.js';
+import { createCanonicalChannelCoreDeps } from '../../../../application/wiring/canonicalChannelWiringSupport.js';
 
 /**
  * WhatsAppGateway-compatible facade exposing the canonical WhatsAppChannel

@@ -1,15 +1,5 @@
 import { config } from '../config/index.js';
 import { CoreOrchestrator } from '../core/CoreOrchestrator.js';
-import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
-import { DiscordBridgeGateway } from '../domain/channels/infrastructure/transports/discord/index.js';
-import { WhatsAppChannelGateway } from './whatsappChannelWiring.js';
-import { InstagramGateway } from '../gateways/channels/instagram/index.js';
-import { SlackChannelGateway } from './slackChannelWiring.js';
-import { DiscordChannelGateway } from './discordChannelWiring.js';
-import { SignalGateway } from '../gateways/channels/signal/index.js';
-import { IMessageGateway } from '../gateways/channels/imessage/index.js';
-import { TeamsGateway } from '../gateways/channels/teams/index.js';
-import { EmailGateway } from '../gateways/channels/email/index.js';
 import { ToolRuntimeDecisionPort } from '../domain/channels/infrastructure/telegram/ports/ToolRuntimeDecisionPort.js';
 import { AgentRunDecisionPort } from '../domain/governance/infrastructure/approvals/ports/AgentRunDecisionPort.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
@@ -25,12 +15,16 @@ import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { registerSurfaceRuntimeFactories } from './surfaceRuntimeFactories.js';
 import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
+import { listChannelGatewayModules } from '../domain/channels/infrastructure/gateway/ChannelGatewayModuleRegistry.js';
+import type { IBotGateway, ISurfaceGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
+import { logger } from '../logger.js';
 import type {
   TaskManagerLike,
   TaskOrchestrationControllerLike,
   WorkflowControllerLike,
   WorkflowRunServiceLike,
   PermissionControllerLike,
+  PermissionServiceLike,
 } from '../orchestrator/SurfaceRuntime.js';
 import type {
   BootstrapFoundation,
@@ -39,11 +33,19 @@ import type {
   SurfaceGatewayMap,
 } from './bootstrapTypes.js';
 
+/**
+ * Compose the surface runtime.
+ *
+ * Plugin-first: this file holds ZERO imports of concrete channel transports.
+ * Surface gateways are composed polymorphically from the channel gateway
+ * module registry; the primary bot surface gateway arrives typed exclusively
+ * by the agnostic IBotGateway contract.
+ */
 export function composeSurfaceRuntime(
   foundation: BootstrapFoundation,
-  botGateway: BotGateway,
+  botGateway: IBotGateway,
 ): BootstrapSurfaceRuntime {
-  registerSurfaceRuntimeFactories({ foundation, botGateway });
+  registerSurfaceRuntimeFactories({ foundation, botGateway: botGateway as never });
 
   const coreOrchestrator = ServiceRegistry.get(ServiceTokens.CoreOrchestrator);
   const sharedSelfModificationCommandService = ServiceRegistry.get(ServiceTokens.SelfModificationCommandService);
@@ -62,45 +64,45 @@ export function composeSurfaceRuntime(
     : botGateway.getSurfaceDecisionSpine();
   surfaceDecisionSpine.registerDecisionPort(
     'tool-runtime',
-    new ToolRuntimeDecisionPort(botGateway.getEchoApprovalController()),
+    new ToolRuntimeDecisionPort(botGateway.getEchoApprovalController() as never),
   );
   surfaceDecisionSpine.registerDecisionPort(
     'agent-run',
-    new AgentRunDecisionPort(surfaceDecisionSpine.getGatewayPort()),
+    new AgentRunDecisionPort(surfaceDecisionSpine.getGatewayPort() as never),
   );
 
   if (ServiceRegistry.has(ServiceTokens.OperatorWebControlService)) {
     ServiceRegistry.get(ServiceTokens.OperatorWebControlService).attachChatRuntime({
-      permissionService: ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
+      permissionService: (ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
-        : botGateway.getPermissionService(),
+        : botGateway.getPermissionService()) as unknown as PermissionServiceLike,
       taskManager: foundation.taskManager as unknown as TaskManagerLike,
       workflowRunService: ServiceRegistry.has(ServiceTokens.OperatorWorkflowRunService)
         ? ServiceRegistry.get(ServiceTokens.OperatorWorkflowRunService) as unknown as WorkflowRunServiceLike
         : undefined,
-      parser: botGateway.getParser(),
+      parser: botGateway.getParser() as never,
       taskOrchestrationController: botGateway.getTaskOrchestrationController() as unknown as TaskOrchestrationControllerLike,
       permissionController: botGateway.getPermissionController() as unknown as PermissionControllerLike,
       workflowController: botGateway.getWorkflowController() as unknown as WorkflowControllerLike,
-      surfaceTaskDispatcher: ServiceRegistry.has(ServiceTokens.OperatorSurfaceTaskDispatchService)
+      surfaceTaskDispatcher: (ServiceRegistry.has(ServiceTokens.OperatorSurfaceTaskDispatchService)
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceTaskDispatchService)
-        : botGateway.getSurfaceTaskDispatcher(),
+        : botGateway.getSurfaceTaskDispatcher()) as never,
       legacyUnifiedGateway: foundation.legacyUnifiedGateway || null,
-      echoOutputStage: ServiceRegistry.has(ServiceTokens.OperatorSurfaceEchoOutputStageService)
+      echoOutputStage: (ServiceRegistry.has(ServiceTokens.OperatorSurfaceEchoOutputStageService)
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceEchoOutputStageService)
-        : botGateway.getEchoOutputStage(),
-      hostIdentityService: ServiceRegistry.has(ServiceTokens.OperatorSurfaceHostIdentityService)
+        : botGateway.getEchoOutputStage()) as never,
+      hostIdentityService: (ServiceRegistry.has(ServiceTokens.OperatorSurfaceHostIdentityService)
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfaceHostIdentityService)
-        : botGateway.getHostIdentityService(),
+        : botGateway.getHostIdentityService()) as never,
       webUserId: resolveCanonicalActorUserId(),
     });
   }
 
   botGateway.attachSharedSurfaceCommandService(sharedSurfaceApi);
-  coreOrchestrator.attachSurfaceTaskDispatcher(botGateway.getSurfaceTaskDispatcher());
+  coreOrchestrator.attachSurfaceTaskDispatcher(botGateway.getSurfaceTaskDispatcher() as never);
   coreOrchestrator.attachSharedSurfaceCommandService(sharedSurfaceApi);
   coreOrchestrator.attachAgentGateway(foundation.agentGateway);
-  coreOrchestrator.registerGateway('telegram', botGateway);
+  coreOrchestrator.registerGateway('telegram', botGateway as never);
 
   if (foundation.contextEngine) {
     coreOrchestrator.attachContextEngine(foundation.contextEngine);
@@ -108,7 +110,7 @@ export function composeSurfaceRuntime(
   if (foundation.legacyUnifiedGateway) {
     coreOrchestrator.attachLegacyUnifiedGatewayAdapter(foundation.legacyUnifiedGateway);
   }
-  coreOrchestrator.attachEchoOutputStage(botGateway.getEchoOutputStage());
+  coreOrchestrator.attachEchoOutputStage(botGateway.getEchoOutputStage() as never);
   botGateway.attachCoreOrchestrator(coreOrchestrator);
 
   if (foundation.episodicMemoryBridge) {
@@ -150,24 +152,25 @@ export function composeSurfaceRuntime(
     `CentralChannelRuntime attached symmetrically to ${adapterCount} registered channel adapters.`,
   );
 
-  const sharedChannelBroadcastGateways: Partial<Record<string, BroadcastCapableGateway>> = { ...gateways } as Partial<Record<string, BroadcastCapableGateway>>;
+  const sharedChannelBroadcastGateways: Partial<Record<string, BroadcastCapableGateway>> =
+    { ...gateways } as unknown as Partial<Record<string, BroadcastCapableGateway>>;
 
   if (ServiceRegistry.has(ServiceTokens.OperatorChannelActionService)) {
     ServiceRegistry.get(ServiceTokens.OperatorChannelActionService)
-      .attachBroadcastGateway('telegram', botGateway);
+      .attachBroadcastGateway('telegram', botGateway as never);
   }
 
   sharedSurfaceCommandService.attachChannelBroadcastGateways(sharedChannelBroadcastGateways);
-  botGateway.attachChannelBroadcastGateways(sharedChannelBroadcastGateways);
+  botGateway.attachChannelBroadcastGateways(sharedChannelBroadcastGateways as Record<string, unknown>);
   botGateway.attachChannelIngressGateways({
     whatsapp: gateways.whatsapp,
     instagram: gateways.instagram,
     slack: gateways.slack,
     teams: gateways.teams,
-  });
+  } as Record<string, unknown>);
 
   for (const gatewayKey of Object.keys(gateways) as SurfaceGatewayKey[]) {
-    coreOrchestrator.registerGateway(gatewayKey, gateways[gatewayKey]);
+    coreOrchestrator.registerGateway(gatewayKey as never, gateways[gatewayKey] as never);
   }
 
   sharedGatewayChannelRegistry.setRuntimeAdapters(buildRuntimeChannelAdapters({ ...gateways }, true));
@@ -188,26 +191,30 @@ export function composeSurfaceRuntime(
   };
 }
 
+/**
+ * Compose surface gateways polymorphically: every channel module that
+ * declares a surface factory contributes its gateway; per-channel
+ * construction policies live inside the modules. The primary surface
+ * gateway (constructed during the foundation phase) is passed through.
+ */
 function buildSurfaceGateways(
   coreOrchestrator: CoreOrchestrator,
   foundation: BootstrapFoundation,
-  botGateway: BotGateway,
+  botGateway: IBotGateway,
 ): SurfaceGatewayMap {
-  return {
-    telegram: botGateway,
-    discord: config.discordBotToken
-      ? new DiscordChannelGateway(coreOrchestrator)
-      : new DiscordBridgeGateway({
-          broker: coreOrchestrator,
-          agentGateway: foundation.agentGateway,
-          logRepo: foundation.logRepo,
-        }),
-    whatsapp: new WhatsAppChannelGateway(coreOrchestrator),
-    instagram: new InstagramGateway(coreOrchestrator),
-    slack: new SlackChannelGateway(coreOrchestrator),
-    signal: new SignalGateway(coreOrchestrator),
-    imessage: new IMessageGateway(coreOrchestrator),
-    teams: new TeamsGateway(coreOrchestrator),
-    email: new EmailGateway(coreOrchestrator),
-  };
+  const gateways: SurfaceGatewayMap = { telegram: botGateway };
+  for (const module of listChannelGatewayModules()) {
+    // The primary surface gateway is already constructed by the foundation
+    // phase (startZavorthControlSurface resolves the telegram module); skip
+    // re-construction here.
+    if (module.id === 'telegram' || !module.createSurfaceGateway) {
+      continue;
+    }
+    try {
+      gateways[module.id] = module.createSurfaceGateway({ coreOrchestrator, foundation }) as IBotGateway | ISurfaceGateway;
+    } catch (error: unknown) {
+      logger.warn(`[Bootstrap] surface gateway construction failed for "${module.id}"; continuing without it.`, error);
+    }
+  }
+  return gateways;
 }

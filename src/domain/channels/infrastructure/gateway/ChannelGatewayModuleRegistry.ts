@@ -25,6 +25,15 @@ export interface IChannelGatewayModule {
    * enrichment and casts after construction, so the factory returns `unknown`.
    */
   createGateway(options: WebhookGatewayOptions): unknown;
+  /**
+   * Optional surface-gateway factory for the orchestrator-driven surface
+   * runtime. Receives a construction context ({ coreOrchestrator, foundation,
+   * supervisor }) and returns a duck-typed surface gateway. The bootstrap
+   * composes surface gateways polymorphically through this hook; per-channel
+   * construction policies (like the discord native-token versus bridge
+   * decision) live inside the channel's own module, never in the bootstrap.
+   */
+  createSurfaceGateway?(context: unknown): unknown;
   isConfigured(): boolean;
 }
 

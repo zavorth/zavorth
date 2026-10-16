@@ -33,7 +33,9 @@ import {
 import { buildTelegramPolicyContext } from './bot-gateway/support/TelegramPolicyContext.js';
 
 
-export class BotGateway extends BotGatewayState implements LiveChannelBroadcastGatewayContract {
+import type { IBotGateway } from '../../../../channels/domain/contracts/IBotGateway.js';
+
+export class BotGateway extends BotGatewayState implements LiveChannelBroadcastGatewayContract, IBotGateway {
   constructor(
     token: string,
     private taskManager: TaskManager,

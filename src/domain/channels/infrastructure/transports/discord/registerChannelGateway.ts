@@ -6,7 +6,7 @@
 
 import { config } from '../../../../../config/index.js';
 import { DiscordGateway } from './DiscordGateway.js';
-import { DiscordChannelGateway } from './wiring/DiscordChannelGateway.js';
+import { DiscordChannelGateway } from './wiring/discordChannelWiring.js';
 import { DiscordBridgeGateway } from './index.js';
 import { discordDescriptor } from '../channelDescriptorCatalog.js';
 import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';

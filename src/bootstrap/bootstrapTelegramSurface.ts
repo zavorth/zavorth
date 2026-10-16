@@ -1,37 +1,32 @@
-import { config } from '../config/index.js';
-import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
-import { TelegramChannelGateway } from './telegramChannelWiring.js';
+import { logger } from '../logger.js';
+import { loadChannelGatewayModules } from '../domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
+import { resolveChannelGatewayModule } from '../domain/channels/infrastructure/gateway/ChannelGatewayModuleRegistry.js';
+import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type {
   BootstrapFoundation,
   BootstrapSupervisor,
 } from './bootstrapTypes.js';
-import { logger } from '../logger.js';
 
+/**
+ * Compose the primary bot surface gateway.
+ *
+ * Plugin-first: the gateway is constructed by the telegram transport's
+ * self-registered module (transports/telegram/wiring), never imported here.
+ * This file holds zero telegram imports, which is what makes deleting the
+ * telegram transport folder a compile-safe operation for the whole repository.
+ */
 export async function startZavorthControlSurface(
   foundation: BootstrapFoundation,
   supervisor: BootstrapSupervisor,
-): Promise<BotGateway> {
-  // Phase C4.1: the canonical TelegramChannel is the official Telegram
-  // channel. TelegramChannelGateway is a BotGateway-compatible facade whose
-  // telegram lifecycle is owned by the canonical channel; the legacy
-  // BotGateway surface spine is preserved as the facade's implementation
-  // detail (not deleted).
-  const botGateway = new TelegramChannelGateway(
-    config.telegramBotToken,
-    foundation.taskManager,
-    foundation.logRepo,
-    foundation.runtimeComposition,
-    {
-      runtimeProfileService: foundation.runtimeProfileService,
-      contextEngine: foundation.contextEngine,
-      legacyUnifiedGateway: foundation.legacyUnifiedGateway,
-      agentGateway: foundation.agentGateway,
-      capabilityLifecycleService: foundation.capabilityLifecycleService,
-      mcpRuntimeService: foundation.mcpRuntime,
-      mcpCapabilityControlPlaneService: foundation.mcpCapabilityControlPlaneService,
-    },
-    foundation,
-  );
+): Promise<IBotGateway> {
+  await loadChannelGatewayModules();
+  const telegramModule = resolveChannelGatewayModule('telegram');
+  if (!telegramModule?.createSurfaceGateway) {
+    throw new Error(
+      'The telegram surface gateway module is unavailable: the telegram transport self-registration did not load. Run with the transports directory present or re-scan channel modules.',
+    );
+  }
+  const botGateway = telegramModule.createSurfaceGateway({ foundation, supervisor }) as IBotGateway;
 
   supervisor.updateProgress('web-surface');
   logger.info('[BOOT] web-surface');

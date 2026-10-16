@@ -19,6 +19,6 @@ registerChannelGatewayModule({
   // The primary surface gateway (BotGateway facade) is constructed by the
   // channel wiring; the bootstrap resolves it through this hook without any
   // compile-time telegram dependency.
-  createSurfaceGateway: (context) => createTelegramSurfaceGateway(context),
+  createSurfaceGateway: (context) => createTelegramSurfaceGateway(context as Parameters<typeof createTelegramSurfaceGateway>[0]),
   isConfigured: () => Boolean(String(config.telegramBotToken || '').trim() && String(config.telegramDefaultChatId || '').trim()),
 });

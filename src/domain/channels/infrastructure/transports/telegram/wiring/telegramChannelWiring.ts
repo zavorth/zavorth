@@ -24,26 +24,43 @@
  *                     shared ChannelRuntimeEventBusPort
  */
 
-import { config } from '../config/index.js';
-import { AgentActionBarrier } from '../domain/agent-control/AgentActionBarrier.js';
-import { SqliteTurnControlStore } from '../domain/agent-control/SqliteTurnControlStore.js';
-import { resolveChannelSurfaceOps } from '../domain/channels/application/surface-ports/ChannelSurfaceOpsResolver.js';
-import type { ChannelRuntimeEventBusPort } from '../domain/channels/domain/ports/ChannelRuntimeEventBusPort.js';
-import type { CentralChannelRuntimeContract } from '../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
-import { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
+import { config } from '../../../../../../config/index.js';
+import { AgentActionBarrier } from '../../../../../../domain/agent-control/AgentActionBarrier.js';
+import { SqliteTurnControlStore } from '../../../../../../domain/agent-control/SqliteTurnControlStore.js';
+import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
+import type { ChannelRuntimeEventBusPort } from '../../../../domain/ports/ChannelRuntimeEventBusPort.js';
+import type { CentralChannelRuntimeContract } from '../../../channel-core/CentralChannelRuntimeContract.js';
+import { BotGateway } from '../BotGateway.js';
 import {
   TelegramChannel,
   type TelegramTransportApi,
-} from '../domain/channels/infrastructure/transports/telegram/TelegramChannel.js';
-import type { BotGatewayRuntimeOptions } from '../domain/channels/infrastructure/transports/telegram/bot-gateway/BotGatewayBootstrapTypes.js';
-import type { TaskManager } from '../orchestrator/TaskManager.js';
-import type { AgentRunRuntimeEventType } from '../runtime/agent/index.js';
-import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgressRuntimeBridgeService.js';
-import type { RuntimeCompositionService } from '../services/RuntimeCompositionService.js';
-import type { LogRepository } from '../storage/LogRepository.js';
-import { ServiceRegistry } from './ServiceRegistry.js';
-import { ServiceTokens } from './ServiceTokens.js';
-import type { BootstrapFoundation } from './bootstrapTypes.js';
+} from '../TelegramChannel.js';
+import type { BotGatewayRuntimeOptions } from '../bot-gateway/BotGatewayBootstrapTypes.js';
+import type { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import type { AgentRunRuntimeEventType } from '../../../../../../runtime/agent/index.js';
+import { ChannelProgressRuntimeBridgeService } from '../../../../../../services/ChannelProgressRuntimeBridgeService.js';
+import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';
+import type { LogRepository } from '../../../../../../storage/LogRepository.js';
+import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
+import type { BootstrapFoundation, BootstrapSupervisor } from '../../../../../../bootstrap/bootstrapTypes.js';
+
+export function createTelegramSurfaceGateway(context: {
+  foundation: BootstrapFoundation;
+  supervisor?: BootstrapSupervisor;
+}): TelegramChannelGateway {
+  return new TelegramChannelGateway(
+    config.telegramBotToken,
+    context.foundation.taskManager,
+    context.foundation.logRepo,
+    context.foundation.runtimeComposition,
+    {
+      mcpRuntimeService: context.foundation.mcpRuntime,
+      mcpCapabilityControlPlaneService: context.foundation.mcpCapabilityControlPlaneService,
+    },
+    context.foundation,
+  );
+}
 
 /**
  * BotGateway-compatible facade exposing the canonical TelegramChannel as
