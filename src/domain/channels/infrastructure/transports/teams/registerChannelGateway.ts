@@ -12,8 +12,7 @@ import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModule
 registerChannelGatewayModule({
   id: 'teams',
   descriptor: teamsDescriptor,
-  // Legacy gateway constructors are heterogeneous; the shared options object
-  // is forwarded exactly as the former static manifest did.
   createGateway: (options) => new TeamsGateway(options as never),
+  createSurfaceGateway: (context) => new TeamsGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.teamsWebhookUrl || '').trim()),
 });

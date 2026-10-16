@@ -12,8 +12,7 @@ import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModule
 registerChannelGatewayModule({
   id: 'imessage',
   descriptor: imessageDescriptor,
-  // Legacy gateway constructors are heterogeneous; the shared options object
-  // is forwarded exactly as the former static manifest did.
   createGateway: (options) => new IMessageGateway(options as never),
+  createSurfaceGateway: (context) => new IMessageGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.imessageBridgeUrl || '').trim() || String(config.imessageBridgeScript || '').trim()),
 });

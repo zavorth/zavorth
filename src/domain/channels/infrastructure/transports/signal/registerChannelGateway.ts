@@ -12,8 +12,7 @@ import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModule
 registerChannelGatewayModule({
   id: 'signal',
   descriptor: signalDescriptor,
-  // Legacy gateway constructors are heterogeneous; the shared options object
-  // is forwarded exactly as the former static manifest did.
   createGateway: (options) => new SignalGateway(options as never),
+  createSurfaceGateway: (context) => new SignalGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.signalJsonRpcUrl || '').trim() || String(config.signalCliPath || '').trim()),
 });

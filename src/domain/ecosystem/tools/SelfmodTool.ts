@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { BaseTool } from './BaseTool.js';
-import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
-import type { ILlmProvider } from '../../../providers/domain/ports/ILanguageModelProvider.js';
+import type { ToolDefinition, ILlmProvider } from '../../../providers/ILlmProvider.js';
 import { SelfModificationCommandService } from '../../governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type {
   MultiFilePreviewInput,
@@ -263,9 +262,6 @@ export class SelfmodTool extends BaseTool {
           changes: plan.changes,
           validationPlan: plan.validationPlan,
           resourceImpact: plan.resourceImpact,
-          requiresApproval: plan.requiresApproval,
-          approvalReasons: plan.approvalReasons,
-          blockedCandidates: plan.blockedCandidates,
         });
       }
 

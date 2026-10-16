@@ -12,8 +12,7 @@ import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModule
 registerChannelGatewayModule({
   id: 'instagram',
   descriptor: instagramDescriptor,
-  // Legacy gateway constructors are heterogeneous; the shared options object
-  // is forwarded exactly as the former static manifest did.
   createGateway: (options) => new InstagramGateway(options as never),
+  createSurfaceGateway: (context) => new InstagramGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.instagramAccessToken || '').trim()),
 });

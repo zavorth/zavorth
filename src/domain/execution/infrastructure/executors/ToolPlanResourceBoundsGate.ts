@@ -16,7 +16,7 @@
  */
 
 import type { ApprovalPresentationCard } from '../../../../contracts/approval/ApprovalPresentationContract.js';
-import type { ProofEvent, ProofEventAppendInput } from '../../../../contracts/proof/ProofLedgerContract.js';
+import type { ProofEvent } from '../../../../contracts/proof/ProofLedgerContract.js';
 import { ApprovalPresentationService, type LooseApprovalRequestInput } from '../../../governance/infrastructure/approvals/ApprovalPresentationService.js';
 import {
   describeToolResourceBounds,
@@ -27,7 +27,7 @@ import {
   type ToolSecurityApprovalEnvelope,
   type ToolSecurityBatchApprovalEnvelope,
 } from '../../../security/ToolApprovalEnvelope.js';
-import { ProofLedgerService } from '../proof/ProofLedgerService.js';
+import { ProofLedgerService, type ProofEventAppendInput } from '../proof/ProofLedgerService.js';
 
 /** Arg keys whose string values are treated as filesystem targets. */
 const PATH_LIKE_ARG_KEY = /^(?:path|paths|file|files|filePath|file_path|target_file|targetFile|target|dir|directory|workspace|root|basePath|base_path)$/i;

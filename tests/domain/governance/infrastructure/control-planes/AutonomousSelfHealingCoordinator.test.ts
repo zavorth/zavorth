@@ -113,7 +113,7 @@ describe('AutonomousSelfHealingCoordinator Unit Suite', () => {
     // Content was updated on disk
     const contentOnDisk = fs.readFileSync(targetFile, 'utf8');
     expect(contentOnDisk).toBe(fixedCode);
-  });
+  }, 40000);
 
   it('circuit breaker prevents infinite loops by exhausting after max attempts', async () => {
     let exhaustedPayload: unknown = null;

@@ -6,14 +6,14 @@
 
 import { config } from '../../../../../config/index.js';
 import { WhatsAppGateway } from './WhatsAppGateway.js';
+import { WhatsAppChannelGateway } from './wiring/whatsappChannelWiring.js';
 import { whatsappDescriptor } from '../channelDescriptorCatalog.js';
 import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
 
 registerChannelGatewayModule({
   id: 'whatsapp',
   descriptor: whatsappDescriptor,
-  // Legacy gateway constructors are heterogeneous; the shared options object
-  // is forwarded exactly as the former static manifest did.
   createGateway: (options) => new WhatsAppGateway(options as never),
+  createSurfaceGateway: (context) => new WhatsAppChannelGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.whatsappBridgeUrl || '').trim() || String(config.whatsappWebhookUrl || '').trim()),
 });
