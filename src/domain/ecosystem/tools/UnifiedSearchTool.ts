@@ -30,6 +30,7 @@ import type {
   SearchQueryMode,
   SearchEvidenceDomain,
 } from '../../../contracts/SearchQueryContract.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 // Tool
 
@@ -38,6 +39,15 @@ export class UnifiedSearchTool extends BaseTool {
 
   public readonly description: string =
     'Searches current information on the internet. Supports quick search, deep search with evidence ranking, and grounded search with synthesis and citations.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'web-search',
+      requiredTrustLevel: 'workspace_write',
+      tags: ['web', 'search', 'network'],
+      exposure: 'on-demand',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

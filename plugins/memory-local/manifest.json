@@ -29,7 +29,8 @@
         "name": "memory_write",
         "aliases": ["mem_write"],
         "usage": "{ key, value, tags? }"
-      }
+      },
+      "declarative": { "category": "memory", "requiredTrustLevel": "workspace_write", "tags": ["memory", "write"], "exposure": "on-demand" }
     },
     {
       "id": "memory.search",
@@ -41,7 +42,8 @@
         "name": "memory_search",
         "aliases": ["mem_search"],
         "usage": "{ query, limit? }"
-      }
+      },
+      "declarative": { "category": "memory", "requiredTrustLevel": "read_only", "tags": ["memory", "search"], "exposure": "on-demand" }
     },
     {
       "id": "memory.get",
@@ -53,7 +55,8 @@
         "name": "memory_get",
         "aliases": ["mem_get"],
         "usage": "{ key }"
-      }
+      },
+      "declarative": { "category": "memory", "requiredTrustLevel": "read_only", "tags": ["memory", "get"], "exposure": "on-demand" }
     }
   ],
   "permissions": [

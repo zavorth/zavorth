@@ -12,6 +12,7 @@ import type { CostBudgetService } from '../../domain/governance/infrastructure/t
 import type { TelemetryRuntimeService } from '../../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import type { TokenBudgetService } from '../../domain/governance/infrastructure/telemetry/TokenBudgetService.js';
 import type { ToolRuntimeService } from '../tools/ToolRuntimeService.js';
+import type { TaskCapabilityDirectives } from '../../shared/runtime/agent/tools/TaskCapabilityDirectives.js';
 import type {
   WorkspaceResponseStyle,
   WorkspaceTaskKind,
@@ -81,8 +82,13 @@ export type GraphExecutionProfile = {
     | 'code_readonly'
     | 'code_write'
     | 'automation';
-  preferredToolNames: string[];
-  blockedToolNames: string[];
+  /**
+   * Declarative capability directives for tool curation (F3): the task
+   * declares required/excluded capability tags and required categories —
+   * never tool names. `selectToolDefinitionsForProfile` crosses them with
+   * each tool's declarative metadata.
+   */
+  toolCapabilityDirectives: TaskCapabilityDirectives;
   deliveryProfile:
     | 'direct'
     | 'summary_first'

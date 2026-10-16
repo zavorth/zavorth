@@ -25,7 +25,8 @@
       "label": "Scan Text",
       "summary": "Scan text for secret-like patterns.",
       "artifactKinds": ["secrets.finding"],
-      "command": { "name": "secrets_scan", "aliases": ["scan_secrets"], "usage": "{ text }" }
+      "command": { "name": "secrets_scan", "aliases": ["scan_secrets"], "usage": "{ text }" },
+      "declarative": { "category": "security", "requiredTrustLevel": "system_admin", "tags": ["security", "secrets", "scan"], "exposure": "on-demand" }
     },
     {
       "id": "secrets.scan_path",
@@ -33,7 +34,8 @@
       "label": "Scan Path",
       "summary": "Scan a workspace-relative file for secrets.",
       "artifactKinds": ["secrets.finding"],
-      "command": { "name": "secrets_scan_path", "aliases": [], "usage": "{ path }" }
+      "command": { "name": "secrets_scan_path", "aliases": [], "usage": "{ path }" },
+      "declarative": { "category": "security", "requiredTrustLevel": "system_admin", "tags": ["security", "secrets", "scan", "path"], "exposure": "on-demand" }
     },
     {
       "id": "secrets.summary",

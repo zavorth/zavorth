@@ -377,7 +377,11 @@ export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCo
       this.promotedRoot(userId),
       `${slugify(draft.title)}-${draft.id.slice(-8)}`,
     );
-    const skillName = `exp-${slugify(draft.title)}-${draft.id.slice(-8)}`;
+    // Skill names are validated against the SKILL.md frontmatter schema
+    // (lowercase slug, max 64 chars), so the title slug is capped while the
+    // 8-char draft id suffix is always preserved.
+    const titleSlug = slugify(draft.title).slice(0, 50).replace(/-+$/g, '') || 'skill';
+    const skillName = `exp-${titleSlug}-${draft.id.slice(-8)}`;
     const runtimeSkillPath = path.join(this.projectRoot, '.agents', 'skills', skillName);
     return { auditDest, skillName, runtimeSkillPath };
   }

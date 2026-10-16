@@ -6,6 +6,7 @@ import { PluginOsSuggestService } from '../../../services/PluginOsSuggestService
 import { CapabilityMissService } from '../../../services/CapabilityMissService.js';
 import { config as runtimeConfig } from '../../../config/index.js';
 import { logger } from '../../../logger.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 /**
  * Daily agent tool: suggest a plugin for the user's need with Enable vs Recommend-only.
@@ -18,6 +19,15 @@ export class PluginSuggestTool extends BaseTool {
     'When the user needs a capability that may come from a Plugin OS package or skill, ' +
     'suggest install/enable paths with Enable vs Recommend-only actions. ' +
     'Prefer missingTool when a named tool failed. Never enables plugins automatically.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'plugins',
+      requiredTrustLevel: 'read_only',
+      tags: ['plugin', 'suggest'],
+      exposure: 'on-demand',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

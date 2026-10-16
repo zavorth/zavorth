@@ -9,6 +9,7 @@ import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
 import { WorkerDelegationRouterService } from '../../../services/WorkerDelegationRouterService.js';
 import { SkillWorkerDiscoveryService } from '../../../services/SkillWorkerDiscoveryService.js';
 import { logger } from '../../../logger.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 type AgentDiscoveryResult = {
   found: boolean;
@@ -28,6 +29,15 @@ export class AgentManagerTool extends BaseTool {
   public readonly name = 'agent_manager';
   public readonly description =
     'Worker mesh + external agents: list/register/discover/health/invoke. Brand-agnostic — use path, CLI command, or URL. Includes internal:* workers (subagent roles).';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'agent-runtime',
+      requiredTrustLevel: 'workspace_write',
+      tags: ['agent', 'worker', 'mesh'],
+      exposure: 'on-demand',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters = {
     type: 'object' as const,

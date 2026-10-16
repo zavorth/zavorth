@@ -6,6 +6,7 @@ import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import type { SessionContinuumService } from '../../../services/SessionContinuumService.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 interface SearchResult {
   session_id: string;
@@ -21,6 +22,15 @@ export class ZavorthSessionSearchTool extends BaseTool {
 
   public readonly description =
     'Searches past Zavorth conversations and sessions. Supports full-text search, date filtering, channel filtering, message type filtering, and relevance ranking. Backed by the session continuum / Mnemos recall store when available.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'session-memory',
+      requiredTrustLevel: 'read_only',
+      tags: ['session', 'search', 'memory'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

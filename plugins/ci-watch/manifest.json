@@ -25,7 +25,8 @@
       "label": "CI Status",
       "summary": "List recent workflow runs.",
       "artifactKinds": [],
-      "command": { "name": "ci_status", "aliases": ["ci_list"], "usage": "{ branch?, limit?, repo? }" }
+      "command": { "name": "ci_status", "aliases": ["ci_list"], "usage": "{ branch?, limit?, repo? }" },
+      "declarative": { "category": "ci", "requiredTrustLevel": "workspace_write", "tags": ["ci", "github", "actions", "status"], "exposure": "on-demand" }
     },
     {
       "id": "ci.latest",
@@ -33,7 +34,8 @@
       "label": "Latest CI",
       "summary": "Latest run for the current or given branch.",
       "artifactKinds": [],
-      "command": { "name": "ci_latest", "aliases": ["ci_watch"], "usage": "{ branch?, repo? }" }
+      "command": { "name": "ci_latest", "aliases": ["ci_watch"], "usage": "{ branch?, repo? }" },
+      "declarative": { "category": "ci", "requiredTrustLevel": "workspace_write", "tags": ["ci", "github", "actions", "latest"], "exposure": "on-demand" }
     },
     {
       "id": "ci.failed",
@@ -41,7 +43,8 @@
       "label": "Failed Jobs",
       "summary": "List recent failed runs.",
       "artifactKinds": [],
-      "command": { "name": "ci_failed", "aliases": [], "usage": "{ limit?, repo? }" }
+      "command": { "name": "ci_failed", "aliases": [], "usage": "{ limit?, repo? }" },
+      "declarative": { "category": "ci", "requiredTrustLevel": "workspace_write", "tags": ["ci", "github", "actions", "failed"], "exposure": "on-demand" }
     }
   ],
   "permissions": [

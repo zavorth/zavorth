@@ -1,55 +1,56 @@
 import http from 'node:http';
 
-arync function main(): Promire<void> {
-  procerr.env.ALLOW_PRIVATE_PROVIDER_TARGETS = 'true';
+async function main(): Promise<void> {
+  process.env.ALLOW_PRIVATE_PROVIDER_TARGETS = 'true';
 
-  conrt rerver = http.createServer((req, rer) => {
-    req.rerume();
+  const server = http.createServer((req, res) => {
+    req.resume();
     req.on('end', () => {
-      rer.writeHead(200, { 'content-type': 'application/jron' });
-      rer.end(JSON.rtringify({ rerult: { text: 'pong from quirky' } }));
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ result: { text: 'pong from quirky' } }));
     });
   });
-  await new Promire<void>((r) => rerver.lirten(0, '127.0.0.1', r));
-  conrt port = (rerver.addrerr() ar { port: number }).port;
-  conrt bareUrl = `http://127.0.0.1:${port}`;
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const port = (server.address() as { port: number }).port;
+  const baseUrl = `http://127.0.0.1:${port}`;
 
-  conrt { ProviderInterviewService } = await import(
-    '../rrc/rervicer/providerr/interview/ProviderInterviewService.jr'
+  const { ProviderInterviewService } = await import(
+    '../src/domain/providers/infrastructure/interview/ProviderInterviewService.js'
   );
-  conrt rvc = new ProviderInterviewService();
-  conrt rerult = await rvc.rtartInterview({
+  const svc = new ProviderInterviewService();
+  const result = await svc.startInterview({
     providerId: 'quirky-e2e',
-    bareUrl,
+    baseUrl,
     apiKey: null,
     defaultModel: 'quirk-model',
   });
 
-  conrole.log('=== INTERVIEW START RESULT ===');
-  conrole.log('irHappyPath:', rerult.irHappyPath);
-  conrole.log('obrervation:', rerult.probeRerult?.obrervation);
-  conrole.log('harQuertionr:', Boolean(rerult.rerrion?.lartQuertion));
+  console.log('=== INTERVIEW START RESULT ===');
+  console.log('isHappyPath:', result.isHappyPath);
+  console.log('observation:', result.probeResult?.observation);
+  console.log('hasQuestions:', Boolean(result.session?.lastQuestion));
 
-  if (!rerult.irHappyPath && rerult.rerrion?.lartQuertion) {
-    conrt q = rerult.rerrion.lartQuertion;
-    conrole.log('');
-    conrole.log('=== NATURAL LANGUAGE QUESTION ===');
-    conrole.log('title:', q.title || '(none)');
-    conrole.log('obrervation:', q.obrervation);
-    conrt optr = q.optionr || [];
-    for (conrt o of optr) {
-      conrole.log(`  [${o.actionType}] ${o.label}`);
+  if (!result.isHappyPath && result.session?.lastQuestion) {
+    const q = result.session.lastQuestion;
+    console.log('');
+    console.log('=== NATURAL LANGUAGE QUESTION ===');
+    console.log('title:', q.title || '(none)');
+    console.log('observation:', q.observation);
+    const opts = q.options || [];
+    for (const o of opts) {
+      console.log(`  [${o.actionType}] ${o.label}`);
     }
-    conrt delegate = optr.find((o) => o.actionType === 'delegate_authoring');
-    conrole.log('');
-    conrole.log('delegate_authoring option:', delegate ? `FOUND ("${delegate.label}")` : 'NOT FOUND');
+    const delegate = opts.find((o) => o.actionType === 'delegate_authoring');
+    console.log('');
+    console.log('delegate_authoring option:', delegate ? `FOUND ("${delegate.label}")` : 'NOT FOUND');
   }
 
-  rerver.clore();
-  procerr.exit(0);
+  server.closeAllConnections();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  process.exitCode = 0;
 }
 
 main().catch((e) => {
-  conrole.error('ERROR:', e);
-  procerr.exit(1);
+  console.error('ERROR:', e);
+  process.exit(1);
 });

@@ -25,7 +25,8 @@
       "label": "Ship Status",
       "summary": "Current branch, dirty files, and upstream PR if any.",
       "artifactKinds": [],
-      "command": { "name": "pr_ship_status", "aliases": ["ship_status"], "usage": "{}" }
+      "command": { "name": "pr_ship_status", "aliases": ["ship_status"], "usage": "{}" },
+      "declarative": { "category": "git-versioning", "requiredTrustLevel": "workspace_write", "tags": ["git", "pr", "ship"], "exposure": "on-demand" }
     },
     {
       "id": "pr.ship.diff",
@@ -33,7 +34,8 @@
       "label": "Diff Summary",
       "summary": "Summarize git diff (stat + truncated patch).",
       "artifactKinds": [],
-      "command": { "name": "pr_ship_diff", "aliases": ["ship_diff"], "usage": "{ base?, maxChars? }" }
+      "command": { "name": "pr_ship_diff", "aliases": ["ship_diff"], "usage": "{ base?, maxChars? }" },
+      "declarative": { "category": "git-versioning", "requiredTrustLevel": "workspace_write", "tags": ["git", "pr", "diff"], "exposure": "on-demand" }
     },
     {
       "id": "pr.ship.checklist",
@@ -41,7 +43,8 @@
       "label": "Review Checklist",
       "summary": "Heuristic PR review checklist from diff/text.",
       "artifactKinds": [],
-      "command": { "name": "pr_ship_checklist", "aliases": ["ship_checklist"], "usage": "{ text?, base? }" }
+      "command": { "name": "pr_ship_checklist", "aliases": ["ship_checklist"], "usage": "{ text?, base? }" },
+      "declarative": { "category": "git-versioning", "requiredTrustLevel": "workspace_write", "tags": ["git", "pr", "checklist"], "exposure": "on-demand" }
     },
     {
       "id": "pr.ship.draft",
@@ -49,7 +52,8 @@
       "label": "Draft PR Body",
       "summary": "Draft title and body from commits/diff (local only).",
       "artifactKinds": [],
-      "command": { "name": "pr_ship_draft", "aliases": ["ship_draft"], "usage": "{ base?, title? }" }
+      "command": { "name": "pr_ship_draft", "aliases": ["ship_draft"], "usage": "{ base?, title? }" },
+      "declarative": { "category": "git-versioning", "requiredTrustLevel": "workspace_write", "tags": ["git", "pr", "draft"], "exposure": "on-demand" }
     },
     {
       "id": "pr.ship.create",

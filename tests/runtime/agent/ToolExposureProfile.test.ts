@@ -1,19 +1,35 @@
 import {
   DAILY_OPS_MAX_EXPOSED_TOOLS,
-  DAILY_OPS_PREFERRED_TOOLS,
   FULL_MAX_EXPOSED_TOOLS,
-  SAFE_ALWAYS_EXPOSE_TOOLS,
   SAFE_MAX_EXPOSED_TOOLS,
-  isDailyOpsPreferredTool,
+  isAlwaysExposedTool,
   isDestructiveExposureTool,
   isFullProfileSecurityExposable,
+  isHotPathDeferredBulkTool,
   isProfileAlwaysExpose,
   isSafePluginObservationTool,
+  getToolAffordanceRequirements,
+  filterToolsByCapabilityContext,
   rankingBoostForProfile,
   resolveExposureProfile,
   resolveExposureProfileName,
   resolveMaxExposedTools,
+  type ToolExposureSubject,
 } from '../../../src/runtime/agent/tools/ToolExposureProfile.js';
+import type { ToolDeclarativeMetadata } from '../../../src/domain/ecosystem/tools/ToolDeclarativeMetadata.js';
+
+function declared(overrides: Partial<ToolDeclarativeMetadata>): ToolExposureSubject {
+  const metadata: ToolDeclarativeMetadata = {
+    category: 'workspace',
+    requiredTrustLevel: 'read_only',
+    tags: ['file', 'read'],
+    exposure: 'on-demand',
+    ...overrides,
+  };
+  return { name: 'subject-under-test', metadata: { declarative: metadata } };
+}
+
+const undeclared = (name: string): ToolExposureSubject => ({ name });
 
 describe('ToolExposureProfile', () => {
   describe('resolveMaxExposedTools', () => {
@@ -67,77 +83,94 @@ describe('ToolExposureProfile', () => {
     });
   });
 
-  describe('isProfileAlwaysExpose membership', () => {
-    it('safe profile only force-exposes the baseline always-safe set', () => {
-      for (const name of SAFE_ALWAYS_EXPOSE_TOOLS) {
-        expect(isProfileAlwaysExpose('safe', name)).toBe(true);
+  describe('declarative always-expose (no nominal lists)', () => {
+    it('a tool declaring exposure "always" is always-exposed in every profile regardless of its name', () => {
+      const alwaysTool: ToolExposureSubject = {
+        name: 'totally_arbitrary_surface_xyz',
+        metadata: {
+          declarative: {
+            category: 'meta',
+            requiredTrustLevel: 'read_only',
+            tags: ['introspect'],
+            exposure: 'always',
+          },
+        },
+      };
+      expect(isAlwaysExposedTool(alwaysTool)).toBe(true);
+      expect(isProfileAlwaysExpose('safe', alwaysTool)).toBe(true);
+      expect(isProfileAlwaysExpose('daily-ops', alwaysTool)).toBe(true);
+      expect(isProfileAlwaysExpose('full', alwaysTool)).toBe(true);
+    });
+
+    it('undeclared (legacy) tools are never force-included but stay selectable', () => {
+      for (const name of ['read_file', 'web_search', 'doctor_run', 'activate_capabilities', 'plugin_suggest']) {
+        expect(isProfileAlwaysExpose('safe', undeclared(name))).toBe(false);
+        expect(isProfileAlwaysExpose('daily-ops', undeclared(name))).toBe(false);
       }
-      expect(isProfileAlwaysExpose('safe', 'web_search')).toBe(false);
-      expect(isProfileAlwaysExpose('safe', 'doctor_run')).toBe(false);
-      expect(isProfileAlwaysExpose('safe', 'plugin.github.status')).toBe(false);
     });
 
-    it('daily-ops always-exposes preferred tools and safe plugin observation names', () => {
-      expect(isProfileAlwaysExpose('daily-ops', 'read_file')).toBe(true);
-      expect(isProfileAlwaysExpose('daily-ops', 'web_search')).toBe(true);
-      expect(isProfileAlwaysExpose('daily-ops', 'doctor_run')).toBe(true);
-      expect(isProfileAlwaysExpose('daily-ops', 'pr_ship_draft')).toBe(true);
-      expect(isProfileAlwaysExpose('daily-ops', 'memory_search')).toBe(true);
-      expect(isProfileAlwaysExpose('daily-ops', 'cost_summary')).toBe(true);
-      // bulk marketplace deferred on lean daily-ops; miss path uses plugin_suggest
-      expect(isProfileAlwaysExpose('daily-ops', 'zavorth_skill_marketplace')).toBe(false);
-      expect(isDailyOpsPreferredTool('zavorth_skill_marketplace')).toBe(false);
-      expect(isProfileAlwaysExpose('daily-ops', 'plugin_suggest')).toBe(true);
-      expect(isProfileAlwaysExpose('daily-ops', 'agent_manager')).toBe(true);
-      expect(isDailyOpsPreferredTool('agent_manager')).toBe(true);
-      expect(isDailyOpsPreferredTool('zavorth_delegate')).toBe(true);
-      // full profile still force-exposes marketplace when registered
-      expect(isProfileAlwaysExpose('full', 'zavorth_skill_marketplace')).toBe(true);
-      expect(isProfileAlwaysExpose('daily-ops', 'plugin.marketplace.status')).toBe(true);
-      expect(isProfileAlwaysExpose('daily-ops', 'plugin.os.recommend')).toBe(true);
-      // Destructive / create paths stay out of always-expose.
-      expect(isProfileAlwaysExpose('daily-ops', 'pr_ship_create')).toBe(false);
-      expect(isProfileAlwaysExpose('daily-ops', 'bash_unsafe')).toBe(false);
+    it('bulk marketplace surfaces declared via tag/category are deferred on daily-ops and included on full', () => {
+      const bulk = declared({ category: 'marketplace', tags: ['marketplace', 'install'] });
+      expect(isHotPathDeferredBulkTool(bulk)).toBe(true);
+      expect(isProfileAlwaysExpose('daily-ops', bulk)).toBe(false);
+      expect(isProfileAlwaysExpose('full', bulk)).toBe(true);
+      expect(isProfileAlwaysExpose('safe', bulk)).toBe(false);
+
+      const marketTagOnly = declared({ category: 'store', tags: ['marketplace'] });
+      expect(isHotPathDeferredBulkTool(marketTagOnly)).toBe(true);
+      expect(isHotPathDeferredBulkTool(undeclared('zavorth_skill_marketplace'))).toBe(false);
     });
 
-    it('full profile inherits daily-ops always-expose membership', () => {
-      expect(isProfileAlwaysExpose('full', 'ci_status')).toBe(true);
-      expect(isProfileAlwaysExpose('full', 'github_pr_list')).toBe(true);
-      expect(isProfileAlwaysExpose('full', 'zavorth_tool_catalog')).toBe(true);
-    });
-
-    it('covers core daily-ops preferred membership set', () => {
-      const required = [
-        'read_file',
-        'list_directory',
-        'plugin_recommend',
-        'plugin_suggest',
-        'agent_manager',
-        'zavorth_delegate',
-        'search_query',
-        'doctor_env',
-        'security_scan',
-        'secrets_scan',
-        'github_status',
-        'pr_ship_status',
-        'ci_latest',
-        'task_list',
-        'memory_get',
-        'recall_recent',
-        'session_search',
-      ];
-      for (const name of required) {
-        expect(DAILY_OPS_PREFERRED_TOOLS.has(name)).toBe(true);
-        expect(isDailyOpsPreferredTool(name)).toBe(true);
-        expect(isProfileAlwaysExpose('daily-ops', name)).toBe(true);
-      }
-      // bulk marketplace not on lean preferred set
-      expect(DAILY_OPS_PREFERRED_TOOLS.has('zavorth_skill_marketplace')).toBe(false);
+    it('an on-demand declared tool is never force-included', () => {
+      const onDemand = declared({ exposure: 'on-demand', tags: ['web', 'search'] });
+      expect(isProfileAlwaysExpose('safe', onDemand)).toBe(false);
+      expect(isProfileAlwaysExpose('daily-ops', onDemand)).toBe(false);
+      expect(isProfileAlwaysExpose('full', onDemand)).toBe(false);
     });
   });
 
-  describe('plugin observation + destructive helpers', () => {
-    it('classifies safe plugin.* observation tools', () => {
+  describe('channel affordance requirements from declared tags', () => {
+    it('derives affordance requirements from declared tags instead of tool names', () => {
+      expect(getToolAffordanceRequirements(declared({ tags: ['reaction'] }))).toContain('reactions');
+      expect(getToolAffordanceRequirements(declared({ tags: ['voice', 'tts'] }))).toContain('voice_reply');
+      expect(getToolAffordanceRequirements(declared({ tags: ['live-edit'] }))).toContain('progress_live_edit');
+      expect(getToolAffordanceRequirements(declared({ tags: ['url-button'] }))).toContain('url_button');
+      expect(getToolAffordanceRequirements(declared({ tags: ['inline-button', 'buttons'] }))).toContain('inline_buttons');
+      expect(getToolAffordanceRequirements(declared({ tags: ['file', 'read'] }))).toEqual([]);
+      expect(getToolAffordanceRequirements(undeclared('send_reaction'))).toEqual([]);
+    });
+
+    it('filters tools whose declared affordances are unsupported by the channel', () => {
+      const capabilityContext = {
+        chatId: 'chat-1',
+        evidenceSource: 'test',
+        supportsInlineButtons: false,
+        supportsSlashCommands: true,
+        supportsFreeText: true,
+        supportsReactions: false,
+        supportsProgressLiveEdit: true,
+        supportsVoiceReply: true,
+        supportsUrlButton: true,
+        supportsSelectMenu: false,
+      };
+      const reactionTool = {
+        name: 'arbitrary_reaction_surface',
+        metadata: { declarative: { category: 'channel', requiredTrustLevel: 'read_only', tags: ['reaction'], exposure: 'on-demand' } },
+      };
+      const readerTool = {
+        name: 'arbitrary_reader_surface',
+        metadata: { declarative: { category: 'workspace', requiredTrustLevel: 'read_only', tags: ['file', 'read'], exposure: 'on-demand' } },
+      };
+      const result = filterToolsByCapabilityContext([reactionTool, readerTool], capabilityContext as never);
+      expect(result.visibleTools.map((tool) => tool.name)).toEqual(['arbitrary_reader_surface']);
+      expect(result.removedTools.map((entry) => entry.tool.name)).toEqual(['arbitrary_reaction_surface']);
+      expect(result.removedTools[0]?.missingAffordances).toContain('reactions');
+      expect(result.notices[0]).toContain('reactions unavailable');
+    });
+  });
+
+  describe('plugin observation + destructive safety fallbacks', () => {
+    it('classifies safe plugin.* observation tools by verb vocabulary', () => {
       expect(isSafePluginObservationTool('plugin.foo.status')).toBe(true);
       expect(isSafePluginObservationTool('plugin.bar.list')).toBe(true);
       expect(isSafePluginObservationTool('plugin.search')).toBe(true);
@@ -147,7 +180,7 @@ describe('ToolExposureProfile', () => {
       expect(isSafePluginObservationTool('plugin_recommend')).toBe(false);
     });
 
-    it('flags destructive exposure tools', () => {
+    it('flags destructive exposure tools (safety fallback for undeclared surfaces)', () => {
       expect(isDestructiveExposureTool('rm')).toBe(true);
       expect(isDestructiveExposureTool('bash_unsafe')).toBe(true);
       expect(isDestructiveExposureTool('shell.exec')).toBe(true);
@@ -160,7 +193,7 @@ describe('ToolExposureProfile', () => {
     });
   });
 
-  describe('full profile security exposable + ranking boost', () => {
+  describe('full profile security exposable + declarative ranking boost', () => {
     it('allows safe/review without confirmation; blocks confirmation and danger', () => {
       expect(
         isFullProfileSecurityExposable({
@@ -199,11 +232,17 @@ describe('ToolExposureProfile', () => {
       ).toBe(false);
     });
 
-    it('boosts daily-ops preferred tools for daily-ops/full ranking only', () => {
-      expect(rankingBoostForProfile('safe', 'doctor_run')).toBe(0);
-      expect(rankingBoostForProfile('daily-ops', 'doctor_run')).toBeGreaterThan(0);
-      expect(rankingBoostForProfile('full', 'web_search')).toBeGreaterThan(0);
-      expect(rankingBoostForProfile('daily-ops', 'totally_unknown_tool_xyz')).toBe(0);
+    it('boosts declared always-exposed surfaces and intent tag satisfaction on daily-ops/full only', () => {
+      const alwaysTool = declared({ exposure: 'always' });
+      const intentTool = declared({ tags: ['git', 'diff'] });
+      const offIntentTool = declared({ tags: ['voice'] });
+
+      expect(rankingBoostForProfile('safe', alwaysTool, ['git'])).toBe(0);
+      expect(rankingBoostForProfile('daily-ops', alwaysTool, [])).toBe(25);
+      expect(rankingBoostForProfile('full', alwaysTool, [])).toBe(25);
+      expect(rankingBoostForProfile('daily-ops', intentTool, ['git', 'diff'])).toBe(16);
+      expect(rankingBoostForProfile('daily-ops', offIntentTool, ['git', 'diff'])).toBe(0);
+      expect(rankingBoostForProfile('daily-ops', undeclared('totally_unknown_tool_xyz'), ['git'])).toBe(0);
     });
   });
 });

@@ -14,6 +14,7 @@ import {
 } from '../../../contracts/runtime/TaskRouteContract.js';
 import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
 import { ZavorthProviderFuzzyResolver } from '../../../domain/providers/catalog/ZavorthProviderFuzzyResolver.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export type SpawnBindingRequest = {
   provider: string | null;
@@ -67,6 +68,15 @@ export class ZavorthDelegateTool extends BaseTool {
 
   public readonly description =
     'Delegates tasks to governed subagents with support for parallel batch execution, hierarchical roles, maximum depth, and Zavorth approval integration.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'agent-runtime',
+      requiredTrustLevel: 'workspace_write',
+      tags: ['delegate', 'subagent'],
+      exposure: 'on-demand',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

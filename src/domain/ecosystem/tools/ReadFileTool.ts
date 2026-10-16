@@ -4,6 +4,7 @@ import fs from 'fs';
 import { WorkspaceFsPolicy } from './workspace/WorkspaceFsPolicy.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 /**
  * Allows the agent to read a local text file.
@@ -11,6 +12,15 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 export class ReadFileTool extends BaseTool {
   public readonly name = 'read_file';
   public readonly description = 'Reads the complete contents of a local text file on the host machine. Returns the content as a string.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'filesystem',
+      requiredTrustLevel: 'read_only',
+      tags: ['file', 'read'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters = {
     type: 'object' as const,

@@ -25,11 +25,21 @@ import {
   buildToolExecutionFailure,
   serializeToolFailure,
 } from './ToolExecutionFailure.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export class ActivateCapabilitiesTool extends BaseTool {
   public readonly name = 'activate_capabilities';
   public readonly description =
     'Dynamically discover and activate tools or MCP capabilities mid-turn based on semantic intent, a capability family, or explicit tool names.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'agent-runtime',
+      requiredTrustLevel: 'read_only',
+      tags: ['capability', 'activation', 'discovery'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters = {
     type: 'object' as const,

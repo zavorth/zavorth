@@ -29,7 +29,8 @@
         "name": "cost_summary",
         "aliases": ["cost"],
         "usage": null
-      }
+      },
+      "declarative": { "category": "observability", "requiredTrustLevel": "read_only", "tags": ["cost", "llm", "summary"], "exposure": "on-demand" }
     },
     {
       "id": "cost.reset",

@@ -21,6 +21,7 @@ import {
   type SystemLifecycleBus,
   getSystemLifecycleBus,
 } from '../../../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export type SystemConfigChannel = 'conversation' | 'cli' | 'dashboard' | 'api' | 'system';
 
@@ -98,6 +99,15 @@ export class SystemConfigTool extends BaseTool {
   public readonly name = 'system_config';
   public readonly description =
     'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM providers & models), "channels" (messaging adapters), and "task_routes".';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'system-runtime',
+      requiredTrustLevel: 'system_admin',
+      tags: ['system', 'config', 'governance'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

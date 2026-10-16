@@ -6,6 +6,7 @@ import { PluginRouterService } from '../../../services/PluginRouterService.js';
 import { CapabilityMissService } from '../../../services/CapabilityMissService.js';
 import { config as runtimeConfig } from '../../../config/index.js';
 import { logger } from '../../../logger.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 /**
  * Agent-facing Plugin OS router. Recommends plugins for a natural-language
@@ -17,6 +18,15 @@ export class PluginRecommendTool extends BaseTool {
   public readonly description =
     'Recommend Zavorth Plugin OS packages / skills for a natural-language intent ' +
     'or a structured missingTool. Never enables plugins.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'plugins',
+      requiredTrustLevel: 'read_only',
+      tags: ['plugin', 'recommend'],
+      exposure: 'on-demand',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

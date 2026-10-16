@@ -1,29 +1,29 @@
 ﻿<!DOCTYPE html>
-ml lang="en-US" data-theme="zavorth">
-ad>
-meta charset="UTF-8">
-meta name="viewport" content="width=device-width, initial-scale=1.0">
-meta name="description" content="Zavorth local-first governed assistant home">
-title>Zavorth</title>
-link rel="preconnect" href="https://fonts.googleapis.com">
-link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-link rel="stylesheet" href="styles/base.css">
-link rel="stylesheet" href="styles/layout.css">
-link rel="stylesheet" href="styles/components.css">
-link rel="stylesheet" href="styles/chat.css">
-link rel="stylesheet" href="styles/pages.css">
-link rel="stylesheet" href="styles/overlays.css">
-link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
-link rel="icon" type="image/svg+xml" href="assets/zavorth-icon.svg">
-script type="module" crossorigin src="./assets/index-CySkjda9.js"></script>
+<html lang="en-US" data-theme="zavorth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Zavorth local-first governed assistant home">
+<title>Zavorth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/layout.css">
+<link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/chat.css">
+<link rel="stylesheet" href="styles/pages.css">
+<link rel="stylesheet" href="styles/overlays.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+<link rel="icon" type="image/svg+xml" href="assets/zavorth-icon.svg">
+<script type="module" crossorigin src="./assets/index-CySkjda9.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-aKtaBQYM.js">
   <link rel="modulepreload" crossorigin href="./assets/vendor-pdf-BPxmJfjV.js">
   <link rel="modulepreload" crossorigin href="./assets/runtime-control-XH7jYGYU.js">
   <link rel="modulepreload" crossorigin href="./assets/settings-control-A6JnkJkP.js">
 </head>
 dy>
-div class="core-frame" id="core-frame">
+<div class="core-frame" id="core-frame">
     <div class="offline-banner" data-offline-banner role="status" hidden></div>
     <!-- Top telemetry bar -->
  <header class="bridge" id="bridge">
@@ -325,12 +325,12 @@ div class="core-frame" id="core-frame">
    </div>
    <div class="dock-sys-info"><span class="dock-sys-info__version">v2026.4</span><span class="dock-sys-info__status dock-sys-info__status--live"></span></div>
  </nav>
-/div>
+</div>
 
-!-- Overlays -->
-div class="overlay-shade" id="overlay-shade"></div>
+<!-- Overlays -->
+<div class="overlay-shade" id="overlay-shade"></div>
 
-section class="tool-sheet hidden" id="tool-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tool-sheet-title">
+<section class="tool-sheet hidden" id="tool-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="tool-sheet-title">
  <div class="tool-sheet__handle"></div>
  <div class="tool-sheet__header">
    <div>
@@ -371,9 +371,9 @@ section class="tool-sheet hidden" id="tool-sheet" role="dialog" aria-modal="true
      <span><strong>Voice</strong><small>Speak a task to Zavorth</small></span>
    </button>
  </div>
-/section>
+</section>
 
-section class="trace-sheet hidden" id="trace-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="trace-sheet-title">
+<section class="trace-sheet hidden" id="trace-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="trace-sheet-title">
  <div class="trace-sheet__handle"></div>
  <div class="trace-sheet__header">
    <div>
@@ -396,9 +396,9 @@ section class="trace-sheet hidden" id="trace-sheet" role="dialog" aria-modal="tr
      <small>Send a mission to inspect the runtime from inside.</small>
    </div>
  </div>
-/section>
+</section>
 
-aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+<aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
  <div class="mobile-drawer__header">
    <div>
      <div class="mobile-drawer__eyebrow">Zavorth Home</div>
@@ -429,10 +429,10 @@ aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
    <button class="mobile-drawer__action" type="button" id="mobile-drawer-search">Search</button>
    <span class="mobile-drawer__status">Ready</span>
  </div>
-/aside>
+</aside>
 
-!-- Command Palette -->
-div id="cmd-palette" role="dialog" aria-label="Command palette">
+<!-- Command Palette -->
+<div id="cmd-palette" role="dialog" aria-label="Command palette">
  <div class="cmd-palette__input-frame">
    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
    <input type="text" class="cmd-palette__input" placeholder="Search actions..." id="cmd-input" autocomplete="off" aria-controls="cmd-palette-results">
@@ -447,10 +447,10 @@ div id="cmd-palette" role="dialog" aria-label="Command palette">
    <div class="cmd-palette__item" data-cmd-action="doctor" role="option"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Ready check / Doctor</div>
    <div class="cmd-palette__item" data-cmd-action="export" role="option"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export conversation</div>
  </div>
-/div>
+</div>
 
-!-- Modal -->
-div class="core-modal" id="core-modal">
+<!-- Modal -->
+<div class="core-modal" id="core-modal">
  <div class="core-modal__header">
    <h3 class="core-modal__title" id="core-modal-title">Title</h3>
    <button class="core-modal__close" id="core-modal-close" aria-label="Close dialog"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -460,16 +460,18 @@ div class="core-modal" id="core-modal">
    <button class="core-btn" id="core-modal-cancel">Cancel</button>
    <button class="core-btn core-btn--primary" id="core-modal-confirm">Confirm</button>
  </div>
-/div>
+</div>
 
-!-- Toasts -->
-div id="signal-feed"></div>
+<!-- Toasts -->
+<div id="signal-feed"></div>
 
-script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
-script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
-script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
-script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
-ody>
-tml>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+
+
+</body>
+</html>

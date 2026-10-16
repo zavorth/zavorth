@@ -1,6 +1,8 @@
 ﻿---
 name: discover-research
 description: Use this skill when the user asks for research, literature review, reference mapping, source comparison, academic synthesis, research questions, methodology design, or an evidence-focused search plan.
+aliases:
+  - discover-research
 ---
 
 # Discover Research

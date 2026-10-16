@@ -102,6 +102,8 @@ export type SkillProvenanceMetadata = {
 export interface SkillMetadata {
   name: string;
   description: string;
+  /** Invocation aliases declared in the SKILL.md frontmatter and validated by the loader schema. */
+  aliases?: string[];
   dirPath: string;
   displayDirPath?: string;
   skillFilePath: string;

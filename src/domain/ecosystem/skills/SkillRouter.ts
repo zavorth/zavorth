@@ -12,13 +12,6 @@ interface ExplicitSelection extends SkillSelection {
   reason: string;
 }
 
-const EXPLICIT_SKILL_ALIASES: Record<string, string[]> = {
-  'workflow-orchestrator': ['workflow orchestrator', 'orchestrator mode', 'orchestrator'],
-  'discover-research': ['discover research'],
-  'requirements-analysis': ['requirements analysis'],
-  'system-design': ['system design'],
-};
-
 /**
  * SkillRouter — free-text skill choice is model-owned (LLM only).
  * Explicit skill ids/aliases may short-circuit. No keyword soft-rank layer.
@@ -136,7 +129,7 @@ export class SkillRouter {
   private findExplicitSkillMentions(normalizedMessage: string, skills: SkillMetadata[]): string[] {
     const mentions = skills
       .map((skill) => {
-        const aliases = this.getExplicitAliases(skill.name);
+        const aliases = this.getExplicitAliases(skill);
         let bestIndex = Number.POSITIVE_INFINITY;
 
         for (const alias of aliases) {
@@ -155,12 +148,18 @@ export class SkillRouter {
     return Array.from(new Set(mentions.map((item) => item.skillName)));
   }
 
-  private getExplicitAliases(skillName: string): string[] {
+  /**
+   * Aliases come exclusively from the validated SKILL.md frontmatter carried by
+   * SkillMetadata. Each declared slug is matched in both its hyphenated and its
+   * space-separated form, mirroring how skill ids themselves are matched.
+   */
+  private getExplicitAliases(skill: SkillMetadata): string[] {
     const aliases = new Set<string>();
-    aliases.add(skillName);
-    aliases.add(skillName.replaceAll('-', ' '));
-    for (const alias of EXPLICIT_SKILL_ALIASES[skillName] ?? []) {
-      aliases.add(alias);
+    aliases.add(skill.name);
+    aliases.add(skill.name.replaceAll('-', ' '));
+    for (const declaredAlias of skill.aliases || []) {
+      aliases.add(declaredAlias);
+      aliases.add(declaredAlias.replaceAll('-', ' '));
     }
     return Array.from(aliases);
   }

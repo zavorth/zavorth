@@ -8,6 +8,7 @@ import { McpToolWrapper } from '../tools/McpToolWrapper.js';
 import { ToolRegistry } from '../tools/ToolRegistry.js';
 import { inferCapabilityRiskClass } from '../../../runtime/capability/McpCapabilityBridge.js';
 import { asErrorLike } from '../../../utils/errorLike';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from '../tools/ToolDeclarativeMetadata.js';
 
 interface McpToolInputSchema {
   type?: string;
@@ -116,6 +117,7 @@ export class McpClientManager {
         {
           pluginId: `mcp:${this.name}`,
           source: 'mcp',
+          [TOOL_DECLARATIVE_METADATA_KEY]: buildMcpToolDeclarativeMetadata(this.name, tool.name),
         },
       );
 
@@ -166,4 +168,44 @@ export function normalizeMcpToolName(name: string): string {
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '')
     .slice(0, 64);
+}
+
+/** Slug suitable for declarative categories/tags (lowercase alnum + hyphens). */
+function toDeclarativeSlug(value: string): string {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 48);
+}
+
+/** Semantic lowercase tokens of a remote tool name, deduped and capped. */
+function toDeclarativeToolNameTags(toolName: string): string[] {
+  const tokens = String(toolName || '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length > 0)
+    .map((token) => token.slice(0, 32));
+  return Array.from(new Set(tokens)).slice(0, 4);
+}
+
+/**
+ * Declarative metadata (F3) for a remote MCP tool registered under a
+ * namespaced server id: the capability is external (workspace-write floor),
+ * never always-exposed, and tagged with the server plus tool-name tokens.
+ */
+export function buildMcpToolDeclarativeMetadata(
+  serverId: string,
+  toolName: string,
+): ToolDeclarativeMetadata {
+  const serverTag = toDeclarativeSlug(serverId) || 'server';
+  const toolTags = toDeclarativeToolNameTags(toolName);
+  return {
+    category: `mcp-${serverTag}`,
+    requiredTrustLevel: 'workspace_write',
+    tags: Array.from(new Set(['mcp', serverTag, ...toolTags])),
+    exposure: 'on-demand',
+  };
 }

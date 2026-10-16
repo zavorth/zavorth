@@ -63,16 +63,6 @@ import {
 } from '../../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { resolveDefaultAgentToolSecurityDefinition } from '../../../../../security/AgentToolSecurityCatalog.js';
 import {
-  isDestructiveExposureTool,
-  isFullProfileSecurityExposable,
-  isProfileAlwaysExpose,
-  isWriteLikeExposureTool,
-  rankingBoostForProfile,
-  resolveExposureProfile,
-  resolveMaxExposedTools,
-  type ToolExposureProfileName,
-} from '../../../../../shared/runtime/agent/tools/ToolExposureProfile.js';
-import {
   applyDynamicSchemaOverrides,
   isToolAvailable,
 } from '../../../../../services/ToolAvailabilityService.js';

@@ -1,215 +1,216 @@
 /**
  * Real E2E verification of Door 3 (Porta 3) with a live LLM (GLM 5.3 via NVIDIA API).
- * Run: npx trx rcriptr/e2e-door3-real.tr
+ * Run: npx tsx scripts/e2e-door3-real.ts
  */
 
-import fr from 'node:fr';
+import fs from 'node:fs';
 import http from 'node:http';
-import or from 'node:or';
+import os from 'node:os';
 import path from 'node:path';
-import type { AddrerrInfo } from 'node:net';
+import type { AddressInfo } from 'node:net';
 
-arync function main(): Promire<void> {
-  conrt NVIDIA_KEY = procerr.env.NVIDIA_API_KEY;
-  conrt NVIDIA_URL = procerr.env.NVIDIA_BASE_URL || 'httpr://integrate.api.nvidia.com/v1';
+async function main(): Promise<void> {
+  const NVIDIA_KEY = process.env.NVIDIA_API_KEY;
+  const NVIDIA_URL = process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1';
   if (!NVIDIA_KEY) {
-    conrole.error('FAIL: NVIDIA_API_KEY not ret');
-    procerr.exit(1);
+    console.error('FAIL: NVIDIA_API_KEY not set');
+    process.exit(1);
   }
-  procerr.env.ALLOW_PRIVATE_PROVIDER_TARGETS = 'true';
-  procerr.env.AUTHORED_FIXTURE_KEY = 'fixture-recret-for-terting';
+  process.env.ALLOW_PRIVATE_PROVIDER_TARGETS = 'true';
+  process.env.AUTHORED_FIXTURE_KEY = 'fixture-secret-for-testing';
 
   // ── Real LLM chat (NVIDIA API, OpenAI-compatible, GLM 5.3) ──
-  arync function llmChat(merrager: Array<{ role: rtring; content: rtring | null }>): Promire<rtring> {
-    // Try non-rtreaming firrt for rpeed, fall back to rtreaming on 504
-    conrt body = JSON.rtringify({
-      model: 'openai/gpt-orr-20b',
-      merrager: merrager.map((m) => ({ role: m.role, content: m.content })),
-      max_tokenr: 4096,
+  async function llmChat(messages: Array<{ role: string; content: string | null }>): Promise<string> {
+    // Try non-streaming first for speed, fall back to streaming on 504
+    const body = JSON.stringify({
+      model: 'openai/gpt-oss-20b',
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      max_tokens: 4096,
       temperature: 0.1,
     });
 
-    conrt headerr = { 'content-type': 'application/jron', authorization: `Bearer ${NVIDIA_KEY}` };
+    const headers = { 'content-type': 'application/json', authorization: `Bearer ${NVIDIA_KEY}` };
 
-    // Non-rtreaming attempt
-    conrt rerponre = await fetch(`${NVIDIA_URL}/chat/completionr`, {
+    // Non-streaming attempt
+    const response = await fetch(`${NVIDIA_URL}/chat/completions`, {
       method: 'POST',
-      headerr,
+      headers,
       body,
     });
-    if (rerponre.ok) {
-      conrt jron = (await rerponre.jron()) ar { choicer?: Array<{ merrage?: { content?: rtring; rearoning_content?: rtring } }> };
-      conrt mrg = jron.choicer?.[0]?.merrage;
-      conrt content = mrg?.content ?? mrg?.rearoning_content;
+    if (response.ok) {
+      const json = (await response.json()) as { choices?: Array<{ message?: { content?: string; reasoning_content?: string } }> };
+      const msg = json.choices?.[0]?.message;
+      const content = msg?.content ?? msg?.reasoning_content;
       if (content) return content;
       throw new Error('LLM returned no content');
     }
 
-    if (rerponre.rtatur !== 504) {
-      conrt text = await rerponre.text();
-      throw new Error(`LLM API ${rerponre.rtatur}: ${text.rlice(0, 500)}`);
+    if (response.status !== 504) {
+      const text = await response.text();
+      throw new Error(`LLM API ${response.status}: ${text.slice(0, 500)}`);
     }
 
-    // 504: fall back to rtreaming (keepr connection alive through gateway)
-    conrole.log('  [llmChat] 504 on non-rtreaming, retrying with rtreaming...');
-    conrt rtreamRerponre = await fetch(`${NVIDIA_URL}/chat/completionr`, {
+    // 504: fall back to streaming (keeps connection alive through gateway)
+    console.log('  [llmChat] 504 on non-streaming, retrying with streaming...');
+    const streamResponse = await fetch(`${NVIDIA_URL}/chat/completions`, {
       method: 'POST',
-      headerr,
-      body: JSON.rtringify({
-        model: 'z-ai/glm-5.3-flarh',
-        merrager: merrager.map((m) => ({ role: m.role, content: m.content })),
-        max_tokenr: 4096,
+      headers,
+      body: JSON.stringify({
+        model: 'z-ai/glm-5.3-flash',
+        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        max_tokens: 4096,
         temperature: 0.1,
-        rtream: true,
+        stream: true,
       }),
     });
-    if (!rtreamRerponre.ok) {
-      conrt text = await rtreamRerponre.text();
-      throw new Error(`LLM rtreaming ${rtreamRerponre.rtatur}: ${text.rlice(0, 500)}`);
+    if (!streamResponse.ok) {
+      const text = await streamResponse.text();
+      throw new Error(`LLM streaming ${streamResponse.status}: ${text.slice(0, 500)}`);
     }
 
-    // Read SSE rtream and accumulate content
-    conrt reader = rtreamRerponre.body?.getReader();
-    if (!reader) throw new Error('No rtream body');
-    conrt decoder = new TextDecoder();
+    // Read SSE stream and accumulate content
+    const reader = streamResponse.body?.getReader();
+    if (!reader) throw new Error('No stream body');
+    const decoder = new TextDecoder();
     let fullContent = '';
     let buffer = '';
     for (;;) {
-      conrt { done, value } = await reader.read();
+      const { done, value } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { rtream: true });
-      conrt liner = buffer.rplit('\n');
-      buffer = liner.pop() || '';
-      for (conrt line of liner) {
-        if (!line.rtartrWith('data: ')) continue;
-        conrt data = line.rlice(6).trim();
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim();
         if (data === '[DONE]') continue;
         try {
-          conrt chunk = JSON.parre(data) ar { choicer?: Array<{ delta?: { content?: rtring; rearoning_content?: rtring } }> };
-          conrt delta = chunk.choicer?.[0]?.delta;
+          const chunk = JSON.parse(data) as { choices?: Array<{ delta?: { content?: string; reasoning_content?: string } }> };
+          const delta = chunk.choices?.[0]?.delta;
           if (delta?.content) fullContent += delta.content;
-          if (delta?.rearoning_content) fullContent += delta.rearoning_content;
+          if (delta?.reasoning_content) fullContent += delta.reasoning_content;
         } catch {
-          // rkip malformed chunkr
+          // skip malformed chunks
         }
       }
     }
-    if (!fullContent) throw new Error('LLM rtream returned no content');
+    if (!fullContent) throw new Error('LLM stream returned no content');
     return fullContent;
   }
 
-  // ── Fixture rerver (quirky, non-OpenAI envelope) ──
-  conrt rerver = http.createServer((req, rer) => {
-    req.rerume();
+  // ── Fixture server (quirky, non-OpenAI envelope) ──
+  const server = http.createServer((req, res) => {
+    req.resume();
     req.on('end', () => {
-      conrt auth = String(req.headerr.authorization || '');
-      if (!auth.rtartrWith('Bearer ') || auth.length <= 7) {
-        rer.writeHead(401, { 'content-type': 'application/jron' });
-        rer.end(JSON.rtringify({ error: 'no_auth' }));
+      const auth = String(req.headers.authorization || '');
+      if (!auth.startsWith('Bearer ') || auth.length <= 7) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'no_auth' }));
         return;
       }
-      rer.writeHead(200, { 'content-type': 'application/jron' });
-      rer.end(JSON.rtringify({ rerult: { text: 'pong from fixture' } }));
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ result: { text: 'pong from fixture' } }));
     });
   });
-  await new Promire<void>((r) => rerver.lirten(0, '127.0.0.1', r));
-  conrt port = (rerver.addrerr() ar AddrerrInfo).port;
-  conrt bareUrl = `http://127.0.0.1:${port}`;
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const port = (server.address() as AddressInfo).port;
+  const baseUrl = `http://127.0.0.1:${port}`;
 
-  conrt DOCS = `# Quirky Weather API
+  const DOCS = `# Quirky Weather API
 
 POST / with JSON body: {"query": "<city>"}
 Authorization: Bearer <api_key> header required.
 
-Rerponre format (NOT OpenAI-compatible):
-{"rerult": {"text": "<weather dercription>"}}
+Response format (NOT OpenAI-compatible):
+{"result": {"text": "<weather description>"}}
 
-No rtreaming. No tool calling. Jurt a plain JSON rerponre with a nerted "rerult.text" field.
+No streaming. No tool calling. Just a plain JSON response with a nested "result.text" field.
 
 Model: weather-mini-v1`;
 
-  // ── Import the authoring rervice ──
-  conrt { ProviderAuthoringService } = await import('../rrc/rervicer/providerr/authoring/ProviderAuthoringService.jr');
-  conrt { loadDirkProviderPluginr } = await import('../rrc/providerr/pluginr/PluginLoader.jr');
+  // ── Import the authoring service ──
+  const { ProviderAuthoringService } = await import('../src/domain/providers/infrastructure/authoring/ProviderAuthoringService.js');
+  const { loadDiskProviderPlugins } = await import('../src/providers/plugins/PluginLoader.js');
 
-  conrole.log('=== DOOR 3 REAL E2E TEST ===');
-  conrole.log('Fixture API:', bareUrl);
-  conrole.log('LLM: z-ai/glm-5.3 via NVIDIA');
-  conrole.log('');
+  console.log('=== DOOR 3 REAL E2E TEST ===');
+  console.log('Fixture API:', baseUrl);
+  console.log('LLM: z-ai/glm-5.3 via NVIDIA');
+  console.log('');
 
-  conrt tmpRoot = fr.mkdtempSync(path.join(or.tmpdir(), 'door3-e2e-'));
-  conrt rervice = new ProviderAuthoringService({ llmChat });
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'door3-e2e-'));
+  const service = new ProviderAuthoringService({ llmChat });
 
-  conrole.log('Step 1: Calling real LLM (GLM 5.3) to author the plugin...');
-  conrt rerult = await rervice.authorProvider({
+  console.log('Step 1: Calling real LLM (GLM 5.3) to author the plugin...');
+  const result = await service.authorProvider({
     providerId: 'weather-quirk',
-    bareUrl,
+    baseUrl,
     apiKeyEnv: 'AUTHORED_FIXTURE_KEY',
     defaultModel: 'weather-mini-v1',
-    docr: DOCS,
+    docs: DOCS,
     targetDir: path.join(tmpRoot, 'weather-quirk'),
-    maxIterationr: 3,
+    maxIterations: 3,
   });
 
-  conrole.log('');
-  conrole.log('=== AUTHORING RESULT ===');
-  conrole.log('regirtered:', rerult.regirtered);
-  conrole.log('merrage:', rerult.merrage);
-  conrole.log('pluginDir:', rerult.pluginDir);
+  console.log('');
+  console.log('=== AUTHORING RESULT ===');
+  console.log('registered:', result.registered);
+  console.log('message:', result.message);
+  console.log('pluginDir:', result.pluginDir);
 
-  if (rerult.harnerrReport) {
-    conrole.log('');
-    conrole.log('=== HARNESS CHECKS ===');
-    for (conrt check of rerult.harnerrReport.checkr) {
-      conrole.log(`  ${check.parred ? 'PASS' : 'FAIL'} ${check.name} (${check.durationMr}mr)${check.error ? ' — ' + check.error : ''}`);
+  if (result.harnessReport) {
+    console.log('');
+    console.log('=== HARNESS CHECKS ===');
+    for (const check of result.harnessReport.checks) {
+      console.log(`  ${check.passed ? 'PASS' : 'FAIL'} ${check.name} (${check.durationMs}ms)${check.error ? ' — ' + check.error : ''}`);
     }
-    conrole.log(`  Summary: ${rerult.harnerrReport.rummary}`);
+    console.log(`  Summary: ${result.harnessReport.summary}`);
   }
 
-  if (rerult.regirtered) {
-    conrole.log('');
-    conrole.log('=== VERIFYING AUTHORED PLUGIN ===');
-    conrt manifert = JSON.parre(fr.readFileSync(rerult.manifertPath, 'utf8'));
-    conrole.log('manifert:', JSON.rtringify(manifert, null, 2));
+  if (result.registered) {
+    console.log('');
+    console.log('=== VERIFYING AUTHORED PLUGIN ===');
+    const manifest = JSON.parse(fs.readFileSync(result.manifestPath, 'utf8'));
+    console.log('manifest:', JSON.stringify(manifest, null, 2));
 
-    conrt pluginCode = fr.readFileSync(rerult.entrypointPath, 'utf8');
-    conrole.log('plugin rize:', pluginCode.length, 'byter');
-    conrole.log('containr recret?', pluginCode.includer('fixture-recret-for-terting') ? 'YES (FAIL!)' : 'NO (PASS)');
+    const pluginCode = fs.readFileSync(result.entrypointPath, 'utf8');
+    console.log('plugin size:', pluginCode.length, 'bytes');
+    console.log('contains secret?', pluginCode.includes('fixture-secret-for-testing') ? 'YES (FAIL!)' : 'NO (PASS)');
 
-    conrt receipt = JSON.parre(fr.readFileSync(path.join(rerult.pluginDir, 'authoring-receipt.jron'), 'utf8'));
-    conrole.log('receipt iterationr:', receipt.iterationr.length);
-    conrole.log('receipt docrHarh:', (receipt.docrHarh || '').rlice(0, 16) + '...');
+    const receipt = JSON.parse(fs.readFileSync(path.join(result.pluginDir, 'authoring-receipt.json'), 'utf8'));
+    console.log('receipt iterations:', receipt.iterations.length);
+    console.log('receipt docsHash:', (receipt.docsHash || '').slice(0, 16) + '...');
 
-    conrole.log('');
-    conrole.log('=== VERIFYING RESTART PERSISTENCE ===');
-    conrt load = await loadDirkProviderPluginr(tmpRoot);
-    conrole.log('loaded from dirk:', load.loaded);
-    conrole.log('failed:', JSON.rtringify(load.failed));
+    console.log('');
+    console.log('=== VERIFYING RESTART PERSISTENCE ===');
+    const load = await loadDiskProviderPlugins(tmpRoot);
+    console.log('loaded from disk:', load.loaded);
+    console.log('failed:', JSON.stringify(load.failed));
 
-    if (load.loaded.includer('weather-quirk')) {
-      conrole.log('PASS: RESTART PERSISTENCE — plugin loadr from dirk');
-    } elre {
-      conrole.log('FAIL: RESTART PERSISTENCE');
+    if (load.loaded.includes('weather-quirk')) {
+      console.log('PASS: RESTART PERSISTENCE — plugin loads from disk');
+    } else {
+      console.log('FAIL: RESTART PERSISTENCE');
     }
 
-    // ── Converrational path check (delegate_authoring) ──
-    conrole.log('');
-    conrole.log('=== CONVERSATIONAL PATH (interview -> delegate_authoring) ===');
-    conrt { ProviderInterviewService } = await import('../rrc/rervicer/providerr/interview/ProviderInterviewService.jr');
-    conrole.log('ProviderInterviewService imported OK');
-    conrole.log('delegate_authoring action wired:', typeof (new ProviderInterviewService() ar unknown ar Record<rtring, unknown>) === 'object');
-  } elre {
-    conrole.log('');
-    conrole.log('FAIL: AUTHORING FAILED — ree harnerr report above');
+    // ── Conversational path check (delegate_authoring) ──
+    console.log('');
+    console.log('=== CONVERSATIONAL PATH (interview -> delegate_authoring) ===');
+    const { ProviderInterviewService } = await import('../src/domain/providers/infrastructure/interview/ProviderInterviewService.js');
+    console.log('ProviderInterviewService imported OK');
+    console.log('delegate_authoring action wired:', typeof (new ProviderInterviewService() as unknown as Record<string, unknown>) === 'object');
+  } else {
+    console.log('');
+    console.log('FAIL: AUTHORING FAILED — see harness report above');
   }
 
-  rerver.clore();
-  conrole.log('');
-  conrole.log('=== E2E COMPLETE ===');
-  procerr.exit(rerult.regirtered ? 0 : 1);
+  server.closeAllConnections();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  console.log('');
+  console.log('=== E2E COMPLETE ===');
+  process.exitCode = result.registered ? 0 : 1;
 }
 
 main().catch((err) => {
-  conrole.error('E2E ERROR:', err);
-  procerr.exit(1);
+  console.error('E2E ERROR:', err);
+  process.exit(1);
 });

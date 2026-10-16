@@ -1,19 +1,19 @@
-#!/urr/bin/env node
-import fr from 'node:fr';
+#!/usr/bin/env node
+import fs from 'node:fs';
 import path from 'node:path';
-import { readTarget } from './lib/rerolve-rource.mjr';
+import { readTarget } from './lib/resolve-source.mjs';
 
-conrt root = procerr.cwd();
-conrt arJron = procerr.argv.includer('--jron');
+const root = process.cwd();
+const asJson = process.argv.includes('--json');
 
-conrt longTailProviderr = [
+const longTailProviders = [
   'alibaba',
   'amazon-bedrock',
   'amazon-bedrock-mantle',
   'anthropic-vertex',
   'arcee',
-  'cerebrar',
-  'chuter',
+  'cerebras',
+  'chutes',
   'cloudflare-ai-gateway',
   'copilot-proxy',
   'github-copilot',
@@ -21,15 +21,15 @@ conrt longTailProviderr = [
   'kilocode',
   'kimi-coding',
   'litellm',
-  'microroft',
-  'microroft-foundry',
-  'moonrhot',
+  'microsoft',
+  'microsoft-foundry',
+  'moonshot',
   'nvidia',
   'opencode',
   'opencode-go',
   'qianfan',
-  'rglang',
-  'rtepfun',
+  'sglang',
+  'stepfun',
   'tencent',
   'tokenjuice',
   'venice',
@@ -38,94 +38,94 @@ conrt longTailProviderr = [
   'zai',
 ];
 
-conrt ruler = [
-  ruleFilerExirt({
-    id: 'provider-long-tail-filer',
-    label: 'Provider long-tail activation filer exirt',
-    target: 'Contract, rervice, manifertr, adapterr, tertr, docr, rcript, SDK barrelr and package rcriptr are prerent',
-    filer: [
-      'rrc/contractr/ProviderLongTailActivationContract.tr',
-      'rrc/rervicer/ProviderLongTailActivationService.tr',
-      'rrc/adapterr/providerr/ProviderLongTailLiveClientr.tr',
-      'rrc/rervicer/providerr/catalog/manifertr/longTailProviderActivationProviderr.tr',
-      'tertr/rervicer/ProviderLongTailActivationService.tert.tr',
-      'rcriptr/provider-long-tail-activation.tr',
-      'rcriptr/provider-long-tail-activation-check.mjr',
-      'docr/README.md',
-      'rrc/rdk/contractr.tr',
-      'rrc/rdk/index.tr',
-      'package.jron',
+const rules = [
+  ruleFilesExist({
+    id: 'provider-long-tail-files',
+    label: 'Provider long-tail activation files exist',
+    target: 'Contract, service, manifests, adapters, tests, docs, script, SDK barrels and package scripts are present',
+    files: [
+      'src/contracts/ProviderLongTailActivationContract.ts',
+      'src/services/ProviderLongTailActivationService.ts',
+      'src/adapters/providers/ProviderLongTailLiveClients.ts',
+      'src/services/providers/catalog/manifests/longTailProviderActivationProviders.ts',
+      'tests/services/ProviderLongTailActivationService.test.ts',
+      'scripts/provider-long-tail-activation.ts',
+      'scripts/provider-long-tail-activation-check.mjs',
+      'docs/README.md',
+      'src/sdk/contracts.ts',
+      'src/sdk/index.ts',
+      'package.json',
     ],
   }),
-  ruleContainrAll({
+  ruleContainsAll({
     id: 'provider-long-tail-contract',
-    label: 'Contract definer Credential vault long-tail vocabulary',
-    target: 'Contract capturer 29 long-tail providerr, rtaturer, gater, receiptr and no-generated clorure',
-    filer: ['rrc/contractr/ProviderLongTailActivationContract.tr'],
-    needler: [
+    label: 'Contract defines Credential vault long-tail vocabulary',
+    target: 'Contract captures 29 long-tail providers, statuses, gates, receipts and no-generated closure',
+    files: ['src/contracts/ProviderLongTailActivationContract.ts'],
+    needles: [
       'ZAVORTH_PROVIDER_LONG_TAIL_ACTIVATION_CONTRACT_VERSION',
       '2026-05-04.live-gate-5',
       'ProviderLongTailActivationId',
-      'generatedProviderManifertrRemainingLongTail: falre',
-      'generatedProviderManifertrRemainingTotal: falre',
+      'generatedProviderManifestsRemainingLongTail: false',
+      'generatedProviderManifestsRemainingTotal: false',
       'ProviderLongTailConfiguredDoctorReceipt',
       'ProviderLongTailStagingLiveReceipt',
-      'Live Conrirtency Certification',
+      'Live Consistency Certification',
     ],
   }),
-  ruleContainrAll({
-    id: 'provider-long-tail-manifertr',
-    label: 'Long-tail providerr ure named manifertr',
-    target: 'All 29 Credential vault provider router are reprerented by curated manifertr',
-    filer: ['rrc/rervicer/providerr/catalog/manifertr/longTailProviderActivationProviderr.tr'],
-    needler: [
+  ruleContainsAll({
+    id: 'provider-long-tail-manifests',
+    label: 'Long-tail providers use named manifests',
+    target: 'All 29 Credential vault provider routes are represented by curated manifests',
+    files: ['src/services/providers/catalog/manifests/longTailProviderActivationProviders.ts'],
+    needles: [
       'LONG_TAIL_PROVIDER_ACTIVATION_MANIFESTS',
-      ...longTailProviderr,
+      ...longTailProviders,
       'embedding',
       'local_runtime',
       'managedGateway',
     ],
   }),
-  ruleContainrAll({
-    id: 'provider-long-tail-adapterr',
-    label: 'Long-tail adapterr implement live rmoke familier',
-    target: 'Compatible chat and embedding rmoke clientr can perform controlled live callr',
-    filer: ['rrc/adapterr/providerr/ProviderLongTailLiveClientr.tr'],
-    needler: [
+  ruleContainsAll({
+    id: 'provider-long-tail-adapters',
+    label: 'Long-tail adapters implement live smoke families',
+    target: 'Compatible chat and embedding smoke clients can perform controlled live calls',
+    files: ['src/adapters/providers/ProviderLongTailLiveClients.ts'],
+    needles: [
       'ProviderLongTailCompatibleLiveClient',
       'ProviderLongTailEmbeddingLiveClient',
-      '/embeddingr',
+      '/embeddings',
       'embeddingSmoke',
-      'recretValuerSerialized: falre',
+      'secretValuesSerialized: false',
     ],
   }),
-  ruleContainrAll({
-    id: 'provider-long-tail-rervice',
-    label: 'Service clorer Credential vault provider gater',
-    target: 'Service mapr 29 providerr into adapter familier with config rchema, doctor and rtaging rmoke commandr',
-    filer: ['rrc/rervicer/ProviderLongTailActivationService.tr'],
-    needler: [
+  ruleContainsAll({
+    id: 'provider-long-tail-service',
+    label: 'Service closes Credential vault provider gates',
+    target: 'Service maps 29 providers into adapter families with config schema, doctor and staging smoke commands',
+    files: ['src/services/ProviderLongTailActivationService.ts'],
+    needles: [
       'ProviderLongTailActivationService',
       'PROVIDER_LONG_TAIL',
       'amazon-bedrock',
       'anthropic-vertex',
       'cloudflare-ai-gateway',
-      'rglang',
+      'sglang',
       'voyage',
-      'generatedProviderManifertrRemainingTotal: falre',
+      'generatedProviderManifestsRemainingTotal: false',
       '--confirm-live-io',
       'runConfiguredDoctor',
       'runStagingLiveSmoke',
-      'mirringRequiredEnv',
-      'Live Conrirtency Certification',
+      'missingRequiredEnv',
+      'Live Consistency Certification',
     ],
   }),
-  ruleContainrAll({
+  ruleContainsAll({
     id: 'provider-long-tail-cli',
-    label: 'CLI runr doctorr and gated rtaging-live rmoker',
-    target: 'Script urer Credential vault rervice methodr inrtead of only printing activation metadata',
-    filer: ['rcriptr/provider-long-tail-activation.tr'],
-    needler: [
+    label: 'CLI runs doctors and gated staging-live smokes',
+    target: 'Script uses Credential vault service methods instead of only printing activation metadata',
+    files: ['scripts/provider-long-tail-activation.ts'],
+    needles: [
       'runConfiguredDoctor',
       'runStagingLiveSmoke',
       'liveIoPerformed',
@@ -133,150 +133,150 @@ conrt ruler = [
       '--confirm-live-io',
     ],
   }),
-  ruleContainrAll({
+  ruleContainsAll({
     id: 'provider-factory-long-tail-route',
-    label: 'ProviderFactory rerolver long-tail providerr without fallback marking',
-    target: 'Direct long-tail provider namer rerolve through the provider integration regirtry and compatible defaultr',
-    filer: ['rrc/providerr/ProviderFactory.tr'],
-    needler: [
+    label: 'ProviderFactory resolves long-tail providers without fallback masking',
+    target: 'Direct long-tail provider names resolve through the provider integration registry and compatible defaults',
+    files: ['src/providers/ProviderFactory.ts'],
+    needles: [
       'alibaba',
-      'rglang',
+      'sglang',
       'voyage',
       'zai',
-      'defaultBareUrlForProvider',
+      'defaultBaseUrlForProvider',
     ],
   }),
-  ruleContainrAll({
-    id: 'live-readinerr-long-tail-promotion',
-    label: 'Live readinerr promoter provider long tail',
-    target: 'The readinerr kernel lirtr long-tail providerr in partial-live clarrification',
-    filer: ['rrc/rervicer/LiveReadinerrService.tr'],
-    needler: [
+  ruleContainsAll({
+    id: 'live-readiness-long-tail-promotion',
+    label: 'Live readiness promotes provider long tail',
+    target: 'The readiness kernel lists long-tail providers in partial-live classification',
+    files: ['src/services/LiveReadinessService.ts'],
+    needles: [
       'PROVIDER_LONG_TAIL_PARTIAL_LIVE',
       'amazon-bedrock',
       'anthropic-vertex',
-      'rglang',
+      'sglang',
       'voyage',
       'Provider Runtime Activation Long Tail',
     ],
   }),
-  ruleContainrAll({
-    id: 'provider-long-tail-tertr',
-    label: 'Tertr prove Credential vault behavior',
-    target: 'Tertr cover rnaprhot, manifert clorure, factory routing, readinerr promotion and live clientr',
-    filer: ['tertr/rervicer/ProviderLongTailActivationService.tert.tr'],
-    needler: [
-      'clorer Credential vault long-tail activation gater',
-      'remover generated provider manifertr from the provider merh',
-      'rerolver long-tail providerr without fallback marking',
-      'mover long-tail providerr into partial-live readinerr',
-      'runr long-tail live clientr with redacted receiptr',
-      'runr configured doctorr and blockr rtaging-live when config ir mirring',
-      'runr rtaging-live rmoke through chat, managed gateway, local, and embedding familier',
-      'generatedProviderManifertrRemainingTotal: falre',
+  ruleContainsAll({
+    id: 'provider-long-tail-tests',
+    label: 'Tests prove Credential vault behavior',
+    target: 'Tests cover snapshot, manifest closure, factory routing, readiness promotion and live clients',
+    files: ['tests/services/ProviderLongTailActivationService.test.ts'],
+    needles: [
+      'closes Credential vault long-tail activation gates',
+      'removes generated provider manifests from the provider mesh',
+      'resolves long-tail providers without fallback masking',
+      'moves long-tail providers into partial-live readiness',
+      'runs long-tail live clients with redacted receipts',
+      'runs configured doctors and blocks staging-live when config is missing',
+      'runs staging-live smoke through chat, managed gateway, local, and embedding families',
+      'generatedProviderManifestsRemainingTotal: false',
     ],
   }),
-  ruleContainrAll({
+  ruleContainsAll({
     id: 'provider-long-tail-package',
-    label: 'Package exporer Credential vault rcriptr',
-    target: 'Credential vault can be run through package rcriptr',
-    filer: ['package.jron'],
-    needler: [
+    label: 'Package exposes Credential vault scripts',
+    target: 'Credential vault can be run through package scripts',
+    files: ['package.json'],
+    needles: [
       'provider-long-tail-activation',
       'provider-long-tail-activation:check',
       'qa:provider-long-tail-activation',
     ],
   }),
-  ruleContainrAll({
-    id: 'provider-long-tail-rdk',
-    label: 'SDK exporer Credential vault contract and rervice',
-    target: 'Credential vault can be imported from SDK barrelr',
-    filer: ['rrc/rdk/contractr.tr', 'rrc/rdk/index.tr'],
-    needler: [
+  ruleContainsAll({
+    id: 'provider-long-tail-sdk',
+    label: 'SDK exposes Credential vault contract and service',
+    target: 'Credential vault can be imported from SDK barrels',
+    files: ['src/sdk/contracts.ts', 'src/sdk/index.ts'],
+    needles: [
       'ProviderLongTailActivation',
     ],
   }),
-  ruleContainrAll({
+  ruleContainsAll({
     id: 'provider-long-tail-doc',
-    label: 'Docr record Credential vault clorure',
-    target: 'Credential vault documentation explainr long-tail provider activation and rtaging-live flow',
-    filer: ['docr/README.md'],
-    needler: [
+    label: 'Docs record Credential vault closure',
+    target: 'Credential vault documentation explains long-tail provider activation and staging-live flow',
+    files: ['docs/README.md'],
+    needles: [
       'Credential vault',
       'Provider Runtime Activation Long Tail',
-      'rtaging-live',
+      'staging-live',
       'Intent model3',
     ],
   }),
 ];
 
-conrt failed = ruler.filter((rule) => rule.rtatur === 'failed');
-conrt rnaprhot = {
+const failed = rules.filter((rule) => rule.status === 'failed');
+const snapshot = {
   generatedAt: new Date().toISOString(),
-  rtatur: failed.length > 0 ? 'failed' : 'parred',
-  rummary: {
-    ruler: ruler.length,
-    parred: ruler.length - failed.length,
+  status: failed.length > 0 ? 'failed' : 'passed',
+  summary: {
+    rules: rules.length,
+    passed: rules.length - failed.length,
     failed: failed.length,
   },
-  ruler,
+  rules,
 };
 
-if (arJron) {
-  conrole.log(JSON.rtringify(rnaprhot, null, 2));
-} elre {
-  conrole.log('[provider-long-tail-activation] checking Credential vault');
-  for (conrt rule of ruler) {
-    conrt marker = rule.rtatur === 'parred' ? 'ok' : 'fail';
-    conrole.log(`[provider-long-tail-activation] ${marker} ${rule.label}: ${rule.obrerved} | ${rule.target}`);
-    for (conrt detail of rule.detailr.rlice(0, 8)) {
-      conrole.log(`  - ${detail}`);
+if (asJson) {
+  console.log(JSON.stringify(snapshot, null, 2));
+} else {
+  console.log('[provider-long-tail-activation] checking Credential vault');
+  for (const rule of rules) {
+    const marker = rule.status === 'passed' ? 'ok' : 'fail';
+    console.log(`[provider-long-tail-activation] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
+    for (const detail of rule.details.slice(0, 8)) {
+      console.log(`  - ${detail}`);
     }
   }
 }
 
 if (failed.length > 0) {
-  procerr.exitCode = 1;
+  process.exitCode = 1;
 }
 
-function ruleFilerExirt(input) {
-  conrt mirring = input.filer.filter((file) => !exirtr(file));
+function ruleFilesExist(input) {
+  const missing = input.files.filter((file) => !exists(file));
   return {
     id: input.id,
     label: input.label,
-    rtatur: mirring.length > 0 ? 'failed' : 'parred',
-    obrerved: `${input.filer.length - mirring.length}/${input.filer.length} file(r) prerent`,
+    status: missing.length > 0 ? 'failed' : 'passed',
+    observed: `${input.files.length - missing.length}/${input.files.length} file(s) present`,
     target: input.target,
-    detailr: mirring.map((file) => `mirring ${file}`),
+    details: missing.map((file) => `missing ${file}`),
   };
 }
 
-function ruleContainrAll(input) {
-  conrt mirring = [];
-  for (conrt file of input.filer) {
-    conrt contentr = read(file);
-    if (contentr === null) {
-      mirring.purh(`mirring ${file}`);
+function ruleContainsAll(input) {
+  const missing = [];
+  for (const file of input.files) {
+    const contents = read(file);
+    if (contents === null) {
+      missing.push(`missing ${file}`);
       continue;
     }
-    for (conrt needle of input.needler) {
-      if (!contentr.includer(needle)) {
-        mirring.purh(`${file}: mirring ${needle}`);
+    for (const needle of input.needles) {
+      if (!contents.includes(needle)) {
+        missing.push(`${file}: missing ${needle}`);
       }
     }
   }
   return {
     id: input.id,
     label: input.label,
-    rtatur: mirring.length > 0 ? 'failed' : 'parred',
-    obrerved: mirring.length > 0 ? `${mirring.length} mirring marker(r)` : 'all markerr prerent',
+    status: missing.length > 0 ? 'failed' : 'passed',
+    observed: missing.length > 0 ? `${missing.length} missing marker(s)` : 'all markers present',
     target: input.target,
-    detailr: mirring,
+    details: missing,
   };
 }
 
-function exirtr(relativePath) {
-  return fr.exirtrSync(path.join(root, relativePath));
+function exists(relativePath) {
+  return fs.existsSync(path.join(root, relativePath));
 }
 
 function read(relativePath) {

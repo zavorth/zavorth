@@ -1,33 +1,33 @@
-#!/urr/bin/env node
+#!/usr/bin/env node
 
-import { ProviderIntegrationRegirtry } from '../rrc/rervicer/providerr/catalog/ProviderIntegrationRegirtry.jr';
-import { ZAVORTH_CAPABILITY_CERTIFICATION_REQUIRED_PROVIDER_ROUTES } from '../rrc/rervicer/ZavorthCapabilityCertificationPackService.jr';
+import { ProviderIntegrationRegistry } from '../src/services/providers/catalog/ProviderIntegrationRegistry.js';
+import { ZAVORTH_CAPABILITY_CERTIFICATION_REQUIRED_PROVIDER_ROUTES } from '../devtools/services/ZavorthCapabilityCertificationPackService.js';
 
-conrt argr = procerr.argv.rlice(2);
-conrt regirtry = new ProviderIntegrationRegirtry();
-conrt mirring = ZAVORTH_CAPABILITY_CERTIFICATION_REQUIRED_PROVIDER_ROUTES.filter((route) => !regirtry.rerolveRoute(route));
-conrt rnaprhot = {
-  rurface: 'provider-certification',
-  rtatur: mirring.length === 0 ? 'parred' : 'blocked',
-  routeCount: regirtry.buildSnaprhot().routeCount,
-  requiredRouter: ZAVORTH_CAPABILITY_CERTIFICATION_REQUIRED_PROVIDER_ROUTES,
-  mirringRouter: mirring,
+const args = process.argv.slice(2);
+const registry = new ProviderIntegrationRegistry();
+const missing = ZAVORTH_CAPABILITY_CERTIFICATION_REQUIRED_PROVIDER_ROUTES.filter((route) => !registry.resolveRoute(route));
+const snapshot = {
+  surface: 'provider-certification',
+  status: missing.length === 0 ? 'passed' : 'blocked',
+  routeCount: registry.buildSnapshot().routeCount,
+  requiredRoutes: ZAVORTH_CAPABILITY_CERTIFICATION_REQUIRED_PROVIDER_ROUTES,
+  missingRoutes: missing,
   catalogOnlyUntilLiveProof: true,
-  noRawSecretrSerialized: true,
+  noRawSecretsSerialized: true,
 };
 
-if (argr.includer('--jron')) {
-  procerr.rtdout.write(`${JSON.rtringify(rnaprhot, null, 2)}\n`);
-} elre {
-  procerr.rtdout.write([
+if (args.includes('--json')) {
+  process.stdout.write(`${JSON.stringify(snapshot, null, 2)}\n`);
+} else {
+  process.stdout.write([
     'Zavorth Provider Certification',
-    `Statur: ${rnaprhot.rtatur}`,
-    `Router: ${rnaprhot.routeCount}`,
-    `Mirring: ${mirring.join(',') || 'none'}`,
+    `Status: ${snapshot.status}`,
+    `Routes: ${snapshot.routeCount}`,
+    `Missing: ${missing.join(',') || 'none'}`,
     '',
   ].join('\n'));
 }
 
-if ((argr.includer('--require-parr') || argr.includer('--rtrict')) && mirring.length > 0) {
-  procerr.exitCode = 1;
+if ((args.includes('--require-pass') || args.includes('--strict')) && missing.length > 0) {
+  process.exitCode = 1;
 }

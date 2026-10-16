@@ -603,12 +603,12 @@ describe('GraphRuntimeService', () => {
     });
     const toolRuntime = asPartial({
       getToolDefinitions: jest.fn().mockReturnValue([
-        { name: 'web_search', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'query_external_ai', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'read_file', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'list_directory', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'create_file', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'remote_shell', description: '', parameters: { type: 'object', properties: {} } },
+        declaredTool('web_search', { category: 'web', tags: ['web', 'search'] }),
+        declaredTool('query_external_ai', { category: 'web', tags: ['query', 'web', 'research'] }),
+        declaredTool('read_file', { category: 'workspace', tags: ['file', 'read'] }),
+        declaredTool('list_directory', { category: 'workspace', tags: ['file', 'list'] }),
+        declaredTool('create_file', { category: 'workspace', tags: ['file', 'write', 'create'] }),
+        declaredTool('remote_shell', { category: 'shell', tags: ['shell', 'exec', 'remote'] }),
       ]),
       executeTool: jest.fn(),
     });
@@ -667,8 +667,8 @@ describe('GraphRuntimeService', () => {
     });
     const toolRuntime = asPartial({
       getToolDefinitions: jest.fn().mockReturnValue([
-        { name: 'read_file', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'create_file', description: '', parameters: { type: 'object', properties: {} } },
+        declaredTool('read_file', { category: 'workspace', tags: ['file', 'read'] }),
+        declaredTool('create_file', { category: 'workspace', tags: ['file', 'write', 'create'] }),
       ]),
       executeTool: jest.fn().mockResolvedValue('file created'),
     });
@@ -711,11 +711,11 @@ describe('GraphRuntimeService', () => {
     });
     const toolRuntime = asPartial({
       getToolDefinitions: jest.fn().mockReturnValue([
-        { name: 'web_search', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'remote_shell', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'run_sandbox_code', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'create_file', description: '', parameters: { type: 'object', properties: {} } },
-        { name: 'read_file', description: '', parameters: { type: 'object', properties: {} } },
+        declaredTool('web_search', { category: 'web', tags: ['web', 'search'] }),
+        declaredTool('remote_shell', { category: 'shell', tags: ['shell', 'exec', 'automation', 'remote'] }),
+        declaredTool('run_sandbox_code', { category: 'sandbox', tags: ['sandbox', 'exec', 'automation', 'code'] }),
+        declaredTool('create_file', { category: 'workspace', tags: ['file', 'write', 'create'] }),
+        declaredTool('read_file', { category: 'workspace', tags: ['file', 'read'] }),
       ]),
       executeTool: jest.fn(),
     });
@@ -958,3 +958,26 @@ describe('GraphRuntimeService', () => {
     );
   });
 });
+
+/**
+ * Tool definition carrying a F3 declarative self-description under
+ * `metadata.declarative` — the only channel graph tool curation reads.
+ */
+function declaredTool(
+  name: string,
+  metadata: { category: string; tags: string[] },
+): Record<string, unknown> {
+  return {
+    name,
+    description: '',
+    parameters: { type: 'object', properties: {} },
+    metadata: {
+      declarative: {
+        category: metadata.category,
+        requiredTrustLevel: 'read_only',
+        tags: metadata.tags,
+        exposure: 'on-demand',
+      },
+    },
+  };
+}

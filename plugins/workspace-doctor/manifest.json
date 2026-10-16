@@ -29,7 +29,8 @@
         "name": "doctor_run",
         "aliases": ["workspace_doctor", "health_check"],
         "usage": "{ deep? }"
-      }
+      },
+      "declarative": { "category": "diagnostics", "requiredTrustLevel": "workspace_write", "tags": ["doctor", "health", "workspace"], "exposure": "on-demand" }
     },
     {
       "id": "doctor.env",
@@ -41,7 +42,8 @@
         "name": "doctor_env",
         "aliases": ["env_profile"],
         "usage": "{}"
-      }
+      },
+      "declarative": { "category": "diagnostics", "requiredTrustLevel": "read_only", "tags": ["doctor", "env"], "exposure": "on-demand" }
     }
   ],
   "permissions": [

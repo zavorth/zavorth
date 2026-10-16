@@ -4,12 +4,54 @@ import path from 'path';
 import { SkillLoader } from '../../../../src/skills/SkillLoader.js';
 import { SkillSourceRegistryService } from '../../../../src/services/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../../../../src/services/SkillTrustPolicyService.js';
+import { logger } from '../../../../src/logger.js';
 
 function writeSkill(skillDir: string, name: string, description: string): void {
   fs.mkdirSync(skillDir, { recursive: true });
   fs.writeFileSync(
     path.join(skillDir, 'SKILL.md'),
     `---\nname: ${name}\ndescription: ${description}\n---\n\n# ${name}\n`,
+    'utf8',
+  );
+}
+
+function writeRawSkill(skillDir: string, frontmatter: string): void {
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'SKILL.md'),
+    `---\n${frontmatter}\n---\n\n# Skill\n`,
+    'utf8',
+  );
+}
+
+function writeAgentsOnlyConfig(root: string): void {
+  fs.writeFileSync(
+    path.join(root, 'config', 'skill-sources.json'),
+    JSON.stringify({
+      version: 1,
+      sources: [
+        {
+          id: 'workspace-agents',
+          label: 'Workspace .agents skills',
+          kind: 'workspace',
+          trust: 'trusted',
+          enabled: true,
+          ingestionMode: 'local-scan',
+          path: '.agents/skills',
+          createIfMissing: true,
+        },
+      ],
+    }, null, 2),
+    'utf8',
+  );
+  fs.writeFileSync(
+    path.join(root, 'config', 'skill-allowlist.json'),
+    JSON.stringify({
+      version: 1,
+      defaultPolicy: 'deny',
+      allowedSourceIds: ['workspace-agents'],
+      rules: [{ sourceId: 'workspace-agents', mode: 'all' }],
+    }, null, 2),
     'utf8',
   );
 }
@@ -375,5 +417,136 @@ describe('SkillLoader', () => {
       'research-pack',
       'trading-desk',
     ]);
+  });
+
+  it('loads skills with formerly censored names and skips only structurally invalid frontmatter', () => {
+    writeSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'youtube-titulos'),
+      'youtube-titulos',
+      'Writes video titles that balance keyword search and click appeal.',
+    );
+    writeSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'test-skill'),
+      'test-skill',
+      'Local verification fixture for skill loading behavior.',
+    );
+    writeSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'native'),
+      'native',
+      'Formerly censored container name now loads as a regular skill.',
+    );
+    writeSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'imported'),
+      'imported',
+      'Formerly censored container name now loads as a regular skill too.',
+    );
+    writeRawSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'invalid-space-name'),
+      'name: Invalid Name\ndescription: The name contains a space and must be skipped.',
+    );
+    writeRawSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'invalid-camel-name'),
+      'name: CamelCaseSkill\ndescription: The name contains uppercase letters and must be skipped.',
+    );
+    writeRawSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'short-description'),
+      'name: short-description\ndescription: tiny',
+    );
+
+    writeAgentsOnlyConfig(workspaceRoot);
+    const warnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => {});
+
+    const loader = new SkillLoader({
+      sourceRegistryService: new SkillSourceRegistryService({
+        projectRoot: workspaceRoot,
+        configFile: path.join(workspaceRoot, 'config', 'skill-sources.json'),
+      }),
+      skillTrustPolicyService: new SkillTrustPolicyService({
+        projectRoot: workspaceRoot,
+        policyFile: path.join(workspaceRoot, 'config', 'skill-allowlist.json'),
+      }),
+    });
+
+    const skills = loader.loadAll({ quiet: true });
+
+    expect(skills.map((entry) => entry.name).sort()).toEqual([
+      'imported',
+      'native',
+      'test-skill',
+      'youtube-titulos',
+    ]);
+
+    const structuralWarnings = warnSpy.mock.calls
+      .map((call) => String(call[0]))
+      .filter((message) => message.includes('Skill skipped by structural frontmatter validation'));
+    expect(structuralWarnings).toHaveLength(3);
+    expect(structuralWarnings.some((message) =>
+      message.includes('invalid-space-name') && message.includes('name: must be a lowercase slug'))).toBe(true);
+    expect(structuralWarnings.some((message) =>
+      message.includes('invalid-camel-name') && message.includes('name: must be a lowercase slug'))).toBe(true);
+    expect(structuralWarnings.some((message) =>
+      message.includes('short-description') && message.includes('description: must be at least 10 characters'))).toBe(true);
+
+    warnSpy.mockRestore();
+  });
+
+  it('parses declared aliases from validated frontmatter and rejects malformed alias lists', () => {
+    writeRawSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'aliased-skill'),
+      'name: aliased-skill\ndescription: Carries aliases declared in validated frontmatter.\naliases:\n  - orchestrator-mode\n  - orchestrator',
+    );
+    writeRawSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'non-slug-alias'),
+      'name: non-slug-alias\ndescription: Rejects alias entries that are not lowercase slugs.\naliases:\n  - Not A Slug',
+    );
+    writeRawSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'duplicate-aliases'),
+      'name: duplicate-aliases\ndescription: Rejects alias lists that repeat the same entry.\naliases:\n  - repeated-alias\n  - repeated-alias',
+    );
+    writeRawSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'too-many-aliases'),
+      'name: too-many-aliases\ndescription: Rejects alias lists longer than the structural maximum.\naliases:\n  - alias-one\n  - alias-two\n  - alias-three\n  - alias-four\n  - alias-five\n  - alias-six',
+    );
+    writeSkill(
+      path.join(workspaceRoot, '.agents', 'skills', 'plain-skill'),
+      'plain-skill',
+      'Loads normally without declaring any alias.',
+    );
+
+    writeAgentsOnlyConfig(workspaceRoot);
+    const warnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => {});
+
+    const loader = new SkillLoader({
+      sourceRegistryService: new SkillSourceRegistryService({
+        projectRoot: workspaceRoot,
+        configFile: path.join(workspaceRoot, 'config', 'skill-sources.json'),
+      }),
+      skillTrustPolicyService: new SkillTrustPolicyService({
+        projectRoot: workspaceRoot,
+        policyFile: path.join(workspaceRoot, 'config', 'skill-allowlist.json'),
+      }),
+    });
+
+    const skills = loader.loadAll({ quiet: true });
+
+    expect(skills.find((entry) => entry.name === 'aliased-skill')?.aliases)
+      .toEqual(['orchestrator-mode', 'orchestrator']);
+    expect(skills.find((entry) => entry.name === 'plain-skill')?.aliases).toEqual([]);
+    expect(skills.find((entry) => entry.name === 'non-slug-alias')).toBeUndefined();
+    expect(skills.find((entry) => entry.name === 'duplicate-aliases')).toBeUndefined();
+    expect(skills.find((entry) => entry.name === 'too-many-aliases')).toBeUndefined();
+
+    const structuralWarnings = warnSpy.mock.calls
+      .map((call) => String(call[0]))
+      .filter((message) => message.includes('Skill skipped by structural frontmatter validation'));
+    expect(structuralWarnings).toHaveLength(3);
+    expect(structuralWarnings.some((message) =>
+      message.includes('aliases.0: must be a lowercase slug'))).toBe(true);
+    expect(structuralWarnings.some((message) =>
+      message.includes('aliases: must not contain duplicates'))).toBe(true);
+    expect(structuralWarnings.some((message) =>
+      message.includes('aliases: must contain at most 5 entries'))).toBe(true);
+
+    warnSpy.mockRestore();
   });
 });

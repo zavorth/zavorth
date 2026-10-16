@@ -140,4 +140,90 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
       expect(disabled.recommendedToolNames).not.toContain('zavorth_delegate');
     });
   });
+
+  describe('declarative metadata crossing (F3)', () => {
+    /**
+     * Tier-0 intrinsic meta-tools are always-on discovery candidates. To
+     * exercise intent-category derivation for RECOMMENDED tools, the
+     * intrinsic meta-tools are declared with pure meta tags (as the Lane A
+     * migration does), so the legacy 'selfmod' substring can no longer
+     * collide and the intent follows the actual recommended tools.
+     */
+    function declareIntrinsicMetaTools(service: NaturalCapabilityDiscoveryService): void {
+      for (const id of ['selfmod', 'selfmod_preview', 'selfmod_apply', 'self_modification']) {
+        service.registerToolDeclarativeMetadata(id, {
+          declarative: {
+            category: 'meta',
+            requiredTrustLevel: 'workspace_write',
+            tags: ['meta', 'introspect'],
+            exposure: 'always',
+          },
+        });
+      }
+    }
+
+    it('derives groups and intent categories from DECLARED category/tags, not from tool names', () => {
+      const service = new NaturalCapabilityDiscoveryService({ semanticEmbedder: null });
+      declareIntrinsicMetaTools(service);
+      // The tool's NAME says nothing about its domain; only its declaration does.
+      service.registerToolDeclarativeMetadata('odd_named_host_ctl', {
+        declarative: {
+          category: 'system',
+          requiredTrustLevel: 'read_only',
+          tags: ['shell', 'exec', 'host'],
+          exposure: 'on-demand',
+        },
+      });
+
+      const snapshot = service.discover({
+        text: 'run host control check',
+        surface: 'cli',
+        requestedTools: ['odd_named_host_ctl'],
+      });
+
+      const candidate = snapshot.recommendations.find((entry) => entry.toolIds.includes('odd_named_host_ctl'));
+      expect(candidate).toBeDefined();
+      expect(candidate?.groups).toContain('system');
+      expect(snapshot.intentCategory).toBe('shell-execution');
+    });
+
+    it('derives preview-first policy from declared tags for selfmod surfaces', () => {
+      const service = new NaturalCapabilityDiscoveryService({ semanticEmbedder: null });
+      declareIntrinsicMetaTools(service);
+      service.registerToolDeclarativeMetadata('weird_selfmod_surface', {
+        declarative: {
+          category: 'selfmod',
+          requiredTrustLevel: 'workspace_write',
+          tags: ['selfmod', 'config'],
+          exposure: 'on-demand',
+        },
+      });
+
+      const snapshot = service.discover({
+        text: 'apply runtime self modification',
+        surface: 'cli',
+        requestedTools: ['weird_selfmod_surface'],
+      });
+
+      expect(snapshot.intentCategory).toBe('selfmod-preview');
+      const candidate = snapshot.recommendations.find((entry) => entry.toolIds.includes('weird_selfmod_surface'));
+      // The name does not carry the legacy "selfmod." prefix — only the
+      // declared tag can produce the preview-first policy.
+      expect(candidate?.previewRequired).toBe(true);
+    });
+
+    it('keeps the name-substring heuristic as fallback for undeclared tools', () => {
+      const service = new NaturalCapabilityDiscoveryService({ semanticEmbedder: null });
+      declareIntrinsicMetaTools(service);
+      const snapshot = service.discover({
+        text: 'read memory and history',
+        surface: 'cli',
+        requestedTools: ['memory_read_legacy'],
+      });
+
+      const candidate = snapshot.recommendations.find((entry) => entry.toolIds.includes('memory_read_legacy'));
+      expect(candidate?.groups).toContain('memory');
+      expect(snapshot.intentCategory).toBe('memory-recall');
+    });
+  });
 });

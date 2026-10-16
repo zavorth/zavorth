@@ -1,6 +1,19 @@
 /**
  * Pure helpers for native tool-loop exposure profiles (safe / daily-ops / full).
- * Keeps MAX caps, always-expose sets, and profile name resolution unit-testable.
+ * Keeps MAX caps, declarative always-expose semantics, and profile name
+ * resolution unit-testable.
+ *
+ * Fase 3: exposure membership is DECLARATIVE. A tool is always-exposed when
+ * its `ToolDeclarativeMetadata` declares `exposure: 'always'` — there are no
+ * literal tool-name lists in selection/exposure/routing rules. Bulk
+ * marketplace surfaces are deferred from the lean hot path when they declare
+ * the `marketplace` capability tag/category, and channel affordance
+ * requirements are derived from declared tags instead of tool names.
+ *
+ * Tools without a valid declaration fall back to UNDECLARED_TOOL_METADATA
+ * (on-demand, read_only, tags ['uncategorized']): they are never
+ * always-exposed, match no capability directive, and remain selectable via
+ * the semantic ranker — parity with pre-F3 behavior.
  */
 
 import type { SurfaceAffordanceId } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
@@ -8,6 +21,11 @@ import { loadSkillsYaml } from '../../../../config/skillsGate.js';
 import { yamlFirst } from '../../../../config/yamlPrecedence.js';
 import type { SurfaceCapabilityContext } from '../../../../channels/capabilities/SurfaceCapabilityGate.js';
 import { PromptCachePreservationPolicy } from '../../../../domain/actors/policies/PromptCachePreservationPolicy.js';
+import type { ToolDeclarativeMetadata } from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
+import {
+  resolveToolDeclarativeMetadata,
+  UNDECLARED_TOOL_METADATA,
+} from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
 
 export type ToolExposureProfileName = 'safe' | 'daily-ops' | 'full';
 
@@ -16,31 +34,51 @@ export const SAFE_MAX_EXPOSED_TOOLS = 12;
 export const DAILY_OPS_MAX_EXPOSED_TOOLS = 18;
 export const FULL_MAX_EXPOSED_TOOLS = 40;
 
-export const DEFAULT_TOOL_AFFORDANCE_REQUIREMENTS: Record<string, readonly SurfaceAffordanceId[]> = {
-  react: ['reactions'],
-  reactions: ['reactions'],
-  reaction: ['reactions'],
-  send_reaction: ['reactions'],
-  edit_message: ['progress_live_edit'],
-  message_edit: ['progress_live_edit'],
-  progress_live_edit: ['progress_live_edit'],
-  voice_reply: ['voice_reply'],
-  request_voice_input: ['voice_reply'],
-  speech_to_text: ['voice_reply'],
-  voice_mode: ['voice_reply'],
-  zavorth_voice_mode: ['voice_reply'],
-  url_button: ['url_button'],
-  inline_buttons: ['inline_buttons'],
-  interactive_buttons: ['inline_buttons'],
-  button_click: ['inline_buttons'],
-};
-
-export function getToolAffordanceRequirements(toolName: string): readonly SurfaceAffordanceId[] {
-  const norm = normalizeToolName(toolName);
-  return DEFAULT_TOOL_AFFORDANCE_REQUIREMENTS[norm] || [];
+/**
+ * A tool as seen by exposure rules: its identity plus the metadata channel
+ * that carries the declarative self-description
+ * (`metadata[TOOL_DECLARATIVE_METADATA_KEY]`).
+ */
+export interface ToolExposureSubject {
+  readonly name: string;
+  readonly metadata?: unknown;
 }
 
-export interface CapabilityFilteredToolsResult<T extends { id?: string; name?: string }> {
+/** Declarative metadata of a subject, or the legacy undeclared fallback. */
+export function effectiveToolDeclarativeMetadata(subject: ToolExposureSubject): ToolDeclarativeMetadata {
+  return resolveToolDeclarativeMetadata(subject.metadata) ?? UNDECLARED_TOOL_METADATA;
+}
+
+/**
+ * Channel affordance requirements derived from DECLARED capability tags.
+ * A tool declaring any tag mapped here requires the corresponding channel
+ * affordance to be exposed (e.g. tags ['reaction'] require a channel that
+ * supports reactions). Replaces the legacy name→affordance map.
+ */
+const TOOL_TAG_AFFORDANCE_REQUIREMENTS: Readonly<Partial<Record<SurfaceAffordanceId, readonly string[]>>> = Object.freeze({
+  reactions: Object.freeze(['reaction', 'reactions', 'react', 'emoji']),
+  progress_live_edit: Object.freeze(['live-edit', 'message-edit', 'progress-edit']),
+  voice_reply: Object.freeze(['voice', 'voice-reply', 'tts', 'stt', 'speech']),
+  url_button: Object.freeze(['url-button', 'link-button']),
+  inline_buttons: Object.freeze(['inline-button', 'buttons', 'interactive', 'button']),
+});
+
+export function getToolAffordanceRequirements(subject: ToolExposureSubject): readonly SurfaceAffordanceId[] {
+  const declared = resolveToolDeclarativeMetadata(subject.metadata);
+  if (!declared) return [];
+  const declaredTags = new Set(declared.tags);
+  const requirements: SurfaceAffordanceId[] = [];
+  for (const [affordance, tags] of Object.entries(TOOL_TAG_AFFORDANCE_REQUIREMENTS) as Array<
+    [SurfaceAffordanceId, readonly string[]]
+  >) {
+    if (tags.some((tag) => declaredTags.has(tag))) {
+      requirements.push(affordance);
+    }
+  }
+  return requirements;
+}
+
+export interface CapabilityFilteredToolsResult<T extends { id?: string; name?: string; metadata?: unknown }> {
   readonly visibleTools: T[];
   readonly removedTools: {
     readonly tool: T;
@@ -50,7 +88,7 @@ export interface CapabilityFilteredToolsResult<T extends { id?: string; name?: s
   readonly notices: string[];
 }
 
-export function filterToolsByCapabilityContext<T extends { id?: string; name?: string }>(
+export function filterToolsByCapabilityContext<T extends { id?: string; name?: string; metadata?: unknown }>(
   tools: readonly T[],
   capabilityContext: SurfaceCapabilityContext | null | undefined,
   options: {
@@ -87,8 +125,11 @@ export function filterToolsByCapabilityContext<T extends { id?: string; name?: s
   };
 
   for (const tool of tools) {
-    const toolName = tool.name || tool.id || '';
-    const requirements = getToolAffordanceRequirements(toolName);
+    const subject: ToolExposureSubject = {
+      name: tool.name || tool.id || '',
+      metadata: tool.metadata,
+    };
+    const requirements = getToolAffordanceRequirements(subject);
     const missing = requirements.filter((affordance) => !affordanceMap[affordance]);
 
     if (missing.length > 0) {
@@ -142,95 +183,9 @@ export function filterToolsByCapabilityContext<T extends { id?: string; name?: s
   };
 }
 
-/**
- * bulk marketplace/install tools — not always-exposed on daily-ops hot path.
- * Reach via capability-miss (`plugin_suggest`) or full profile / explicit approve.
- * Env ZAVORTH_TOOL_EXPOSURE_INCLUDE_MARKETPLACE=1 re-includes them in preferred set.
- */
-export const HOT_PATH_DEFERRED_BULK_TOOLS = new Set(['zavorth_skill_marketplace', 'zavorth_mcp_marketplace']);
-
-/** Baseline always-safe set used by the default "safe" profile (legacy hard-coded 12). */
-export const SAFE_ALWAYS_EXPOSE_TOOLS = new Set([
-  'read_file',
-  'list_directory',
-  'workspace.read',
-  'workspace.list',
-  'get_datetime',
-  'zavorth_action',
-  'session_search',
-  'zavorth_session_search',
-  'sessions.search',
-  'zavorth_tool_catalog',
-  'zavorth_tool_plan',
-  // Mid-turn semantic capability activation (registered runtime meta-tool)
-  'activate_capabilities',
-  // Tier-0 Intrinsic Meta-Tools (Always-Available for semantic agentic routing)
-  'system_introspect',
-  'system_config',
-  'self_modification',
-  'selfmod_preview',
-  'selfmod_apply',
-]);
-
-/**
- * Daily-ops preferred + always-include names when present in definitions.
- * Synthetic catalog/planner tools stay included via SAFE_ALWAYS_EXPOSE_TOOLS.
- */
-/**
- * Daily-ops preferred + always-include names when present in definitions.
- * skill install mesh + worker mesh surfaces are first-class for operators.
- */
-export const DAILY_OPS_PREFERRED_TOOLS = new Set([
-  'read_file',
-  'list_directory',
-  'workspace.read',
-  'workspace.list',
-  'get_datetime',
-  // Tier-0 Intrinsic Meta-Tools (Always-Available)
-  'system_introspect',
-  'system_config',
-  'self_modification',
-  'selfmod_preview',
-  'selfmod_apply',
-  'zavorth_action',
-  'plugin_recommend',
-  'plugin_suggest',
-  // Worker mesh (lean) — marketplace deferred to miss/suggest unless INCLUDE_MARKETPLACE
-  'agent_manager',
-  'zavorth_delegate',
-  'search_query',
-  'search_status',
-  'web_search',
-  'doctor_run',
-  'doctor_env',
-  'security_scan',
-  'secrets_scan',
-  'secrets_scan_path',
-  'github_status',
-  'github_pr_list',
-  'github_issue_list',
-  'pr_ship_status',
-  'pr_ship_diff',
-  'pr_ship_checklist',
-  'pr_ship_draft',
-  'ci_status',
-  'ci_latest',
-  'ci_failed',
-  'task_status',
-  'task_list',
-  'task_add',
-  'task_move',
-  'task_complete',
-  'memory_get',
-  'memory_search',
-  'memory_write',
-  'recall_search',
-  'recall_recent',
-  'cost_summary',
-  'session_search',
-  'zavorth_session_search',
-  'sessions.search',
-]);
+/** Capability tag/category that marks bulk marketplace/install surfaces. */
+const HOT_PATH_DEFERRED_TAG = 'marketplace';
+const HOT_PATH_DEFERRED_CATEGORY = 'marketplace';
 
 function includeMarketplaceOnHotPath(): boolean {
   return yamlFirst(
@@ -246,55 +201,60 @@ function includeMarketplaceOnHotPath(): boolean {
   );
 }
 
-/** True when tool is deferred from lean daily-ops always-expose. */
-export function isHotPathDeferredBulkTool(toolName: string): boolean {
-  const name = normalizeToolName(toolName);
-  if (!HOT_PATH_DEFERRED_BULK_TOOLS.has(name)) return false;
-  if (includeMarketplaceOnHotPath()) return false;
-  return true;
+/**
+ * True when the tool declares itself a bulk marketplace/install surface, so
+ * the lean daily-ops hot path defers it (reach via capability-miss suggest or
+ * the full profile) unless env/YAML re-includes it.
+ */
+export function isHotPathDeferredBulkTool(subject: ToolExposureSubject): boolean {
+  const declared = resolveToolDeclarativeMetadata(subject.metadata);
+  if (!declared) return false;
+  return declared.tags.includes(HOT_PATH_DEFERRED_TAG) || declared.category === HOT_PATH_DEFERRED_CATEGORY;
 }
 
-/** Product surface tools that daily-ops/full must prefer when registered. */
-export const MESH_PRODUCT_SURFACE_TOOLS = [
-  'zavorth_skill_marketplace',
-  'agent_manager',
-  'zavorth_delegate',
-  'plugin_suggest',
-  'plugin_recommend',
-  'zavorth_action',
-] as const;
+/**
+ * True when the tool DECLARES itself always exposed
+ * (`exposure: 'always'` in its declarative metadata). No name lists.
+ */
+export function isAlwaysExposedTool(subject: ToolExposureSubject): boolean {
+  const declared = resolveToolDeclarativeMetadata(subject.metadata);
+  return declared?.exposure === 'always';
+}
 
-const SAFE_PLUGIN_OBSERVATION_TOKENS = [
-  'status',
-  'list',
-  'search',
-  'get',
-  'scan',
-  'doctor',
-  'recommend',
-  'suggest',
-] as const;
+/**
+ * Whether the tool should be force-included when present in definitions
+ * for the given profile (subject to destructive / policy gates in the caller).
+ *
+ * Declarative semantics:
+ * - `exposure: 'always'` tools are force-included in every profile;
+ * - bulk marketplace surfaces (declared `marketplace` tag/category) are
+ *   deferred on daily-ops (unless re-included via env/YAML config) and
+ *   force-included on full;
+ * - everything else — including undeclared legacy tools — is never
+ *   force-included and stays reachable via ranking/approval.
+ */
+export function isProfileAlwaysExpose(profile: ToolExposureProfileName, subject: ToolExposureSubject): boolean {
+  if (isAlwaysExposedTool(subject)) return true;
+  if (profile === 'safe') return false;
+  if (profile === 'full') {
+    // full profile may still prefer deferred bulk tools when registered
+    return isHotPathDeferredBulkTool(subject);
+  }
+  // daily-ops keeps the hot path lean: declared bulk surfaces stay deferred
+  // unless config re-includes them.
+  if (isHotPathDeferredBulkTool(subject)) {
+    return includeMarketplaceOnHotPath();
+  }
+  return false;
+}
 
-const DESTRUCTIVE_EXACT = new Set([
-  'rm',
-  'remove',
-  'delete',
-  'unlink',
-  'bash',
-  'bash_unsafe',
-  'shell.exec',
-  'shell_exec',
-  'remote_shell',
-  'send_mail',
-  'send_email',
-  'mail.send',
-  'forge.apply',
-  'forge_apply',
-  'plugin.forge.apply',
-  'pr_ship_create',
-]);
-
-const WRITE_LIKE_EXACT = new Set(['memory_write', 'memory.write']);
+function splitByDelimiters(value: string, delimiters: readonly string[]): string[] {
+  let parts: string[] = [value];
+  for (const delim of delimiters) {
+    parts = parts.flatMap((part) => part.split(delim));
+  }
+  return parts.filter((part) => part.length > 0);
+}
 
 function normalizeToolName(value: string): string {
   return String(value || '')
@@ -319,7 +279,7 @@ function profileFromRaw(raw: string): ToolExposureProfileName | null {
 function metadataProfile(metadata?: Record<string, unknown> | null): string {
   if (!metadata || typeof metadata !== 'object') return '';
   return readProfileCandidate(
-    metadata.toolExposureProfile ??       metadata.exposureProfile ??       metadata.tool_exposure_profile ??       metadata.exposure_profile,
+    metadata.toolExposureProfile ?? metadata.exposureProfile ?? metadata.tool_exposure_profile ?? metadata.exposure_profile,
   );
 }
 
@@ -357,7 +317,7 @@ export function resolveExposureProfile(input: {
     requestMetadata: input.request?.metadata ?? null,
     runMetadata: input.run?.metadata ?? null,
     envValue:
-      input.envValue ??       (typeof process !== 'undefined' ? process.env.ZAVORTH_TOOL_EXPOSURE_PROFILE : undefined) ??       null,
+      input.envValue ?? (typeof process !== 'undefined' ? process.env.ZAVORTH_TOOL_EXPOSURE_PROFILE : undefined) ?? null,
   });
 }
 
@@ -367,13 +327,22 @@ export function resolveMaxExposedTools(profile: ToolExposureProfileName): number
   return SAFE_MAX_EXPOSED_TOOLS;
 }
 
-function splitByDelimiters(value: string, delimiters: readonly string[]): string[] {
-  let parts: string[] = [value];
-  for (const delim of delimiters) {
-    parts = parts.flatMap((part) => part.split(delim));
-  }
-  return parts.filter((part) => part.length > 0);
-}
+/**
+ * SAFETY FALLBACK (documented, non-routing): observation-verb vocabulary for
+ * arbitrary `plugin.*` namespaces that carry no declarative metadata. This is
+ * a capability-verb pattern, not a tool-name list, and it only ever widens
+ * safe observation — declared tools are governed by their metadata instead.
+ */
+const SAFE_PLUGIN_OBSERVATION_TOKENS = [
+  'status',
+  'list',
+  'search',
+  'get',
+  'scan',
+  'doctor',
+  'recommend',
+  'suggest',
+] as const;
 
 export function isSafePluginObservationTool(toolName: string): boolean {
   const name = normalizeToolName(toolName);
@@ -385,35 +354,34 @@ export function isSafePluginObservationTool(toolName: string): boolean {
   return segments.some((segment) => (SAFE_PLUGIN_OBSERVATION_TOKENS as readonly string[]).includes(segment));
 }
 
-export function isDailyOpsPreferredTool(toolName: string): boolean {
-  const name = normalizeToolName(toolName);
-  if (isHotPathDeferredBulkTool(name)) return false;
-  if (includeMarketplaceOnHotPath() && HOT_PATH_DEFERRED_BULK_TOOLS.has(name)) return true;
-  if (DAILY_OPS_PREFERRED_TOOLS.has(name)) return true;
-  if (SAFE_ALWAYS_EXPOSE_TOOLS.has(name)) return true;
-  if (isSafePluginObservationTool(name)) return true;
-  // Dotted aliases for underscore preferred names (memory.get ↔ memory_get).
-  const underscored = name.replaceAll('.', '_');
-  const dotted = name.replaceAll('_', '.');
-  if (isHotPathDeferredBulkTool(underscored) || isHotPathDeferredBulkTool(dotted)) return false;
-  return DAILY_OPS_PREFERRED_TOOLS.has(underscored) || DAILY_OPS_PREFERRED_TOOLS.has(dotted);
-}
-
 /**
- * Whether the tool should be force-included when present in definitions
- * for the given profile (subject to destructive / policy gates in the caller).
+ * SAFETY FALLBACK (documented, non-routing): destructive-capability pattern
+ * vocabulary for tools that carry no declarative metadata. This never routes
+ * or boosts — it fail-closes auto-exposure of undeclared destructive surfaces
+ * behind explicit approval. Declared tools are gated by their
+ * `requiredTrustLevel` (trust gating) instead of by name.
  */
-export function isProfileAlwaysExpose(profile: ToolExposureProfileName, toolName: string): boolean {
-  const name = normalizeToolName(toolName);
-  if (!name) return false;
-  if (SAFE_ALWAYS_EXPOSE_TOOLS.has(name)) return true;
-  if (profile === 'safe') return false;
-  // full profile may still prefer deferred bulk tools when registered
-  if (profile === 'full' && HOT_PATH_DEFERRED_BULK_TOOLS.has(name)) return true;
-  // daily-ops + full share the expanded daily-ops always-include set (minus hot-path deferred)
-  if (isDailyOpsPreferredTool(name)) return true;
-  return false;
-}
+const DESTRUCTIVE_EXACT = new Set([
+  'rm',
+  'remove',
+  'delete',
+  'unlink',
+  'bash',
+  'bash_unsafe',
+  'shell.exec',
+  'shell_exec',
+  'remote_shell',
+  'send_mail',
+  'send_email',
+  'mail.send',
+  'forge.apply',
+  'forge_apply',
+  'plugin.forge.apply',
+  'pr_ship_create',
+]);
+
+/** SAFETY FALLBACK (documented, non-routing): undeclared write-like surfaces. */
+const WRITE_LIKE_EXACT = new Set(['memory_write', 'memory.write']);
 
 /**
  * Destructive tools that must not be auto-exposed unless the approved set contains them.
@@ -457,8 +425,7 @@ export function isDestructiveExposureTool(toolName: string): boolean {
 
 export function isWriteLikeExposureTool(toolName: string): boolean {
   const name = normalizeToolName(toolName);
-  if (WRITE_LIKE_EXACT.has(name)) return true;
-  return name === 'memory_write' || name === 'memory.write';
+  return WRITE_LIKE_EXACT.has(name);
 }
 
 /**
@@ -486,8 +453,28 @@ export function isFullProfileSecurityExposable(input: {
   return risk === 'safe' || risk === 'review';
 }
 
-export function rankingBoostForProfile(profile: ToolExposureProfileName, toolName: string): number {
+/**
+ * Declarative replacement of the nominal DAILY_OPS preferred-boost: on the
+ * daily-ops/full profiles, tools that DECLARE themselves always-exposed get
+ * the operational-surface boost, and every declared tag that intersects the
+ * run's intent capability tags adds a semantic satisfaction boost. Safe
+ * profile: no boost. No tool names involved.
+ */
+export const DECLARED_ALWAYS_EXPOSURE_BOOST = 25;
+export const INTENT_TAG_SATISFACTION_BOOST = 8;
+
+export function rankingBoostForProfile(
+  profile: ToolExposureProfileName,
+  subject: ToolExposureSubject,
+  intentCapabilityTags: readonly string[] = [],
+): number {
   if (profile === 'safe') return 0;
-  if (isDailyOpsPreferredTool(toolName)) return 25;
-  return 0;
+  const declared = resolveToolDeclarativeMetadata(subject.metadata);
+  if (!declared) return 0;
+  let boost = declared.exposure === 'always' ? DECLARED_ALWAYS_EXPOSURE_BOOST : 0;
+  if (intentCapabilityTags.length > 0) {
+    const intent = new Set(intentCapabilityTags);
+    boost += INTENT_TAG_SATISFACTION_BOOST * declared.tags.filter((tag) => intent.has(tag)).length;
+  }
+  return boost;
 }

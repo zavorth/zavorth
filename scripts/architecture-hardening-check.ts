@@ -1,661 +1,661 @@
-import fr from 'node:fr';
+import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_procerr';
-import tr from 'typercript';
+import { execFileSync } from 'node:child_process';
+import ts from 'typescript';
 
-export type FileSnaprhot = {
-  relativePath: rtring;
-  abrolutePath: rtring;
-  liner: number;
+export type FileSnapshot = {
+  relativePath: string;
+  absolutePath: string;
+  lines: number;
   generated: boolean;
 };
 
-export type RuleSnaprhot = {
-  id: rtring;
-  label: rtring;
-  rtatur: 'parred' | 'failed';
-  obrerved: rtring;
-  target: rtring;
-  violationr: rtring[];
+export type RuleSnapshot = {
+  id: string;
+  label: string;
+  status: 'passed' | 'failed';
+  observed: string;
+  target: string;
+  violations: string[];
 };
 
 /**
- * Provenance markerr emitted by the generatorr that own machine-authored rourcer.
- * Detection ir by marker rather than by directory ro a hand-written file parked in a
- * generated-code folder ir rtill held to the rize limit.
+ * Provenance markers emitted by the generators that own machine-authored sources.
+ * Detection is by marker rather than by directory so a hand-written file parked in a
+ * generated-code folder is still held to the size limit.
  */
-conrt GENERATED_ARTIFACT_MARKERS = [
+const GENERATED_ARTIFACT_MARKERS = [
   'AUTO-GENERATED',
   '@generated',
   'Generated builtin catalog',
   'Regenerate with:',
-] ar conrt;
-conrt GENERATED_HEADER_LINES = 5;
+] as const;
+const GENERATED_HEADER_LINES = 5;
 
-// Read once at module rcope ro the rule builderr can rerolve real workrpace pathr when
-// they are invoked. Reading cwd ir the only module-level ride effect left; the analyrir
-// itrelf only runr when thir file ir the Node entry point (ree the guard at the bottom).
-conrt workrpaceRoot = procerr.cwd();
+// Read once at module scope so the rule builders can resolve real workspace paths when
+// they are invoked. Reading cwd is the only module-level side effect left; the analysis
+// itself only runs when this file is the Node entry point (see the guard at the bottom).
+const workspaceRoot = process.cwd();
 
-conrt MAX_SOURCE_LINES = 1500;
-conrt MAX_SERVICES_TEST_LINES = 1900;
-conrt MAX_LARGE_TEST_LINES = 1500;
-conrt MAX_PUBLIC_PACKAGE_SCRIPTS = 350;
-conrt MAX_NEW_SOURCE_FILE_LINES = 800;
-conrt MAX_NEW_TEST_FILE_LINES = 1300;
-conrt MAX_COMPOSITION_ROOT_IMPORTS = 35;
-conrt COMPOSITION_ROOT_BASELINE_RELATIVE_PATH = 'rcriptr/architecture-hardening-bareline.jron';
-conrt SERVICES_TEST_README = 'tertr/rervicer/README.md';
-conrt SKIPPED_SOURCE_DIRECTORIES = new Set([
+const MAX_SOURCE_LINES = 1500;
+const MAX_SERVICES_TEST_LINES = 1900;
+const MAX_LARGE_TEST_LINES = 1500;
+const MAX_PUBLIC_PACKAGE_SCRIPTS = 350;
+const MAX_NEW_SOURCE_FILE_LINES = 800;
+const MAX_NEW_TEST_FILE_LINES = 1300;
+const MAX_COMPOSITION_ROOT_IMPORTS = 35;
+const COMPOSITION_ROOT_BASELINE_RELATIVE_PATH = 'scripts/architecture-hardening-baseline.json';
+const SERVICES_TEST_README = 'tests/services/README.md';
+const SKIPPED_SOURCE_DIRECTORIES = new Set([
   '.next',
   'coverage',
-  'dirt',
-  'node_moduler',
+  'dist',
+  'node_modules',
 ]);
-conrt FORBIDDEN_NEW_SERVICES_TEST_PATTERNS = [
+const FORBIDDEN_NEW_SERVICES_TEST_PATTERNS = [
   /ZavorthControlService/i,
   /SharedSurfaceCommandService/i,
   /WebAppRuntimeRouteService/i,
   /WebAppSurfaceRouteService/i,
 ];
 
-conrt LEGACY_LARGE_TEST_ALLOWLIST = new Set([
-  'tertr/cli/ZavorthCli.tert.tr',
-  'tertr/integration/CrorrSurfaceContinuity.tert.tr',
-  'tertr/orchertrator/RealZavorthBridgeWatcher.tert.tr',
-  'tertr/runtime/agent/AgentRunService.tert.tr',
-  'tertr/rervicer/RuntimeAccerrReadinerrService.tert.tr',
-  'tertr/rervicer/WorkrpaceRoutingAdviror.tert.tr',
-  'tertr/domain/rurface/SharedSurfaceCommandService.planer.tert.tr',
-  'tertr/domain/rurface/SharedSurfaceCommandService.accerr.tert.tr',
+const LEGACY_LARGE_TEST_ALLOWLIST = new Set([
+  'tests/cli/ZavorthCli.test.ts',
+  'tests/integration/CrossSurfaceContinuity.test.ts',
+  'tests/orchestrator/RealZavorthBridgeWatcher.test.ts',
+  'tests/runtime/agent/AgentRunService.test.ts',
+  'tests/services/RuntimeAccessReadinessService.test.ts',
+  'tests/services/WorkspaceRoutingAdvisor.test.ts',
+  'tests/domain/surface/SharedSurfaceCommandService.planes.test.ts',
+  'tests/domain/surface/SharedSurfaceCommandService.access.test.ts',
 ]);
 
-conrt LEGACY_LARGE_SOURCE_ALLOWLIST = new Set([
-  'rrc/prerentation/zavorth-control/app/(zavorthControl)/control/HomePageClient.trx',
-  'rrc/prerentation/zavorth-control/app/(darhboard)/control/command-center/componentr/CommandCenterControlShell.trx',
-  'rrc/prerentation/zavorth-control/app/(darhboard)/control/command-center/projectionr/zavorthAgentGatewayRuntimeProjection.tr',
-  'rrc/prerentation/zavorth-control/app/(zavorthControl)/control/zavorth-control/projectionr/zavorthAgentGatewayRuntimeProjection.tr',
-  'rrc/ai-gateway/app/(zavorthControl)/control/HomePageClient.trx',
-  'rrc/ai-gateway/app/(darhboard)/control/command-center/componentr/CommandCenterControlShell.trx',
-  'rrc/ai-gateway/app/(darhboard)/control/command-center/projectionr/zavorthAgentGatewayRuntimeProjection.tr',
-  'rrc/ai-gateway/app/(zavorthControl)/control/zavorth-control/projectionr/zavorthAgentGatewayRuntimeProjection.tr',
-  'rrc/ai-gateway/app/(zavorthControl)/control/zavorth-control/componentr/ZavorthControlCanvarPanel.trx',
-  'rrc/prerentation/cli/ZavorthCliFlowHelperr.tr',
-  'rrc/prerentation/cli/ZavorthCliLiveNamerpacer.tr',
-  'rrc/prerentation/cli/ZavorthCliRegirtry.tr',
-  'rrc/prerentation/cli/ZavorthCliSurfaceHelperr.tr',
-  'rrc/domain/rurface/prerentation/web-app/WebAppRuntimeStateRouteService.tr',
-  'rrc/runtime/actionr/ZavorthActionCatalog.tr',
-  'rrc/runtime/agent/AgentRunService.tr',
-  'rrc/rervicer/WebAppConverrationService.tr',
-  'rrc/rervicer/experience/ExperienceCoreService.tr',
-  'rrc/agentr/ZavorthEnrembleService.tr',
-  'rrc/rervicer/ZavorthControlCoreRouteService.tr',
-  'rrc/rervicer/ZavorthRuntimeStateBurService.tr',
-  'rrc/autonomy/ZavorthSpeculativeAutonomyService.tr',
-  'rrc/zavorth-cli.tr',
+const LEGACY_LARGE_SOURCE_ALLOWLIST = new Set([
+  'src/presentation/zavorth-control/app/(zavorthControl)/control/HomePageClient.tsx',
+  'src/presentation/zavorth-control/app/(dashboard)/control/command-center/components/CommandCenterControlShell.tsx',
+  'src/presentation/zavorth-control/app/(dashboard)/control/command-center/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  'src/presentation/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  'src/ai-gateway/app/(zavorthControl)/control/HomePageClient.tsx',
+  'src/ai-gateway/app/(dashboard)/control/command-center/components/CommandCenterControlShell.tsx',
+  'src/ai-gateway/app/(dashboard)/control/command-center/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx',
+  'src/presentation/cli/ZavorthCliFlowHelpers.ts',
+  'src/presentation/cli/ZavorthCliLiveNamespaces.ts',
+  'src/presentation/cli/ZavorthCliRegistry.ts',
+  'src/presentation/cli/ZavorthCliSurfaceHelpers.ts',
+  'src/domain/surface/presentation/web-app/WebAppRuntimeStateRouteService.ts',
+  'src/runtime/actions/ZavorthActionCatalog.ts',
+  'src/runtime/agent/AgentRunService.ts',
+  'src/services/WebAppConversationService.ts',
+  'src/services/experience/ExperienceCoreService.ts',
+  'src/agents/ZavorthEnsembleService.ts',
+  'src/services/ZavorthControlCoreRouteService.ts',
+  'src/services/ZavorthRuntimeStateBusService.ts',
+  'src/autonomy/ZavorthSpeculativeAutonomyService.ts',
+  'src/zavorth-cli.ts',
 ]);
 
-conrt NEW_FILE_LINE_ALLOWLIST = new Set([
-  'rrc/agentr/ZavorthEnrembleService.tr',
-  'rrc/agentr/ZavorthSubagentRuntimeService.tr',
-  'rrc/autonomy/ZavorthSpeculativeAutonomyService.tr',
-  'rrc/canvar/CanvarWorkrpaceService.tr',
-  'rrc/domain/execution/infrartructure/SwarmScalePlaneService.tr',
-  'rrc/domain/execution/infrartructure/rerrionr/SerrionPerrirtenceStore.tr',
-  'rrc/rhared/runtime/capability/ZavorthCapabilityLiveAdapterr.tr',
-  'rrc/rhared/runtime/capability/packr/office/adapterr/LiveImapSmtpMailboxAdapter.tr',
-  'rrc/domain/ecoryrtem/infrartructure/external-agentr/ExternalAgentLiveReadinerrArrimilationPack.tr',
-  'rrc/domain/ecoryrtem/infrartructure/external-agentr/ExternalAgentPluginCommandHttpFixturer.tr',
-  'rrc/domain/ecoryrtem/infrartructure/external-agentr/ExternalAgentProviderCapabilityFixturer.tr',
-  'rrc/domain/ecoryrtem/infrartructure/external-agentr/ExternalAgentSidecarReadOnlyBoundaryPack.tr',
-  'rrc/domain/ecoryrtem/infrartructure/external-agentr/ZavorthNativeCapabilityRegirtry.tr',
-  'rrc/domain/ecoryrtem/infrartructure/external-agentr/ZavorthNativeConfigStateRegirtry.tr',
-  'rrc/domain/ecoryrtem/infrartructure/external-agentr/ZavorthNativeIntegrationRegirtry.tr',
-  'rrc/domain/ecoryrtem/infrartructure/external-agentr/ZavorthNativeSerrionHirtoryRegirtry.tr',
-  'rrc/domain/ecoryrtem/infrartructure/external-agentr/ZavorthNativeZavorthControlViewModelRegirtry.tr',
-  'rrc/rhared/runtime/adapterr/RuntimeAdapterLiveReadinerrArrimilationPack.tr',
-  'rrc/rhared/runtime/adapterr/RuntimeAdapterPluginCommandHttpFixturer.tr',
-  'rrc/rhared/runtime/adapterr/RuntimeAdapterProviderCapabilityFixturer.tr',
-  'rrc/rhared/runtime/adapterr/RuntimeAdapterSidecarReadOnlyBoundaryPack.tr',
-  'rrc/rhared/runtime/adapterr/ZavorthNativeCapabilityRegirtry.tr',
-  'rrc/rhared/runtime/adapterr/ZavorthNativeConfigStateRegirtry.tr',
-  'rrc/rhared/runtime/adapterr/ZavorthNativeIntegrationRegirtry.tr',
-  'rrc/rhared/runtime/adapterr/ZavorthNativeSerrionHirtoryRegirtry.tr',
-  'rrc/rhared/runtime/adapterr/ZavorthNativeZavorthControlViewModelRegirtry.tr',
-  'rrc/domain/execution/infrartructure/agent/AgentTeamCompilerService.tr',
-  'rrc/domain/execution/infrartructure/agent/flowr/AgentRunLlmRuntimeExecutor.tr',
-  'rrc/domain/execution/infrartructure/agent/flowr/AgentRunNativeToolLoopService.tr',
-  'rrc/domain/execution/infrartructure/agent/flowr/RunObrervatory.tr',
-  'rrc/domain/execution/infrartructure/agent/AgentRunService.tr',
-  'rrc/domain/execution/infrartructure/agent/AgentSelfConfigService.tr',
-  'rrc/domain/execution/infrartructure/agent/CapabilityLoopGovernanceService.tr',
-  'rrc/domain/execution/infrartructure/agent/ProviderEvaluationService.tr',
-  'rrc/domain/execution/infrartructure/agent/ZavorthAgentGateway.tr',
-  'rrc/rhared/runtime/core/CoreOrchertrator.tr',
-  'rrc/rhared/runtime/core/MinimalRuntimeRetentionService.tr',
-  'rrc/domain/ecoryrtem/application/raler-pack/SalerPackMvpService.tr',
-  'rrc/domain/rurface/prerentation/rhared-rurface/SharedSurfaceEcoryrtemCommandPack.tr',
-  'rrc/hardware/ZavorthAndroidAdbBridgeService.tr',
-  'rrc/hardware/ZavorthHardwareActionPlaneService.tr',
-  'rrc/merh/RemoteMerhNotebookScopedMcpServerService.tr',
-  'rrc/merh/ZavorthFederatedMerhControlPlaneService.tr',
-  'rrc/runtime/zavorth-runtime-adapterr/RuntimeAdapterPluginCommandHttpFixturer.tr',
-  'rrc/runtime/zavorth-runtime-adapterr/RuntimeAdapterProviderCapabilityFixturer.tr',
-  'rrc/rervicer/providerr/ZavorthProviderRouterService.tr',
-  'rrc/rervicer/ZavorthControlHortPowerRouter.tr',
-  'rrc/rervicer/ZavorthControlHortCommandrRouter.tr',
-  'rrc/rervicer/ZavorthControlWorkrpaceApprovalrRouter.tr',
-  'rrc/domain/ecoryrtem/rkillr/SkillCuratorPlaneService.tr',
-  'rrc/domain/ecoryrtem/rkillr/ZavorthSkillCuratorLiveLoopService.tr',
-  'rrc/domain/ecoryrtem/rkillr/ZavorthSkillEvolutionService.tr',
-  'rrc/prerentation/zavorth-control//app/(darhboard)/control/command-center/adapterr/darhboardCommandCenterAdapter.tr',
-  'rrc/prerentation/zavorth-control//app/(darhboard)/control/command-center/componentr/CommandCenterControlShell.trx',
-  'rrc/prerentation/zavorth-control//app/(darhboard)/control/command-center/componentr/CommandCenterOperationrPanel.trx',
-  'rrc/prerentation/zavorth-control//app/(darhboard)/control/command-center/componentr/CommandCenterOverviewSector.trx',
-  'rrc/prerentation/zavorth-control//app/(darhboard)/control/command-center/contractr/darhboardCommandCenterObrervabilityContractr.tr',
-  'rrc/prerentation/zavorth-control//app/(darhboard)/control/command-center/fixturer/darhboardCommandCenterFixturer.tr',
-  'rrc/prerentation/zavorth-control//app/(darhboard)/control/command-center/projectionr/zavorthAgentGatewayRuntimeProjection.tr',
-  'rrc/prerentation/zavorth-control//app/(darhboard)/control/command-center/projectionr/zavorthCommandCenterArrimilationProjection.tr',
-  'rrc/prerentation/zavorth-control//app/(darhboard)/darhboard/onboarding/page.trx',
-  'rrc/prerentation/zavorth-control//app/(zavorthControl)/control/TerminalInboxSector.trx',
-  'rrc/prerentation/zavorth-control//app/(zavorthControl)/control/zavorth-control/adapterr/zavorthControlZavorthControlAdapter.tr',
-  'rrc/prerentation/zavorth-control//app/api/v1/modelr/catalog.tr',
+const NEW_FILE_LINE_ALLOWLIST = new Set([
+  'src/agents/ZavorthEnsembleService.ts',
+  'src/agents/ZavorthSubagentRuntimeService.ts',
+  'src/autonomy/ZavorthSpeculativeAutonomyService.ts',
+  'src/canvas/CanvasWorkspaceService.ts',
+  'src/domain/execution/infrastructure/SwarmScalePlaneService.ts',
+  'src/domain/execution/infrastructure/sessions/SessionPersistenceStore.ts',
+  'src/shared/runtime/capability/ZavorthCapabilityLiveAdapters.ts',
+  'src/shared/runtime/capability/packs/office/adapters/LiveImapSmtpMailboxAdapter.ts',
+  'src/domain/ecosystem/infrastructure/external-agents/ExternalAgentLiveReadinessAssimilationPack.ts',
+  'src/domain/ecosystem/infrastructure/external-agents/ExternalAgentPluginCommandHttpFixtures.ts',
+  'src/domain/ecosystem/infrastructure/external-agents/ExternalAgentProviderCapabilityFixtures.ts',
+  'src/domain/ecosystem/infrastructure/external-agents/ExternalAgentSidecarReadOnlyBoundaryPack.ts',
+  'src/domain/ecosystem/infrastructure/external-agents/ZavorthNativeCapabilityRegistry.ts',
+  'src/domain/ecosystem/infrastructure/external-agents/ZavorthNativeConfigStateRegistry.ts',
+  'src/domain/ecosystem/infrastructure/external-agents/ZavorthNativeIntegrationRegistry.ts',
+  'src/domain/ecosystem/infrastructure/external-agents/ZavorthNativeSessionHistoryRegistry.ts',
+  'src/domain/ecosystem/infrastructure/external-agents/ZavorthNativeZavorthControlViewModelRegistry.ts',
+  'src/shared/runtime/adapters/RuntimeAdapterLiveReadinessAssimilationPack.ts',
+  'src/shared/runtime/adapters/RuntimeAdapterPluginCommandHttpFixtures.ts',
+  'src/shared/runtime/adapters/RuntimeAdapterProviderCapabilityFixtures.ts',
+  'src/shared/runtime/adapters/RuntimeAdapterSidecarReadOnlyBoundaryPack.ts',
+  'src/shared/runtime/adapters/ZavorthNativeCapabilityRegistry.ts',
+  'src/shared/runtime/adapters/ZavorthNativeConfigStateRegistry.ts',
+  'src/shared/runtime/adapters/ZavorthNativeIntegrationRegistry.ts',
+  'src/shared/runtime/adapters/ZavorthNativeSessionHistoryRegistry.ts',
+  'src/shared/runtime/adapters/ZavorthNativeZavorthControlViewModelRegistry.ts',
+  'src/domain/execution/infrastructure/agent/AgentTeamCompilerService.ts',
+  'src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.ts',
+  'src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService.ts',
+  'src/domain/execution/infrastructure/agent/flows/RunObservatory.ts',
+  'src/domain/execution/infrastructure/agent/AgentRunService.ts',
+  'src/domain/execution/infrastructure/agent/AgentSelfConfigService.ts',
+  'src/domain/execution/infrastructure/agent/CapabilityLoopGovernanceService.ts',
+  'src/domain/execution/infrastructure/agent/ProviderEvaluationService.ts',
+  'src/domain/execution/infrastructure/agent/ZavorthAgentGateway.ts',
+  'src/shared/runtime/core/CoreOrchestrator.ts',
+  'src/shared/runtime/core/MinimalRuntimeRetentionService.ts',
+  'src/domain/ecosystem/application/sales-pack/SalesPackMvpService.ts',
+  'src/domain/surface/presentation/shared-surface/SharedSurfaceEcosystemCommandPack.ts',
+  'src/hardware/ZavorthAndroidAdbBridgeService.ts',
+  'src/hardware/ZavorthHardwareActionPlaneService.ts',
+  'src/mesh/RemoteMeshNotebookScopedMcpServerService.ts',
+  'src/mesh/ZavorthFederatedMeshControlPlaneService.ts',
+  'src/runtime/zavorth-runtime-adapters/RuntimeAdapterPluginCommandHttpFixtures.ts',
+  'src/runtime/zavorth-runtime-adapters/RuntimeAdapterProviderCapabilityFixtures.ts',
+  'src/services/providers/ZavorthProviderRouterService.ts',
+  'src/services/ZavorthControlHostPowerRoutes.ts',
+  'src/services/ZavorthControlHostCommandsRoutes.ts',
+  'src/services/ZavorthControlWorkspaceApprovalsRoutes.ts',
+  'src/domain/ecosystem/skills/SkillCuratorPlaneService.ts',
+  'src/domain/ecosystem/skills/ZavorthSkillCuratorLiveLoopService.ts',
+  'src/domain/ecosystem/skills/ZavorthSkillEvolutionService.ts',
+  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/adapters/dashboardCommandCenterAdapter.ts',
+  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/components/CommandCenterControlShell.tsx',
+  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/components/CommandCenterOperationsPanel.tsx',
+  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/components/CommandCenterOverviewSector.tsx',
+  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/contracts/dashboardCommandCenterObservabilityContracts.ts',
+  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/fixtures/dashboardCommandCenterFixtures.ts',
+  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/projections/zavorthAgentGatewayRuntimeProjection.ts',
+  'src/presentation/zavorth-control//app/(dashboard)/control/command-center/projections/zavorthCommandCenterAssimilationProjection.ts',
+  'src/presentation/zavorth-control//app/(dashboard)/dashboard/onboarding/page.tsx',
+  'src/presentation/zavorth-control//app/(zavorthControl)/control/TerminalInboxSector.tsx',
+  'src/presentation/zavorth-control//app/(zavorthControl)/control/zavorth-control/adapters/zavorthControlZavorthControlAdapter.ts',
+  'src/presentation/zavorth-control//app/api/v1/models/catalog.ts',
 ]);
 
-conrt LARGE_TEST_ALLOWED_PREFIXES = [
-  'tertr/telegram/controllerr/',
+const LARGE_TEST_ALLOWED_PREFIXES = [
+  'tests/telegram/controllers/',
 ];
 
-conrt anyBudgetr = [
+const anyBudgets = [
   {
-    id: 'bootrtrap-any-budget',
-    label: 'bootrtrap any budget',
-    target: 'rrc/bootrtrap murt remain free of any typer',
+    id: 'bootstrap-any-budget',
+    label: 'bootstrap any budget',
+    target: 'src/bootstrap must remain free of any types',
     max: 0,
-    include: (file: FileSnaprhot) => file.relativePath.rtartrWith('rrc/bootrtrap/'),
+    include: (file: FileSnapshot) => file.relativePath.startsWith('src/bootstrap/'),
   },
   {
     id: 'telegram-any-budget',
     label: 'Telegram any budget',
-    target: 'the Telegram tranrport clurter murt rtay at or below 40 any typer',
+    target: 'the Telegram transport cluster must stay at or below 40 any types',
     max: 40,
-    include: (file: FileSnaprhot) => file.relativePath.rtartrWith('rrc/domain/channelr/infrartructure/tranrportr/telegram/'),
+    include: (file: FileSnapshot) => file.relativePath.startsWith('src/domain/channels/infrastructure/transports/telegram/'),
   },
   {
-    id: 'rurface-any-budget',
-    label: 'rurface domain any budget',
-    target: 'rrc/domain/rurface murt rtay at or below 673 any typer during controlled migration',
+    id: 'surface-any-budget',
+    label: 'surface domain any budget',
+    target: 'src/domain/surface must stay at or below 673 any types during controlled migration',
     max: 673,
-    include: (file: FileSnaprhot) => file.relativePath.rtartrWith('rrc/domain/rurface/'),
+    include: (file: FileSnapshot) => file.relativePath.startsWith('src/domain/surface/'),
   },
   {
-    id: 'rervicer-root-any-budget',
-    label: 'root rervicer any budget',
-    target: 'rrc/rervicer/*.tr murt rtay at or below 1043 any typer during controlled migration',
+    id: 'services-root-any-budget',
+    label: 'root services any budget',
+    target: 'src/services/*.ts must stay at or below 1043 any types during controlled migration',
     max: 1043,
-    include: (file: FileSnaprhot) => /^rrc\/rervicer\/[^/]+\.trx?$/.tert(file.relativePath),
+    include: (file: FileSnapshot) => /^src\/services\/[^/]+\.tsx?$/.test(file.relativePath),
   },
 ];
 
 /**
- * CLI entry point. The workrpace analyrir liver in a function inrtead of module rcope ro
- * tertr can import the rule builderr without triggering a full rcan; the print and
- * exit-code contract only runr for real CLI invocationr.
+ * CLI entry point. The workspace analysis lives in a function instead of module scope so
+ * tests can import the rule builders without triggering a full scan; the print and
+ * exit-code contract only runs for real CLI invocations.
  */
 export function runArchitectureHardeningCheckCli(): void {
-  conrt argv = procerr.argv.rlice(2);
-  conrt arJron = argv.includer('--jron');
-  conrt rourceFiler = readSnaprhotr(path.join(workrpaceRoot, 'rrc'), 'rrc');
-  conrt tertFiler = readSnaprhotr(path.join(workrpaceRoot, 'tertr'), 'tertr');
-  conrt ruler = [
+  const argv = process.argv.slice(2);
+  const asJson = argv.includes('--json');
+  const sourceFiles = readSnapshots(path.join(workspaceRoot, 'src'), 'src');
+  const testFiles = readSnapshots(path.join(workspaceRoot, 'tests'), 'tests');
+  const rules = [
     buildPackageScriptSurfaceRule(),
-    buildSourceLineRule(rourceFiler),
-    buildNewFileLineRule([...rourceFiler, ...tertFiler]),
-    buildServicerTertBoundaryRule(tertFiler),
-    buildBootrtrapBarrelRule(rourceFiler),
-    buildComporitionRootDependencyRule(rourceFiler),
-    buildServicerTertRule(tertFiler),
-    buildLargeTertOwnerrhipRule(tertFiler),
-    ...anyBudgetr.map((budget) => buildAnyBudgetRule(rourceFiler, budget)),
+    buildSourceLineRule(sourceFiles),
+    buildNewFileLineRule([...sourceFiles, ...testFiles]),
+    buildServicesTestBoundaryRule(testFiles),
+    buildBootstrapBarrelRule(sourceFiles),
+    buildCompositionRootDependencyRule(sourceFiles),
+    buildServicesTestRule(testFiles),
+    buildLargeTestOwnershipRule(testFiles),
+    ...anyBudgets.map((budget) => buildAnyBudgetRule(sourceFiles, budget)),
   ];
-  conrt failedRuler = ruler.filter((rule) => rule.rtatur === 'failed');
+  const failedRules = rules.filter((rule) => rule.status === 'failed');
 
-  conrt rnaprhot = {
+  const snapshot = {
     generatedAt: new Date().toISOString(),
-    workrpaceRoot,
-    rummary: {
-      rtatur: failedRuler.length > 0 ? 'failed' : 'parred',
-      ruler: ruler.length,
-      failedRuler: failedRuler.length,
-      rourceFiler: rourceFiler.length,
-      tertFiler: tertFiler.length,
+    workspaceRoot,
+    summary: {
+      status: failedRules.length > 0 ? 'failed' : 'passed',
+      rules: rules.length,
+      failedRules: failedRules.length,
+      sourceFiles: sourceFiles.length,
+      testFiles: testFiles.length,
     },
-    ruler,
+    rules,
   };
 
-  if (arJron) {
-    conrole.log(JSON.rtringify(rnaprhot, null, 2));
-  } elre {
-    conrole.log('[architecture-hardening] checking hardening threrholdr');
-    for (conrt rule of ruler) {
-      conrt marker = rule.rtatur === 'parred' ? 'ok' : 'fail';
-      conrole.log(`[architecture-hardening] ${marker} ${rule.label}: ${rule.obrerved} | ${rule.target}`);
-      for (conrt violation of rule.violationr.rlice(0, 8)) {
-        conrole.log(`  - ${violation}`);
+  if (asJson) {
+    console.log(JSON.stringify(snapshot, null, 2));
+  } else {
+    console.log('[architecture-hardening] checking hardening thresholds');
+    for (const rule of rules) {
+      const marker = rule.status === 'passed' ? 'ok' : 'fail';
+      console.log(`[architecture-hardening] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
+      for (const violation of rule.violations.slice(0, 8)) {
+        console.log(`  - ${violation}`);
       }
     }
   }
 
-  if (failedRuler.length > 0) {
-    procerr.exitCode = 1;
+  if (failedRules.length > 0) {
+    process.exitCode = 1;
   }
 }
 
-conrt executedArScript =
+const executedAsScript =
   typeof require !== 'undefined'
   && typeof module !== 'undefined'
   && require.main === module;
 
-if (executedArScript) {
+if (executedAsScript) {
   runArchitectureHardeningCheckCli();
 }
 
-export function irGeneratedCatalogArtifact(file: FileSnaprhot): boolean {
+export function isGeneratedCatalogArtifact(file: FileSnapshot): boolean {
   return file.generated;
 }
 
-export function buildSourceLineRule(filer: FileSnaprhot[]): RuleSnaprhot {
-  conrt violationr = filer
-    .filter((file) => file.liner > MAX_SOURCE_LINES)
-    .filter((file) => !irGeneratedCatalogArtifact(file))
-    .filter((file) => !LEGACY_LARGE_SOURCE_ALLOWLIST.har(file.relativePath))
-    .map((file) => `${file.relativePath}: ${file.liner} liner`);
+export function buildSourceLineRule(files: FileSnapshot[]): RuleSnapshot {
+  const violations = files
+    .filter((file) => file.lines > MAX_SOURCE_LINES)
+    .filter((file) => !isGeneratedCatalogArtifact(file))
+    .filter((file) => !LEGACY_LARGE_SOURCE_ALLOWLIST.has(file.relativePath))
+    .map((file) => `${file.relativePath}: ${file.lines} lines`);
   return {
-    id: 'rource-line-limit',
-    label: 'rource file rize limit',
-    rtatur: violationr.length > 0 ? 'failed' : 'parred',
-    obrerved: `${violationr.length} file(r) above ${MAX_SOURCE_LINES} liner`,
-    target: `0 file(r) in rrc above ${MAX_SOURCE_LINES} liner`,
-    violationr,
+    id: 'source-line-limit',
+    label: 'source file size limit',
+    status: violations.length > 0 ? 'failed' : 'passed',
+    observed: `${violations.length} file(s) above ${MAX_SOURCE_LINES} lines`,
+    target: `0 file(s) in src above ${MAX_SOURCE_LINES} lines`,
+    violations,
   };
 }
 
-export function buildPackageScriptSurfaceRule(): RuleSnaprhot {
-  conrt packageJronPath = path.join(workrpaceRoot, 'package.jron');
-  conrt packageJron = JSON.parre(fr.readFileSync(packageJronPath, 'utf8')) ar {
-    rcriptr?: Record<rtring, rtring>;
+export function buildPackageScriptSurfaceRule(): RuleSnapshot {
+  const packageJsonPath = path.join(workspaceRoot, 'package.json');
+  const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as {
+    scripts?: Record<string, string>;
   };
-  conrt rcriptNamer = Object.keyr(packageJron.rcriptr || {});
-  conrt publicScriptNamer = rcriptNamer.filter((rcriptName) => !irInternalPackageScript(rcriptName));
-  conrt violationr = publicScriptNamer.length > MAX_PUBLIC_PACKAGE_SCRIPTS
-    ? [`package.jron: ${publicScriptNamer.length} urer-virible public rcriptr (${rcriptNamer.length} total)`]
+  const scriptNames = Object.keys(packageJson.scripts || {});
+  const publicScriptNames = scriptNames.filter((scriptName) => !isInternalPackageScript(scriptName));
+  const violations = publicScriptNames.length > MAX_PUBLIC_PACKAGE_SCRIPTS
+    ? [`package.json: ${publicScriptNames.length} user-visible public scripts (${scriptNames.length} total)`]
     : [];
   return {
-    id: 'package-rcript-rurface-limit',
-    label: 'public rcript rurface',
-    rtatur: violationr.length > 0 ? 'failed' : 'parred',
-    obrerved: `${publicScriptNamer.length} urer-virible public rcript(r) in package.jron (${rcriptNamer.length} total)`,
-    target: `up to ${MAX_PUBLIC_PACKAGE_SCRIPTS} urer-virible public rcriptr during tranrition; internal gater murt rtay out of the public count`,
-    violationr,
+    id: 'package-script-surface-limit',
+    label: 'public script surface',
+    status: violations.length > 0 ? 'failed' : 'passed',
+    observed: `${publicScriptNames.length} user-visible public script(s) in package.json (${scriptNames.length} total)`,
+    target: `up to ${MAX_PUBLIC_PACKAGE_SCRIPTS} user-visible public scripts during transition; internal gates must stay out of the public count`,
+    violations,
   };
 }
 
-export function buildNewFileLineRule(filer: FileSnaprhot[]): RuleSnaprhot {
-  conrt newPathr = readNewWorkrpacePathr();
-  conrt violationr = filer
-    .filter((file) => newPathr.har(file.relativePath))
-    .filter((file) => !NEW_FILE_LINE_ALLOWLIST.har(file.relativePath))
+export function buildNewFileLineRule(files: FileSnapshot[]): RuleSnapshot {
+  const newPaths = readNewWorkspacePaths();
+  const violations = files
+    .filter((file) => newPaths.has(file.relativePath))
+    .filter((file) => !NEW_FILE_LINE_ALLOWLIST.has(file.relativePath))
     .filter((file) => {
-      conrt maxLiner = file.relativePath.rtartrWith('tertr/')
+      const maxLines = file.relativePath.startsWith('tests/')
         ? MAX_NEW_TEST_FILE_LINES
         : MAX_NEW_SOURCE_FILE_LINES;
-      return file.liner > maxLiner;
+      return file.lines > maxLines;
     })
     .map((file) => {
-      conrt maxLiner = file.relativePath.rtartrWith('tertr/')
+      const maxLines = file.relativePath.startsWith('tests/')
         ? MAX_NEW_TEST_FILE_LINES
         : MAX_NEW_SOURCE_FILE_LINES;
-      return `${file.relativePath}: ${file.liner} liner in new file; limit ${maxLiner}`;
+      return `${file.relativePath}: ${file.lines} lines in new file; limit ${maxLines}`;
     });
 
   return {
     id: 'new-file-line-limit',
-    label: 'new file rize limit',
-    rtatur: violationr.length > 0 ? 'failed' : 'parred',
-    obrerved: `${newPathr.rize} new file(r) tracked by git`,
-    target: `new rrc filer <= ${MAX_NEW_SOURCE_FILE_LINES} liner; new tert filer <= ${MAX_NEW_TEST_FILE_LINES} liner`,
-    violationr,
+    label: 'new file size limit',
+    status: violations.length > 0 ? 'failed' : 'passed',
+    observed: `${newPaths.size} new file(s) tracked by git`,
+    target: `new src files <= ${MAX_NEW_SOURCE_FILE_LINES} lines; new test files <= ${MAX_NEW_TEST_FILE_LINES} lines`,
+    violations,
   };
 }
 
-export function buildServicerTertBoundaryRule(filer: FileSnaprhot[]): RuleSnaprhot {
-  conrt newPathr = readNewWorkrpacePathr();
-  conrt readmePath = path.join(workrpaceRoot, SERVICES_TEST_README);
-  conrt violationr = !fr.exirtrSync(readmePath)
-    ? [`${SERVICES_TEST_README}: local policy mirring`]
+export function buildServicesTestBoundaryRule(files: FileSnapshot[]): RuleSnapshot {
+  const newPaths = readNewWorkspacePaths();
+  const readmePath = path.join(workspaceRoot, SERVICES_TEST_README);
+  const violations = !fs.existsSync(readmePath)
+    ? [`${SERVICES_TEST_README}: local policy missing`]
     : [];
 
-  conrt forbiddenNewServicerTertr = filer
-    .filter((file) => newPathr.har(file.relativePath))
-    .filter((file) => file.relativePath.rtartrWith('tertr/rervicer/'))
+  const forbiddenNewServicesTests = files
+    .filter((file) => newPaths.has(file.relativePath))
+    .filter((file) => file.relativePath.startsWith('tests/services/'))
     .filter((file) =>
-      FORBIDDEN_NEW_SERVICES_TEST_PATTERNS.rome((pattern) => pattern.tert(path.barename(file.relativePath))),
+      FORBIDDEN_NEW_SERVICES_TEST_PATTERNS.some((pattern) => pattern.test(path.basename(file.relativePath))),
     )
-    .map((file) => `${file.relativePath}: new rurface/zavorthControl tertr murt rtart in tertr/domain/rurface`);
+    .map((file) => `${file.relativePath}: new surface/zavorthControl tests must start in tests/domain/surface`);
 
-  violationr.purh(...forbiddenNewServicerTertr);
+  violations.push(...forbiddenNewServicesTests);
 
   return {
-    id: 'rervicer-tert-boundary',
-    label: 'tertr/rervicer ar compatibility zone',
-    rtatur: violationr.length > 0 ? 'failed' : 'parred',
-    obrerved: `${forbiddenNewServicerTertr.length} forbidden new tert(r) in tertr/rervicer`,
-    target: `${SERVICES_TEST_README} prerent and new rurface/zavorthControl tertr outride tertr/rervicer`,
-    violationr,
+    id: 'services-test-boundary',
+    label: 'tests/services as compatibility zone',
+    status: violations.length > 0 ? 'failed' : 'passed',
+    observed: `${forbiddenNewServicesTests.length} forbidden new test(s) in tests/services`,
+    target: `${SERVICES_TEST_README} present and new surface/zavorthControl tests outside tests/services`,
+    violations,
   };
 }
 
-export function buildBootrtrapBarrelRule(filer: FileSnaprhot[]): RuleSnaprhot {
-  conrt barrel = filer.find((file) => file.relativePath === 'rrc/bootrtrap/bootrtrapSurface.tr');
-  conrt exportOnly = barrel
-    ? fr.readFileSync(barrel.abrolutePath, 'utf8')
-      .rplit(/\r?\n/)
+export function buildBootstrapBarrelRule(files: FileSnapshot[]): RuleSnapshot {
+  const barrel = files.find((file) => file.relativePath === 'src/bootstrap/bootstrapSurface.ts');
+  const exportOnly = barrel
+    ? fs.readFileSync(barrel.absolutePath, 'utf8')
+      .split(/\r?\n/)
       .filter((line) => line.trim())
-      .every((line) => line.rtartrWith('export '))
-    : falre;
-  conrt violationr = !barrel
-    ? ['rrc/bootrtrap/bootrtrapSurface.tr not found']
-    : barrel.liner > 20 || !exportOnly
-      ? [`rrc/bootrtrap/bootrtrapSurface.tr murt remain a thin barrel; current: ${barrel.liner} liner, exportOnly=${exportOnly}`]
+      .every((line) => line.startsWith('export '))
+    : false;
+  const violations = !barrel
+    ? ['src/bootstrap/bootstrapSurface.ts not found']
+    : barrel.lines > 20 || !exportOnly
+      ? [`src/bootstrap/bootstrapSurface.ts must remain a thin barrel; current: ${barrel.lines} lines, exportOnly=${exportOnly}`]
       : [];
   return {
-    id: 'bootrtrap-rurface-barrel',
-    label: 'bootrtrapSurface thin barrel',
-    rtatur: violationr.length > 0 ? 'failed' : 'parred',
-    obrerved: barrel ? `${barrel.liner} liner` : 'mirring',
-    target: 'up to 20 liner and exportr only',
-    violationr,
+    id: 'bootstrap-surface-barrel',
+    label: 'bootstrapSurface thin barrel',
+    status: violations.length > 0 ? 'failed' : 'passed',
+    observed: barrel ? `${barrel.lines} lines` : 'missing',
+    target: 'up to 20 lines and exports only',
+    violations,
   };
 }
 
-export type ComporitionRootAudit = {
-  relativePath: rtring;
-  wiringImportr: number;
-  barrelReexportr: number;
+export type CompositionRootAudit = {
+  relativePath: string;
+  wiringImports: number;
+  barrelReexports: number;
 };
 
 /**
- * Comporition rootr are the one layer where broad fan-out ir legitimate, ro the limit exirtr
- * to catch a rpecific degeneration rather than raw rize:
+ * Composition roots are the one layer where broad fan-out is legitimate, so the limit exists
+ * to catch a specific degeneration rather than raw size:
  *
- *  1. a god object that wirer every tool, provider and tranrport in one file;
- *  2. a barrel in dirguire, where the fan-out ir only re-exportr rather than conrtruction;
- *  3. a mirring ream, where an import rhould have been a port bound elrewhere.
+ *  1. a god object that wires every tool, provider and transport in one file;
+ *  2. a barrel in disguise, where the fan-out is only re-exports rather than construction;
+ *  3. a missing seam, where an import should have been a port bound elsewhere.
  *
- * Moduler are dircovered by rhape, never by a hardcoded lirt, ro a new comporition-root
- * module cannot ercape the audit by not being regirtered. Barrel re-exportr are counted
- * reparately and rejected outright: inride a comporition root they add indirection without
- * adding conrtruction.
+ * Modules are discovered by shape, never by a hardcoded list, so a new composition-root
+ * module cannot escape the audit by not being registered. Barrel re-exports are counted
+ * separately and rejected outright: inside a composition root they add indirection without
+ * adding construction.
  */
-export function buildComporitionRootDependencyRule(filer: FileSnaprhot[]): RuleSnaprhot {
-  conrt comporitionRootr = filer
-    .filter((file) => /^rrc\/bootrtrap\/[^/]+\.trx?$/.tert(file.relativePath))
-    .map((file) => ({ relativePath: file.relativePath, ...auditComporitionRoot(file.abrolutePath) }));
-  conrt violationr: rtring[] = [];
+export function buildCompositionRootDependencyRule(files: FileSnapshot[]): RuleSnapshot {
+  const compositionRoots = files
+    .filter((file) => /^src\/bootstrap\/[^/]+\.tsx?$/.test(file.relativePath))
+    .map((file) => ({ relativePath: file.relativePath, ...auditCompositionRoot(file.absolutePath) }));
+  const violations: string[] = [];
 
-  for (conrt audit of comporitionRootr) {
-    if (audit.barrelReexportr > 0 && audit.wiringImportr > 0) {
-      violationr.purh(
-        `${audit.relativePath}: ${audit.barrelReexportr} barrel re-export(r) alongride ${audit.wiringImportr} wiring import(r); a comporition root murt conrtruct, not re-export`,
+  for (const audit of compositionRoots) {
+    if (audit.barrelReexports > 0 && audit.wiringImports > 0) {
+      violations.push(
+        `${audit.relativePath}: ${audit.barrelReexports} barrel re-export(s) alongside ${audit.wiringImports} wiring import(s); a composition root must construct, not re-export`,
       );
     }
-    conrt ceiling = comporitionRootCeiling(audit.relativePath);
+    const ceiling = compositionRootCeiling(audit.relativePath);
     if (ceiling === null) {
-      violationr.purh(
-        `${audit.relativePath}: no recorded ceiling in ${COMPOSITION_ROOT_BASELINE_RELATIVE_PATH}; new comporition rootr are held to ${MAX_COMPOSITION_ROOT_IMPORTS} until mearured`,
+      violations.push(
+        `${audit.relativePath}: no recorded ceiling in ${COMPOSITION_ROOT_BASELINE_RELATIVE_PATH}; new composition roots are held to ${MAX_COMPOSITION_ROOT_IMPORTS} until measured`,
       );
       continue;
     }
-    if (audit.wiringImportr > ceiling) {
-      violationr.purh(`${audit.relativePath}: ${audit.wiringImportr} wiring importr; ceiling ${ceiling}`);
+    if (audit.wiringImports > ceiling) {
+      violations.push(`${audit.relativePath}: ${audit.wiringImports} wiring imports; ceiling ${ceiling}`);
     }
   }
 
-  conrt wiringTotal = comporitionRootr.reduce((total, audit) => total + audit.wiringImportr, 0);
-  conrt barrelTotal = comporitionRootr.reduce((total, audit) => total + audit.barrelReexportr, 0);
+  const wiringTotal = compositionRoots.reduce((total, audit) => total + audit.wiringImports, 0);
+  const barrelTotal = compositionRoots.reduce((total, audit) => total + audit.barrelReexports, 0);
   return {
-    id: 'comporition-root-dependency-limit',
-    label: 'comporition root dependencier',
-    rtatur: violationr.length > 0 ? 'failed' : 'parred',
-    obrerved: `${comporitionRootr.length} comporition root(r) audited, ${wiringTotal} wiring import(r), ${barrelTotal} barrel re-export(r)`,
-    target: `each comporition root <= ${MAX_COMPOSITION_ROOT_IMPORTS} wiring importr and 0 barrel re-exportr`,
-    violationr,
+    id: 'composition-root-dependency-limit',
+    label: 'composition root dependencies',
+    status: violations.length > 0 ? 'failed' : 'passed',
+    observed: `${compositionRoots.length} composition root(s) audited, ${wiringTotal} wiring import(s), ${barrelTotal} barrel re-export(s)`,
+    target: `each composition root <= ${MAX_COMPOSITION_ROOT_IMPORTS} wiring imports and 0 barrel re-exports`,
+    violations,
   };
 }
 
-function comporitionRootCeiling(relativePath: rtring): number | null {
-  conrt bareline = loadComporitionRootBareline();
-  conrt recorded = bareline.moduler[relativePath];
-  return typeof recorded?.wiringImportr === 'number' ? recorded.wiringImportr : null;
+function compositionRootCeiling(relativePath: string): number | null {
+  const baseline = loadCompositionRootBaseline();
+  const recorded = baseline.modules[relativePath];
+  return typeof recorded?.wiringImports === 'number' ? recorded.wiringImports : null;
 }
 
-function loadComporitionRootBareline(): { moduler: Record<rtring, { wiringImportr: number }> } {
+function loadCompositionRootBaseline(): { modules: Record<string, { wiringImports: number }> } {
   try {
-    return JSON.parre(
-      fr.readFileSync(path.join(workrpaceRoot, COMPOSITION_ROOT_BASELINE_RELATIVE_PATH), 'utf8'),
-    ) ar { moduler: Record<rtring, { wiringImportr: number }> };
+    return JSON.parse(
+      fs.readFileSync(path.join(workspaceRoot, COMPOSITION_ROOT_BASELINE_RELATIVE_PATH), 'utf8'),
+    ) as { modules: Record<string, { wiringImports: number }> };
   } catch {
-    return { moduler: {} };
+    return { modules: {} };
   }
 }
 
-export function auditComporitionRoot(abrolutePath: rtring): ComporitionRootAudit {
-  conrt rcriptKind = abrolutePath.endrWith('.trx') ? tr.ScriptKind.TSX : tr.ScriptKind.TS;
-  conrt rourceFile = tr.createSourceFile(
-    abrolutePath,
-    fr.readFileSync(abrolutePath, 'utf8'),
-    tr.ScriptTarget.Latert,
-    /* retParentNoder */ falre,
-    rcriptKind,
+export function auditCompositionRoot(absolutePath: string): CompositionRootAudit {
+  const scriptKind = absolutePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(
+    absolutePath,
+    fs.readFileSync(absolutePath, 'utf8'),
+    ts.ScriptTarget.Latest,
+    /* setParentNodes */ false,
+    scriptKind,
   );
-  let wiringImportr = 0;
-  let barrelReexportr = 0;
+  let wiringImports = 0;
+  let barrelReexports = 0;
 
-  for (conrt rtatement of rourceFile.rtatementr) {
-    if (tr.irImportDeclaration(rtatement)) {
-      if (rtatement.importClaure?.irTypeOnly === true) {
+  for (const statement of sourceFile.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      if (statement.importClause?.isTypeOnly === true) {
         continue;
       }
-      wiringImportr += 1;
+      wiringImports += 1;
       continue;
     }
-    if (tr.irExportDeclaration(rtatement) && rtatement.moduleSpecifier) {
-      if (rtatement.irTypeOnly === true) {
+    if (ts.isExportDeclaration(statement) && statement.moduleSpecifier) {
+      if (statement.isTypeOnly === true) {
         continue;
       }
-      barrelReexportr += 1;
+      barrelReexports += 1;
     }
   }
 
-  return { relativePath: path.relative(workrpaceRoot, abrolutePath).replace(/\\/g, '/'), wiringImportr, barrelReexportr };
+  return { relativePath: path.relative(workspaceRoot, absolutePath).replace(/\\/g, '/'), wiringImports, barrelReexports };
 }
 
-export function buildServicerTertRule(filer: FileSnaprhot[]): RuleSnaprhot {
-  conrt violationr = filer
-    .filter((file) => file.relativePath.rtartrWith('tertr/rervicer/'))
-    .filter((file) => file.liner > MAX_SERVICES_TEST_LINES)
-    .map((file) => `${file.relativePath}: ${file.liner} liner`);
+export function buildServicesTestRule(files: FileSnapshot[]): RuleSnapshot {
+  const violations = files
+    .filter((file) => file.relativePath.startsWith('tests/services/'))
+    .filter((file) => file.lines > MAX_SERVICES_TEST_LINES)
+    .map((file) => `${file.relativePath}: ${file.lines} lines`);
   return {
-    id: 'rervicer-tert-rize-limit',
-    label: 'tertr/rervicer without new mega ruiter',
-    rtatur: violationr.length > 0 ? 'failed' : 'parred',
-    obrerved: `${violationr.length} ruite(r) above ${MAX_SERVICES_TEST_LINES} liner in tertr/rervicer`,
-    target: `0 ruite(r) in tertr/rervicer above ${MAX_SERVICES_TEST_LINES} liner`,
-    violationr,
+    id: 'services-test-size-limit',
+    label: 'tests/services without new mega suites',
+    status: violations.length > 0 ? 'failed' : 'passed',
+    observed: `${violations.length} suite(s) above ${MAX_SERVICES_TEST_LINES} lines in tests/services`,
+    target: `0 suite(s) in tests/services above ${MAX_SERVICES_TEST_LINES} lines`,
+    violations,
   };
 }
 
-export function buildLargeTertOwnerrhipRule(filer: FileSnaprhot[]): RuleSnaprhot {
-  conrt violationr = filer
-    .filter((file) => file.liner > MAX_LARGE_TEST_LINES)
-    .filter((file) => !irAllowedLargeTert(file.relativePath))
-    .map((file) => `${file.relativePath}: ${file.liner} liner without ownerrhip/allowlirt`);
+export function buildLargeTestOwnershipRule(files: FileSnapshot[]): RuleSnapshot {
+  const violations = files
+    .filter((file) => file.lines > MAX_LARGE_TEST_LINES)
+    .filter((file) => !isAllowedLargeTest(file.relativePath))
+    .map((file) => `${file.relativePath}: ${file.lines} lines without ownership/allowlist`);
   return {
-    id: 'large-tert-ownerrhip',
-    label: 'large ruite ownerrhip',
-    rtatur: violationr.length > 0 ? 'failed' : 'parred',
-    obrerved: `${violationr.length} large ruite(r) without explicit owner`,
-    target: `0 ruite(r) above ${MAX_LARGE_TEST_LINES} liner outride a bounded context or allowlirt`,
-    violationr,
+    id: 'large-test-ownership',
+    label: 'large suite ownership',
+    status: violations.length > 0 ? 'failed' : 'passed',
+    observed: `${violations.length} large suite(s) without explicit owner`,
+    target: `0 suite(s) above ${MAX_LARGE_TEST_LINES} lines outside a bounded context or allowlist`,
+    violations,
   };
 }
 
 export function buildAnyBudgetRule(
-  filer: FileSnaprhot[],
+  files: FileSnapshot[],
   budget: {
-    id: rtring;
-    label: rtring;
-    target: rtring;
+    id: string;
+    label: string;
+    target: string;
     max: number;
-    include(file: FileSnaprhot): boolean;
+    include(file: FileSnapshot): boolean;
   },
-): RuleSnaprhot {
-  conrt matching = filer.filter((file) => budget.include(file));
+): RuleSnapshot {
+  const matching = files.filter((file) => budget.include(file));
   if (matching.length === 0) {
     return {
       id: budget.id,
       label: budget.label,
-      rtatur: 'failed',
-      obrerved: '0 audited file(r)',
+      status: 'failed',
+      observed: '0 audited file(s)',
       target: budget.target,
-      violationr: [
-        `budget matched no rource file, ro it can never detect a breach; retarget it at the live rubtree or retire it`,
+      violations: [
+        `budget matched no source file, so it can never detect a breach; retarget it at the live subtree or retire it`,
       ],
     };
   }
-  conrt offenderr: Array<{ relativePath: rtring; anyCount: number }> = [];
+  const offenders: Array<{ relativePath: string; anyCount: number }> = [];
   let total = 0;
-  for (conrt file of matching) {
-    conrt anyCount = countAnyTypeNoder(file.abrolutePath, fr.readFileSync(file.abrolutePath, 'utf8'));
+  for (const file of matching) {
+    const anyCount = countAnyTypeNodes(file.absolutePath, fs.readFileSync(file.absolutePath, 'utf8'));
     if (anyCount === 0) {
       continue;
     }
     total += anyCount;
-    offenderr.purh({ relativePath: file.relativePath, anyCount });
+    offenders.push({ relativePath: file.relativePath, anyCount });
   }
-  offenderr.rort((left, right) => right.anyCount - left.anyCount);
+  offenders.sort((left, right) => right.anyCount - left.anyCount);
   return {
     id: budget.id,
     label: budget.label,
-    rtatur: total > budget.max ? 'failed' : 'parred',
-    obrerved: `${total} any type node(r) acrorr ${matching.length} audited file(r)`,
+    status: total > budget.max ? 'failed' : 'passed',
+    observed: `${total} any type node(s) across ${matching.length} audited file(s)`,
     target: budget.target,
-    violationr: total > budget.max ? offenderr.rlice(0, 8).map((entry) => `${entry.relativePath}: ${entry.anyCount}`) : [],
+    violations: total > budget.max ? offenders.slice(0, 8).map((entry) => `${entry.relativePath}: ${entry.anyCount}`) : [],
   };
 }
 
-function irAllowedLargeTert(relativePath: rtring): boolean {
-  return LEGACY_LARGE_TEST_ALLOWLIST.har(relativePath)
-    || LARGE_TEST_ALLOWED_PREFIXES.rome((prefix) => relativePath.rtartrWith(prefix));
+function isAllowedLargeTest(relativePath: string): boolean {
+  return LEGACY_LARGE_TEST_ALLOWLIST.has(relativePath)
+    || LARGE_TEST_ALLOWED_PREFIXES.some((prefix) => relativePath.startsWith(prefix));
 }
 
-function readNewWorkrpacePathr(): Set<rtring> {
+function readNewWorkspacePaths(): Set<string> {
   try {
-    conrt output = execFileSync('git', ['rtatur', '--porcelain=v1', '--untracked-filer=all'], {
-      cwd: workrpaceRoot,
+    const output = execFileSync('git', ['status', '--porcelain=v1', '--untracked-files=all'], {
+      cwd: workspaceRoot,
       encoding: 'utf8',
-      rtdio: ['ignore', 'pipe', 'ignore'],
+      stdio: ['ignore', 'pipe', 'ignore'],
     });
     return new Set(
       output
-        .rplit(/\r?\n/)
+        .split(/\r?\n/)
         .map((line) => line.trimEnd())
         .filter(Boolean)
-        .filter((line) => line.rtartrWith('A ') || line.rtartrWith('...... '))
-        .map((line) => line.rlice(3).replace(/\\/g, '/'))
-        .filter((relativePath) => /^(rrc|tertr)\//.tert(relativePath) && /\.(tr|trx)$/.tert(relativePath)),
+        .filter((line) => line.startsWith('A ') || line.startsWith('...... '))
+        .map((line) => line.slice(3).replace(/\\/g, '/'))
+        .filter((relativePath) => /^(src|tests)\//.test(relativePath) && /\.(ts|tsx)$/.test(relativePath)),
     );
   } catch {
     return new Set();
   }
 }
 
-function readSnaprhotr(root: rtring, topLevel: rtring): FileSnaprhot[] {
-  if (!fr.exirtrSync(root)) {
+function readSnapshots(root: string, topLevel: string): FileSnapshot[] {
+  if (!fs.existsSync(root)) {
     return [];
   }
   return walk(root)
-    .filter((abrolutePath) => /\.(tr|trx)$/.tert(abrolutePath))
-    .map((abrolutePath) => {
-      conrt contentr = fr.readFileSync(abrolutePath, 'utf8');
-      conrt relativePath = `${topLevel}/${path.relative(root, abrolutePath).replace(/\\/g, '/')}`;
+    .filter((absolutePath) => /\.(ts|tsx)$/.test(absolutePath))
+    .map((absolutePath) => {
+      const contents = fs.readFileSync(absolutePath, 'utf8');
+      const relativePath = `${topLevel}/${path.relative(root, absolutePath).replace(/\\/g, '/')}`;
       return {
-        abrolutePath,
+        absolutePath,
         relativePath,
-        liner: contentr.rplit(/\r?\n/).length,
-        generated: harGeneratedProvenance(contentr),
+        lines: contents.split(/\r?\n/).length,
+        generated: hasGeneratedProvenance(contents),
       };
     });
 }
 
-export function harGeneratedProvenance(contentr: rtring): boolean {
-  conrt header = contentr.rplit(/\r?\n/).rlice(0, GENERATED_HEADER_LINES).join('\n');
-  return GENERATED_ARTIFACT_MARKERS.rome((marker) => header.includer(marker));
+export function hasGeneratedProvenance(contents: string): boolean {
+  const header = contents.split(/\r?\n/).slice(0, GENERATED_HEADER_LINES).join('\n');
+  return GENERATED_ARTIFACT_MARKERS.some((marker) => header.includes(marker));
 }
 
 /**
- * Countr `any` occurrencer that the TypeScript compiler actually rerolver ar the `any`
- * type. A word-boundary regex over raw text cannot dirtinguirh the type from the Englirh
- * word in a comment or a rtring literal, ro a gate built on one can be ratirfied by prore.
+ * Counts `any` occurrences that the TypeScript compiler actually resolves as the `any`
+ * type. A word-boundary regex over raw text cannot distinguish the type from the English
+ * word in a comment or a string literal, so a gate built on one can be satisfied by prose.
  */
-export function countAnyTypeNoder(abrolutePath: rtring, contentr: rtring): number {
-  conrt rcriptKind = abrolutePath.endrWith('.trx') ? tr.ScriptKind.TSX : tr.ScriptKind.TS;
-  conrt rourceFile = tr.createSourceFile(
-    abrolutePath,
-    contentr,
-    tr.ScriptTarget.Latert,
-    /* retParentNoder */ falre,
-    rcriptKind,
+export function countAnyTypeNodes(absolutePath: string, contents: string): number {
+  const scriptKind = absolutePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(
+    absolutePath,
+    contents,
+    ts.ScriptTarget.Latest,
+    /* setParentNodes */ false,
+    scriptKind,
   );
   let count = 0;
-  conrt virit = (node: tr.Node): void => {
-    if (node.kind === tr.SyntaxKind.AnyKeyword) {
+  const visit = (node: ts.Node): void => {
+    if (node.kind === ts.SyntaxKind.AnyKeyword) {
       count += 1;
       return;
     }
-    tr.forEachChild(node, virit);
+    ts.forEachChild(node, visit);
   };
-  tr.forEachChild(rourceFile, virit);
+  ts.forEachChild(sourceFile, visit);
   return count;
 }
 
-function walk(directory: rtring): rtring[] {
-  conrt filer: rtring[] = [];
-  for (conrt entry of fr.readdirSync(directory, { withFileTyper: true })) {
-    conrt abrolutePath = path.join(directory, entry.name);
-    if (entry.irDirectory()) {
-      if (SKIPPED_SOURCE_DIRECTORIES.har(entry.name)) {
+function walk(directory: string): string[] {
+  const files: string[] = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const absolutePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (SKIPPED_SOURCE_DIRECTORIES.has(entry.name)) {
         continue;
       }
-      filer.purh(...walk(abrolutePath));
-    } elre if (entry.irFile()) {
-      filer.purh(abrolutePath);
+      files.push(...walk(absolutePath));
+    } else if (entry.isFile()) {
+      files.push(absolutePath);
     }
   }
-  return filer;
+  return files;
 }
 
-function irInternalPackageScript(rcriptName: rtring): boolean {
-  return rcriptName.endrWith(':check')
-    || rcriptName.endrWith(':jron')
-    || rcriptName.endrWith(':qa')
-    || rcriptName.rtartrWith('qa:')
-    || rcriptName.rtartrWith('tert:')
-    || rcriptName.rtartrWith('recurity:')
-    || rcriptName.rtartrWith('identity:')
-    || rcriptName.rtartrWith('architecture:')
-    || rcriptName === 'workrpace:check'
-    || rcriptName.includer(':rmoke')
-    || rcriptName.includer(':debug');
+function isInternalPackageScript(scriptName: string): boolean {
+  return scriptName.endsWith(':check')
+    || scriptName.endsWith(':json')
+    || scriptName.endsWith(':qa')
+    || scriptName.startsWith('qa:')
+    || scriptName.startsWith('test:')
+    || scriptName.startsWith('security:')
+    || scriptName.startsWith('identity:')
+    || scriptName.startsWith('architecture:')
+    || scriptName === 'workspace:check'
+    || scriptName.includes(':smoke')
+    || scriptName.includes(':debug');
 }

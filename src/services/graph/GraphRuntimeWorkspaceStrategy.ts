@@ -42,11 +42,16 @@ export function buildWorkspaceStrategyMessage(
   lines.push(`- Tool curation: ${executionProfile.toolSelectionProfile}.`);
   lines.push(`- Expected delivery format: ${executionProfile.deliveryProfile}.`);
   lines.push(`- Final verification rigor: ${executionProfile.verificationProfile}.`);
-  if (executionProfile.preferredToolNames.length > 0) {
-    lines.push(`- Prioritized tools for this task: ${executionProfile.preferredToolNames.join(', ')}.`);
+  const capabilities = executionProfile.toolCapabilityDirectives;
+  if (capabilities.requiredTags.length > 0) {
+    lines.push(
+      `- Prioritized tool capabilities for this task: ${capabilities.requiredTags.map((tag) => tag.replaceAll('-', ' ')).join(', ')}.`,
+    );
   }
-  if (executionProfile.blockedToolNames.length > 0) {
-    lines.push(`- Avoid or do not try to use these tools in this task: ${executionProfile.blockedToolNames.join(', ')}.`);
+  if (capabilities.excludedTags.length > 0) {
+    lines.push(
+      `- Avoid or do not try to use tools that declare these capabilities in this task: ${capabilities.excludedTags.map((tag) => tag.replaceAll('-', ' ')).join(', ')}.`,
+    );
   }
   if (executionProfile.skillDecision.primarySkill) {
     lines.push(

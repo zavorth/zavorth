@@ -1,6 +1,8 @@
 ﻿---
 name: system-design
 description: Use this skill when the user asks for architecture, system design, component decomposition, integrations, data flows, scalability, technical trade-offs, or an architecture plan that turns requirements into executable structure.
+aliases:
+  - system-design
 ---
 
 # System Design

@@ -25,7 +25,8 @@
       "label": "Search Recall",
       "summary": "Search .zavorth artifacts for a query.",
       "artifactKinds": [],
-      "command": { "name": "recall_search", "aliases": ["session_search"], "usage": "{ query, limit? }" }
+      "command": { "name": "recall_search", "aliases": ["session_search"], "usage": "{ query, limit? }" },
+      "declarative": { "category": "memory", "requiredTrustLevel": "read_only", "tags": ["recall", "session", "search"], "exposure": "on-demand" }
     },
     {
       "id": "recall.recent",
@@ -33,7 +34,8 @@
       "label": "Recent Artifacts",
       "summary": "List recently modified recall sources.",
       "artifactKinds": [],
-      "command": { "name": "recall_recent", "aliases": [], "usage": "{ limit? }" }
+      "command": { "name": "recall_recent", "aliases": [], "usage": "{ limit? }" },
+      "declarative": { "category": "memory", "requiredTrustLevel": "read_only", "tags": ["recall", "session", "recent"], "exposure": "on-demand" }
     },
     {
       "id": "recall.sources",

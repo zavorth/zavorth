@@ -29,7 +29,8 @@
         "name": "security_scan",
         "aliases": ["scan_security"],
         "usage": "{ text }"
-      }
+      },
+      "declarative": { "category": "security", "requiredTrustLevel": "system_admin", "tags": ["security", "scan"], "exposure": "on-demand" }
     }
   ],
   "permissions": [

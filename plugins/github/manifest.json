@@ -29,7 +29,8 @@
         "name": "github_status",
         "aliases": ["gh_status"],
         "usage": null
-      }
+      },
+      "declarative": { "category": "git-versioning", "requiredTrustLevel": "workspace_write", "tags": ["git", "github", "status"], "exposure": "on-demand" }
     },
     {
       "id": "github.pr.list",
@@ -41,7 +42,8 @@
         "name": "github_pr_list",
         "aliases": ["gh_pr_list"],
         "usage": "{ repo?, limit? }"
-      }
+      },
+      "declarative": { "category": "git-versioning", "requiredTrustLevel": "workspace_write", "tags": ["git", "github", "pr"], "exposure": "on-demand" }
     },
     {
       "id": "github.issue.list",
@@ -53,7 +55,8 @@
         "name": "github_issue_list",
         "aliases": ["gh_issue_list"],
         "usage": "{ repo?, limit? }"
-      }
+      },
+      "declarative": { "category": "git-versioning", "requiredTrustLevel": "workspace_write", "tags": ["git", "github", "issue"], "exposure": "on-demand" }
     }
   ],
   "permissions": [

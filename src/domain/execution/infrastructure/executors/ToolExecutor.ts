@@ -29,6 +29,7 @@ import type { UserModelMnemosProceduralBridgeService } from '../../../../service
 import { decideSecurityPolicy, type SecurityPolicyBrokerDecision } from '../../../../security/SecurityPolicyBroker.js';
 import { ToolSecurityGate, describeArgKeys } from './ToolSecurityGate.js';
 import { attemptSelfHeal } from './ToolAutoDebugger.js';
+import { ToolPlanResourceBoundsGate } from './ToolPlanResourceBoundsGate.js';
 
 export {
   isSelfHealableErrorText,
@@ -47,6 +48,7 @@ type ToolExecutorRuntime = {
   innerLoopGate?: InnerLoopGate | null;
   toolCircuitBreaker?: ToolExecutionCircuitBreaker | null;
   metrics?: GovernanceMetricsLedger | null;
+  planResourceBoundsGate?: ToolPlanResourceBoundsGate | null;
 };
 
 /**
@@ -66,6 +68,7 @@ export class ToolExecutor {
   private readonly autoClassifier: AutoClassifier;
   private readonly innerLoopGate: InnerLoopGate;
   private readonly securityGate: ToolSecurityGate;
+  private readonly planResourceBoundsGate: ToolPlanResourceBoundsGate;
   private lastContinuityEnvelope: OperatorContinuityEnvelope | null = null;
 
   constructor(
@@ -92,6 +95,7 @@ export class ToolExecutor {
       registry,
       securityPolicyEngine: runtime.securityPolicyEngine || null,
     });
+    this.planResourceBoundsGate = runtime.planResourceBoundsGate || new ToolPlanResourceBoundsGate();
   }
 
   public getToolCircuitBreaker(): ToolExecutionCircuitBreaker {
@@ -380,6 +384,34 @@ export class ToolExecutor {
         : null;
 
     const securityDecision = this.securityGate.evaluateSecurityPolicy(toolName, input, metadata, workspace);
+
+    // Plan resource bounds (ADR C): call-a-call containment against the
+    // signed bounds of the approval envelope. The tiniest deviation from
+    // the approved globs/capabilities/quota fails closed immediately,
+    // records a drift proof event and emits a specific approval card.
+    const planResourceBoundsDecision = this.planResourceBoundsGate.authorizeCall({
+      toolName,
+      args: input,
+      metadata,
+      capabilityTags: securityDecision.capabilities,
+    });
+    if (!planResourceBoundsDecision.ok) {
+      const boundsMessage = `Tool "${toolName}" was blocked by the plan resource bounds gate: ${planResourceBoundsDecision.reason}.`;
+      continuity = this.finalizeBlockedContinuity(continuity, {
+        action: 'deny',
+        allowed: false,
+        rule: 'PLAN_RESOURCE_BOUNDS_VIOLATION',
+        reasons: [boundsMessage],
+        summary: boundsMessage,
+      });
+      await this.recordTelemetry(traceId, 'tool.failed', 'blocked_by_plan_resource_bounds', {
+        toolName,
+        argKeys,
+        planBoundsRule: planResourceBoundsDecision.reason,
+      });
+      throw new Error(boundsMessage);
+    }
+
     const securityBrokerDecision = this.securityGate.evaluateSecurityPolicyBroker(
       toolName,
       input,

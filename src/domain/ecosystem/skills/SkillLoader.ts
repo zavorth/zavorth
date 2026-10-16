@@ -28,6 +28,10 @@ import type {
 
 import { LicensePolicyService } from './LicensePolicyService.js';
 import { SkillRiskScoringService } from './SkillRiskScoringService.js';
+import {
+  formatSkillFrontmatterIssues,
+  skillFrontmatterSchema,
+} from './SkillFrontmatterSchema.js';
 import { ZavorthPathCompactor } from './ZavorthPathCompactor.js';const BLOCKED_ROOT_SUPPORT_FILES = new Set([
   'SKILL.md',
   'ATTRIBUTION.md',
@@ -47,14 +51,6 @@ const SUPPORT_DIRECTORIES: Array<{ name: string; kind: SkillSupportFileKind }> =
   { name: 'agents', kind: 'agent' },
 ];
 const SUPPORTED_TEXT_EXTENSIONS = new Set(['.md', '.txt']);
-const IGNORED_SKILL_NAMES = new Set([
-  'imported',
-  'youtube-titulos',
-  'youtube-tags-seo',
-  'youtube-descricoes-premium',
-  'test-skill',
-  'native',
-]);
 export type { SkillMetadata } from './SkillCatalogContract.js';
 
 type LoadSkillOptions = {
@@ -186,13 +182,6 @@ export class SkillLoader {
 
       for (const skillDir of this.discoverSkillDirectories(source)) {
         const skillName = path.basename(skillDir);
-        if (IGNORED_SKILL_NAMES.has(skillName)) {
-          if (!quiet) {
-              logger.info(`Skill ignored by configuration: ${skillName}`);
-          }
-          continue;
-        }
-
         const skillFile = path.join(skillDir, 'SKILL.md');
 
         if (!fs.existsSync(skillFile)) {
@@ -212,13 +201,6 @@ export class SkillLoader {
           if (!skillDecision.allowed) {
             if (!quiet) {
               logger.warn(`Skill blocked by allowlist: ${metadata.name} (${skillDecision.reason})`);
-            }
-            continue;
-          }
-
-          if (IGNORED_SKILL_NAMES.has(metadata.name)) {
-            if (!quiet) {
-              logger.info(`Skill ignored by configuration: ${metadata.name}`);
             }
             continue;
           }
@@ -362,16 +344,22 @@ export class SkillLoader {
     includeSupportFiles: boolean,
   ): SkillMetadata | null {
     const raw = this.readRawFile(filePath);
-    const frontmatter = this.readFrontmatterFields(raw);
-    if (!frontmatter) {
+    const frontmatterDocument = this.readFrontmatterDocument(raw);
+    if (!frontmatterDocument) {
       logger.warn(`SKILL.md without YAML frontmatter: ${filePath}`);
       return null;
     }
 
-    if (!frontmatter || !frontmatter.name || !frontmatter.description) {
-      logger.warn(`Incomplete frontmatter (name and description are required): ${filePath}`);
+    const validated = skillFrontmatterSchema.safeParse(frontmatterDocument);
+    if (!validated.success) {
+      logger.warn(
+        `Skill skipped by structural frontmatter validation: ${filePath} `
+        + `(${formatSkillFrontmatterIssues(validated.error.issues)})`,
+      );
       return null;
     }
+    const frontmatter = validated.data;
+
     const provenance = this.enrichProvenance(
       source,
       this.provenanceService.buildProvenance(source, dirPath),
@@ -387,6 +375,7 @@ export class SkillLoader {
     return {
       name: frontmatter.name,
       description: frontmatter.description,
+      aliases: frontmatter.aliases ?? [],
       dirPath,
       displayDirPath: ZavorthPathCompactor.compact(dirPath),
       skillFilePath: filePath,
@@ -505,7 +494,7 @@ export class SkillLoader {
     };
   }
 
-  private readFrontmatterFields(raw: string): Record<string, string> | null {
+  private readFrontmatterDocument(raw: string): Record<string, unknown> | null {
     const match = raw.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);
     if (!match) {
       return null;
@@ -515,18 +504,18 @@ export class SkillLoader {
     try {
       const parsed = yaml.load(frontmatterBlock);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return Object.fromEntries(
-          Object.entries(parsed as Record<string, unknown>)
-            .map(([key, value]) => [key, String(value ?? '').trim()]),
-        );
+        return parsed as Record<string, unknown>;
       }
     } catch (error: unknown) {
       // fallback for permissive frontmatter parsing
     }
 
-    const fields: Record<string, string> = {};
+    // Permissive fallback for YAML that js-yaml cannot parse: scalar fields only.
+    // List values (such as aliases) cannot be recovered here and are dropped
+    // so that only structurally validated frontmatter ever reaches consumers.
+    const fields: Record<string, unknown> = {};
     for (const line of frontmatterBlock.split(/\r?\n/)) {
-      const fieldMatch = line.match(/^([A-Za-z0-9_-]+):\s*(.+)$/);
+      const fieldMatch = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
       if (!fieldMatch) {
         continue;
       }

@@ -1,6 +1,12 @@
 import type { ToolDefinition } from '../../providers/ILlmProvider.js';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from '../WorkspaceTaskKind.js';
 import type { GraphExecutionProfile, GraphRuntimeDecisionTrace } from './GraphRuntimeTypes.js';
+import {
+  countSatisfiedCapabilities,
+  isExcludedByCapabilities,
+  resolveToolSelectionDirectives,
+  type TaskCapabilityDirectives,
+} from '../../shared/runtime/agent/tools/TaskCapabilityDirectives.js';
 
 export function toGraphRecord(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -110,120 +116,81 @@ export function buildExecutionProfileGuidance(profile: GraphExecutionProfile): s
   return lines;
 }
 
+/**
+ * Declarative capability directives per tool-selection profile (F3): the
+ * vocabulary of capabilities a task needs/forbids — never tool names. The
+ * selector crosses these with each tool's declarative metadata.
+ */
 export function resolveToolSelectionStrategy(
   profile: GraphExecutionProfile['toolSelectionProfile'],
-): { preferredToolNames: string[]; blockedToolNames: string[] } {
-  switch (profile) {
-    case 'research':
-      return {
-        preferredToolNames: [
-          'web_search',
-          'query_external_ai',
-          'read_file',
-          'list_directory',
-          'get_datetime',
-          'semantic_memory',
-        ],
-        blockedToolNames: ['create_file', 'remote_shell'],
-      };
-    case 'research_summary':
-      return {
-        preferredToolNames: [
-          'read_file',
-          'web_search',
-          'list_directory',
-          'get_datetime',
-          'semantic_memory',
-        ],
-        blockedToolNames: ['create_file', 'remote_shell', 'run_sandbox_code'],
-      };
-    case 'code_readonly':
-      return {
-        preferredToolNames: [
-          'read_file',
-          'list_directory',
-          'run_sandbox_code',
-          'semantic_memory',
-        ],
-        blockedToolNames: ['create_file', 'remote_shell'],
-      };
-    case 'code_write':
-      return {
-        preferredToolNames: [
-          'read_file',
-          'list_directory',
-          'create_file',
-          'run_sandbox_code',
-          'semantic_memory',
-        ],
-        blockedToolNames: ['remote_shell'],
-      };
-    case 'automation':
-      return {
-        preferredToolNames: [
-          'remote_shell',
-          'run_sandbox_code',
-          'read_file',
-          'list_directory',
-          'create_file',
-          'get_datetime',
-        ],
-        blockedToolNames: [],
-      };
-    default:
-      return {
-        preferredToolNames: [
-          'read_file',
-          'list_directory',
-          'web_search',
-          'run_sandbox_code',
-          'semantic_memory',
-        ],
-        blockedToolNames: [],
-      };
-  }
+): TaskCapabilityDirectives {
+  return resolveToolSelectionDirectives(profile);
 }
 
+function humanizeCapabilityTag(tag: string): string {
+  return tag.replaceAll('-', ' ');
+}
+
+/**
+ * Crosses the profile's capability directives with each definition's
+ * declarative metadata:
+ * - a tool declaring any excluded capability tag is not advertised;
+ * - a tool declaring more required tags (or a required category) ranks first;
+ * - undeclared tools satisfy nothing, are excluded by nothing, and stay
+ *   selectable at the tail (pre-F3 parity).
+ */
 export function selectToolDefinitionsForProfile(
   definitions: ToolDefinition[],
   profile: GraphExecutionProfile,
 ): ToolDefinition[] {
-  const blocked = new Set(profile.blockedToolNames.map((name) => String(name || '').trim()));
-  const preferredOrder = new Map(
-    profile.preferredToolNames.map((name, index) => [String(name || '').trim(), index] as const),
+  const directives = profile.toolCapabilityDirectives;
+  const selected = definitions.filter(
+    (definition) => !isExcludedByCapabilities(definition.metadata, directives),
   );
-  const selected = definitions.filter((definition) => !blocked.has(String(definition.name || '').trim()));
+
+  const satisfactionCache = new Map<ToolDefinition, number>();
+  const satisfactionOf = (definition: ToolDefinition): number => {
+    const cached = satisfactionCache.get(definition);
+    if (cached !== undefined) return cached;
+    const score = countSatisfiedCapabilities(definition.metadata, directives);
+    satisfactionCache.set(definition, score);
+    return score;
+  };
 
   return [...selected].sort((left, right) => {
-    const leftName = String(left.name || '').trim();
-    const rightName = String(right.name || '').trim();
-    const leftRank = preferredOrder.has(leftName) ? preferredOrder.get(leftName)! : Number.MAX_SAFE_INTEGER;
-    const rightRank = preferredOrder.has(rightName) ? preferredOrder.get(rightName)! : Number.MAX_SAFE_INTEGER;
+    const leftScore = satisfactionOf(left);
+    const rightScore = satisfactionOf(right);
 
-    if (leftRank !== rightRank) {
-      return leftRank - rightRank;
+    if (leftScore !== rightScore) {
+      return rightScore - leftScore;
     }
 
-    return leftName.localeCompare(rightName);
+    return String(left.name || '').trim().localeCompare(String(right.name || '').trim());
   });
 }
 
 export function buildGeneratorDirectives(profile: GraphExecutionProfile): string[] {
   const directives: string[] = [];
+  const capabilities = profile.toolCapabilityDirectives;
 
   if (profile.skillDecision.primarySkill) {
     directives.push(
       `Use the skill @${profile.skillDecision.primarySkill.name} as the preferred workflow for this execution, adapting what is necessary to the current context.`,
     );
   }
-  if (profile.preferredToolNames.length > 0) {
+  if (capabilities.requiredTags.length > 0) {
     directives.push(
-      `Prefer these tools when you need to verify or act: ${profile.preferredToolNames.join(', ')}.`,
+      `Prefer tools that declare these capabilities when you need to verify or act: ${capabilities.requiredTags.map(humanizeCapabilityTag).join(', ')}.`,
     );
   }
-  if (profile.blockedToolNames.length > 0) {
+  if (capabilities.requiredCategories.length > 0) {
     directives.push(
-      `Do not attempt to use these tools in this task: ${profile.blockedToolNames.join(', ')}.`,
+      `Prefer tools from these capability domains: ${capabilities.requiredCategories.map(humanizeCapabilityTag).join(', ')}.`,
+    );
+  }
+  if (capabilities.excludedTags.length > 0) {
+    directives.push(
+      `Do not attempt to use tools that declare these capabilities in this task: ${capabilities.excludedTags.map(humanizeCapabilityTag).join(', ')}.`,
     );
   }
 

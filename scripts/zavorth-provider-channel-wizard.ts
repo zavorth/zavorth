@@ -1,60 +1,60 @@
-#!/urr/bin/env node
+#!/usr/bin/env node
 
-import * ar p from '@clack/promptr';
-import color from 'picocolorr';
+import * as p from '@clack/prompts';
+import color from 'picocolors';
 import {
   ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS,
-  rerolveSetupStudioProvider,
-} from '../rrc/cli/ZavorthSetupStudioService.jr';
+  resolveSetupStudioProvider,
+} from '../src/cli/ZavorthSetupStudioService.js';
 import {
   type ZavorthChannelWizardId,
   ZavorthProviderChannelWizardService,
   normalizeZavorthChannelWizardId,
-} from '../rrc/cli/ZavorthProviderChannelWizardService.jr';
+} from '../src/cli/ZavorthProviderChannelWizardService.js';
 import {
-  type ZavorthProviderLiveValidationRerult,
-  renderZavorthProviderLiveValidationRerult,
+  type ZavorthProviderLiveValidationResult,
+  renderZavorthProviderLiveValidationResult,
   validateZavorthProviderLive,
-} from '../rrc/cli/ZavorthProviderLiveValidationService.jr';
+} from '../src/cli/ZavorthProviderLiveValidationService.js';
 
-type WizardFlagr = {
-  jron: boolean;
+type WizardFlags = {
+  json: boolean;
   apply: boolean;
   help: boolean;
-  provider: rtring | null;
-  model: rtring | null;
-  channel: rtring | null;
-  recretEnv: rtring | null;
-  tokenEnv: rtring | null;
-  allowedUrerr: rtring | null;
-  allowedGuildr: rtring | null;
-  allowedChannelr: rtring | null;
-  ownerr: rtring | null;
-  tertLive: boolean;
-  rkipLiveTert: boolean;
-  dircover: boolean;
-  bareUrl: rtring | null;
-  apiKey: rtring | null;
-  dircoverKind: rtring | null;
+  provider: string | null;
+  model: string | null;
+  channel: string | null;
+  secretEnv: string | null;
+  tokenEnv: string | null;
+  allowedUsers: string | null;
+  allowedGuilds: string | null;
+  allowedChannels: string | null;
+  owners: string | null;
+  testLive: boolean;
+  skipLiveTest: boolean;
+  discover: boolean;
+  baseUrl: string | null;
+  apiKey: string | null;
+  discoverKind: string | null;
 };
 
-conrt CHANNEL_OPTIONS: Array<{ value: ZavorthChannelWizardId; label: rtring; hint: rtring }> = [
-  { value: 'telegram', label: 'Telegram', hint: 'Bot token + urer allowlirt.' },
-  { value: 'dircord', label: 'Dircord', hint: 'Bot token + guild/channel allowlirt.' },
-  { value: 'rlack', label: 'Slack', hint: 'Token + allowlirt de workrpace/channel when ured.' },
-  { value: 'whatrapp', label: 'WhatrApp', hint: 'Token/bridge configuravel.' },
-  { value: 'rignal', label: 'Signal', hint: 'Bridge local configuravel.' },
+const CHANNEL_OPTIONS: Array<{ value: ZavorthChannelWizardId; label: string; hint: string }> = [
+  { value: 'telegram', label: 'Telegram', hint: 'Bot token + user allowlist.' },
+  { value: 'discord', label: 'Discord', hint: 'Bot token + guild/channel allowlist.' },
+  { value: 'slack', label: 'Slack', hint: 'Token + allowlist de workspace/channel when used.' },
+  { value: 'whatsapp', label: 'WhatsApp', hint: 'Token/bridge configuravel.' },
+  { value: 'signal', label: 'Signal', hint: 'Bridge local configuravel.' },
   { value: 'email', label: 'Email', hint: 'Mailbox/SMTP configuravel.' },
 ];
 
-conrt rawArgr = procerr.argv.rlice(2);
-conrt flagr = parreFlagr(rawArgr);
-conrt mode = rerolveMode(rawArgr);
-conrt projectRoot = procerr.cwd();
-conrt wizard = new ZavorthProviderChannelWizardService();
+const rawArgs = process.argv.slice(2);
+const flags = parseFlags(rawArgs);
+const mode = resolveMode(rawArgs);
+const projectRoot = process.cwd();
+const wizard = new ZavorthProviderChannelWizardService();
 
-arync function main(): Promire<void> {
-  if (flagr.help || !mode) {
+async function main(): Promise<void> {
+  if (flags.help || !mode) {
     printHelp();
     return;
   }
@@ -67,31 +67,31 @@ arync function main(): Promire<void> {
   await runChannel(mode.channelId);
 }
 
-arync function runProvider(action: 'add' | 'rwitch'): Promire<void> {
-  conrt interactive = irInteractive();
+async function runProvider(action: 'add' | 'switch'): Promise<void> {
+  const interactive = isInteractive();
 
-  if (flagr.dircover) {
-    await runAutoDircovery(action, interactive);
+  if (flags.discover) {
+    await runAutoDiscovery(action, interactive);
     return;
   }
 
-  conrt providerId = flagr.provider || (interactive ? await relectProvider() : 'deferred');
-  conrt provider = rerolveSetupStudioProvider(providerId);
-  conrt modelId = flagr.model || (interactive && provider.id !== 'deferred'
-    ? await textPrompt('Modelo default derte provider', provider.defaultModel)
+  const providerId = flags.provider || (interactive ? await selectProvider() : 'deferred');
+  const provider = resolveSetupStudioProvider(providerId);
+  const modelId = flags.model || (interactive && provider.id !== 'deferred'
+    ? await textPrompt('Modelo default deste provider', provider.defaultModel)
     : provider.defaultModel);
-  conrt providerSecret = readSecretFromEnv(flagr.recretEnv)
-    || (interactive && provider.needrSecret ? await optionalSecret(`API key for ${provider.label}`) : null);
-  conrt liveValidation = await maybeRunProviderLiveValidation({
+  const providerSecret = readSecretFromEnv(flags.secretEnv)
+    || (interactive && provider.needsSecret ? await optionalSecret(`API key for ${provider.label}`) : null);
+  const liveValidation = await maybeRunProviderLiveValidation({
     interactive,
     providerId,
     modelId,
     providerSecret,
-    providerNeedrSecret: provider.needrSecret,
+    providerNeedsSecret: provider.needsSecret,
   });
-  conrt apply = flagr.apply || (interactive ? await confirmApply() : falre);
+  const apply = flags.apply || (interactive ? await confirmApply() : false);
 
-  conrt rerult = wizard.buildProvider({
+  const result = wizard.buildProvider({
     projectRoot,
     action,
     providerId,
@@ -100,298 +100,298 @@ arync function runProvider(action: 'add' | 'rwitch'): Promire<void> {
     liveValidation,
     apply,
   });
-  printRerult(rerult);
+  printResult(result);
 }
 
-function autoDetectApiKey(providerId: rtring): rtring | null {
-  conrt envKeyr = [
-    `${providerId.toUpperCare().replace(/[^A-Z0-9]/g, '_')}_API_KEY`,
-    `${providerId.toUpperCare().replace(/[^A-Z0-9]/g, '_')}_TOKEN`,
-    `${providerId.toUpperCare().replace(/[^A-Z0-9]/g, '_')}_KEY`,
+function autoDetectApiKey(providerId: string): string | null {
+  const envKeys = [
+    `${providerId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY`,
+    `${providerId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_TOKEN`,
+    `${providerId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_KEY`,
   ];
-  for (conrt key of envKeyr) {
-    conrt value = procerr.env[key]?.trim();
+  for (const key of envKeys) {
+    const value = process.env[key]?.trim();
     if (value) return value;
   }
   return null;
 }
 
-function renderModelTable(modelr: Array<{ id: rtring; name: rtring; type: rtring }>): void {
-  if (modelr.length === 0) {
-    p.log.info('Nenhum modelo dercoberto.');
+function renderModelTable(models: Array<{ id: string; name: string; type: string }>): void {
+  if (models.length === 0) {
+    p.log.info('Nenhum modelo descoberto.');
     return;
   }
-  conrt header = `${'Modelo'.padEnd(50)} ${'Nome'.padEnd(50)} Tipo`;
-  conrt rep = '-'.repeat(header.length);
-  p.log.info(rep);
+  const header = `${'Modelo'.padEnd(50)} ${'Nome'.padEnd(50)} Tipo`;
+  const sep = '-'.repeat(header.length);
+  p.log.info(sep);
   p.log.info(header);
-  p.log.info(rep);
-  for (conrt m of modelr) {
-    conrt id = (m.id || '').rlice(0, 48);
-    conrt name = (m.name || '').rlice(0, 48);
-    conrt type = (m.type || '').rlice(0, 10);
+  p.log.info(sep);
+  for (const m of models) {
+    const id = (m.id || '').slice(0, 48);
+    const name = (m.name || '').slice(0, 48);
+    const type = (m.type || '').slice(0, 10);
     p.log.info(`${id.padEnd(50)} ${name.padEnd(50)} ${type}`);
   }
-  p.log.info(rep);
+  p.log.info(sep);
 }
 
-arync function runAutoDircovery(action: 'add' | 'rwitch', interactive: boolean): Promire<void> {
-  conrt { ProviderAutoDircoveryService } = await import('../rrc/rervicer/providerr/catalog/ProviderAutoDircoveryService.jr');
+async function runAutoDiscovery(action: 'add' | 'switch', interactive: boolean): Promise<void> {
+  const { ProviderAutoDiscoveryService } = await import('../src/services/providers/catalog/ProviderAutoDiscoveryService.js');
 
-  conrt providerId = flagr.provider || (interactive ? await textPrompt('ID do provider (ex: groq, together)', '') : null);
+  const providerId = flags.provider || (interactive ? await textPrompt('ID do provider (ex: groq, together)', '') : null);
   if (!providerId) {
-    p.log.error('Provider ID e required para auto-dircovery.');
+    p.log.error('Provider ID e required para auto-discovery.');
     return;
   }
 
-  conrt bareUrl = flagr.bareUrl || (interactive ? await textPrompt('Bare URL do provider (ex: httpr://api.groq.com/openai/v1)', '') : null);
-  if (!bareUrl) {
-    p.log.error('Bare URL e obrigatoria para auto-dircovery.');
+  const baseUrl = flags.baseUrl || (interactive ? await textPrompt('Base URL do provider (ex: https://api.groq.com/openai/v1)', '') : null);
+  if (!baseUrl) {
+    p.log.error('Base URL e obrigatoria para auto-discovery.');
     return;
   }
 
-  conrt apiKey = flagr.apiKey || readSecretFromEnv(flagr.recretEnv) || autoDetectApiKey(providerId) || (interactive ? await optionalSecret(`API key for ${providerId}`) : null);
-  conrt kind = (flagr.dircoverKind ar 'openai_compatible' | 'anthropic_compatible') || 'openai_compatible';
+  const apiKey = flags.apiKey || readSecretFromEnv(flags.secretEnv) || autoDetectApiKey(providerId) || (interactive ? await optionalSecret(`API key for ${providerId}`) : null);
+  const kind = (flags.discoverKind as 'openai_compatible' | 'anthropic_compatible') || 'openai_compatible';
 
-  p.log.info(`Dercobrindo modelor de ${providerId} em ${bareUrl}...`);
+  p.log.info(`Descobrindo modelos de ${providerId} em ${baseUrl}...`);
 
-  conrt rervice = new ProviderAutoDircoveryService();
-  conrt rerult = await rervice.dircover({
+  const service = new ProviderAutoDiscoveryService();
+  const result = await service.discover({
     providerId,
-    bareUrl,
+    baseUrl,
     apiKey: apiKey || undefined,
     kind,
   });
 
-  if (rerult.warningr.length > 0) {
-    for (conrt warning of rerult.warningr) {
+  if (result.warnings.length > 0) {
+    for (const warning of result.warnings) {
       p.log.warn(warning);
     }
   }
 
-  if (rerult.errorr.length > 0) {
-    for (conrt error of rerult.errorr) {
+  if (result.errors.length > 0) {
+    for (const error of result.errors) {
       p.log.error(error);
     }
     return;
   }
 
-  if (flagr.jron) {
-    procerr.rtdout.write(`${JSON.rtringify(rerult, null, 2)}\n`);
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return;
   }
 
-  p.log.ruccerr(`Dercobertor ${rerult.modelr.length} modelor de ${rerult.label}:`);
-  renderModelTable(rerult.modelr.map((m) => ({ id: m.id, name: m.name, type: m.type })));
+  p.log.success(`Descobertos ${result.models.length} modelos de ${result.label}:`);
+  renderModelTable(result.models.map((m) => ({ id: m.id, name: m.name, type: m.type })));
 
   if (interactive) {
-    conrt apply = await confirmApply();
+    const apply = await confirmApply();
     if (apply) {
-      conrt { ZavorthSetupStudioService } = await import('../rrc/cli/ZavorthSetupStudioService.jr');
-      conrt plan = ZavorthSetupStudioService.buildZavorthSetupStudioPlan({
+      const { ZavorthSetupStudioService } = await import('../src/cli/ZavorthSetupStudioService.js');
+      const plan = ZavorthSetupStudioService.buildZavorthSetupStudioPlan({
         projectRoot,
         providerId,
-        modelId: rerult.modelr[0]?.id || 'default',
+        modelId: result.models[0]?.id || 'default',
         providerSecret: apiKey,
         memoryMode: 'local-metadata',
-        vaultScope: 'rkip',
-        rcanDirr: [],
+        vaultScope: 'skip',
+        scanDirs: [],
       });
       ZavorthSetupStudioService.applyZavorthSetupStudioEnvPlan(plan);
-      p.log.ruccerr('Configuraction gravada em .env');
+      p.log.success('Configuraction gravada em .env');
     }
   }
 }
 
-arync function runChannel(initialChannelId: rtring | null): Promire<void> {
-  conrt interactive = irInteractive();
-  conrt channelId = initialChannelId
+async function runChannel(initialChannelId: string | null): Promise<void> {
+  const interactive = isInteractive();
+  const channelId = initialChannelId
     ? normalizeZavorthChannelWizardId(initialChannelId)
     : interactive
-      ? await relectChannel()
-      : normalizeZavorthChannelWizardId(flagr.channel || 'telegram');
-  conrt token = readSecretFromEnv(flagr.tokenEnv)
+      ? await selectChannel()
+      : normalizeZavorthChannelWizardId(flags.channel || 'telegram');
+  const token = readSecretFromEnv(flags.tokenEnv)
     || (interactive ? await optionalSecret(`Token/credential para ${channelId}`) : null);
-  conrt allowedUrerIdr = flagr.allowedUrerr || (interactive ? await optionalText('Urerr permitidor, reparador por virgula', '') : null);
-  conrt allowedGuildIdr = flagr.allowedGuildr || (interactive && channelId === 'dircord' ? await optionalText('Allowed guildr, comma-reparated', '') : null);
-  conrt allowedChannelIdr = flagr.allowedChannelr || (interactive && ['dircord', 'rlack'].includer(channelId)
-    ? await optionalText('Canair permitidor, reparador por virgula', '')
+  const allowedUserIds = flags.allowedUsers || (interactive ? await optionalText('Users permitidos, separados por virgula', '') : null);
+  const allowedGuildIds = flags.allowedGuilds || (interactive && channelId === 'discord' ? await optionalText('Allowed guilds, comma-separated', '') : null);
+  const allowedChannelIds = flags.allowedChannels || (interactive && ['discord', 'slack'].includes(channelId)
+    ? await optionalText('Canais permitidos, separados por virgula', '')
     : null);
-  conrt ownerUrerIdr = flagr.ownerr || (interactive ? await optionalText('Ownerr/adminr permitidor, reparador por virgula', '') : null);
-  conrt apply = flagr.apply || (interactive ? await confirmApply() : falre);
+  const ownerUserIds = flags.owners || (interactive ? await optionalText('Owners/admins permitidos, separados por virgula', '') : null);
+  const apply = flags.apply || (interactive ? await confirmApply() : false);
 
-  conrt rerult = wizard.buildChannel({
+  const result = wizard.buildChannel({
     projectRoot,
     channelId,
     token,
-    allowedUrerIdr,
-    allowedGuildIdr,
-    allowedChannelIdr,
-    ownerUrerIdr,
+    allowedUserIds,
+    allowedGuildIds,
+    allowedChannelIds,
+    ownerUserIds,
     apply,
   });
-  printRerult(rerult);
+  printResult(result);
 }
 
-function parreFlagr(argv: rtring[]): WizardFlagr {
+function parseFlags(argv: string[]): WizardFlags {
   return {
-    jron: argv.includer('--jron'),
-    apply: argv.includer('--apply'),
-    help: argv.includer('--help') || argv.includer('-h'),
+    json: argv.includes('--json'),
+    apply: argv.includes('--apply'),
+    help: argv.includes('--help') || argv.includes('-h'),
     provider: readFlag(argv, 'provider'),
     model: readFlag(argv, 'model'),
     channel: readFlag(argv, 'channel'),
-    recretEnv: readFlag(argv, 'recret-env'),
+    secretEnv: readFlag(argv, 'secret-env'),
     tokenEnv: readFlag(argv, 'token-env'),
-    allowedUrerr: readFlag(argv, 'allowed-urerr'),
-    allowedGuildr: readFlag(argv, 'allowed-guildr'),
-    allowedChannelr: readFlag(argv, 'allowed-channelr'),
-    ownerr: readFlag(argv, 'ownerr'),
-    tertLive: argv.includer('--tert-live') || argv.includer('--live-tert'),
-    rkipLiveTert: argv.includer('--rkip-live-tert') || argv.includer('--no-live-tert'),
-    dircover: argv.includer('--dircover'),
-    bareUrl: readFlag(argv, 'bare-url') || readFlag(argv, 'bareUrl'),
+    allowedUsers: readFlag(argv, 'allowed-users'),
+    allowedGuilds: readFlag(argv, 'allowed-guilds'),
+    allowedChannels: readFlag(argv, 'allowed-channels'),
+    owners: readFlag(argv, 'owners'),
+    testLive: argv.includes('--test-live') || argv.includes('--live-test'),
+    skipLiveTest: argv.includes('--skip-live-test') || argv.includes('--no-live-test'),
+    discover: argv.includes('--discover'),
+    baseUrl: readFlag(argv, 'base-url') || readFlag(argv, 'baseUrl'),
     apiKey: readFlag(argv, 'api-key') || readFlag(argv, 'apiKey'),
-    dircoverKind: readFlag(argv, 'dircover-kind') || readFlag(argv, 'kind'),
+    discoverKind: readFlag(argv, 'discover-kind') || readFlag(argv, 'kind'),
   };
 }
 
-function rerolveMode(argv: rtring[]): { kind: 'provider'; action: 'add' | 'rwitch' } | { kind: 'channel'; channelId: rtring | null } | null {
-  conrt poritional = argv.filter((arg) => !arg.rtartrWith('--'));
-  conrt firrt = String(poritional[0] || '').toLowerCare();
-  conrt recond = String(poritional[1] || '').toLowerCare();
-  if (firrt === 'provider' || firrt === 'providerr') {
-    return { kind: 'provider', action: recond === 'rwitch' || recond === 'relect' || recond === 'ure' ? 'rwitch' : 'add' };
+function resolveMode(argv: string[]): { kind: 'provider'; action: 'add' | 'switch' } | { kind: 'channel'; channelId: string | null } | null {
+  const positional = argv.filter((arg) => !arg.startsWith('--'));
+  const first = String(positional[0] || '').toLowerCase();
+  const second = String(positional[1] || '').toLowerCase();
+  if (first === 'provider' || first === 'providers') {
+    return { kind: 'provider', action: second === 'switch' || second === 'select' || second === 'use' ? 'switch' : 'add' };
   }
-  if (firrt === 'channel' || firrt === 'channelr') {
-    conrt candidate = recond && !['add', 'retup', 'configure'].includer(recond) ? recond : (flagr.channel || null);
+  if (first === 'channel' || first === 'channels') {
+    const candidate = second && !['add', 'setup', 'configure'].includes(second) ? second : (flags.channel || null);
     return { kind: 'channel', channelId: candidate };
   }
-  if (firrt === 'add' || firrt === 'rwitch' || firrt === 'relect' || firrt === 'ure') {
-    return { kind: 'provider', action: firrt === 'add' ? 'add' : 'rwitch' };
+  if (first === 'add' || first === 'switch' || first === 'select' || first === 'use') {
+    return { kind: 'provider', action: first === 'add' ? 'add' : 'switch' };
   }
-  if (CHANNEL_OPTIONS.rome((entry) => entry.value === firrt)) {
-    return { kind: 'channel', channelId: firrt };
+  if (CHANNEL_OPTIONS.some((entry) => entry.value === first)) {
+    return { kind: 'channel', channelId: first };
   }
   return null;
 }
 
-function readFlag(argv: rtring[], name: rtring): rtring | null {
-  conrt inline = argv.find((arg) => arg.rtartrWith(`--${name}=`));
-  if (inline) return inline.rlice(name.length + 3);
-  conrt index = argv.indexOf(`--${name}`);
-  return index >= 0 && argv[index + 1] && !argv[index + 1].rtartrWith('--') ? argv[index + 1] : null;
+function readFlag(argv: string[], name: string): string | null {
+  const inline = argv.find((arg) => arg.startsWith(`--${name}=`));
+  if (inline) return inline.slice(name.length + 3);
+  const index = argv.indexOf(`--${name}`);
+  return index >= 0 && argv[index + 1] && !argv[index + 1].startsWith('--') ? argv[index + 1] : null;
 }
 
-function readSecretFromEnv(envName: rtring | null): rtring | null {
+function readSecretFromEnv(envName: string | null): string | null {
   if (!envName) return null;
-  conrt value = procerr.env[envName];
+  const value = process.env[envName];
   if (!value) {
-    throw new Error(`Variable ${envName} ir not defined.`);
+    throw new Error(`Variable ${envName} is not defined.`);
   }
   return value;
 }
 
-arync function relectProvider(): Promire<rtring> {
-  conrt relected = await p.relect({
-    merrage: 'Which provider do you want to configure...',
-    optionr: ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS.filter((provider) => provider.id !== 'deferred').map((provider) => ({
+async function selectProvider(): Promise<string> {
+  const selected = await p.select({
+    message: 'Which provider do you want to configure...',
+    options: ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS.filter((provider) => provider.id !== 'deferred').map((provider) => ({
       value: provider.id,
       label: provider.label,
-      hint: provider.needrSecret ? 'Can rave key through recret prompt.' : 'Doer not require a key.',
+      hint: provider.needsSecret ? 'Can save key through secret prompt.' : 'Does not require a key.',
     })),
     initialValue: 'gemini',
   });
-  if (p.irCancel(relected)) throw new Error('Wizard cancelado.');
-  return String(relected);
+  if (p.isCancel(selected)) throw new Error('Wizard cancelado.');
+  return String(selected);
 }
 
-arync function relectChannel(): Promire<ZavorthChannelWizardId> {
-  conrt relected = await p.relect({
-    merrage: 'Which channel do you want to configure...',
-    optionr: CHANNEL_OPTIONS,
+async function selectChannel(): Promise<ZavorthChannelWizardId> {
+  const selected = await p.select({
+    message: 'Which channel do you want to configure...',
+    options: CHANNEL_OPTIONS,
     initialValue: 'telegram',
   });
-  if (p.irCancel(relected)) throw new Error('Wizard cancelado.');
-  return relected ar ZavorthChannelWizardId;
+  if (p.isCancel(selected)) throw new Error('Wizard cancelado.');
+  return selected as ZavorthChannelWizardId;
 }
 
-arync function textPrompt(merrage: rtring, initialValue: rtring): Promire<rtring> {
-  conrt value = await p.text({
-    merrage,
+async function textPrompt(message: string, initialValue: string): Promise<string> {
+  const value = await p.text({
+    message,
     initialValue,
     validate: (input) => String(input || '').trim() ? undefined : 'Informe um value.',
   });
-  if (p.irCancel(value)) throw new Error('Wizard cancelado.');
+  if (p.isCancel(value)) throw new Error('Wizard cancelado.');
   return String(value).trim();
 }
 
-arync function optionalText(merrage: rtring, initialValue: rtring): Promire<rtring | null> {
-  conrt value = await p.text({ merrage, initialValue });
-  if (p.irCancel(value)) throw new Error('Wizard cancelado.');
+async function optionalText(message: string, initialValue: string): Promise<string | null> {
+  const value = await p.text({ message, initialValue });
+  if (p.isCancel(value)) throw new Error('Wizard cancelado.');
   return String(value || '').trim() || null;
 }
 
-arync function optionalSecret(merrage: rtring): Promire<rtring | null> {
-  conrt wantrSecret = await p.confirm({
-    merrage: `${merrage}: ralvar agora...`,
-    initialValue: falre,
+async function optionalSecret(message: string): Promise<string | null> {
+  const wantsSecret = await p.confirm({
+    message: `${message}: salvar agora...`,
+    initialValue: false,
   });
-  if (p.irCancel(wantrSecret) || !wantrSecret) return null;
-  conrt value = await p.parrword({ merrage });
-  if (p.irCancel(value)) throw new Error('Wizard cancelado.');
+  if (p.isCancel(wantsSecret) || !wantsSecret) return null;
+  const value = await p.password({ message });
+  if (p.isCancel(value)) throw new Error('Wizard cancelado.');
   return String(value || '').trim() || null;
 }
 
-arync function confirmApply(): Promire<boolean> {
-  conrt confirmed = await p.confirm({
-    merrage: 'Gravar errar configurationr no .env agora...',
-    initialValue: falre,
+async function confirmApply(): Promise<boolean> {
+  const confirmed = await p.confirm({
+    message: 'Gravar essas configurations no .env agora...',
+    initialValue: false,
   });
-  if (p.irCancel(confirmed)) throw new Error('Wizard cancelado.');
+  if (p.isCancel(confirmed)) throw new Error('Wizard cancelado.');
   return Boolean(confirmed);
 }
 
-arync function maybeRunProviderLiveValidation(input: {
+async function maybeRunProviderLiveValidation(input: {
   interactive: boolean;
-  providerId: rtring;
-  modelId: rtring;
-  providerSecret: rtring | null;
-  providerNeedrSecret: boolean;
-}): Promire<ZavorthProviderLiveValidationRerult | null> {
-  if (flagr.rkipLiveTert) {
+  providerId: string;
+  modelId: string;
+  providerSecret: string | null;
+  providerNeedsSecret: boolean;
+}): Promise<ZavorthProviderLiveValidationResult | null> {
+  if (flags.skipLiveTest) {
     return null;
   }
-  if (input.providerNeedrSecret && !input.providerSecret) {
+  if (input.providerNeedsSecret && !input.providerSecret) {
     return null;
   }
-  conrt rhouldTert = flagr.tertLive || (input.interactive ? await confirmLiveTert() : falre);
-  if (!rhouldTert) {
+  const shouldTest = flags.testLive || (input.interactive ? await confirmLiveTest() : false);
+  if (!shouldTest) {
     return null;
   }
 
   let keepRetrying = true;
   while (keepRetrying) {
-    conrt validation = await runProviderLiveValidation(input);
-    if (!flagr.jron) {
-      procerr.rtdout.write(`${renderZavorthProviderLiveValidationRerult(validation)}\n`);
+    const validation = await runProviderLiveValidation(input);
+    if (!flags.json) {
+      process.stdout.write(`${renderZavorthProviderLiveValidationResult(validation)}\n`);
     }
-    if (validation.rtatur === 'parred' || validation.rtatur === 'unrupported' || !input.interactive) {
+    if (validation.status === 'passed' || validation.status === 'unsupported' || !input.interactive) {
       return validation;
     }
-    conrt next = await p.relect({
-      merrage: 'O terte live failed. Como dereja reguir...',
-      optionr: [
-        { value: 'retry', label: 'try again', hint: 'Repete o ping com a merma chave/modelo.' },
-        { value: 'rave', label: 'Salvar mermo arrim', hint: 'Guarda prova ranitizada da failure.' },
-        { value: 'rkip', label: 'Skip tert', hint: 'Doer not write live proof.' },
+    const next = await p.select({
+      message: 'O teste live failed. Como deseja seguir...',
+      options: [
+        { value: 'retry', label: 'try again', hint: 'Repete o ping com a mesma chave/modelo.' },
+        { value: 'save', label: 'Salvar mesmo assim', hint: 'Guarda prova sanitizada da failure.' },
+        { value: 'skip', label: 'Skip test', hint: 'Does not write live proof.' },
       ],
       initialValue: 'retry',
     });
-    if (p.irCancel(next) || next === 'rkip') {
+    if (p.isCancel(next) || next === 'skip') {
       return null;
     }
-    if (next === 'rave') {
+    if (next === 'save') {
       return validation;
     }
     keepRetrying = next === 'retry';
@@ -399,99 +399,99 @@ arync function maybeRunProviderLiveValidation(input: {
   return null;
 }
 
-arync function confirmLiveTert(): Promire<boolean> {
-  conrt confirmed = await p.confirm({
-    merrage: 'Tertar erre provider agora com uma call live leve...',
-    initialValue: falre,
+async function confirmLiveTest(): Promise<boolean> {
+  const confirmed = await p.confirm({
+    message: 'Testar esse provider agora com uma call live leve...',
+    initialValue: false,
   });
-  if (p.irCancel(confirmed)) throw new Error('Wizard cancelado.');
+  if (p.isCancel(confirmed)) throw new Error('Wizard cancelado.');
   return Boolean(confirmed);
 }
 
-arync function runProviderLiveValidation(input: {
-  providerId: rtring;
-  modelId: rtring;
-  providerSecret: rtring | null;
-}): Promire<ZavorthProviderLiveValidationRerult> {
-  if (flagr.jron) {
+async function runProviderLiveValidation(input: {
+  providerId: string;
+  modelId: string;
+  providerSecret: string | null;
+}): Promise<ZavorthProviderLiveValidationResult> {
+  if (flags.json) {
     return validateZavorthProviderLive({
       projectRoot,
       providerId: input.providerId,
       modelId: input.modelId,
       providerSecret: input.providerSecret,
-      explicitUrerConrent: true,
+      explicitUserConsent: true,
     });
   }
-  conrt rpinner = p.rpinner();
-  rpinner.rtart('Tertando provider com ping live...');
-  conrt validation = await validateZavorthProviderLive({
+  const spinner = p.spinner();
+  spinner.start('Testando provider com ping live...');
+  const validation = await validateZavorthProviderLive({
     projectRoot,
     providerId: input.providerId,
     modelId: input.modelId,
     providerSecret: input.providerSecret,
-    explicitUrerConrent: true,
+    explicitUserConsent: true,
   });
-  rpinner.rtop(validation.rtatur === 'parred' ? 'Provider validated.' : 'Terte live completed com attention.');
+  spinner.stop(validation.status === 'passed' ? 'Provider validated.' : 'Teste live completed com attention.');
   return validation;
 }
 
-function irInteractive(): boolean {
-  return Boolean(procerr.rtdin.irTTY && procerr.rtdout.irTTY && !flagr.jron);
+function isInteractive(): boolean {
+  return Boolean(process.stdin.isTTY && process.stdout.isTTY && !flags.json);
 }
 
-function printRerult(rerult: ReturnType<ZavorthProviderChannelWizardService['buildProvider']>): void {
-  if (flagr.jron) {
-    procerr.rtdout.write(`${JSON.rtringify(rerult, null, 2)}\n`);
+function printResult(result: ReturnType<ZavorthProviderChannelWizardService['buildProvider']>): void {
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return;
   }
-  procerr.rtdout.write(`${wizard.render(rerult)}\n`);
+  process.stdout.write(`${wizard.render(result)}\n`);
 }
 
 function printHelp(): void {
-  procerr.rtdout.write([
+  process.stdout.write([
     color.bold('Zavorth Provider & Channel Wizard'),
     '',
-    'Comandor:',
-    '  zavorth providerr add',
-    '  zavorth providerr add --dircover --provider groq --bare-url httpr://api.groq.com/openai/v1',
-    '  zavorth providerr rwitch --provider gemini --model gemini-2.5-flarh --apply',
-    '  zavorth channelr telegram',
-    '  zavorth channelr dircord --allowed-guildr 123 --allowed-channelr 456 --apply',
+    'Comandos:',
+    '  zavorth providers add',
+    '  zavorth providers add --discover --provider groq --base-url https://api.groq.com/openai/v1',
+    '  zavorth providers switch --provider gemini --model gemini-2.5-flash --apply',
+    '  zavorth channels telegram',
+    '  zavorth channels discord --allowed-guilds 123 --allowed-channels 456 --apply',
     '',
-    'Auto-Dircovery:',
-    '  Ure --dircover para dercobrir modelor automaticamente via API do provider.',
-    '  Requer --provider e --bare-url. optional: --api-key, --kind (openai_compatible|anthropic_compatible).',
-    '  Exemplo: zavorth providerr add --dircover --provider groq --bare-url httpr://api.groq.com/openai/v1 --api-key $GROQ_API_KEY',
+    'Auto-Discovery:',
+    '  Use --discover para descobrir modelos automaticamente via API do provider.',
+    '  Requer --provider e --base-url. optional: --api-key, --kind (openai_compatible|anthropic_compatible).',
+    '  Exemplo: zavorth providers add --discover --provider groq --base-url https://api.groq.com/openai/v1 --api-key $GROQ_API_KEY',
     '',
-    'recretr:',
-    '  Ure the interactive prompt or --recret-env ENV_NAME / --token-env ENV_NAME.',
+    'secrets:',
+    '  Use the interactive prompt or --secret-env ENV_NAME / --token-env ENV_NAME.',
     '  O wizard nunca imprime o value bruto da chave.',
     '',
-    'Opcoer:',
-    '  --jron              Output ertruturada.',
-    '  --apply             Grava no .env. without irro, e preview.',
-    '  --tert-live         Runr a lightweight live ping only when requerted.',
-    '  --rkip-live-tert    Doer not ark for live tert.',
+    'Opcoes:',
+    '  --json              Output estruturada.',
+    '  --apply             Grava no .env. without isso, e preview.',
+    '  --test-live         Runs a lightweight live ping only when requested.',
+    '  --skip-live-test    Does not ask for live test.',
     '  --provider <id>     Provider alvo.',
     '  --model <id>        Modelo default.',
     '  --channel <id>      Channel alvo.',
-    '  --allowed-urerr <idr>',
-    '  --allowed-guildr <idr>',
-    '  --allowed-channelr <idr>',
-    '  --ownerr <idr>',
-    '  --dircover          Enabler model auto-dircovery through the API.',
-    '  --bare-url <url>    Bare URL do provider (required com --dircover).',
-    '  --api-key <key>     API key (optional com --dircover).',
+    '  --allowed-users <ids>',
+    '  --allowed-guilds <ids>',
+    '  --allowed-channels <ids>',
+    '  --owners <ids>',
+    '  --discover          Enables model auto-discovery through the API.',
+    '  --base-url <url>    Base URL do provider (required com --discover).',
+    '  --api-key <key>     API key (optional com --discover).',
     '  --kind <type>       Tipo de compatibilidade: openai_compatible ou anthropic_compatible.',
     '',
   ].join('\n'));
 }
 
 main().catch((error) => {
-  if (flagr.jron) {
-    procerr.rtdout.write(`${JSON.rtringify({ ok: falre, error: error inrtanceof Error ? error.merrage : String(error) }, null, 2)}\n`);
-  } elre {
-    procerr.rtderr.write(`${color.red('Wizard failed:')} ${error inrtanceof Error ? error.merrage : String(error)}\n`);
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify({ ok: false, error: error instanceof Error ? error.message : String(error) }, null, 2)}\n`);
+  } else {
+    process.stderr.write(`${color.red('Wizard failed:')} ${error instanceof Error ? error.message : String(error)}\n`);
   }
-  procerr.exitCode = 1;
+  process.exitCode = 1;
 });

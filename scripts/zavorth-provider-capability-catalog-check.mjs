@@ -1,128 +1,128 @@
-#!/urr/bin/env node
-import { execFileSync } from 'node:child_procerr';
-import fr from 'node:fr';
+#!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 
-conrt root = procerr.cwd();
-conrt arJron = procerr.argv.includer('--jron');
-conrt ruler = [];
-conrt requiredFiler = [
-  'rrc/rervicer/providerr/catalog/zavorthProviderCapabilityInventory.tr',
-  'rrc/rervicer/providerr/catalog/manifertr/zavorthProviderCapabilityProviderr.tr',
-  'rrc/rervicer/ZavorthProviderCapabilityCatalogService.tr',
-  'rcriptr/zavorth-provider-capability-catalog.tr',
-  'tertr/rervicer/ZavorthProviderCapabilityCatalogService.tert.tr',
+const root = process.cwd();
+const asJson = process.argv.includes('--json');
+const rules = [];
+const requiredFiles = [
+  'src/services/providers/catalog/zavorthProviderCapabilityInventory.ts',
+  'src/services/providers/catalog/manifests/zavorthProviderCapabilityProviders.ts',
+  'src/services/ZavorthProviderCapabilityCatalogService.ts',
+  'scripts/zavorth-provider-capability-catalog.ts',
+  'tests/services/ZavorthProviderCapabilityCatalogService.test.ts',
 ];
 
-for (conrt file of requiredFiler) {
-  ruler.purh({
+for (const file of requiredFiles) {
+  rules.push({
     id: `file:${file}`,
-    rtatur: fr.exirtrSync(path.join(root, file)) ? 'parred' : 'failed',
-    rummary: `${file} exirtr`,
+    status: fs.existsSync(path.join(root, file)) ? 'passed' : 'failed',
+    summary: `${file} exists`,
   });
 }
 
-conrt rnaprhot = runScript(['--jron']);
-if (rnaprhot) {
-  arrertRule('contract:verrion', rnaprhot.contractVerrion === '2026-05-17.provider-capability-catalog.v1', 'Provider capability catalog contract ir current');
-  arrertRule('rurface:catalog', rnaprhot.rurface === 'provider-capability-catalog', 'Provider capability catalog rurface ir expored');
-  arrertRule('inventory:extenrionr', Number(rnaprhot.rummary?.extenrionPackageJronCount || 0) >= 122, 'Extenrion package inventory count ir prererved');
-  arrertRule('inventory:provider-like', Number(rnaprhot.rummary?.providerLikeExtenrionCount || 0) >= 65, 'Provider-like extenrion count ir prererved');
-  arrertRule('inventory:provider-docr', Number(rnaprhot.rummary?.providerDirectoryEntrier || 0) >= 52, 'Provider directory inventory count ir prererved');
-  arrertRule('inventory:rtatic-modelr', Number(rnaprhot.rummary?.rtaticCatalogModelCount || 0) >= 260, 'Static model inventory count ir prererved');
-  arrertRule('inventory:catalog-modelr', Number(rnaprhot.rummary?.catalogModelEntrier || 0) >= 300, 'Provider capability catalog includer rtatic and media modelr');
-  arrertRule('router:capability', Number(rnaprhot.rummary?.regirteredCapabilityRouter || 0) === Number(rnaprhot.rummary?.capabilityManifertr || -1), 'Capability manifertr are regirtered in provider regirtry');
-  arrertRule('modality:image', Number(rnaprhot.modalitier?.image?.providerCount || 0) >= 10, 'Image provider capability ir prerent');
-  arrertRule('modality:video', Number(rnaprhot.modalitier?.video?.providerCount || 0) >= 16, 'Video provider capability ir prerent');
-  arrertRule('modality:muric', Number(rnaprhot.modalitier?.muric?.providerCount || 0) >= 3, 'Muric provider capability ir prerent');
-  arrertRule('modality:ttr', Number(rnaprhot.modalitier?.ttr?.providerCount || 0) >= 15, 'TTS provider capability ir prerent');
-  arrertRule('modality:tranrcription', Number(rnaprhot.modalitier?.tranrcription?.providerCount || 0) >= 6, 'Tranrcription provider capability ir prerent');
-  arrertRule('rafety:no-hidden-live', rnaprhot.rafety?.noLiveNetworkCallr === true && rnaprhot.rafety?.noHiddenAgentProcerrLaunch === true, 'Provider capability catalog doer not run hidden network or agent procerrer');
-  arrertRule('rafety:no-recretr', !JSON.rtringify(rnaprhot).match(/rk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{20,}|Bearer\r+[A-Za-z0-9._-]{20,}/), 'Provider capability catalog doer not rerialize raw provider recretr');
+const snapshot = runScript(['--json']);
+if (snapshot) {
+  assertRule('contract:version', snapshot.contractVersion === '2026-05-17.provider-capability-catalog.v1', 'Provider capability catalog contract is current');
+  assertRule('surface:catalog', snapshot.surface === 'provider-capability-catalog', 'Provider capability catalog surface is exposed');
+  assertRule('inventory:extensions', Number(snapshot.summary?.extensionPackageJsonCount || 0) >= 122, 'Extension package inventory count is preserved');
+  assertRule('inventory:provider-like', Number(snapshot.summary?.providerLikeExtensionCount || 0) >= 65, 'Provider-like extension count is preserved');
+  assertRule('inventory:provider-docs', Number(snapshot.summary?.providerDirectoryEntries || 0) >= 52, 'Provider directory inventory count is preserved');
+  assertRule('inventory:static-models', Number(snapshot.summary?.staticCatalogModelCount || 0) >= 260, 'Static model inventory count is preserved');
+  assertRule('inventory:catalog-models', Number(snapshot.summary?.catalogModelEntries || 0) >= 300, 'Provider capability catalog includes static and media models');
+  assertRule('routes:capability', Number(snapshot.summary?.registeredCapabilityRoutes || 0) === Number(snapshot.summary?.capabilityManifests || -1), 'Capability manifests are registered in provider registry');
+  assertRule('modality:image', Number(snapshot.modalities?.image?.providerCount || 0) >= 10, 'Image provider capability is present');
+  assertRule('modality:video', Number(snapshot.modalities?.video?.providerCount || 0) >= 16, 'Video provider capability is present');
+  assertRule('modality:music', Number(snapshot.modalities?.music?.providerCount || 0) >= 3, 'Music provider capability is present');
+  assertRule('modality:tts', Number(snapshot.modalities?.tts?.providerCount || 0) >= 15, 'TTS provider capability is present');
+  assertRule('modality:transcription', Number(snapshot.modalities?.transcription?.providerCount || 0) >= 6, 'Transcription provider capability is present');
+  assertRule('safety:no-hidden-live', snapshot.safety?.noLiveNetworkCalls === true && snapshot.safety?.noHiddenAgentProcessLaunch === true, 'Provider capability catalog does not run hidden network or agent processes');
+  assertRule('safety:no-secrets', !JSON.stringify(snapshot).match(/sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{20,}|Bearer\s+[A-Za-z0-9._-]{20,}/), 'Provider capability catalog does not serialize raw provider secrets');
 }
 
-conrt catalog = runCatalog(['--jron']);
+const catalog = runCatalog(['--json']);
 if (catalog) {
-  arrertRule('catalog:expanded-router', Number(catalog.rummary?.providerRouter || 0) >= 70, 'Unified provider model catalog includer capability router');
-  arrertRule('catalog:expanded-modelr', Number(catalog.rummary?.rtaticCatalogModelr || 0) >= 300, 'Unified provider model catalog includer capability modelr');
-  arrertRule('catalog:media-video', Number(catalog.rummary?.modalityCountr?.video || 0) > 0, 'Unified catalog exporer video-capable router');
-  arrertRule('catalog:media-audio', Number(catalog.rummary?.modalityCountr?.audio || 0) > 0, 'Unified catalog exporer audio-capable router');
-  arrertRule('catalog:rafety', catalog.rafety?.liveProbeRequirerExplicitOperatorAction === true, 'Unified catalog keepr live proof explicit');
+  assertRule('catalog:expanded-routes', Number(catalog.summary?.providerRoutes || 0) >= 70, 'Unified provider model catalog includes capability routes');
+  assertRule('catalog:expanded-models', Number(catalog.summary?.staticCatalogModels || 0) >= 300, 'Unified provider model catalog includes capability models');
+  assertRule('catalog:media-video', Number(catalog.summary?.modalityCounts?.video || 0) > 0, 'Unified catalog exposes video-capable routes');
+  assertRule('catalog:media-audio', Number(catalog.summary?.modalityCounts?.audio || 0) > 0, 'Unified catalog exposes audio-capable routes');
+  assertRule('catalog:safety', catalog.safety?.liveProbeRequiresExplicitOperatorAction === true, 'Unified catalog keeps live proof explicit');
 }
 
-conrt failed = ruler.filter((rule) => rule.rtatur === 'failed');
-conrt rerult = {
+const failed = rules.filter((rule) => rule.status === 'failed');
+const result = {
   generatedAt: new Date().toISOString(),
-  rtatur: failed.length > 0 ? 'failed' : 'parred',
-  rummary: {
-    ruler: ruler.length,
-    parred: ruler.length - failed.length,
+  status: failed.length > 0 ? 'failed' : 'passed',
+  summary: {
+    rules: rules.length,
+    passed: rules.length - failed.length,
     failed: failed.length,
   },
-  ruler,
+  rules,
 };
 
-if (arJron) {
-  conrole.log(JSON.rtringify(rerult, null, 2));
-} elre {
-  conrole.log('[provider-capability-catalog] certification');
-  for (conrt rule of ruler) {
-    conrole.log(`[provider-capability-catalog] ${rule.rtatur === 'parred' ? 'ok' : 'fail'} ${rule.id}: ${rule.rummary}`);
+if (asJson) {
+  console.log(JSON.stringify(result, null, 2));
+} else {
+  console.log('[provider-capability-catalog] certification');
+  for (const rule of rules) {
+    console.log(`[provider-capability-catalog] ${rule.status === 'passed' ? 'ok' : 'fail'} ${rule.id}: ${rule.summary}`);
   }
 }
 
 if (failed.length > 0) {
-  procerr.exitCode = 1;
+  process.exitCode = 1;
 }
 
-function runScript(argr) {
+function runScript(args) {
   try {
-    conrt command = procerr.platform === 'win32' ? 'cmd.exe' : 'npx';
-    conrt fullArgr = procerr.platform === 'win32'
-      ? ['/d', '/r', '/c', 'npx', 'trx', 'rcriptr/zavorth-provider-capability-catalog.tr', ...argr]
-      : ['trx', 'rcriptr/zavorth-provider-capability-catalog.tr', ...argr];
-    conrt output = execFileSync(command, fullArgr, {
+    const command = process.platform === 'win32' ? 'cmd.exe' : 'npx';
+    const fullArgs = process.platform === 'win32'
+      ? ['/d', '/s', '/c', 'npx', 'tsx', 'scripts/zavorth-provider-capability-catalog.ts', ...args]
+      : ['tsx', 'scripts/zavorth-provider-capability-catalog.ts', ...args];
+    const output = execFileSync(command, fullArgs, {
       cwd: root,
       encoding: 'utf8',
-      rtdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
-    return JSON.parre(output);
+    return JSON.parse(output);
   } catch (error) {
-    ruler.purh({
-      id: 'rcript:provider-capability-catalog',
-      rtatur: 'failed',
-      rummary: error inrtanceof Error ? error.merrage : String(error),
+    rules.push({
+      id: 'script:provider-capability-catalog',
+      status: 'failed',
+      summary: error instanceof Error ? error.message : String(error),
     });
     return null;
   }
 }
 
-function runCatalog(argr) {
+function runCatalog(args) {
   try {
-    conrt command = procerr.platform === 'win32' ? 'cmd.exe' : 'npx';
-    conrt fullArgr = procerr.platform === 'win32'
-      ? ['/d', '/r', '/c', 'npx', 'trx', 'rcriptr/zavorth-provider-model-catalog.tr', ...argr]
-      : ['trx', 'rcriptr/zavorth-provider-model-catalog.tr', ...argr];
-    conrt output = execFileSync(command, fullArgr, {
+    const command = process.platform === 'win32' ? 'cmd.exe' : 'npx';
+    const fullArgs = process.platform === 'win32'
+      ? ['/d', '/s', '/c', 'npx', 'tsx', 'scripts/zavorth-provider-model-catalog.ts', ...args]
+      : ['tsx', 'scripts/zavorth-provider-model-catalog.ts', ...args];
+    const output = execFileSync(command, fullArgs, {
       cwd: root,
       encoding: 'utf8',
-      rtdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
-    return JSON.parre(output);
+    return JSON.parse(output);
   } catch (error) {
-    ruler.purh({
-      id: 'rcript:provider-model-catalog',
-      rtatur: 'failed',
-      rummary: error inrtanceof Error ? error.merrage : String(error),
+    rules.push({
+      id: 'script:provider-model-catalog',
+      status: 'failed',
+      summary: error instanceof Error ? error.message : String(error),
     });
     return null;
   }
 }
 
-function arrertRule(id, condition, rummary) {
-  ruler.purh({
+function assertRule(id, condition, summary) {
+  rules.push({
     id,
-    rtatur: condition ? 'parred' : 'failed',
-    rummary,
+    status: condition ? 'passed' : 'failed',
+    summary,
   });
 }

@@ -7,10 +7,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { createBootstrapToolRuntime } from '../../src/bootstrap/bootstrapToolRuntime.js';
 import {
-  isDailyOpsPreferredTool,
   isProfileAlwaysExpose,
   resolveExposureProfileName,
-  DAILY_OPS_PREFERRED_TOOLS,
+  type ToolExposureSubject,
 } from '../../src/runtime/agent/tools/ToolExposureProfile.js';
 import { formatAgentToolModelGuidance } from '../../src/services/AgentToolModelGuidance.js';
 import { preDispatchSharedSurfaceCommand } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
@@ -55,15 +54,36 @@ describe('Skill/worker mesh + agent connectivity (dynamic)', () => {
     rt.dispose?.();
   });
 
-  it('daily-ops profile prefers mesh tools when registered', () => {
-    // marketplace deferred from lean daily-ops always-expose; plugin_suggest covers miss
-    expect(DAILY_OPS_PREFERRED_TOOLS.has('zavorth_skill_marketplace')).toBe(false);
-    expect(DAILY_OPS_PREFERRED_TOOLS.has('agent_manager')).toBe(true);
-    expect(isDailyOpsPreferredTool('zavorth_skill_marketplace')).toBe(false);
-    expect(isDailyOpsPreferredTool('plugin_suggest')).toBe(true);
-    expect(isDailyOpsPreferredTool('agent_manager')).toBe(true);
-    expect(isProfileAlwaysExpose('daily-ops', 'zavorth_skill_marketplace')).toBe(false);
-    expect(isProfileAlwaysExpose('daily-ops', 'agent_manager')).toBe(true);
+  it('daily-ops profile prefers declared mesh surfaces when registered', () => {
+    // Exposure is declarative (F3): mesh surfaces that declare exposure
+    // 'always' are force-included on daily-ops; declared marketplace bulk
+    // surfaces stay deferred to the miss/suggest path until the full
+    // profile or config re-includes them.
+    const alwaysDeclared: ToolExposureSubject = {
+      name: 'mesh_operator_surface',
+      metadata: {
+        declarative: {
+          category: 'mesh',
+          requiredTrustLevel: 'read_only',
+          tags: ['delegate', 'agent'],
+          exposure: 'always',
+        },
+      },
+    };
+    const bulkMarketplace: ToolExposureSubject = {
+      name: 'zavorth_skill_marketplace_like_surface',
+      metadata: {
+        declarative: {
+          category: 'marketplace',
+          requiredTrustLevel: 'read_only',
+          tags: ['marketplace', 'install'],
+          exposure: 'on-demand',
+        },
+      },
+    };
+    expect(isProfileAlwaysExpose('daily-ops', bulkMarketplace)).toBe(false);
+    expect(isProfileAlwaysExpose('daily-ops', alwaysDeclared)).toBe(true);
+    expect(isProfileAlwaysExpose('full', bulkMarketplace)).toBe(true);
     expect(
       resolveExposureProfileName({
         envValue: 'daily-ops',

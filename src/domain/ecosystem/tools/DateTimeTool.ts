@@ -1,5 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import { logger } from '../../../logger.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 /**
  * Returns the current system date and time.
@@ -7,6 +8,15 @@ import { logger } from '../../../logger.js';
 export class DateTimeTool extends BaseTool {
   readonly name = 'get_datetime';
   readonly description = 'Returns the current date and time from the local system. Use it when the user asks what time it is, what day it is, or any temporal information.';
+
+  readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'datetime',
+      requiredTrustLevel: 'read_only',
+      tags: ['time', 'date'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
   readonly parameters = {
     type: 'object' as const,
     properties: {

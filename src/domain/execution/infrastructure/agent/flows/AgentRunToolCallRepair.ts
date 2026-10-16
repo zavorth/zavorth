@@ -15,6 +15,7 @@ import {
   NaturalCapabilityDiscoveryService,
   resolveActivateCapabilitiesCall,
 } from '../NaturalCapabilityDiscoveryService.js';
+import { meetsTrustLevel, type ToolTrustLevel } from '../../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
 
 export const COMPACT_TOOL_CATALOG_NAME = 'zavorth_tool_catalog';
 export const TOOL_PLANNER_NAME = 'zavorth_tool_plan';
@@ -46,6 +47,15 @@ export type ToolCallRepair = {
 export type ToolCatalogState = {
   allTools: ToolDefinition[];
   exposedToolNames: Set<string>;
+  /**
+   * F3 trust gating: minimum `requiredTrustLevel` per catalog-listed tool that
+   * was EXCLUDED from exposure because the session trust is below it
+   * (fail-closed). The catalog keeps these tools listable with their
+   * requirement, but never materializes them into the exposed set.
+   */
+  trustRequirements?: Record<string, ToolTrustLevel>;
+  /** Session trust level the exposure decision was made under. */
+  sessionTrustLevel?: ToolTrustLevel;
 };
 
 export class AgentRunToolCallRepair {
@@ -163,11 +173,15 @@ export class AgentRunToolCallRepair {
       const tool = ranked.find(
         (entry) => entry.name === toolName || normalizeToolKey(entry.name) === normalizeToolKey(toolName),
       );
+      const trustNote = tool ? this.trustRequirementNote(tool.name, state) : null;
       return {
         materializedTools: 0,
         output: {
           status: tool ? 'found' : 'not_found',
           tool: tool ? summarizeToolDefinition(tool) : null,
+          // F3: trust-blocked tools stay LISTABLE with their requirement.
+          requiredTrustLevel: tool ? (state.trustRequirements?.[tool.name] ?? null) : null,
+          trustRequirementNote: trustNote,
           query: toolName,
         },
       };
@@ -186,7 +200,15 @@ export class AgentRunToolCallRepair {
       output: {
         status: 'ok',
         query,
-        materializedTools: matches.map(summarizeToolDefinition),
+        materializedTools: matches.map((tool) => ({
+          ...summarizeToolDefinition(tool),
+          ...(state.trustRequirements?.[tool.name]
+            ? {
+              requiredTrustLevel: state.trustRequirements[tool.name],
+              trustRequirementNote: this.trustRequirementNote(tool.name, state),
+            }
+            : {}),
+        })),
         note:
           materializedTools > 0
             ? 'Matching governed tools were materialized for the next native tool round.'
@@ -294,10 +316,32 @@ export class AgentRunToolCallRepair {
   }
 
   /**
+   * True when the tool is trust-blocked for this session (fail-closed): the
+   * catalog may LIST it with its requirement but must never materialize it
+   * into the exposed set.
+   */
+  private isTrustBlocked(toolName: string, state: ToolCatalogState): boolean {
+    const required = state.trustRequirements?.[toolName];
+    if (!required || !state.sessionTrustLevel) return false;
+    return !meetsTrustLevel(state.sessionTrustLevel, required);
+  }
+
+  /** Human-readable trust requirement note for catalog listings. */
+  private trustRequirementNote(toolName: string, state: ToolCatalogState): string | null {
+    const required = state.trustRequirements?.[toolName];
+    if (!required) return null;
+    if (state.sessionTrustLevel && !meetsTrustLevel(state.sessionTrustLevel, required)) {
+      return `Requires session trust level "${required}" (current: "${state.sessionTrustLevel}"); raise the run posture to expose it.`;
+    }
+    return `Requires session trust level "${required}".`;
+  }
+
+  /**
    * Pushes the matched tool definitions into the live run tool list and the
    * exposed-name sets so the next native tool round can call them. Shared by
    * the compact catalog search and activate_capabilities — one materialization
-   * mechanism, no parallel path.
+   * mechanism, no parallel path. Trust-blocked tools (F3 fail-closed gating)
+   * are never materialized.
    */
   private materializeCatalogTools(input: {
     tools: ToolDefinition[];
@@ -307,6 +351,9 @@ export class AgentRunToolCallRepair {
   }): number {
     let materializedTools = 0;
     for (const tool of input.matches) {
+      if (this.isTrustBlocked(tool.name, input.state)) {
+        continue;
+      }
       if (!input.knownToolNames.has(tool.name)) {
         input.tools.push(tool);
         input.knownToolNames.add(tool.name);

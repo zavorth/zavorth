@@ -1,6 +1,8 @@
 ﻿---
 name: requirements-analysis
 description: Use this skill when the user has a vague idea, poorly defined problem, specification request, functional product to design, acceptance criteria to write, or when objectives must become clear prioritized requirements.
+aliases:
+  - requirements-analysis
 ---
 
 # Requirements Analysis

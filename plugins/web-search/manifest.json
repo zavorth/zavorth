@@ -29,7 +29,8 @@
         "name": "search_status",
         "aliases": ["web_search_status"],
         "usage": "{}"
-      }
+      },
+      "declarative": { "category": "web-search", "requiredTrustLevel": "read_only", "tags": ["search", "status"], "exposure": "on-demand" }
     },
     {
       "id": "search.query",
@@ -41,7 +42,8 @@
         "name": "search_query",
         "aliases": ["web_search", "search"],
         "usage": "{ query, limit? }"
-      }
+      },
+      "declarative": { "category": "web-search", "requiredTrustLevel": "workspace_write", "tags": ["web", "search", "query"], "exposure": "on-demand" }
     }
   ],
   "permissions": [

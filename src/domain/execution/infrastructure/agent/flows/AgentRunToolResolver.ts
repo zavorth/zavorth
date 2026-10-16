@@ -31,12 +31,37 @@ import {
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { logger } from '../../../../../logger.js';
 import {
+  meetsTrustLevel,
+  resolveToolDeclarativeMetadata,
+  TOOL_DECLARATIVE_METADATA_KEY,
+  UNDECLARED_TOOL_METADATA,
+  type ToolDeclarativeMetadata,
+  type ToolTrustLevel,
+} from '../../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
+import {
+  resolveTaskCapabilityDirectives,
+} from '../../../../../shared/runtime/agent/tools/TaskCapabilityDirectives.js';
+import {
   COMPACT_TOOL_CATALOG_NAME,
   TOOL_PLANNER_NAME,
   type ToolCatalogState,
 } from './AgentRunToolCallRepair.js';
 
 export const MAX_EXPOSED_NATIVE_TOOLS = 12;
+
+/**
+ * Maps the run's trust-slider posture (protected / collaborator / overlord)
+ * onto the tool trust ladder (read_only / workspace_write / system_admin).
+ * Unknown values map to null (caller then honors the honest read_only
+ * default).
+ */
+function mapTrustSliderToToolTrustLevel(value: unknown): ToolTrustLevel | null {
+  const normalized = normalizeText(value).toLowerCase();
+  if (normalized === 'protected') return 'read_only';
+  if (normalized === 'collaborator') return 'workspace_write';
+  if (normalized === 'overlord') return 'system_admin';
+  return null;
+}
 
 export class AgentRunToolResolver {
   private readonly toolRuntime: UniversalAgentToolRuntime | null;
@@ -71,13 +96,33 @@ export class AgentRunToolResolver {
     const exposureProfile = resolveExposureProfile({ run, request });
     const maxExposedTools = resolveMaxExposedTools(exposureProfile);
     const pipelineContext = this.resolveToolPipelineContext(run, request);
+    // F3 final crossing inputs:
+    // - session trust from the run's posture/mandate channels (fail-closed);
+    // - intent capability tags from the run's task kind/subtype declarations.
+    const sessionTrust = this.resolveSessionTrustLevel(run, request);
+    const intentCapabilityTags = this.resolveIntentCapabilityTags(run, request);
     const dynamicToolResults: ToolDefinition[] = [];
+    const trustBlockedTools: ToolDefinition[] = [];
+    const trustRequirements: Record<string, ToolTrustLevel> = {};
     definitions.filter((tool) => {
       if (this.toolRuntime?.hasTool && !this.toolRuntime.hasTool(tool.name)) return false;
       const aliases = resolveToolAliases(tool.name);
       const availabilityDecision = isToolAvailable(tool.name, pipelineContext);
       if (!availabilityDecision.available) return false;
       const dynamicTool = applyDynamicSchemaOverrides(tool.name, tool);
+      // Trust gating (fail-closed): a tool DECLARING a required trust level
+      // above the session trust is excluded from exposure — approval, intent
+      // and always-expose paths cannot bypass it. It stays listable in the
+      // catalog with its requirement.
+      const declared = resolveToolDeclarativeMetadata(dynamicTool.metadata) ?? UNDECLARED_TOOL_METADATA;
+      if (!meetsTrustLevel(sessionTrust.level, declared.requiredTrustLevel)) {
+        trustBlockedTools.push(dynamicTool);
+        trustRequirements[dynamicTool.name] = declared.requiredTrustLevel;
+        logger.debug(
+          `[AgentRunToolResolver] tool ${dynamicTool.name} excluded from exposure: requires trust "${declared.requiredTrustLevel}", session is "${sessionTrust.level}" (${sessionTrust.source}).`,
+        );
+        return false;
+      }
       const isApproved = aliases.some((alias) => approved.has(alias));
       const profileResult = runtimePolicy
         ? this.applyProfileToolPolicy({
@@ -97,7 +142,7 @@ export class AgentRunToolResolver {
         profileDecision === 'requires_approval' &&
         !isApproved &&
         !isIntent &&
-        !aliases.some((alias) => isProfileAlwaysExpose(exposureProfile, alias))
+        !isProfileAlwaysExpose(exposureProfile, dynamicTool)
       ) {
         return false;
       }
@@ -128,8 +173,8 @@ export class AgentRunToolResolver {
         return true;
       }
 
-      if (aliases.some((alias) => isProfileAlwaysExpose(exposureProfile, alias))) {
-        if (aliases.some((alias) => isWriteLikeExposureTool(alias))) {
+      if (isProfileAlwaysExpose(exposureProfile, dynamicTool)) {
+        if (isWriteLikeExposureTool(dynamicTool.name)) {
           if (isApproved || this.securityAllowsWriteLikeExposure(dynamicTool.name)) {
             dynamicToolResults.push(dynamicTool);
             return true;
@@ -172,7 +217,7 @@ export class AgentRunToolResolver {
     );
     const policyFilteredTools = dynamicToolResults.filter((tool) => policyAllowedNames.has(tool.name.toLowerCase()));
 
-    const rankedTools = this.rankNativeTools(policyFilteredTools, run, request, exposureProfile);
+    const rankedTools = this.rankNativeTools(policyFilteredTools, run, request, exposureProfile, intentCapabilityTags);
     const syntheticTools = this.buildSyntheticToolDefinitions(rankedTools.length, maxExposedTools);
     const maxRealTools = Math.max(1, maxExposedTools - syntheticTools.length);
     const exposedTools =
@@ -180,11 +225,78 @@ export class AgentRunToolResolver {
         ? [...rankedTools.slice(0, maxRealTools), ...syntheticTools]
         : [...rankedTools, ...syntheticTools.filter(() => rankedTools.length > 1)];
     const uniqueTools = uniqueToolDefinitions(exposedTools);
+    // F3: trust-blocked tools stay LISTABLE in the catalog with their
+    // requirement, but are absent from the exposed set (fail-closed).
+    const catalogTools = trustBlockedTools.length > 0
+      ? uniqueToolDefinitions([...rankedTools, ...syntheticTools, ...trustBlockedTools])
+      : uniqueToolDefinitions([...rankedTools, ...syntheticTools]);
     this.toolCatalogByRun.set(run.id, {
-      allTools: uniqueToolDefinitions([...rankedTools, ...syntheticTools]),
+      allTools: catalogTools,
       exposedToolNames: new Set(uniqueTools.map((tool) => tool.name)),
+      ...(Object.keys(trustRequirements).length > 0 ? { trustRequirements } : {}),
+      sessionTrustLevel: sessionTrust.level,
     });
     return uniqueTools;
+  }
+
+  /**
+   * Session trust level derived from the run's posture/mandate channels (F3).
+   * The trust slider decision is the authority: serialized under
+   * `metadata.trustSlider` / `metadata.trust`, or its level shorthand under
+   * `trustMode` / `trustSliderLevel`, and via the response-decision /
+   * universal-intent diagnostics. Mapping: protected -> read_only,
+   * collaborator -> workspace_write, overlord -> system_admin.
+   *
+   * Honest default: when NO posture channel is present the session is
+   * treated as 'read_only' — undeclared low-trust posture must never widen
+   * exposure (fail-closed by default).
+   */
+  public resolveSessionTrustLevel(
+    run: UniversalAgentRun,
+    request?: UniversalAgentRequest | null,
+  ): { level: ToolTrustLevel; source: string } {
+    const runMetadata = recordOrNull(run.metadata) || {};
+    const requestMetadata = recordOrNull(request?.metadata) || {};
+    const responseDecision = recordOrNull(runMetadata.responseDecision);
+    const responseDiagnostics = recordOrNull(responseDecision?.diagnostics);
+    const universalIntent = recordOrNull(runMetadata.universalIntent);
+
+    const candidates: Array<{ level: unknown; source: string }> = [
+      { level: recordOrNull(requestMetadata.trustSlider)?.level, source: 'request.metadata.trustSlider' },
+      { level: recordOrNull(requestMetadata.trust)?.level, source: 'request.metadata.trust' },
+      { level: requestMetadata.trustMode ?? requestMetadata.trustSliderLevel, source: 'request.metadata.trustMode' },
+      { level: recordOrNull(runMetadata.trustSlider)?.level, source: 'run.metadata.trustSlider' },
+      { level: recordOrNull(runMetadata.trust)?.level, source: 'run.metadata.trust' },
+      { level: runMetadata.trustMode ?? runMetadata.trustSliderLevel, source: 'run.metadata.trustMode' },
+      { level: recordOrNull(responseDiagnostics?.trustSlider)?.level, source: 'run.metadata.responseDecision.diagnostics.trustSlider' },
+      { level: recordOrNull(universalIntent?.trustSlider)?.level, source: 'run.metadata.universalIntent.trustSlider' },
+    ];
+
+    for (const candidate of candidates) {
+      const mapped = mapTrustSliderToToolTrustLevel(candidate.level);
+      if (mapped) {
+        return { level: mapped, source: candidate.source };
+      }
+    }
+    return { level: 'read_only', source: 'default-no-posture' };
+  }
+
+  /**
+   * Intent capability tags for the run (F3 crossing): the requiredTags of the
+   * task kind/subtype capability directives declared in run/request metadata.
+   * Empty when the run carries no task kind — ranking then relies on the F2
+   * semantic signals alone.
+   */
+  public resolveIntentCapabilityTags(
+    run: UniversalAgentRun,
+    request?: UniversalAgentRequest | null,
+  ): string[] {
+    const runMetadata = recordOrNull(run.metadata) || {};
+    const requestMetadata = recordOrNull(request?.metadata) || {};
+    const taskKind = normalizeText(requestMetadata.taskKind ?? runMetadata.taskKind) || null;
+    const taskSubtype = normalizeText(requestMetadata.taskSubtype ?? runMetadata.taskSubtype) || null;
+    if (!taskKind) return [];
+    return [...resolveTaskCapabilityDirectives(taskKind, taskSubtype).requiredTags];
   }
 
   public resolveToolPipelineContext(run: UniversalAgentRun, request: UniversalAgentRequest) {
@@ -353,9 +465,13 @@ export class AgentRunToolResolver {
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
     exposureProfile: ToolExposureProfileName = 'safe',
+    intentCapabilityTags?: readonly string[],
   ): ToolDefinition[] {
     const requested = new Set((request.requestedTools || []).flatMap((tool) => resolveToolAliases(tool)));
     const intentNames = new Set(resolveIntentToolNames({ request, run }));
+    // F3 crossing: declared tags/categories of the task kind, feeding the
+    // declarative satisfaction boost below (no nominal tool lists).
+    const intentTags = intentCapabilityTags ?? this.resolveIntentCapabilityTags(run, request);
     return [...tools].sort((left, right) => scoreTool(right) - scoreTool(left));
 
     function scoreTool(tool: ToolDefinition): number {
@@ -363,7 +479,7 @@ export class AgentRunToolResolver {
       let score = 0;
       if (requested.has(name)) score += 100;
       if (matchesIntentTools([name, ...resolveToolAliases(tool.name)], intentNames)) score += 200;
-      score += rankingBoostForProfile(exposureProfile, name);
+      score += rankingBoostForProfile(exposureProfile, { name: tool.name, metadata: tool.metadata }, intentTags);
       return score;
     }
   }
@@ -381,6 +497,14 @@ export class AgentRunToolResolver {
         category: 'agent-runtime',
         dangerLevel: 'safe',
         requiresPermission: false,
+        metadata: {
+          [TOOL_DECLARATIVE_METADATA_KEY]: {
+            category: 'agent-runtime',
+            requiredTrustLevel: 'read_only',
+            tags: ['meta', 'discovery'],
+            exposure: 'always',
+          } satisfies ToolDeclarativeMetadata,
+        },
         parameters: {
           type: 'object',
           properties: {
@@ -399,6 +523,14 @@ export class AgentRunToolResolver {
         category: 'agent-runtime',
         dangerLevel: 'safe',
         requiresPermission: false,
+        metadata: {
+          [TOOL_DECLARATIVE_METADATA_KEY]: {
+            category: 'agent-runtime',
+            requiredTrustLevel: 'read_only',
+            tags: ['meta', 'discovery'],
+            exposure: 'always',
+          } satisfies ToolDeclarativeMetadata,
+        },
         parameters: {
           type: 'object',
           properties: {

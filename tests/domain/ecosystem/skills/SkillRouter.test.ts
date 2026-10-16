@@ -8,10 +8,11 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-function skill(name: string, description = `${name} description`): SkillMetadata {
+function skill(name: string, description = `${name} description`, aliases?: string[]): SkillMetadata {
   return {
     name,
     description,
+    ...(aliases ? { aliases } : {}),
     dirPath: `C:/skills/${name}`,
     skillFilePath: `C:/skills/${name}/SKILL.md`,
     supportFilePaths: [],
@@ -140,5 +141,96 @@ describe('SkillRouter hardening', () => {
       supportSkillName: null,
     });
     expect(provider.chat).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SkillRouter declared frontmatter aliases', () => {
+  // Aliases previously hardcoded in the router, now declared by each native
+  // skill in its SKILL.md frontmatter (validated by the loader schema).
+  const nativeSkills = [
+    skill('workflow-orchestrator', 'Multi-stage orchestration mode', [
+      'workflow-orchestrator',
+      'orchestrator-mode',
+      'orchestrator',
+    ]),
+    skill('discover-research', 'Structured research route', ['discover-research']),
+    skill('requirements-analysis', 'Requirements extraction route', ['requirements-analysis']),
+    skill('system-design', 'Architecture design route', ['system-design']),
+  ];
+
+  it('short-circuits former native aliases now declared in frontmatter without calling the LLM', async () => {
+    const provider = createProvider(null);
+    const router = new SkillRouter(provider);
+
+    const modeSelection = await router.routeSelection(
+      'please run orchestrator mode for this delivery',
+      nativeSkills,
+    );
+    expect(modeSelection.primarySkillName).toBe('workflow-orchestrator');
+
+    const shortSelection = await router.routeSelection(
+      'hand this to the orchestrator now',
+      nativeSkills,
+    );
+    expect(shortSelection.primarySkillName).toBe('workflow-orchestrator');
+
+    const spaceSelection = await router.routeSelection(
+      'combine with workflow orchestrator please',
+      nativeSkills,
+    );
+    expect(spaceSelection.primarySkillName).toBe('workflow-orchestrator');
+
+    const researchSelection = await router.routeSelection(
+      'use discover research for this study',
+      nativeSkills,
+    );
+    expect(researchSelection.primarySkillName).toBe('discover-research');
+
+    const requirementsSelection = await router.routeSelection(
+      'apply requirements analysis to this request',
+      nativeSkills,
+    );
+    expect(requirementsSelection.primarySkillName).toBe('requirements-analysis');
+
+    const designSelection = await router.routeSelection(
+      'include system design in the answer',
+      nativeSkills,
+    );
+    expect(designSelection.primarySkillName).toBe('system-design');
+
+    expect(provider.chat).not.toHaveBeenCalled();
+  });
+
+  it('keeps skills without declared aliases free of collisions', async () => {
+    const provider = createProvider(null);
+    const router = new SkillRouter(provider);
+    const mixedSkills = [...nativeSkills, skill('report-writer')];
+
+    const writerSelection = await router.routeSelection(
+      'use report writer to draft the summary',
+      mixedSkills,
+    );
+    expect(writerSelection).toEqual({
+      primarySkillName: 'report-writer',
+      supportSkillName: null,
+    });
+
+    const combinedSelection = await router.routeSelection(
+      'use report writer and orchestrator mode together',
+      mixedSkills,
+    );
+    expect(combinedSelection.primarySkillName).toBe('report-writer');
+    expect(combinedSelection.supportSkillName).toBe('workflow-orchestrator');
+
+    const aliasOnlySelection = await router.routeSelection(
+      'open orchestrator mode immediately',
+      mixedSkills,
+    );
+    expect(aliasOnlySelection).toEqual({
+      primarySkillName: 'workflow-orchestrator',
+      supportSkillName: null,
+    });
+
+    expect(provider.chat).not.toHaveBeenCalled();
   });
 });

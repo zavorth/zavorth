@@ -8,6 +8,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { SessionContinuumService } from '../../../services/SessionContinuumService.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export interface SessionEntry {
   id: string;
@@ -43,6 +44,15 @@ export class SessionSearchFts5Tool extends BaseTool {
   public readonly description =
     'Full-text search across stored sessions via the local session continuum. Modes: discover (search), scroll (navigate), read (read session), browse (list sessions). ' +
     'Prefer conversation_recall for product chat recall (Learned Knowledge · Conversation pillar).';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'session-memory',
+      requiredTrustLevel: 'read_only',
+      tags: ['session', 'search', 'memory'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters = {
     type: 'object' as const,

@@ -4,6 +4,7 @@ import fs from 'fs';
 import { WorkspaceFsPolicy } from './workspace/WorkspaceFsPolicy.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 /**
  * Allows the agent to list files and folders in a local directory.
@@ -11,6 +12,15 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 export class ListDirectoryTool extends BaseTool {
   public readonly name = 'list_directory';
   public readonly description = 'Lists files and subdirectories for a specific local path on the host machine. Returns the current directory contents when the path is empty.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'filesystem',
+      requiredTrustLevel: 'read_only',
+      tags: ['directory', 'list', 'read'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters = {
     type: 'object' as const,

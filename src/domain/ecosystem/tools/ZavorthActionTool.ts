@@ -5,6 +5,7 @@ import {
   ZavorthActionGateway,
 } from '@zavorth/runtime/actions/index.js';
 import type { GoalLoopLlmRuntime } from '../../../../src/domain/execution/application/services/GoalLoopService.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 const OPERATIONS: ZavorthActionOperation[] = [
   'action.schema.lookup',
@@ -54,6 +55,15 @@ export class ZavorthActionTool extends BaseTool {
     'Use action.apply only when the operator provided approval; otherwise the gateway returns approval_required.',
     'Do not invent slash commands or shell commands when a Zavorth action exists.',
   ].join(' ');
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'action-harness',
+      requiredTrustLevel: 'workspace_write',
+      tags: ['action', 'harness', 'gateway'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

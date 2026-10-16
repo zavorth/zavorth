@@ -16,6 +16,8 @@ import {
   buildToolExecutionFailure,
   type ToolExecutionFailure,
 } from '../../../../domain/ecosystem/tools/ToolExecutionFailure.js';
+import type { ToolDeclarativeMetadata } from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
+import { resolveToolDeclarativeMetadata } from '../../../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
 
 export const NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION = '2026-05-03.capability-discovery' as const;
 
@@ -242,6 +244,8 @@ export class NaturalCapabilityDiscoveryService {
   private readonly semanticThreshold: number;
   private readonly maxSemanticMatches: number;
   private readonly now: () => Date;
+  private readonly declarativeMetadataByToolId: ((toolId: string) => ToolDeclarativeMetadata | null) | null;
+  private readonly registeredDeclarativeMetadata = new Map<string, ToolDeclarativeMetadata>();
   private readonly indexedMcpTools = new Map<
     string,
     {
@@ -250,6 +254,7 @@ export class NaturalCapabilityDiscoveryService {
       parameters?: unknown;
       risk?: UniversalToolRiskLevel;
       group?: string;
+      metadata?: unknown;
     }
   >();
 
@@ -266,10 +271,17 @@ export class NaturalCapabilityDiscoveryService {
     semanticThreshold?: number;
     /** Maximum semantic matches admitted per discovery call. */
     maxSemanticMatches?: number;
+    /**
+     * Optional registry hook resolving a tool id to its declarative metadata
+     * (F3). When present, grouping and intent-category derivation read the
+     * tool's declared category/tags instead of name heuristics.
+     */
+    declarativeMetadataByToolId?: (toolId: string) => ToolDeclarativeMetadata | null;
     now?: () => Date;
   } = {}) {
     this.capabilityLoop = runtime.capabilityLoop || new CapabilityLoopGovernanceService();
     this.toolGroupCatalog = runtime.toolGroupCatalog || new ToolGroupCatalog();
+    this.declarativeMetadataByToolId = runtime.declarativeMetadataByToolId || null;
     const localEmbeddings = new LocalEmbeddingService();
     this.semanticEmbedder = runtime.semanticEmbedder === null
       ? null
@@ -286,6 +298,8 @@ export class NaturalCapabilityDiscoveryService {
       parameters?: unknown;
       risk?: UniversalToolRiskLevel;
       group?: string;
+      /** Declarative metadata channel carried by the MCP adapter (F3). */
+      metadata?: unknown;
     }>,
   ): number {
     for (const tool of tools) {
@@ -300,8 +314,32 @@ export class NaturalCapabilityDiscoveryService {
     parameters?: unknown;
     risk?: UniversalToolRiskLevel;
     group?: string;
+    metadata?: unknown;
   }> {
     return Array.from(this.indexedMcpTools.values());
+  }
+
+  /**
+   * Registers one tool's declarative metadata (F3). Bootstrap/registries wire
+   * tool declarations here so discovery derives groups and intent categories
+   * from declarations instead of name heuristics.
+   */
+  public registerToolDeclarativeMetadata(toolId: string, metadata: unknown): void {
+    const declared = resolveToolDeclarativeMetadata(metadata);
+    if (declared) {
+      this.registeredDeclarativeMetadata.set(toolId, declared);
+    } else {
+      this.registeredDeclarativeMetadata.delete(toolId);
+    }
+  }
+
+  /** Declarative metadata for a tool id, or null when undeclared. */
+  public toolDeclarativeMetadata(toolId: string): ToolDeclarativeMetadata | null {
+    const registered = this.registeredDeclarativeMetadata.get(toolId);
+    if (registered) return registered;
+    const mcp = this.indexedMcpTools.get(toolId);
+    if (mcp) return resolveToolDeclarativeMetadata(mcp.metadata);
+    return this.declarativeMetadataByToolId ? this.declarativeMetadataByToolId(toolId) : null;
   }
 
   public discover(input: NaturalCapabilityDiscoveryInput): NaturalCapabilityDiscoverySnapshot {
@@ -609,10 +647,24 @@ export class NaturalCapabilityDiscoveryService {
       score,
       risk,
       requiresApproval: Boolean(catalogEntry?.requiresApproval) || risk === 'danger',
-      previewRequired: toolId.startsWith('selfmod.') || Boolean(catalogEntry?.policyTags.includes('preview-first')),
+      previewRequired: this.previewRequiredFor(toolId, catalogEntry),
       permission: permissionFromRisk([toolId], risk),
       reason: catalogEntry?.description || `${toolId} inferred from requestedTools or technical signals.`,
     };
+  }
+
+  /**
+   * Preview-first policy for a tool: its DECLARED tags when it carries
+   * declarative metadata (F3), falling back to the legacy prefix heuristic
+   * for tools not migrated yet.
+   */
+  private previewRequiredFor(toolId: string, catalogEntry: { policyTags: string[] } | null | undefined): boolean {
+    const declared = this.toolDeclarativeMetadata(toolId);
+    if (declared) {
+      return declared.tags.some((tag) => tag === 'selfmod' || tag === 'preview-first')
+        || Boolean(catalogEntry?.policyTags.includes('preview-first'));
+    }
+    return toolId.startsWith('selfmod.') || Boolean(catalogEntry?.policyTags.includes('preview-first'));
   }
 
   private dedupeCandidates(candidates: Candidate[]): Candidate[] {
@@ -635,7 +687,21 @@ export class NaturalCapabilityDiscoveryService {
     return entry.toolIds.some((toolId) => naturalTools.includes(toolId));
   }
 
+  /**
+   * Functional group of a tool: its DECLARED category when it carries
+   * declarative metadata (F3), falling back to the legacy substring
+   * heuristic for tools not migrated yet.
+   */
   private groupFromTool(toolId: string): string {
+    const declared = this.toolDeclarativeMetadata(toolId);
+    if (declared) {
+      return declared.category;
+    }
+    return this.heuristicGroupFromToolName(toolId);
+  }
+
+  /** Legacy name-substring heuristic — only for tools without declarations. */
+  private heuristicGroupFromToolName(toolId: string): string {
     const normalized = toolId.toLowerCase();
     if (normalized.includes('memory')) {
       return 'memory';
@@ -658,24 +724,106 @@ export class NaturalCapabilityDiscoveryService {
     return 'general';
   }
 
+  /**
+   * Intent categories in priority order, each defined by a DECLARED tag
+   * vocabulary (F3). The old substring heuristic remains as fallback for
+   * tools that have not declared metadata yet.
+   */
+  private static readonly DECLARED_TAG_INTENT_TIERS: ReadonlyArray<
+    readonly [readonly string[], NaturalCapabilityDiscoveryIntentCategory]
+  > = [
+    [['selfmod'], 'selfmod-preview'],
+    [['swarm', 'delegate', 'subagent'], 'swarm-escalation'],
+    [['consensus'], 'multi-model-consensus'],
+    [['design', 'canvas'], 'design-studio'],
+    [['sandbox'], 'sandbox-execution'],
+    [['shell', 'exec', 'terminal'], 'shell-execution'],
+    [['write', 'create', 'edit', 'patch'], 'workspace-mutation'],
+    [['web', 'search', 'research', 'network'], 'web-research'],
+    [['memory', 'session', 'recall'], 'memory-recall'],
+    [['watch', 'desktop', 'computer'], 'computer-use'],
+    [['read', 'list', 'file'], 'workspace-inspection'],
+    [['node', 'channel'], 'channel-or-node'],
+  ];
+
   private resolveIntentCategory(
     _text: string,
     recommendations: NaturalCapabilityDiscoveryRecommendation[],
   ): NaturalCapabilityDiscoveryIntentCategory {
     const toolIds = recommendations.flatMap((entry) => entry.toolIds).map((id) => id.toLowerCase());
-    if (toolIds.some((id) => id.includes('selfmod'))) return 'selfmod-preview';
-    if (toolIds.some((id) => id.includes('swarm'))) return 'swarm-escalation';
-    if (toolIds.some((id) => id.includes('consensus'))) return 'multi-model-consensus';
-    if (toolIds.some((id) => id.includes('design') || id.includes('canvas'))) return 'design-studio';
-    if (toolIds.some((id) => id.includes('sandbox'))) return 'sandbox-execution';
-    if (toolIds.some((id) => id.includes('shell') || id.includes('exec') || id === 'remote_shell')) return 'shell-execution';
-    if (toolIds.some((id) => id.includes('write') || id.includes('edit') || id.includes('patch'))) return 'workspace-mutation';
-    if (toolIds.some((id) => id.includes('web') || id.includes('network') || id.includes('search'))) return 'web-research';
-    if (toolIds.some((id) => id.includes('memory') || id.includes('session'))) return 'memory-recall';
-    if (toolIds.some((id) => id.includes('watch') || id.includes('desktop') || id.includes('computer'))) return 'computer-use';
-    if (toolIds.some((id) => id.includes('read') || id.includes('list'))) return 'workspace-inspection';
-    if (toolIds.some((id) => id.includes('node') || id.includes('channel'))) return 'channel-or-node';
-    return recommendations.length > 0 ? 'unknown' : 'unknown';
+    const isUndeclared = (id: string): boolean => this.toolDeclarativeMetadata(id) === null;
+
+    // Declared tools are resolved EXCLUSIVELY by their declared tags;
+    // undeclared tools keep the legacy name-substring heuristic.
+    for (const [tags, category] of NaturalCapabilityDiscoveryService.DECLARED_TAG_INTENT_TIERS) {
+      const declaredMatch = toolIds.some((id) => {
+        const declared = this.toolDeclarativeMetadata(id);
+        return declared !== null && declared.tags.some((tag) => tags.includes(tag));
+      });
+      if (declaredMatch) return category;
+
+      switch (category) {
+        case 'selfmod-preview':
+          if (toolIds.some((id) => isUndeclared(id) && id.includes('selfmod'))) return category;
+          break;
+        case 'swarm-escalation':
+          if (toolIds.some((id) => isUndeclared(id) && id.includes('swarm'))) return category;
+          break;
+        case 'multi-model-consensus':
+          if (toolIds.some((id) => isUndeclared(id) && id.includes('consensus'))) return category;
+          break;
+        case 'design-studio':
+          if (toolIds.some((id) => isUndeclared(id) && (id.includes('design') || id.includes('canvas')))) return category;
+          break;
+        case 'sandbox-execution':
+          if (toolIds.some((id) => isUndeclared(id) && id.includes('sandbox'))) return category;
+          break;
+        case 'shell-execution':
+          if (
+            toolIds.some(
+              (id) => isUndeclared(id) && (id.includes('shell') || id.includes('exec') || id === 'remote_shell'),
+            )
+          ) {
+            return category;
+          }
+          break;
+        case 'workspace-mutation':
+          if (toolIds.some((id) => isUndeclared(id) && (id.includes('write') || id.includes('edit') || id.includes('patch')))) {
+            return category;
+          }
+          break;
+        case 'web-research':
+          if (
+            toolIds.some(
+              (id) => isUndeclared(id) && (id.includes('web') || id.includes('network') || id.includes('search')),
+            )
+          ) {
+            return category;
+          }
+          break;
+        case 'memory-recall':
+          if (toolIds.some((id) => isUndeclared(id) && (id.includes('memory') || id.includes('session')))) return category;
+          break;
+        case 'computer-use':
+          if (
+            toolIds.some(
+              (id) => isUndeclared(id) && (id.includes('watch') || id.includes('desktop') || id.includes('computer')),
+            )
+          ) {
+            return category;
+          }
+          break;
+        case 'workspace-inspection':
+          if (toolIds.some((id) => isUndeclared(id) && (id.includes('read') || id.includes('list')))) return category;
+          break;
+        case 'channel-or-node':
+          if (toolIds.some((id) => isUndeclared(id) && (id.includes('node') || id.includes('channel')))) return category;
+          break;
+        default:
+          break;
+      }
+    }
+    return 'unknown';
   }
 
   private resolveQuarantine(metadata: Record<string, unknown>): NaturalCapabilityDiscoverySnapshot['quarantine'] {

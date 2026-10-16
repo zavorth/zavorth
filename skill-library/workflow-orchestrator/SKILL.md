@@ -1,6 +1,10 @@
 ---
 name: workflow-orchestrator
 description: Use this skill when the user asks for multi-stage orchestration, combination of skills, execution plans, complex workflows, or a response that needs to coordinate study, research, requirements, architecture, debugging, and clear delivery.
+aliases:
+  - workflow-orchestrator
+  - orchestrator-mode
+  - orchestrator
 ---
 
 # Workflow Orchestrator

@@ -25,7 +25,8 @@
       "label": "Board Status",
       "summary": "Counts per column and store path.",
       "artifactKinds": [],
-      "command": { "name": "task_status", "aliases": ["board_status"], "usage": "{}" }
+      "command": { "name": "task_status", "aliases": ["board_status"], "usage": "{}" },
+      "declarative": { "category": "tasks", "requiredTrustLevel": "read_only", "tags": ["task", "board", "status"], "exposure": "on-demand" }
     },
     {
       "id": "task.list",
@@ -33,7 +34,8 @@
       "label": "List Tasks",
       "summary": "List tasks, optionally filtered by column.",
       "artifactKinds": [],
-      "command": { "name": "task_list", "aliases": ["board_list"], "usage": "{ column?, limit? }" }
+      "command": { "name": "task_list", "aliases": ["board_list"], "usage": "{ column?, limit? }" },
+      "declarative": { "category": "tasks", "requiredTrustLevel": "read_only", "tags": ["task", "board", "list"], "exposure": "on-demand" }
     },
     {
       "id": "task.add",
@@ -41,7 +43,8 @@
       "label": "Add Task",
       "summary": "Add a task to the board.",
       "artifactKinds": [],
-      "command": { "name": "task_add", "aliases": ["board_add"], "usage": "{ title, column?, priority?, tags? }" }
+      "command": { "name": "task_add", "aliases": ["board_add"], "usage": "{ title, column?, priority?, tags? }" },
+      "declarative": { "category": "tasks", "requiredTrustLevel": "workspace_write", "tags": ["task", "board", "add"], "exposure": "on-demand" }
     },
     {
       "id": "task.move",
@@ -49,7 +52,8 @@
       "label": "Move Task",
       "summary": "Move a task between columns.",
       "artifactKinds": [],
-      "command": { "name": "task_move", "aliases": ["board_move"], "usage": "{ id, column }" }
+      "command": { "name": "task_move", "aliases": ["board_move"], "usage": "{ id, column }" },
+      "declarative": { "category": "tasks", "requiredTrustLevel": "workspace_write", "tags": ["task", "board", "move"], "exposure": "on-demand" }
     },
     {
       "id": "task.complete",

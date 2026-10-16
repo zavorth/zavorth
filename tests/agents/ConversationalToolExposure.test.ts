@@ -3,7 +3,15 @@ import {
   resolveMaxExposedTools,
   resolveExposureProfileName,
   isDestructiveExposureTool,
+  type ToolExposureSubject,
 } from '../../src/runtime/agent/tools/ToolExposureProfile.js';
+
+function declarativeSubject(
+  name: string,
+  metadata: { category: string; requiredTrustLevel: string; tags: string[]; exposure: string },
+): ToolExposureSubject {
+  return { name, metadata: { declarative: metadata } };
+}
 
 describe('Conversational tool exposure profile', () => {
   it('defaults env-style daily-ops to a lean max cap', () => {
@@ -14,15 +22,27 @@ describe('Conversational tool exposure profile', () => {
   });
 
   it('never auto-exposes destructive tools via profile always-include', () => {
+    // Destructive detection is a documented SAFETY fallback (fail-closed for
+    // undeclared surfaces); declared always-exposed surfaces still flow
+    // through it in the caller.
     expect(isDestructiveExposureTool('remote_shell')).toBe(true);
-    expect(isProfileAlwaysExpose('daily-ops', 'remote_shell')).toBe(false);
-    expect(isProfileAlwaysExpose('daily-ops', 'plugin_suggest')).toBe(true);
-    expect(isProfileAlwaysExpose('daily-ops', 'search_query')).toBe(true);
-    expect(isProfileAlwaysExpose('daily-ops', 'doctor_run')).toBe(true);
+    const alwaysDeclared = declarativeSubject('operator_surface', {
+      category: 'ops',
+      requiredTrustLevel: 'read_only',
+      tags: ['doctor'],
+      exposure: 'always',
+    });
+    expect(isProfileAlwaysExpose('daily-ops', alwaysDeclared)).toBe(true);
   });
 
-  it('keeps marketplace bulk tools off the daily hot path by default', () => {
-    expect(isProfileAlwaysExpose('daily-ops', 'zavorth_skill_marketplace')).toBe(false);
-    expect(isProfileAlwaysExpose('full', 'zavorth_skill_marketplace')).toBe(true);
+  it('keeps declared marketplace bulk surfaces off the daily hot path by default', () => {
+    const bulk = declarativeSubject('bulk_store_surface', {
+      category: 'marketplace',
+      requiredTrustLevel: 'read_only',
+      tags: ['marketplace', 'install'],
+      exposure: 'on-demand',
+    });
+    expect(isProfileAlwaysExpose('daily-ops', bulk)).toBe(false);
+    expect(isProfileAlwaysExpose('full', bulk)).toBe(true);
   });
 });

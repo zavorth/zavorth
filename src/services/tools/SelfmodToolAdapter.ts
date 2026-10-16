@@ -29,6 +29,7 @@ import type {
   SelfModificationPreviewResult,
   SelfModificationRollbackResult,
 } from '../../domain/governance/infrastructure/self-modification/SelfModificationCommandTypes.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from '../../domain/ecosystem/tools/ToolDeclarativeMetadata.js';
 
 /** Structural slice of the command service the adapter depends on. */
 export type SelfmodCommandServiceLike = Pick<
@@ -142,6 +143,16 @@ export class SelfmodPreviewTool extends BaseTool {
     + 'Pass filePath + instruction for a single-file preview, or goal for a goal-driven multi-file preview. '
     + 'Returns previewId, summary, diffSummary, relativePaths and validationPlan. '
     + 'Follow up with selfmod.apply(previewId) to apply it.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'self-modification',
+      requiredTrustLevel: 'system_admin',
+      tags: ['selfmod', 'preview'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
+
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
     properties: {
@@ -197,6 +208,15 @@ export class SelfmodApplyTool extends BaseTool {
   public readonly description =
     'Applies a previously created self-modification preview by previewId. Requires approval; '
     + 'the preview is revalidated before any file is written. Returns the changeId used for rollback.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'self-modification',
+      requiredTrustLevel: 'system_admin',
+      tags: ['selfmod', 'apply'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
     properties: {
