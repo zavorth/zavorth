@@ -315,11 +315,16 @@ function buildApprovalArgs(
 function resolveApprovalEnvelope(
   input: NormalizedInput,
   approvalArgs: Record<string, unknown>,
+  scope: ZavorthScheduledTaskScope,
+  budget: ZavorthScheduledTaskBudget,
   now: Date,
 ): ZavorthScheduledTaskApprovalEnvelope | null {
   if (input.approval.envelope) return input.approval.envelope;
   if (input.approval.ownerConfirmed !== true && !clean(input.approval.approvalId)) return null;
   const ttlMs = clamp(input.approval.ttlMs, 1, MAX_TTL_MS, DEFAULT_TTL_MS);
+  const vigency = resolveApprovalVigency(input.approval, ttlMs);
+  // Fail closed: a malformed explicit vigency never downgrades silently.
+  if (!vigency) return null;
   return createToolSecurityApprovalEnvelope({
     toolName: ZAVORTH_SCHEDULED_TASK_APPROVAL_TOOL,
     args: approvalArgs,
@@ -327,7 +332,99 @@ function resolveApprovalEnvelope(
     approvedBy: input.approval.approvedBy || input.createdBy,
     ttlMs,
     now,
+    resourceBounds: buildResourceBounds(scope, budget, vigency),
   }) as ZavorthScheduledTaskApprovalEnvelope;
+}
+
+type BatchApprovalResolution = {
+  envelope: ZavorthScheduledTaskApprovalEnvelope | null;
+  verification: ZavorthScheduledTaskApprovalVerification;
+};
+
+/**
+ * Produces the batch approval envelope for the canonical plan flow: the
+ * approved tool sequence with signed resource bounds (ADR C). Reuses the
+ * existing batch envelope infrastructure and verifies its own emission so
+ * the snapshot always carries a trustworthy verification result.
+ */
+function resolveBatchApproval(
+  input: NormalizedInput,
+  scope: ZavorthScheduledTaskScope,
+  budget: ZavorthScheduledTaskBudget,
+  now: Date,
+): BatchApprovalResolution {
+  if (input.approval.ownerConfirmed !== true && !clean(input.approval.approvalId)) {
+    return { envelope: null, verification: { ok: false, reason: 'missing-approval-envelope' } };
+  }
+  if (scope.allowedTools.length === 0) {
+    return { envelope: null, verification: { ok: false, reason: 'batch-plan-empty' } };
+  }
+  const ttlMs = clamp(input.approval.ttlMs, 1, MAX_TTL_MS, DEFAULT_TTL_MS);
+  const vigency = resolveApprovalVigency(input.approval, ttlMs);
+  if (!vigency) {
+    return { envelope: null, verification: { ok: false, reason: 'invalid-approval-vigency' } };
+  }
+  const plan = scope.allowedTools.map((toolName) => ({
+    toolName,
+    args: { workspace: scope.workspace },
+  }));
+  const envelope = createToolSecurityBatchApprovalEnvelope({
+    plan,
+    approvalId: input.approval.approvalId || 'scheduled-task-owner-approval',
+    approvedBy: input.approval.approvedBy || input.createdBy,
+    now,
+    resourceBounds: buildResourceBounds(scope, budget, vigency),
+  }) as ZavorthScheduledTaskApprovalEnvelope;
+  return {
+    envelope,
+    verification: verifyToolSecurityBatchApprovalEnvelope({ plan, envelope, now }),
+  };
+}
+
+/**
+ * Explicit Phase 1 mandate vigency wins; a malformed value fails closed.
+ * Without an explicit vigency the clamped TTL becomes the duration.
+ */
+function resolveApprovalVigency(
+  approval: NonNullable<ZavorthScheduledTaskInput['approval']>,
+  ttlMs: number,
+): ToolApprovalVigency | null {
+  if (approval.vigency) {
+    return parseToolApprovalVigency(approval.vigency);
+  }
+  return { kind: 'duration', ms: ttlMs };
+}
+
+/**
+ * Derives the signed resource limits from the approved scope (ADR C): the
+ * workspace directory glob, the capability tags behind the allowed tools
+ * (never literal tool names) and the numeric call cap from the budget.
+ */
+function buildResourceBounds(
+  scope: ZavorthScheduledTaskScope,
+  budget: ZavorthScheduledTaskBudget,
+  vigency: ToolApprovalVigency,
+): ToolResourceBounds {
+  return {
+    allowedDirectoryGlobs: [`${normalizeWorkspaceDirectory(scope.workspace)}/**`],
+    allowedCapabilityTags: deriveCapabilityTagsFromScope(scope.allowedTools),
+    callCap: budget.maxToolCalls,
+    vigency,
+  };
+}
+
+function deriveCapabilityTagsFromScope(allowedTools: string[]): string[] {
+  const tags = new Set<string>();
+  for (const toolName of allowedTools) {
+    for (const capability of resolveDefaultAgentToolSecurityDefinition(toolName).capabilities) {
+      tags.add(String(capability || '').trim().toLowerCase());
+    }
+  }
+  return [...tags].filter(Boolean).sort();
+}
+
+function normalizeWorkspaceDirectory(workspace: string): string {
+  return String(workspace || '').trim().replace(/\\/g, '/').replace(/\/+$/, '');
 }
 
 function verifyApprovalEnvelope(
