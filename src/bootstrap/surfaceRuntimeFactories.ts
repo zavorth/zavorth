@@ -36,13 +36,13 @@ import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiSer
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
-import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
+import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
 import type { MessageChannel } from '../contracts/PlatformContract.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 
 export type SurfaceRuntimeFactoryDeps = {
   readonly foundation: BootstrapFoundation;
-  readonly botGateway: IBotGateway;
+  readonly botGateway: BotGateway;
 };
 
 export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps): void {
@@ -78,7 +78,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       sessionStoreService: resolver.get(ServiceTokens.GatewaySessionStoreService),
       sessionReadModelService: resolver.get(ServiceTokens.GatewaySessionReadModelService),
       channelRegistryService: resolver.get(ServiceTokens.GatewayChannelRegistryService),
-      surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as never,
+      surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher(),
     }));
   registerOnce(ServiceTokens.MemoryService, () => new MemoryService());
   registerOnce(ServiceTokens.GatewaySessionToolsService, (resolver) =>
@@ -206,10 +206,10 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     }));
 }
 
-function resolveSharedPermissionService(botGateway: IBotGateway): PermissionService {
+function resolveSharedPermissionService(botGateway: BotGateway) {
   return ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
     ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
-    : (botGateway.getPermissionService() as PermissionService);
+    : botGateway.getPermissionService();
 }
 
 /**
@@ -276,13 +276,13 @@ function sharedSurfaceCommandDeps(
     permissionService: resolveSharedPermissionService(botGateway),
     taskApprovalController: botGateway.getPermissionController() as unknown as SharedSurfaceCommandServiceDeps['taskApprovalController'],
     taskExecutionController: botGateway.getExecutionController() as unknown as SharedSurfaceCommandServiceDeps['taskExecutionController'],
-    surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as never,
+    surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher(),
     selfModificationCommandService: resolver.get(ServiceTokens.SelfModificationCommandService),
     formatPermissionCreatedMessage: botGateway.formatPermissionCreatedMessage.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['formatPermissionCreatedMessage'],
     buildPermissionKeyboard: botGateway.buildPermissionKeyboard.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['buildPermissionKeyboard'],
     workflowController: botGateway.getWorkflowController() as unknown as SharedSurfaceCommandServiceDeps['workflowController'],
-    opsController: botGateway.getOpsController() as never,
-    surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine() as never,
+    opsController: botGateway.getOpsController(),
+    surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine(),
   };
 }
 
@@ -326,7 +326,7 @@ function centralChannelRuntimeDeps(
             reason: 'Approved by policy (no approval required).',
           };
         }
-        const claimingType = surfaceDecisionSpine.findClaimingType?.(intent.intentId);
+        const claimingType = surfaceDecisionSpine.findClaimingType(intent.intentId);
         if (claimingType) {
           return {
             approved: true,
