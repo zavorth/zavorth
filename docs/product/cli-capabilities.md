@@ -25,6 +25,16 @@ zavorth <capability> …   → product capability layer
 
 Delegated is a **product backend**, not a second CLI. Users run `zavorth chat`, `zavorth memory`, etc. — no special hatch.
 
+### Generated registry commands
+
+Every command registered in the agent-runtime `LazyCommandRegistry` is exported to `bin/lib/cli-commands.json` by `npm run cli-commands:generate` and merged into the bin capability table at load time:
+
+- **hand-tuned defs always win** — the native/hybrid behaviors documented below are never overridden;
+- **coding-owned names are never intercepted**;
+- every other registry command routes as **delegated** (`zavorth connect whatsapp`, `zavorth atlas`, `zavorth package …`).
+
+`npm run cli-commands:check` (part of `gate`) fails when the committed table drifts from the registry.
+
 Maintainer-only direct agent entry (not for daily use):
 
 - `ZAVORTH_AGENT_RUNTIME=1` (compat: `ZAVORTH_LEGACY_CLI=1`)
