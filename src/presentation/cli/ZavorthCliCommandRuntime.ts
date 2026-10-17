@@ -45,6 +45,7 @@ export const PUBLIC_COMMANDS = [
   'chat',
   'actions',
   'channels',
+  'connect',
   'setup',
   'home',
   'ask',

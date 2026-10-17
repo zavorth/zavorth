@@ -102,6 +102,36 @@ describe('PluginModuleKindAdapters', () => {
     }
   });
 
+  it('normalizeChannelBinding preserves start and stop lifecycle hooks', () => {
+    const start = jest.fn();
+    const stop = jest.fn();
+    const result = normalizeChannelBinding(baseManifest(), {
+      id: 'main',
+      capabilityId: 'channel.send',
+      send: async () => ({ ok: true }),
+      start,
+      stop,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.start).toBe(start);
+      expect(result.value.stop).toBe(stop);
+    }
+
+    const resultWithoutHooks = normalizeChannelBinding(baseManifest(), {
+      id: 'main',
+      capabilityId: 'channel.send',
+      send: async () => ({ ok: true }),
+      start: 'not-a-function' as unknown as () => void,
+      stop: null as unknown as () => void,
+    });
+    expect(resultWithoutHooks.ok).toBe(true);
+    if (resultWithoutHooks.ok) {
+      expect(resultWithoutHooks.value.start).toBeUndefined();
+      expect(resultWithoutHooks.value.stop).toBeUndefined();
+    }
+  });
+
   it('normalizeChannelBinding fails for tool moduleKind', () => {
     const result = normalizeChannelBinding(baseManifest({ moduleKind: 'tool' }), {
       id: 'main',

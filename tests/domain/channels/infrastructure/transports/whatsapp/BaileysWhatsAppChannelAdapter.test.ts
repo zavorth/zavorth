@@ -138,10 +138,13 @@ describe('BaileysWhatsAppChannelAdapter (Production Grade F16.2)', () => {
       chatId: '5511988887777@s.whatsapp.net',
       text: 'Production automated test verification',
     });
-    expect(sendRes.ok).toBe(true);
+    // The unconnected client refuses honestly instead of inventing a queued delivery.
+    expect(sendRes.ok).toBe(false);
+    expect(String(sendRes.error)).toMatch(/not connected/i);
+    expect(String(sendRes.error)).toMatch(/zavorth connect whatsapp/u);
 
     const metrics = adapter.getMetrics();
-    expect(metrics.messagesSentCount).toBe(1);
+    expect(metrics.messagesSentCount).toBe(0);
 
     await adapter.shutdown();
     expect(adapter.getStatus()).toBe('disconnected');

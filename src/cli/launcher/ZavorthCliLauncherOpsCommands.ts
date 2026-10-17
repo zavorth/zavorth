@@ -206,6 +206,38 @@ export async function runZavorthCliLauncherOpsCommands(
     return spawnInherited(process.execPath, [path.join(projectRoot, 'scripts', 'start-echo-stack.mjs')], projectRoot);
   }
 
+  // Physical/transactional connector suite: routes `zavorth connect …` to
+  // the real command handlers (WhatsApp QR pairing included) before the
+  // live namespace machinery can shadow it with a read-only surface.
+  if (command === 'connect') {
+    const { handleZavorthConnectCliCommand } = await import('../../presentation/cli/commands/ZavorthConnectCliCommand.js');
+    let out = '';
+    const writer = {
+      line: (t: string) => { out += `${t}\n`; },
+      error: (e: string) => { out += `${e}\n`; },
+    };
+    const result = await handleZavorthConnectCliCommand({
+      args: restArgs,
+      flags: {
+        command: 'connect',
+        repl: false,
+        json: restArgs.includes('--json'),
+        live: false,
+        userId: 'cli',
+        platform: 'web',
+        chatId: 'cli',
+        sessionId: 'cli',
+        workspaceHint: null,
+        commandText: null,
+        headless: false,
+        approvalMode: null,
+      },
+      writer,
+    });
+    process.stdout.write(out);
+    return result.ok ? 0 : 1;
+  }
+
   if (isZavorthLiveNamespaceCommand(command)) {
     const result = await runZavorthLiveNamespaceCommand({
       projectRoot,

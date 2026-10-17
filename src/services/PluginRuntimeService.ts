@@ -77,6 +77,10 @@ export class PluginRuntimeService {
   private readonly hookUnsubscribersByPlugin = new Map<string, Array<() => void>>();
   private readonly registeredToolNames = new Set<string>();
   private lastWireTargets: PluginRuntimeWireTargets = {};
+  private readonly wiredChannelBindings: Array<{
+    pluginId: string;
+    binding: ZavorthPluginChannelAdapterBinding;
+  }> = [];
 
   constructor(runtime: PluginRuntimeServiceRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -268,6 +272,7 @@ export class PluginRuntimeService {
         for (const adapter of this.loader.getChannelBindings(plugin.pluginId)) {
           try {
             wireTargets.channelAdapters.register({ ...adapter, pluginId: plugin.pluginId });
+            this.wiredChannelBindings.push({ pluginId: plugin.pluginId, binding: { ...adapter } });
             plan.channelIds.push(adapter.id);
             channelsRegistered += 1;
           } catch {
@@ -313,6 +318,47 @@ export class PluginRuntimeService {
       memoryBackendsRegistered,
       providersRegistered,
     };
+  }
+
+  /**
+   * Start every wired channel binding that declared a lifecycle start hook.
+   * Reserved for resident hosts (the 24/7 daemon): one-shot CLI processes
+   * never call this, so a delegated command cannot accidentally spawn a
+   * live channel socket.
+   */
+  public async startWiredChannels(): Promise<string[]> {
+    const started: string[] = [];
+    for (const entry of this.wiredChannelBindings) {
+      if (typeof entry.binding.start !== 'function') {
+        continue;
+      }
+      try {
+        await entry.binding.start();
+        started.push(`${entry.pluginId}:${entry.binding.id}`);
+      } catch {
+        /* keep remaining bindings starting */
+      }
+    }
+    return started;
+  }
+
+  /** Stop wired channel bindings (all, or one plugin's) through their lifecycle hook. */
+  public async stopWiredChannels(pluginId?: string): Promise<void> {
+    const remaining: Array<{ pluginId: string; binding: ZavorthPluginChannelAdapterBinding }> = [];
+    for (const entry of this.wiredChannelBindings.splice(0)) {
+      if (pluginId && entry.pluginId !== pluginId) {
+        remaining.push(entry);
+        continue;
+      }
+      if (typeof entry.binding.stop === 'function') {
+        try {
+          await entry.binding.stop();
+        } catch {
+          /* soft-fail teardown */
+        }
+      }
+    }
+    this.wiredChannelBindings.push(...remaining);
   }
 
   public async bootstrap(input: {
@@ -444,6 +490,8 @@ export class PluginRuntimeService {
       return;
     }
 
+    await this.stopWiredChannels(id);
+
     const unsubs = this.hookUnsubscribersByPlugin.get(id) || [];
     for (const unsubscribe of unsubs) {
       try {
@@ -518,6 +566,7 @@ export class PluginRuntimeService {
   }
 
   public dispose(): void {
+    void this.stopWiredChannels();
     for (const unsubscribe of this.hookUnsubscribers.splice(0)) {
       try {
         unsubscribe();

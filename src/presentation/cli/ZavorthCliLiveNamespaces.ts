@@ -82,7 +82,7 @@ const LIVE_COMMANDS = new Set([
   'actions', 'atlas', 'autonomy', 'background', 'backup', 'board', 'certify',
   'commitments', 'config', 'cron', 'daily', 'daemon', 'deploy', 'devices', 'directory',
   'dns', 'docs', 'exec-policy', 'health', 'goals', 'hooks', 'host', 'infer',
-  'logs', 'mcp', 'message', 'mnemos', 'connect', 'learn', 'tools', 'gateway',
+  'logs', 'mcp', 'message', 'mnemos', 'learn', 'tools', 'gateway',
   'node', 'nodes', 'pairing', 'plugin', 'plugins', 'proxy', 'qr', 'reset',
   'sandbox', 'satellite', 'state', 'secrets', 'sessions', 'skills', 'system',
   'swarm', 'taskboard', 'tasks', 'uninstall', 'webhooks', 'xai',
@@ -160,7 +160,6 @@ export async function runZavorthLiveNamespaceCommand(input: {
     case 'mcp': return runMcp(input.projectRoot, args);
     case 'message': return runMessage(input.projectRoot, args);
     case 'mnemos': return runMnemos(input.projectRoot, args);
-    case 'connect': return runDailySurface(input.projectRoot, args, 'connect');
     case 'learn': return runDailySurface(input.projectRoot, args, 'learn');
     case 'tools': return runDailySurface(input.projectRoot, args, 'tools');
     case 'gateway': return runServiceCommand(input.projectRoot, 'gateway', args);

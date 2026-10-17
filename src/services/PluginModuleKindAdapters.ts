@@ -95,6 +95,8 @@ export function normalizeChannelBinding(
       label: adapter?.label ? String(adapter.label) : undefined,
       send: typeof adapter?.send === 'function' ? adapter.send : undefined,
       receive: typeof adapter?.receive === 'function' ? adapter.receive : undefined,
+      start: typeof adapter?.start === 'function' ? adapter.start : undefined,
+      stop: typeof adapter?.stop === 'function' ? adapter.stop : undefined,
       metadata: adapter?.metadata && typeof adapter.metadata === 'object'
         ? { ...adapter.metadata }
         : undefined,
