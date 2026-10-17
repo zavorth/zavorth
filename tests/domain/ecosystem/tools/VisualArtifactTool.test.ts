@@ -1,4 +1,4 @@
-﻿/**
+/**
  * VisualArtifactTool tests â€” the agentâ†’drawer contract: governance effect
  * ('presentation', no boundary), payload validation (canvas node schemas),
  * and session persistence through CanvasSessionService.
@@ -74,9 +74,19 @@ describe('VisualArtifactTool â€” input validation', () => {
   });
 });
 
-describe('VisualArtifactTool â€” persistence through the canvas session', () => {
+describe('VisualArtifactTool — persistence through the canvas session', () => {
+  const servicesToDispose: CanvasSessionService[] = [];
+
+  afterEach(async () => {
+    for (const s of servicesToDispose) {
+      await s.dispose();
+    }
+    servicesToDispose.length = 0;
+  });
+
   it('persists the artifact document and exposes it as the latest visual artifact', async () => {
-    const service = createIsolatedService();
+    const service = new CanvasSessionService(undefined, undefined, { enablePersistence: false });
+    servicesToDispose.push(service);
     const tool = new VisualArtifactTool({ service });
     const summary = await tool.execute({
       title: 'Network port audit',
@@ -97,6 +107,7 @@ describe('VisualArtifactTool â€” persistence through the canvas session', (
 
   it('creates the session on demand when no session_id is provided', async () => {
     const service = new CanvasSessionService(undefined, undefined, { enablePersistence: false });
+    servicesToDispose.push(service);
     const tool = new VisualArtifactTool({ service });
     await tool.execute({ title: 'T', kind: 'table', payload: { nodes: [VALID_NODE] } });
     expect(service.list().length).toBe(1);

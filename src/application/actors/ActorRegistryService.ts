@@ -85,7 +85,7 @@ export class ActorRegistryService {
       surface,
       platformActorRef,
       displayName,
-      kind: 'user',
+      kind,
       role: 'member',
       permissions: [],
       status: 'active',

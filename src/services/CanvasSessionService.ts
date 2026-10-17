@@ -516,6 +516,10 @@ export class CanvasSessionService {
     };
   }
 
+  public async dispose(): Promise<void> {
+    await this.previewServer.stop();
+  }
+
   private loadSessionsFromDisk(): void {
     try {
       if (!fs.existsSync(this.storageDir)) {

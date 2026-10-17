@@ -9,11 +9,15 @@
  * original order; every stage returns a skip result or null.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
 import { resolveChannelSurfaceOps } from '../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { defaultChannelGatewayRegistry } from '../../../../gateways/ChannelGatewayRegistry.js';
 import { ProviderInterviewService } from '../../../../domain/providers/infrastructure/interview/ProviderInterviewService.js';
 import { PersonaPipelineExecutor } from '../../../../runtime/agent/roster/PersonaPipelineExecutor.js';
+import { safeFetch } from '../../../../security/SafeFetchService.js';
+import type { CentralChannelApprovalResolver } from './CentralChannelApprovalResolver.js';
 import type { TriggerPolicyService } from '../../../../application/actors/TriggerPolicyService.js';
 import type { ActorAccessService } from '../../../../application/actors/ActorAccessService.js';
 import type { ActorCommandDispatcher } from '../../../../application/actors/ActorCommandDispatcher.js';
@@ -36,6 +40,332 @@ type SendReplyFn = (
   session: ChannelSessionContext,
   response: CanonicalAgentResponse,
 ) => Promise<ChannelDeliveryReceipt>;
+
+export interface IngressAudioTranscriptionPort {
+  transcribe(input: {
+    audio: Buffer;
+    mimeType: string;
+    fileName?: string | null;
+    sessionId?: string | null;
+    language?: string | null;
+  }): Promise<{
+    ok: boolean;
+    text: string | null;
+    provider?: string | null;
+    model?: string | null;
+    error?: string | null;
+  }>;
+}
+
+export interface IngressAudioTranscriptionResult {
+  readonly processedMessage: CanonicalChannelMessage;
+  readonly metadataUpdate?: Record<string, unknown>;
+  readonly transcribed: boolean;
+  readonly transcript?: string;
+  readonly provider?: string | null;
+}
+
+const AUDIO_MIME_REGEX = /^(audio\/|video\/webm|application\/ogg)/i;
+const AUDIO_EXT_REGEX = /\.(ogg|oga|mp3|wav|m4a|webm|opus|flac|aac|amr|3gp)$/i;
+
+function isAudioCandidate(candidate: {
+  mimeType?: string | null;
+  fileName?: string | null;
+  path?: string | null;
+  url?: string | null;
+  data?: string | null;
+}): boolean {
+  const mime = String(candidate.mimeType || '').trim();
+  const name = String(candidate.fileName || candidate.path || candidate.url || '').trim();
+  if (mime && AUDIO_MIME_REGEX.test(mime)) return true;
+  if (name && AUDIO_EXT_REGEX.test(name)) return true;
+  return false;
+}
+
+async function extractAudioBuffer(candidate: {
+  mimeType?: string | null;
+  fileName?: string | null;
+  path?: string | null;
+  url?: string | null;
+  data?: string | null;
+  buffer?: Buffer | null;
+}): Promise<{ buffer: Buffer; mimeType: string; fileName: string } | null> {
+  const fileName = String(candidate.fileName || (candidate.path ? path.basename(candidate.path) : '') || 'voice.ogg');
+  const mimeType = String(candidate.mimeType || 'audio/ogg');
+
+  if (Buffer.isBuffer(candidate.buffer)) {
+    return { buffer: candidate.buffer, mimeType, fileName };
+  }
+
+  const candidatePath =
+    candidate.path ||
+    (typeof candidate.data === 'string' &&
+    !candidate.data.startsWith('data:') &&
+    !candidate.data.startsWith('http://') &&
+    !candidate.data.startsWith('https://')
+      ? candidate.data
+      : null);
+
+  if (candidatePath && fs.existsSync(candidatePath)) {
+    try {
+      const buffer = await fs.promises.readFile(candidatePath);
+      return { buffer, mimeType, fileName };
+    } catch {
+      // Fall through to next extraction methods
+    }
+  }
+
+  if (typeof candidate.data === 'string' && candidate.data.length > 0) {
+    if (candidate.data.startsWith('data:')) {
+      const commaIdx = candidate.data.indexOf(',');
+      if (commaIdx >= 0) {
+        const base64Data = candidate.data.slice(commaIdx + 1);
+        return { buffer: Buffer.from(base64Data, 'base64'), mimeType, fileName };
+      }
+    } else if (candidate.data.startsWith('http://') || candidate.data.startsWith('https://')) {
+      try {
+        const res = await safeFetch(candidate.data, { method: 'GET' }, { serviceName: 'Universal Audio Ingress' });
+        if (res.ok) {
+          const ab = await res.arrayBuffer();
+          return { buffer: Buffer.from(ab), mimeType, fileName };
+        }
+      } catch {
+        // Fall through
+      }
+    } else if (candidate.data.length > 0 && /^[A-Za-z0-9+/=\r\n]+$/.test(candidate.data.trim())) {
+      try {
+        return { buffer: Buffer.from(candidate.data.trim(), 'base64'), mimeType, fileName };
+      } catch {
+        // Fall through
+      }
+    }
+  }
+
+  if (typeof candidate.url === 'string' && (candidate.url.startsWith('http://') || candidate.url.startsWith('https://'))) {
+    try {
+      const res = await safeFetch(candidate.url, { method: 'GET' }, { serviceName: 'Universal Audio Ingress' });
+      if (res.ok) {
+        const ab = await res.arrayBuffer();
+        return { buffer: Buffer.from(ab), mimeType, fileName };
+      }
+    } catch {
+      // Fall through
+    }
+  }
+
+  return null;
+}
+
+export async function processIngressAudioTranscription(
+  event: CanonicalChannelEvent,
+  sttService?: IngressAudioTranscriptionPort | null,
+): Promise<IngressAudioTranscriptionResult> {
+  if (!sttService) {
+    return { processedMessage: event.message, transcribed: false };
+  }
+
+  const attachments = event.message.attachments || [];
+  let audioCandidate: {
+    mimeType?: string | null;
+    fileName?: string | null;
+    path?: string | null;
+    url?: string | null;
+    data?: string | null;
+    buffer?: Buffer | null;
+  } | null = null;
+
+  for (const att of attachments) {
+    const rawAtt = att as unknown as Record<string, unknown>;
+    const c = {
+      mimeType: typeof rawAtt.mimeType === 'string' ? rawAtt.mimeType : undefined,
+      fileName:
+        typeof rawAtt.fileName === 'string'
+          ? rawAtt.fileName
+          : typeof rawAtt.filename === 'string'
+            ? rawAtt.filename
+            : undefined,
+      path: typeof rawAtt.path === 'string' ? rawAtt.path : undefined,
+      url: typeof rawAtt.url === 'string' ? rawAtt.url : undefined,
+      data: typeof rawAtt.data === 'string' ? rawAtt.data : undefined,
+      buffer: Buffer.isBuffer(rawAtt.buffer) ? rawAtt.buffer : undefined,
+    };
+    if (isAudioCandidate(c)) {
+      audioCandidate = c;
+      break;
+    }
+  }
+
+  if (!audioCandidate && event.metadata) {
+    const meta = event.metadata as Record<string, unknown>;
+    if (typeof meta.audioPath === 'string') {
+      audioCandidate = { path: meta.audioPath, mimeType: 'audio/ogg' };
+    } else if (typeof meta.audioUrl === 'string') {
+      audioCandidate = { url: meta.audioUrl, mimeType: 'audio/ogg' };
+    } else if (Buffer.isBuffer(meta.audioBuffer)) {
+      audioCandidate = { buffer: meta.audioBuffer, mimeType: 'audio/ogg' };
+    }
+  }
+
+  if (!audioCandidate) {
+    return { processedMessage: event.message, transcribed: false };
+  }
+
+  const extracted = await extractAudioBuffer(audioCandidate);
+  if (!extracted || extracted.buffer.length === 0) {
+    return { processedMessage: event.message, transcribed: false };
+  }
+
+  try {
+    const sessionId = `${event.surface || event.channelId}:${event.actor.channelUserId || event.actor.actorId}`;
+    const result = await sttService.transcribe({
+      audio: extracted.buffer,
+      mimeType: extracted.mimeType,
+      fileName: extracted.fileName,
+      sessionId,
+    });
+
+    if (result && result.ok && result.text && result.text.trim().length > 0) {
+      const transcript = result.text.trim();
+      const transcribedNotice = `[Áudio Transcrito]: "${transcript}"`;
+      const originalText = String(event.message.text || '').trim();
+      const isPlaceholder = !originalText || /^\[Attachment:.*?\]$/i.test(originalText);
+      const newText = isPlaceholder ? transcribedNotice : `${originalText}\n\n${transcribedNotice}`;
+
+      return {
+        processedMessage: {
+          ...event.message,
+          text: newText,
+        },
+        metadataUpdate: {
+          audioTranscription: {
+            transcribed: true,
+            transcript,
+            provider: result.provider || null,
+            model: result.model || null,
+            fileName: extracted.fileName,
+          },
+        },
+        transcribed: true,
+        transcript,
+        provider: result.provider || null,
+      };
+    }
+  } catch {
+    // Fail safe / graceful degradation: never crash ingress on STT exception
+  }
+
+  return { processedMessage: event.message, transcribed: false };
+}
+
+export async function tryDispatchIngressApproval(input: {
+  event: CanonicalChannelEvent;
+  processedMessage: CanonicalChannelMessage;
+  actor: CanonicalActorIdentity;
+  session: ChannelSessionContext;
+  approvalResolver: CentralChannelApprovalResolver;
+  sendReply: SendReplyFn;
+  mapChannelToRenderTarget: (channelId: string) => SurfaceRenderTarget;
+}): Promise<CanonicalEventDispatchResult | null> {
+  const { event, processedMessage, actor, session, approvalResolver } = input;
+  const rawText = String(processedMessage.text || '').trim();
+  const rawCallback = String(event.metadata?.callbackData || event.metadata?.interaction || '').trim();
+  const targetRaw = rawCallback || rawText;
+
+  if (!targetRaw) {
+    return null;
+  }
+
+  const pendingList = approvalResolver.getPendingApprovals(session.profileId || undefined);
+  if (pendingList.length === 0) {
+    return null;
+  }
+
+  let isApprovalAction = false;
+  let isApproved = false;
+  let targetIntentId: string | null = null;
+
+  const trimmed = targetRaw.trim().toLowerCase();
+
+  // 1. Direct interactive text choices for messaging (WhatsApp, SMS, Email, CLI)
+  if (/^(\[?1\]?|aprovar|sim|yes|approve)$/i.test(trimmed)) {
+    isApprovalAction = true;
+    isApproved = true;
+    targetIntentId = pendingList[0].intentId;
+  } else if (/^(\[?2\]?|rejeitar|nao|não|no|deny|reject)$/i.test(trimmed)) {
+    isApprovalAction = true;
+    isApproved = false;
+    targetIntentId = pendingList[0].intentId;
+  } else if (/^[1-9]\d*$/.test(trimmed) || /^\[[1-9]\d*\]$/.test(trimmed)) {
+    const num = parseInt(trimmed.replace(/[\[\]]/g, ''), 10);
+    if (num >= 1 && num <= pendingList.length) {
+      isApprovalAction = true;
+      isApproved = true;
+      targetIntentId = pendingList[num - 1].intentId;
+    }
+  } else {
+    // 2. Semantic interaction parser (slash commands, callback data, buttons)
+    const interaction = resolveChannelSurfaceOps().parseSurfaceInteraction({
+      surface: event.surface,
+      raw: targetRaw,
+      actorId: actor.actorId,
+      sessionId: session.sessionId,
+      metadata: event.metadata as Record<string, unknown> | undefined,
+    });
+
+    if (interaction && interaction.action) {
+      if (
+        interaction.action === 'approve' ||
+        interaction.action === 'reject' ||
+        interaction.choice === 'once' ||
+        interaction.choice === 'session' ||
+        interaction.choice === 'always' ||
+        interaction.choice === 'deny'
+      ) {
+        isApprovalAction = true;
+        isApproved = interaction.action !== 'reject' && interaction.choice !== 'deny';
+        targetIntentId = interaction.approvalId || pendingList[0].intentId;
+      }
+    }
+  }
+
+  if (!isApprovalAction || !targetIntentId) {
+    return null;
+  }
+
+  const resolution = await approvalResolver.resolvePendingApproval(
+    targetIntentId,
+    {
+      approved: isApproved,
+      resolvedBy: actor.channelUserId || actor.actorId,
+      reason: `Resolved via ${event.surface} by ${actor.actorId}`,
+    },
+    session.profileId || undefined,
+  );
+
+  if (!resolution) {
+    return null;
+  }
+
+  const statusText = isApproved ? 'aprovada com sucesso' : 'rejeitada';
+  const confirmationText = `✅ Decisão registrada: Ação "${targetIntentId}" foi ${statusText}.`;
+  const responseId = `appr_${Date.now()}`;
+
+  const renderTarget = input.mapChannelToRenderTarget(event.surface);
+  const commandAgentResponse: CanonicalAgentResponse = {
+    responseId,
+    text: confirmationText,
+    requiresConfirmation: false,
+  };
+
+  const receipt = await input.sendReply(input.session, commandAgentResponse);
+
+  return {
+    handled: true,
+    status: 'success',
+    receipt,
+    response: commandAgentResponse,
+  };
+}
 
 export function evaluateIngressTriggerPolicy(
   event: CanonicalChannelEvent,

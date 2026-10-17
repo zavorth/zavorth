@@ -40,10 +40,14 @@ import {
   evaluateIngressActorAccess,
   evaluateIngressProfilePolicy,
   evaluateIngressTriggerPolicy,
+  processIngressAudioTranscription,
   tryDispatchIngressActorCommand,
+  tryDispatchIngressApproval,
   tryDispatchIngressInterviewCommand,
   tryDispatchIngressPersona,
+  type IngressAudioTranscriptionPort,
 } from './CentralChannelIngressPipeline.js';
+import { AudioTranscriptionService } from '../../../../services/AudioTranscriptionService.js';
 
 export interface CentralAgentOrchestratorPort {
   processMessage(context: {
@@ -84,6 +88,7 @@ export interface CentralChannelRuntimeOptions {
   readonly personaRunner?: PersonaTaskRunner | null;
   readonly pipelineExecutor?: PersonaPipelineExecutor | null;
   readonly harness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval' | 'consultTrustedOperator' | 'recordDecisionReceipt'> | null;
+  readonly audioTranscriptionService?: IngressAudioTranscriptionPort | null;
   /** Tick provider that drives scheduled persona routines. The unified
     *  scheduler engine registers listeners here instead of keeping a parallel
     *  scheduling motor per consumer. */
@@ -104,6 +109,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly personaRunner: PersonaTaskRunner | null;
   private readonly pipelineExecutor: PersonaPipelineExecutor | null;
   private readonly harness: CentralChannelRuntimeOptions['harness'];
+  private readonly audioTranscriptionService: IngressAudioTranscriptionPort | null;
   private readonly schedulerTickSource: CentralChannelRuntimeOptions['schedulerTickSource'];
   private readonly wakeService: ChannelWakeOnDemandService;
   private readonly sentinelHarness: SentinelHarnessComposition;
@@ -116,6 +122,9 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.queue = options.queueService || new ChannelSessionQueueService();
     this.orchestrator = options.orchestrator || null;
     this.decisionSpine = options.decisionSpine || null;
+    this.audioTranscriptionService = options.audioTranscriptionService !== undefined
+      ? options.audioTranscriptionService
+      : new AudioTranscriptionService();
     // Every channel dispatch registers its session by default so interrupt gestures
     // from any surface (companion, CLI, future) reach in-flight channel work.
     this.interruptSteering = options.interruptSteering === undefined
@@ -197,28 +206,56 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   }
 
   public async receiveCanonicalEvent(event: CanonicalChannelEvent): Promise<CanonicalEventDispatchResult> {
+    // 0. Audio Ingress Transcription (Universal STT across all channels & surfaces)
+    const audioResult = await processIngressAudioTranscription(event, this.audioTranscriptionService);
+    let currentEvent = event;
+    if (audioResult.transcribed) {
+      currentEvent = {
+        ...event,
+        message: audioResult.processedMessage,
+        metadata: {
+          ...(event.metadata || {}),
+          ...(audioResult.metadataUpdate || {}),
+        },
+      };
+    }
+
     // 1. Trigger Policy Evaluation (if service present and message is text)
-    const trigger = evaluateIngressTriggerPolicy(event, this.triggerPolicyService);
+    const trigger = evaluateIngressTriggerPolicy(currentEvent, this.triggerPolicyService);
     if (trigger.skip) {
       return trigger.skip;
     }
     const processedMessage = trigger.processedMessage;
 
-    const actor = await this.resolveActor(event);
+    const actor = await this.resolveActor(currentEvent);
 
     // 2. Actor Access Evaluation (if service present)
-    const accessSkip = evaluateIngressActorAccess(event, actor, this.actorAccessService);
+    const accessSkip = evaluateIngressActorAccess(currentEvent, actor, this.actorAccessService);
     if (accessSkip) {
       return accessSkip;
     }
 
-    const profileId = event.profileId ? String(event.profileId).trim().toLowerCase() : 'default';
-    const profileSkip = evaluateIngressProfilePolicy(event, profileId);
+    const profileId = currentEvent.profileId ? String(currentEvent.profileId).trim().toLowerCase() : 'default';
+    const profileSkip = evaluateIngressProfilePolicy(currentEvent, profileId);
     if (profileSkip) {
       return profileSkip;
     }
 
-    const { sessionId, session } = buildIngressSessionContext(event, actor, profileId);
+    const { sessionId, session } = buildIngressSessionContext(currentEvent, actor, profileId);
+
+    // 2a. Interactive Approval Resolution Interception (/approve, /reject, button clicks, [1]/[2])
+    const approvalResult = await tryDispatchIngressApproval({
+      event: currentEvent,
+      processedMessage,
+      actor,
+      session,
+      approvalResolver: this.approvalResolver,
+      sendReply: (targetSession, response) => this.sendReply(targetSession, response),
+      mapChannelToRenderTarget: (channelId: string) => this.mapChannelToRenderTarget(channelId),
+    });
+    if (approvalResult) {
+      return approvalResult;
+    }
 
     // F14.2 wake-on-demand: every external channel ingress consults the wake service.
     // If the resident agent is hibernated, a proof-backed fast-resume happens; on
