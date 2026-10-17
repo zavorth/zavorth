@@ -376,9 +376,13 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
       }
     }
 
-    this.metrics.messagesSentCount++;
-    logger.info(`[BaileysAdapter] Stand-by delivery queued for ${targetChat} (${text.length} chars)`);
-    return { ok: true, messageId: `queued-${Date.now()}` };
+    logger.info(
+      `[BaileysAdapter] Refusing stand-by delivery to ${targetChat}: client not connected (status: ${this.status})`,
+    );
+    return {
+      ok: false,
+      error: `WhatsApp client is not connected (status: ${this.status}). Pair it first with: zavorth connect whatsapp`,
+    };
   }
 
   public async deleteMessage(chatId: string, messageId: string): Promise<boolean> {

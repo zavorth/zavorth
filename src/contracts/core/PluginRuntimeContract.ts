@@ -147,6 +147,9 @@ export type ZavorthPluginChannelAdapterBinding = {
   label?: string;
   send?: (input: Record<string, unknown>) => unknown | Promise<unknown>;
   receive?: (input: Record<string, unknown>) => unknown | Promise<unknown>;
+  /** Lifecycle hooks: invoked by the resident runtime when the channel goes live or is torn down. */
+  start?: () => void | Promise<void>;
+  stop?: () => void | Promise<void>;
   metadata?: Record<string, unknown>;
 };
 
