@@ -26,7 +26,11 @@ function buildTable(): string {
 const table = buildTable();
 
 if (process.argv.includes('--check')) {
-  const current = fs.existsSync(targetPath) ? fs.readFileSync(targetPath, 'utf8') : null;
+  // Normalize CRLF so Windows checkouts with core.autocrlf never false-fail
+  // the byte comparison against the LF-normalized generated table.
+  const current = fs.existsSync(targetPath)
+    ? fs.readFileSync(targetPath, 'utf8').replace(/\r\n/g, '\n')
+    : null;
   if (current !== table) {
     console.error(
       '[cli-commands] FAIL: bin/lib/cli-commands.json is out of sync with LazyCommandRegistry. ' +
