@@ -9,7 +9,7 @@ import type { ZavorthValueRailType } from '../../../contracts/transaction/Zavort
  * English-first codebase and contracts.
  */
 
-export const VALUE_RAIL_TYPES = ['mcp', 'plugin', 'webhook', 'bank', 'card', 'crypto'] as const satisfies readonly ZavorthValueRailType[];
+export const VALUE_RAIL_TYPES = ['mcp', 'plugin', 'webhook', 'bank', 'card', 'crypto', 'pix'] as const satisfies readonly ZavorthValueRailType[];
 
 /**
  * Level 1: Financial Allowances Schema.

@@ -47,7 +47,7 @@ export interface ValueHubRoutingResult {
 }
 
 export interface CounterProposalResult {
-  readonly replanAction: 're_route_card' | 're_route_crypto' | 'cancel_high_fee' | 'increase_limit' | 'unrecognized';
+  readonly replanAction: 're_route_card' | 're_route_crypto' | 're_route_pix' | 'cancel_high_fee' | 'increase_limit' | 'unrecognized';
   readonly message: string;
   readonly updatedIntent?: ValueTransactionIntent;
   readonly newEnvelope?: ChatApprovalEnvelope;
@@ -399,7 +399,35 @@ export class ValueHubApprovalIntegrationService {
       }
     }
 
-    // 4. Increase / Adjust Limit
+    // 4. Switch to PIX
+    if (normalized.includes('pix')) {
+      if (pendingData) {
+        const updatedIntent: ValueTransactionIntent = {
+          ...pendingData.intent,
+          currency: 'BRL',
+          metadata: {
+            ...pendingData.intent.metadata,
+            preferredRail: 'pix' as ZavorthValueRailType,
+            routeSwitchedBy: 'counter-proposal-pix',
+          },
+        };
+        this.pendingIntents.set(approvalId, { intent: updatedIntent, bucket: pendingData.bucket });
+
+        const message = ValueHubI18n.t(
+          'valueHub.pix_copia_e_cola_title',
+          { merchant: pendingData.intent.domainOrAddress ?? pendingData.intent.recipient ?? 'PIX' },
+          locale,
+        );
+
+        return {
+          replanAction: 're_route_pix',
+          updatedIntent,
+          message,
+        };
+      }
+    }
+
+    // 5. Increase / Adjust Limit
     const limitMatch = normalized.match(/(?:aumenta|increase|limite|limit)[^\d]*(\d+)/);
     if (limitMatch && limitMatch[1]) {
       const newLimit = parseInt(limitMatch[1], 10);

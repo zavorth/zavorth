@@ -367,7 +367,7 @@ function unique(values: string[]): string[] {
   return Array.from(new Set(values.filter(Boolean)));
 }
 
-export type ZavorthValueRailType = 'mcp' | 'plugin' | 'webhook' | 'bank' | 'card' | 'crypto';
+export type ZavorthValueRailType = 'mcp' | 'plugin' | 'webhook' | 'bank' | 'card' | 'crypto' | 'pix';
 
 export interface ValueTransactionIntent {
   readonly actionKind: ZavorthTransactionActionKind;

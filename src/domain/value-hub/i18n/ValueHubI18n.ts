@@ -18,7 +18,13 @@ export type ValueHubMessageKey =
   | 'valueHub.replan_cancelled_high_fee'
   | 'valueHub.limit_increased'
   | 'valueHub.decision_approved'
-  | 'valueHub.decision_rejected';
+  | 'valueHub.decision_rejected'
+  | 'valueHub.pix_copia_e_cola_title'
+  | 'valueHub.pix_prompt'
+  | 'valueHub.pix_btn_paid'
+  | 'valueHub.pix_btn_cancel'
+  | 'valueHub.pix_reconciled'
+  | 'valueHub.pix_cancelled';
 
 export type TranslationVars = Record<string, string | number>;
 
@@ -36,6 +42,12 @@ export const VALUE_HUB_CATALOG: Readonly<Record<string, Record<ValueHubMessageKe
     'valueHub.limit_increased': 'Spending limit for bucket "{{bucketId}}" updated to {{newLimit}} {{currency}}.',
     'valueHub.decision_approved': 'Transaction of {{amount}} {{currency}} approved and dispatched.',
     'valueHub.decision_rejected': 'Transaction of {{amount}} {{currency}} rejected by operator.',
+    'valueHub.pix_copia_e_cola_title': 'PIX Payment: {{merchant}}',
+    'valueHub.pix_prompt': 'Copy and paste the code below in your banking app to complete the payment of R$ {{amount}}:',
+    'valueHub.pix_btn_paid': 'Already Paid',
+    'valueHub.pix_btn_cancel': 'Cancel',
+    'valueHub.pix_reconciled': 'PIX payment of R$ {{amount}} successfully cleared and reconciled! E2E: {{e2eId}}',
+    'valueHub.pix_cancelled': 'PIX payment of R$ {{amount}} has been cancelled.',
   },
   'pt-BR': {
     'valueHub.auto_approved': 'Pagamento de {{amount}} {{currency}} foi auto-aprovado no bucket "{{bucketId}}". Recibo: #{{receiptId}}',
@@ -50,6 +62,12 @@ export const VALUE_HUB_CATALOG: Readonly<Record<string, Record<ValueHubMessageKe
     'valueHub.limit_increased': 'Limite de gastos do bucket "{{bucketId}}" atualizado para {{newLimit}} {{currency}}.',
     'valueHub.decision_approved': 'Transação de {{amount}} {{currency}} aprovada e enviada.',
     'valueHub.decision_rejected': 'Transação de {{amount}} {{currency}} recusada pelo operador.',
+    'valueHub.pix_copia_e_cola_title': 'Pagamento PIX: {{merchant}}',
+    'valueHub.pix_prompt': 'Copie e cole o código abaixo no seu aplicativo bancário para concluir o pagamento de R$ {{amount}}:',
+    'valueHub.pix_btn_paid': 'Já Paguei',
+    'valueHub.pix_btn_cancel': 'Cancelar',
+    'valueHub.pix_reconciled': 'Pagamento PIX de R$ {{amount}} liquidado e conciliado com sucesso! E2E: {{e2eId}}',
+    'valueHub.pix_cancelled': 'Cobrança PIX de R$ {{amount}} foi cancelada.',
   },
 };
 
