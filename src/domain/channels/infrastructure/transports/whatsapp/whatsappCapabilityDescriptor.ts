@@ -8,6 +8,7 @@
 
 import { config } from '../../../../../config/index.js';
 import { LEGACY_LOCAL_MODE } from '../../capability-descriptor/ChannelCapabilityDescriptorSupport.js';
+import { WHATSAPP_ENV_KEY_LIST } from './whatsappChannelContract.js';
 import type {
   CapabilityDescriptor,
   PlatformCapabilityRuntime,
@@ -56,20 +57,7 @@ export function describeWhatsAppCapability(runtime: PlatformCapabilityRuntime): 
           : 'planned',
     configured,
     transport: provider === 'cloud-api' ? 'webhook' : configured ? 'local' : 'planned',
-    envKeys: [
-      'WHATSAPP_ENABLED',
-      'WHATSAPP_PROVIDER',
-      'WHATSAPP_BOT_TOKEN',
-      'WHATSAPP_CLOUD_API_VERSION',
-      'WHATSAPP_PHONE_NUMBER_ID',
-      'WHATSAPP_ACCESS_TOKEN',
-      'WHATSAPP_WEBHOOK_VERIFY_TOKEN',
-      'WHATSAPP_APP_SECRET',
-      'WHATSAPP_ALLOWED_CHAT_IDS',
-      'WHATSAPP_SESSION_DIR',
-      'WHATSAPP_OUTBOX_DIR',
-      'WHATSAPP_STATUS_FILE',
-    ],
+    envKeys: [...WHATSAPP_ENV_KEY_LIST],
     notes: configured
       ? [
           provider === 'cloud-api'

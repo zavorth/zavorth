@@ -19,19 +19,32 @@ const {
   downloadMediaMessage,
 } = require('@whiskeysockets/baileys');
 
+// Env contract: canonical keys are declared in
+// src/domain/channels/infrastructure/transports/whatsapp/whatsappChannelContract.ts
+// (WHATSAPP_PROVIDER / WHATSAPP_SESSION_DIR / WHATSAPP_ACCESS_TOKEN). The
+// legacy WHATSAPP_MODE / WHATSAPP_SESSION_PATH / WHATSAPP_TOKEN aliases stay
+// honored on read.
 function isCloudApiMode() {
+  const provider = String(process.env.WHATSAPP_PROVIDER || '').trim().toLowerCase();
+  if (provider) return provider === 'cloud-api';
   return String(process.env.WHATSAPP_MODE || '').trim().toLowerCase() === 'cloud_api';
 }
 
 function resolveSessionDir() {
-  const custom = String(process.env.WHATSAPP_SESSION_PATH || '').trim();
-  if (custom) return path.resolve(custom);
-  return path.join(process.cwd(), 'data', 'credentials', 'whatsapp', 'session');
+  const canonical = String(process.env.WHATSAPP_SESSION_DIR || '').trim();
+  if (canonical) return path.resolve(canonical);
+  const legacy = String(process.env.WHATSAPP_SESSION_PATH || '').trim();
+  if (legacy) return path.resolve(legacy);
+  return path.join(process.cwd(), 'data', 'whatsapp-session');
 }
 
 function resolveToken() {
   return String(
-    process.env.WHATSAPP_TOKEN || process.env.WHATSAPP_CLOUD_TOKEN || process.env.META_WHATSAPP_TOKEN || '',
+    process.env.WHATSAPP_ACCESS_TOKEN
+      || process.env.WHATSAPP_TOKEN
+      || process.env.WHATSAPP_CLOUD_TOKEN
+      || process.env.META_WHATSAPP_TOKEN
+      || '',
   ).trim();
 }
 
