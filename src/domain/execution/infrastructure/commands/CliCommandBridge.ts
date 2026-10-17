@@ -79,6 +79,7 @@ function toUniversalDescriptor(
         error: (text: string) => { lines.push(text); },
       };
       const result = await LazyCommandRegistry.getInstance().dispatch({
+        rawInput: [command.id, ...positional].join(' '),
         commandName: command.id,
         args: positional,
         flags: {
@@ -96,6 +97,14 @@ function toUniversalDescriptor(
           approvalMode: null,
         },
         writer,
+        // Bridged commands execute headlessly from the universal registry.
+        // Runtime-hosted handlers stay reachable through the zavorth CLI
+        // entry; asking for the runtime here fails loud, never silent.
+        resolveRuntime: async () => {
+          throw new Error(
+            `Command '${command.id}' requested the CLI runtime through the universal registry; bridged commands execute headlessly. Use the zavorth CLI entry for runtime-hosted execution.`,
+          );
+        },
       });
       if (!result) {
         return {
