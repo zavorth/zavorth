@@ -16,6 +16,10 @@ import {
 } from '../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { ZavorthTransactionApprovalLedgerService } from '../../governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
+import {
+  ValueRailGrantService,
+  getGlobalValueRailGrantService,
+} from '../../governance/grants/ValueRailGrantService.js';
 import { ValueHubI18n } from '../i18n/ValueHubI18n.js';
 
 export interface ChatApprovalOption {
@@ -58,6 +62,7 @@ export interface ValueHubApprovalIntegrationOptions {
   readonly harnessService?: UnifiedApprovalHarnessService;
   readonly ledgerService?: ZavorthTransactionApprovalLedgerService;
   readonly connectorRegistry?: ZavorthTransactionConnectorRegistryService;
+  readonly grantService?: ValueRailGrantService;
   readonly defaultLocale?: string;
 }
 
@@ -65,6 +70,7 @@ export class ValueHubApprovalIntegrationService {
   private readonly harnessService: UnifiedApprovalHarnessService;
   private readonly ledgerService: ZavorthTransactionApprovalLedgerService;
   private readonly connectorRegistry: ZavorthTransactionConnectorRegistryService;
+  private readonly grantService: ValueRailGrantService;
   private readonly pendingIntents = new Map<string, { intent: ValueTransactionIntent; bucket: unknown }>();
   private readonly defaultLocale: string;
 
@@ -72,7 +78,12 @@ export class ValueHubApprovalIntegrationService {
     this.harnessService = options.harnessService ?? new UnifiedApprovalHarnessService();
     this.ledgerService = options.ledgerService ?? new ZavorthTransactionApprovalLedgerService();
     this.connectorRegistry = options.connectorRegistry ?? new ZavorthTransactionConnectorRegistryService();
+    this.grantService = options.grantService ?? (this.connectorRegistry.getGrantService?.() ?? getGlobalValueRailGrantService());
     this.defaultLocale = options.defaultLocale ?? 'en';
+  }
+
+  public getGrantService(): ValueRailGrantService {
+    return this.grantService;
   }
 
   /**
@@ -108,6 +119,29 @@ export class ValueHubApprovalIntegrationService {
       };
     }
 
+    // 2b. Grant mandate validation if grant token is provided
+    const grantToken = intent.grantToken ?? (typeof intent.metadata?.grantId === 'string' ? intent.metadata.grantId : undefined);
+    if (grantToken) {
+      const grant = this.grantService.resolveGrant(grantToken);
+      if (!grant) {
+        return {
+          status: 'blocked',
+          message: `Mandate grant "${grantToken}" was not found in registry.`,
+          auditSentences: [`Mandate grant "${grantToken}" not found.`],
+          blockers: ['grant_not_found'],
+        };
+      }
+      const viability = this.grantService.checkGrantViability(grant, intent.amount, intent.currency);
+      if (!viability.viable) {
+        return {
+          status: 'blocked',
+          message: viability.error ?? `Mandate grant "${grantToken}" cannot authorize spend.`,
+          auditSentences: [viability.error ?? `Mandate grant "${grantToken}" cannot authorize spend.`],
+          blockers: ['grant_mandate_exhausted_or_inactive'],
+        };
+      }
+    }
+
     // 3. Auto-approved path: purchases under autoApprovalThreshold
     if (evalResult.decision === 'allow' && !evalResult.requiresHumanApproval) {
       const preview = this.ledgerService.buildPreviewFromText({
@@ -135,6 +169,7 @@ export class ValueHubApprovalIntegrationService {
         domainOrAddress: intent.domainOrAddress,
         description: intent.description,
         metadata: intent.metadata,
+        grantToken: intent.grantToken,
       });
 
       const message = ValueHubI18n.t(
@@ -256,6 +291,7 @@ export class ValueHubApprovalIntegrationService {
         domainOrAddress: pendingData.intent.domainOrAddress,
         description: pendingData.intent.description,
         metadata: pendingData.intent.metadata,
+        grantToken: pendingData.intent.grantToken,
       });
       this.pendingIntents.delete(approvalId);
     }

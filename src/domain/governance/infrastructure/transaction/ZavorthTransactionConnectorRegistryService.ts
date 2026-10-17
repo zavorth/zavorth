@@ -35,6 +35,10 @@ import {
   type ZavorthPaymentConnector,
   NeedsConnectorError,
 } from '../../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
+import {
+  ValueRailGrantService,
+  getGlobalValueRailGrantService,
+} from '../../grants/ValueRailGrantService.js';
 
 
 const DEFAULT_CONNECTORS: readonly ZavorthTransactionTypedConnectorDefinition[] = [
@@ -134,17 +138,24 @@ const DEFAULT_CONNECTORS: readonly ZavorthTransactionTypedConnectorDefinition[] 
 type ConnectorRuntime = {
   connectors?: readonly ZavorthTransactionTypedConnectorDefinition[];
   now?: () => Date;
+  grantService?: ValueRailGrantService;
 };
 
 export class ZavorthTransactionConnectorRegistryService {
   private readonly connectors: readonly ZavorthTransactionTypedConnectorDefinition[];
   private readonly now: () => Date;
+  private readonly grantService: ValueRailGrantService;
   private readonly paymentConnectors = new Map<string, ZavorthPaymentConnector>();
   private static readonly globalPaymentConnectors = new Map<string, ZavorthPaymentConnector>();
 
   public constructor(runtime: ConnectorRuntime = {}) {
     this.connectors = runtime.connectors ?? DEFAULT_CONNECTORS;
     this.now = runtime.now ?? (() => new Date());
+    this.grantService = runtime.grantService ?? getGlobalValueRailGrantService();
+  }
+
+  public getGrantService(): ValueRailGrantService {
+    return this.grantService;
   }
 
   public registerPaymentConnector(connector: ZavorthPaymentConnector): void {
@@ -224,6 +235,34 @@ export class ZavorthTransactionConnectorRegistryService {
     intent: ValueTransactionIntent,
     preferredAdapterId?: string,
   ): Promise<ValueRailRehearseResult> {
+    const grantToken = intent.grantToken ?? (typeof intent.metadata?.grantId === 'string' ? intent.metadata.grantId : undefined);
+    if (grantToken) {
+      const grant = this.grantService.resolveGrant(grantToken);
+      if (!grant) {
+        return {
+          viable: false,
+          estimatedFee: 0,
+          feeCurrency: intent.currency,
+          balanceSufficient: false,
+          networkHealthy: false,
+          simulatedAt: this.now().toISOString(),
+          error: `Grant mandate "${grantToken}" not found in registry.`,
+        };
+      }
+      const grantCheck = this.grantService.checkGrantViability(grant, intent.amount, intent.currency, this.now());
+      if (!grantCheck.viable) {
+        return {
+          viable: false,
+          estimatedFee: 0,
+          feeCurrency: intent.currency,
+          balanceSufficient: false,
+          networkHealthy: true,
+          simulatedAt: this.now().toISOString(),
+          error: grantCheck.error ?? `Grant mandate "${grantToken}" viability check failed.`,
+        };
+      }
+    }
+
     const adapterId = preferredAdapterId ?? (typeof intent.metadata?.adapterId === 'string' ? intent.metadata.adapterId : undefined);
     const adapter = this.findValueRailAdapterForAction(intent.actionKind, adapterId);
     if (!adapter) {
@@ -245,6 +284,39 @@ export class ZavorthTransactionConnectorRegistryService {
     input: ZavorthValueRailActionInput,
     options?: { skipRehearsal?: boolean; preferredAdapterId?: string },
   ): Promise<ZavorthValueRailActionResult> {
+    const grantToken = input.grantToken ?? (typeof input.metadata?.grantId === 'string' ? input.metadata.grantId : undefined);
+    let resolvedGrant = grantToken ? this.grantService.resolveGrant(grantToken) : undefined;
+    if (grantToken && !resolvedGrant) {
+      return {
+        success: false,
+        transactionId: `tx-grant-not-found-${Date.now()}`,
+        actionKind: input.actionKind,
+        amount: input.amount,
+        currency: input.currency,
+        railType: 'plugin',
+        receiptHash: '',
+        executedAt: this.now().toISOString(),
+        error: `Grant mandate "${grantToken}" not found for execution.`,
+      };
+    }
+
+    if (resolvedGrant) {
+      const viability = this.grantService.checkGrantViability(resolvedGrant, input.amount, input.currency, this.now());
+      if (!viability.viable) {
+        return {
+          success: false,
+          transactionId: `tx-grant-exhausted-${Date.now()}`,
+          actionKind: input.actionKind,
+          amount: input.amount,
+          currency: input.currency,
+          railType: 'plugin',
+          receiptHash: '',
+          executedAt: this.now().toISOString(),
+          error: viability.error ?? `Grant mandate "${resolvedGrant.grantId}" cannot be consumed.`,
+        };
+      }
+    }
+
     const adapterId = options?.preferredAdapterId ?? (typeof input.metadata?.adapterId === 'string' ? input.metadata.adapterId : undefined);
     const adapter = this.findValueRailAdapterForAction(input.actionKind, adapterId);
     if (!adapter) {
@@ -298,6 +370,18 @@ export class ZavorthTransactionConnectorRegistryService {
     }
 
     const result = await adapter.executeAction(input);
+
+    let updatedGrantRecord: { grantId: string; status: string; usedAmount: number; usedOperations?: number } | undefined;
+    if (result.success && resolvedGrant) {
+      const updated = this.grantService.consumeGrant(resolvedGrant.grantId, input.amount, this.now());
+      updatedGrantRecord = {
+        grantId: updated.grantId,
+        status: updated.status,
+        usedAmount: updated.budget.usedAmount,
+        usedOperations: updated.budget.usedOperations,
+      };
+    }
+
     const receiptPayload = JSON.stringify({
       ...result,
       adapterId: adapter.id,
@@ -305,6 +389,7 @@ export class ZavorthTransactionConnectorRegistryService {
       realFee: rehearsalResult?.estimatedFee ?? result.realFee,
       feeCurrency: rehearsalResult?.feeCurrency ?? result.feeCurrency,
       rehearsalQuoteId: rehearsalResult?.quoteId ?? result.rehearsalQuoteId,
+      ...(updatedGrantRecord ? { grant: updatedGrantRecord } : {}),
       timestamp: this.now().toISOString(),
     });
     const receiptHash = createHash('sha256').update(receiptPayload).digest('hex');

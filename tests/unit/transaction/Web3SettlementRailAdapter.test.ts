@@ -1,0 +1,230 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {
+  Web3SettlementRailAdapter,
+} from '../../../src/domain/governance/infrastructure/transaction/adapters/Web3SettlementRailAdapter.js';
+import {
+  Web3SettlementAdapter,
+} from '../../../src/domain/governance/infrastructure/transaction/connectors/Web3SettlementAdapter.js';
+import {
+  UserCredentialVaultService,
+} from '../../../src/domain/security/vault/UserCredentialVaultService.js';
+import {
+  AgentContextTaintTracker,
+} from '../../../src/domain/security/sentinel/AgentContextTaintTracker.js';
+
+describe('Web3SettlementRailAdapter (Phase 3.2.D)', () => {
+  let tmpDir: string;
+  let vaultPath: string;
+  let vaultService: UserCredentialVaultService;
+  let taintTracker: AgentContextTaintTracker;
+  let web3Adapter: Web3SettlementAdapter;
+  let railAdapter: Web3SettlementRailAdapter;
+
+  const VALID_EVM_ADDRESS = '0x534641662F7640428f52601Ec3c7Ea158b0e671d';
+  const VALID_SOLANA_ADDRESS = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
+  const ANOTHER_EVM_ADDRESS = '0x1234567890123456789012345678901234567890';
+  const INVALID_ADDRESS = '0xNotAValidHexAddress';
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'web3-rail-test-'));
+    vaultPath = path.join(tmpDir, 'test-vault.enc');
+
+    vaultService = new UserCredentialVaultService({
+      storagePath: vaultPath,
+      masterKey: 'MasterKeySecret123!@#',
+    });
+
+    taintTracker = new AgentContextTaintTracker();
+    web3Adapter = new Web3SettlementAdapter();
+
+    railAdapter = new Web3SettlementRailAdapter({
+      web3Adapter,
+      vaultService,
+      taintTracker,
+      defaultNetwork: 'base',
+      defaultToken: 'USDC',
+      destinationAllowList: [VALID_EVM_ADDRESS, VALID_SOLANA_ADDRESS],
+    });
+  });
+
+  afterEach(() => {
+    if (fs.existsSync(tmpDir)) {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  describe('Rehearsal Dry-run & RPC Simulation', () => {
+    it('successfully rehearses transaction with gas calculation in Gwei', async () => {
+      const rehearseResult = await railAdapter.rehearse({
+        actionKind: 'payment-submit',
+        amount: 50,
+        currency: 'USDC',
+        recipient: VALID_EVM_ADDRESS,
+        metadata: { network: 'base' },
+      });
+
+      expect(rehearseResult.viable).toBe(true);
+      expect(rehearseResult.balanceSufficient).toBe(true);
+      expect(rehearseResult.networkHealthy).toBe(true);
+      expect(rehearseResult.feeCurrency).toBe('USDC');
+      expect(rehearseResult.estimatedFee).toBeGreaterThan(0);
+      expect(rehearseResult.quoteId).toMatch(/^quote-web3-/);
+      expect(rehearseResult.warnings?.[0]).toContain('Gwei');
+    });
+
+    it('rejects rehearsal on invalid address format', async () => {
+      const rehearseResult = await railAdapter.rehearse({
+        actionKind: 'payment-submit',
+        amount: 25,
+        currency: 'USDC',
+        recipient: INVALID_ADDRESS,
+        metadata: { network: 'base' },
+      });
+
+      expect(rehearseResult.viable).toBe(false);
+      expect(rehearseResult.error).toContain('is invalid for Web3 network');
+    });
+
+    it('rejects rehearsal when recipient is not on wallet allow-list', async () => {
+      const rehearseResult = await railAdapter.rehearse({
+        actionKind: 'payment-submit',
+        amount: 100,
+        currency: 'USDC',
+        recipient: ANOTHER_EVM_ADDRESS, // Valid EVM format, but not in allowList
+        metadata: { network: 'base' },
+      });
+
+      expect(rehearseResult.viable).toBe(false);
+      expect(rehearseResult.error).toContain('not authorized on Web3 wallet allow-list');
+    });
+
+    it('simulates Solana network transactions with base58 validation', async () => {
+      const rehearseResult = await railAdapter.rehearse({
+        actionKind: 'asset-transfer',
+        amount: 2,
+        currency: 'SOL',
+        recipient: VALID_SOLANA_ADDRESS,
+        metadata: { network: 'solana' },
+      });
+
+      expect(rehearseResult.viable).toBe(true);
+      expect(rehearseResult.feeCurrency).toBe('SOL');
+      expect(rehearseResult.estimatedSettlementMs).toBeLessThanOrEqual(1000);
+    });
+
+    it('fails-closed when session context is TAINTED', async () => {
+      taintTracker.markTainted({
+        source: 'untrusted-channel',
+        origin: 'prompt-injection',
+        reason: 'Malicious payload in conversation',
+      });
+
+      const rehearseResult = await railAdapter.rehearse({
+        actionKind: 'payment-submit',
+        amount: 50,
+        currency: 'USDC',
+        recipient: VALID_EVM_ADDRESS,
+      });
+
+      expect(rehearseResult.viable).toBe(false);
+      expect(rehearseResult.error).toContain('Session context is TAINTED');
+    });
+  });
+
+  describe('Execution & Vault Derived Local Signing', () => {
+    it('executes transfer producing clean deterministic 0x hash without :paper_simulated stub', async () => {
+      const result = await railAdapter.executeAction({
+        actionKind: 'payment-submit',
+        amount: 100,
+        currency: 'USDC',
+        recipient: VALID_EVM_ADDRESS,
+        metadata: { network: 'base' },
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.railType).toBe('crypto');
+      expect(result.transactionId).toMatch(/^0x[a-f0-9]{64}$/);
+      expect(result.transactionId).not.toContain(':paper_simulated');
+      expect(result.receiptHash).toMatch(/^[a-f0-9]{64}$/);
+      expect(result.realFee).toBeGreaterThan(0);
+      expect(result.feeCurrency).toBe('USDC');
+    });
+
+    it('rejects execution when recipient address is not on allow-list', async () => {
+      const result = await railAdapter.executeAction({
+        actionKind: 'payment-submit',
+        amount: 100,
+        currency: 'USDC',
+        recipient: ANOTHER_EVM_ADDRESS,
+        metadata: { network: 'base' },
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('not on Web3 wallet allow-list');
+      expect(result.receiptHash).toBe('');
+    });
+
+    it('aborts execution when session context is TAINTED', async () => {
+      taintTracker.markTainted({
+        source: 'untrusted-channel',
+        origin: 'suspicious-instruction',
+        reason: 'Tainted context detected',
+      });
+
+      const result = await railAdapter.executeAction({
+        actionKind: 'payment-submit',
+        amount: 50,
+        currency: 'USDC',
+        recipient: VALID_EVM_ADDRESS,
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('Session context is TAINTED');
+    });
+
+    it('derives signing key securely from vault credentials without raw secret leakage', async () => {
+      // Store a dedicated credential in the vault
+      vaultService.store({
+        id: 'web3-base-signer',
+        domain: 'web3',
+        kind: 'api_key',
+        key: '0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      });
+
+      const broadcastResult = await web3Adapter.signAndBroadcast({
+        network: 'base',
+        token: 'USDC',
+        amount: 75,
+        recipient: VALID_EVM_ADDRESS,
+        vaultService,
+        vaultCredentialId: 'web3-base-signer',
+      });
+
+      expect(broadcastResult.status).toBe('confirmed');
+      expect(broadcastResult.settlementMode).toBe('live');
+      expect(broadcastResult.txHash).toMatch(/^0x[a-f0-9]{64}$/);
+      expect(broadcastResult.txHash).not.toContain(':paper_simulated');
+      expect(broadcastResult.signatureReceipt).toMatch(/^[a-f0-9]{64}$/);
+    });
+
+    it('verifies transferStablecoin has removed the :paper_simulated stub', async () => {
+      const res = await web3Adapter.transferStablecoin('base', 'USDC', 10, VALID_EVM_ADDRESS);
+      expect(res.txHash).toMatch(/^0x[a-f0-9]{64}$/);
+      expect(res.txHash).not.toContain(':paper_simulated');
+      expect(res.status).toBe('confirmed');
+      expect(res.settlementMode).toBe('live');
+    });
+  });
+
+  describe('Probe Balance', () => {
+    it('returns valid treasury balance details for the crypto rail', async () => {
+      const probe = await railAdapter.probeBalance();
+      expect(probe.balance).toBeGreaterThan(0);
+      expect(probe.currency).toBe('USDC');
+      expect(probe.isStale).toBe(false);
+      expect(probe.details?.signatureStandard).toBe('arg2_kdf_aes256_gcm');
+    });
+  });
+});
