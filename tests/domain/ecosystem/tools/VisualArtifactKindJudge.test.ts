@@ -1,13 +1,12 @@
 /**
- * VisualArtifactKindJudge tests — deterministic semantic classification for
- * the `emit_visual_artifact` kind (FASE 4). Every case is a fixed
- * input->verdict pair: no randomness, no I/O, no clock dependence.
+ * VisualArtifactKindJudge tests — deterministic, language-neutral
+ * classification for the `emit_visual_artifact` kind. Every case is a fixed
+ * input->verdict pair driven by structural evidence only; the neutrality
+ * cases prove that content in any language routes identically.
  */
 
 import { describe, expect, it } from '@jest/globals';
-import {
-  classifyVisualArtifactKind,
-} from '../../../../src/domain/ecosystem/tools/VisualArtifactKindJudge.js';
+import { classifyVisualArtifactKind } from '../../../../src/domain/ecosystem/tools/VisualArtifactKindJudge.js';
 import type { CanvasNode } from '../../../../src/domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 const card = (title: string, body: string): CanvasNode => ({
@@ -18,6 +17,10 @@ const card = (title: string, body: string): CanvasNode => ({
 });
 
 const PIPE_TABLE_BODY = ['| Port | State |', '|------|-------|', '| 22   | open  |', '| 443  | open  |'].join('\n');
+
+const NUMERIC_SERIES_BODY = ['Mon: 42', 'Tue: 38', 'Wed: 51'].join('\n');
+
+const CHECKLIST_BODY = ['- [ ] Build the bundle', '- [x] Review the diff', '- [ ] Sign off the release'].join('\n');
 
 describe('VisualArtifactKindJudge — structural series evidence', () => {
   it('classifies a metric node payload as chart', () => {
@@ -51,6 +54,14 @@ describe('VisualArtifactKindJudge — structural series evidence', () => {
     });
     expect(verdict).toBe('chart');
   });
+
+  it('classifies a numeric key/value series body as chart (neutral series syntax)', () => {
+    const verdict = classifyVisualArtifactKind({
+      title: 'Overview',
+      nodes: [card('Readings', NUMERIC_SERIES_BODY)],
+    });
+    expect(verdict).toBe('chart');
+  });
 });
 
 describe('VisualArtifactKindJudge — structural tabular evidence', () => {
@@ -74,40 +85,40 @@ describe('VisualArtifactKindJudge — structural tabular evidence', () => {
   });
 });
 
-describe('VisualArtifactKindJudge — approval intent', () => {
-  it('classifies an approval title as form_approval', () => {
+describe('VisualArtifactKindJudge — approval workflow syntax', () => {
+  it('classifies task-list checkbox items as form_approval', () => {
     const verdict = classifyVisualArtifactKind({
-      title: 'Q3 budget approval checklist',
-      nodes: [card('Budget', 'Total spend request for the quarter.')],
+      title: 'Release readiness',
+      nodes: [card('Checklist', CHECKLIST_BODY)],
     });
     expect(verdict).toBe('form_approval');
   });
 
-  it('classifies an approval flow step as form_approval', () => {
+  it('classifies a checkbox inside a flow step label as form_approval', () => {
     const verdict = classifyVisualArtifactKind({
-      title: 'Release pipeline',
+      title: 'Deploy pipeline',
       nodes: [
         {
           id: 'f1',
           type: 'flow',
-          title: 'Deploy steps',
-          steps: [{ label: 'Build' }, { label: 'Approve deployment' }, { label: 'Ship' }],
+          title: 'Steps',
+          steps: [{ label: 'Build' }, { label: '[ ] Approve deployment' }, { label: 'Ship' }],
         },
       ],
     });
     expect(verdict).toBe('form_approval');
   });
 
-  it('prefers approval intent over structural tabular evidence', () => {
+  it('prefers approval syntax over structural tabular evidence', () => {
     const verdict = classifyVisualArtifactKind({
-      title: 'Sign-off required for the audit matrix',
-      nodes: [card('Matrix', PIPE_TABLE_BODY)],
+      title: 'Audit sign-off',
+      nodes: [card('Matrix', `- [ ] Confirm each row\n${PIPE_TABLE_BODY}`)],
     });
     expect(verdict).toBe('form_approval');
   });
 });
 
-describe('VisualArtifactKindJudge — code payloads', () => {
+describe('VisualArtifactKindJudge — code block marking', () => {
   it('classifies a fenced body as code_preview', () => {
     const verdict = classifyVisualArtifactKind({
       title: 'Fix suggestion',
@@ -116,40 +127,58 @@ describe('VisualArtifactKindJudge — code payloads', () => {
     expect(verdict).toBe('code_preview');
   });
 
-  it('classifies code tokens in a body as code_preview', () => {
+  it('does not infer code_preview from bare code tokens without block marking', () => {
     const verdict = classifyVisualArtifactKind({
       title: 'Snippet',
       nodes: [card('Implementation', 'def open_socket(host): ...')],
     });
-    expect(verdict).toBe('code_preview');
+    expect(verdict).toBe('document');
   });
 });
 
-describe('VisualArtifactKindJudge — lexical intents and fallback', () => {
-  it('classifies table lexicon in the title as table', () => {
+describe('VisualArtifactKindJudge — language neutrality', () => {
+  it('routes a Spanish-titled numeric series to chart', () => {
     const verdict = classifyVisualArtifactKind({
-      title: 'Tabela de portas auditadas',
-      nodes: [card('Resumo', 'Três listeners ativos no host.')],
-    });
-    expect(verdict).toBe('table');
-  });
-
-  it('classifies chart lexicon in the title as chart', () => {
-    const verdict = classifyVisualArtifactKind({
-      title: 'Série temporal de latência p95',
-      nodes: [card('Leitura', 'O valor subiu em relação à semana passada.')],
+      title: 'Serie temporal de latencia',
+      nodes: [card('Lecturas', NUMERIC_SERIES_BODY)],
     });
     expect(verdict).toBe('chart');
   });
 
-  it('classifies records lexicon in a body as table', () => {
+  it('routes a French-titled pipe table to table', () => {
     const verdict = classifyVisualArtifactKind({
-      title: 'Inventory scan',
-      nodes: [card('Findings', '12 records matched the audit rule.')],
+      title: 'Audit des ports',
+      nodes: [card('Écouteurs', PIPE_TABLE_BODY)],
     });
     expect(verdict).toBe('table');
   });
 
+  it('routes a German-titled fenced block to code_preview', () => {
+    const verdict = classifyVisualArtifactKind({
+      title: 'Korrekturvorschlag',
+      nodes: [card('Patch', '```ts\nconst port = 443;\n```')],
+    });
+    expect(verdict).toBe('code_preview');
+  });
+
+  it('routes a Turkish-titled checklist to form_approval', () => {
+    const verdict = classifyVisualArtifactKind({
+      title: 'Yayın hazır kontrolü',
+      nodes: [card('Kontrol listesi', CHECKLIST_BODY)],
+    });
+    expect(verdict).toBe('form_approval');
+  });
+
+  it('degrades any language without structural evidence to document', () => {
+    const verdict = classifyVisualArtifactKind({
+      title: 'Eventuelle Vorfälle',
+      nodes: [card('Zusammenfassung', 'Das Gateway wurde während des Einsatzes neu gestartet.')],
+    });
+    expect(verdict).toBe('document');
+  });
+});
+
+describe('VisualArtifactKindJudge — fallback and determinism', () => {
   it('falls back to document for plain prose cards', () => {
     const verdict = classifyVisualArtifactKind({
       title: 'Incident narrative',

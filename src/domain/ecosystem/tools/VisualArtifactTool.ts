@@ -31,7 +31,7 @@ export class VisualArtifactTool extends BaseTool {
         type: 'string',
         enum: [...VISUAL_ARTIFACT_KINDS],
         description:
-          'Presentation intent for the drawer: chart, table, form_approval, code_preview, or document. Optional: when omitted, the deterministic semantic kind judge classifies the payload; a generic "document" intent is overridden when the payload shows strong structural evidence (metrics/tickers, pipe tables, code, approval flows).',
+          'Presentation intent for the drawer: chart, table, form_approval, code_preview, or document. Optional: when omitted, the deterministic structural kind judge classifies the payload; a generic "document" intent is overridden when the payload shows strong structural evidence (metrics/tickers, pipe tables, fenced code blocks, task-list checklists).',
       },
       payload: {
         type: 'object',
@@ -89,10 +89,10 @@ export class VisualArtifactTool extends BaseTool {
       return validated.data;
     });
 
-    // FASE 4: deterministic semantic kind judge. An omitted kind is classified
-    // from the validated payload; a generic "document" intent is overridden
-    // when the payload shows strong structural evidence; a specific kind
-    // requested by the caller is respected as-is.
+    // Deterministic structural kind judge: an omitted kind is classified from
+    // the validated payload; a generic "document" intent is overridden when
+    // the payload shows strong structural evidence; a specific kind requested
+    // by the caller is respected as-is.
     const judgedKind = classifyVisualArtifactKind({ title, nodes: parsedNodes });
     const kindOverridden = requestedKind === 'document' && judgedKind !== 'document';
     const kind: VisualArtifactKind = kindOverridden ? judgedKind : (requestedKind ?? judgedKind);
