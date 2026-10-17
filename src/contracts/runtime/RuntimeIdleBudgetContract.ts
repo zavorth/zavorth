@@ -141,14 +141,14 @@ export const RUNTIME_IDLE_BACKGROUND_SCRIPTS: RuntimeIdleBudgetBackgroundScriptS
   },
   {
     script: 'start',
-    expectedFragment: 'dist/index.js',
+    expectedFragment: 'dist/src/index.js',
     category: 'runtime',
     explicit: true,
     reason: 'main runtime, manually triggered.',
   },
   {
     script: 'start:supervised',
-    expectedFragment: 'dist/host.js',
+    expectedFragment: 'dist/src/host.js',
     category: 'runtime',
     explicit: true,
     reason: 'host supervised, manually triggered.',

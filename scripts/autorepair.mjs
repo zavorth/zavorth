@@ -1,4 +1,4 @@
-import { runAutoRepairCli } from '../dist/cli/AutoRepairCli.js';
+import { runAutoRepairCli } from '../dist/src/cli/AutoRepairCli.js';
 
 void runAutoRepairCli(process.argv.slice(2)).then((exitCode) => {
   process.exit(exitCode);

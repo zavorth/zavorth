@@ -62,7 +62,7 @@ export class TelegramSwarmController {
 
     const progressMsgId = progressMsg?.message_id;
 
-    const zavorthCliPath = process.env.ZAVORTH_CLI_PATH || path.resolve(process.cwd(), 'dist', 'zavorth-cli.js');
+    const zavorthCliPath = process.env.ZAVORTH_CLI_PATH || path.resolve(process.cwd(), 'dist', 'src', 'zavorth-cli.js');
     const objectiveCommand = `chat ${objective}`.trim();
 
     const roles: SwarmRole[] = [

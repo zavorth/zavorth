@@ -184,8 +184,8 @@ function writeFixture(rootDir: string): void {
     files: ['dist/'],
     exports: {
       './sdk/qa-security-release-certification-pack': {
-        types: './dist/sdk/qa-security-release-certification-pack.d.ts',
-        default: './dist/sdk/qa-security-release-certification-pack.js',
+        types: './dist/src/sdk/qa-security-release-certification-pack.d.ts',
+        default: './dist/src/sdk/qa-security-release-certification-pack.js',
       },
     },
     scripts: {

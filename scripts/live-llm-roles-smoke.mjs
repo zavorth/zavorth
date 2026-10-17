@@ -18,11 +18,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Prefer compiled dist if present; otherwise ts-node/register is not assumed.
 async function loadRoles() {
   try {
-    const { LlmRoleRoutingService } = await import(path.join(root, 'dist/services/llm/LlmRoleRoutingService.js'));
-    const { LlmRoleSurfaceCommands } = await import(path.join(root, 'dist/services/llm/LlmRoleSurfaceCommands.js'));
-    const { LlmRuntimeService } = await import(path.join(root, 'dist/services/llm/LlmRuntimeService.js'));
+    const { LlmRoleRoutingService } = await import(path.join(root, 'dist/src/services/llm/LlmRoleRoutingService.js'));
+    const { LlmRoleSurfaceCommands } = await import(path.join(root, 'dist/src/services/llm/LlmRoleSurfaceCommands.js'));
+    const { LlmRuntimeService } = await import(path.join(root, 'dist/src/services/llm/LlmRuntimeService.js'));
     const { resolveLlmRoleScopeId, normalizeRoleSurface } = await import(
-      path.join(root, 'dist/contracts/runtime/LlmRoleRoutingContract.js')
+      path.join(root, 'dist/src/contracts/runtime/LlmRoleRoutingContract.js')
     );
     return {
       LlmRoleRoutingService,

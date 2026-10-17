@@ -6,7 +6,7 @@
  * Strategies:
  *  - native     → implemented here (no agent dist required)
  *  - hybrid     → bare summary native; positional subcommands may use agent runtime
- *  - delegated  → internal agent runtime (dist/zavorth-cli.js)
+ *  - delegated  → internal agent runtime (dist/src/zavorth-cli.js)
  *  - coding     → Code TUI / yargs owns these
  *
  * Offline first-contact (no capability token): printProductHelp / printProductVersion
@@ -899,7 +899,7 @@ async function collectHealthSnapshot(opts) {
   const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
   const env = (opts && opts.env) || process.env;
   const codeIndex = path.join(projectRoot, 'packages', 'code', 'cli', 'src', 'index.ts');
-  const agentDist = path.join(projectRoot, 'dist', 'zavorth-cli.js');
+  const agentDist = path.join(projectRoot, 'dist', 'src', 'zavorth-cli.js');
   const gatewayBaseUrl = resolveGatewayBaseUrl(env);
   const routing = collectRoutingPosture(env);
   const workspaceRoot =
@@ -1082,7 +1082,7 @@ async function collectHealthSnapshot(opts) {
       ok: legacyPresent,
       label: legacyPresent ? 'Agent runtime build present' : 'Agent runtime build missing',
       detail: legacyPresent
-        ? 'dist/zavorth-cli.js (delegated commands)'
+        ? 'dist/src/zavorth-cli.js (delegated commands)'
         : 'npm run build if you need delegated agent commands',
     },
     {
@@ -2707,7 +2707,7 @@ async function runNativeHost(rest, opts) {
   const yes = args.includes('--yes') || args.includes('-y');
   const json = wantsJson(args);
 
-  const distUnit = path.join(projectRoot, 'dist', 'host', 'HostPresenceUnit.js');
+  const distUnit = path.join(projectRoot, 'dist', 'src', 'host', 'HostPresenceUnit.js');
   if (fs.existsSync(distUnit)) {
     try {
       // eslint-disable-next-line import/no-dynamic-require, global-require
@@ -2792,7 +2792,7 @@ async function runNativeHost(rest, opts) {
     codeBinary = null;
   }
   const binaryPresent = Boolean(codeBinary && fs.existsSync(codeBinary));
-  const distHost = path.join(projectRoot, 'dist', 'host.js');
+  const distHost = path.join(projectRoot, 'dist', 'src', 'host.js');
   const srcHost = path.join(projectRoot, 'src', 'host.ts');
   const defaultHostCommand = fs.existsSync(distHost)
     ? `${process.execPath} ${JSON.stringify(distHost)}`
@@ -2859,7 +2859,7 @@ async function runNativeHost(rest, opts) {
   }
 
   if ((action === 'start' || action === 'stop') && (yes || dryRun)) {
-    // Soft path without full HostPresenceUnit dist: prefer dist/host.js (or src/host.ts).
+    // Soft path without full HostPresenceUnit dist: prefer dist/src/host.js (or src/host.ts).
     if (action === 'start' && yes && !dryRun && defaultHostCommand) {
       try {
         const child = spawn(
@@ -2956,11 +2956,11 @@ async function runNativeHost(rest, opts) {
         ? (fs.existsSync(distUnit)
           ? 'HostPresenceUnit available.'
           : defaultHostCommand
-            ? `Soft host path prefers ${defaultHostCommand} (not Code TUI). Full unit: npm run build → dist/host/HostPresenceUnit.js, or zavorth __agent host …`
-            : 'Full start/stop needs dist/host.js or dist/host/HostPresenceUnit.js (npm run build) or use: zavorth __agent host …')
+            ? `Soft host path prefers ${defaultHostCommand} (not Code TUI). Full unit: npm run build → dist/src/host/HostPresenceUnit.js, or zavorth __agent host …`
+            : 'Full start/stop needs dist/src/host.js or dist/src/host/HostPresenceUnit.js (npm run build) or use: zavorth __agent host …')
         : binaryPresent
-          ? 'Prebuilt Code binary present — Bun not required for Code TUI. Host start prefers dist/host.js.'
-          : 'No prebuilt Code binary yet — run npm run code:ensure (Bun only for monorepo/dev build). Host start prefers dist/host.js.',
+          ? 'Prebuilt Code binary present — Bun not required for Code TUI. Host start prefers dist/src/host.js.'
+          : 'No prebuilt Code binary yet — run npm run code:ensure (Bun only for monorepo/dev build). Host start prefers dist/src/host.js.',
   };
 
   if (json) {
@@ -2972,7 +2972,7 @@ async function runNativeHost(rest, opts) {
       `installed: ${payload.installed ? 'yes' : 'no'}`,
       `status: ${payload.status}`,
       `command: ${hostCommand || 'none'}`,
-      `host-supervisor: ${payload.hostSupervisor.distHostPresent ? 'dist/host.js' : (payload.hostSupervisor.path || 'missing')}`,
+      `host-supervisor: ${payload.hostSupervisor.distHostPresent ? 'dist/src/host.js' : (payload.hostSupervisor.path || 'missing')}`,
       `binary: ${payload.binary.present ? 'yes' : 'no'} (${payload.binary.mode})`,
       `bun-required: ${payload.binary.bunRequired ? 'yes' : 'no'}`,
       `policy-authority: ${payload.policyAuthority}`,
@@ -3039,7 +3039,7 @@ function runTrustLoopCli(command, rest, opts) {
 
   const tsxCli = path.join(projectRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
   const tsEntry = path.join(projectRoot, 'src', 'zavorth-cli.ts');
-  const distCli = path.join(projectRoot, 'dist', 'zavorth-cli.js');
+  const distCli = path.join(projectRoot, 'dist', 'src', 'zavorth-cli.js');
 
   /** @type {{ file: string, argv: string[] } | null} */
   let launch = null;
@@ -3051,7 +3051,7 @@ function runTrustLoopCli(command, rest, opts) {
 
   if (!launch) {
     process.stderr.write(
-      'Trust Loop CLI unavailable (need node_modules/tsx + src/zavorth-cli.ts, or dist/zavorth-cli.js).\n',
+      'Trust Loop CLI unavailable (need node_modules/tsx + src/zavorth-cli.ts, or dist/src/zavorth-cli.js).\n',
     );
     if (shouldExit) process.exit(1);
     return 1;

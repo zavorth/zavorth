@@ -6,8 +6,8 @@
  * TypeScript `paths` map `@zavorth/*` → `src/*` at typecheck time, but Node
  * does not honor tsconfig paths. Preload this hook before loading dist:
  *
- *   node -r ./scripts/register-zavorth-paths.cjs dist/host.js
- *   node -r ./scripts/register-zavorth-paths.cjs dist/index.js
+ *   node -r ./scripts/register-zavorth-paths.cjs dist/src/host.js
+ *   node -r ./scripts/register-zavorth-paths.cjs dist/src/index.js
  *
  * Also used by the host supervisor when forking a .js worker.
  */
@@ -20,6 +20,7 @@ const projectRoot = path.resolve(__dirname, '..');
 
 /** @type {Record<string, string>} */
 const ALIAS_ROOTS = {
+  '@zavorth/logger': 'logger',
   '@zavorth/config': 'config',
   '@zavorth/services': 'services',
   '@zavorth/contracts': 'contracts',
@@ -34,11 +35,20 @@ const ALIAS_ROOTS = {
   '@zavorth/agent': 'agent',
   '@zavorth/autonomy': 'autonomy',
   '@zavorth/canvas': 'canvas',
+  '@zavorth/application': 'application',
+  '@zavorth/infrastructure': 'infrastructure',
+  '@zavorth/presentation': 'presentation',
+  '@zavorth/mesh': 'mesh',
+  '@zavorth/hardware': 'hardware',
+  '@zavorth/agents': 'agents',
 };
 
 function preferDistOrSrc(relDir) {
-  const distDir = path.join(projectRoot, 'dist', relDir);
-  if (fs.existsSync(distDir)) {
+  const distDir = path.join(projectRoot, 'dist', 'src', relDir);
+  // File aliases (e.g. @zavorth/logger -> src/logger.ts) compile to
+  // dist/src/<name>.js, so the extensionless path alone must not rule out
+  // the compiled tree.
+  if (fs.existsSync(distDir) || fs.existsSync(`${distDir}.js`)) {
     return distDir;
   }
   return path.join(projectRoot, 'src', relDir);
@@ -60,9 +70,17 @@ function resolveAlias(request) {
       continue;
     }
     const root = preferDistOrSrc(relDir);
-    const rest =
-      request === prefix ? 'index.js'
-        : request.slice(prefix.length + 1);
+    if (request === prefix) {
+      // Bare alias: may map to a single file (e.g. src/logger.ts) or a
+      // directory index (e.g. src/config/index.ts).
+      for (const candidate of [`${root}.js`, path.join(root, 'index.js')]) {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return candidate;
+        }
+      }
+      continue;
+    }
+    const rest = request.slice(prefix.length + 1);
     for (const candidate of candidateFiles(path.join(root, rest))) {
       if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
         return candidate;

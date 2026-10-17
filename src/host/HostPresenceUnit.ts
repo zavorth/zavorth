@@ -828,8 +828,8 @@ export class HostPresenceUnit {
   }
 
   private defaultHostCommand(): string {
-    // Prefer host supervisor (dist/host.js) or agent-runtime host source, never Code TUI binary first.
-    const distHost = path.join(this.projectRoot, 'dist', 'host.js');
+    // Prefer host supervisor (dist/src/host.js) or agent-runtime host source, never Code TUI binary first.
+    const distHost = path.join(this.projectRoot, 'dist', 'src', 'host.js');
     if (this.existsSync(distHost)) {
       return `${process.execPath} ${JSON.stringify(distHost)}`;
     }

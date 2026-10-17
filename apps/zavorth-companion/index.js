@@ -3,7 +3,7 @@ const path = require('path');
 const { spawnSync, spawn } = require('child_process');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
-const distEntry = path.join(repoRoot, 'dist', 'companion.js');
+const distEntry = path.join(repoRoot, 'dist', 'src', 'companion.js');
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 function ensureBuild() {

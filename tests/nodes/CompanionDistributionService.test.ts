@@ -6,7 +6,7 @@ import { CompanionDistributionService } from '../../src/nodes/companion/Companio
 describe('CompanionDistributionService', () => {
   it('creates a companion bundle with launchers and manifest', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-companion-dist-'));
-    const distDir = path.join(root, 'dist');
+    const distDir = path.join(root, 'dist', 'src');
     const appDir = path.join(root, 'apps', 'zavorth-companion');
     fs.mkdirSync(distDir, { recursive: true });
     fs.mkdirSync(appDir, { recursive: true });

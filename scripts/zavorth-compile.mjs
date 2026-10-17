@@ -4,7 +4,7 @@
  * zavorth-compile.mjs — Standalone binary compilation script.
  *
  * Pipeline:
- *   1. esbuild bundles dist/zavorth-cli.js → dist-standalone/zavorth-bundle.cjs
+ *   1. esbuild bundles dist/src/zavorth-cli.js → dist-standalone/zavorth-bundle.cjs
  *   2. Copy platform-specific better_sqlite3.node sidecar
  *   3. Generate Node SEA (Single Executable Application) blob
  *   4. Inject blob into node binary copy → dist-standalone/zavorth[.exe]
@@ -58,9 +58,9 @@ function preflight() {
     process.exit(1);
   }
 
-  const cliEntry = path.join(projectRoot, 'dist', 'zavorth-cli.js');
+  const cliEntry = path.join(projectRoot, 'dist', 'src', 'zavorth-cli.js');
   if (!fs.existsSync(cliEntry)) {
-    fail('dist/zavorth-cli.js not found. Run `npm run build` first.');
+    fail('dist/src/zavorth-cli.js not found. Run `npm run build` first.');
     process.exit(1);
   }
 
@@ -99,7 +99,7 @@ function bundleWithEsbuild() {
   fs.mkdirSync(distStandalone, { recursive: true });
 
   const esbuildArgs = [
-    path.join(projectRoot, 'dist', 'zavorth-cli.js'),
+    path.join(projectRoot, 'dist', 'src', 'zavorth-cli.js'),
     '--bundle',
     '--platform=node',
     `--outfile=${bundlePath}`,

@@ -142,7 +142,7 @@ describe('HostPresenceUnit', () => {
     expect(stopped.snapshot.running).toBe(false);
   });
 
-  it('start prefers dist/host.js over Code TUI binary', async () => {
+  it('start prefers dist/src/host.js over Code TUI binary', async () => {
     const binaryPath = path.join(
       root,
       'packages',
@@ -155,8 +155,8 @@ describe('HostPresenceUnit', () => {
     );
     fs.mkdirSync(path.dirname(binaryPath), { recursive: true });
     fs.writeFileSync(binaryPath, 'fake-bin');
-    fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'dist', 'host.js'), '/* host */');
+    fs.mkdirSync(path.join(root, 'dist', 'src'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'dist', 'src', 'host.js'), '/* host */');
 
     const spawnImpl = jest.fn(() => {
       const child = {
@@ -183,7 +183,7 @@ describe('HostPresenceUnit', () => {
     expect(started.snapshot.binary.bunRequired).toBe(false);
   });
 
-  it('start falls back to agent host source (src/host.ts) when dist/host.js is missing', async () => {
+  it('start falls back to agent host source (src/host.ts) when dist/src/host.js is missing', async () => {
     fs.mkdirSync(path.join(root, 'src'), { recursive: true });
     fs.writeFileSync(path.join(root, 'src', 'host.ts'), '// host');
 
@@ -231,8 +231,8 @@ describe('HostPresenceUnit', () => {
   });
 
   it('scaffolds launchd plist on darwin (not systemd)', async () => {
-    fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'dist', 'host.js'), '/* host */');
+    fs.mkdirSync(path.join(root, 'dist', 'src'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'dist', 'src', 'host.js'), '/* host */');
     const spawnSyncImpl = jest.fn(() => ({
       status: 1,
       stdout: '',
@@ -264,8 +264,8 @@ describe('HostPresenceUnit', () => {
   });
 
   it('scaffolds systemd unit on linux and reports registered when enabled', async () => {
-    fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'dist', 'host.js'), '/* host */');
+    fs.mkdirSync(path.join(root, 'dist', 'src'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'dist', 'src', 'host.js'), '/* host */');
     const spawnSyncImpl = jest.fn(() => ({
       status: 0,
       stdout: 'enabled\n',
@@ -350,8 +350,8 @@ describe('HostPresenceUnit', () => {
 
   it('does not break Windows paths in scheduled task scaffold', async () => {
     fs.writeFileSync(path.join(root, 'powershell.exe'), 'pwsh');
-    fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'dist', 'host.js'), '/* host */');
+    fs.mkdirSync(path.join(root, 'dist', 'src'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'dist', 'src', 'host.js'), '/* host */');
     const unit = makeUnit({
       spawnSyncImpl: jest.fn(() => ({
         status: 1,

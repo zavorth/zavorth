@@ -277,8 +277,8 @@ export class RuntimeIdleBudgetService {
     const defaultScripts: Record<string, string> = {
       dev: 'npx nodemon --watch src --ext ts --exec "npx tsx src/index.ts"',
       'dev:supervised': 'npx tsx src/host.ts',
-      start: 'node dist/index.js',
-      'start:supervised': 'node dist/host.js',
+      start: 'node dist/src/index.js',
+      'start:supervised': 'node dist/src/host.js',
       'nodes:host': 'npm run build --silent && node dist-ops/scripts/node-mesh-host.js',
       'ops:maintain:scheduled': 'node scripts/ops-maintain-recurring.mjs',
       'start:ai-gateway': 'npm run build --silent && node scripts/start-ai-gateway-runtime.mjs',

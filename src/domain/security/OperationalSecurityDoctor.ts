@@ -457,7 +457,7 @@ function buildRequiredControlsCheck(projectRoot: string): OperationalSecurityDoc
 function securityControlExists(projectRoot: string, modulePath: string): boolean {
   return [
     path.join(projectRoot, 'src', `${modulePath}.ts`),
-    path.join(projectRoot, 'dist', `${modulePath}.js`),
+    path.join(projectRoot, 'dist', 'src', `${modulePath}.js`),
   ].some((candidate) => fs.existsSync(candidate));
 }
 
