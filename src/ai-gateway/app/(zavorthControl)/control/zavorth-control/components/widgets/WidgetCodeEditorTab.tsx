@@ -20,8 +20,8 @@ import type * as React from 'react';
 import { ZavorthControlCodeBlock } from '../ZavorthControlCodeBlock.js';
 import { ZavorthControlTerminal } from '../ZavorthControlTerminal.js';
 import { CanvasRuntimeUxOverlay } from '../../../../../../../domain/surface/canvas/presentation/components/CanvasRuntimeUxOverlay.js';
-import type { CanvasPreviewRegistry } from '../../../../../../../domain/surface/canvas/index.js';
-import type { CanvasPreviewArtifact, CanvasPreviewRenderResult } from '../../../../../../../domain/surface/canvas/index.js';
+import type { CanvasPreviewRegistry } from '../../../../../../../domain/surface/canvas/infrastructure/preview/CanvasPreviewRegistry.js';
+import type { CanvasPreviewArtifact, CanvasPreviewRenderResult } from '../../../../../../../domain/surface/canvas/infrastructure/preview/ICanvasPreviewAdapter.js';
 import type { useCanvasRuntimeController } from '../../../../../../../domain/surface/canvas/presentation/hooks/useCanvasRuntimeController.js';
 import type { resolveCanvasLocaleFromCatalog } from '../../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
 import type {

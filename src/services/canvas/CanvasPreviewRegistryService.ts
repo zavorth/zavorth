@@ -13,15 +13,20 @@
  * because the panel derives it from the connected user).
  */
 
+// Direct module imports (barrel-avoidance): the domain barrel re-exports
+// server-only services (CanvasDynamicLocaleService -> node:fs), which would
+// contaminate the client bundle of the Studio panel that consumes this file.
 import {
   CanvasPreviewRegistry,
-  MarkdownPreviewAdapter,
-  SandboxRunnerPreviewAdapter,
-  StaticMarkupPreviewAdapter,
   normalizePreviewLanguageToken,
-  type ICanvasPreviewAdapter,
+} from '../../domain/surface/canvas/infrastructure/preview/CanvasPreviewRegistry.js';
+import { MarkdownPreviewAdapter } from '../../domain/surface/canvas/infrastructure/preview/adapters/MarkdownPreviewAdapter.js';
+import {
+  SandboxRunnerPreviewAdapter,
   type ICanvasSandboxRunPort,
-} from '../../domain/surface/canvas/index.js';
+} from '../../domain/surface/canvas/infrastructure/preview/adapters/SandboxRunnerPreviewAdapter.js';
+import { StaticMarkupPreviewAdapter } from '../../domain/surface/canvas/infrastructure/preview/adapters/StaticMarkupPreviewAdapter.js';
+import type { ICanvasPreviewAdapter } from '../../domain/surface/canvas/infrastructure/preview/ICanvasPreviewAdapter.js';
 
 /**
  * Sandbox run port mirroring the panel's inline port verbatim: POSTs

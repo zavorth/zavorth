@@ -9,10 +9,8 @@ import type * as React from 'react';
 import type { SessionArtifactItem } from '../ZavorthControlArtifactsDrawer.js';
 import type { ZavorthGhostCursorState } from '../ZavorthGhostCursor.js';
 import type { RemoteOperatorCursorState } from '../RemoteOperatorCursor.js';
-import type {
-  CanvasPreviewRenderResult,
-  CanvasRuntimeTelemetryBridge,
-} from '../../../../../../../domain/surface/canvas/index.js';
+import type { CanvasPreviewRenderResult } from '../../../../../../../domain/surface/canvas/infrastructure/preview/ICanvasPreviewAdapter.js';
+import type { CanvasRuntimeTelemetryBridge } from '../../../../../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 
 export type CanvasDesignPinStatus = 'open' | 'applying' | 'applied' | 'reverted' | 'dismissed';
 

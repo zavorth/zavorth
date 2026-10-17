@@ -3,18 +3,18 @@
 /**
  * useCanvasStudioInteractions — the design-pins lifecycle, micro-input and
  * inspector-editing interaction state of the Zavorth Studio canvas,
- * extracted verbatim from ZavorthControlCanvasPanel (FASE 3). Called BY the
- * panel, so every piece of state below lives in the panel component's
- * render (orchestrator ownership is preserved); only the code moves.
- * Client-pure: zero node/service imports; inputs arrive via the argument.
+ * extracted verbatim from ZavorthControlCanvasPanel (FASE 3). The hook owns
+ * the internal interaction state; the panel remains the composer and passes
+ * controlled values plus element-level callbacks through.
+ * Client-pure: zero node/service imports; external effects arrive via the
+ * argument callbacks.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type * as React from 'react';
 import type { CanvasDesignPin, CanvasInspectedElement } from './canvasPanelTypes.js';
 
 export interface UseCanvasStudioInteractionsInputs {
-  effectiveInspectedElement: CanvasInspectedElement | null | undefined;
-  effectivePins: CanvasDesignPin[];
+  inspectedElement: CanvasInspectedElement | null | undefined;
   controlledPins: CanvasDesignPin[] | undefined;
   controlledCommentMode: boolean | undefined;
   controlledMicroInputOpen: boolean | undefined;
@@ -27,13 +27,10 @@ export interface UseCanvasStudioInteractionsInputs {
   onRevertPin?: (pinId: string) => void | Promise<void>;
   onToggleCommentMode?: (active: boolean) => void;
   onToggleMicroInput?: (open: boolean) => void;
-  setInternalPins: React.Dispatch<React.SetStateAction<CanvasDesignPin[]>>;
-  setInspectedText: React.Dispatch<React.SetStateAction<string>>;
 }
 
 export function useCanvasStudioInteractions({
-  effectiveInspectedElement,
-  effectivePins,
+  inspectedElement,
   controlledPins,
   controlledCommentMode,
   controlledMicroInputOpen,
@@ -46,8 +43,6 @@ export function useCanvasStudioInteractions({
   onRevertPin,
   onToggleCommentMode,
   onToggleMicroInput,
-  setInternalPins,
-  setInspectedText,
 }: UseCanvasStudioInteractionsInputs) {
   const [internalPins, setInternalPins] = useState<CanvasDesignPin[]>([]);
   const effectivePins = controlledPins ?? internalPins;
@@ -319,8 +314,12 @@ export function useCanvasStudioInteractions({
     },
     [applyingPinId, onRevertPin],
   );
+
   return {
     effectivePins,
+    setInternalPins,
+    effectiveInspectedElement,
+    setInspectedSelection,
     inspectedText,
     copiedCss,
     handleUpdateInspectedText,

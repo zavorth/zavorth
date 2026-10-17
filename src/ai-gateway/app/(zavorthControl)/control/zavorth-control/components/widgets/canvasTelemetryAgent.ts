@@ -4,7 +4,7 @@
  * (FASE 3); the panel re-exports injectCanvasTelemetryAgent so the lane-C
  * test surface (panel import) stays stable. Pure string operations.
  */
-import { createCanvasRuntimeBridgeScript } from '../../../../../../../domain/surface/canvas/index.js';
+import { createCanvasRuntimeBridgeScript } from '../../../../../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 
 /** Marker comment identifying an already-injected telemetry agent script. */
 const CANVAS_TELEMETRY_AGENT_MARKER = '/* zavorth:telemetry-agent */';

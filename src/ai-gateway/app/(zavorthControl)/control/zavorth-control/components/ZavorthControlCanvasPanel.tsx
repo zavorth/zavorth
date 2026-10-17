@@ -21,15 +21,20 @@ import {
   type CanvasTransformMatrix,
   type SelectedNodeTarget,
 } from '../../../../../../domain/surface/presentation/components/ZavorthMalleableElementEditor.js';
+// Direct module imports (barrel-avoidance): the domain barrel re-exports
+// server-only services (CanvasDynamicLocaleService -> node:fs), which would
+// contaminate this client bundle.
+import { CodeSyncGate } from '../../../../../../domain/surface/canvas/presentation/hooks/CodeSyncGate.js';
+import { CanvasPreviewRegistry } from '../../../../../../domain/surface/canvas/infrastructure/preview/CanvasPreviewRegistry.js';
 import {
-  CodeSyncGate,
-  CanvasPreviewRegistry,
   createCanvasRuntimeBridgeScript,
   type CanvasConsoleEntry,
-  type CanvasPreviewArtifact,
-  type CanvasPreviewRenderResult,
   type CanvasRuntimeTelemetryBridge,
-} from '../../../../../../domain/surface/canvas/index.js';
+} from '../../../../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+import type {
+  CanvasPreviewArtifact,
+  CanvasPreviewRenderResult,
+} from '../../../../../../domain/surface/canvas/infrastructure/preview/ICanvasPreviewAdapter.js';
 import { getCanvasPreviewRegistry } from '../../../../../../services/canvas/CanvasPreviewRegistryService.js';
 import {
   useCanvasRuntimeController,
@@ -58,6 +63,8 @@ import { WidgetCodeEditorTab } from './widgets/WidgetCodeEditorTab.js';
 import { normalizeTabKind, normalizeSplitRatio } from './widgets/canvasPanelShared.js';
 import { injectCanvasTelemetryAgent } from './widgets/canvasTelemetryAgent.js';
 import { WidgetLogsTab } from './widgets/WidgetLogsTab.js';
+import { useCanvasStudioInteractions } from './widgets/useCanvasStudioInteractions.js';
+import { useCanvasToolShortcuts, useCanvasContextShortcuts, useCanvasDesignMessages } from './widgets/useCanvasPanelShortcuts.js';
 import { WidgetMarkdownTab } from './widgets/WidgetMarkdownTab.js';
 import { WidgetNodeMapTab } from './widgets/WidgetNodeMapTab.js';
 import { WidgetTokensTab } from './widgets/WidgetTokensTab.js';
@@ -329,52 +336,10 @@ export function ZavorthControlCanvasPanel({
   }, [onArtboardLayoutChange]);
 
   const [canvasTool, setCanvasTool] = useState<CanvasInteractionMode>('select');
-  const previousToolRef = useRef<CanvasInteractionMode>('select');
   const isSpacePressedRef = useRef(false);
 
   // Global CAD / Figma / Stitch shortcuts: V (Pointer), F (Frame), H (Hand), Spacebar hold to Pan
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement;
-      const isTyping =
-        activeEl &&
-        (activeEl.tagName === 'INPUT' ||
-          activeEl.tagName === 'TEXTAREA' ||
-          (activeEl as HTMLElement).isContentEditable);
-      if (isTyping) return;
-
-      if (e.code === 'Space' && !e.repeat && !isSpacePressedRef.current) {
-        isSpacePressedRef.current = true;
-        previousToolRef.current = canvasTool;
-        setCanvasTool('pan');
-        e.preventDefault();
-        return;
-      }
-
-      if (e.key === 'v' || e.key === 'V') {
-        setCanvasTool('select');
-      } else if (e.key === 'f' || e.key === 'F') {
-        setCanvasTool('frame');
-      } else if (e.key === 'h' || e.key === 'H') {
-        setCanvasTool('pan');
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && isSpacePressedRef.current) {
-        isSpacePressedRef.current = false;
-        setCanvasTool(previousToolRef.current);
-        e.preventDefault();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, [canvasTool]);
+  useCanvasToolShortcuts({ canvasTool, setCanvasTool, isSpacePressedRef });
   const [isSubmittingPrompt, setIsSubmittingPrompt] = useState(false);
 
   const [localInspectorDrawerOpen, setLocalInspectorDrawerOpen] = useState(false);
@@ -395,276 +360,49 @@ export function ZavorthControlCanvasPanel({
     onToggleCritiqueDrawer?.(next);
   }, [effectiveCritiqueDrawerOpen, onToggleCritiqueDrawer]);
 
-  const [internalPins, setInternalPins] = useState<CanvasDesignPin[]>([]);
-  const effectivePins = controlledPins ?? internalPins;
-
-  const [inspectedSelection, setInspectedSelection] = useState<CanvasInspectedElement | null>(null);
-  const effectiveInspectedElement = inspectedElement ?? inspectedSelection;
-  const [inspectedText, setInspectedText] = useState<string>('Living Architecture Preview');
-  const [copiedCss, setCopiedCss] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (effectiveInspectedElement?.text) {
-      setInspectedText(effectiveInspectedElement.text);
-    }
-  }, [effectiveInspectedElement?.text]);
-
-  const handleUpdateInspectedText = useCallback((newText: string) => {
-    setInspectedText(newText);
-    if (typeof window !== 'undefined') {
-      const payload = {
-        type: 'zavorth:design:direct-edit',
-        selector: effectiveInspectedElement?.selector,
-        stableId: effectiveInspectedElement?.stableId,
-        newText,
-      };
-      window.postMessage(payload, '*');
-      const iframes = document.querySelectorAll('iframe');
-      iframes.forEach((ifr) => {
-        try {
-          ifr.contentWindow?.postMessage(payload, '*');
-        } catch {
-          // cross-origin safe
-        }
-      });
-    }
-  }, [effectiveInspectedElement?.selector, effectiveInspectedElement?.stableId]);
-
-  const handleCopyElementCss = useCallback(() => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      const selector = effectiveInspectedElement?.selector || 'main > header > h1';
-      const styles = effectiveInspectedElement?.styles || {
-        color: 'var(--zv-color-primary, #00e88f)',
-        'font-size': '2.25rem',
-        'font-weight': '700',
-        'line-height': '1.25',
-        'margin-bottom': '1rem',
-      };
-      const cssString = `${selector} {\n` +
-        Object.entries(styles)
-          .map(([k, v]) => `  ${k}: ${v};`)
-          .join('\n') +
-        '\n}';
-      void navigator.clipboard.writeText(cssString);
-      setCopiedCss(true);
-      setTimeout(() => setCopiedCss(false), 2000);
-    }
-  }, [effectiveInspectedElement]);
-
-  const [internalMicroInputOpen, setInternalMicroInputOpen] = useState<boolean>(false);
-  const isMicroInputOpen = controlledMicroInputOpen !== undefined ? controlledMicroInputOpen : internalMicroInputOpen;
-  const [microInputText, setMicroInputText] = useState<string>('');
-
-  const setIsMicroInputOpen = useCallback(
-    (open: boolean) => {
-      if (onToggleMicroInput) {
-        onToggleMicroInput(open);
-      } else {
-        setInternalMicroInputOpen(open);
-      }
-    },
-    [onToggleMicroInput],
-  );
-
-  const prevSelectedNodeRef = useRef<string | null>(null);
-  const currentNodeKey = effectiveInspectedElement
-    ? (effectiveInspectedElement.stableId || effectiveInspectedElement.selector || effectiveInspectedElement.tag || 'selected')
-    : null;
-
-  useEffect(() => {
-    if (prevSelectedNodeRef.current !== currentNodeKey) {
-      setIsMicroInputOpen(false);
-      setMicroInputText('');
-      prevSelectedNodeRef.current = currentNodeKey;
-    }
-  }, [currentNodeKey, setIsMicroInputOpen]);
-
-  const [internalCommentMode, setInternalCommentMode] = useState<boolean>(false);
-  const isCommentModeActive = controlledCommentMode !== undefined ? controlledCommentMode : internalCommentMode;
-
-  const [pendingPin, setPendingPin] = useState<{ xPercent: number; yPercent: number; number: number } | null>(null);
-  const [pendingCommentText, setPendingCommentText] = useState('');
-  const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
-
-  const toggleCommentMode = useCallback(() => {
-    const next = !isCommentModeActive;
-    if (onToggleCommentMode) {
-      onToggleCommentMode(next);
-    } else {
-      setInternalCommentMode(next);
-    }
-    if (!next) {
-      setPendingPin(null);
-      setSelectedPinId(null);
-    }
-  }, [isCommentModeActive, onToggleCommentMode]);
-
-  const handleMockupClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!isCommentModeActive) return;
-      const target = e.target as HTMLElement;
-      if (target.closest('.zv-design-pin-marker') || target.closest('.zv-linear-comment-popover')) {
-        return;
-      }
-      const rect = e.currentTarget.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const rawX = ((e.clientX - rect.left) / rect.width) * 100;
-      const rawY = ((e.clientY - rect.top) / rect.height) * 100;
-      const xPercent = Math.max(2, Math.min(98, Math.round(rawX * 10) / 10));
-      const yPercent = Math.max(2, Math.min(98, Math.round(rawY * 10) / 10));
-      setPendingPin({
-        xPercent,
-        yPercent,
-        number: effectivePins.length + 1,
-      });
-      setPendingCommentText('');
-      setSelectedPinId(null);
-    },
-    [isCommentModeActive, effectivePins.length]
-  );
-
-  const handleCreatePin = useCallback(async () => {
-    if (!pendingPin || !pendingCommentText.trim()) return;
-    const targetComp = effectiveInspectedElement?.tag
-      ? `<${effectiveInspectedElement.tag.toLowerCase()}>`
-      : (effectiveInspectedElement?.stableId || null);
-    const targetSel = effectiveInspectedElement?.selector || null;
-    const targetFl = diffFilename || 'src/components/CanvasPreview.tsx';
-
-    const newPin: CanvasDesignPin = {
-      id: `pin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      number: pendingPin.number,
-      xPercent: pendingPin.xPercent,
-      yPercent: pendingPin.yPercent,
-      body: pendingCommentText.trim(),
-      author: currentUser || 'Operator',
-      createdAt: new Date().toISOString(),
-      status: 'open',
-      targetComponent: targetComp,
-      targetSelector: targetSel,
-      targetFile: targetFl,
-    };
-    if (onAddPin) {
-      await onAddPin(newPin);
-    } else {
-      setInternalPins((prev) => [...prev, newPin]);
-    }
-    setPendingPin(null);
-    setPendingCommentText('');
-  }, [pendingPin, pendingCommentText, currentUser, onAddPin, effectiveInspectedElement, diffFilename]);
-
-  const handleCommitMicroInput = useCallback(
-    async (text: string) => {
-      if (!text.trim() || !effectiveInspectedElement) return;
-
-      const targetComp = effectiveInspectedElement?.tag
-        ? `<${effectiveInspectedElement.tag.toLowerCase()}>`
-        : (effectiveInspectedElement?.stableId || null);
-      const targetSel = effectiveInspectedElement?.selector || null;
-      const targetFl = diffFilename || 'src/components/CanvasPreview.tsx';
-
-      // Anchor pin cleanly at the top-left corner of the target node (Linear / Figma standard)
-      const xPercent = effectiveInspectedElement.dimensions?.x !== undefined
-        ? Math.max(2, Math.min(98, Math.round((effectiveInspectedElement.dimensions.x / 800) * 100)))
-        : 6;
-      const yPercent = effectiveInspectedElement.dimensions?.y !== undefined
-        ? Math.max(2, Math.min(98, Math.round((effectiveInspectedElement.dimensions.y / 600) * 100)))
-        : 16;
-
-      const newPin: CanvasDesignPin = {
-        id: `pin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        number: effectivePins.length + 1,
-        xPercent,
-        yPercent,
-        body: text.trim(),
-        author: currentUser || 'Operator',
-        createdAt: new Date().toISOString(),
-        status: 'open',
-        targetComponent: targetComp,
-        targetSelector: targetSel,
-        targetFile: targetFl,
-      };
-
-      if (onCommitMicroInput) {
-        await onCommitMicroInput(newPin);
-      } else if (onAddPin) {
-        await onAddPin(newPin);
-      } else {
-        setInternalPins((prev) => [...prev, newPin]);
-      }
-
-      setIsMicroInputOpen(false);
-      setMicroInputText('');
-    },
-    [effectiveInspectedElement, diffFilename, effectivePins.length, currentUser, onCommitMicroInput, onAddPin, setIsMicroInputOpen],
-  );
-
-  const handleDeletePin = useCallback(
-    async (pinId: string) => {
-      if (onDeletePin) {
-        await onDeletePin(pinId);
-      } else {
-        setInternalPins((prev) => prev.filter((p) => p.id !== pinId));
-      }
-      if (selectedPinId === pinId) {
-        setSelectedPinId(null);
-      }
-    },
-    [onDeletePin, selectedPinId]
-  );
-
-  const [applyingPinId, setApplyingPinId] = useState<string | null>(null);
-
-  const handleApplyPin = useCallback(
-    async (pinId: string) => {
-      if (applyingPinId) return;
-      setApplyingPinId(pinId);
-      try {
-        if (onApplyPin) {
-          await onApplyPin(pinId);
-        } else {
-          setInternalPins((prev) =>
-            prev.map((p) =>
-              p.id === pinId
-                ? {
-                    ...p,
-                    status: 'applied',
-                    diffHash: 'a1b2c3d',
-                    diffSummary: 'Adjusted visual styling and typography tokens',
-                  }
-                : p,
-            ),
-          );
-        }
-      } catch (err) {
-        console.error('[ZavorthControlCanvasPanel] Failed to apply pin mutation:', err);
-      } finally {
-        setApplyingPinId(null);
-      }
-    },
-    [applyingPinId, onApplyPin],
-  );
-
-  const handleRevertPin = useCallback(
-    async (pinId: string) => {
-      if (applyingPinId) return;
-      setApplyingPinId(pinId);
-      try {
-        if (onRevertPin) {
-          await onRevertPin(pinId);
-        } else {
-          setInternalPins((prev) =>
-            prev.map((p) => (p.id === pinId ? { ...p, status: 'reverted' } : p)),
-          );
-        }
-      } catch (err) {
-        console.error('[ZavorthControlCanvasPanel] Failed to revert pin mutation:', err);
-      } finally {
-        setApplyingPinId(null);
-      }
-    },
-    [applyingPinId, onRevertPin],
-  );
+  const {
+    effectivePins,
+    setInternalPins,
+    effectiveInspectedElement,
+    setInspectedSelection,
+    inspectedText,
+    copiedCss,
+    handleUpdateInspectedText,
+    handleCopyElementCss,
+    isMicroInputOpen,
+    setIsMicroInputOpen,
+    microInputText,
+    setMicroInputText,
+    isCommentModeActive,
+    toggleCommentMode,
+    pendingPin,
+    setPendingPin,
+    pendingCommentText,
+    setPendingCommentText,
+    selectedPinId,
+    setSelectedPinId,
+    handleMockupClick,
+    handleCreatePin,
+    handleCommitMicroInput,
+    handleDeletePin,
+    applyingPinId,
+    handleApplyPin,
+    handleRevertPin,
+  } = useCanvasStudioInteractions({
+    inspectedElement,
+    controlledPins,
+    controlledCommentMode,
+    controlledMicroInputOpen,
+    currentUser,
+    diffFilename,
+    onAddPin,
+    onCommitMicroInput,
+    onDeletePin,
+    onApplyPin,
+    onRevertPin,
+    onToggleCommentMode,
+    onToggleMicroInput,
+  });
 
   const transformMatrix: CanvasTransformMatrix = useMemo(
     () => ({
@@ -723,99 +461,16 @@ export function ZavorthControlCanvasPanel({
     />
   );
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (
-        (e.key === 'c' || e.key === 'C') &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey
-      ) {
-        const target = e.target as HTMLElement | null;
-        const tagName = target?.tagName?.toLowerCase();
-        const isEditing = tagName === 'input' || tagName === 'textarea' || target?.isContentEditable;
-        if (!isEditing) {
-          e.preventDefault();
-          toggleCommentMode();
-          return;
-        }
-      }
-      // Intentional triggers for contextual micro-input: Enter or Cmd+K / Ctrl+K with node selected
-      if (effectiveInspectedElement && !isMicroInputOpen) {
-        const target = e.target as HTMLElement | null;
-        const tagName = target?.tagName?.toLowerCase();
-        const isEditing = tagName === 'input' || tagName === 'textarea' || target?.isContentEditable;
-        if (!isEditing) {
-          if (e.key === 'Enter' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
-            e.preventDefault();
-            setIsMicroInputOpen(true);
-            return;
-          }
-        }
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-        if (selectedPinId) {
-          const target = e.target as HTMLElement | null;
-          const tagName = target?.tagName?.toLowerCase();
-          const isEditing = tagName === 'input' || tagName === 'textarea' || target?.isContentEditable;
-          if (!isEditing) {
-            e.preventDefault();
-            void handleApplyPin(selectedPinId);
-            return;
-          }
-        }
-      }
-      if (e.key === 'Escape') {
-        if (isMicroInputOpen) {
-          setIsMicroInputOpen(false);
-          setMicroInputText('');
-          return;
-        }
-        if (effectiveInspectedElement) {
-          setInspectedSelection(null);
-          onClearSelection?.();
-          return;
-        }
-        if (pendingPin) {
-          setPendingPin(null);
-          return;
-        }
-        if (selectedPinId) {
-          setSelectedPinId(null);
-          return;
-        }
-        if (isCommentModeActive) {
-          toggleCommentMode();
-          return;
-        }
-        if (effectiveInspectorDrawerOpen) {
-          setLocalInspectorDrawerOpen(false);
-          onToggleInspectorDrawer?.(false);
-        }
-        if (effectiveCritiqueDrawerOpen) {
-          setLocalCritiqueDrawerOpen(false);
-          onToggleCritiqueDrawer?.(false);
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    effectiveInspectorDrawerOpen,
-    effectiveCritiqueDrawerOpen,
-    onToggleInspectorDrawer,
-    onToggleCritiqueDrawer,
-    isCommentModeActive,
-    toggleCommentMode,
-    pendingPin,
-    selectedPinId,
-    handleApplyPin,
-    effectiveInspectedElement,
-    isMicroInputOpen,
-    setIsMicroInputOpen,
+  useCanvasContextShortcuts({
+    effectiveInspectorDrawerOpen, effectiveCritiqueDrawerOpen,
+    setLocalInspectorDrawerOpen, setLocalCritiqueDrawerOpen,
+    onToggleInspectorDrawer, onToggleCritiqueDrawer,
+    isCommentModeActive, toggleCommentMode,
+    pendingPin, setPendingPin, selectedPinId, setSelectedPinId,
+    handleApplyPin, effectiveInspectedElement, setInspectedSelection,
+    isMicroInputOpen, setIsMicroInputOpen, setMicroInputText,
     onClearSelection,
-  ]);
+  });
 
   const [localDesignMode, setLocalDesignMode] = useState<'draft' | 'review' | 'publish' | null>(null);
   const effectiveDesignMode = localDesignMode ?? designMode ?? 'draft';
@@ -913,57 +568,12 @@ export function ZavorthControlCanvasPanel({
   }, [commentCardText, onPromptSubmit]);
 
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleWindowMessage = (event: MessageEvent) => {
-      if (!event.data || typeof event.data !== 'object') return;
-      if (event.data.type === 'zavorth:design:selection' && event.data.selection) {
-        const s = event.data.selection as {
-          selector?: string;
-          stableId?: string;
-          tagName?: string;
-          boundingBox?: { width: number; height: number; x?: number; y?: number };
-          computedStyles?: Record<string, string>;
-        };
-        setInspectedSelection({
-          selector: s.selector || '',
-          stableId: s.stableId,
-          tag: s.tagName,
-          dimensions: s.boundingBox,
-          styles: s.computedStyles || {},
-        });
-        setLocalInspectorDrawerOpen(true);
-        onToggleInspectorDrawer?.(true);
-      }
-      if (event.data.type === 'zavorth:design:direct-edit' || event.data.type === 'zavorth:design:text-edit') {
-        const payload = event.data as {
-          elementId?: string;
-          selector?: string;
-          newText?: string;
-          sessionId?: string;
-          attemptId?: string;
-        };
-        if (typeof payload.newText === 'string') {
-          void fetch('/api/web/canvas/workspace', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'direct-edit',
-              sessionId: payload.sessionId || activeSessionId,
-              attemptId: payload.attemptId,
-              elementId: payload.elementId,
-              selector: payload.selector,
-              newText: payload.newText,
-            }),
-          }).catch((err: unknown) => {
-            console.error('[ZavorthStudio] Failed to persist direct edit:', err);
-          });
-        }
-      }
-    };
-    window.addEventListener('message', handleWindowMessage);
-    return () => window.removeEventListener('message', handleWindowMessage);
-  }, [onToggleInspectorDrawer]);
+  useCanvasDesignMessages({
+    setInspectedSelection,
+    setLocalInspectorDrawerOpen,
+    onToggleInspectorDrawer,
+    activeSessionId,
+  });
 
   const [viewportDevice, setViewportDevice] = useState<'desktop' | 'tablet' | 'mobile'>(initialViewportDevice);
   type MobileDeviceModel = 'iphone-17-pro' | 'galaxy-s26-ultra' | 'xiaomi-15-pro';
