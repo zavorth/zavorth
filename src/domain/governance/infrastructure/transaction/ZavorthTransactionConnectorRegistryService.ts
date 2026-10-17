@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { createHash } from 'node:crypto';
 import {
   ZAVORTH_TRANSACTION_REAL_MONEY_ACTIONS,
@@ -40,6 +42,11 @@ import {
   getGlobalValueRailGrantService,
 } from '../../grants/ValueRailGrantService.js';
 import { TransactionCredentialResolverService } from './TransactionCredentialResolverService.js';
+import {
+  DynamicBankCatalogRegistry,
+  getGlobalDynamicBankCatalogRegistry,
+  type RegisterDynamicRailResult,
+} from './dynamic/DynamicBankCatalogRegistry.js';
 
 
 const DEFAULT_CONNECTORS: readonly ZavorthTransactionTypedConnectorDefinition[] = [
@@ -140,12 +147,14 @@ type ConnectorRuntime = {
   connectors?: readonly ZavorthTransactionTypedConnectorDefinition[];
   now?: () => Date;
   grantService?: ValueRailGrantService;
+  dynamicCatalogRegistry?: DynamicBankCatalogRegistry;
 };
 
 export class ZavorthTransactionConnectorRegistryService {
   private readonly connectors: readonly ZavorthTransactionTypedConnectorDefinition[];
   private readonly now: () => Date;
   private readonly grantService: ValueRailGrantService;
+  private readonly dynamicCatalogRegistry: DynamicBankCatalogRegistry;
   private readonly paymentConnectors = new Map<string, ZavorthPaymentConnector>();
   private static readonly globalPaymentConnectors = new Map<string, ZavorthPaymentConnector>();
 
@@ -153,6 +162,8 @@ export class ZavorthTransactionConnectorRegistryService {
     this.connectors = runtime.connectors ?? DEFAULT_CONNECTORS;
     this.now = runtime.now ?? (() => new Date());
     this.grantService = runtime.grantService ?? getGlobalValueRailGrantService();
+    this.dynamicCatalogRegistry = runtime.dynamicCatalogRegistry ?? getGlobalDynamicBankCatalogRegistry();
+    this.autoLoadCatalogBanks();
   }
 
   public getGrantService(): ValueRailGrantService {
@@ -162,6 +173,25 @@ export class ZavorthTransactionConnectorRegistryService {
   public registerPaymentConnector(connector: ZavorthPaymentConnector): void {
     this.paymentConnectors.set(connector.id, connector);
     ZavorthTransactionConnectorRegistryService.globalPaymentConnectors.set(connector.id, connector);
+  }
+
+  public registerDynamicRail(manifestRaw: unknown): RegisterDynamicRailResult {
+    const result = this.dynamicCatalogRegistry.registerDynamicRail(manifestRaw);
+    if (result.success && result.adapter) {
+      this.registerValueRailAdapter(result.adapter);
+    }
+    return result;
+  }
+
+  public getDynamicBankCatalogRegistry(): DynamicBankCatalogRegistry {
+    return this.dynamicCatalogRegistry;
+  }
+
+  private autoLoadCatalogBanks(): void {
+    const defaultCatalogPath = path.resolve('src/domain/governance/infrastructure/transaction/catalogs/banks');
+    if (fs.existsSync(defaultCatalogPath)) {
+      this.dynamicCatalogRegistry.loadFromDirectory(defaultCatalogPath);
+    }
   }
 
   public hasPaymentConnector(): boolean {
@@ -207,15 +237,24 @@ export class ZavorthTransactionConnectorRegistryService {
   public getValueRailAdapter(id: string): ZavorthValueRailAdapter | undefined {
     return (
       this.valueRailAdapters.get(id) ??
-      ZavorthTransactionConnectorRegistryService.globalValueRailAdapters.get(id)
+      ZavorthTransactionConnectorRegistryService.globalValueRailAdapters.get(id) ??
+      this.dynamicCatalogRegistry.getRail(id)
     );
   }
 
   public listValueRailAdapters(): readonly ZavorthValueRailAdapter[] {
-    const combined = new Map<string, ZavorthValueRailAdapter>([
-      ...ZavorthTransactionConnectorRegistryService.globalValueRailAdapters.entries(),
-      ...this.valueRailAdapters.entries(),
-    ]);
+    const combined = new Map<string, ZavorthValueRailAdapter>();
+    for (const [id, adapter] of ZavorthTransactionConnectorRegistryService.globalValueRailAdapters) {
+      combined.set(id, adapter);
+    }
+    for (const [id, adapter] of this.valueRailAdapters) {
+      combined.set(id, adapter);
+    }
+    for (const adapter of this.dynamicCatalogRegistry.listRails()) {
+      if (!combined.has(adapter.id)) {
+        combined.set(adapter.id, adapter);
+      }
+    }
     return Array.from(combined.values());
   }
 
@@ -229,7 +268,24 @@ export class ZavorthTransactionConnectorRegistryService {
         return specific;
       }
     }
-    return this.listValueRailAdapters().find((adapter) => adapter.supportedActions.includes(actionKind));
+
+    const explicit = Array.from(this.valueRailAdapters.values()).find((adapter) =>
+      adapter.supportedActions.includes(actionKind),
+    );
+    if (explicit) {
+      return explicit;
+    }
+
+    const global = Array.from(
+      ZavorthTransactionConnectorRegistryService.globalValueRailAdapters.values(),
+    ).find((adapter) => adapter.supportedActions.includes(actionKind));
+    if (global) {
+      return global;
+    }
+
+    return this.dynamicCatalogRegistry
+      .listRails()
+      .find((adapter) => adapter.supportedActions.includes(actionKind));
   }
 
   public async rehearseValueRailAction(

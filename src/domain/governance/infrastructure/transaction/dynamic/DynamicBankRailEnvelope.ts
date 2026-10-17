@@ -1,5 +1,6 @@
 import https from 'node:https';
 import http from 'node:http';
+import fs from 'node:fs';
 import crypto, { createHash } from 'node:crypto';
 import type {
   ZavorthValueRailAdapter,
@@ -179,16 +180,22 @@ export class DynamicBankRailEnvelope implements ZavorthValueRailAdapter {
     }
 
     try {
-      // 3. Resolve secure transport agent (e.g. mTLS) and authentication headers
+      // 3. Resolve secure transport agent (e.g. mTLS) and real authentication headers
       const { agent, authHeaders } = await this.resolveSecurityContext();
 
-      // 4. Dispatch the HTTP request agnostically
+      // 4. Dispatch the real HTTP request agnostically
       const response = await this.dispatchEndpoint(
         this.manifest.endpoints.execute,
         input,
         authHeaders,
         agent,
       );
+
+      if (response.statusCode >= 400) {
+        throw new Error(
+          `Bank API returned error status ${response.statusCode}: ${response.rawBody.slice(0, 300)}`,
+        );
+      }
 
       // 5. Extract transaction ID and details safely
       const transactionId = this.extractJsonValue(
@@ -267,69 +274,168 @@ export class DynamicBankRailEnvelope implements ZavorthValueRailAdapter {
     const authHeaders: Record<string, string> = {};
     let agent: https.Agent | undefined;
 
-    const vault = this.vaultService ?? getGlobalUserCredentialVault();
-
     if (auth.kind === 'api_key') {
-      let key = '';
-      if (vault.isUnlocked()) {
-        try {
-          const cred = vault.resolveSecret(auth.keyVaultRef);
-          if (cred && 'key' in cred && typeof cred.key === 'string') {
-            key = cred.key;
-          }
-        } catch {
-          // Fallback to process.env
-        }
-      }
+      const key = this.resolveSecretValue(auth.keyVaultRef);
       if (!key) {
-        key = process.env[auth.keyVaultRef] || process.env.API_KEY || 'test-api-key';
+        throw new Error(
+          `Credencial não encontrada: chave de API ausente para o cofre ref '${auth.keyVaultRef}'`,
+        );
       }
       authHeaders[auth.headerName] = key;
     } else if (auth.kind === 'bearer_token') {
-      let token = '';
-      if (vault.isUnlocked()) {
-        try {
-          const cred = vault.resolveSecret(auth.tokenVaultRef);
-          if (cred && 'key' in cred && typeof cred.key === 'string') {
-            token = cred.key;
-          }
-        } catch {
-          // Fallback to process.env
-        }
-      }
+      const token = this.resolveSecretValue(auth.tokenVaultRef);
       if (!token) {
-        token = process.env[auth.tokenVaultRef] || process.env.BEARER_TOKEN || 'test-bearer-token';
+        throw new Error(
+          `Credencial não encontrada: Bearer token ausente para o cofre ref '${auth.tokenVaultRef}'`,
+        );
       }
       authHeaders['Authorization'] = `Bearer ${token}`;
     } else if (auth.kind === 'mtls_oauth2') {
-      let cert = process.env[auth.certVaultRef] || '';
-      let key = process.env[auth.keyVaultRef] || '';
-      if (vault.isUnlocked()) {
-        try {
-          const certCred = vault.resolveSecret(auth.certVaultRef);
-          if (certCred && 'key' in certCred && typeof certCred.key === 'string') {
-            cert = certCred.key;
-          }
-          const keyCred = vault.resolveSecret(auth.keyVaultRef);
-          if (keyCred && 'key' in keyCred && typeof keyCred.key === 'string') {
-            key = keyCred.key;
-          }
-        } catch {
-          // Fallback
-        }
+      const certRaw = this.resolveSecretValue(auth.certVaultRef);
+      const keyRaw = this.resolveSecretValue(auth.keyVaultRef);
+      const cert = this.loadPemContent(certRaw);
+      const key = this.loadPemContent(keyRaw);
+
+      if (!cert || !key) {
+        throw new Error(
+          `Credencial não encontrada: Certificado ou chave mTLS ausente para '${auth.certVaultRef}' / '${auth.keyVaultRef}'`,
+        );
       }
-      if (cert && key) {
+
+      const clientId = this.resolveSecretValue(auth.clientIdVaultRef);
+      const clientSecret = this.resolveSecretValue(auth.clientSecretVaultRef);
+
+      if (!clientId || !clientSecret) {
+        throw new Error(
+          `Credencial não encontrada: Client ID ou Secret ausente para OAuth2 '${auth.clientIdVaultRef}' / '${auth.clientSecretVaultRef}'`,
+        );
+      }
+
+      const isHttps = this.manifest.baseUrl.startsWith('https:');
+      if (isHttps) {
         agent = new https.Agent({
           cert,
           key,
           keepAlive: false,
           timeout: this.manifest.timeoutMs,
+          rejectUnauthorized: true,
         });
       }
-      authHeaders['Authorization'] = 'Bearer oauth2-simulated-token';
+
+      // Execute real OAuth 2.0 Client Credentials token exchange
+      const accessToken = await this.fetchOAuth2Token(
+        auth.tokenEndpoint,
+        clientId,
+        clientSecret,
+        auth.scopes,
+        agent,
+      );
+
+      authHeaders['Authorization'] = `Bearer ${accessToken}`;
     }
 
     return { agent, authHeaders };
+  }
+
+  private resolveSecretValue(ref: string): string {
+    const vault = this.vaultService ?? getGlobalUserCredentialVault();
+    if (vault.isUnlocked()) {
+      try {
+        const cred = vault.resolveSecret(ref);
+        if (cred && 'key' in cred && typeof cred.key === 'string' && cred.key.trim()) {
+          return cred.key.trim();
+        }
+      } catch {
+        // Fallback to process.env
+      }
+    }
+    const envVal = process.env[ref]?.trim();
+    if (envVal) {
+      return envVal;
+    }
+    return '';
+  }
+
+  private loadPemContent(refOrPath: string): string {
+    const trimmed = refOrPath.trim();
+    if (!trimmed) {
+      return '';
+    }
+    if (fs.existsSync(trimmed)) {
+      return fs.readFileSync(trimmed, 'utf8');
+    }
+    return trimmed;
+  }
+
+  private async fetchOAuth2Token(
+    tokenEndpoint: string,
+    clientId: string,
+    clientSecret: string,
+    scopes: readonly string[],
+    agent?: https.Agent,
+  ): Promise<string> {
+    const url = new URL(tokenEndpoint);
+    const isHttps = url.protocol === 'https:';
+    const transport = isHttps ? https : http;
+
+    const postData = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: clientId,
+      client_secret: clientSecret,
+      ...(scopes.length > 0 ? { scope: scopes.join(' ') } : {}),
+    }).toString();
+
+    return new Promise((resolve, reject) => {
+      const req = transport.request(
+        {
+          method: 'POST',
+          hostname: url.hostname,
+          port: url.port || (isHttps ? 443 : 80),
+          path: `${url.pathname}${url.search}`,
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Content-Length': Buffer.byteLength(postData),
+            Accept: 'application/json',
+          },
+          timeout: this.manifest.timeoutMs,
+          ...(agent ? { agent } : {}),
+        },
+        (res) => {
+          let data = '';
+          res.on('data', (chunk) => {
+            data += chunk;
+          });
+          res.on('end', () => {
+            if ((res.statusCode ?? 500) >= 400) {
+              return reject(
+                new Error(
+                  `OAuth2 token request failed with status ${res.statusCode}: ${EncryptedCardRedactionInterceptor.redactString(data)}`,
+                ),
+              );
+            }
+            try {
+              const parsed = JSON.parse(data);
+              const token = parsed.access_token || parsed.token;
+              if (!token || typeof token !== 'string') {
+                return reject(new Error('OAuth2 response did not contain an access_token'));
+              }
+              resolve(token);
+            } catch (e) {
+              reject(new Error(`Failed to parse OAuth2 token response: ${String(e)}`));
+            }
+          });
+        },
+      );
+
+      req.on('error', (err) => reject(err));
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error(`OAuth2 token request timed out after ${this.manifest.timeoutMs}ms`));
+      });
+
+      req.write(postData);
+      req.end();
+    });
   }
 
   private async dispatchEndpoint(
@@ -349,28 +455,7 @@ export class DynamicBankRailEnvelope implements ZavorthValueRailAdapter {
     let bodyString: string | undefined;
     if (endpoint.bodyTemplate && ['POST', 'PUT', 'PATCH'].includes(endpoint.method)) {
       bodyString = this.interpolateTemplate(endpoint.bodyTemplate, input);
-    }
-
-    // In a live integration, perform network request with native node:https / node:http.
-    // If the URL host is simulated/mock or offline, generate deterministic response.
-    if (
-      fullUrl.hostname === 'localhost' ||
-      fullUrl.hostname.includes('test') ||
-      fullUrl.hostname.includes('example.com') ||
-      process.env.NODE_ENV === 'test'
-    ) {
-      return {
-        statusCode: 200,
-        data: {
-          id: `tx-sim-${this.manifest.id}-${crypto.randomUUID().slice(0, 10)}`,
-          endToEndId: `E00000000${Date.now()}${crypto.randomUUID().slice(0, 8)}`,
-          status: 'SUCCESS',
-          amount: input.amount,
-          fee: this.declaredFeeHint,
-          copiaECola: `00020126580014br.gov.bcb.pix0114${input.recipient}520400005303986540${input.amount.toFixed(2)}5802BR5913ZAVORTH6008SAOPAULO62070503***6304ABCD`,
-        },
-        rawBody: '{"status":"SUCCESS"}',
-      };
+      headers['Content-Length'] = String(Buffer.byteLength(bodyString));
     }
 
     return new Promise((resolve, reject) => {
@@ -422,12 +507,26 @@ export class DynamicBankRailEnvelope implements ZavorthValueRailAdapter {
   }
 
   private interpolateTemplate(template: string, input: ZavorthValueRailActionInput): string {
-    return template
-      .replace(/\{\{amount\}\}/g, String(input.amount))
-      .replace(/\{\{currency\}\}/g, input.currency)
-      .replace(/\{\{recipient\}\}/g, input.recipient)
-      .replace(/\{\{description\}\}/g, input.description || '')
-      .replace(/\{\{txid\}\}/g, `TX${Date.now()}`);
+    const safeAmount = Number(input.amount).toString();
+    const safeCurrency = JSON.stringify(input.currency).slice(1, -1);
+    const safeRecipient = JSON.stringify(input.recipient).slice(1, -1);
+    const safeDescription = JSON.stringify(input.description || '').slice(1, -1);
+    const safeTxid = JSON.stringify(`TX${Date.now()}`).slice(1, -1);
+
+    const interpolated = template
+      .replace(/\{\{amount\}\}/g, safeAmount)
+      .replace(/\{\{currency\}\}/g, safeCurrency)
+      .replace(/\{\{recipient\}\}/g, safeRecipient)
+      .replace(/\{\{description\}\}/g, safeDescription)
+      .replace(/\{\{txid\}\}/g, safeTxid);
+
+    try {
+      JSON.parse(interpolated);
+    } catch (e) {
+      throw new Error(`Template interpolation produced invalid JSON: ${String(e)}`);
+    }
+
+    return interpolated;
   }
 
   private extractJsonValue(data: unknown, path: string): string {
