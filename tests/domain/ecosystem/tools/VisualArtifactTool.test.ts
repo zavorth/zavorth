@@ -113,3 +113,65 @@ describe('VisualArtifactTool — persistence through the canvas session', () => 
     expect(service.list().length).toBe(1);
   });
 });
+
+describe('VisualArtifactTool — semantic kind judge (FASE 4)', () => {
+  const servicesToDispose: CanvasSessionService[] = [];
+
+  afterEach(async () => {
+    for (const s of servicesToDispose) {
+      await s.dispose();
+    }
+    servicesToDispose.length = 0;
+  });
+
+  it('classifies the kind from the payload when kind is omitted', async () => {
+    const service = new CanvasSessionService(undefined, undefined, { enablePersistence: false });
+    servicesToDispose.push(service);
+    const tool = new VisualArtifactTool({ service });
+    const summary = await tool.execute({
+      title: 'Weekly performance',
+      payload: {
+        nodes: [{ id: 'm1', type: 'metric', label: 'Latency', value: 42, unit: 'ms' }],
+      },
+    });
+
+    expect(summary).toContain('classified "chart" from the payload evidence');
+    const session = await service.getOrCreate(null);
+    const latest = service.getLatestVisualArtifact(session.sessionId);
+    expect(latest?.kind).toBe('chart');
+  });
+
+  it('respects a specific kind requested by the caller', async () => {
+    const service = new CanvasSessionService(undefined, undefined, { enablePersistence: false });
+    servicesToDispose.push(service);
+    const tool = new VisualArtifactTool({ service });
+    const summary = await tool.execute({
+      title: 'Narrative',
+      kind: 'chart',
+      payload: { nodes: [VALID_NODE] },
+    });
+
+    expect(summary).not.toContain('Kind judge');
+    const session = await service.getOrCreate(null);
+    const latest = service.getLatestVisualArtifact(session.sessionId);
+    expect(latest?.kind).toBe('chart');
+  });
+
+  it('overrides a generic document intent when the payload shows structural evidence', async () => {
+    const service = new CanvasSessionService(undefined, undefined, { enablePersistence: false });
+    servicesToDispose.push(service);
+    const tool = new VisualArtifactTool({ service });
+    const summary = await tool.execute({
+      title: 'Weekly performance',
+      kind: 'document',
+      payload: {
+        nodes: [{ id: 'm1', type: 'metric', label: 'Latency', value: 42, unit: 'ms' }],
+      },
+    });
+
+    expect(summary).toContain('overridden to "chart"');
+    const session = await service.getOrCreate(null);
+    const latest = service.getLatestVisualArtifact(session.sessionId);
+    expect(latest?.kind).toBe('chart');
+  });
+});
