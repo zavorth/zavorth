@@ -3,7 +3,7 @@ import {
   setSystemPromptConfig,
   getSystemPromptConfig,
 } from "@zavorth/ai-gateway/open-sse/services/systemPrompt.ts";
-import { updateSystemPromptSchema } from "@/shared/validation/schemas";
+import { updateSystemPromptSchema } from "@/shared/validation/schema-settings-auth";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({

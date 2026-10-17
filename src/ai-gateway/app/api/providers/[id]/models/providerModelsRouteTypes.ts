@@ -1,4 +1,4 @@
-import { getProviderConnectionById } from "@/models";
+import { getProviderConnectionById } from "@/lib/localDb";
 import { resolveProxyForProvider } from "@/lib/localDb";
 
 export type JsonRecord = Record<string, unknown>;

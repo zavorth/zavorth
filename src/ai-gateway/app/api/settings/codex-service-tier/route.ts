@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
 import { setDefaultFastServiceTierEnabled } from "@zavorth/ai-gateway/open-sse/executors/codex.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { updateCodexServiceTierSchema } from "@/shared/validation/schemas";
+import { updateCodexServiceTierSchema } from "@/shared/validation/schema-settings-auth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);

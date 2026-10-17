@@ -10,7 +10,7 @@ import {
   getAllRateLimitStatus,
 } from "@zavorth/ai-gateway/open-sse/services/rateLimitManager.ts";
 import { getAccountDisplayName } from "@/lib/display/names";
-import { toggleRateLimitSchema } from "@/shared/validation/schemas";
+import { toggleRateLimitSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 

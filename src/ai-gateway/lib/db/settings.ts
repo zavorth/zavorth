@@ -88,7 +88,7 @@ export async function getPricing() {
   const db = getDbInstance();
 
   // Layer 1: Hardcoded defaults (lowest priority)
-  const { getDefaultPricing } = await import("@/shared/constants/pricing");
+  const { getDefaultPricing } = await import("@/shared/constants/pricing/defaultPricing");
   const defaultPricing = getDefaultPricing();
 
   // Layer 2: Synced external pricing from LiteLLM (middle-low priority)

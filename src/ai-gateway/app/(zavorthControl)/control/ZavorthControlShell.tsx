@@ -1,4 +1,3 @@
-import { readZavorthControlSegments } from "./zavorthControlSource";
 import { TerminalInboxSector } from "./TerminalInboxSector";
 import { ZavorthControlBridge } from "./ZavorthControlBridge";
 import { ZavorthControlDock } from "./ZavorthControlDock";
@@ -33,12 +32,18 @@ function HtmlFragment({ markup }: { markup: string }) {
 }
 
 /**
- * Inactive sectors are React surfaces, not HTML fragments.
- * Overlays still come from the built Vite shell HTML for event-bridge compatibility.
+ * The two overlay anchors the cockpit keeps from the original shell markup.
+ * Static by design: both elements are empty containers that the runtime
+ * hydrates (signal feed) or styles (shade). No fs read, no shell dependency.
  */
-function ZavorthControlInactiveSectors(_props: {
-  sectors: ReturnType<typeof readZavorthControlSegments>["inactiveSectors"];
-}) {
+const OVERLAY_SHADE_MARKUP = '<div class="overlay-shade" id="overlay-shade"></div>';
+const SIGNAL_FEED_MARKUP = '<div id="signal-feed"></div>';
+
+/**
+ * Inactive sectors are React surfaces — the shell's HTML placeholders were
+ * always empty and are now owned natively (no fs extraction).
+ */
+function ZavorthControlInactiveSectors() {
   return (
     <>
       <WorkSurface />
@@ -59,40 +64,34 @@ function ZavorthControlInactiveSectors(_props: {
   );
 }
 
-function ZavorthControlOverlays({
-  overlays,
-}: {
-  overlays: ReturnType<typeof readZavorthControlSegments>["overlays"];
-}) {
+function ZavorthControlOverlays() {
   return (
     <>
-      <HtmlFragment markup={overlays.overlayShade} />
+      <HtmlFragment markup={OVERLAY_SHADE_MARKUP} />
       <ZavorthControlToolSheet />
       <ZavorthControlTraceSheet />
       <ZavorthControlMobileDrawer />
       <ZavorthControlCommandPalette />
       <ZavorthControlModal />
-      <HtmlFragment markup={overlays.signalFeed} />
+      <HtmlFragment markup={SIGNAL_FEED_MARKUP} />
       <ZavorthControlBootGate />
     </>
   );
 }
 
 export function ZavorthControlShell() {
-  const segments = readZavorthControlSegments();
-
   return (
     <>
       <div className="core-frame" id="core-frame">
         <ZavorthControlBridge />
         <main className="viewport" id="viewport">
           <TerminalInboxSector />
-          <ZavorthControlInactiveSectors sectors={segments.inactiveSectors} />
+          <ZavorthControlInactiveSectors />
           <ExtensionSlotRenderer slot="dashboard.widget" />
         </main>
         <ZavorthControlDock />
       </div>
-      <ZavorthControlOverlays overlays={segments.overlays} />
+      <ZavorthControlOverlays />
     </>
   );
 }

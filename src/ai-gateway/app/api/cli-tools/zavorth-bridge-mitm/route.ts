@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 
 import { requireManagementAuth, requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
-import { cliMitmStartSchema, cliMitmStopSchema } from "@/shared/validation/schemas";
+import { cliMitmStartSchema, cliMitmStopSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike.js';

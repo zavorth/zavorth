@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { validateApiKey, getProviderConnections, getModelAliases } from "@/models";
+import { validateApiKey, getProviderConnections, getModelAliases } from "@/lib/localDb";
 import { logger } from "@/shared/utils/logger";// Verify API key and return provider credentials
 export async function POST(request) {
   try {

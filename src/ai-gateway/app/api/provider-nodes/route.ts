@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createProviderNode, getProviderNodes } from "@/models";
+import { createProviderNode, getProviderNodes } from "@/lib/localDb";
 import {
   OPENAI_COMPATIBLE_PREFIX,
   ANTHROPIC_COMPATIBLE_PREFIX,
@@ -9,7 +9,7 @@ import { generateId } from "@/shared/utils";
 
 import { isCcCompatibleProviderEnabled } from "@/shared/utils/featureFlags";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { createProviderNodeSchema } from "@/shared/validation/schemas";
+import { createProviderNodeSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';const OPENAI_COMPATIBLE_DEFAULTS = {
   baseUrl: "https://api.openai.com/v1",

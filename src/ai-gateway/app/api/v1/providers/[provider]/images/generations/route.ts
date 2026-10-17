@@ -13,7 +13,7 @@ import { getImageProvider } from "@zavorth/ai-gateway/open-sse/config/imageRegis
 import * as log from "@/sse/utils/logger";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
-import { v1ImageGenerationSchema } from "@/shared/validation/schemas";
+import { v1ImageGenerationSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 /**

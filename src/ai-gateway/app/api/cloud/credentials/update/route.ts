@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { validateApiKey, getProviderConnections, updateProviderConnection } from "@/models";
-import { cloudCredentialUpdateSchema } from "@/shared/validation/schemas";
+import { validateApiKey, getProviderConnections, updateProviderConnection } from "@/lib/localDb";
+import { cloudCredentialUpdateSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from '@/shared/utils/logger';// Update provider credentials (for cloud token refresh)

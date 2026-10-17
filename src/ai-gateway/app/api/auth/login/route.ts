@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { timingSafeEqual } from "crypto";
-import { loginSchema } from "@/shared/validation/schemas";
+import { loginSchema } from "@/shared/validation/schema-settings-auth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import {
   checkRateLimit,

@@ -12,7 +12,7 @@ import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { validateComboDAG, type ComboConfigDef } from "@zavorth/ai-gateway/open-sse/services/combo.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { updateComboSchema } from "@/shared/validation/schemas";
+import { updateComboSchema } from "@/shared/validation/schema-combo";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';// GET /api/combos/[id] - Get combo by ID
 export async function GET(request, { params }) {

@@ -8,7 +8,7 @@ import {
 import { getSettings, updateSettings } from "@/lib/localDb";
 
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { jsonObjectSchema } from "@/shared/validation/schemas";
+import { jsonObjectSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);

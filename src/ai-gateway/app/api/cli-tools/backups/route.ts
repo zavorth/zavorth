@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
 import { listBackups, restoreBackup, deleteBackup } from "@/shared/services/backupService";
 import { ensureCliConfigWriteAllowed } from "@/shared/services/cliRuntime";
-import { cliBackupMutationSchema } from "@/shared/validation/schemas";
+import { cliBackupMutationSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike.js';

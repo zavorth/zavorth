@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProviderNodeById } from "@/models";
+import { getProviderNodeById } from "@/lib/localDb";
 import {
   isClaudeCodeCompatibleProvider,
   isOpenAICompatibleProvider,
@@ -10,7 +10,7 @@ import { validateProviderApiKey } from "@/lib/providers/validation";
 import { getProxyForLevel } from "@/lib/localDb";
 import { toProxyString } from "@/lib/db/settings/settingsSupport";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { validateProviderApiKeySchema } from "@/shared/validation/schemas";
+import { validateProviderApiKeySchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { runWithProxyContext } from "@zavorth/ai-gateway/open-sse/utils/proxyFetch.ts";
 import { logger } from '@/shared/utils/logger';

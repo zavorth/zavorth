@@ -11,11 +11,7 @@ import {
 import { updateSettings } from "@/lib/db/settings";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
-import {
-  addModelAliasSchema,
-  removeModelAliasSchema,
-  updateModelAliasesSchema,
-} from "@/shared/validation/schemas";
+import { addModelAliasSchema, removeModelAliasSchema, updateModelAliasesSchema } from "@/shared/validation/schema-provider";
 
 import { logger } from '@/shared/utils/logger';/**
  * GET /api/settings/model-aliases

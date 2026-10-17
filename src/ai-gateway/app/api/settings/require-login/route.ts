@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
 import bcrypt from "bcryptjs";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { updateRequireLoginSchema } from "@/shared/validation/schemas";
+import { updateRequireLoginSchema } from "@/shared/validation/schema-settings-auth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike.js';

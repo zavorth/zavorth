@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { validateApiKey, getModelAliases } from "@/models";
-import { cloudResolveAliasSchema } from "@/shared/validation/schemas";
+import { validateApiKey, getModelAliases } from "@/lib/localDb";
+import { cloudResolveAliasSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';// Resolve model alias to provider/model
 export async function POST(request: Request) {

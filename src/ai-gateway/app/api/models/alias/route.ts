@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getModelAliases, setModelAlias, deleteModelAlias, isCloudEnabled } from "@/models";
+import { getModelAliases, setModelAlias, deleteModelAlias, isCloudEnabled } from "@/lib/localDb";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
-import { cloudModelAliasUpdateSchema } from "@/shared/validation/schemas";
+import { cloudModelAliasUpdateSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';// GET /api/models/alias - Get all aliases
 export async function GET(request) {

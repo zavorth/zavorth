@@ -5,7 +5,7 @@ import {
   getThinkingBudgetConfig,
 } from "@zavorth/ai-gateway/open-sse/services/thinkingBudget.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { updateThinkingBudgetSchema } from "@/shared/validation/schemas";
+import { updateThinkingBudgetSchema } from "@/shared/validation/schema-settings-auth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { toThinkingBudgetConfig } from "@/shared/services/thinkingBudgetMapper";
 import { logger } from '@/shared/utils/logger';

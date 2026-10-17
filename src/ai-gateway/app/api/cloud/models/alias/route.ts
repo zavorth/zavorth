@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { validateApiKey, getModelAliases, setModelAlias, isCloudEnabled } from "@/models";
+import { validateApiKey, getModelAliases, setModelAlias, isCloudEnabled } from "@/lib/localDb";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
-import { cloudModelAliasUpdateSchema } from "@/shared/validation/schemas";
+import { cloudModelAliasUpdateSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';// PUT /api/cloud/models/alias - Set model alias (for cloud/CLI)
 export async function PUT(request: Request) {

@@ -9,7 +9,7 @@ import { asErrorLike } from '../../../../../utils/errorLike';
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { pricingSyncRequestSchema } from "@/shared/validation/schemas";
+import { pricingSyncRequestSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
 import { listDbBackups, restoreDbBackup, backupDbFile } from "@/lib/localDb";
-import { dbBackupRestoreSchema } from "@/shared/validation/schemas";
+import { dbBackupRestoreSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../utils/errorLike.js';

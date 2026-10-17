@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProviderConnectionById } from "@/models";
+import { getProviderConnectionById } from "@/lib/localDb";
 import { getAccessToken, updateProviderCredentials } from "@/sse/services/tokenRefresh";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from "@/shared/utils/logger";/**

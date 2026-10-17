@@ -8,7 +8,7 @@ import {
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 
 import { syncToCloud } from "@/lib/cloudSync";
-import { updateKeyPermissionsSchema } from "@/shared/validation/schemas";
+import { updateKeyPermissionsSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth, requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from '@/shared/utils/logger';// GET /api/keys/[id] - Get single API key

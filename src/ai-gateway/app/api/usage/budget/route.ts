@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCostSummary, setBudget, checkBudget } from "@/domain/costRules";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { setBudgetSchema } from "@/shared/validation/schemas";
+import { setBudgetSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';export async function GET(request) {
   const authError = await requireManagementAuth(request);

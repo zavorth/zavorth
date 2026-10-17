@@ -6,7 +6,7 @@ import {
   listProxies,
   updateProxy,
 } from "@/lib/localDb";
-import { createProxyRegistrySchema, updateProxyRegistrySchema } from "@/shared/validation/schemas";
+import { createProxyRegistrySchema, updateProxyRegistrySchema } from "@/shared/validation/schema-provider";
 
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";

@@ -4,7 +4,7 @@ import { initTranslators } from "@zavorth/ai-gateway/open-sse/translator/index.t
 import { errorResponse } from "@zavorth/ai-gateway/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@zavorth/ai-gateway/open-sse/config/constants.ts";
 import { getRegistryEntry } from "@zavorth/ai-gateway/open-sse/config/providerRegistry.ts";
-import { providerChatCompletionSchema } from "@/shared/validation/schemas";
+import { providerChatCompletionSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';let initialized = false;
 

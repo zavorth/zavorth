@@ -11,7 +11,7 @@ import { parseRerankModel } from "@zavorth/ai-gateway/open-sse/config/rerankRegi
 import { errorResponse } from "@zavorth/ai-gateway/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@zavorth/ai-gateway/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
-import { v1RerankSchema } from "@/shared/validation/schemas";
+import { v1RerankSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getProviderNodes } from "@/lib/localDb";
 import { logger } from '@/shared/utils/logger';

@@ -1,5 +1,5 @@
 import { getSettings, updateSettings } from "@/lib/localDb";
-import { updateComboDefaultsSchema } from "@/shared/validation/schemas";
+import { updateComboDefaultsSchema } from "@/shared/validation/schema-combo";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({

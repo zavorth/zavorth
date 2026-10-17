@@ -1,5 +1,5 @@
 import { getSettings, updateSettings } from "@/lib/localDb";
-import { updateAutoDisableAccountsSchema } from "@/shared/validation/schemas";
+import { updateAutoDisableAccountsSchema } from "@/shared/validation/schema-api";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({

@@ -2,7 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { installTool } from "@/lib/versionManager";
-import { versionManagerInstallSchema } from "@/shared/validation/schemas";
+import { versionManagerInstallSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from '@/shared/utils/logger';

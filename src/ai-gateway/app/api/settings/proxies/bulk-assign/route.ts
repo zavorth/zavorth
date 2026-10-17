@@ -1,5 +1,5 @@
 import { bulkAssignProxyToScope } from "@/lib/localDb";
-import { bulkProxyAssignmentSchema } from "@/shared/validation/schemas";
+import { bulkProxyAssignmentSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { createErrorResponse, createErrorResponseFromUnknown } from "@/lib/api/errorResponse";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";

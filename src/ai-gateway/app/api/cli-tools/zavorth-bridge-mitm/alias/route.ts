@@ -2,9 +2,9 @@
 
 import { NextResponse } from "next/server";
 
-import { getMitmAlias, setMitmAliasAll } from "@/models";
+import { getMitmAlias, setMitmAliasAll } from "@/lib/localDb";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { cliMitmAliasUpdateSchema } from "@/shared/validation/schemas";
+import { cliMitmAliasUpdateSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 

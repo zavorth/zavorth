@@ -4,13 +4,13 @@ import {
   updateProviderConnection,
   deleteProviderConnection,
   isCloudEnabled,
-} from "@/models";
+} from "@/lib/localDb";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { asErrorLike } from '../../../../../utils/errorLike';
 
 import { syncToCloud } from "@/lib/cloudSync";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { updateProviderConnectionSchema } from "@/shared/validation/schemas";
+import { updateProviderConnectionSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 import {

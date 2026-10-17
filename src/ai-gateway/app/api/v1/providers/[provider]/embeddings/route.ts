@@ -12,7 +12,7 @@ import { handleEmbedding } from "@zavorth/ai-gateway/open-sse/handlers/embedding
 
 import * as log from "@/sse/utils/logger";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
-import { v1EmbeddingsSchema } from "@/shared/validation/schemas";
+import { v1EmbeddingsSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';/**
  * Handle CORS preflight

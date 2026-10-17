@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDefaultPricing } from "@/shared/constants/pricing";
+import { getDefaultPricing } from "@/shared/constants/pricing/defaultPricing";
 import { logger } from "@/shared/utils/logger";/**
  * GET /api/pricing/defaults
  * Get default pricing configuration

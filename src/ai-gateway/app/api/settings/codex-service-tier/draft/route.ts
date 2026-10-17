@@ -1,6 +1,6 @@
 import { getSettings, updateSettings } from "@/lib/localDb";
 import { setDefaultFastServiceTierEnabled } from "@zavorth/ai-gateway/open-sse/executors/codex.ts";
-import { updateCodexServiceTierSchema } from "@/shared/validation/schemas";
+import { updateCodexServiceTierSchema } from "@/shared/validation/schema-settings-auth";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({

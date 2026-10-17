@@ -1,12 +1,12 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { getOpenCodeConfigPath } from "@/shared/services/cliRuntime";
 import { getCliToolDefinition } from "@/shared/services/cli-runtime/cliToolsRegistry";
-import { mergeOpenCodeConfig } from "@/shared/services/opencodeConfig";
-import { guideSettingsSaveSchema } from "@/shared/validation/schemas";
+import { mergeOpenCodeConfig } from "@zavorth/domain/providers/infrastructure/gateway/opencodeConfig.js";
+import { guideSettingsSaveSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from '@/shared/utils/logger';
@@ -105,7 +105,7 @@ async function saveContinueConfig({ baseUrl, apiKey, model }) {
     const raw = await fs.readFile(configPath, "utf-8");
     existingConfig = JSON.parse(raw);
   } catch (error: unknown) {
-      // No existing config or invalid JSON — start fresh
+      // No existing config or invalid JSON â€” start fresh
       logger.warn('[route] JSON parse failed', error);
     }
 
@@ -188,7 +188,7 @@ async function saveOpenCodeConfig({ baseUrl, apiKey, model }) {
     const raw = await fs.readFile(configPath, "utf-8");
     existingConfig = JSON.parse(raw);
   } catch (error: unknown) {
-      // File doesn't exist or invalid JSON — start fresh
+      // File doesn't exist or invalid JSON â€” start fresh
       logger.warn('[route] JSON parse failed', error);
     }
 

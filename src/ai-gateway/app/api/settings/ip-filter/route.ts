@@ -10,7 +10,7 @@ import {
   tempBanIP,
   removeTempBan,
 } from "@zavorth/ai-gateway/open-sse/services/ipFilter.ts";
-import { updateIpFilterSchema } from "@/shared/validation/schemas";
+import { updateIpFilterSchema } from "@/shared/validation/schema-settings-auth";
 
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';export async function GET(request: Request) {

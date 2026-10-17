@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 "use client";
 
 
-import { getDefaultPricing } from "@/shared/constants/pricing";
+import { getDefaultPricing } from "@/shared/constants/pricing/defaultPricing";
 
 export default function PricingModal({ isOpen, onClose, onSave }) {
   const [pricingData, setPricingData] = useState({});

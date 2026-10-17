@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getAllCircuitBreakerStatuses } from "@/shared/utils/circuitBreaker";
 import { getLockedIdentifiers, forceUnlock } from "@/domain/lockoutPolicy";
-import { policyActionSchema } from "@/shared/validation/schemas";
+import { policyActionSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);

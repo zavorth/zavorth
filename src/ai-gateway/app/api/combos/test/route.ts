@@ -4,7 +4,7 @@ import { buildComboTestRequestBody, extractComboTestResponseText } from "@/lib/c
 import { getComboByName } from "@/lib/localDb";
 import { getZavorthNoCacheHeaders } from "@/sse/transportPlane";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { testComboSchema } from "@/shared/validation/schemas";
+import { testComboSchema } from "@/shared/validation/schema-combo";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike.js';

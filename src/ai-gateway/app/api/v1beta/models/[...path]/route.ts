@@ -1,7 +1,7 @@
 import { CORS_ORIGIN } from "@/shared/utils/cors";
 import { buildClientRawRequest, handleChat } from "@/sse/handlers/chat";
 import { initTranslators } from "@zavorth/ai-gateway/open-sse/translator/index.ts";
-import { v1betaGeminiGenerateSchema } from "@/shared/validation/schemas";
+import { v1betaGeminiGenerateSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';

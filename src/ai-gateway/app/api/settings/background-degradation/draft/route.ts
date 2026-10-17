@@ -4,7 +4,7 @@ import {
   getBackgroundDegradationConfig,
   setBackgroundDegradationConfig,
 } from "@zavorth/ai-gateway/open-sse/services/backgroundTaskDetector.ts";
-import { jsonObjectSchema } from "@/shared/validation/schemas";
+import { jsonObjectSchema } from "@/shared/validation/schema-provider";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({

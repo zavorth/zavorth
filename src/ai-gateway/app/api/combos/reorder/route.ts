@@ -3,7 +3,7 @@ import { reorderCombos, isCloudEnabled } from "@/lib/localDb";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { reorderCombosSchema } from "@/shared/validation/schemas";
+import { reorderCombosSchema } from "@/shared/validation/schema-combo";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';// POST /api/combos/reorder - Persist combo ordering
 export async function POST(request) {

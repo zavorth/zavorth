@@ -4,7 +4,7 @@ import {
   createProviderConnection,
   getProviderNodeById,
   isCloudEnabled,
-} from "@/models";
+} from "@/lib/localDb";
 import { APIKEY_PROVIDERS } from "@/shared/constants/config";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 
@@ -16,7 +16,7 @@ import {
 
 import { syncToCloud } from "@/lib/cloudSync";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { createProviderSchema } from "@/shared/validation/schemas";
+import { createProviderSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { normalizeQoderPatProviderData } from "@zavorth/ai-gateway/open-sse/services/qoderCli.ts";
 import { logger } from "@/shared/utils/logger";

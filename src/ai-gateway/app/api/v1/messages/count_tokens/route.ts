@@ -1,5 +1,5 @@
 import { CORS_HEADERS } from "@/shared/utils/cors";
-import { v1CountTokensSchema } from "@/shared/validation/schemas";
+import { v1CountTokensSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { logger } from '@/shared/utils/logger';/**

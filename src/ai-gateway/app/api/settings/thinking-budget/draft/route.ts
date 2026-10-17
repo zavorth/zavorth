@@ -3,7 +3,7 @@ import {
   setThinkingBudgetConfig,
   getThinkingBudgetConfig,
 } from "@zavorth/ai-gateway/open-sse/services/thinkingBudget.ts";
-import { updateThinkingBudgetSchema } from "@/shared/validation/schemas";
+import { updateThinkingBudgetSchema } from "@/shared/validation/schema-settings-auth";
 import {
   toThinkingBudgetConfig,
   type ThinkingBudgetInput,

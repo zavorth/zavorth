@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getPricing, updatePricing, resetPricing, resetAllPricing } from "@/lib/localDb";
-import { updatePricingSchema } from "@/shared/validation/schemas";
+import { updatePricingSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';/**
  * GET /api/pricing

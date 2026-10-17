@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { detectFormat } from "@zavorth/ai-gateway/open-sse/services/provider.ts";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { translatorDetectSchema } from "@/shared/validation/schemas";
+import { translatorDetectSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';/**
  * POST /api/translator/detect

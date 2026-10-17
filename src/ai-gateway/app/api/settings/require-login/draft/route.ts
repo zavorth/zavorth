@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { getSettings, updateSettings } from "@/lib/localDb";
-import { updateRequireLoginSchema } from "@/shared/validation/schemas";
+import { updateRequireLoginSchema } from "@/shared/validation/schema-settings-auth";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { translatorSaveSchema } from "@/shared/validation/schemas";
+import { translatorSaveSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';export async function POST(request) {
   const authError = await requireManagementAuth(request);

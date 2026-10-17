@@ -10,7 +10,7 @@ import { translateRequest } from "@zavorth/ai-gateway/open-sse/translator/index.
 import { FORMATS } from "@zavorth/ai-gateway/open-sse/translator/formats.ts";
 import { getProviderConnections } from "@/lib/localDb";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { translatorTranslateSchema } from "@/shared/validation/schemas";
+import { translatorTranslateSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';type JsonRecord = Record<string, unknown>;
 

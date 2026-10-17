@@ -10,7 +10,7 @@ import { getProviderConnections } from "@/lib/localDb";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { logTranslationEvent } from "@/lib/translatorEvents";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { translatorSendSchema } from "@/shared/validation/schemas";
+import { translatorSendSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { assertProviderRequestTargetAllowed } from "@/lib/security/egressGuard";
 import { logger } from '@/shared/utils/logger';

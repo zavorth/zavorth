@@ -10,7 +10,7 @@ import {
 import { clearDispatcherCache } from "@zavorth/ai-gateway/open-sse/utils/proxyDispatcher";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
-import { updateProxyConfigSchema } from "@/shared/validation/schemas";
+import { updateProxyConfigSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import {
   createErrorResponse,

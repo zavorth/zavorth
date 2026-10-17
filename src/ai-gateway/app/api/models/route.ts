@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { getModelAliases, setModelAlias, getProviderConnections } from "@/models";
+import { getModelAliases, setModelAlias, getProviderConnections } from "@/lib/localDb";
 import { AI_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
-import { updateModelAliasSchema } from "@/shared/validation/schemas";
+import { updateModelAliasSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';
 // GET /api/models - Get models with aliases (only from active providers by default)

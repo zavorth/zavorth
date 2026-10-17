@@ -13,18 +13,15 @@ import {
   getProviderConnections,
   isCloudEnabled,
   resolveProxyForProvider,
-} from "@/models";
+} from "@/lib/localDb";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 
 import { syncToCloud } from "@/lib/cloudSync";
 import { startLocalServer } from "@/lib/oauth/utils/server";
 import { runWithProxyContext } from "@zavorth/ai-gateway/open-sse/utils/proxyFetch.ts";
-import {
-  jsonObjectSchema,
-  oauthExchangeSchema,
-  oauthPollSchema,
-} from "@/shared/validation/schemas";
+import { jsonObjectSchema } from "@/shared/validation/schema-provider";
+import { oauthExchangeSchema, oauthPollSchema } from "@/shared/validation/schema-api";
 
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from '@/shared/utils/logger';

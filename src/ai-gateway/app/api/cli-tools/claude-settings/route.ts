@@ -12,7 +12,7 @@ import {
 } from "@/shared/services/cliRuntime";
 
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
-import { cliSettingsEnvSchema } from "@/shared/validation/schemas";
+import { cliSettingsEnvSchema } from "@/shared/validation/schema-api";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { getApiKeyById } from "@/lib/localDb";
 import { logger } from '@/shared/utils/logger';

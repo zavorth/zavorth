@@ -4,7 +4,7 @@ import {
   getCustomAliases,
   setCustomAliases,
 } from "@zavorth/ai-gateway/open-sse/services/modelDeprecation.ts";
-import { updateModelAliasesSchema } from "@/shared/validation/schemas";
+import { updateModelAliasesSchema } from "@/shared/validation/schema-provider";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({

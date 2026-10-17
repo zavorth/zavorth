@@ -6,7 +6,7 @@ import {
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
 import { updateSettings } from "@/lib/localDb";
-import { updateSystemPromptSchema } from "@/shared/validation/schemas";
+import { updateSystemPromptSchema } from "@/shared/validation/schema-settings-auth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);

@@ -8,7 +8,7 @@ import {
 import { updateSettings } from "@/lib/db/settings";
 
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { taskRoutingActionSchema, updateTaskRoutingSchema } from "@/shared/validation/schemas";
+import { taskRoutingActionSchema, updateTaskRoutingSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';/**
  * GET /api/settings/task-routing

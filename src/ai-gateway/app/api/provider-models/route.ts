@@ -17,7 +17,7 @@ import {
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 
 
-import { providerModelMutationSchema } from "@/shared/validation/schemas";
+import { providerModelMutationSchema } from "@/shared/validation/schema-provider";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { logger } from '@/shared/utils/logger';function normalizeRequestedModelIds(
   searchParams: URLSearchParams,

@@ -5,7 +5,7 @@ import {
   setTaskRoutingConfig,
   type TaskRoutingConfig,
 } from "@zavorth/ai-gateway/open-sse/services/taskAwareRouter.ts";
-import { updateTaskRoutingSchema } from "@/shared/validation/schemas";
+import { updateTaskRoutingSchema } from "@/shared/validation/schema-provider";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({
