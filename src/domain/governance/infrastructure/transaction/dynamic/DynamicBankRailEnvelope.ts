@@ -278,7 +278,7 @@ export class DynamicBankRailEnvelope implements ZavorthValueRailAdapter {
       const key = this.resolveSecretValue(auth.keyVaultRef);
       if (!key) {
         throw new Error(
-          `Credencial não encontrada: chave de API ausente para o cofre ref '${auth.keyVaultRef}'`,
+          `Credential not found: API key missing for vault ref '${auth.keyVaultRef}'`,
         );
       }
       authHeaders[auth.headerName] = key;
@@ -286,7 +286,7 @@ export class DynamicBankRailEnvelope implements ZavorthValueRailAdapter {
       const token = this.resolveSecretValue(auth.tokenVaultRef);
       if (!token) {
         throw new Error(
-          `Credencial não encontrada: Bearer token ausente para o cofre ref '${auth.tokenVaultRef}'`,
+          `Credential not found: Bearer token missing for vault ref '${auth.tokenVaultRef}'`,
         );
       }
       authHeaders['Authorization'] = `Bearer ${token}`;
@@ -298,7 +298,7 @@ export class DynamicBankRailEnvelope implements ZavorthValueRailAdapter {
 
       if (!cert || !key) {
         throw new Error(
-          `Credencial não encontrada: Certificado ou chave mTLS ausente para '${auth.certVaultRef}' / '${auth.keyVaultRef}'`,
+          `Credential not found: mTLS certificate or key missing for '${auth.certVaultRef}' / '${auth.keyVaultRef}'`,
         );
       }
 
@@ -307,7 +307,7 @@ export class DynamicBankRailEnvelope implements ZavorthValueRailAdapter {
 
       if (!clientId || !clientSecret) {
         throw new Error(
-          `Credencial não encontrada: Client ID ou Secret ausente para OAuth2 '${auth.clientIdVaultRef}' / '${auth.clientSecretVaultRef}'`,
+          `Credential not found: Client ID or Secret missing for OAuth2 '${auth.clientIdVaultRef}' / '${auth.clientSecretVaultRef}'`,
         );
       }
 

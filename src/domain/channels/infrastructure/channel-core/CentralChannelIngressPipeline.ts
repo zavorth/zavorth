@@ -293,7 +293,7 @@ export async function processIngressAudioTranscription(
 
     if (result && result.ok && result.text && result.text.trim().length > 0) {
       const transcript = result.text.trim();
-      const transcribedNotice = `[Áudio Transcrito]: "${transcript}"`;
+      const transcribedNotice = `[Audio transcribed]: "${transcript}"`;
       const originalText = String(event.message.text || '').trim();
       const isPlaceholder = !originalText || /^\[Attachment:.*?\]$/i.test(originalText);
       const newText = isPlaceholder ? transcribedNotice : `${originalText}\n\n${transcribedNotice}`;
@@ -419,8 +419,8 @@ export async function tryDispatchIngressApproval(input: {
     return null;
   }
 
-  const statusText = isApproved ? 'aprovada com sucesso' : 'rejeitada';
-  const confirmationText = `✅ Decisão registrada: Ação "${targetIntentId}" foi ${statusText}.`;
+  const statusText = isApproved ? 'approved successfully' : 'rejected';
+  const confirmationText = `✅ Decision recorded: action "${targetIntentId}" was ${statusText}.`;
   const responseId = `appr_${Date.now()}`;
 
   const renderTarget = input.mapChannelToRenderTarget(event.surface);

@@ -200,7 +200,7 @@ if (update) {
   console.log(`DDD boundary check passed: ${violations.length} legacy exception(s), 0 new violation(s).`);
 }
 
-// 3. Catraca 1: Preservação de Superfície Pública (Public Surface Ratchet)
+// 3. Ratchet 1: Public Surface Preservation (Public Surface Ratchet)
 function collectPublicSurface() {
   const srcRoot = path.join(repoRoot, 'src');
   const contractAndBarrelFiles = walkAllTs(srcRoot).filter((filePath) => {
@@ -316,7 +316,7 @@ if (update) {
   console.log(`Public surface check passed: ${Object.keys(currentPublicSurface).length} contract/barrel files verified.`);
 }
 
-// 4. Catraca 1 (Parte 2): Test Ratchet Anti-Erosão (Test Count Ratchet)
+// 4. Ratchet 1 (Part 2): Test Anti-Erosion Ratchet (Test Count Ratchet)
 function collectTestCounts() {
   const testsRoot = path.join(repoRoot, 'tests');
   const testFiles = walkAllTs(testsRoot).filter((f) => f.endsWith('.test.ts') || f.endsWith('.test.tsx'));

@@ -2,7 +2,7 @@ import type { UserCredentialVaultService } from '../../../security/vault/UserCre
 import { getGlobalUserCredentialVault } from '../../../security/vault/UserCredentialVaultService.js';
 
 export const TRANSACTION_CREDENTIAL_MISSING_MESSAGE =
-  'Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.';
+  'Credential not found. Configure your provider keys in .env or send them through the vault.';
 
 export interface PixBaaSCredentialStatus {
   readonly available: boolean;

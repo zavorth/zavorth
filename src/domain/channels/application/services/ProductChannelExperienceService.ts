@@ -170,26 +170,26 @@ export class ProductChannelExperienceService {
         steps: [
           'Open zavorthControl.',
           'Chat and approve everything through it.',
-          'Deixe outros channels dormindo por default.',
+          'Leave other channels dormant by default.',
         ],
       },
       {
         id: 'web+telegram',
         label: 'Web + Telegram',
         description: telegramReady ? 'Keep /zavorthControl as the center and use Telegram as the first pocket extension.'
-          : 'after de estabilizar o /zavorthControl, conecte Telegram como recommended first external channel.',
+          : 'After stabilizing /zavorthControl, connect Telegram as the recommended first external channel.',
         recommended: telegramReady,
         steps: [
           'Use zavorthControl as the primary surface.',
           'Connect Telegram to summarize sessions and approvals.',
-          'Ligue channels secundarios so when a task pedir.',
+          'Turn on secondary channels only when a task requires it.',
         ],
       },
     ];
 
     const notes = [
       'The official experience starts in /zavorthControl.',
-      telegramReady ? 'Telegram already is ready como first external channel.'
+      telegramReady ? 'Telegram is already ready as the first external channel.'
         : 'Telegram is the first recommended external channel when leaving the web-only flow.',
       isBasicMode ? 'Discord, Slack, WhatsApp e outros channels ficam ocultos por default in basic modes.'
         : 'Secondary channels remain available, but Telegram remains the first recommended external path.',

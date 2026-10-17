@@ -22,8 +22,8 @@ type WslBridgeReadyEnvelope = {
   event: 'ready';
 };
 
-// Envelope trocado com o runner WSL: data é o payload do modo solicitado
-// (status ou execute) e ainda é validado pelos callers antes do consumo.
+// Envelope exchanged with the WSL runner: data carries the requested mode's payload
+// (status or execute) and is still validated by callers before consumption.
 type WslBridgeResponseEnvelope = {
   id: string | null;
   ok: boolean;

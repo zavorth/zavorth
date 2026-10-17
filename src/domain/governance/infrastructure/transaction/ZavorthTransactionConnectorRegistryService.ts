@@ -655,7 +655,7 @@ function buildReceipts(
 
 function buildNextSteps(status: ZavorthTransactionConnectorRunStatus, blockers: string[]): string[] {
   if (blockers.includes('credential_required_for_live_execution')) {
-    return ['Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.'];
+    return ['Credential not found. Configure your provider keys in .env or send them through the vault.'];
   }
   if (status === 'dryRun') {
     return ['Use the dryRun payload for review, connector onboarding or future sandbox certification; no live call was made.'];

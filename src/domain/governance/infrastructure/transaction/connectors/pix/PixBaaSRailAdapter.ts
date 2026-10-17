@@ -109,7 +109,7 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
         balanceSufficient: false,
         networkHealthy: false,
         simulatedAt,
-        error: credStatus.missingMessage ?? 'Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.',
+        error: credStatus.missingMessage ?? 'Credential not found. Configure your provider keys in .env or send them through the vault.',
       };
     }
 
@@ -211,7 +211,7 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
         railType: this.railType,
         receiptHash: '',
         executedAt,
-        error: credStatus.missingMessage ?? 'Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.',
+        error: credStatus.missingMessage ?? 'Credential not found. Configure your provider keys in .env or send them through the vault.',
       };
     }
 

@@ -373,7 +373,7 @@ export const ZavorthMalleableElementEditor: React.FC<ZavorthMalleableEditorProps
               onKeyDown={handleKeyDown}
               placeholder={translate(
                 'studio.microInput.placeholder',
-                'O que você deseja alterar?',
+                'What would you like to change?',
               )}
               autoFocus
               className="auto-expand-textarea zv-micro-input-field zv-malleable-textarea w-full bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none font-sans leading-relaxed resize-none overflow-y-hidden"

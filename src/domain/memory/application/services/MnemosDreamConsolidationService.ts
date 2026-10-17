@@ -183,7 +183,7 @@ export class MnemosDreamConsolidationService {
   }
 
   /**
-   * Gatilho de Fim de Sessão: Triggered upon session conclusion or termination.
+   * End-of-session trigger: fires upon session conclusion or termination.
    */
   public async onSessionEnd(
     sessionId: string,

@@ -14,6 +14,14 @@ import { runZavorthCliLauncherCoreCommands } from './cli/launcher/ZavorthCliLaun
 import { runZavorthCliLauncherProductCommands } from './cli/launcher/ZavorthCliLauncherProductCommands.js';
 import { runZavorthCliLauncherCapabilityCommands } from './cli/launcher/ZavorthCliLauncherCapabilityCommands.js';
 import { runZavorthCliLauncherOpsCommands } from './cli/launcher/ZavorthCliLauncherOpsCommands.js';
+import { initCliLocale } from './i18n/cli.js';
+
+/**
+ * Product chrome locale (ZAVORTH_LANG → LANG ladder). Only catalog lookups
+ * for CLI UI copy go through the i18n service; agent-authored replies are
+ * never routed or translated here.
+ */
+initCliLocale();
 
 /**
  * CLI entry facade.

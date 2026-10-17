@@ -145,7 +145,7 @@ function register(ctx) {
 
         if (qr) {
           latestQr = qr;
-          console.log('\n[WhatsApp] Escaneie o QR Code abaixo no seu WhatsApp (Aparelhos Conectados -> Conectar Aparelho):\n');
+          console.log('\n[WhatsApp] Scan the QR code below with WhatsApp (Linked Devices -> Link a Device):\n');
           try {
             if (typeof qrcodeTerminal?.generate === 'function') {
               qrcodeTerminal.generate(qr, { small: true });
