@@ -1,0 +1,1069 @@
+[
+  {
+    "id": "help",
+    "aliases": [
+      "--help",
+      "-h"
+    ],
+    "summary": "Display unified help and flag descriptions for Zavorth commands.",
+    "category": "core",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Output help in JSON format",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "version",
+    "aliases": [
+      "--version",
+      "-v"
+    ],
+    "summary": "Display current Zavorth version and architecture status.",
+    "category": "core",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Output version in JSON format",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "status",
+    "aliases": [
+      "st",
+      "ready"
+    ],
+    "summary": "Display overall health and operational readiness across all subsystems.",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Output status in JSON format",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "doctor",
+    "aliases": [
+      "doc"
+    ],
+    "summary": "Run automated health diagnostics and configuration checks.",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Output diagnostics in JSON format",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "commands",
+    "aliases": [
+      "cmd",
+      "catalog"
+    ],
+    "summary": "Export machine-readable command schemas, flags, and categories.",
+    "category": "core",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Output command catalog in machine-readable JSON schema format",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "providers",
+    "aliases": [
+      "provider"
+    ],
+    "summary": "Manage model providers, catalogs, probes, live validation, and diagnostic interview.",
+    "category": "ai",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      },
+      {
+        "name": "provider",
+        "description": "Provider identifier",
+        "valueType": "string"
+      },
+      {
+        "name": "model",
+        "description": "Model name or ID",
+        "valueType": "string"
+      },
+      {
+        "name": "key",
+        "description": "API Key for provider registration",
+        "valueType": "string"
+      },
+      {
+        "name": "base-url",
+        "description": "Base URL for custom provider endpoints",
+        "valueType": "string"
+      },
+      {
+        "name": "interview",
+        "description": "Run adaptive diagnostic interview",
+        "valueType": "boolean"
+      },
+      {
+        "name": "doctor",
+        "description": "Check readiness and resume diagnostics",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "package",
+    "aliases": [
+      "pkg"
+    ],
+    "summary": "Search, install, publish, verify and configure packages from one catalog.",
+    "category": "ai",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "manifest",
+        "description": "Path to the package manifest JSON",
+        "valueType": "string"
+      },
+      {
+        "name": "set",
+        "description": "Apply a setting (key=value, repeatable)",
+        "valueType": "array"
+      },
+      {
+        "name": "kind",
+        "description": "Package kind for install/publish/verify (skill, capability, provider, channel)",
+        "valueType": "string"
+      },
+      {
+        "name": "dir",
+        "description": "Directory to install provider packages from",
+        "valueType": "string"
+      },
+      {
+        "name": "json",
+        "description": "Emit machine-readable JSON (search)",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "channels",
+    "aliases": [
+      "channel"
+    ],
+    "summary": "Manage omnichannel gateways, surface readiness, and transport bridges.",
+    "category": "channels",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      },
+      {
+        "name": "apply",
+        "description": "Apply configuration changes",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "connect",
+    "aliases": [],
+    "summary": "Connect external mailboxes, calendars, channels, and payment rails.",
+    "category": "channels",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      },
+      {
+        "name": "host",
+        "description": "Host address",
+        "valueType": "string"
+      },
+      {
+        "name": "user",
+        "description": "Username or account ID",
+        "valueType": "string"
+      },
+      {
+        "name": "test",
+        "description": "Test connection immediately",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "locale",
+    "aliases": [
+      "i18n",
+      "localization"
+    ],
+    "summary": "Inspect and configure system and user locale preferences.",
+    "category": "core",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      },
+      {
+        "name": "set",
+        "description": "Set preferred locale",
+        "valueType": "string"
+      },
+      {
+        "name": "user",
+        "description": "Target user ID",
+        "valueType": "string"
+      }
+    ]
+  },
+  {
+    "id": "completions",
+    "aliases": [
+      "completion"
+    ],
+    "summary": "Generate and install shell auto-completion scripts for bash, zsh, and fish.",
+    "category": "core",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Output completion script as JSON",
+        "valueType": "boolean"
+      },
+      {
+        "name": "install",
+        "description": "Install completions into shell profile",
+        "valueType": "boolean"
+      },
+      {
+        "name": "yes",
+        "description": "Confirm installation without prompting",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "setup",
+    "aliases": [
+      "init"
+    ],
+    "summary": "Launch Zavorth First Light guided onboarding wizard.",
+    "category": "config",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      },
+      {
+        "name": "apply",
+        "description": "Apply changes immediately",
+        "valueType": "boolean"
+      },
+      {
+        "name": "dry-run",
+        "description": "Preview changes without saving",
+        "valueType": "boolean"
+      },
+      {
+        "name": "interactive",
+        "description": "Run interactive wizard",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "chat",
+    "aliases": [],
+    "summary": "Start an interactive chat session using terminal as a native channel surface.",
+    "category": "channels",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      },
+      {
+        "name": "quiet",
+        "description": "Suppress status messages and banners",
+        "valueType": "boolean"
+      },
+      {
+        "name": "session-id",
+        "description": "Attach or resume a specific session ID",
+        "valueType": "string"
+      }
+    ]
+  },
+  {
+    "id": "attach",
+    "aliases": [],
+    "summary": "Attach terminal to an existing channel session with live ledger sync.",
+    "category": "channels",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "skin",
+    "aliases": [
+      "theme",
+      "skins"
+    ],
+    "summary": "List, inspect, and apply terminal UI skins and themes.",
+    "category": "core",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "actions",
+    "aliases": [],
+    "summary": "List and execute governed actions and manage capability lifecycles",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "atlas",
+    "aliases": [],
+    "summary": "Explore capability atlas and catalog categorization",
+    "category": "runtime",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "autonomy",
+    "aliases": [],
+    "summary": "Manage quiet autonomy mode and background runs",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "background",
+    "aliases": [],
+    "summary": "Control background tasks and scheduled tasks",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "backup",
+    "aliases": [],
+    "summary": "Create and list system backup archives",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "board",
+    "aliases": [
+      "taskboard"
+    ],
+    "summary": "Inspect task boards and operational kanban",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "certify",
+    "aliases": [],
+    "summary": "Run system certification suites and contract audits",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "commitments",
+    "aliases": [],
+    "summary": "Inspect commitments ledger and active SLAs",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "config",
+    "aliases": [],
+    "summary": "View and manage system configuration keys",
+    "category": "config",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "cron",
+    "aliases": [],
+    "summary": "Manage scheduled cron tasks and recurrence rules",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "daily",
+    "aliases": [],
+    "summary": "Daily operational summary and agent telemetry",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "daemon",
+    "aliases": [],
+    "summary": "Control background daemon processes and services",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "deploy",
+    "aliases": [],
+    "summary": "Deploy 24/7 resident daemon on cloud or VPS hosts",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "devices",
+    "aliases": [],
+    "summary": "List and verify registered companion devices",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "directory",
+    "aliases": [],
+    "summary": "Inspect workspace directory structures and manifests",
+    "category": "runtime",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "dns",
+    "aliases": [],
+    "summary": "Inspect network discovery and proxy status",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "docs",
+    "aliases": [],
+    "summary": "Generate and serve system documentation",
+    "category": "core",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "exec-policy",
+    "aliases": [],
+    "summary": "Inspect and configure command execution policies",
+    "category": "security",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "health",
+    "aliases": [],
+    "summary": "Check health status across all runtime subsystems",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "goals",
+    "aliases": [],
+    "summary": "Define, track, and execute autonomous agent goals",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "hooks",
+    "aliases": [],
+    "summary": "Inspect and configure lifecycle event hooks",
+    "category": "runtime",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "host",
+    "aliases": [],
+    "summary": "Inspect host environment and presence state",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "infer",
+    "aliases": [],
+    "summary": "Run direct inference test queries against configured providers",
+    "category": "ai",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "mcp",
+    "aliases": [],
+    "summary": "Manage Model Context Protocol servers and client tool bridges",
+    "category": "tools",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "memory",
+    "aliases": [
+      "layered-memory"
+    ],
+    "summary": "Inspect and manage layered cognitive memory store",
+    "category": "runtime",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "message",
+    "aliases": [],
+    "summary": "Send direct messages across registered channel gateways",
+    "category": "channels",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "mnemos",
+    "aliases": [],
+    "summary": "Query and maintain persistent memory indexes",
+    "category": "runtime",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "workflows",
+    "aliases": [
+      "workflow"
+    ],
+    "summary": "Manage and trigger automated workflows and tasks",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "learn",
+    "aliases": [],
+    "summary": "Guided knowledge learning workflow",
+    "category": "ai",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "tools",
+    "aliases": [],
+    "summary": "Inspect available runtime tools and capabilities",
+    "category": "tools",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "gateway",
+    "aliases": [],
+    "summary": "Control gateway server and listener processes",
+    "category": "channels",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "node",
+    "aliases": [],
+    "summary": "Node host control and peer management",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "nodes",
+    "aliases": [],
+    "summary": "List and inspect node cluster participants",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "pairing",
+    "aliases": [],
+    "summary": "Manage device and client authentication pairing",
+    "category": "security",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "plugins",
+    "aliases": [
+      "plugin"
+    ],
+    "summary": "Manage, install, develop, and verify plugins",
+    "category": "plugins",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "proxy",
+    "aliases": [],
+    "summary": "Proxy service status, capture, and debug",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "qr",
+    "aliases": [],
+    "summary": "Render QR code for mobile client connection pairing",
+    "category": "security",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "reset",
+    "aliases": [],
+    "summary": "Reset local caches, transient state, and logs",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "sandbox",
+    "aliases": [],
+    "summary": "Manage isolated sandboxed execution environments",
+    "category": "security",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "satellite",
+    "aliases": [],
+    "summary": "Satellite nodes management and telemetry",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "state",
+    "aliases": [],
+    "summary": "Inspect and debug operational state stores",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "secrets",
+    "aliases": [],
+    "summary": "Inspect secret storage status and rotation metadata",
+    "category": "security",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "sessions",
+    "aliases": [],
+    "summary": "Inspect active and historical conversation sessions",
+    "category": "runtime",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "skills",
+    "aliases": [
+      "skill"
+    ],
+    "summary": "Discover, install, verify, and execute skills",
+    "category": "skills",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "system",
+    "aliases": [],
+    "summary": "Overall system diagnostic overview",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "swarm",
+    "aliases": [],
+    "summary": "Manage multi-agent swarm task distribution",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "tasks",
+    "aliases": [
+      "task"
+    ],
+    "summary": "Manage and trigger automated task workloads",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "uninstall",
+    "aliases": [],
+    "summary": "Cleanly uninstall and de-register services",
+    "category": "system",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "webhooks",
+    "aliases": [],
+    "summary": "Manage inbound webhook receiver configurations",
+    "category": "channels",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  },
+  {
+    "id": "xai",
+    "aliases": [],
+    "summary": "Inspect explainability logs and model decision traces",
+    "category": "ai",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "json",
+        "description": "Machine-readable output",
+        "valueType": "boolean"
+      }
+    ]
+  }
+]

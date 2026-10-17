@@ -266,6 +266,64 @@ const CODING_OWNED = new Set([
   'stats',
 ]);
 
+/**
+ * Generated agent-runtime commands (bin/lib/cli-commands.json, produced by
+ * scripts/generate-cli-command-table.ts from LazyCommandRegistry). The
+ * table only fills routing gaps: hand-tuned defs above and Code-owned
+ * commands always win, so the bin surface can never drift from the
+ * registry without the cli-commands:check gate failing first. Fail-soft on
+ * any read/parse error keeps the hand-tuned surface runnable.
+ */
+const GENERATED_TABLE_PATH = path.join(__dirname, 'cli-commands.json');
+const CATEGORY_TO_CLUSTER = {
+  core: 'setup-health',
+  system: 'setup-health',
+  channels: 'channels-memory',
+  ai: 'models-providers',
+  config: 'setup-health',
+  operations: 'operator',
+  runtime: 'operator',
+  tools: 'operator',
+  security: 'approvals-trust',
+  plugins: 'operator',
+  skills: 'operator',
+};
+(function mergeGeneratedCapabilities() {
+  let raw;
+  try {
+    raw = fs.readFileSync(GENERATED_TABLE_PATH, 'utf8');
+  } catch {
+    return;
+  }
+  let entries;
+  try {
+    entries = JSON.parse(raw);
+  } catch {
+    process.stderr.write('[capabilities] cli-commands.json is unreadable; ignoring generated table.\n');
+    return;
+  }
+  if (!Array.isArray(entries)) return;
+  const handKeys = new Set();
+  for (const def of CAPABILITY_DEFS) {
+    handKeys.add(def.command);
+    for (const alias of def.aliases || []) handKeys.add(String(alias).toLowerCase());
+  }
+  for (const entry of entries) {
+    const command = String((entry && entry.id) || '').trim().toLowerCase();
+    if (!command || handKeys.has(command) || CODING_OWNED.has(command)) continue;
+    const aliases = (Array.isArray(entry && entry.aliases) ? entry.aliases : [])
+      .map((alias) => String(alias).trim().toLowerCase())
+      .filter((alias) => alias && !alias.startsWith('-') && !handKeys.has(alias) && !CODING_OWNED.has(alias));
+    CAPABILITY_DEFS.push({
+      command,
+      aliases,
+      cluster: CATEGORY_TO_CLUSTER[String((entry && entry.category) || '')] || 'operator',
+      strategy: 'delegated',
+      summary: String((entry && entry.summary) || `${command} (agent runtime)`),
+    });
+  }
+})();
+
 /** @type {Map<string, CapabilityDef>} */
 const BY_NAME = (() => {
   const map = new Map();
