@@ -12,22 +12,22 @@ const mode = args.has('--write') ? 'write' : 'check';
 const pkg = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
 const generated = {
   '.': {
-    types: './dist/index.d.ts',
-    default: './dist/index.js',
+    types: './dist/src/index.d.ts',
+    default: './dist/src/index.js',
   },
 };
 
 for (const entry of discoverSdkEntries()) {
   generated[`./sdk/${entry.exportName}`] = {
-    types: `./dist/sdk/${entry.distName}.d.ts`,
-    default: `./dist/sdk/${entry.distName}.js`,
+    types: `./dist/src/sdk/${entry.distName}.d.ts`,
+    default: `./dist/src/sdk/${entry.distName}.js`,
   };
 }
 
 if (fs.existsSync(path.join(sourceSdkRoot, 'index.ts'))) {
   generated['./sdk'] = {
-    types: './dist/sdk/index.d.ts',
-    default: './dist/sdk/index.js',
+    types: './dist/src/sdk/index.d.ts',
+    default: './dist/src/sdk/index.js',
   };
 }
 

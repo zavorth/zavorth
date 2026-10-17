@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 /**
- * Launch the internal agent runtime (`dist/zavorth-cli.js`).
+ * Launch the internal agent runtime (`dist/src/zavorth-cli.js`).
  *
  * Used by:
  *  - product delegated capabilities (`zavorth chat`, `zavorth memory`, …)
@@ -27,7 +27,7 @@ function launchAgentRuntime(userArgs, options) {
   const opts = options || {};
   const projectRoot =
     opts.projectRoot || path.resolve(__dirname, '..', '..');
-  const cliPath = path.join(projectRoot, 'dist', 'zavorth-cli.js');
+  const cliPath = path.join(projectRoot, 'dist', 'src', 'zavorth-cli.js');
   const cwd = opts.cwd || process.cwd();
   const baseEnv = opts.env || process.env;
   const shouldExit = opts.exit !== false;
@@ -38,7 +38,7 @@ function launchAgentRuntime(userArgs, options) {
       [
         'Zavorth agent runtime build not found.',
         '',
-        'Cause: dist/zavorth-cli.js was not found.',
+        'Cause: dist/src/zavorth-cli.js was not found.',
         'Some product commands (chat, memory, workflows, …) need this build.',
         '',
         'From a cloned repo:',

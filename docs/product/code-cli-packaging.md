@@ -14,7 +14,7 @@ How the monorepo ships and develops the **Zavorth terminal CLI** (Code TUI + mon
 | **Public bin** | monorepo root `bin/zavorth.js` → npm `bin.zavorth` | **Only** user-facing CLI on PATH |
 | **Code workspace** | `packages/code/` (`@zavorth/code`) | Bun workspace home for the coding TUI tree |
 | **TUI package** | `packages/code/cli` (`@zavorth/cli`) | Coding shell (OpenTUI); **no** separate public npm bin |
-| **Internal agent runtime** | `dist/zavorth-cli.js` | Backend for some delegated `zavorth <cmd>` capabilities — not a second product |
+| **Internal agent runtime** | `dist/src/zavorth-cli.js` | Backend for some delegated `zavorth <cmd>` capabilities — not a second product |
 
 **Policy:** single public bin only. Do not reintroduce `zavorth-code` (or any second coding CLI) on PATH or in root `package.json` `bin`.
 

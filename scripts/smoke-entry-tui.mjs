@@ -190,7 +190,7 @@ function main() {
     'src',
     'index.ts',
   );
-  const legacyDist = path.join(root, 'dist', 'zavorth-cli.js');
+  const legacyDist = path.join(root, 'dist', 'src', 'zavorth-cli.js');
 
   assert(fs.existsSync(binZavorth), `missing ${binZavorth}`);
   assert(!fs.existsSync(path.join(root, 'bin', 'zavorth-code.js')), 'zavorth-code.js must not be a public bin');
@@ -337,8 +337,8 @@ function main() {
     assert(noDist.status === 1, `expected exit 1 without dist, got ${noDist.status}`);
     const err = String(noDist.stderr || '') + String(noDist.stdout || '');
     assert(
-      /dist\/zavorth-cli\.js/i.test(err) || /Zavorth CLI build not found/i.test(err),
-      `agent hatch without dist should mention dist/zavorth-cli.js: ${err.slice(0, 500)}`,
+      /dist\/src\/zavorth-cli\.js/i.test(err) || /Zavorth CLI build not found/i.test(err),
+      `agent hatch without dist should mention dist/src/zavorth-cli.js: ${err.slice(0, 500)}`,
     );
     assert(
       !/Zavorth Coding CLI not found/i.test(err),

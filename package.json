@@ -3,68 +3,68 @@
   "version": "2.0.0",
   "description": "Zavorth - local-first governed AI agent runtime with onboarding, CLI, API and supervised execution",
   "license": "MIT",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
     },
     "./sdk": {
-      "types": "./dist/sdk/index.d.ts",
-      "default": "./dist/sdk/index.js"
+      "types": "./dist/src/sdk/index.d.ts",
+      "default": "./dist/src/sdk/index.js"
     },
     "./sdk/agent-runtime-bridge": {
-      "types": "./dist/sdk/agent-runtime-bridge.d.ts",
-      "default": "./dist/sdk/agent-runtime-bridge.js"
+      "types": "./dist/src/sdk/agent-runtime-bridge.d.ts",
+      "default": "./dist/src/sdk/agent-runtime-bridge.js"
     },
     "./sdk/capabilities": {
-      "types": "./dist/sdk/capabilities.d.ts",
-      "default": "./dist/sdk/capabilities.js"
+      "types": "./dist/src/sdk/capabilities.d.ts",
+      "default": "./dist/src/sdk/capabilities.js"
     },
     "./sdk/channel-mesh-expansion": {
-      "types": "./dist/sdk/channel-mesh-expansion.d.ts",
-      "default": "./dist/sdk/channel-mesh-expansion.js"
+      "types": "./dist/src/sdk/channel-mesh-expansion.d.ts",
+      "default": "./dist/src/sdk/channel-mesh-expansion.js"
     },
     "./sdk/contracts": {
-      "types": "./dist/sdk/contracts.d.ts",
-      "default": "./dist/sdk/contracts.js"
+      "types": "./dist/src/sdk/contracts.d.ts",
+      "default": "./dist/src/sdk/contracts.js"
     },
     "./sdk/CustomToolDescriptor": {
-      "types": "./dist/sdk/CustomToolDescriptor.d.ts",
-      "default": "./dist/sdk/CustomToolDescriptor.js"
+      "types": "./dist/src/sdk/CustomToolDescriptor.d.ts",
+      "default": "./dist/src/sdk/CustomToolDescriptor.js"
     },
     "./sdk/ExtensionToolFingerprint": {
-      "types": "./dist/sdk/ExtensionToolFingerprint.d.ts",
-      "default": "./dist/sdk/ExtensionToolFingerprint.js"
+      "types": "./dist/src/sdk/ExtensionToolFingerprint.d.ts",
+      "default": "./dist/src/sdk/ExtensionToolFingerprint.js"
     },
     "./sdk/ExtensionToolValidation": {
-      "types": "./dist/sdk/ExtensionToolValidation.d.ts",
-      "default": "./dist/sdk/ExtensionToolValidation.js"
+      "types": "./dist/src/sdk/ExtensionToolValidation.d.ts",
+      "default": "./dist/src/sdk/ExtensionToolValidation.js"
     },
     "./sdk/functional-closure": {
-      "types": "./dist/sdk/functional-closure.d.ts",
-      "default": "./dist/sdk/functional-closure.js"
+      "types": "./dist/src/sdk/functional-closure.d.ts",
+      "default": "./dist/src/sdk/functional-closure.js"
     },
     "./sdk/internal": {
-      "types": "./dist/sdk/internal.d.ts",
-      "default": "./dist/sdk/internal.js"
+      "types": "./dist/src/sdk/internal.d.ts",
+      "default": "./dist/src/sdk/internal.js"
     },
     "./sdk/memory-document-terminal-pack": {
-      "types": "./dist/sdk/memory-document-terminal-pack.d.ts",
-      "default": "./dist/sdk/memory-document-terminal-pack.js"
+      "types": "./dist/src/sdk/memory-document-terminal-pack.d.ts",
+      "default": "./dist/src/sdk/memory-document-terminal-pack.js"
     },
     "./sdk/module": {
-      "types": "./dist/sdk/module/index.d.ts",
-      "default": "./dist/sdk/module/index.js"
+      "types": "./dist/src/sdk/module/index.d.ts",
+      "default": "./dist/src/sdk/module/index.js"
     },
     "./sdk/native-companion-device-pack": {
-      "types": "./dist/sdk/native-companion-device-pack.d.ts",
-      "default": "./dist/sdk/native-companion-device-pack.js"
+      "types": "./dist/src/sdk/native-companion-device-pack.d.ts",
+      "default": "./dist/src/sdk/native-companion-device-pack.js"
     },
     "./sdk/plugin-os": {
-      "types": "./dist/sdk/plugin-os.d.ts",
-      "default": "./dist/sdk/plugin-os.js"
+      "types": "./dist/src/sdk/plugin-os.d.ts",
+      "default": "./dist/src/sdk/plugin-os.js"
     },
     "./plugin-sdk": {
       "types": "./packages/plugin-sdk/src/index.d.ts",
@@ -75,68 +75,68 @@
       "default": "./packages/plugin-sdk/src/index.js"
     },
     "./sdk/provider-mesh-expansion": {
-      "types": "./dist/sdk/provider-mesh-expansion.d.ts",
-      "default": "./dist/sdk/provider-mesh-expansion.js"
+      "types": "./dist/src/sdk/provider-mesh-expansion.d.ts",
+      "default": "./dist/src/sdk/provider-mesh-expansion.js"
     },
     "./sdk/public": {
-      "types": "./dist/sdk/public.d.ts",
-      "default": "./dist/sdk/public.js"
+      "types": "./dist/src/sdk/public.d.ts",
+      "default": "./dist/src/sdk/public.js"
     },
     "./sdk/qa-security-release-certification-pack": {
-      "types": "./dist/sdk/qa-security-release-certification-pack.d.ts",
-      "default": "./dist/sdk/qa-security-release-certification-pack.js"
+      "types": "./dist/src/sdk/qa-security-release-certification-pack.d.ts",
+      "default": "./dist/src/sdk/qa-security-release-certification-pack.js"
     },
     "./sdk/runtime/codex": {
-      "types": "./dist/sdk/runtime-codex.d.ts",
-      "default": "./dist/sdk/runtime-codex.js"
+      "types": "./dist/src/sdk/runtime-codex.d.ts",
+      "default": "./dist/src/sdk/runtime-codex.js"
     },
     "./sdk/runtime/openshell": {
-      "types": "./dist/sdk/runtime-openshell.d.ts",
-      "default": "./dist/sdk/runtime-openshell.js"
+      "types": "./dist/src/sdk/runtime-openshell.d.ts",
+      "default": "./dist/src/sdk/runtime-openshell.js"
     },
     "./sdk/sales-pack": {
-      "types": "./dist/sdk/sales-pack.d.ts",
-      "default": "./dist/sdk/sales-pack.js"
+      "types": "./dist/src/sdk/sales-pack.d.ts",
+      "default": "./dist/src/sdk/sales-pack.js"
     },
     "./sdk/semantic-channel-mesh-certification": {
-      "types": "./dist/sdk/semantic-channel-mesh-certification.d.ts",
-      "default": "./dist/sdk/semantic-channel-mesh-certification.js"
+      "types": "./dist/src/sdk/semantic-channel-mesh-certification.d.ts",
+      "default": "./dist/src/sdk/semantic-channel-mesh-certification.js"
     },
     "./sdk/semantic-memory-document-terminal-certification": {
-      "types": "./dist/sdk/semantic-memory-document-terminal-certification.d.ts",
-      "default": "./dist/sdk/semantic-memory-document-terminal-certification.js"
+      "types": "./dist/src/sdk/semantic-memory-document-terminal-certification.d.ts",
+      "default": "./dist/src/sdk/semantic-memory-document-terminal-certification.js"
     },
     "./sdk/semantic-native-companion-device-capability-certification": {
-      "types": "./dist/sdk/semantic-native-companion-device-capability-certification.d.ts",
-      "default": "./dist/sdk/semantic-native-companion-device-capability-certification.js"
+      "types": "./dist/src/sdk/semantic-native-companion-device-capability-certification.d.ts",
+      "default": "./dist/src/sdk/semantic-native-companion-device-capability-certification.js"
     },
     "./sdk/semantic-plugin-package-certification": {
-      "types": "./dist/sdk/semantic-plugin-package-certification.d.ts",
-      "default": "./dist/sdk/semantic-plugin-package-certification.js"
+      "types": "./dist/src/sdk/semantic-plugin-package-certification.d.ts",
+      "default": "./dist/src/sdk/semantic-plugin-package-certification.js"
     },
     "./sdk/semantic-provider-mesh-certification": {
-      "types": "./dist/sdk/semantic-provider-mesh-certification.d.ts",
-      "default": "./dist/sdk/semantic-provider-mesh-certification.js"
+      "types": "./dist/src/sdk/semantic-provider-mesh-certification.d.ts",
+      "default": "./dist/src/sdk/semantic-provider-mesh-certification.js"
     },
     "./sdk/semantic-qa-security-release-certification": {
-      "types": "./dist/sdk/semantic-qa-security-release-certification.d.ts",
-      "default": "./dist/sdk/semantic-qa-security-release-certification.js"
+      "types": "./dist/src/sdk/semantic-qa-security-release-certification.d.ts",
+      "default": "./dist/src/sdk/semantic-qa-security-release-certification.js"
     },
     "./sdk/semantic-skill-ecosystem-certification": {
-      "types": "./dist/sdk/semantic-skill-ecosystem-certification.d.ts",
-      "default": "./dist/sdk/semantic-skill-ecosystem-certification.js"
+      "types": "./dist/src/sdk/semantic-skill-ecosystem-certification.d.ts",
+      "default": "./dist/src/sdk/semantic-skill-ecosystem-certification.js"
     },
     "./sdk/skill-ecosystem-pack": {
-      "types": "./dist/sdk/skill-ecosystem-pack.d.ts",
-      "default": "./dist/sdk/skill-ecosystem-pack.js"
+      "types": "./dist/src/sdk/skill-ecosystem-pack.d.ts",
+      "default": "./dist/src/sdk/skill-ecosystem-pack.js"
     },
     "./sdk/version": {
-      "types": "./dist/sdk/version.d.ts",
-      "default": "./dist/sdk/version.js"
+      "types": "./dist/src/sdk/version.d.ts",
+      "default": "./dist/src/sdk/version.js"
     },
     "./sdk/ZavorthExtensionFacade": {
-      "types": "./dist/sdk/ZavorthExtensionFacade.d.ts",
-      "default": "./dist/sdk/ZavorthExtensionFacade.js"
+      "types": "./dist/src/sdk/ZavorthExtensionFacade.d.ts",
+      "default": "./dist/src/sdk/ZavorthExtensionFacade.js"
     },
     "./package.json": "./package.json"
   },
@@ -204,9 +204,10 @@
     "dev:supervised": "npx tsx src/host.ts",
     "devtools:setup-demo": "npx tsx devtools/cli/zavorth-setup-demo.ts",
     "devtools:setup-demo:json": "npx tsx devtools/cli/zavorth-setup-demo.ts --json",
+    "dist:freshness": "node scripts/check-dist-freshness.mjs",
     "final-absorption-certify": "npx tsx scripts/final-absorption-certify.ts",
     "final-absorption-certify:json": "npx tsx scripts/final-absorption-certify.ts --json",
-    "gate": "npm run typecheck && npm run test:parity && npm run check:ai-gateway",
+    "gate": "npm run typecheck && npm run dist:freshness && npm run test:parity && npm run check:ai-gateway",
     "i18n:check": "node scripts/i18n-english-bleed-check.mjs",
     "i18n:coverage": "node scripts/i18n-coverage-diff.mjs",
     "i18n:dup-keys": "node scripts/i18n-check.mjs",
@@ -235,7 +236,7 @@
     "security:preset": "npx tsx scripts/security-preset.ts",
     "security:secrets": "node scripts/secret-guard-check.mjs",
     "security:supply-chain": "npx tsx scripts/supply-chain-check.ts",
-    "start:supervised": "node -r ./scripts/register-zavorth-paths.cjs dist/host.js",
+    "start:supervised": "node -r ./scripts/register-zavorth-paths.cjs dist/src/host.js",
     "surfaces:check": "node scripts/check-surface-syntax.mjs",
     "test": "node scripts/run-jest-ci-groups.mjs",
     "test:approval": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/services/approval/",

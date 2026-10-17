@@ -995,7 +995,7 @@ async function tryDefaultLlmChat(prompt: string): Promise<string | null> {
     const candidates = [
       path.resolve(__dirname, 'llm/LlmRuntimeService.js'),
       path.resolve(__dirname, 'llm/LlmRuntimeService.ts'),
-      path.resolve(process.cwd(), 'dist/services/llm/LlmRuntimeService.js'),
+      path.resolve(process.cwd(), 'dist/src/services/llm/LlmRuntimeService.js'),
       path.resolve(process.cwd(), 'src/services/llm/LlmRuntimeService.js'),
     ];
     // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require

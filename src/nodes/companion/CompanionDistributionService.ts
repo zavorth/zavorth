@@ -75,7 +75,7 @@ export class CompanionDistributionService {
 
   constructor(runtime: CompanionDistributionRuntime = {}) {
     this.projectRoot = runtime.projectRoot || path.resolve(process.cwd());
-    this.distEntry = runtime.distEntry || path.resolve(this.projectRoot, 'dist', 'companion.js');
+    this.distEntry = runtime.distEntry || path.resolve(this.projectRoot, 'dist', 'src', 'companion.js');
     this.appEntry = runtime.appEntry || path.resolve(this.projectRoot, 'apps', 'zavorth-companion', 'index.js');
     this.appPackageFile = runtime.appPackageFile || path.resolve(this.projectRoot, 'apps', 'zavorth-companion', 'package.json');
     this.existsSync = runtime.existsSync || fs.existsSync.bind(fs);

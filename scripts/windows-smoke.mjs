@@ -36,18 +36,18 @@ try {
 }
 
 // 2) dist entry if built
-const distIndex = path.join(root, 'dist', 'index.js');
+const distIndex = path.join(root, 'dist', 'src', 'index.js');
 if (fs.existsSync(distIndex)) {
-  ok('dist/index.js present');
+  ok('dist/src/index.js present');
 } else {
-  console.log('[windows-smoke] skip dist/index.js (not built yet)');
+  console.log('[windows-smoke] skip dist/src/index.js (not built yet)');
 }
 
 // 3) CLI help via node entry (bin/zavorth.js or dist)
 const binCandidates = [
   path.join(root, 'bin', 'zavorth.js'),
   path.join(root, 'dist', 'cli', 'index.js'),
-  path.join(root, 'dist', 'zavorth-cli.js'),
+  path.join(root, 'dist', 'src', 'zavorth-cli.js'),
 ].filter((p) => fs.existsSync(p));
 
 if (binCandidates.length > 0) {

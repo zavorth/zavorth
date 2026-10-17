@@ -6,10 +6,10 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
-const hostScript = path.resolve(projectRoot, 'dist', 'host.js');
+const hostScript = path.resolve(projectRoot, 'dist', 'src', 'host.js');
 
 if (!fs.existsSync(hostScript)) {
-  console.error('Could not find dist/host.js. Run "npm run build" before using "npm run start:full".');
+  console.error('Could not find dist/src/host.js. Run "npm run build" before using "npm run start:full".');
   process.exit(1);
 }
 

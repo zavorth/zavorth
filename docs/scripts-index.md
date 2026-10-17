@@ -13,7 +13,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run runtime-api-v1:check` | `jest tests/api/public/RuntimeApiV1GuiReadiness.test.ts tests/services/CanonicalPublicApiService.test.ts tests/services/PublicRuntimeEventService.test.ts tests/services/ZavorthControlContractAdapterService.test.ts tests/services/ZavorthDailyUseGuiCertificationService.test.ts tests/ai-gateway/zavorthControl/ZavorthControlDailyUseGuiCertification.test.ts --runInBand` |
 | `npm run runtime:build` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc` |
 | `npm run runtime:check` | `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit` |
-| `npm run start:supervised` | `node -r ./scripts/register-zavorth-paths.cjs dist/host.js` |
+| `npm run start:supervised` | `node -r ./scripts/register-zavorth-paths.cjs dist/src/host.js` |
 
 ## Certification & Verification (12)
 
@@ -173,7 +173,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run command` | `node scripts/zavorth-command.mjs` |
 | `npm run command:list` | `node scripts/zavorth-command.mjs --list` |
 | `npm run companion:start` | `node apps/zavorth-companion/index.js` |
-| `npm run cost-savings` | `node -e "const {CostSavingsDashboardService}=require('./dist/services/CostSavingsDashboardService.js'); console.log(JSON.stringify(new CostSavingsDashboardService().buildSnapshot(),null,2))"` |
+| `npm run cost-savings` | `node -e "const {CostSavingsDashboardService}=require('./dist/src/services/CostSavingsDashboardService.js'); console.log(JSON.stringify(new CostSavingsDashboardService().buildSnapshot(),null,2))"` |
 | `npm run daily:certify` | `npm run zavorth:documentation-repo-final:check --silent` |
 | `npm run dev` | `npx nodemon --watch src --ext ts --exec "npx tsx src/index.ts"` |
 | `npm run dev:supervised` | `npx tsx src/host.ts` |

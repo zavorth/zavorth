@@ -272,7 +272,7 @@ function buildContinuousSecuritySnapshot(input: {
     controls: REQUIRED_SECURITY_CONTROL_FILES.map((modulePath) =>
       fingerprintFirstExisting(input.projectRoot, [
         path.join('src', `${modulePath}.ts`),
-        path.join('dist', `${modulePath}.js`),
+        path.join('dist', 'src', `${modulePath}.js`),
       ], modulePath),
     ),
     commandCatalog: fingerprintCommandCatalog(input.projectRoot),

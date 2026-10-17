@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-const { ChannelProviderDoctorService } = await import('../dist/services/ChannelProviderDoctorService.js');
+const { ChannelProviderDoctorService } = await import('../dist/src/services/ChannelProviderDoctorService.js');
 
 async function main() {
   const argv = process.argv.slice(2);

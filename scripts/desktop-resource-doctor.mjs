@@ -5,7 +5,7 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-const distServicePath = path.resolve(scriptDir, '../dist/services/DesktopResourcePlaneService.js');
+const distServicePath = path.resolve(scriptDir, '../dist/src/services/DesktopResourcePlaneService.js');
 
 async function main() {
   const argv = process.argv.slice(2);

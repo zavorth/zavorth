@@ -20,7 +20,7 @@ zavorth <capability> …   → product capability layer
 |----------|---------|
 | **native** | Implemented in product entry (no agent dist required) |
 | **hybrid** | Bare / flags-only command is a **native summary**; some safe positionals stay native; others **delegate** to the agent runtime |
-| **delegated** | Same UX as `zavorth <cmd>`; runs the **product agent runtime** (`dist/zavorth-cli.js`) under the same public name |
+| **delegated** | Same UX as `zavorth <cmd>`; runs the **product agent runtime** (`dist/src/zavorth-cli.js`) under the same public name |
 | **coding-owned** | Not intercepted; passed through to Code TUI / Code yargs |
 
 Delegated is a **product backend**, not a second CLI. Users run `zavorth chat`, `zavorth memory`, etc. — no special hatch.
@@ -114,7 +114,7 @@ zavorth setup apply --json    # path + key names only
 
 ## Still delegated (honest residual)
 
-These still require `dist/zavorth-cli.js` (or Control UI) for full UX:
+These still require `dist/src/zavorth-cli.js` (or Control UI) for full UX:
 
 | Area | Why still delegated |
 |------|---------------------|

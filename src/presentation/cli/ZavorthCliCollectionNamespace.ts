@@ -900,13 +900,13 @@ export async function runHealth(root: string, args: string[]) {
       try {
         const missionGate =
           existsSync(path.join(root, 'src', 'services', 'AgentMissionCompletionGate.ts')) ||
-          existsSync(path.join(root, 'dist', 'services', 'AgentMissionCompletionGate.js'));
+          existsSync(path.join(root, 'dist', 'src', 'services', 'AgentMissionCompletionGate.js'));
         const budget =
           existsSync(path.join(root, 'src', 'services', 'AgentRuntimeBudgetEnforcementService.ts')) ||
-          existsSync(path.join(root, 'dist', 'services', 'AgentRuntimeBudgetEnforcementService.js'));
+          existsSync(path.join(root, 'dist', 'src', 'services', 'AgentRuntimeBudgetEnforcementService.js'));
         const memory =
           existsSync(path.join(root, 'src', 'services', 'AgentProvenanceMemoryService.ts')) ||
-          existsSync(path.join(root, 'dist', 'services', 'AgentProvenanceMemoryService.js'));
+          existsSync(path.join(root, 'dist', 'src', 'services', 'AgentProvenanceMemoryService.js'));
         const ready = missionGate && budget && memory;
         return {
           status: ready ? ('healthy' as const) : ('attention' as const),

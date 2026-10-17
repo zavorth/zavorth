@@ -2,8 +2,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import { config } from '../dist/config/index.js';
-import { AIGatewayProxyService } from '../dist/services/AIGatewayProxyService.js';
+import { config } from '../dist/src/config/index.js';
+import { AIGatewayProxyService } from '../dist/src/services/AIGatewayProxyService.js';
 
 function ensureGatewayOverlay() {
   const normalizedToken = String(config.cloudflareAiGatewayToken || '').trim();

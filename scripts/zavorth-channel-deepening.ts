@@ -1,4 +1,4 @@
-import { ZavorthChannelDeepeningService } from '../src/services/ZavorthChannelDeepeningService.js';
+import { ZavorthChannelDeepeningService } from '../src/domain/channels/application/services/ZavorthChannelDeepeningService.js';
 
 async function main() {
   const asJson = process.argv.includes('--json');

@@ -1,5 +1,5 @@
 import readline from 'readline';
-import { FirecrackerSandboxRuntime } from '../dist/services/sandbox/FirecrackerSandboxRuntime.js';
+import { FirecrackerSandboxRuntime } from '../dist/src/services/sandbox/FirecrackerSandboxRuntime.js';
 
 const runtime = new FirecrackerSandboxRuntime();
 

@@ -8,7 +8,7 @@
  *   node scripts/smoke-web-browser-actions.mjs
  */
 
-import { ZavorthActionGateway } from '../dist/runtime/actions/ZavorthActionGateway.js';
+import { ZavorthActionGateway } from '../dist/src/runtime/actions/ZavorthActionGateway.js';
 
 const BOLD = '\x1b[1m';
 const GREEN = '\x1b[32m';

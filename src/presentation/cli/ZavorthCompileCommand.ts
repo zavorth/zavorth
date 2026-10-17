@@ -124,11 +124,11 @@ function checkNodeVersion(): { ok: boolean; label: string; detail: string } {
 }
 
 function checkBuildExists(): { ok: boolean; label: string; detail: string } {
-  const cliPath = path.join(process.cwd(), 'dist', 'zavorth-cli.js');
+  const cliPath = path.join(process.cwd(), 'dist', 'src', 'zavorth-cli.js');
   const exists = fs.existsSync(cliPath);
   return {
     ok: exists,
-    label: 'Build output (dist/zavorth-cli.js)',
+    label: 'Build output (dist/src/zavorth-cli.js)',
     detail: exists ? 'Found.'
       : 'Not found. Run `npm run build` first.',
   };

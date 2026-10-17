@@ -35,8 +35,11 @@ export async function printCliPanel(title: string, lines: string[], type: 'defau
 }
 
 export const entryDir = path.dirname(path.resolve(process.argv[1] || process.cwd()));
-export const runningFromDist = path.basename(entryDir).toLowerCase() === 'dist';
-export const projectRoot = runningFromDist ? path.resolve(entryDir, '..') : path.resolve(entryDir, '..');
+// Compiled output mirrors the tsconfig rootDirs layout at dist/src/**.
+export const runningFromDist =
+  path.basename(entryDir).toLowerCase() === 'src' &&
+  path.basename(path.dirname(entryDir)).toLowerCase() === 'dist';
+export const projectRoot = runningFromDist ? path.resolve(entryDir, '..', '..') : path.resolve(entryDir, '..');
 
 export const PUBLIC_COMMANDS = [
   'chat',

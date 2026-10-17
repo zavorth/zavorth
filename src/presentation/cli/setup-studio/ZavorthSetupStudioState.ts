@@ -421,7 +421,7 @@ function buildHooksReadiness(projectRoot: string, plannedEnabled = false): Zavor
 }
 
 function buildGatewayReadiness(projectRoot: string): ZavorthSetupStudioGatewayReadiness {
-  const distHost = path.join(projectRoot, 'dist', 'host.js');
+  const distHost = path.join(projectRoot, 'dist', 'src', 'host.js');
   const srcHost = path.join(projectRoot, 'src', 'host.ts');
   const installed = fs.existsSync(distHost) || fs.existsSync(srcHost);
   return {

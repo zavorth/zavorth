@@ -23,8 +23,8 @@ export class SwarmExecutor implements IExecutor {
     const defaultIsolation = process.env.ZAVORTH_SWARM_DEFAULT_ISOLATION;
     const isIsolated = defaultIsolation === 'docker' || (defaultIsolation === 'wsl' && process.platform === 'win32');
 
-    const zavorthCliPath = isIsolated ? './dist/zavorth-cli.js'
-      : (process.env.ZAVORTH_CLI_PATH || path.resolve(process.cwd(), 'dist/zavorth-cli.js'));
+    const zavorthCliPath = isIsolated ? './dist/src/zavorth-cli.js'
+      : (process.env.ZAVORTH_CLI_PATH || path.resolve(process.cwd(), 'dist/src/zavorth-cli.js'));
 
     const baseCommand = isIsolated ? 'node' : process.execPath;
 

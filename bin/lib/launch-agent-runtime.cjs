@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 /**
- * Launch the internal agent runtime (`dist/zavorth-cli.js`).
+ * Launch the internal agent runtime (`dist/src/zavorth-cli.js`).
  *
  * Used by:
  *  - product delegated capabilities (`zavorth chat`, `zavorth memory`, …)
@@ -27,8 +27,8 @@ function launchAgentRuntime(userArgs, options) {
   const opts = options || {};
   const projectRoot = opts.projectRoot || path.resolve(__dirname, '..', '..');
   const mainJsPath = path.join(projectRoot, 'dist', 'cli', 'main.js');
-  const legacyCliPath = path.join(projectRoot, 'dist', 'zavorth-cli.js');
-  // Prefer the public product CLI (dist/zavorth-cli.js) — it is the
+  const legacyCliPath = path.join(projectRoot, 'dist', 'src', 'zavorth-cli.js');
+  // Prefer the public product CLI (dist/src/zavorth-cli.js) — it is the
   // ZAVORTH_PUBLIC_CLI entry with the full builtin command surface
   // (ready, status, providers, doctor, capabilities, ...). The modern
   // dist/cli/main.js bootstrap is the legacy full-runtime entry and
@@ -44,7 +44,7 @@ function launchAgentRuntime(userArgs, options) {
       [
         'Zavorth agent runtime build not found.',
         '',
-        'Cause: dist/zavorth-cli.js was not found.',
+        'Cause: dist/src/zavorth-cli.js was not found.',
         'Some product commands (chat, memory, workflows, …) need this build.',
         '',
         'From a cloned repo:',
