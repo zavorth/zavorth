@@ -360,8 +360,14 @@ export class EnvironmentDiscoveryService {
       {
         id: 'whatsapp',
         name: 'WhatsApp Business / Web',
-        configured: Boolean(process.env.WHATSAPP_SESSION_PATH || process.env.WHATSAPP_TOKEN),
-        detail: process.env.WHATSAPP_TOKEN ? 'Token detected' : undefined,
+        configured: Boolean(
+          process.env.WHATSAPP_PROVIDER
+            || process.env.WHATSAPP_SESSION_DIR
+            || process.env.WHATSAPP_ACCESS_TOKEN
+            || process.env.WHATSAPP_SESSION_PATH
+            || process.env.WHATSAPP_TOKEN,
+        ),
+        detail: (process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_TOKEN) ? 'Token detected' : undefined,
       },
     ];
   }

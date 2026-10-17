@@ -2,6 +2,7 @@ import type { SurfacePlatformDescriptor, SurfaceReadinessResult } from '../../..
 import { config } from '../../../../config/index.js';
 import { DiscordBootPolicyService } from './DiscordBootPolicyService.js';
 import { startWhatsAppBridgeSupervisorSidecar } from './whatsappBridgeAutostart.js';
+import { describeWhatsAppReadiness } from './whatsapp/whatsappChannelContract.js';
 import { getChannelSetupGuidanceRegistry } from '../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { telegramSetupGuidance } from './telegram/telegramSetupGuidance.js';
 import { discordSetupGuidance } from './discord/discordSetupGuidance.js';
@@ -134,14 +135,12 @@ export const whatsappDescriptor: SurfacePlatformDescriptor = {
     ],
   },
   probeReadiness: (env = process.env) => {
-    const hasBridge = Boolean(env.WHATSAPP_BRIDGE_URL || env.WHATSAPP_WEBHOOK_URL || env.WHATSAPP_API_KEY);
+    const readiness = describeWhatsAppReadiness(env);
     return {
-      ready: hasBridge,
-      status: hasBridge ? 'pass' : 'warn',
-      reason: hasBridge
-        ? 'WhatsApp bridge configured.'
-        : 'WhatsApp is not configured (missing WHATSAPP_BRIDGE_URL or WHATSAPP_WEBHOOK_URL).',
-      mode: hasBridge ? 'live' : 'unavailable',
+      ready: readiness.ready,
+      status: readiness.ready ? 'pass' : 'warn',
+      reason: readiness.reason,
+      mode: readiness.mode,
       fixCommand: 'zavorth channels whatsapp',
     };
   },

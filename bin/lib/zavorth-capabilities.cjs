@@ -128,7 +128,7 @@ const CHANNEL_ENV_HINTS = [
   { id: 'telegram', label: 'Telegram', envKeys: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_TOKEN'] },
   { id: 'discord', label: 'Discord', envKeys: ['DISCORD_BOT_TOKEN', 'DISCORD_TOKEN'] },
   { id: 'slack', label: 'Slack', envKeys: ['SLACK_BOT_TOKEN', 'SLACK_TOKEN'] },
-  { id: 'whatsapp', label: 'WhatsApp', envKeys: ['WHATSAPP_TOKEN', 'WA_TOKEN'] },
+  { id: 'whatsapp', label: 'WhatsApp', envKeys: ['WHATSAPP_PROVIDER', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_SESSION_DIR', 'WHATSAPP_TOKEN'] },
   { id: 'email', label: 'Email SMTP', envKeys: ['EMAIL_SMTP_URL', 'SMTP_URL'] },
 ];
 
