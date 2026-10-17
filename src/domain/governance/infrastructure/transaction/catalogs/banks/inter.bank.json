@@ -1,0 +1,48 @@
+{
+  "id": "banco-inter",
+  "displayName": "Banco Inter PJ Pix BaaS",
+  "country": "BR",
+  "baseUrl": "https://cdpj.partners.bancointer.com.br",
+  "auth": {
+    "kind": "mtls_oauth2",
+    "tokenEndpoint": "https://cdpj.partners.bancointer.com.br/oauth/v2/token",
+    "certVaultRef": "INTER_CERT_PATH",
+    "keyVaultRef": "INTER_KEY_PATH",
+    "clientIdVaultRef": "INTER_CLIENT_ID",
+    "clientSecretVaultRef": "INTER_CLIENT_SECRET",
+    "scopes": ["pix.write", "pix.read"]
+  },
+  "supportedRails": ["pix"],
+  "endpoints": {
+    "rehearse": {
+      "path": "/pix/v2/cobv",
+      "method": "POST",
+      "headers": {
+        "x-zavorth-mode": "rehearse"
+      },
+      "bodyTemplate": "{\"chave\":\"{{recipient}}\",\"valor\":{\"original\":\"{{amount}}\"}}",
+      "responseExtractors": {
+        "transactionIdPath": "txid",
+        "copiaEColaPath": "pixCopiaECola"
+      }
+    },
+    "execute": {
+      "path": "/pix/v2/pix",
+      "method": "POST",
+      "headers": {
+        "x-idempotency-key": "{{txid}}"
+      },
+      "bodyTemplate": "{\"valor\":\"{{amount}}\",\"chave\":\"{{recipient}}\",\"descricao\":\"{{description}}\"}",
+      "responseExtractors": {
+        "transactionIdPath": "endToEndId",
+        "feePath": "tarifa",
+        "statusPath": "status"
+      }
+    }
+  },
+  "limits": {
+    "maxPerTransaction": 5000,
+    "currency": "BRL"
+  },
+  "timeoutMs": 10000
+}

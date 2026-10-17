@@ -1,0 +1,44 @@
+{
+  "id": "celcoin-baas",
+  "displayName": "Celcoin BaaS Pix & Payments",
+  "country": "BR",
+  "baseUrl": "https://baas.celcoin.com.br",
+  "auth": {
+    "kind": "api_key",
+    "headerName": "x-celcoin-api-key",
+    "keyVaultRef": "CELCOIN_CLIENT_SECRET"
+  },
+  "supportedRails": ["pix"],
+  "endpoints": {
+    "rehearse": {
+      "path": "/v5/pix/charge",
+      "method": "POST",
+      "headers": {
+        "x-zavorth-mode": "rehearse"
+      },
+      "bodyTemplate": "{\"key\":\"{{recipient}}\",\"amount\":\"{{amount}}\"}",
+      "responseExtractors": {
+        "transactionIdPath": "transactionId",
+        "copiaEColaPath": "emv"
+      }
+    },
+    "execute": {
+      "path": "/v5/pix/payment",
+      "method": "POST",
+      "headers": {
+        "x-idempotency-key": "{{txid}}"
+      },
+      "bodyTemplate": "{\"key\":\"{{recipient}}\",\"amount\":\"{{amount}}\",\"description\":\"{{description}}\"}",
+      "responseExtractors": {
+        "transactionIdPath": "endToEndId",
+        "feePath": "fee",
+        "statusPath": "status"
+      }
+    }
+  },
+  "limits": {
+    "maxPerTransaction": 10000,
+    "currency": "BRL"
+  },
+  "timeoutMs": 8000
+}
