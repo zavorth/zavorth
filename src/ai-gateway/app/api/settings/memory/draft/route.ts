@@ -4,7 +4,7 @@ import {
   normalizeMemorySettings,
   toMemorySettingsUpdates,
 } from "@/lib/memory/settings";
-import { memorySettingsUpdateSchema } from "../route.js";
+import { memorySettingsUpdateSchema } from "../memorySettingsContracts.js";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({

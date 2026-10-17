@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { getSettings, updateSettings } from "@/lib/localDb";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -10,16 +9,7 @@ invalidateMemorySettingsCache,
   toMemorySettingsUpdates,
 } from "@/lib/memory/settings";
 import { asErrorLike } from '../../../../../utils/errorLike.js';
-
-export const memorySettingsUpdateSchema = z
-  .object({
-    enabled: z.boolean().optional(),
-    maxTokens: z.number().int().min(0).max(16000).optional(),
-    retentionDays: z.number().int().min(1).max(365).optional(),
-    strategy: z.enum(["recent", "semantic", "hybrid"]).optional(),
-    skillsEnabled: z.boolean().optional(),
-  })
-  .strict();
+import { memorySettingsUpdateSchema } from './memorySettingsContracts.js';
 
 export async function GET(request: NextRequest) {
   const authError = await requireManagementAuth(request);

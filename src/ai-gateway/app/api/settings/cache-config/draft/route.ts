@@ -1,5 +1,5 @@
 import { getSettings, updateSettings } from "@/lib/localDb";
-import { cacheConfigUpdateSchema, CACHE_CONFIG_KEYS } from "../route.js";
+import { cacheConfigUpdateSchema, CACHE_CONFIG_KEYS } from "../cacheConfigContracts.js";
 import { createSettingsDraftRouteHandlers } from "@/shared/services/settingsDraftRouteFactory";
 
 const handlers = createSettingsDraftRouteHandlers({
