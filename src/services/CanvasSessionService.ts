@@ -14,6 +14,8 @@ import type {
 } from '../contracts/ExecutionEngineContract';
 
 import { GlassBoxTraceService } from './GlassBoxTraceService';
+import { StaticHtmlRuntime } from './design/StaticHtmlRuntime';
+import { resolvePreviewRuntime } from '../domain/ecosystem/application/contracts/PreviewRuntimeContract';
 import { logger } from '../logger.js';
 import type {
 ZavorthSpeculativeAttempt,
@@ -118,12 +120,14 @@ export class CanvasSessionService {
   private readonly visualArtifactEvents = new EventEmitter();
   private readonly storageDir: string;
   private readonly enablePersistence: boolean;
+  private readonly staticPreviewRuntime: StaticHtmlRuntime;
 
   public constructor(
     private readonly previewServer: CanvasPreviewServer = new CanvasPreviewServer(),
     private readonly trace: GlassBoxTraceService = new GlassBoxTraceService(),
     options?: CanvasSessionServiceOptions,
   ) {
+    this.staticPreviewRuntime = new StaticHtmlRuntime(this.previewServer);
     this.storageDir = options?.storageDir
       ? path.resolve(options.storageDir)
       : path.resolve(process.cwd(), 'data', 'runtime', 'canvas-sessions');
@@ -600,7 +604,23 @@ export class CanvasSessionService {
     session.files = active.files;
     session.diffs = active.diffs;
     session.logs = active.logs;
-    session.previewUrl = await this.previewServer.registerSession(session);
+    const runtimeSelection = resolvePreviewRuntime(session);
+    // Invariant: this wiring only owns the static tier. If the policy ever
+    // escalates a session, failing loud beats silently serving a preview
+    // that cannot satisfy the requested runtime.
+    if (runtimeSelection.kind !== 'static-html') {
+      throw new Error(`Preview runtime tier is not wired yet: ${runtimeSelection.kind}`);
+    }
+    this.trace.append({
+      kind: 'canvas',
+      title: 'Preview runtime selected',
+      detail: `Serving the canvas session over the ${runtimeSelection.kind} preview runtime (${runtimeSelection.reason}).`,
+      engineId: session.engineId,
+      status: 'info',
+      metadata: { sessionId: session.sessionId, runtimeKind: runtimeSelection.kind },
+    });
+    const runtimeHandle = await this.staticPreviewRuntime.start({ session });
+    session.previewUrl = runtimeHandle.url;
     active.previewUrl = this.previewServer.getAttemptUrl(session.sessionId, active.id);
   }
 
