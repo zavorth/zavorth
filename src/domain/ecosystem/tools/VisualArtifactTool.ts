@@ -3,6 +3,7 @@ import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { CanvasSessionService } from '../../../services/CanvasSessionService.js';
 import { canvasNodeSchema } from '../../surface/canvas/domain/CanvasNodeSchemas.js';
 import { classifyVisualArtifactKind, type VisualArtifactKind } from './VisualArtifactKindJudge.js';
+import { VisualArtifactKindResolver } from './VisualArtifactKindResolver.js';
 
 export type { VisualArtifactKind } from './VisualArtifactKindJudge.js';
 
@@ -46,6 +47,7 @@ export class VisualArtifactTool extends BaseTool {
   };
 
   public readonly service: CanvasSessionService;
+  public readonly kindResolver: VisualArtifactKindResolver | null;
   public lastResult: {
     attemptId: string;
     sessionId: string;
@@ -53,9 +55,10 @@ export class VisualArtifactTool extends BaseTool {
     kind: VisualArtifactKind;
   } | null = null;
 
-  public constructor(options?: { service?: CanvasSessionService }) {
+  public constructor(options?: { service?: CanvasSessionService; kindResolver?: VisualArtifactKindResolver }) {
     super();
     this.service = options?.service || new CanvasSessionService();
+    this.kindResolver = options?.kindResolver ?? null;
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -92,8 +95,12 @@ export class VisualArtifactTool extends BaseTool {
     // Deterministic structural kind judge: an omitted kind is classified from
     // the validated payload; a generic "document" intent is overridden when
     // the payload shows strong structural evidence; a specific kind requested
-    // by the caller is respected as-is.
-    const judgedKind = classifyVisualArtifactKind({ title, nodes: parsedNodes });
+    // by the caller is respected as-is. When a tier-2 resolver is injected,
+    // structurally inconclusive payloads may escalate to an LLM proposal
+    // (schema-validated, confidence-gated; degrades to "document").
+    const judgedKind: VisualArtifactKind = this.kindResolver
+      ? await this.kindResolver.resolveKind({ title, nodes: parsedNodes })
+      : classifyVisualArtifactKind({ title, nodes: parsedNodes });
     const kindOverridden = requestedKind === 'document' && judgedKind !== 'document';
     const kind: VisualArtifactKind = kindOverridden ? judgedKind : (requestedKind ?? judgedKind);
     const judgeNote = kindOverridden

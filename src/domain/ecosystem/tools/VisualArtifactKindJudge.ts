@@ -109,3 +109,31 @@ export function classifyVisualArtifactKind(input: VisualArtifactKindInput): Visu
 
   return 'document';
 }
+
+const NUMERIC_TOKEN_PATTERN = /\b\d+(?:[.,]\d+)?\b/g;
+
+/**
+ * Detects payloads whose verdict was `document` but whose bodies still hint
+ * at unrecognized structure: either a high density of numeric values (a
+ * possible series written in prose) or delimiter-separated cell rows (a
+ * possible table without pipe syntax). Used to decide whether escalating to
+ * the tier-2 LLM proposal is worth the call; plain prose never escalates.
+ */
+export function hasAmbiguousStructure(nodes: readonly CanvasNode[]): boolean {
+  const sink: NodeEvidence = { titles: [], bodies: [], stepLabels: [], seriesNodes: 0 };
+  for (const node of nodes) collectNodeText(node, sink);
+
+  let numericTokens = 0;
+  for (const body of sink.bodies) {
+    numericTokens += (body.match(NUMERIC_TOKEN_PATTERN) ?? []).length;
+  }
+  if (numericTokens >= 4) return true;
+
+  let delimitedRows = 0;
+  for (const body of sink.bodies) {
+    for (const line of body.split('\n')) {
+      if (line.split(/[,;\t]/).length >= 3) delimitedRows += 1;
+    }
+  }
+  return delimitedRows >= 3;
+}
