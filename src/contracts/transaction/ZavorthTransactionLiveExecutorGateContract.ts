@@ -131,18 +131,18 @@ export type ZavorthTransactionLiveExecutorReadinessPacket = {
 
 export type ZavorthTransactionLiveExecutorGateSafety = {
   liveExecutorGateReady: boolean;
-  noBundledFinancialAdapter: true;
-  noLiveExecution: true;
-  noHiddenLiveAction: true;
-  noRawSecretSerialized: true;
-  externalSideEffects: false;
-  liveExecutionAuthorized: false;
-  executableNow: false;
-  liveActionApplied: false;
-  externalAdapterBindingRequired: true;
-  ownerPhraseRequired: true;
-  killSwitchRequired: true;
-  rollbackRequired: true;
+  noBundledFinancialAdapter: boolean;
+  noLiveExecution: boolean;
+  noHiddenLiveAction: boolean;
+  noRawSecretSerialized: boolean;
+  externalSideEffects: boolean;
+  liveExecutionAuthorized: boolean;
+  executableNow: boolean;
+  liveActionApplied: boolean;
+  externalAdapterBindingRequired: boolean;
+  ownerPhraseRequired: boolean;
+  killSwitchRequired: boolean;
+  rollbackRequired: boolean;
 };
 
 export type ZavorthTransactionLiveExecutorGateInput =

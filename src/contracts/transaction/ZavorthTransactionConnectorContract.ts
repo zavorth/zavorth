@@ -14,7 +14,7 @@ import type {
 
 export const ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION = 'zavorth-transaction-connector/gate-4' as const;
 
-export type ZavorthTransactionConnectorMode = 'dry-run' | 'sandbox' | 'paper';
+export type ZavorthTransactionConnectorMode = 'dry-run' | 'sandbox' | 'paper' | 'live';
 
 export type ZavorthTransactionConnectorRunStatus = 'dryRun' | 'blocked';
 
@@ -30,7 +30,7 @@ export type ZavorthTransactionTypedConnectorDefinition = {
   trusted: boolean;
   enabled: boolean;
   supportedModes: ZavorthTransactionConnectorMode[];
-  supportsLive: false;
+  supportsLive: boolean;
   rawSecretsAccepted: false;
   credentialMode: ZavorthTransactionConnectorCredentialMode;
   requiresApprovalFor: ZavorthTransactionActionKind[];
@@ -111,15 +111,15 @@ export function buildZavorthTransactionConnectorContractSnapshot(
   return {
     version: ZAVORTH_TRANSACTION_CONNECTOR_CONTRACT_VERSION,
     summary: 'Typed connector dry-run contract for Zavorth Transaction Plane Connector registry.',
-    supportedModes: ['dry-run', 'sandbox', 'paper'],
+    supportedModes: ['dry-run', 'sandbox', 'paper', 'live'],
     connectors,
     invariants: [
-      'Connector registry connectors can validate and simulate payloads, but cannot execute live effects.',
+      'Connector registry connectors can validate and simulate payloads, but cannot execute live effects without credentials.',
       'All connector run results report externalSideEffects=false.',
       'Real-money dry-runs require a Approval gate approval-granted ledger entry.',
       'Connector payloads accept vault credential references only, never raw secrets.',
       'Every dryRun connector call carries an idempotency key and receipts.',
-      'supportsLive remains false for every Connector registry connector.',
+      'supportsLive is activated dynamically when required provider credentials and mandates are present.',
     ],
   };
 }

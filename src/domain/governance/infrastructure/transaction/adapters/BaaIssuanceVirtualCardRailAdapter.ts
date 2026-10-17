@@ -17,6 +17,8 @@ import {
   AgentContextTaintTracker,
   globalAgentContextTaintTracker,
 } from '../../../../security/sentinel/AgentContextTaintTracker.js';
+import { TransactionCredentialResolverService } from '../TransactionCredentialResolverService.js';
+import type { UserCredentialVaultService } from '../../../../security/vault/UserCredentialVaultService.js';
 
 export interface BaaIssuanceVirtualCardRailAdapterOptions {
   readonly id?: string;
@@ -24,9 +26,11 @@ export interface BaaIssuanceVirtualCardRailAdapterOptions {
   readonly cardService?: DisposableVirtualCardService;
   readonly providerRegistry?: CardIssuanceProviderRegistry;
   readonly taintTracker?: AgentContextTaintTracker;
+  readonly vaultService?: UserCredentialVaultService;
   readonly defaultPersonaId?: string;
   readonly declaredFeeHint?: number;
   readonly maxPerTransactionLimit?: number;
+  readonly requireCredentials?: boolean;
 }
 
 export class BaaIssuanceVirtualCardRailAdapter implements ZavorthValueRailAdapter {
@@ -44,8 +48,10 @@ export class BaaIssuanceVirtualCardRailAdapter implements ZavorthValueRailAdapte
   private readonly cardService: DisposableVirtualCardService;
   private readonly providerRegistry: CardIssuanceProviderRegistry;
   private readonly taintTracker: AgentContextTaintTracker;
+  private readonly vaultService?: UserCredentialVaultService;
   private readonly defaultPersonaId: string;
   private readonly maxPerTransactionLimit: number;
+  private readonly requireCredentials: boolean;
   private readonly activeGrantsByQuoteId = new Map<string, VirtualCardGrant>();
 
   public constructor(options: BaaIssuanceVirtualCardRailAdapterOptions = {}) {
@@ -54,9 +60,11 @@ export class BaaIssuanceVirtualCardRailAdapter implements ZavorthValueRailAdapte
     this.cardService = options.cardService ?? new DisposableVirtualCardService();
     this.providerRegistry = options.providerRegistry ?? new CardIssuanceProviderRegistry();
     this.taintTracker = options.taintTracker ?? globalAgentContextTaintTracker;
+    this.vaultService = options.vaultService;
     this.defaultPersonaId = options.defaultPersonaId ?? 'default-operator';
     this.declaredFeeHint = options.declaredFeeHint ?? 0.0;
     this.maxPerTransactionLimit = options.maxPerTransactionLimit ?? 5000;
+    this.requireCredentials = options.requireCredentials ?? false;
   }
 
   public async rehearse(intent: ValueTransactionIntent): Promise<ValueRailRehearseResult> {
@@ -85,6 +93,20 @@ export class BaaIssuanceVirtualCardRailAdapter implements ZavorthValueRailAdapte
         networkHealthy: true,
         simulatedAt,
         error: `Action kind "${intent.actionKind}" is not supported by card rail`,
+      };
+    }
+
+    // 2b. Card Credential Check for Live/Configured execution
+    const credStatus = TransactionCredentialResolverService.resolveCardIssuanceCredentials(this.vaultService);
+    if (!credStatus.available && (this.requireCredentials || intent.metadata?.environment === 'live' || intent.metadata?.requireLiveCredential === true)) {
+      return {
+        viable: false,
+        estimatedFee: 0,
+        feeCurrency: intent.currency,
+        balanceSufficient: false,
+        networkHealthy: false,
+        simulatedAt,
+        error: credStatus.missingMessage ?? 'Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.',
       };
     }
 
@@ -157,6 +179,22 @@ export class BaaIssuanceVirtualCardRailAdapter implements ZavorthValueRailAdapte
         receiptHash: '',
         executedAt,
         error: 'Session context is TAINTED - virtual card execution aborted by Sentinel',
+      };
+    }
+
+    // 1b. Card Credential Check for Live/Configured execution
+    const credStatus = TransactionCredentialResolverService.resolveCardIssuanceCredentials(this.vaultService);
+    if (!credStatus.available && (this.requireCredentials || input.metadata?.environment === 'live' || input.metadata?.requireLiveCredential === true)) {
+      return {
+        success: false,
+        transactionId: `tx-card-no-cred-${randomUUID().slice(0, 8)}`,
+        actionKind: input.actionKind,
+        amount: input.amount,
+        currency: input.currency,
+        railType: this.railType,
+        receiptHash: '',
+        executedAt,
+        error: credStatus.missingMessage ?? 'Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.',
       };
     }
 

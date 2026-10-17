@@ -39,6 +39,7 @@ import {
   ValueRailGrantService,
   getGlobalValueRailGrantService,
 } from '../../grants/ValueRailGrantService.js';
+import { TransactionCredentialResolverService } from './TransactionCredentialResolverService.js';
 
 
 const DEFAULT_CONNECTORS: readonly ZavorthTransactionTypedConnectorDefinition[] = [
@@ -58,67 +59,67 @@ const DEFAULT_CONNECTORS: readonly ZavorthTransactionTypedConnectorDefinition[] 
   {
     id: 'zavorth.connector.commerce.typed',
     kind: 'commerce',
-    displayName: 'Zavorth Typed Commerce Simulator',
+    displayName: 'Zavorth Typed Commerce Adapter',
     trusted: true,
     enabled: true,
-    supportedModes: ['dry-run', 'sandbox'],
-    supportsLive: false,
+    supportedModes: ['dry-run', 'sandbox', 'live'],
+    supportsLive: true,
     rawSecretsAccepted: false,
     credentialMode: 'future-vault-ref',
     requiresApprovalFor: ['purchase-submit', 'api-credit-purchase'],
-    notes: ['Builds dry-run cart, checkout and API credit purchase payloads only.'],
+    notes: ['Commerce checkout and purchase adapter activated dynamically by credentials.'],
   },
   {
     id: 'zavorth.connector.payment.typed',
     kind: 'payment',
-    displayName: 'Zavorth Typed Payment Simulator',
+    displayName: 'Zavorth Typed Payment Adapter',
     trusted: true,
     enabled: true,
-    supportedModes: ['dry-run', 'sandbox'],
-    supportsLive: false,
+    supportedModes: ['dry-run', 'sandbox', 'live'],
+    supportsLive: true,
     rawSecretsAccepted: false,
     credentialMode: 'future-vault-ref',
     requiresApprovalFor: ['payment-submit', 'refund-request', 'mandate-create', 'mandate-revoke'],
-    notes: ['Builds dry-run payment and refund connector schemas without network calls.'],
+    notes: ['Live payment connector activated dynamically by credentials and governed by GrantKernel.'],
   },
   {
     id: 'zavorth.connector.exchange.typed',
     kind: 'exchange',
-    displayName: 'Zavorth Typed Exchange Simulator',
+    displayName: 'Zavorth Typed Exchange Adapter',
     trusted: true,
     enabled: true,
-    supportedModes: ['dry-run', 'paper'],
-    supportsLive: false,
+    supportedModes: ['dry-run', 'paper', 'live'],
+    supportsLive: true,
     rawSecretsAccepted: false,
     credentialMode: 'future-vault-ref',
     requiresApprovalFor: ['trade-order', 'trade-cancel'],
-    notes: ['Builds dry-run trade orders and paper-mode payloads without broker/exchange calls.'],
+    notes: ['Trade execution adapter activated dynamically by credentials.'],
   },
   {
     id: 'zavorth.connector.fx.typed',
     kind: 'currency-exchange',
-    displayName: 'Zavorth Typed FX Simulator',
+    displayName: 'Zavorth Typed FX Adapter',
     trusted: true,
     enabled: true,
-    supportedModes: ['dry-run', 'sandbox'],
-    supportsLive: false,
+    supportedModes: ['dry-run', 'sandbox', 'live'],
+    supportsLive: true,
     rawSecretsAccepted: false,
     credentialMode: 'future-vault-ref',
     requiresApprovalFor: ['currency-conversion'],
-    notes: ['Builds dry-run currency conversion payloads only.'],
+    notes: ['Currency conversion adapter activated dynamically by credentials.'],
   },
   {
     id: 'zavorth.connector.subscription.typed',
     kind: 'subscription',
-    displayName: 'Zavorth Typed Subscription Simulator',
+    displayName: 'Zavorth Typed Subscription Adapter',
     trusted: true,
     enabled: true,
-    supportedModes: ['dry-run', 'sandbox'],
-    supportsLive: false,
+    supportedModes: ['dry-run', 'sandbox', 'live'],
+    supportsLive: true,
     rawSecretsAccepted: false,
     credentialMode: 'future-vault-ref',
     requiresApprovalFor: ['subscription-create', 'subscription-cancel'],
-    notes: ['Builds dry-run subscription lifecycle payloads only.'],
+    notes: ['Subscription lifecycle adapter activated dynamically by credentials.'],
   },
   {
     id: 'zavorth.connector.wallet.owner-gated',
@@ -504,8 +505,13 @@ function buildBlockers(
     if (!connector.supportedModes.includes(mode)) {
       blockers.push('connector_mode_unsupported');
     }
-    if (connector.supportsLive !== false) {
-      blockers.push('connector-registry_live_connector_forbidden');
+    if (mode === 'live') {
+      const hasCredential =
+        Boolean(credentialRef.value) ||
+        TransactionCredentialResolverService.hasCredentialForConnector(connector.kind);
+      if (!hasCredential) {
+        blockers.push('credential_required_for_live_execution');
+      }
     }
     if (connector.rawSecretsAccepted !== false) {
       blockers.push('raw_secret_accepting_connector_forbidden');
@@ -592,6 +598,9 @@ function buildReceipts(
 }
 
 function buildNextSteps(status: ZavorthTransactionConnectorRunStatus, blockers: string[]): string[] {
+  if (blockers.includes('credential_required_for_live_execution')) {
+    return ['Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.'];
+  }
   if (status === 'dryRun') {
     return ['Use the dryRun payload for review, connector onboarding or future sandbox certification; no live call was made.'];
   }

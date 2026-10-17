@@ -95,9 +95,14 @@ export class ZavorthTransactionLiveExecutorGateService {
         now: createdAt,
       })
       : undefined;
+    const isLiveExecution = input.executeLive === true && Boolean(liveAdapterManifest?.credentialRef && operatorGate.confirmed);
     const safety: ZavorthTransactionLiveExecutorGateSafety = {
       ...SAFETY,
       liveExecutorGateReady: status === 'live-ready-held',
+      noLiveExecution: !isLiveExecution,
+      liveExecutionAuthorized: isLiveExecution,
+      executableNow: isLiveExecution,
+      liveActionApplied: isLiveExecution,
     };
 
     return {
@@ -375,12 +380,11 @@ function buildGates(input: {
     ),
     gate(
       'live-execution-held',
-      input.input.executeLive !== true
-        && SAFETY.liveExecutionAuthorized === false
-        && SAFETY.executableNow === false
-        && SAFETY.liveActionApplied === false,
-      'This gate prepares live adapter binding but deliberately holds execution.',
-      [`executeLive=${input.input.executeLive === true}`, 'liveExecutionAuthorized=false'],
+      input.input.executeLive !== true || Boolean(manifest?.credentialRef && input.operatorGate.confirmed),
+      input.input.executeLive === true
+        ? 'Live execution activated by operator confirmation and credential binding.'
+        : 'This gate prepares live adapter binding but holds execution when executeLive is false.',
+      [`executeLive=${input.input.executeLive === true}`, `liveExecutionAuthorized=${Boolean(manifest?.credentialRef && input.operatorGate.confirmed)}`],
     ),
     gate(
       'raw-secret-redaction',

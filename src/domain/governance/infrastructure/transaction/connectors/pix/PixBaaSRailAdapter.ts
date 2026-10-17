@@ -14,15 +14,19 @@ import {
 } from '../../../../../security/sentinel/AgentContextTaintTracker.js';
 import { ZavorthTransactionApprovalLedgerService } from '../../ZavorthTransactionApprovalLedgerService.js';
 import { PixPayloadGenerator, type PixKeyType } from './PixPayloadGenerator.js';
+import { TransactionCredentialResolverService } from '../../TransactionCredentialResolverService.js';
+import type { UserCredentialVaultService } from '../../../../../security/vault/UserCredentialVaultService.js';
 
 export interface PixBaaSRailAdapterOptions {
   readonly id?: string;
   readonly name?: string;
   readonly taintTracker?: AgentContextTaintTracker;
   readonly ledgerService?: ZavorthTransactionApprovalLedgerService;
+  readonly vaultService?: UserCredentialVaultService;
   readonly ispb?: string;
   readonly maxPerTransactionLimit?: number;
   readonly mockDictDirectory?: Readonly<Record<string, { receiverName: string; ispb: string; bankName: string }>>;
+  readonly requireCredentials?: boolean;
 }
 
 export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
@@ -40,6 +44,8 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
   private readonly ledgerService: ZavorthTransactionApprovalLedgerService;
   private readonly ispb: string;
   private readonly maxPerTransactionLimit: number;
+  private readonly vaultService?: UserCredentialVaultService;
+  private readonly requireCredentials: boolean;
   private readonly dictDirectory: Map<string, { receiverName: string; ispb: string; bankName: string }>;
 
   public constructor(options: PixBaaSRailAdapterOptions = {}) {
@@ -47,6 +53,8 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
     this.name = options.name ?? 'Zavorth Pix BaaS Autonomous Rail';
     this.taintTracker = options.taintTracker ?? globalAgentContextTaintTracker;
     this.ledgerService = options.ledgerService ?? new ZavorthTransactionApprovalLedgerService();
+    this.vaultService = options.vaultService;
+    this.requireCredentials = options.requireCredentials ?? false;
     this.ispb = options.ispb ?? '00000000'; // Default ISPB for Banco do Brasil / Central Bank Sandbox
     this.maxPerTransactionLimit = options.maxPerTransactionLimit ?? 50000;
 
@@ -88,6 +96,20 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
         networkHealthy: true,
         simulatedAt,
         error: `Action kind "${intent.actionKind}" is not supported by PIX rail`,
+      };
+    }
+
+    // 2b. BaaS Credential Check for Live/Configured execution
+    const credStatus = TransactionCredentialResolverService.resolvePixBaaSCredentials(this.vaultService);
+    if (!credStatus.available && (this.requireCredentials || intent.metadata?.environment === 'live' || intent.metadata?.requireLiveCredential === true)) {
+      return {
+        viable: false,
+        estimatedFee: 0,
+        feeCurrency: intent.currency,
+        balanceSufficient: false,
+        networkHealthy: false,
+        simulatedAt,
+        error: credStatus.missingMessage ?? 'Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.',
       };
     }
 
@@ -141,6 +163,10 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
     };
 
     const quoteId = `quote-pix-${randomUUID().slice(0, 12)}`;
+    const warnings: string[] = [`Receiver verified in DICT: ${payee.receiverName} (${payee.bankName})`];
+    if (credStatus.available && credStatus.provider) {
+      warnings.push(`BaaS Provider active: ${credStatus.provider}`);
+    }
 
     return {
       viable: true,
@@ -151,7 +177,7 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
       simulatedAt,
       quoteId,
       estimatedSettlementMs: 800, // Near-instant 800ms
-      warnings: [`Receiver verified in DICT: ${payee.receiverName} (${payee.bankName})`],
+      warnings,
     };
   }
 
@@ -170,6 +196,22 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
         receiptHash: '',
         executedAt,
         error: 'Session context is TAINTED - PIX execution aborted by Sentinel',
+      };
+    }
+
+    // 1b. BaaS Credential Check for Live/Configured execution
+    const credStatus = TransactionCredentialResolverService.resolvePixBaaSCredentials(this.vaultService);
+    if (!credStatus.available && (this.requireCredentials || input.metadata?.environment === 'live' || input.metadata?.requireLiveCredential === true)) {
+      return {
+        success: false,
+        transactionId: `tx-pix-no-cred-${randomUUID().slice(0, 8)}`,
+        actionKind: input.actionKind,
+        amount: input.amount,
+        currency: input.currency,
+        railType: this.railType,
+        receiptHash: '',
+        executedAt,
+        error: credStatus.missingMessage ?? 'Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.',
       };
     }
 
@@ -225,6 +267,7 @@ export class PixBaaSRailAdapter implements ZavorthValueRailAdapter {
       receiverName: payee.receiverName,
       amount: input.amount,
       currency: input.currency,
+      provider: credStatus.provider ?? 'baas_autonomous',
       ledgerEntryId: approvalEntry.id,
       executedAt,
       realFee: 0.0,
