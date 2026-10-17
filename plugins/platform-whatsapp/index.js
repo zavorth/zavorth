@@ -134,14 +134,21 @@ function register(ctx) {
           latestQr = qr;
           console.log('\n[WhatsApp] Escaneie o QR Code abaixo no seu WhatsApp (Aparelhos Conectados -> Conectar Aparelho):\n');
           try {
-            const terminalQr =
-              (typeof qrcodeTerminal?.generate === 'function' ? qrcodeTerminal.generate : null) ||
-              (typeof qrcodeTerminal?.default?.generate === 'function' ? qrcodeTerminal.default.generate : null) ||
-              (await import('qrcode-terminal')).default?.generate;
-            if (typeof terminalQr === 'function') {
-              terminalQr(qr, { small: true });
+            if (typeof qrcodeTerminal?.generate === 'function') {
+              qrcodeTerminal.generate(qr, { small: true });
+            } else if (typeof qrcodeTerminal?.default?.generate === 'function') {
+              qrcodeTerminal.default.generate(qr, { small: true });
+            } else {
+              const qt = await import('qrcode-terminal');
+              if (typeof qt.default?.generate === 'function') {
+                qt.default.generate(qr, { small: true });
+              } else if (typeof qt.generate === 'function') {
+                qt.generate(qr, { small: true });
+              }
             }
-          } catch (_) {}
+          } catch (qrErr) {
+            logger.warn('Failed to print terminal QR code', { error: errMsg(qrErr) });
+          }
 
           let dataUrl = '';
           try {
