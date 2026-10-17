@@ -9,7 +9,12 @@ import type {
   CanonicalChannelEvent,
   CanonicalApprovalIntent,
 } from '../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
-import type { IngressAudioTranscriptionPort } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelIngressPipeline.js';
+import {
+  type IngressAudioTranscriptionPort,
+  detectAudioCodecFromMagicBytes,
+  MAX_AUDIO_PAYLOAD_BYTES,
+} from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelIngressPipeline.js';
+import type { UniversalAudioSynthesisPort } from '../../../src/domain/channels/infrastructure/channel-core/CentralChannelDeliveryService.js';
 
 describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
   let tmpDir: string;
@@ -82,7 +87,7 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
     expect(mockSttService.transcribe).toHaveBeenCalledWith(
       expect.objectContaining({
         fileName: 'wa_test_audio.ogg',
-        mimeType: 'audio/ogg',
+        mimeType: expect.stringMatching(/audio\/ogg/),
       }),
     );
     expect(mockOrchestrator.processMessage).toHaveBeenCalledWith(
@@ -209,16 +214,18 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
     );
   });
 
-  it('resolves interactive approval via WhatsApp text selection [1] without burdening orchestrator', async () => {
+  it('ignores casual text like [1], sim, or yes and routes to orchestrator when no explicit approvalId is provided', async () => {
     const mockOrchestrator: CentralAgentOrchestratorPort = {
-      processMessage: jest.fn(),
+      processMessage: jest.fn().mockResolvedValue({
+        text: 'Resposta normal do agente à conversa casual.',
+        requiresConfirmation: false,
+      }),
     };
 
     const runtime = new CentralChannelRuntimeService({
       orchestrator: mockOrchestrator,
     });
 
-    // Register a pending approval in the central approval resolver
     const pendingIntent: CanonicalApprovalIntent = {
       intentId: 'task-intent-42',
       profileId: 'default',
@@ -234,10 +241,65 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
       },
     };
 
-    const initialResolution = await runtime.resolveApproval(pendingIntent);
-    expect(initialResolution.approved).toBe(false);
+    await runtime.resolveApproval(pendingIntent);
 
-    // Operator responds on WhatsApp with '[1]'
+    // Operator sends casual word 'sim' on WhatsApp without an approvalId
+    const casualEvent: CanonicalChannelEvent = {
+      eventId: 'evt-wa-casual-1',
+      channelId: 'whatsapp',
+      surface: 'whatsapp',
+      chatId: '5511999999999@s.whatsapp.net',
+      actor: {
+        actorId: 'usr-operator-1',
+        channelUserId: 'operator-wa',
+        surface: 'whatsapp',
+        roles: ['operator'],
+      },
+      message: {
+        text: 'sim',
+      },
+      timestamp: new Date().toISOString(),
+    };
+
+    const dispatchResult = await runtime.receiveCanonicalEvent(casualEvent);
+
+    // Casual message must NOT hijack approval
+    expect(mockOrchestrator.processMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'sim',
+        channelId: 'whatsapp',
+      }),
+    );
+    expect(dispatchResult.response?.text).not.toContain('task-intent-42');
+  });
+
+  it('resolves interactive approval when explicit command with approvalId is provided (/approve task-intent-42)', async () => {
+    const mockOrchestrator: CentralAgentOrchestratorPort = {
+      processMessage: jest.fn(),
+    };
+
+    const runtime = new CentralChannelRuntimeService({
+      orchestrator: mockOrchestrator,
+    });
+
+    const pendingIntent: CanonicalApprovalIntent = {
+      intentId: 'task-intent-42',
+      profileId: 'default',
+      actionName: 'git:push-production',
+      summary: 'Publicar versão 2.0 em produção',
+      riskLevel: 4,
+      requiresApproval: true,
+      requestedBy: {
+        actorId: 'usr-operator-1',
+        channelUserId: 'operator-wa',
+        surface: 'whatsapp',
+        roles: ['operator'],
+      },
+    };
+
+    await runtime.resolveApproval(pendingIntent);
+
+    // Operator sends explicit command with approvalId
     const whatsappApprovalResponse: CanonicalChannelEvent = {
       eventId: 'evt-wa-resp-1',
       channelId: 'whatsapp',
@@ -250,7 +312,7 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
         roles: ['operator'],
       },
       message: {
-        text: '[1]',
+        text: '/approve task-intent-42',
       },
       timestamp: new Date().toISOString(),
     };
@@ -266,7 +328,7 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
     expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
   });
 
-  it('resolves interactive rejection via universal command /reject', async () => {
+  it('resolves interactive rejection via universal command /reject with explicit approvalId', async () => {
     const mockOrchestrator: CentralAgentOrchestratorPort = {
       processMessage: jest.fn(),
     };
@@ -316,5 +378,83 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
     expect(dispatchResult.response?.text).toContain('task-intent-88');
     expect(dispatchResult.response?.text).toContain('rejeitada');
     expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
+  });
+
+  it('detects audio codecs via magic bytes and enforces 25MB max size guardrail', () => {
+    // 1. Ogg Opus (WhatsApp/Telegram voice)
+    const oggBuffer = Buffer.from([0x4f, 0x67, 0x67, 0x53, 0x00, 0x02, 0x00, 0x00]);
+    const oggDetected = detectAudioCodecFromMagicBytes(oggBuffer);
+    expect(oggDetected?.mimeType).toBe('audio/ogg; codecs=opus');
+    expect(oggDetected?.format).toBe('ogg');
+
+    // 2. WebM EBML
+    const webmBuffer = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00]);
+    const webmDetected = detectAudioCodecFromMagicBytes(webmBuffer);
+    expect(webmDetected?.mimeType).toBe('audio/webm');
+    expect(webmDetected?.format).toBe('webm');
+
+    // 3. RIFF WAVE
+    const wavBuffer = Buffer.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45, 0, 0]);
+    const wavDetected = detectAudioCodecFromMagicBytes(wavBuffer);
+    expect(wavDetected?.mimeType).toBe('audio/wav');
+    expect(wavDetected?.format).toBe('wav');
+
+    // 4. MP3 ID3
+    const mp3Buffer = Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00]);
+    const mp3Detected = detectAudioCodecFromMagicBytes(mp3Buffer);
+    expect(mp3Detected?.mimeType).toBe('audio/mpeg');
+    expect(mp3Detected?.format).toBe('mp3');
+
+    // 5. FLAC
+    const flacBuffer = Buffer.from([0x66, 0x4c, 0x61, 0x43, 0x00]);
+    const flacDetected = detectAudioCodecFromMagicBytes(flacBuffer);
+    expect(flacDetected?.mimeType).toBe('audio/flac');
+    expect(flacDetected?.format).toBe('flac');
+
+    // 6. 25MB guardrail limit
+    expect(MAX_AUDIO_PAYLOAD_BYTES).toBe(25 * 1024 * 1024);
+  });
+
+  it('synthesizes universal voice TTS and delivers adapted audio on egress', async () => {
+    const mockTtsPath = path.join(tmpDir, 'mock_synth_voice.ogg');
+    fs.writeFileSync(mockTtsPath, Buffer.from('OggS mock synthesized audio payload'));
+
+    const mockTtsService: UniversalAudioSynthesisPort = {
+      synthesize: jest.fn().mockResolvedValue(mockTtsPath),
+    };
+
+    const mockAdapter = {
+      platform: 'whatsapp',
+      sendMessage: jest.fn().mockResolvedValue({ ok: true }),
+      sendToChat: jest.fn().mockResolvedValue({ ok: true }),
+    };
+
+    const runtime = new CentralChannelRuntimeService({
+      audioSynthesisService: mockTtsService,
+    });
+
+    runtime.registerChannelAdapter(mockAdapter as any);
+
+    const receipt = await runtime.deliverVoiceOutbound({
+      channelId: 'whatsapp',
+      target: '5511999999999@s.whatsapp.net',
+      message: 'Olá, sua tarefa foi concluída com sucesso.',
+      profileId: 'default',
+    });
+
+    expect(mockTtsService.synthesize).toHaveBeenCalledWith(
+      'Olá, sua tarefa foi concluída com sucesso.',
+      expect.objectContaining({ surface: 'whatsapp' }),
+    );
+
+    expect(mockAdapter.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: '5511999999999@s.whatsapp.net',
+        text: 'Olá, sua tarefa foi concluída com sucesso.',
+        ptt: true,
+        attachment: mockTtsPath,
+      }),
+    );
+    expect(receipt.ok).toBe(true);
   });
 });

@@ -65,6 +65,73 @@ export interface IngressAudioTranscriptionResult {
   readonly provider?: string | null;
 }
 
+export const MAX_AUDIO_PAYLOAD_BYTES = 25 * 1024 * 1024; // 25 MB guardrail
+
+export interface DetectedAudioCodec {
+  readonly mimeType: string;
+  readonly format: string;
+  readonly extension: string;
+}
+
+export function detectAudioCodecFromMagicBytes(buffer: Buffer): DetectedAudioCodec | null {
+  if (!buffer || buffer.length < 4) {
+    return null;
+  }
+  // 1. Ogg container (WhatsApp, Telegram voice, Opus): 'OggS' -> 0x4F, 0x67, 0x67, 0x53
+  if (buffer[0] === 0x4f && buffer[1] === 0x67 && buffer[2] === 0x67 && buffer[3] === 0x53) {
+    return { mimeType: 'audio/ogg; codecs=opus', format: 'ogg', extension: 'ogg' };
+  }
+  // 2. WebM / Matroska EBML ID: 0x1A, 0x45, 0xDF, 0xA3
+  if (buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3) {
+    return { mimeType: 'audio/webm', format: 'webm', extension: 'webm' };
+  }
+  // 3. RIFF WAVE: 'RIFF' at 0 (0x52, 0x49, 0x46, 0x46) and 'WAVE' at 8 (0x57, 0x41, 0x56, 0x45)
+  if (
+    buffer.length >= 12 &&
+    buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 &&
+    buffer[8] === 0x57 && buffer[9] === 0x41 && buffer[10] === 0x56 && buffer[11] === 0x45
+  ) {
+    return { mimeType: 'audio/wav', format: 'wav', extension: 'wav' };
+  }
+  // 4. MP3 ID3v2 tag: 'ID3' -> 0x49, 0x44, 0x33
+  if (buffer[0] === 0x49 && buffer[1] === 0x44 && buffer[2] === 0x33) {
+    return { mimeType: 'audio/mpeg', format: 'mp3', extension: 'mp3' };
+  }
+  // 5. MP3 frame sync without ID3: 0xFF followed by 0xFB, 0xF3, 0xF2, or 0xE0-0xFF
+  if (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0 && (buffer[1] & 0x18) !== 0x08) {
+    return { mimeType: 'audio/mpeg', format: 'mp3', extension: 'mp3' };
+  }
+  // 6. MP4 / M4A: ftyp box at offset 4: 'ftyp' -> 0x66, 0x74, 0x79, 0x70
+  if (
+    buffer.length >= 12 &&
+    buffer[4] === 0x66 && buffer[5] === 0x74 && buffer[6] === 0x79 && buffer[7] === 0x70
+  ) {
+    return { mimeType: 'audio/mp4', format: 'm4a', extension: 'm4a' };
+  }
+  // 7. FLAC: 'fLaC' -> 0x66, 0x4C, 0x61, 0x43
+  if (buffer[0] === 0x66 && buffer[1] === 0x4c && buffer[2] === 0x61 && buffer[3] === 0x43) {
+    return { mimeType: 'audio/flac', format: 'flac', extension: 'flac' };
+  }
+  return null;
+}
+
+function finalizeAudioBuffer(
+  buffer: Buffer,
+  providedMime: string,
+  providedFileName: string,
+): { buffer: Buffer; mimeType: string; fileName: string } | null {
+  if (buffer.length > MAX_AUDIO_PAYLOAD_BYTES) {
+    return null;
+  }
+  const detected = detectAudioCodecFromMagicBytes(buffer);
+  const mimeType = detected ? detected.mimeType : providedMime;
+  const ext = path.extname(providedFileName);
+  const fileName = detected && !ext
+    ? `${providedFileName}.${detected.extension}`
+    : providedFileName;
+  return { buffer, mimeType, fileName };
+}
+
 const AUDIO_MIME_REGEX = /^(audio\/|video\/webm|application\/ogg)/i;
 const AUDIO_EXT_REGEX = /\.(ogg|oga|mp3|wav|m4a|webm|opus|flac|aac|amr|3gp)$/i;
 
@@ -94,7 +161,7 @@ async function extractAudioBuffer(candidate: {
   const mimeType = String(candidate.mimeType || 'audio/ogg');
 
   if (Buffer.isBuffer(candidate.buffer)) {
-    return { buffer: candidate.buffer, mimeType, fileName };
+    return finalizeAudioBuffer(candidate.buffer, mimeType, fileName);
   }
 
   const candidatePath =
@@ -109,7 +176,7 @@ async function extractAudioBuffer(candidate: {
   if (candidatePath && fs.existsSync(candidatePath)) {
     try {
       const buffer = await fs.promises.readFile(candidatePath);
-      return { buffer, mimeType, fileName };
+      return finalizeAudioBuffer(buffer, mimeType, fileName);
     } catch {
       // Fall through to next extraction methods
     }
@@ -120,21 +187,21 @@ async function extractAudioBuffer(candidate: {
       const commaIdx = candidate.data.indexOf(',');
       if (commaIdx >= 0) {
         const base64Data = candidate.data.slice(commaIdx + 1);
-        return { buffer: Buffer.from(base64Data, 'base64'), mimeType, fileName };
+        return finalizeAudioBuffer(Buffer.from(base64Data, 'base64'), mimeType, fileName);
       }
     } else if (candidate.data.startsWith('http://') || candidate.data.startsWith('https://')) {
       try {
         const res = await safeFetch(candidate.data, { method: 'GET' }, { serviceName: 'Universal Audio Ingress' });
         if (res.ok) {
           const ab = await res.arrayBuffer();
-          return { buffer: Buffer.from(ab), mimeType, fileName };
+          return finalizeAudioBuffer(Buffer.from(ab), mimeType, fileName);
         }
       } catch {
         // Fall through
       }
     } else if (candidate.data.length > 0 && /^[A-Za-z0-9+/=\r\n]+$/.test(candidate.data.trim())) {
       try {
-        return { buffer: Buffer.from(candidate.data.trim(), 'base64'), mimeType, fileName };
+        return finalizeAudioBuffer(Buffer.from(candidate.data.trim(), 'base64'), mimeType, fileName);
       } catch {
         // Fall through
       }
@@ -146,7 +213,7 @@ async function extractAudioBuffer(candidate: {
       const res = await safeFetch(candidate.url, { method: 'GET' }, { serviceName: 'Universal Audio Ingress' });
       if (res.ok) {
         const ab = await res.arrayBuffer();
-        return { buffer: Buffer.from(ab), mimeType, fileName };
+        return finalizeAudioBuffer(Buffer.from(ab), mimeType, fileName);
       }
     } catch {
       // Fall through
@@ -284,26 +351,22 @@ export async function tryDispatchIngressApproval(input: {
   let isApproved = false;
   let targetIntentId: string | null = null;
 
-  const trimmed = targetRaw.trim().toLowerCase();
+  const trimmed = targetRaw.trim();
 
-  // 1. Direct interactive text choices for messaging (WhatsApp, SMS, Email, CLI)
-  if (/^(\[?1\]?|aprovar|sim|yes|approve)$/i.test(trimmed)) {
+  // 1. Explicit command syntax with required approvalId (e.g. /approve <id>, /deny <id>, /aprovar <id>, /rejeitar <id>)
+  const explicitApproveMatch = /^\/?(?:approve|aprovar|accept|aceitar)(?:@\w+)?\s+([^\s]+)(?:\s+(once|session|always))?$/i.exec(trimmed);
+  const explicitRejectMatch = /^\/?(?:reject|rejeitar|deny|negar)(?:@\w+)?\s+([^\s]+)/i.exec(trimmed);
+
+  if (explicitApproveMatch) {
     isApprovalAction = true;
     isApproved = true;
-    targetIntentId = pendingList[0].intentId;
-  } else if (/^(\[?2\]?|rejeitar|nao|não|no|deny|reject)$/i.test(trimmed)) {
+    targetIntentId = explicitApproveMatch[1];
+  } else if (explicitRejectMatch) {
     isApprovalAction = true;
     isApproved = false;
-    targetIntentId = pendingList[0].intentId;
-  } else if (/^[1-9]\d*$/.test(trimmed) || /^\[[1-9]\d*\]$/.test(trimmed)) {
-    const num = parseInt(trimmed.replace(/[\[\]]/g, ''), 10);
-    if (num >= 1 && num <= pendingList.length) {
-      isApprovalAction = true;
-      isApproved = true;
-      targetIntentId = pendingList[num - 1].intentId;
-    }
+    targetIntentId = explicitRejectMatch[1];
   } else {
-    // 2. Semantic interaction parser (slash commands, callback data, buttons)
+    // 2. Semantic interaction parser (callback data, structured buttons, JSON payloads)
     const interaction = resolveChannelSurfaceOps().parseSurfaceInteraction({
       surface: event.surface,
       raw: targetRaw,
@@ -321,9 +384,12 @@ export async function tryDispatchIngressApproval(input: {
         interaction.choice === 'always' ||
         interaction.choice === 'deny'
       ) {
-        isApprovalAction = true;
-        isApproved = interaction.action !== 'reject' && interaction.choice !== 'deny';
-        targetIntentId = interaction.approvalId || pendingList[0].intentId;
+        // Enforce explicit approvalId: never fallback to pendingList[0] without explicit ID
+        if (interaction.approvalId) {
+          isApprovalAction = true;
+          isApproved = interaction.action !== 'reject' && interaction.choice !== 'deny';
+          targetIntentId = interaction.approvalId;
+        }
       }
     }
   }
@@ -332,8 +398,15 @@ export async function tryDispatchIngressApproval(input: {
     return null;
   }
 
+  const matchingIntent = pendingList.find(
+    (p) => p.intentId === targetIntentId || p.actionName === targetIntentId,
+  );
+  if (!matchingIntent) {
+    return null;
+  }
+
   const resolution = await approvalResolver.resolvePendingApproval(
-    targetIntentId,
+    matchingIntent.intentId,
     {
       approved: isApproved,
       resolvedBy: actor.channelUserId || actor.actorId,

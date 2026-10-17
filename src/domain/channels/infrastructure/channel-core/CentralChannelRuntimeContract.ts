@@ -8,6 +8,7 @@ export interface CanonicalChannelMediaAttachment {
   readonly mimeType: string;
   readonly data: string;
   readonly fileName?: string | null;
+  readonly path?: string;
 }
 
 export interface CanonicalChannelMessage {
@@ -117,6 +118,12 @@ export interface CentralChannelDeliveryInput {
   readonly replyTo?: string | null;
   readonly reaction?: string | null;
   readonly mentions?: readonly string[];
+  readonly voiceReply?: boolean;
+  readonly voiceOptions?: {
+    readonly voiceId?: string;
+    readonly preferredLanguageCode?: string;
+    readonly ptt?: boolean;
+  };
 }
 
 export interface CanonicalEventDispatchResult {

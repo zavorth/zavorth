@@ -8,6 +8,8 @@
  * by the ledger.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
 import { logger } from '../../../../logger.js';
 import {
@@ -25,10 +27,23 @@ import type {
   ChannelSessionContext,
 } from './CentralChannelRuntimeContract.js';
 
+export interface UniversalAudioSynthesisPort {
+  synthesize(
+    text: string,
+    options?: {
+      voiceId?: string;
+      preferredLanguageCode?: string;
+      surface?: string;
+      sessionId?: string;
+    },
+  ): Promise<string | null>;
+}
+
 export class CentralChannelDeliveryService {
   constructor(
     private readonly deps: {
       getChannelAdapter: (channelId: string) => IChannelGatewayAdapter | null;
+      audioSynthesisService?: UniversalAudioSynthesisPort | null;
     },
   ) {}
 
@@ -100,6 +115,46 @@ export class CentralChannelDeliveryService {
       }
     }
 
+    let synthesizedVoicePath: string | null = null;
+    let voicePayloadMeta: { ptt?: boolean; voice?: boolean; mimeType?: string } = {};
+
+    if (input.voiceReply && this.deps.audioSynthesisService && input.message) {
+      try {
+        synthesizedVoicePath = await this.deps.audioSynthesisService.synthesize(input.message, {
+          surface: normalizedChannel,
+          voiceId: input.voiceOptions?.voiceId,
+          preferredLanguageCode: input.voiceOptions?.preferredLanguageCode,
+        });
+        if (synthesizedVoicePath && fs.existsSync(synthesizedVoicePath)) {
+          if (normalizedChannel === 'whatsapp') {
+            voicePayloadMeta = { ptt: true, mimeType: 'audio/ogg; codecs=opus' };
+          } else if (normalizedChannel === 'telegram') {
+            voicePayloadMeta = { voice: true, mimeType: 'audio/ogg' };
+          } else if (normalizedChannel === 'discord') {
+            voicePayloadMeta = { mimeType: 'audio/mpeg' };
+          } else {
+            voicePayloadMeta = { mimeType: 'audio/mpeg' };
+          }
+        }
+      } catch (synthErr) {
+        logger.warn('[CentralChannelDeliveryService] TTS audio synthesis failed, falling back to text delivery', synthErr);
+      }
+    }
+
+    const effectiveAttachments = [
+      ...(synthesizedVoicePath
+        ? [
+            {
+              path: synthesizedVoicePath,
+              fileName: path.basename(synthesizedVoicePath),
+              mimeType: voicePayloadMeta.mimeType || 'audio/mpeg',
+              ...voicePayloadMeta,
+            },
+          ]
+        : []),
+      ...(input.attachments || []),
+    ];
+
     const adapter = this.deps.getChannelAdapter(normalizedChannel);
     const descriptor = defaultChannelGatewayRegistry.resolvePlatformDescriptor(normalizedChannel);
     const readiness = descriptor ? await descriptor.probeReadiness() : null;
@@ -108,9 +163,24 @@ export class CentralChannelDeliveryService {
 
     if (adapter) {
       const isOutboxOnly = Boolean((adapter as unknown as { isLocalOutboxOnly?: boolean }).isLocalOutboxOnly);
-      if (typeof (adapter as unknown as { sendToChat?: (chatId: string, text: string) => Promise<unknown> }).sendToChat === 'function' && input.target) {
+      const hasAttachmentsOrVoice = effectiveAttachments.length > 0 || Boolean(input.voiceReply);
+      const canSendMessage = typeof (adapter as unknown as { sendMessage?: (msg: unknown) => Promise<unknown> }).sendMessage === 'function';
+      const canSendToChat = typeof (adapter as unknown as { sendToChat?: (chatId: string, text: string) => Promise<unknown> }).sendToChat === 'function';
+
+      if (canSendMessage && (hasAttachmentsOrVoice || !canSendToChat)) {
         try {
-          await (adapter as unknown as { sendToChat: (chatId: string, text: string) => Promise<unknown> }).sendToChat(input.target, input.message);
+          await (adapter as unknown as { sendMessage: (msg: unknown) => Promise<unknown> }).sendMessage({
+            chatId: input.target,
+            target: input.target,
+            text: input.message,
+            recipients: input.target ? [input.target] : [],
+            threadId: input.threadId,
+            replyTo: input.replyTo,
+            attachments: effectiveAttachments,
+            attachment: synthesizedVoicePath || effectiveAttachments[0]?.path,
+            ptt: voicePayloadMeta.ptt,
+            voice: voicePayloadMeta.voice,
+          });
           const messageId = uuidv4();
           if (isOutboxOnly) {
             defaultChannelDeliveryLedgerService.record({
@@ -178,16 +248,10 @@ export class CentralChannelDeliveryService {
           };
         }
       }
-      if (typeof (adapter as unknown as { sendMessage?: (msg: unknown) => Promise<unknown> }).sendMessage === 'function') {
+
+      if (canSendToChat && input.target) {
         try {
-          await (adapter as unknown as { sendMessage: (msg: unknown) => Promise<unknown> }).sendMessage({
-            chatId: input.target,
-            target: input.target,
-            text: input.message,
-            recipients: input.target ? [input.target] : [],
-            threadId: input.threadId,
-            replyTo: input.replyTo,
-          });
+          await (adapter as unknown as { sendToChat: (chatId: string, text: string) => Promise<unknown> }).sendToChat(input.target, input.message);
           const messageId = uuidv4();
           if (isOutboxOnly) {
             defaultChannelDeliveryLedgerService.record({
@@ -265,6 +329,10 @@ export class CentralChannelDeliveryService {
           target: input.target,
           text: input.message,
           recipients: input.target ? [input.target] : [],
+          attachments: effectiveAttachments,
+          attachment: synthesizedVoicePath || effectiveAttachments[0]?.path,
+          ptt: voicePayloadMeta.ptt,
+          voice: voicePayloadMeta.voice,
         });
         const messageId = uuidv4();
         if (isDegradedOutbox) {
@@ -534,5 +602,16 @@ export class CentralChannelDeliveryService {
     }
 
     return { recoveredCount, deduplicatedCount };
+  }
+
+  public async deliverVoiceOutbound(
+    input: CentralChannelDeliveryInput,
+    options?: { voiceId?: string; preferredLanguageCode?: string },
+  ): Promise<ChannelDeliveryReceipt> {
+    return this.deliverOutbound({
+      ...input,
+      voiceReply: true,
+      voiceOptions: options,
+    });
   }
 }

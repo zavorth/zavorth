@@ -48,6 +48,8 @@ import {
   type IngressAudioTranscriptionPort,
 } from './CentralChannelIngressPipeline.js';
 import { AudioTranscriptionService } from '../../../../services/AudioTranscriptionService.js';
+import { AudioSynthesisService } from '../../../../services/AudioSynthesisService.js';
+import type { UniversalAudioSynthesisPort } from './CentralChannelDeliveryService.js';
 
 export interface CentralAgentOrchestratorPort {
   processMessage(context: {
@@ -89,6 +91,7 @@ export interface CentralChannelRuntimeOptions {
   readonly pipelineExecutor?: PersonaPipelineExecutor | null;
   readonly harness?: Pick<UnifiedApprovalHarnessService, 'evaluateAutoApproval' | 'consultTrustedOperator' | 'recordDecisionReceipt'> | null;
   readonly audioTranscriptionService?: IngressAudioTranscriptionPort | null;
+  readonly audioSynthesisService?: UniversalAudioSynthesisPort | null;
   /** Tick provider that drives scheduled persona routines. The unified
     *  scheduler engine registers listeners here instead of keeping a parallel
     *  scheduling motor per consumer. */
@@ -110,6 +113,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly pipelineExecutor: PersonaPipelineExecutor | null;
   private readonly harness: CentralChannelRuntimeOptions['harness'];
   private readonly audioTranscriptionService: IngressAudioTranscriptionPort | null;
+  private readonly audioSynthesisService: UniversalAudioSynthesisPort | null;
   private readonly schedulerTickSource: CentralChannelRuntimeOptions['schedulerTickSource'];
   private readonly wakeService: ChannelWakeOnDemandService;
   private readonly sentinelHarness: SentinelHarnessComposition;
@@ -125,6 +129,9 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.audioTranscriptionService = options.audioTranscriptionService !== undefined
       ? options.audioTranscriptionService
       : new AudioTranscriptionService();
+    this.audioSynthesisService = options.audioSynthesisService !== undefined
+      ? options.audioSynthesisService
+      : new AudioSynthesisService();
     // Every channel dispatch registers its session by default so interrupt gestures
     // from any surface (companion, CLI, future) reach in-flight channel work.
     this.interruptSteering = options.interruptSteering === undefined
@@ -145,6 +152,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.wakeService = new ChannelWakeOnDemandService();
     this.delivery = new CentralChannelDeliveryService({
       getChannelAdapter: (channelId: string) => this.getChannelAdapter(channelId),
+      audioSynthesisService: this.audioSynthesisService,
     });
     this.approvalResolver = new CentralChannelApprovalResolver({
       getDecisionSpine: () => this.decisionSpine,
@@ -560,5 +568,16 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     */
   public async recoverSyncOnBoot(): Promise<{ recoveredCount: number; deduplicatedCount: number }> {
     return this.delivery.recoverSyncOnBoot();
+  }
+
+  public getDeliveryService(): CentralChannelDeliveryService {
+    return this.delivery;
+  }
+
+  public async deliverVoiceOutbound(
+    input: CentralChannelDeliveryInput,
+    options?: { voiceId?: string; preferredLanguageCode?: string },
+  ): Promise<ChannelDeliveryReceipt> {
+    return this.delivery.deliverVoiceOutbound(input, options);
   }
 }
