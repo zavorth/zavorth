@@ -44,7 +44,7 @@ export class SalesPackChannelIoService {
   private statusOnly = 0;
 
   public constructor(runtime: SalesPackChannelIoRuntime = {}) {
-    this.mode = runtime.mode || 'demo';
+    this.mode = runtime.mode || 'local';
     this.now = runtime.now || (() => new Date());
     this.idFactory = runtime.idFactory || ((prefix) => `${prefix}-${randomUUID()}`);
     this.salesPack = runtime.salesPack || new SalesPackMvpService({
@@ -142,6 +142,130 @@ export class SalesPackChannelIoService {
     }
 
     const conversationResult = this.salesPack.processInboundMessage({
+      tenantId: message.tenantId,
+      channelAccountId: message.channelAccountId,
+      customerId: message.customerId,
+      conversationId: message.conversationId,
+      actorId: message.actorId,
+      text: message.text,
+      traceId: message.traceId,
+      runId: message.runId,
+      surface: `channel-io:${message.platform}`,
+      receivedAt: message.receivedAt,
+      metadata: message.metadata,
+    });
+    this.processed += 1;
+    const event = this.appendEvent('inbound.processed', {
+      traceId: message.traceId,
+      tenantId: message.tenantId,
+      channelAccountId: message.channelAccountId,
+      providerMessageId: message.providerMessageId,
+      platform: message.platform,
+      provider: message.provider,
+      summary: `Inbound processed as ${conversationResult.signal.intent}.`,
+      metadata: {
+        leadScore: conversationResult.signal.leadScore,
+        selectedAgentRole: conversationResult.selectedAgent.role,
+      },
+    });
+    return {
+      ok: conversationResult.ok,
+      status: 'processed',
+      traceId: message.traceId,
+      message,
+      conversationResult,
+      event,
+    };
+  }
+
+  public async receiveInboundAsync(envelope: SalesPackChannelIoEnvelope): Promise<SalesPackChannelIoReceiveResult> {
+    const normalized = this.normalizeEnvelope(envelope);
+    if (normalized.kind === 'status') {
+      this.statusOnly += 1;
+      const event = this.appendEvent('delivery.status.received', {
+        traceId: this.idFactory('channel-trace'),
+        tenantId: normalized.tenantId,
+        channelAccountId: normalized.channelAccountId,
+        providerMessageId: normalized.providerMessageId,
+        platform: normalizePlatform(envelope.platform),
+        provider: normalizeProvider(envelope.provider),
+        summary: `Delivery status received: ${normalized.status || 'unknown'}.`,
+        metadata: { status: normalized.status },
+      });
+      return {
+        ok: true,
+        status: 'status_only',
+        traceId: event.traceId,
+        message: null,
+        conversationResult: null,
+        event,
+      };
+    }
+
+    if (!normalized.message) {
+      this.rejected += 1;
+      const event = this.appendEvent('inbound.rejected', {
+        traceId: clean(envelope.traceId, this.idFactory('channel-trace')),
+        tenantId: clean(envelope.tenantId, 'default-tenant'),
+        channelAccountId: clean(envelope.channelAccountId, 'sales-channel-generic'),
+        providerMessageId: cleanNullable(envelope.providerMessageId),
+        platform: normalizePlatform(envelope.platform),
+        provider: normalizeProvider(envelope.provider),
+        summary: 'Inbound payload rejected because text or customer identity was missing.',
+        metadata: {},
+      });
+      return {
+        ok: false,
+        status: 'rejected',
+        traceId: event.traceId,
+        message: null,
+        conversationResult: null,
+        event,
+      };
+    }
+
+    const message = normalized.message;
+    this.appendEvent('inbound.normalized', {
+      traceId: message.traceId,
+      tenantId: message.tenantId,
+      channelAccountId: message.channelAccountId,
+      providerMessageId: message.providerMessageId,
+      platform: message.platform,
+      provider: message.provider,
+      summary: 'Inbound message normalized for Sales Pack processing.',
+      metadata: {
+        customerId: message.customerId,
+        conversationId: message.conversationId,
+      },
+    });
+
+    if (message.providerMessageId && this.seenProviderMessageIds.has(message.providerMessageId)) {
+      this.duplicates += 1;
+      const event = this.appendEvent('inbound.duplicate', {
+        traceId: message.traceId,
+        tenantId: message.tenantId,
+        channelAccountId: message.channelAccountId,
+        providerMessageId: message.providerMessageId,
+        platform: message.platform,
+        provider: message.provider,
+        summary: 'Duplicate inbound message ignored by Channel I/O idempotency.',
+        metadata: { customerId: message.customerId },
+      });
+      return {
+        ok: true,
+        status: 'duplicate',
+        traceId: message.traceId,
+        message,
+        conversationResult: null,
+        event,
+      };
+    }
+
+    if (message.providerMessageId) {
+      this.seenProviderMessageIds.add(message.providerMessageId);
+    }
+
+    const conversationResult = await this.salesPack.processInboundMessageAsync({
       tenantId: message.tenantId,
       channelAccountId: message.channelAccountId,
       customerId: message.customerId,

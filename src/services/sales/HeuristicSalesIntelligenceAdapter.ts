@@ -21,11 +21,11 @@ export class HeuristicSalesIntelligenceAdapter implements ISalesIntelligenceEngi
     const lower = text.toLowerCase();
     let intent: SalesIntent = 'unknown';
 
-    if (lower.includes('expensive') || lower.includes('price') || lower.includes('caro')) {
+    if (lower.includes('expensive') || lower.includes('price')) {
       intent = 'price_objection';
-    } else if (lower.includes('availability') || lower.includes('available') || lower.includes('vaga')) {
+    } else if (lower.includes('availability') || lower.includes('available')) {
       intent = 'availability';
-    } else if (lower.includes('order') || lower.includes('status') || lower.includes('delivery') || lower.includes('pedido')) {
+    } else if (lower.includes('order') || lower.includes('status') || lower.includes('delivery')) {
       intent = 'order_status';
     } else if (lower.includes('cancel') || lower.includes('refund') || lower.includes('return')) {
       intent = 'cancellation';
@@ -37,7 +37,7 @@ export class HeuristicSalesIntelligenceAdapter implements ISalesIntelligenceEngi
 
     return {
       intent,
-      confidence: 0.7,
+      confidence: intent === 'unknown' ? 0.4 : 0.7,
       entities: {},
       reasoning: 'Deterministic keyword matching [heuristic-fallback]',
       executedVia: 'heuristic-fallback',

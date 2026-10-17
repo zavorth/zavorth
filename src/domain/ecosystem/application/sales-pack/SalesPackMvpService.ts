@@ -13,6 +13,7 @@ import type {
   SalesPackInboundMessageInput,
   SalesPackLedgerEvent,
   SalesPackMode,
+  SalesChannelPlatform,
 } from '../../../../contracts/SalesPackContract.js';
 import type { AppendSalesPackEventInput } from './SalesPackEventLedgerService.js';
 import { SalesPackEventLedgerService } from './SalesPackEventLedgerService.js';
@@ -22,6 +23,7 @@ import {
 } from './SalesPackProfilePolicyService.js';
 import { SalesPackScopedMemoryService } from './SalesPackScopedMemoryService.js';
 import type { ISalesIntelligenceEngine } from '../../../../contracts/core/ISalesIntelligenceEngine.js';
+import { ConservativeSalesIntelligenceFallback } from './ConservativeSalesIntelligenceFallback.js';
 
 type SalesPackMvpRuntime = {
   mode?: SalesPackMode;
@@ -40,7 +42,7 @@ type LeadRecord = CommercialSignal & {
 };
 
 export class SalesPackMvpService {
-  private readonly engine?: ISalesIntelligenceEngine;
+  private readonly engine: ISalesIntelligenceEngine;
   private readonly mode: SalesPackMode;
   private readonly now: () => Date;
   private readonly idFactory: (prefix: string) => string;
@@ -55,7 +57,7 @@ export class SalesPackMvpService {
   private pendingApprovals = 0;
 
   constructor(runtime: SalesPackMvpRuntime = {}) {
-    this.engine = runtime.engine;
+    this.engine = runtime.engine || new ConservativeSalesIntelligenceFallback();
     this.mode = runtime.mode || 'local';
     this.now = runtime.now || (() => new Date());
     this.idFactory = runtime.idFactory || defaultIdFactory;
@@ -77,13 +79,13 @@ export class SalesPackMvpService {
   }
 
   public processInboundMessage(input: SalesPackInboundMessageInput): SalesPackConversationResult {
-    const tenantId = clean(input.tenantId, 'tenant-demo');
-    const customerId = clean(input.customerId, 'customer-demo');
+    const tenantId = clean(input.tenantId, 'tenant-default');
+    const customerId = clean(input.customerId, 'customer-default');
     const channelAccountId = clean(input.channelAccountId, this.channelAccount.id);
     const conversationId = clean(input.conversationId, `${channelAccountId}:${customerId}`);
     const traceId = clean(input.traceId, this.idFactory('sales-trace'));
     const actorId = clean(input.actorId, customerId);
-    const surface = clean(input.surface, 'sales-pack');
+    const surface = clean(input.surface, 'generic');
     const runId = cleanNullable(input.runId);
     const text = clean(input.text);
 
@@ -248,17 +250,13 @@ export class SalesPackMvpService {
   }
 
   public async processInboundMessageAsync(input: SalesPackInboundMessageInput): Promise<SalesPackConversationResult> {
-    if (!this.engine) {
-      return this.processInboundMessage(input);
-    }
-
-    const tenantId = clean(input.tenantId, 'tenant-demo');
-    const customerId = clean(input.customerId, 'customer-demo');
+    const tenantId = clean(input.tenantId, 'tenant-default');
+    const customerId = clean(input.customerId, 'customer-default');
     const channelAccountId = clean(input.channelAccountId, this.channelAccount.id);
     const conversationId = clean(input.conversationId, `${channelAccountId}:${customerId}`);
     const traceId = clean(input.traceId, this.idFactory('sales-trace'));
     const actorId = clean(input.actorId, customerId);
-    const surface = clean(input.surface, 'sales-pack');
+    const surface = clean(input.surface, 'generic');
     const runId = cleanNullable(input.runId);
     const text = clean(input.text);
 
@@ -749,17 +747,21 @@ export class SalesPackMvpService {
       sensitive: false,
     });
   }
+
+  public getLead(customerId: string, tenantId = 'tenant-default'): CommercialSignal | undefined {
+    return this.leads.get(`lead-${tenantId}-${customerId}`);
+  }
 }
 
-function buildDefaultChannelAccount(mode: SalesPackMode): ChannelAccount {
+function buildDefaultChannelAccount(mode: SalesPackMode, platform: SalesChannelPlatform = 'whatsapp'): ChannelAccount {
   return {
-    id: 'sales-pack-whatsapp-demo',
-    platform: 'whatsapp',
-    label: 'WhatsApp Sales Pack',
+    id: `sales-pack-${platform}-account`,
+    platform,
+    label: `Commercial Sales Pack (${platform})`,
     mode,
     provider: mode === 'cloud-api' ? 'meta-cloud-api' : 'local-outbox',
     configured: mode !== 'cloud-api',
-    webhookPath: mode === 'cloud-api' ? '/api/webhooks/whatsapp' : null,
+    webhookPath: mode === 'cloud-api' ? `/api/webhooks/${platform}` : null,
     metadata: {
       officialProviderFirst: true,
     },
@@ -767,38 +769,10 @@ function buildDefaultChannelAccount(mode: SalesPackMode): ChannelAccount {
 }
 
 function classifyIntent(text: string): SalesIntent {
-  const lower = text.toLowerCase();
-
-  // Price objection detection
-  if (lower.includes('expensive') || lower.includes('price') || lower.includes('caro')) {
-    return 'price_objection';
-  }
-
-  // Availability detection
-  if (lower.includes('availability') || lower.includes('available') || lower.includes('vaga')) {
-    return 'availability';
-  }
-
-  // Order status
-  if (lower.includes('order') || lower.includes('status') || lower.includes('delivery') || lower.includes('pedido')) {
-    return 'order_status';
-  }
-
-  // Cancellation
-  if (lower.includes('cancel') || lower.includes('refund') || lower.includes('return')) {
-    return 'cancellation';
-  }
-
-  // Payment
-  if (lower.includes('payment') || lower.includes('pay')) {
-    return 'payment';
-  }
-
-  // Greeting
-  if (lower.includes('hi') || lower.includes('hello') || lower.includes('hey')) {
+  const trimmed = text.trim().toLowerCase();
+  if (/^(hi|hello|hey|good\s+(morning|afternoon|evening))\b/i.test(trimmed)) {
     return 'greeting';
   }
-
   return 'unknown';
 }
 

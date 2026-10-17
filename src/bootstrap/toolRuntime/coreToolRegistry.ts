@@ -29,22 +29,24 @@ import { getSharedKnowledgeGraphStore } from '../../domain/memory/infrastructure
 import { registerCoreTools, createUserModelMnemosBridge } from '../bootstrapToolRuntime.Core.js';
 import { BoardTool } from '../../domain/ecosystem/tools/BoardTool.js';
 import { DashboardPinTool } from '../../domain/ecosystem/tools/DashboardPinTool.js';
+import { ZavorthSalesNegotiatorTool } from '../../domain/ecosystem/tools/ZavorthSalesNegotiatorTool.js';
 import { SurfaceWidgetStore } from '../../domain/surface/widgets/SurfaceWidgetStore.js';
 
 export { registerCoreTools, createUserModelMnemosBridge };
 
 /**
- * Registers the agentic board and dashboard-widget tools.
+ * Registers the agentic board, dashboard-widget, and commercial sales tools.
  *
  * The board tool lets the agent emit structured kanban boards (the
  * `kind: 'board'` surface block) instead of plain text; the dashboard pin
- * tool pins, updates and unpins universal widgets. Both share one
- * surface widget store so boards and pinned widgets persist coherently.
+ * tool pins, updates and unpins universal widgets; the sales negotiator
+ * tool provides governed commercial negotiation and lead evaluation.
  */
 export function registerCoreBoardTools(toolRegistry: ToolRegistry): void {
   const boardWidgetStore = new SurfaceWidgetStore({});
   toolRegistry.register(new BoardTool({ widgetStore: boardWidgetStore, sessionId: 'default-session' }), undefined);
   toolRegistry.register(new DashboardPinTool(boardWidgetStore), undefined);
+  toolRegistry.register(new ZavorthSalesNegotiatorTool(), undefined);
 }
 
 /** Registers the core family tools (workspace, environment, recall, automation, session, agent, selfmod, control). */
