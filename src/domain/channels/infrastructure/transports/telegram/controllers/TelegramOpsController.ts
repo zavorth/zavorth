@@ -38,7 +38,7 @@ import { ZavorthReadyToGoService } from '../../../../../../services/ZavorthReady
 import { ZavorthStayOnlineService } from '../../../../../../services/ZavorthStayOnlineService.js';
 import { ZavorthExternalAgentOnboardingService } from '../../../../../../services/ZavorthExternalAgentOnboardingService.js';
 import { ZavorthExternalAgentMigrationPackService } from '../../../../../../services/ZavorthExternalAgentMigrationPackService.js';
-import { getSharedExternalAgentGateway } from '../../../../../../services/ExternalAgentGatewayCompositionRoot.js';
+import { ExternalAgentOpsCommandService } from '../../../../../../application/external-agents/ExternalAgentOpsCommandService.js';
 import type { ZavorthExternalAgentMigrationPreset } from '../../../../../../contracts/ZavorthExternalAgentMigrationPackContract.js';
 
 interface TelegramInlineKeyboardButton {
@@ -238,17 +238,18 @@ export class TelegramOpsController {
   }
 
   public async handleExternalAgentGateway(ctx: Context, args = ''): Promise<void> {
-    const service = getSharedExternalAgentGateway();
+    const ops = new ExternalAgentOpsCommandService();
     const parsed = parseExternalAgentGatewayTelegramArgs(args);
+    const opsResult = await ops.dispatch({
+      action: parsed.action === 'run' ? 'invoke' : 'list',
+      targetId: parsed.id,
+      prompt: parsed.prompt,
+      approved: parsed.approved,
+      requestedBy: String(ctx.from?.id || 'telegram-operator'),
+      channelOrigin: 'telegram',
+    });
     if (parsed.action === 'run') {
-      const receipt = await service.invoke({
-        profileId: parsed.id || '',
-        prompt: parsed.prompt || '',
-        approvalGranted: parsed.approved,
-        dryRun: !parsed.approved,
-        requestedBy: String(ctx.from?.id || 'telegram-operator'),
-      });
-      await ctx.reply(service.renderReceiptText(receipt), {
+      await ctx.reply(opsResult.text, {
         reply_markup: {
           inline_keyboard: [
             [
@@ -261,8 +262,7 @@ export class TelegramOpsController {
       return;
     }
 
-    const registry = service.buildRegistrySnapshot();
-    await ctx.reply(service.renderRegistryText(registry), {
+    await ctx.reply(opsResult.text, {
       reply_markup: {
         inline_keyboard: [
           [
