@@ -38,7 +38,7 @@ import { ZavorthReadyToGoService } from '../../../../../../services/ZavorthReady
 import { ZavorthStayOnlineService } from '../../../../../../services/ZavorthStayOnlineService.js';
 import { ZavorthExternalAgentOnboardingService } from '../../../../../../services/ZavorthExternalAgentOnboardingService.js';
 import { ZavorthExternalAgentMigrationPackService } from '../../../../../../services/ZavorthExternalAgentMigrationPackService.js';
-import { ZavorthExternalAgentGatewayService } from '../../../../../../services/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../../../../../../services/ExternalAgentGatewayCompositionRoot.js';
 import type { ZavorthExternalAgentMigrationPreset } from '../../../../../../contracts/ZavorthExternalAgentMigrationPackContract.js';
 
 interface TelegramInlineKeyboardButton {
@@ -238,7 +238,7 @@ export class TelegramOpsController {
   }
 
   public async handleExternalAgentGateway(ctx: Context, args = ''): Promise<void> {
-    const service = new ZavorthExternalAgentGatewayService();
+    const service = getSharedExternalAgentGateway();
     const parsed = parseExternalAgentGatewayTelegramArgs(args);
     if (parsed.action === 'run') {
       const receipt = await service.invoke({

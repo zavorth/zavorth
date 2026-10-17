@@ -6,7 +6,7 @@ import type { HostIdentityStatus } from '../../../../services/HostIdentityServic
 import { DiskMutationGateService } from '../../../../domain/governance/infrastructure/control-planes/DiskMutationGateService.js';
 import { ProjectConstitutionImportService } from '../../../../services/ProjectConstitutionImportService.js';
 import { AcpGenericChannelAdapterService } from '../../../../services/AcpGenericChannelAdapterService.js';
-import { ZavorthExternalAgentGatewayService } from '../../../../services/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../../../../services/ExternalAgentGatewayCompositionRoot.js';
 import { ZavorthAgentReviewService } from '../../../../services/ZavorthAgentReviewService.js';
 import { ZavorthGitWorkflowService, type ZavorthGitWorkflowAction } from '../../../../services/ZavorthGitWorkflowService.js';
 import type { RuntimeOfficialRemoteAccessAction } from '../../../../runtime/access/RuntimeOfficialRemoteAccessService.js';
@@ -35,7 +35,7 @@ export class WebAppHostRouteService {
   private readonly agentReview = new ZavorthAgentReviewService();
   private readonly projectConstitutionImporter = new ProjectConstitutionImportService();
   private readonly acpGenericChannelAdapter = new AcpGenericChannelAdapterService();
-  private readonly externalAgentGateway = new ZavorthExternalAgentGatewayService();
+  private readonly externalAgentGateway = getSharedExternalAgentGateway();
 
   public async handleRequest(
     req: http.IncomingMessage,

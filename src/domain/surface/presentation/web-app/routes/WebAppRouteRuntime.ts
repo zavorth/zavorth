@@ -8,7 +8,7 @@ import { ZavorthRuntimeReadinessUxService } from '../../../../../domain/governan
 import { ZavorthReadyToGoService } from '../../../../../services/ZavorthReadyToGoService.js';
 import { ZavorthStayOnlineService } from '../../../../../services/ZavorthStayOnlineService.js';
 import { ZavorthExternalAgentOnboardingService } from '../../../../../services/ZavorthExternalAgentOnboardingService.js';
-import { ZavorthExternalAgentGatewayService } from '../../../../../services/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../../../../../services/ExternalAgentGatewayCompositionRoot.js';
 import { ZavorthCapabilityMeshService } from '../../../../../services/ZavorthCapabilityMeshService.js';
 import type { WebAppRuntimeStateRouteService, WebAppRuntimeStateRouteHelpers } from '../WebAppRuntimeStateRouteService.js';
 import {
@@ -251,7 +251,7 @@ export async function handleRuntimeRoutes(
       }
 
       if (pathname === '/api/runtime/external-agents' && req.method === 'GET') {
-        const gateway = new ZavorthExternalAgentGatewayService();
+        const gateway = getSharedExternalAgentGateway();
         const registry = gateway.buildRegistrySnapshot();
         deps.writeJson(
           res,
@@ -269,7 +269,7 @@ export async function handleRuntimeRoutes(
 
       if (pathname === '/api/runtime/external-agents' && req.method === 'POST') {
         const body = await deps.readJsonBody(req);
-        const gateway = new ZavorthExternalAgentGatewayService();
+        const gateway = getSharedExternalAgentGateway();
         const action = String(body?.action || body?.kind || '').trim().toLowerCase();
         const approvalRequested = isExternalAgentApiApprovalRequested(body);
         const apiApprovalAccepted = isExternalAgentApiApprovalAccepted(req, body);

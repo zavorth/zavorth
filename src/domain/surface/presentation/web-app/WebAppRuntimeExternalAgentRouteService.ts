@@ -1,7 +1,7 @@
 import * as http from 'http';
 
 import { ZavorthExternalAgentOnboardingService } from '../../../../services/ZavorthExternalAgentOnboardingService.js';
-import { ZavorthExternalAgentGatewayService } from '../../../../services/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../../../../services/ExternalAgentGatewayCompositionRoot.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';
@@ -77,7 +77,7 @@ export class WebAppRuntimeExternalAgentRouteService {
     }
 
     if (pathname === '/api/runtime/external-agents' && req.method === 'GET') {
-      const gateway = new ZavorthExternalAgentGatewayService();
+      const gateway = getSharedExternalAgentGateway();
       const registry = gateway.buildRegistrySnapshot();
       deps.writeJson(
         res,
@@ -95,7 +95,7 @@ export class WebAppRuntimeExternalAgentRouteService {
 
     if (pathname === '/api/runtime/external-agents' && req.method === 'POST') {
       const body = await deps.readJsonBody(req);
-      const gateway = new ZavorthExternalAgentGatewayService();
+      const gateway = getSharedExternalAgentGateway();
       const action = String(body?.action || body?.kind || '')
         .trim()
         .toLowerCase();

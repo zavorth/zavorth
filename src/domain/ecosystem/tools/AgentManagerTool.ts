@@ -3,7 +3,8 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { BaseTool } from './BaseTool.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
-import { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../../../services/ExternalAgentGatewayCompositionRoot.js';
 import type { ZavorthExternalAgentAdapterKind } from '../../../contracts/ZavorthExternalAgentGatewayContract.js';
 import { WorkerMeshService } from '../../../services/WorkerMeshService.js';
 import { WorkerDelegationRouterService } from '../../../services/WorkerDelegationRouterService.js';
@@ -120,7 +121,7 @@ export class AgentManagerTool extends BaseTool {
   }) {
     super();
     const root = options?.projectRoot || process.cwd();
-    this.gateway = new ZavorthExternalAgentGatewayService({ projectRoot: root });
+    this.gateway = getSharedExternalAgentGateway({ projectRoot: root });
     this.mesh =
       options?.mesh ||
       new WorkerMeshService({
