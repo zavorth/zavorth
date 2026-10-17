@@ -31,7 +31,7 @@ export class ZavorthTransactionPlanePolicyService {
       contract,
       securityContract: {
         liveExecutionAuthorizedByDefault: false,
-        llmDirectExecutionAllowed: options?.llmDirectExecutionAllowed ?? true,
+        llmDirectExecutionAllowed: options?.llmDirectExecutionAllowed ?? false,
         realMoneyRequiresExplicitApproval: true,
         rawSecretPersistenceAllowed: false,
         criticalValueMovementBlockedByDefault: true,

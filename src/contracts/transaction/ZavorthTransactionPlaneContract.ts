@@ -90,7 +90,7 @@ export type ZavorthTransactionPlaneSafetyDecision = {
   actionKind: ZavorthTransactionActionKind;
   executionMode: ZavorthTransactionExecutionMode;
   actor: ZavorthTransactionActor;
-  llmDirectExecutionAllowed: boolean;
+  llmDirectExecutionAllowed: false;
   typedConnectorRequired: boolean;
   trustedConnectorRequired: boolean;
   previewRequired: boolean;
@@ -246,10 +246,9 @@ export function evaluateZavorthTransactionPlaneSafety(
   const requiredControls: string[] = [];
   const reasons: string[] = [];
 
-  const llmAuthorized = input.approvalStatus === 'approved' || Boolean(input.mandateId);
-  if (actor === 'llm' && connectorExecution && !llmAuthorized) {
+  if (actor === 'llm' && connectorExecution) {
     blockers.push('llm_direct_transaction_execution_blocked');
-    reasons.push('LLM can propose transaction parameters, but requires user approval or mandate for live execution.');
+    reasons.push('LLM can propose transaction parameters, but cannot execute transactional connector actions.');
   }
 
   if (input.touchesRawSecret === true || input.persistsRawSecret === true) {
@@ -303,7 +302,7 @@ export function evaluateZavorthTransactionPlaneSafety(
     actionKind,
     executionMode,
     actor,
-    llmDirectExecutionAllowed: llmAuthorized,
+    llmDirectExecutionAllowed: false,
     typedConnectorRequired,
     trustedConnectorRequired,
     previewRequired,
@@ -370,15 +369,57 @@ function unique(values: string[]): string[] {
 
 export type ZavorthValueRailType = 'mcp' | 'plugin' | 'webhook' | 'bank' | 'card' | 'crypto';
 
+export interface ValueTransactionIntent {
+  readonly actionKind: ZavorthTransactionActionKind;
+  readonly amount: number;
+  readonly currency: string;
+  readonly recipient: string;
+  readonly bucketId?: string;
+  readonly mcc?: string;
+  readonly domainOrAddress?: string;
+  readonly description?: string;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+  readonly approvalToken?: string;
+  readonly leaseId?: string;
+  readonly grantToken?: string;
+  readonly channelOrigin?: string;
+}
+
+export interface ValueRailRehearseResult {
+  readonly viable: boolean;
+  readonly estimatedFee: number;
+  readonly feeCurrency: string;
+  readonly balanceSufficient: boolean;
+  readonly networkHealthy: boolean;
+  readonly simulatedAt: string;
+  readonly quoteId?: string;
+  readonly estimatedSettlementMs?: number;
+  readonly warnings?: readonly string[];
+  readonly error?: string;
+}
+
+export interface ValueRailBalanceProbeResult {
+  readonly balance: number;
+  readonly currency: string;
+  readonly isStale: boolean;
+  readonly probedAt: string;
+  readonly cachedAt?: string;
+  readonly details?: Readonly<Record<string, unknown>>;
+}
+
 export interface ZavorthValueRailActionInput {
   readonly actionKind: ZavorthTransactionActionKind;
   readonly amount: number;
   readonly currency: string;
   readonly recipient: string;
+  readonly bucketId?: string;
+  readonly mcc?: string;
+  readonly domainOrAddress?: string;
   readonly description?: string;
   readonly metadata?: Readonly<Record<string, unknown>>;
   readonly approvalToken?: string;
   readonly leaseId?: string;
+  readonly grantToken?: string;
 }
 
 export interface ZavorthValueRailActionResult {
@@ -390,6 +431,10 @@ export interface ZavorthValueRailActionResult {
   readonly railType: ZavorthValueRailType;
   readonly receiptHash: string;
   readonly executedAt: string;
+  readonly declaredFeeHint?: number;
+  readonly realFee?: number;
+  readonly feeCurrency?: string;
+  readonly rehearsalQuoteId?: string;
   readonly error?: string;
 }
 
@@ -398,5 +443,8 @@ export interface ZavorthValueRailAdapter {
   readonly name: string;
   readonly railType: ZavorthValueRailType;
   readonly supportedActions: readonly ZavorthTransactionActionKind[];
+  readonly declaredFeeHint?: number;
+  rehearse(intent: ValueTransactionIntent): Promise<ValueRailRehearseResult>;
   executeAction(input: ZavorthValueRailActionInput): Promise<ZavorthValueRailActionResult>;
+  probeBalance?(): Promise<ValueRailBalanceProbeResult>;
 }

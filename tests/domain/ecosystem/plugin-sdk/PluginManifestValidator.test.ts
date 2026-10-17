@@ -156,6 +156,10 @@ describe('PluginManifestValidator', () => {
     const tool = PluginManifestValidator.validate({ ...base, name: 'tool-plugin', moduleKind: 'tool' });
     expect(tool.valid).toBe(true);
     expect(tool.manifest?.moduleKind).toBe('tool');
+
+    const rail = PluginManifestValidator.validate({ ...base, name: 'rail-plugin', moduleKind: 'rail' });
+    expect(rail.valid).toBe(true);
+    expect(rail.manifest?.moduleKind).toBe('rail');
   });
 
   it('should reject an invented module kind (fail-closed)', () => {
@@ -173,7 +177,7 @@ describe('PluginManifestValidator', () => {
     expect(result.valid).toBe(false);
     expect(result.errors).toEqual(
       expect.arrayContaining([
-        expect.stringContaining('Manifest "moduleKind" must be one of plugin | channel | tool'),
+        expect.stringContaining('Manifest "moduleKind" must be one of plugin | channel | tool | rail'),
       ]),
     );
   });

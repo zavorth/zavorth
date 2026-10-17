@@ -57,9 +57,10 @@ export interface PluginManifest {
   /**
    * Canonical module kind (F4-3a): `plugin` is a full package, `channel`
    * declares a channel/surface adapter, `tool` declares a governed tool
-   * surface. Absent is treated as `plugin` (legacy manifests stay valid).
+   * surface, `rail` declares a value rail adapter plugin. Absent is
+   * treated as `plugin` (legacy manifests stay valid).
    */
-  moduleKind?: 'plugin' | 'channel' | 'tool';
+  moduleKind?: 'plugin' | 'channel' | 'tool' | 'rail';
   /**
    * Execution trust tier: `first_party` runs in-process with the host;
    * `third_party` runs brokered through the sandbox worker. Absent is
@@ -80,7 +81,7 @@ export interface ManifestValidationResult {
   manifest?: PluginManifest;
 }
 
-const PLUGIN_MODULE_KINDS = ['plugin', 'channel', 'tool'] as const;
+const PLUGIN_MODULE_KINDS = ['plugin', 'channel', 'tool', 'rail'] as const;
 export type PluginModuleKind = (typeof PLUGIN_MODULE_KINDS)[number];
 
 const KNOWN_MANIFEST_FIELDS = new Set([
@@ -162,7 +163,7 @@ export class PluginManifestValidator {
 
     if (raw.moduleKind !== undefined && !(PLUGIN_MODULE_KINDS as readonly string[]).includes(String(raw.moduleKind))) {
       errors.push(
-        `Manifest "moduleKind" must be one of plugin | channel | tool (received ${JSON.stringify(raw.moduleKind)})`,
+        `Manifest "moduleKind" must be one of plugin | channel | tool | rail (received ${JSON.stringify(raw.moduleKind)})`,
       );
     }
 

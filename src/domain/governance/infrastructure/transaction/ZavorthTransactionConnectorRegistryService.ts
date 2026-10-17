@@ -21,6 +21,8 @@ import type {
   ZavorthValueRailAdapter,
   ZavorthValueRailActionInput,
   ZavorthValueRailActionResult,
+  ValueTransactionIntent,
+  ValueRailRehearseResult,
 } from '../../../../contracts/ZavorthTransactionPlaneContract.js';
 
 import type {
@@ -176,6 +178,15 @@ export class ZavorthTransactionConnectorRegistryService {
   private readonly valueRailAdapters = new Map<string, ZavorthValueRailAdapter>();
   private static readonly globalValueRailAdapters = new Map<string, ZavorthValueRailAdapter>();
 
+  public static clearGlobalValueRailAdapters(): void {
+    this.globalValueRailAdapters.clear();
+  }
+
+  public clearValueRailAdapters(): void {
+    this.valueRailAdapters.clear();
+    ZavorthTransactionConnectorRegistryService.globalValueRailAdapters.clear();
+  }
+
   public registerValueRailAdapter(adapter: ZavorthValueRailAdapter): void {
     this.valueRailAdapters.set(adapter.id, adapter);
     ZavorthTransactionConnectorRegistryService.globalValueRailAdapters.set(adapter.id, adapter);
@@ -196,12 +207,46 @@ export class ZavorthTransactionConnectorRegistryService {
     return Array.from(combined.values());
   }
 
-  public findValueRailAdapterForAction(actionKind: ZavorthTransactionActionKind): ZavorthValueRailAdapter | undefined {
+  public findValueRailAdapterForAction(
+    actionKind: ZavorthTransactionActionKind,
+    preferredAdapterId?: string,
+  ): ZavorthValueRailAdapter | undefined {
+    if (preferredAdapterId) {
+      const specific = this.getValueRailAdapter(preferredAdapterId);
+      if (specific && specific.supportedActions.includes(actionKind)) {
+        return specific;
+      }
+    }
     return this.listValueRailAdapters().find((adapter) => adapter.supportedActions.includes(actionKind));
   }
 
-  public async executeValueRailAction(input: ZavorthValueRailActionInput): Promise<ZavorthValueRailActionResult> {
-    const adapter = this.findValueRailAdapterForAction(input.actionKind);
+  public async rehearseValueRailAction(
+    intent: ValueTransactionIntent,
+    preferredAdapterId?: string,
+  ): Promise<ValueRailRehearseResult> {
+    const adapterId = preferredAdapterId ?? (typeof intent.metadata?.adapterId === 'string' ? intent.metadata.adapterId : undefined);
+    const adapter = this.findValueRailAdapterForAction(intent.actionKind, adapterId);
+    if (!adapter) {
+      return {
+        viable: false,
+        estimatedFee: 0,
+        feeCurrency: intent.currency,
+        balanceSufficient: false,
+        networkHealthy: false,
+        simulatedAt: this.now().toISOString(),
+        error: `No registered value rail adapter supports action kind "${intent.actionKind}".`,
+      };
+    }
+
+    return adapter.rehearse(intent);
+  }
+
+  public async executeValueRailAction(
+    input: ZavorthValueRailActionInput,
+    options?: { skipRehearsal?: boolean; preferredAdapterId?: string },
+  ): Promise<ZavorthValueRailActionResult> {
+    const adapterId = options?.preferredAdapterId ?? (typeof input.metadata?.adapterId === 'string' ? input.metadata.adapterId : undefined);
+    const adapter = this.findValueRailAdapterForAction(input.actionKind, adapterId);
     if (!adapter) {
       return {
         success: false,
@@ -216,16 +261,60 @@ export class ZavorthTransactionConnectorRegistryService {
       };
     }
 
+    let rehearsalResult: ValueRailRehearseResult | undefined;
+    if (!options?.skipRehearsal) {
+      rehearsalResult = await adapter.rehearse({
+        actionKind: input.actionKind,
+        amount: input.amount,
+        currency: input.currency,
+        recipient: input.recipient,
+        bucketId: input.bucketId,
+        mcc: input.mcc,
+        domainOrAddress: input.domainOrAddress,
+        description: input.description,
+        metadata: input.metadata,
+        approvalToken: input.approvalToken,
+        leaseId: input.leaseId,
+        grantToken: input.grantToken,
+      });
+
+      if (!rehearsalResult.viable || !rehearsalResult.balanceSufficient || !rehearsalResult.networkHealthy) {
+        return {
+          success: false,
+          transactionId: `tx-rehearse-failed-${Date.now()}`,
+          actionKind: input.actionKind,
+          amount: input.amount,
+          currency: input.currency,
+          railType: adapter.railType,
+          receiptHash: '',
+          executedAt: this.now().toISOString(),
+          declaredFeeHint: adapter.declaredFeeHint,
+          realFee: rehearsalResult.estimatedFee,
+          feeCurrency: rehearsalResult.feeCurrency,
+          rehearsalQuoteId: rehearsalResult.quoteId,
+          error: rehearsalResult.error ?? 'Rehearsal simulation rejected transaction (insufficient balance or unhealthy network).',
+        };
+      }
+    }
+
     const result = await adapter.executeAction(input);
     const receiptPayload = JSON.stringify({
       ...result,
       adapterId: adapter.id,
+      declaredFeeHint: adapter.declaredFeeHint,
+      realFee: rehearsalResult?.estimatedFee ?? result.realFee,
+      feeCurrency: rehearsalResult?.feeCurrency ?? result.feeCurrency,
+      rehearsalQuoteId: rehearsalResult?.quoteId ?? result.rehearsalQuoteId,
       timestamp: this.now().toISOString(),
     });
     const receiptHash = createHash('sha256').update(receiptPayload).digest('hex');
 
     return {
       ...result,
+      declaredFeeHint: adapter.declaredFeeHint,
+      realFee: rehearsalResult?.estimatedFee ?? result.realFee,
+      feeCurrency: rehearsalResult?.feeCurrency ?? result.feeCurrency,
+      rehearsalQuoteId: rehearsalResult?.quoteId ?? result.rehearsalQuoteId,
       receiptHash,
     };
   }
