@@ -28,8 +28,8 @@ export const ZAVORTH_ORB_SKINS: Record<string, OrbSkin> = {
     glow: '#10B981',
     coreIris: 'rgba(16, 185, 129, 0.8)',
   },
-  grok: {
-    name: 'Grok Bot (x.ai Studio White)',
+  studioWhite: {
+    name: 'Zavorth Studio White (Lumina Cyan)',
     base: ['#FFFFFF', '#FFFFFF', '#F8FAFC', '#E2E8F0'],
     rimLight: 'rgba(255, 255, 255, 1)',
     slotBg: '#050711',
@@ -37,6 +37,9 @@ export const ZAVORTH_ORB_SKINS: Record<string, OrbSkin> = {
     innerRim: 'rgba(56, 189, 248, 0.32)',
     glow: '#00E5FF',
     coreIris: 'rgba(0, 229, 255, 0.95)',
+  },
+  get grok() {
+    return this.studioWhite;
   },
   titanium: {
     name: 'Titanium Matte (Aerospace)',

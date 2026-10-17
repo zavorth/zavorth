@@ -21,12 +21,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
  *   declarer, so any other declarer with locales is drift. New source specs
  *   default to this classification.
  * - canonical / canonical-owned: text owned by the canonical catalog
- *   (curated or generated) — reported, never counted as an inventory.
+ *   (curated or generated) â€” reported, never counted as an inventory.
  * - surface-bundle: a documented surface-local offline bundle whose language
- *   LIST is imported from the registry (desktop bundled translations) —
+ *   LIST is imported from the registry (desktop bundled translations) â€”
  *   reported, excluded from the inventory counter.
  * - vendored-bundle: an absorbed product's own internal catalogs and language
- *   options, owned by the vendored product rather than declared by Zavorth —
+ *   options, owned by the vendored product rather than declared by Zavorth â€”
  *   reported, excluded from the inventory and undeclared-base counters.
  *
  * Usage:
@@ -213,14 +213,6 @@ function buildSourceSpecs() {
       path: 'apps/zavorth-desktop/src/i18n',
       exclude: DESKTOP_I18N_INFRA,
       classification: 'surface-bundle',
-    },
-    {
-      id: 'control-shell',
-      label: 'Control shell locales',
-      kind: 'catalog-ts',
-      path: 'apps/zavorth-control-vite-shell/src/shell/locales',
-      exclude: new Set(['index']),
-      classification: 'declarer',
     },
     {
       id: 'code-ui',

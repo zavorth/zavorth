@@ -239,7 +239,10 @@ describe('Zavorth Skin Deck - Engine Application', () => {
   it('still resolves preset keys through setSkin', () => {
     const engine = new AegisOrbBot();
     engine.setSkinDefinition(generateSkinFromColor('#FF6B35'));
+    engine.setSkin('studioWhite');
+    expect(engine.palette.name).toBe(ZAVORTH_ORB_SKINS.studioWhite.name);
+    // Legacy alias also works
     engine.setSkin('grok');
-    expect(engine.palette.name).toBe(ZAVORTH_ORB_SKINS.grok.name);
+    expect(engine.palette.name).toBe(ZAVORTH_ORB_SKINS.studioWhite.name);
   });
 });

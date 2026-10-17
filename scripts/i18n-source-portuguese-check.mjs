@@ -27,7 +27,7 @@ const MOJIBAKE = /[\u00e2\u00d4][^\x00-\x7F]{1,2}/g;
 const ENGLISH_EXCEPTIONS = /fa[c\u00e7]ade/gi;
 
 const SCAN_ROOTS = ['src', 'plugins', 'bin', 'scripts'];
-const SKIP_DIRS = new Set(['node_modules', 'localization']);
+const SKIP_DIRS = new Set(['node_modules', 'localization', '.next', 'dist', 'out', 'public', 'build', 'coverage', 'vendor', '.turbo', '.slim', '.tmp']);
 
 /**
  * Files whose Portuguese is intentional: locale catalogs, multilingual NLU

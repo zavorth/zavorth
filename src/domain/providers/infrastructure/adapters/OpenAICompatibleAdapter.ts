@@ -34,6 +34,13 @@ export function parseOpenAiUsage(usage: OpenAiUsage | undefined): TokenUsage {
 interface OpenAIChatMessage {
   role: string;
   content: string;
+  tool_call_id?: string;
+  name?: string;
+  tool_calls?: Array<{
+    id: string;
+    type: 'function';
+    function: { name: string; arguments: string };
+  }>;
 }
 
 interface OpenAIChatRequest {
@@ -89,7 +96,32 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
   ): OpenAIChatRequest {
     const body: OpenAIChatRequest = {
       model: options?.modelName ?? config.defaultModel,
-      messages: messages.map((m) => ({ role: m.role, content: m.content ?? '' })),
+      messages: messages.map((m) => {
+        const mapped: OpenAIChatMessage = { role: m.role, content: m.content ?? '' };
+        if (m.role === 'tool') {
+          // Strict OpenAI-compatible providers (e.g. NVIDIA) reject tool-role
+          // messages that carry no originating tool_call_id (HTTP 400
+          // "missing field `tool_call_id`"), which broke every post-tool
+          // follow-up call of the governed tool loop.
+          if (m.toolCallId) {
+            mapped.tool_call_id = m.toolCallId;
+          }
+          if (m.toolName) {
+            mapped.name = m.toolName;
+          }
+        }
+        if (m.role === 'assistant' && Array.isArray(m.toolCalls) && m.toolCalls.length > 0) {
+          mapped.tool_calls = m.toolCalls.map((toolCall) => ({
+            id: toolCall.id,
+            type: 'function',
+            function: {
+              name: toolCall.name,
+              arguments: JSON.stringify(toolCall.arguments ?? {})
+            }
+          }));
+        }
+        return mapped;
+      }),
       stream
     };
     if (options?.temperature !== undefined) {
