@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { UniversalCapabilityBroker } from '../../../src/domain/providers/application/services/UniversalCapabilityBroker.js';
-import type { ILlmProvider, LlmResponse } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
+import type { ChatMessage, ILlmProvider, LlmResponse, LlmStreamEvent, ToolDefinition } from '../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import { ModelToolCallingCapabilityTracker } from '../../../src/domain/providers/infrastructure/llm/ModelToolCallingCapabilityTracker.js';
 import { DialectLearningService } from '../../../src/domain/providers/infrastructure/llm/emulation/DialectLearningService.js';
 
@@ -298,6 +298,182 @@ describe('UniversalCapabilityBroker (Phase 2 Canonical Test Suite)', () => {
       expect(groundingReceipts).toHaveLength(2);
       expect(groundingReceipts?.[0].reason).toContain('injected web search grounding');
       expect(groundingReceipts?.[1].reason).toContain('appended verified grounding citations');
+    });
+  });
+
+  describe('Canonical Channel Parity (Phase 3)', () => {
+    const userTurn: ChatMessage[] = [{ role: 'user', content: 'pesquise volumes de emissao Stripe' }];
+    const webSearchTool: ToolDefinition = {
+      name: 'web_search',
+      description: 'Search the web',
+      parameters: { type: 'object', properties: { query: { type: 'string' } } },
+    };
+
+    /**
+     * Fresh provider whose first model invocation returns a malformed tool
+     * attempt (GLM-native arg_key block without closing tag) and every later
+     * invocation returns the canonical repaired JSON call.
+     */
+    function createMalformedThenRepairedProvider(withStream: boolean): {
+      provider: ILlmProvider;
+      state: { calls: number };
+    } {
+      const state = { calls: 0 };
+      const respond = async (): Promise<LlmResponse> => {
+        state.calls += 1;
+        if (state.calls === 1) {
+          return createMockResponse({
+            content:
+              'Vou pesquisar agora. <tool_call>web_search<arg_key>query</arg_key><arg_value>stripe issuing</arg_value>',
+          });
+        }
+        return createMockResponse({
+          content: '{"tool": "web_search", "arguments": {"query": "stripe issuing card volumes"}}',
+        });
+      };
+      const provider: ILlmProvider = {
+        name: 'mock-universal-provider',
+        chat: () => respond(),
+      };
+      if (withStream) {
+        provider.streamChat = async function* () {
+          const response = await respond();
+          yield { type: 'start', accumulated: '', done: false };
+          yield {
+            type: 'delta',
+            delta: response.content || '',
+            accumulated: response.content || '',
+            done: false,
+          };
+          yield { type: 'done', done: true, response };
+        };
+      }
+      return { provider, state };
+    }
+
+    async function collectStreamedResponse(
+      broker: UniversalCapabilityBroker,
+      messages: ChatMessage[],
+      tools?: ToolDefinition[],
+      options?: Record<string, unknown>,
+    ): Promise<LlmResponse | undefined> {
+      let doneResponse: LlmResponse | undefined;
+      for await (const event of broker.streamChat(messages, tools, options as any)) {
+        if (event.type === 'done' && event.response) {
+          doneResponse = event.response;
+        }
+      }
+      return doneResponse;
+    }
+
+    function normalizeCalls(response: LlmResponse): Array<{ name: string; arguments: Record<string, unknown> }> {
+      return response.toolCalls.map((call) => ({ name: call.name, arguments: call.arguments }));
+    }
+
+    it('a malformed tool attempt triggers the identical repair retry on chat() and streamChat()', async () => {
+      const chatProvider = createMalformedThenRepairedProvider(false);
+      const chatBroker = new UniversalCapabilityBroker(chatProvider.provider, { repairRetry: true });
+      const chatResult = await chatBroker.chat(userTurn, [webSearchTool]);
+
+      const streamProvider = createMalformedThenRepairedProvider(true);
+      const streamBroker = new UniversalCapabilityBroker(streamProvider.provider, { repairRetry: true });
+      const streamResult = await collectStreamedResponse(streamBroker, userTurn, [webSearchTool]);
+
+      // chat(): initial call consumed by chat(), repair consumed by inner.chat again
+      expect(chatProvider.state.calls).toBe(2);
+      // stream(): initial call consumed by streamChat(), repair consumed by inner.chat
+      expect(streamProvider.state.calls).toBe(2);
+
+      expect(chatResult.metadata?.repairedViaPromptRerun).toBe(true);
+      expect(streamResult?.metadata?.repairedViaPromptRerun).toBe(true);
+      expect(chatResult.metadata?.emulatedToolCalling).toBe(true);
+      expect(streamResult?.metadata?.emulatedToolCalling).toBe(true);
+
+      expect(chatResult.toolCalls).toHaveLength(1);
+      expect(streamResult?.toolCalls).toHaveLength(1);
+      expect(normalizeCalls(streamResult as LlmResponse)).toEqual(normalizeCalls(chatResult));
+      expect(chatResult.toolCalls[0].arguments.query).toBe('stripe issuing card volumes');
+    });
+
+    it('the no-native-stream fallback flows through the full canonical governance of chat()', async () => {
+      const { provider, state } = createMalformedThenRepairedProvider(false);
+      const broker = new UniversalCapabilityBroker(provider, { repairRetry: true });
+
+      const done = await collectStreamedResponse(broker, userTurn, [webSearchTool]);
+
+      expect(done?.metadata?.emulatedToolCallingStreamFallback).toBe(true);
+      expect(done?.metadata?.repairedViaPromptRerun).toBe(true);
+      expect(done?.toolCalls).toHaveLength(1);
+      expect(done?.toolCalls[0].name).toBe('web_search');
+      expect(state.calls).toBe(2);
+    });
+
+    it('streaming inherits structured-output validation and response interceptors', async () => {
+      const fencedJson = '```json\n{"status": "ok", "count": 42}\n```';
+      const mock: ILlmProvider = {
+        name: 'mock-universal-provider',
+        chat: async () => createMockResponse({ content: 'unused' }),
+        streamChat: async function* () {
+          yield { type: 'start', accumulated: '', done: false };
+          yield { type: 'delta', delta: fencedJson, accumulated: fencedJson, done: false };
+          yield { type: 'done', done: true, response: createMockResponse({ content: fencedJson }) };
+        },
+      };
+      const broker = new UniversalCapabilityBroker(mock);
+      broker.registerInterceptor({
+        kind: 'stream_parity_probe',
+        priority: 5,
+        interceptResponse(response: LlmResponse) {
+          return {
+            response: { ...response, content: `${response.content} [intercepted]` },
+            receipt: {
+              kind: 'stream_parity_probe',
+              applied: true,
+              reason: 'stream response phase interceptor ran',
+            },
+          };
+        },
+      });
+
+      const done = await collectStreamedResponse(
+        broker,
+        [{ role: 'user', content: 'give me count' }],
+        undefined,
+        { responseFormat: { type: 'json_object' } },
+      );
+
+      expect(done?.metadata?.structuredOutputValid).toBe(true);
+      expect(done?.content).toMatch(/"status": "ok"/);
+      expect(done?.content).toContain('[intercepted]');
+      const summary = broker.getLastCompensationSummary();
+      expect(summary?.receipts.some((r) => r.kind === 'stream_parity_probe' && r.applied)).toBe(true);
+    });
+
+    it('finalizes a trailing response when the inner stream ends without a terminal done event', async () => {
+      const mock: ILlmProvider = {
+        name: 'mock-universal-provider',
+        chat: async () => createMockResponse({ content: 'unused' }),
+        streamChat: async function* () {
+          yield { type: 'start', accumulated: '', done: false };
+          yield {
+            type: 'delta',
+            delta: 'partial',
+            accumulated: 'partial',
+            done: false,
+            response: createMockResponse({
+              content: '{"tool": "web_search", "arguments": {"query": "stripe"}}',
+              finishReason: 'stop',
+            }),
+          };
+        },
+      };
+      const broker = new UniversalCapabilityBroker(mock);
+
+      const done = await collectStreamedResponse(broker, userTurn, [webSearchTool]);
+
+      expect(done?.toolCalls).toHaveLength(1);
+      expect(done?.toolCalls[0].name).toBe('web_search');
+      expect(done?.toolCalls[0].arguments.query).toBe('stripe');
     });
   });
 });

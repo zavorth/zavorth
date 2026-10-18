@@ -4,7 +4,6 @@ export type ZavorthHallucinationMitigationStatus = 'allow' | 'mitigated' | 'need
 
 export type ZavorthHallucinationGroundedness =
   | 'grounded'
-  | 'partially-grounded'
   | 'unsupported'
   | 'not-applicable';
 
@@ -29,7 +28,6 @@ export type ZavorthHallucinationMitigationInput = {
   currentOrUnstable?: boolean;
   sourceRequested?: boolean;
   executionClaim?: boolean;
-  responseAlreadyUncertain?: boolean;
 };
 
 export type ZavorthHallucinationMitigationReview = {

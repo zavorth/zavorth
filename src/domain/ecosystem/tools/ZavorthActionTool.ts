@@ -31,7 +31,8 @@ function parseArgsJson(value: unknown): Record<string, unknown> {
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
       ? parsed as Record<string, unknown>
       : {};
-  } catch (error: unknown) {throw new Error('argsJson must be valid JSON object text.');
+  } catch (error: unknown) {
+    throw new Error('argsJson must be a valid JSON object string, e.g. {"key": "value"} or "{}".');
   }
 }
 
@@ -40,7 +41,13 @@ function normalizeOperation(value: unknown): ZavorthActionOperation {
   if (OPERATIONS.includes(operation)) {
     return operation;
   }
-  throw new Error(`Unknown Zavorth action operation: ${String(value || '<missing>')}`);
+  // Structural self-correction payload: name the received value, the exact
+  // enum of valid operations and the required re-issue shape.
+  throw new Error(
+    `Unknown Zavorth action operation: ${JSON.stringify(String(value ?? '<missing>'))}. ` +
+    `Valid operations (enum): ${OPERATIONS.map((op) => JSON.stringify(op)).join(', ')}. ` +
+    'Re-issue the tool call with "operation" set to exactly one of these enum values.',
+  );
 }
 
 export class ZavorthActionTool extends BaseTool {

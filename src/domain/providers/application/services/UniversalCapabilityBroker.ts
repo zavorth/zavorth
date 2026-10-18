@@ -56,6 +56,15 @@ function buildMinimalHint(tools: ToolDefinition[]): string {
   ].join('\n');
 }
 
+/** Prepared request context shared by both delivery channels (chat and stream). */
+interface CanonicalRequestPreparation {
+  readonly providerName: string;
+  readonly modelName: string | null;
+  readonly extraction: ToolCallExtractionOptions | undefined;
+  readonly finalMessages: ChatMessage[];
+  readonly interceptorCtx: CapabilityCompensationContext;
+}
+
 /**
  * Universal Capability Compensation Broker.
  * Decouples agents and user applications from provider limitations:
@@ -117,6 +126,26 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     options?: ProviderChatOptions,
   ): Promise<LlmResponse> {
     const receipts: CapabilityCompensationReceipt[] = [];
+    const prepared = await this.prepareCanonicalRequest(messages, tools, options, receipts);
+
+    // 5. Upstream execution
+    const rawResponse = await this.inner.chat(prepared.finalMessages, tools, options);
+
+    return await this.finalizeCanonicalResponse(rawResponse, prepared, tools, options, receipts);
+  }
+
+  /**
+   * Shared canonical request preparation: vision polyfill, structured-output
+   * injection, tool-calling emulation injection, context budgeting and the
+   * request-phase interceptors. Both chat() and streamChat() funnel through
+   * this method so the prompt shaping can never diverge between channels.
+   */
+  protected async prepareCanonicalRequest(
+    messages: ChatMessage[],
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined,
+    receipts: CapabilityCompensationReceipt[],
+  ): Promise<CanonicalRequestPreparation> {
     const providerName = this.name;
     const modelName = options?.modelName || null;
     const modelDef = this.resolveModelDefinition(modelName);
@@ -170,8 +199,29 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       }
     }
 
-    // 5. Upstream execution
-    const rawResponse = await this.inner.chat(finalMessages, tools, options);
+    return {
+      providerName,
+      modelName,
+      extraction,
+      finalMessages,
+      interceptorCtx,
+    };
+  }
+
+  /**
+   * Shared canonical post-response finalization: tool-call extraction, the
+   * one-turn repair loop, structured-output validation and the response-phase
+   * interceptors, ending with the compensation summary. Both delivery
+   * channels get identical governance over whatever the model returned.
+   */
+  protected async finalizeCanonicalResponse(
+    rawResponse: LlmResponse,
+    prepared: CanonicalRequestPreparation,
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined,
+    receipts: CapabilityCompensationReceipt[],
+  ): Promise<LlmResponse> {
+    const { providerName, modelName, extraction, finalMessages, interceptorCtx } = prepared;
 
     // 6. Process tool calling extraction
     let processed = this.processResponse(rawResponse, providerName, modelName, extraction, receipts);
@@ -231,80 +281,37 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     tools?: ToolDefinition[],
     options?: ProviderChatOptions,
   ): AsyncIterable<LlmStreamEvent> {
-    const receipts: CapabilityCompensationReceipt[] = [];
-    const providerName = this.name;
-    const modelName = options?.modelName || null;
-    const modelDef = this.resolveModelDefinition(modelName);
-
-    const visionPrepared = await this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
-    const structuredOutputPrepared = this.maybeInjectStructuredOutputPrompt(
-      visionPrepared,
-      options,
-      modelDef,
-      receipts,
-    );
-    const extraction = this.buildExtractionOptions(tools);
-    const injectedMessages = this.maybeInjectEmulationPrompt(
-      structuredOutputPrepared,
-      tools,
-      providerName,
-      modelName,
-      receipts,
-    );
-    const finalMessages = await this.maybeBudgetAndCompressContext(
-      injectedMessages,
-      options,
-      modelDef,
-      receipts,
-    );
-
-    // 4b. Pluggable capability interceptors (request phase)
-    const interceptorCtx: CapabilityCompensationContext = {
-      messages: finalMessages,
-      tools,
-      options,
-      modelId: modelName,
-    };
-    for (const interceptor of this.interceptors) {
-      if (interceptor.interceptRequest) {
-        try {
-          const receipt = await interceptor.interceptRequest(interceptorCtx);
-          if (receipt) {
-            receipts.push(receipt);
-          }
-        } catch (interceptorError: unknown) {
-          logger.warn(`[UniversalCapabilityBroker] Interceptor ${interceptor.kind} request failed`, interceptorError);
-        }
-      }
-    }
-
+    // Providers without a native stream have no incremental path at all: the
+    // whole answer arrives at once. Delegate to chat() so this fallback flows
+    // through the exact same canonical governance (extraction, repair retry,
+    // structured output, interceptors) instead of a partial shortcut.
     if (!this.inner.streamChat) {
-      const innerResponse = await this.inner.chat(finalMessages, tools, options);
-      const response: LlmResponse = {
-        ...innerResponse,
-        metadata: {
-          ...(innerResponse.metadata || {}),
-          emulatedToolCallingStreamFallback: true,
-        },
-      };
-      const processed = this.processResponse(response, providerName, modelName, extraction, receipts);
+      const response = await this.chat(messages, tools, options);
       yield {
         type: 'done',
         done: true,
-        response: processed,
+        response: {
+          ...response,
+          metadata: {
+            ...(response.metadata || {}),
+            emulatedToolCallingStreamFallback: true,
+          },
+        },
       };
       return;
     }
 
-    const stream = this.inner.streamChat(finalMessages, tools, options);
+    const receipts: CapabilityCompensationReceipt[] = [];
+    const prepared = await this.prepareCanonicalRequest(messages, tools, options, receipts);
+    const stream = this.inner.streamChat(prepared.finalMessages, tools, options);
     let terminalDoneEmitted = false;
     let fallbackResponse: LlmResponse | null = null;
 
     for await (const event of stream) {
       if (event.type === 'done' && event.response) {
         terminalDoneEmitted = true;
-        const processed = this.processResponse(event.response, providerName, modelName, extraction, receipts);
-        yield { ...event, response: processed };
+        const finalized = await this.finalizeCanonicalResponse(event.response, prepared, tools, options, receipts);
+        yield { ...event, response: finalized };
         continue;
       }
       if (event.response) {
@@ -317,7 +324,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       yield {
         type: 'done',
         done: true,
-        response: this.processResponse(fallbackResponse, providerName, modelName, extraction, receipts),
+        response: await this.finalizeCanonicalResponse(fallbackResponse, prepared, tools, options, receipts),
       };
     }
   }

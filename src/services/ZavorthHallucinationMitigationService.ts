@@ -9,20 +9,15 @@ type ZavorthHallucinationMitigationRuntime = {
   now?: () => Date;
 };
 
-const EVIDENCE_MARKERS = [
-  /https?:\/\//i,
-  /\bQUALITY_GATE:/i,
-  /\bSource:/i,
-  /\bSources:/i,
-  /<source\b/i,
-  /<untrusted_web_evidence\b/i,
-  /web_search/i,
-  /deep_search/i,
-  /\bDOI\b/i,
-  /\bPubMed\b/i,
-  /\barXiv\b/i,
-];
-
+/**
+ * Structural anti-fabrication policy service.
+ *
+ * The service is signal-driven: it never reads prose. Evidence availability
+ * comes from tool receipts and caller-attached evidence texts (both derived
+ * from run events), and the execution-claim signal is computed only from
+ * structural attempt/receipt facts by `classifyHallucinationTurn`. No word or
+ * regex heuristic over the response is used anywhere in this guard.
+ */
 export class ZavorthHallucinationMitigationService {
   private readonly now: () => Date;
 
@@ -42,12 +37,13 @@ export class ZavorthHallucinationMitigationService {
     const currentOrUnstable = Boolean(input.currentOrUnstable);
     const sourceRequested = Boolean(input.sourceRequested);
     const evidenceSensitive = Boolean(input.evidenceSensitive || highStakes || currentOrUnstable || sourceRequested);
-    const evidenceCount = evidenceTexts.filter((entry) => this.looksLikeEvidence(entry)).length;
-    const evidenceAvailable = evidenceCount > 0;
-    const responseAlreadyUncertain = Boolean(input.responseAlreadyUncertain);
+    // Structural evidence: receipt-backed tool executions plus caller-attached
+    // evidence texts (which the callers build exclusively from run events).
+    const evidenceCount = evidenceTexts.length;
+    const evidenceAvailable = evidenceCount > 0 || toolReceiptCount > 0;
     const executionClaim = Boolean(input.executionClaim);
     const executionClaimWithoutReceipt = executionClaim && toolReceiptCount === 0;
-    const unsupportedEvidenceSensitive = evidenceSensitive && !evidenceAvailable && !responseAlreadyUncertain;
+    const unsupportedEvidenceSensitive = evidenceSensitive && !evidenceAvailable;
     const findings = this.buildFindings({
       evidenceSensitive,
       highStakes,
@@ -56,7 +52,6 @@ export class ZavorthHallucinationMitigationService {
       evidenceAvailable,
       executionClaim,
       executionClaimWithoutReceipt,
-      responseAlreadyUncertain,
     });
     const outputText = this.applyMitigation(responseText, {
       unsupportedEvidenceSensitive,
@@ -65,13 +60,10 @@ export class ZavorthHallucinationMitigationService {
       currentOrUnstable,
       sourceRequested,
     });
-    const status = executionClaimWithoutReceipt || unsupportedEvidenceSensitive ? 'mitigated'
-      : evidenceSensitive && !evidenceAvailable ? 'needs-evidence'
-        : 'allow';
+    const status = executionClaimWithoutReceipt || unsupportedEvidenceSensitive ? 'mitigated' : 'allow';
     const groundedness = !evidenceSensitive ? 'not-applicable'
       : evidenceAvailable ? 'grounded'
-        : responseAlreadyUncertain ? 'partially-grounded'
-          : 'unsupported';
+        : 'unsupported';
 
     return {
       contractVersion: ZAVORTH_HALLUCINATION_MITIGATION_VERSION,
@@ -101,7 +93,6 @@ export class ZavorthHallucinationMitigationService {
     evidenceAvailable: boolean;
     executionClaim: boolean;
     executionClaimWithoutReceipt: boolean;
-    responseAlreadyUncertain: boolean;
   }): ZavorthHallucinationFinding[] {
     return [
       {
@@ -114,19 +105,18 @@ export class ZavorthHallucinationMitigationService {
       {
         id: 'grounding-evidence',
         label: 'Attached evidence',
-        status: !input.evidenceSensitive || input.evidenceAvailable || input.responseAlreadyUncertain ? 'pass' : 'fail',
-        detail: input.evidenceAvailable ? 'The response has detectable evidence/source/tool result.'
-          : input.responseAlreadyUncertain ? 'No evidence, but the response already expresses uncertainty.'
-            : 'Sensitive response was produced without detectable evidence.',
+        status: !input.evidenceSensitive || input.evidenceAvailable ? 'pass' : 'fail',
+        detail: input.evidenceAvailable ? 'The turn produced tool receipts or attached evidence.'
+          : 'Sensitive response was produced without tool receipts or attached evidence.',
       },
       {
         id: 'execution-claim-receipt',
-        label: 'Receipt for execution claim',
+        label: 'Receipt for execution attempt',
         status: input.executionClaimWithoutReceipt ? 'fail' : 'pass',
         detail: input.executionClaim
-          ? input.executionClaimWithoutReceipt ? 'The response claims execution without a tool/run receipt.'
-            : 'The response claims execution with a tool/run receipt.'
-          : 'No execution claim detected.',
+          ? input.executionClaimWithoutReceipt ? 'The turn attempted governed tool execution and produced no receipt.'
+            : 'The turn attempted governed tool execution and produced a receipt.'
+          : 'No governed tool execution was attempted this turn.',
       },
     ];
   }
@@ -143,7 +133,7 @@ export class ZavorthHallucinationMitigationService {
   ): string {
     const notes: string[] = [];
     if (input.executionClaimWithoutReceipt) {
-      notes.push('Reliability note: I do not have an execution receipt for this run; treat any claim of an applied action below as a proposal or draft, not as something already executed.');
+      notes.push('Reliability note: this run has no execution receipt for the governed tool calls it attempted; treat any claim of an applied action below as a proposal or draft, not as something already executed.');
     }
     if (input.unsupportedEvidenceSensitive) {
       const reason = input.highStakes ? 'the topic is sensitive'
@@ -156,10 +146,6 @@ export class ZavorthHallucinationMitigationService {
       return responseText;
     }
     return `${Array.from(new Set(notes)).join('\n')}\n\n${responseText}`.trim();
-  }
-
-  private looksLikeEvidence(text: string): boolean {
-    return EVIDENCE_MARKERS.some((pattern) => pattern.test(text));
   }
 }
 

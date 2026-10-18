@@ -597,6 +597,7 @@ const hallucinationSignals = classifyHallucinationTurn({
   responseText,
   toolReceiptCount,
   hasGroundingEvidence: groundingEvidenceTexts.length > 0,
+  executionAttempted: toolRounds > 0 || toolFailures.length > 0 || unknownToolCalls.length > 0,
   });
   const hallucinationReview = this.hallucinationMitigation.reviewResponse({
   requestText: userMessage,

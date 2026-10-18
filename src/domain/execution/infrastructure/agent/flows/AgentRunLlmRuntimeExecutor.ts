@@ -323,6 +323,7 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
   responseText: baseReplyText,
   toolReceiptCount: hallucinationReceiptCount,
   hasGroundingEvidence: hallucinationEvidenceTexts.length > 0,
+  executionAttempted: toolLoop.stats.requested > 0,
   });
   const hallucinationReview = this.hallucinationMitigation.reviewResponse({
   requestText: request.text,
