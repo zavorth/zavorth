@@ -4,6 +4,7 @@ import type {
   ILlmProvider,
   LlmResponse,
   LlmStreamEvent,
+  ProviderChatOptions,
   ToolDefinition,
 } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ModelDefinition } from '../../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
@@ -33,6 +34,37 @@ function createStreamingProvider(): ILlmProvider {
       yield { type: 'done' as const, done: true, response: createMockResponse() };
     },
   };
+}
+
+function createCapturingProvider(): {
+  provider: ILlmProvider;
+  calls: Array<ProviderChatOptions | undefined>;
+} {
+  const calls: Array<ProviderChatOptions | undefined> = [];
+  const provider: ILlmProvider = {
+    name: 'mock-capturing-provider',
+    chat: async (_messages, _tools, options) => {
+      calls.push(options);
+      return createMockResponse();
+    },
+  };
+  return { provider, calls };
+}
+
+function createCapturingStreamingProvider(): {
+  provider: ILlmProvider;
+  calls: Array<ProviderChatOptions | undefined>;
+} {
+  const calls: Array<ProviderChatOptions | undefined> = [];
+  const provider: ILlmProvider = {
+    name: 'mock-capturing-stream-provider',
+    chat: async () => createMockResponse(),
+    streamChat: async function* (_messages, _tools, options) {
+      calls.push(options);
+      yield { type: 'done' as const, done: true, response: createMockResponse() };
+    },
+  };
+  return { provider, calls };
 }
 
 function modelDef(overrides: Partial<ModelDefinition>): ModelDefinition {
@@ -151,5 +183,45 @@ describe('ConstrainedDecoding broker wiring (F9)', () => {
 
     const terminal = events.find((event) => event.type === 'done' && event.response);
     expect(terminal?.response?.metadata?.constrainedDecoding).toBe('native_constrained');
+  });
+
+  it('forwards the native request on native routes and strips it on dsl_fallback routes', async () => {
+    const native = createCapturingProvider();
+    const nativeBroker = new UniversalCapabilityBroker(native.provider, {
+      protocolFamily: 'openai_compatible',
+      structuredOutput: true,
+    });
+    await nativeBroker.chat([{ role: 'user', content: 'hi' }], tools, {
+      constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
+    });
+    expect(native.calls[0]?.constrainedDecoding?.enabled).toBe(true);
+
+    const fallback = createCapturingProvider();
+    const fallbackBroker = new UniversalCapabilityBroker(fallback.provider, {
+      protocolFamily: 'bespoke',
+    });
+    const result = await fallbackBroker.chat([{ role: 'user', content: 'hi' }], tools, {
+      constrainedDecoding: { enabled: true },
+    });
+    expect(fallback.calls[0]?.constrainedDecoding).toBeUndefined();
+    expect(result.metadata?.constrainedDecoding).toBe('dsl_fallback');
+  });
+
+  it('strips the native request during streaming when the plan is dsl_fallback', async () => {
+    const fallback = createCapturingStreamingProvider();
+    const broker = new UniversalCapabilityBroker(fallback.provider, {
+      protocolFamily: 'bespoke',
+    });
+
+    const events: LlmStreamEvent[] = [];
+    for await (const event of broker.streamChat([{ role: 'user', content: 'hi' }], tools, {
+      constrainedDecoding: { enabled: true },
+    })) {
+      events.push(event);
+    }
+
+    expect(fallback.calls[0]?.constrainedDecoding).toBeUndefined();
+    const terminal = events.find((event) => event.type === 'done' && event.response);
+    expect(terminal?.response?.metadata?.constrainedDecoding).toBe('dsl_fallback');
   });
 });

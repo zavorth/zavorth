@@ -158,11 +158,12 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
   ): Promise<LlmResponse> {
     const receipts: CapabilityCompensationReceipt[] = [];
     const prepared = await this.prepareCanonicalRequest(messages, tools, options, receipts);
+    const callOptions = this.gateConstrainedDecodingOptions(options, prepared);
 
     // 5. Upstream execution
-    const rawResponse = await this.inner.chat(prepared.finalMessages, tools, options);
+    const rawResponse = await this.inner.chat(prepared.finalMessages, tools, callOptions);
 
-    return await this.finalizeCanonicalResponse(rawResponse, prepared, tools, options, receipts);
+    return await this.finalizeCanonicalResponse(rawResponse, prepared, tools, callOptions, receipts);
   }
 
   /**
@@ -380,14 +381,15 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
 
     const receipts: CapabilityCompensationReceipt[] = [];
     const prepared = await this.prepareCanonicalRequest(messages, tools, options, receipts);
-    const stream = this.inner.streamChat(prepared.finalMessages, tools, options);
+    const callOptions = this.gateConstrainedDecodingOptions(options, prepared);
+    const stream = this.inner.streamChat(prepared.finalMessages, tools, callOptions);
     let terminalDoneEmitted = false;
     let fallbackResponse: LlmResponse | null = null;
 
     for await (const event of stream) {
       if (event.type === 'done' && event.response) {
         terminalDoneEmitted = true;
-        const finalized = await this.finalizeCanonicalResponse(event.response, prepared, tools, options, receipts);
+        const finalized = await this.finalizeCanonicalResponse(event.response, prepared, tools, callOptions, receipts);
         yield { ...event, response: finalized };
         continue;
       }
@@ -401,7 +403,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       yield {
         type: 'done',
         done: true,
-        response: await this.finalizeCanonicalResponse(fallbackResponse, prepared, tools, options, receipts),
+        response: await this.finalizeCanonicalResponse(fallbackResponse, prepared, tools, callOptions, receipts),
       };
     }
   }
@@ -441,6 +443,28 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       deploymentGrammarSupport: this.runtime.deploymentGrammarSupport,
     };
     return negotiateConstrainedDecoding({ request, tools, inspection });
+  }
+
+  /**
+   * F9 execution gate: the native constraint only travels to the inner route
+   * when negotiation resolved a native mechanism. On 'dsl_fallback' the
+   * declarative dialect pipeline owns execution (per the negotiation
+   * contract), so forwarding the request would force a native answer on a
+   * route that cannot consume it — losing the tool call the emulation
+   * pipeline would otherwise capture.
+   */
+  protected gateConstrainedDecodingOptions(
+    options: ProviderChatOptions | undefined,
+    prepared: CanonicalRequestPreparation,
+  ): ProviderChatOptions | undefined {
+    if (!options?.constrainedDecoding) {
+      return options;
+    }
+    if (prepared.constrainedPlan?.receipt === 'native_constrained') {
+      return options;
+    }
+    const { constrainedDecoding: _nativeConstraintDropped, ...rest } = options;
+    return rest;
   }
 
   protected async maybeApplyVisionPolyfill(
