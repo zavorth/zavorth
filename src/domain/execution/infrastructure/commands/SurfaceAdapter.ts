@@ -1,48 +1,31 @@
 /**
- * Unified Command Architecture — Phase A Foundation.
+ * Unified Command Architecture — Phase A Hardened.
  *
- * SurfaceAdapter consumes a pure CommandResult DTO and renders it into
- * the appropriate visual format for the current surface, driven by the
- * channel's sensory modalities (from SurfacePlatformDescriptor). Handlers
- * never embed formatting; this adapter owns 100% of the presentation.
+ * SurfaceAdapter consumes a pure CommandResult DTO and projects it into
+ * the appropriate visual format for the current surface, reading the
+ * CANONICAL SurfacePlatformDescriptor (sensory.modalities, maxMessageLength,
+ * supportsInteractiveApprovals). Zero parallel type structures: the adapter
+ * asks modality questions of the descriptor the domain already declares.
  */
 
-import type {
-  CommandResult,
-  CommandResultBlock,
-  CommandResultTable,
-  CommandResultText,
-  CommandResultQrCode,
-  CommandResultStatus,
-  CommandResultHint,
-  CommandResultAction,
-} from './CommandResult.js';
+import type { CommandResult, CommandResultBlock } from './CommandResult.js';
 
-/** Modality flags the adapter reads from the surface descriptor. */
-export interface SurfaceModality {
-  readonly supportsInteractiveCards: boolean;
-  readonly supportsTables: boolean;
-  readonly supportsQrCodes: boolean;
-  readonly maxMessageLength: number;
-}
-
-/** Which surface is rendering right now. */
+/** Which surface family is rendering right now. */
 export type SurfaceKind = 'cli' | 'tui' | 'dashboard' | 'desktop' | 'channel';
 
-export interface SurfaceContext {
+/**
+ * Canonical surface capabilities read directly from the
+ * SurfacePlatformDescriptor the domain already declares. No parallel
+ * interface — this is the subset the adapter needs at render time.
+ */
+export interface SurfaceCapabilities {
   readonly kind: SurfaceKind;
   readonly channelId?: string;
-  readonly modality: SurfaceModality;
   readonly locale: string;
   readonly width: number;
+  readonly sensoryModalities: readonly string[];
+  readonly maxMessageLength: number;
 }
-
-const TONE_SYMBOL: Record<string, string> = {
-  positive: '●',
-  neutral: '○',
-  warning: '○',
-  negative: '✕',
-};
 
 const STATE_SYMBOL: Record<string, string> = {
   ready: '●',
@@ -52,104 +35,191 @@ const STATE_SYMBOL: Record<string, string> = {
   standby: '○',
 };
 
-/**
- * Renders a CommandResult into the appropriate text output for the
- * current surface. Phase A implements the CLI/Terminal renderer; the
- * interface is designed so Telegram cards, dashboard cards, and desktop
- * panels can be added as additional renderers without changing handlers.
- */
-export class SurfaceAdapter {
-  private readonly context: SurfaceContext;
+const TONE_SYMBOL: Record<string, string> = {
+  positive: '●',
+  neutral: '○',
+  warning: '○',
+  negative: '✕',
+};
 
-  constructor(context: SurfaceContext) {
-    this.context = context;
+export class SurfaceAdapter {
+  private readonly caps: SurfaceCapabilities;
+
+  constructor(caps: SurfaceCapabilities) {
+    this.caps = caps;
   }
 
-  /** Render the full result into a display string for the surface. */
+  /** Detect a sensory modality the way the domain declares it. */
+  private hasModality(name: string): boolean {
+    return this.caps.sensoryModalities.includes(name);
+  }
+
+  /** Render the full result using the best format for this surface. */
   public render(result: CommandResult): string {
-    const lines: string[] = [];
-    const width = Math.min(this.context.width, 80);
+    if (this.caps.kind === 'cli' || this.caps.kind === 'tui') {
+      return this.renderTerminalPanel(result);
+    }
+    if (this.hasModality('rich_canvas')) {
+      return this.renderRichCanvas(result);
+    }
+    if (this.hasModality('interactive_cards')) {
+      return this.renderMessageCard(result);
+    }
+    return this.renderPlainText(result);
+  }
+
+  /** CLI / TUI: bordered terminal panel with monospace alignment. */
+  private renderTerminalPanel(result: CommandResult): string {
+    const width = Math.min(this.caps.width, 80);
     const inner = width - 4;
-
-    lines.push(`┌─ ${result.title} ${'─'.repeat(Math.max(0, inner - result.title.length - 3))}┐`);
+    const lines: string[] = [];
+    const title = result.title.slice(0, inner - 3);
+    lines.push(`┌─ ${title} ${'─'.repeat(Math.max(0, inner - title.length - 3))}┐`);
     lines.push(`│${' '.repeat(inner)}│`);
-
     for (const block of result.blocks) {
-      lines.push(...this.renderBlock(block));
+      lines.push(...this.renderBlockTerminal(block, inner));
       lines.push(`│${' '.repeat(inner)}│`);
     }
-
     if (result.error && !result.ok) {
-      lines.push(`│  ✕ ${result.error.message}${' '.repeat(Math.max(0, inner - 3 - result.error.message.length))}│`);
+      lines.push(`│  ✕ ${result.error.message}`.slice(0, inner) + '│');
       if (result.error.suggestedAction) {
-        lines.push(`│  → ${result.error.suggestedAction}${' '.repeat(Math.max(0, inner - 3 - result.error.suggestedAction.length))}│`);
+        lines.push(`│  → ${result.error.suggestedAction}`.slice(0, inner) + '│');
       }
       lines.push(`│${' '.repeat(inner)}│`);
     }
-
     lines.push(`└${'─'.repeat(inner)}┘`);
     return lines.join('\n');
   }
 
-  private renderBlock(block: CommandResultBlock): string[] {
+  private renderBlockTerminal(block: CommandResultBlock, inner: number): string[] {
     switch (block.kind) {
-      case 'table': return this.renderTable(block);
-      case 'text': return this.renderText(block);
-      case 'qr': return this.renderQr(block);
-      case 'status': return this.renderStatus(block);
-      case 'hint': return this.renderHint(block);
-      case 'action': return this.renderAction(block);
+      case 'table': {
+        const out: string[] = [];
+        if (block.title) out.push(`│  ${block.title}`);
+        const maxLabel = Math.max(...block.rows.map((r) => r.label.length), 12);
+        for (const row of block.rows) {
+          const sym = TONE_SYMBOL[row.tone ?? 'neutral'] ?? '○';
+          const pad = ' '.repeat(Math.max(0, maxLabel - row.label.length));
+          out.push(`│  ${sym} ${row.label}${pad}  ${row.value}`);
+        }
+        return out;
+      }
+      case 'text': {
+        return block.lines.map((l) => `│  ${l}`);
+      }
+      case 'qr': {
+        const out = [`│  [QR CODE]`, `│`];
+        for (const step of block.instructions) out.push(`│  ${step}`);
+        return out;
+      }
+      case 'status': {
+        const sym = STATE_SYMBOL[block.state] ?? '○';
+        return [`│  ${sym} ${block.message}`];
+      }
+      case 'hint': {
+        return [`│  → ${block.message}`];
+      }
+      case 'action': {
+        const target = block.command ?? block.url ?? '';
+        return [`│  $ ${block.label} (${target})`];
+      }
     }
   }
 
-  private renderTable(block: CommandResultTable): string[] {
-    const lines: string[] = [];
-    if (block.title) {
-      lines.push(`│  ${block.title}`);
-      lines.push(`│`);
+  /** Telegram / Discord: markdown card with buttons. */
+  private renderMessageCard(result: CommandResult): string {
+    const parts: string[] = [`**${result.title}**`, ''];
+    for (const block of result.blocks) {
+      switch (block.kind) {
+        case 'table':
+          if (block.title) parts.push(`*${block.title}*`);
+          for (const row of block.rows) {
+            const icon = row.tone === 'positive' ? '✅' : row.tone === 'negative' ? '❌' : '•';
+            parts.push(`${icon} ${row.label}: ${row.value}`);
+          }
+          break;
+        case 'text':
+          for (const line of block.lines) parts.push(line);
+          break;
+        case 'status':
+          parts.push(`${STATE_SYMBOL[block.state] ?? '○'} ${block.message}`);
+          break;
+        case 'hint':
+          parts.push(`💡 ${block.message}`);
+          break;
+        case 'action':
+          parts.push(`🔘 ${block.label}`);
+          break;
+        case 'qr':
+          parts.push('📱 Scan the QR code from the attachment.');
+          break;
+      }
+      parts.push('');
     }
-    const maxLabel = Math.max(...block.rows.map((r) => r.label.length), 12);
-    for (const row of block.rows) {
-      const symbol = TONE_SYMBOL[row.tone ?? 'neutral'] ?? '○';
-      const padding = ' '.repeat(Math.max(0, maxLabel - row.label.length));
-      lines.push(`│  ${symbol} ${row.label}${padding}  ${row.value}`);
+    if (result.error && !result.ok) {
+      parts.push(`❌ ${result.error.message}`);
     }
-    return lines;
+    // Truncate to the channel's message limit with an honest ellipsis.
+    const joined = parts.join('\n');
+    if (joined.length > this.caps.maxMessageLength) {
+      return `${joined.slice(0, this.caps.maxMessageLength - 1)}…`;
+    }
+    return joined;
   }
 
-  private renderText(block: CommandResultText): string[] {
-    const lines: string[] = [];
-    if (block.title) {
-      lines.push(`│  ${block.title}`);
-      lines.push(`│`);
+  /** SMS / plain-text channel: linear text within maxMessageLength. */
+  private renderPlainText(result: CommandResult): string {
+    const parts: string[] = [result.title, ''];
+    for (const block of result.blocks) {
+      switch (block.kind) {
+        case 'table':
+          for (const row of block.rows) {
+            parts.push(`${row.label}: ${row.value}`);
+          }
+          break;
+        case 'text':
+          for (const line of block.lines) parts.push(line);
+          break;
+        case 'status':
+          parts.push(block.message);
+          break;
+        case 'hint':
+          parts.push(`> ${block.message}`);
+          break;
+        case 'action':
+          parts.push(`${block.label}: ${block.command ?? block.url ?? ''}`);
+          break;
+        case 'qr':
+          parts.push('Scan the QR code on a supported device.');
+          break;
+      }
+      parts.push('');
     }
-    for (const line of block.lines) {
-      lines.push(`│  ${line}`);
+    if (result.error && !result.ok) {
+      parts.push(`ERROR: ${result.error.message}`);
     }
-    return lines;
-  }
-
-  private renderQr(block: CommandResultQrCode): string[] {
-    const lines: string[] = [];
-    lines.push(`│  [QR CODE]`);
-    lines.push(`│`);
-    for (const step of block.instructions) {
-      lines.push(`│  ${step}`);
+    const joined = parts.join('\n');
+    if (joined.length > this.caps.maxMessageLength) {
+      return `${joined.slice(0, this.caps.maxMessageLength - 1)}…`;
     }
-    return lines;
+    return joined;
   }
 
-  private renderStatus(block: CommandResultStatus): string[] {
-    const symbol = STATE_SYMBOL[block.state] ?? '○';
-    return [`│  ${symbol} ${block.message}`];
-  }
-
-  private renderHint(block: CommandResultHint): string[] {
-    return [`│  → ${block.message}`];
-  }
-
-  private renderAction(block: CommandResultAction): string[] {
-    const target = block.command ?? block.url ?? '';
-    return [`│  $ ${block.label} (${target})`];
+  /** Desktop / Dashboard: structured JSON payload for reactive components. */
+  private renderRichCanvas(result: CommandResult): string {
+    return JSON.stringify({
+      type: 'command-result',
+      title: result.title,
+      ok: result.ok,
+      locale: result.locale || this.caps.locale,
+      blocks: result.blocks.map((block) => {
+        if (block.kind === 'qr') {
+          return { kind: 'qr', dataUrl: block.dataUrl, instructions: block.instructions };
+        }
+        return block;
+      }),
+      error: result.error ?? undefined,
+      data: result.data,
+    }, null, 0);
   }
 }
