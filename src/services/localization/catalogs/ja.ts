@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ja: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "ローカルファーストのガバンドAIエージェントランタイム",
+    "usage": "使用方法:",
+    "usageHome": "製品ホーム(オフライン)",
+    "usageCapability": "ケイパビリティを実行",
+    "usageCode": "Code TUIを開く",
+    "usageHelp": "この画面",
+    "usageVersion": "バージョンを表示",
+    "quickStart": "クイックスタート:",
+    "qsDoctor": "ターミナルの準備状況を診断",
+    "qsSetup": "プロバイダーと信頼を設定",
+    "qsStart": "ガバンドランタイムを開始",
+    "qsProviders": "プロバイダー状態",
+    "qsHome": "短縮ステータスと次のステップ",
+    "qsCapabilities": "コマンド全一覧",
+    "codeTui": "Code TUI:",
+    "codeShell": "コーディングシェル(対話式)",
+    "codeVersion": "Code TUIバージョン",
+    "commands": "コマンド:",
+    "moreCount": "+{count}件",
+    "more": "詳細: zavorth capabilities",
+    "panelHelp": "Zavorthヘルプ"
+  },
   "common": {
     "save": "保存",
     "saving": "保存中...",

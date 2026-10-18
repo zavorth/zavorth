@@ -2,6 +2,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { getProviderInterviewCatalog } from './providerInterviewCatalogs.js';
 
 export const pt: LocalizationCatalog = {
+  native: {
+    tagline: 'Runtime de agente de IA governado, local primeiro',
+    usage: 'Uso:',
+    usageHome: 'início do produto (offline)',
+    usageCapability: 'executar uma capacidade',
+    usageCode: 'abrir o Code TUI',
+    usageHelp: 'esta tela',
+    usageVersion: 'imprimir versão',
+    quickStart: 'Início rápido:',
+    qsDoctor: 'diagnosticar prontidão do terminal',
+    qsSetup: 'configurar provedores e confiança',
+    qsStart: 'iniciar o runtime governado',
+    qsProviders: 'status dos provedores',
+    qsHome: 'status resumido e próximo passo',
+    qsCapabilities: 'lista completa de comandos',
+    codeTui: 'Code TUI:',
+    codeShell: 'shell de codificação (interativo)',
+    codeVersion: 'versão do Code TUI',
+    commands: 'Comandos:',
+    moreCount: '+{count} mais',
+    more: 'Mais: zavorth capabilities',
+    panelHelp: 'Ajuda do Zavorth'
+  },
   common: {
     save: 'Salvar',
     saving: 'Salvando...',

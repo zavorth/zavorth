@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const zhHant: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "本地優先的受管 AI 智能體執行環境",
+    "usage": "用法:",
+    "usageHome": "產品首頁(離線)",
+    "usageCapability": "執行一項能力",
+    "usageCode": "開啟 Code TUI",
+    "usageHelp": "本畫面",
+    "usageVersion": "列印版本",
+    "quickStart": "快速開始:",
+    "qsDoctor": "診斷終端機就緒狀態",
+    "qsSetup": "設定供應商與信任",
+    "qsStart": "啟動受管執行環境",
+    "qsProviders": "供應商狀態",
+    "qsHome": "簡要狀態與下一步",
+    "qsCapabilities": "完整命令清單",
+    "codeTui": "Code TUI:",
+    "codeShell": "編碼終端機(互動式)",
+    "codeVersion": "Code TUI 版本",
+    "commands": "命令:",
+    "moreCount": "+{count} 更多",
+    "more": "更多: zavorth capabilities",
+    "panelHelp": "Zavorth 說明"
+  },
   "common": {
     "save": "儲存",
     "saving": "儲存中...",

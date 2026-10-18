@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const cs: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Lokálně orientovaný řízený runtime AI agenta",
+    "usage": "Použití:",
+    "usageHome": "domovská stránka produktu (offline)",
+    "usageCapability": "spustit schopnost",
+    "usageCode": "otevřít Code TUI",
+    "usageHelp": "tato obrazovka",
+    "usageVersion": "vypsat verzi",
+    "quickStart": "Rychlý start:",
+    "qsDoctor": "diagnostika připravenosti terminálu",
+    "qsSetup": "nastavit poskytovatele a důvěru",
+    "qsStart": "spustit řízený runtime",
+    "qsProviders": "stav poskytovatele",
+    "qsHome": "stručný stav a další krok",
+    "qsCapabilities": "úplný seznam příkazů",
+    "codeTui": "Code TUI:",
+    "codeShell": "kódovací shell (interaktivní)",
+    "codeVersion": "verze Code TUI",
+    "commands": "Příkazy:",
+    "moreCount": "+{count} další",
+    "more": "Více: zavorth capabilities",
+    "panelHelp": "Nápověda Zavorth"
+  },
   "common": {
     "save": "Uložit",
     "saving": "Ukládání...",

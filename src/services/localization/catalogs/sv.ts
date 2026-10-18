@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const sv: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Lokalt först styrd AI-agent-runtime",
+    "usage": "Användning:",
+    "usageHome": "produktsida (offline)",
+    "usageCapability": "kör en kapabilitet",
+    "usageCode": "öppna Code TUI",
+    "usageHelp": "denna skärm",
+    "usageVersion": "skriv ut version",
+    "quickStart": "Snabbstart:",
+    "qsDoctor": "diagnostisera terminalberedskap",
+    "qsSetup": "konfigurera leverantörer och förtroende",
+    "qsStart": "starta den styrda runtimen",
+    "qsProviders": "leverantörsstatus",
+    "qsHome": "kort status och nästa steg",
+    "qsCapabilities": "fullständig kommandolista",
+    "codeTui": "Code TUI:",
+    "codeShell": "kodningskäll (interaktiv)",
+    "codeVersion": "Code TUI-version",
+    "commands": "Kommandon:",
+    "moreCount": "+{count} fler",
+    "more": "Mer: zavorth capabilities",
+    "panelHelp": "Zavorth-hjälp"
+  },
   "common": {
     "save": "Spara",
     "saving": "Sparar...",

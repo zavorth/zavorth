@@ -22,6 +22,7 @@ const https = require('node:https');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { tNative } = require('./native-i18n.cjs');
 
 /** Basename for user-local setup secrets (never under git-tracked project tree when possible). */
 const SETUP_LOCAL_ENV_BASENAME = 'setup.local.env';
@@ -1743,28 +1744,28 @@ function printProductHelp(opts) {
   const cmd = (name, desc) => `  ${name.padEnd(22)} ${desc}`;
 
   const lines = [
-    `  Local-first governed AI agent runtime  v${version}`,
+    `  ${tNative('tagline')}  v${version}`,
     '',
-    'Usage:',
-    cmd('zavorth', 'product home (offline)'),
-    cmd('zavorth <command>', 'run a capability'),
-    cmd('zavorth code [args]', 'open Code TUI'),
-    cmd('zavorth --help | -h', 'this screen'),
-    cmd('zavorth --version | -V', 'print version'),
+    tNative('usage'),
+    cmd('zavorth', tNative('usageHome')),
+    cmd('zavorth <command>', tNative('usageCapability')),
+    cmd('zavorth code [args]', tNative('usageCode')),
+    cmd('zavorth --help | -h', tNative('usageHelp')),
+    cmd('zavorth --version | -V', tNative('usageVersion')),
     '',
-    'Quick start:',
-    cmd('zavorth doctor', 'diagnose terminal readiness'),
-    cmd('zavorth setup', 'configure providers & trust'),
-    cmd('zavorth start', 'start the governed runtime'),
-    cmd('zavorth providers', 'provider status'),
-    cmd('zavorth home', 'short status & next step'),
-    cmd('zavorth capabilities', 'full command list'),
+    tNative('quickStart'),
+    cmd('zavorth doctor', tNative('qsDoctor')),
+    cmd('zavorth setup', tNative('qsSetup')),
+    cmd('zavorth start', tNative('qsStart')),
+    cmd('zavorth providers', tNative('qsProviders')),
+    cmd('zavorth home', tNative('qsHome')),
+    cmd('zavorth capabilities', tNative('qsCapabilities')),
     '',
-    'Code TUI:',
-    cmd('zavorth code', 'coding shell (interactive)'),
-    cmd('zavorth code --version', 'Code TUI version'),
+    tNative('codeTui'),
+    cmd('zavorth code', tNative('codeShell')),
+    cmd('zavorth code --version', tNative('codeVersion')),
     '',
-    'Commands:',
+    tNative('commands'),
   ];
 
   for (const cluster of clusters) {
@@ -1777,13 +1778,13 @@ function printProductHelp(opts) {
     for (const d of shown) {
       lines.push(`    ${d.command.padEnd(20)} ${d.description || ''}`);
     }
-    if (more > 0) lines.push(`    ${DIM(`+${more} more`)}`);
+    if (more > 0) lines.push(`    ${DIM(tNative('moreCount', { count: more }))}`);
   }
 
   lines.push('');
-  lines.push('  More: zavorth capabilities');
+  lines.push(`  ${tNative('more')}`);
 
-  printPanel(kind === 'home' ? 'Zavorth' : 'Zavorth help', lines);
+  printPanel(kind === 'home' ? 'Zavorth' : tNative('panelHelp'), lines);
   return 0;
 }
 

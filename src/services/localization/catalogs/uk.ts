@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const uk: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Локально орієнтоване кероване середовище ШІ-агента",
+    "usage": "Використання:",
+    "usageHome": "головна сторінка продукту (офлайн)",
+    "usageCapability": "запустити можливість",
+    "usageCode": "відкрити Code TUI",
+    "usageHelp": "цей екран",
+    "usageVersion": "вивести версію",
+    "quickStart": "Швидкий старт:",
+    "qsDoctor": "діагностика готовності термінала",
+    "qsSetup": "налаштувати провайдерів і довіру",
+    "qsStart": "запустити кероване середовище",
+    "qsProviders": "статус провайдера",
+    "qsHome": "короткий статус і наступний крок",
+    "qsCapabilities": "повний список команд",
+    "codeTui": "Code TUI:",
+    "codeShell": "оболонка для кодингу (інтерактивна)",
+    "codeVersion": "версія Code TUI",
+    "commands": "Команди:",
+    "moreCount": "+{count} ще",
+    "more": "Ще: zavorth capabilities",
+    "panelHelp": "Довідка Zavorth"
+  },
   "common": {
     "save": "Зберегти",
     "saving": "Збереження...",

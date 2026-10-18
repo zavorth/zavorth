@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const id: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Runtime agen AI terkelola dengan prioritas lokal",
+    "usage": "Penggunaan:",
+    "usageHome": "beranda produk (offline)",
+    "usageCapability": "jalankan sebuah kapabilitas",
+    "usageCode": "buka Code TUI",
+    "usageHelp": "layar ini",
+    "usageVersion": "cetak versi",
+    "quickStart": "Mulai cepat:",
+    "qsDoctor": "diagnosis kesiapan terminal",
+    "qsSetup": "konfigurasi penyedia dan kepercayaan",
+    "qsStart": "mulai runtime terkelola",
+    "qsProviders": "status penyedia",
+    "qsHome": "status singkat dan langkah berikutnya",
+    "qsCapabilities": "daftar perintah lengkap",
+    "codeTui": "Code TUI:",
+    "codeShell": "shell pengodean (interaktif)",
+    "codeVersion": "versi Code TUI",
+    "commands": "Perintah:",
+    "moreCount": "+{count} lainnya",
+    "more": "Selengkapnya: zavorth capabilities",
+    "panelHelp": "Bantuan Zavorth"
+  },
   "common": {
     "save": "Simpan",
     "saving": "Menyimpan...",

@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ga: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Amshul bainisteoireachta AI go háitiúil ar dtús",
+    "usage": "Úsáid:",
+    "usageHome": "baile an táirge (as líne)",
+    "usageCapability": "rith cumas",
+    "usageCode": "oscail Code TUI",
+    "usageHelp": "an scáileán seo",
+    "usageVersion": "priontáil leagan",
+    "quickStart": "Tosach tapa:",
+    "qsDoctor": "dátheangail réidhteacht na teirminéile",
+    "qsSetup": "cumraigh soláthraithe agus muinín",
+    "qsStart": "tosaigh an t-amshul bainisteoireachta",
+    "qsProviders": "stádas an tsoláthraithe",
+    "qsHome": "stádas gairid agus an chéad chéim eile",
+    "qsCapabilities": "liosta iomlán na n-orduithe",
+    "codeTui": "Code TUI:",
+    "codeShell": "blaosc chódaithe (idirghníomhach)",
+    "codeVersion": "leagan Code TUI",
+    "commands": "Orduithe:",
+    "moreCount": "+{count} eile",
+    "more": "Tuilleadh: zavorth capabilities",
+    "panelHelp": "Cabhair Zavorth"
+  },
   "common": {
     "save": "Sábháil",
     "saving": "Á shábháil...",

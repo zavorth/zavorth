@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const fa: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "زمان اجرای عامل هوش مصنوعی مدیریت‌شده با اولویت محلی",
+    "usage": "کاربرد:",
+    "usageHome": "خانه محصول (آفلاین)",
+    "usageCapability": "اجرای یک قابلیت",
+    "usageCode": "باز کردن Code TUI",
+    "usageHelp": "این صفحه",
+    "usageVersion": "چاپ نسخه",
+    "quickStart": "شروع سریع:",
+    "qsDoctor": "تشخیص آمادگی ترمینال",
+    "qsSetup": "پیکربندی ارائه‌دهنده‌ها و اعتماد",
+    "qsStart": "راه‌اندازی زمان اجرای مدیریت‌شده",
+    "qsProviders": "وضعیت ارائه‌دهنده",
+    "qsHome": "خلاصه وضعیت و گام بعدی",
+    "qsCapabilities": "فهرست کامل فرمان‌ها",
+    "codeTui": "Code TUI:",
+    "codeShell": "پوسته کدنویسی (تعاملی)",
+    "codeVersion": "نسخه Code TUI",
+    "commands": "فرمان‌ها:",
+    "moreCount": "+{count} بیشتر",
+    "more": "بیشتر: zavorth capabilities",
+    "panelHelp": "راهنمای Zavorth"
+  },
   "common": {
     "save": "ذخیره",
     "saving": "در حال ذخیره...",

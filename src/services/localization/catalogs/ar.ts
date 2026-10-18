@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ar: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "بيئة تشغيل وكيل ذكاء اصطناعي مُدار تعمل محليًا أولاً",
+    "usage": "الاستخدام:",
+    "usageHome": "الصفحة الرئيسية للمنتج (دون اتصال)",
+    "usageCapability": "تشغيل قدرة",
+    "usageCode": "فتح واجهة الكود",
+    "usageHelp": "هذه الشاشة",
+    "usageVersion": "طباعة الإصدار",
+    "quickStart": "بداية سريعة:",
+    "qsDoctor": "تشخيص جاهزية الطرفية",
+    "qsSetup": "إعداد المزودين والثقة",
+    "qsStart": "بدء بيئة التشغيل المُدارة",
+    "qsProviders": "حالة المزود",
+    "qsHome": "حالة موجزة والخطوة التالية",
+    "qsCapabilities": "قائمة الأوامر الكاملة",
+    "codeTui": "واجهة الكود:",
+    "codeShell": "صدفة برمجة (تفاعلية)",
+    "codeVersion": "إصدار واجهة الكود",
+    "commands": "الأوامر:",
+    "moreCount": "+{count} إضافي",
+    "more": "المزيد: zavorth capabilities",
+    "panelHelp": "مساعدة Zavorth"
+  },
   "common": {
     "save": "حفظ",
     "saving": "جارٍ الحفظ...",

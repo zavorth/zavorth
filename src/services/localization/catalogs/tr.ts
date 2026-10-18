@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const tr: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Yerel öncelikli yönetilen yapay zekâ ajanı çalışma zamanı",
+    "usage": "Kullanım:",
+    "usageHome": "ürün ana sayfası (çevrimdışı)",
+    "usageCapability": "bir yetenek çalıştır",
+    "usageCode": "Code TUI aç",
+    "usageHelp": "bu ekran",
+    "usageVersion": "sürümü yazdır",
+    "quickStart": "Hızlı başlangıç:",
+    "qsDoctor": "terminal hazırlığını teşhis et",
+    "qsSetup": "sağlayıcıları ve güveni yapılandır",
+    "qsStart": "yönetilen çalışma zamanını başlat",
+    "qsProviders": "sağlayıcı durumu",
+    "qsHome": "kısa durum ve sonraki adım",
+    "qsCapabilities": "tam komut listesi",
+    "codeTui": "Code TUI:",
+    "codeShell": "kodlama kabuğu (etkileşimli)",
+    "codeVersion": "Code TUI sürümü",
+    "commands": "Komutlar:",
+    "moreCount": "+{count} daha",
+    "more": "Daha fazla: zavorth capabilities",
+    "panelHelp": "Zavorth yardımı"
+  },
   "common": {
     "save": "Kaydet",
     "saving": "Kaydediliyor...",

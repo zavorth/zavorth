@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const zh: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "本地优先的受管AI智能体运行时",
+    "usage": "用法:",
+    "usageHome": "产品主页(离线)",
+    "usageCapability": "运行一项能力",
+    "usageCode": "打开 Code TUI",
+    "usageHelp": "本屏幕",
+    "usageVersion": "打印版本",
+    "quickStart": "快速开始:",
+    "qsDoctor": "诊断终端就绪状态",
+    "qsSetup": "配置提供商与信任",
+    "qsStart": "启动受管运行时",
+    "qsProviders": "提供商状态",
+    "qsHome": "简短状态与下一步",
+    "qsCapabilities": "完整命令列表",
+    "codeTui": "Code TUI:",
+    "codeShell": "编码终端(交互式)",
+    "codeVersion": "Code TUI 版本",
+    "commands": "命令:",
+    "moreCount": "+{count} 更多",
+    "more": "更多: zavorth capabilities",
+    "panelHelp": "Zavorth 帮助"
+  },
   "common": {
     "save": "保存",
     "saving": "正在保存...",

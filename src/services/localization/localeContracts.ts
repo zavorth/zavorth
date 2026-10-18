@@ -353,6 +353,12 @@ export interface LocalizationCatalog {
   approval?: ChannelApprovalSection;
   /** Migrated AI-gateway HTTP surface catalogs from src/services/localization/catalogs/gateway/messages (moved under the canonical catalog). */
   gateway?: GatewayCatalogSection;
+  /**
+   * Product chrome for the offline bin layer (help screen and native panels).
+   * Flat dotted keys; served to bin/lib through the generated
+   * bin/lib/i18n-strings.json table (scripts/generate-bin-i18n-table.ts).
+   */
+  native?: Readonly<Record<string, string>>;
   /** Autonomous living bot/persona interactions and pipeline command copy. */
   bot?: BotTranslations;
   /** Builtin command copy (slash/typed/natural-language command families). */

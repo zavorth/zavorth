@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const vi: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Runtime tác nhân AI được quản lý, ưu tiên cục bộ",
+    "usage": "Cách dùng:",
+    "usageHome": "trang chủ sản phẩm (ngoại tuyến)",
+    "usageCapability": "chạy một năng lực",
+    "usageCode": "mở Code TUI",
+    "usageHelp": "màn hình này",
+    "usageVersion": "in phiên bản",
+    "quickStart": "Khởi động nhanh:",
+    "qsDoctor": "chẩn đoán mức sẵn sàng của terminal",
+    "qsSetup": "cấu hình nhà cung cấp và mức tin cậy",
+    "qsStart": "khởi động runtime được quản lý",
+    "qsProviders": "trạng thái nhà cung cấp",
+    "qsHome": "trạng thái ngắn và bước tiếp theo",
+    "qsCapabilities": "danh sách lệnh đầy đủ",
+    "codeTui": "Code TUI:",
+    "codeShell": "shell lập trình (tương tác)",
+    "codeVersion": "phiên bản Code TUI",
+    "commands": "Lệnh:",
+    "moreCount": "+{count} nữa",
+    "more": "Thêm: zavorth capabilities",
+    "panelHelp": "Trợ giúp Zavorth"
+  },
   "common": {
     "save": "Lưu",
     "saving": "Đang lưu...",

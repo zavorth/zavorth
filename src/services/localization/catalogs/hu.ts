@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const hu: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Helyi prioritású, felügyelt AI-ügynök futtatókörnyezet",
+    "usage": "Használat:",
+    "usageHome": "termék kezdőlap (offline)",
+    "usageCapability": "képesség futtatása",
+    "usageCode": "Code TUI megnyitása",
+    "usageHelp": "ez a képernyő",
+    "usageVersion": "verzió kiírása",
+    "quickStart": "Gyors kezdés:",
+    "qsDoctor": "terminál készenlétének diagnosztizálása",
+    "qsSetup": "szolgáltatók és megbízhatóság beállítása",
+    "qsStart": "a felügyelt futtatókörnyezet indítása",
+    "qsProviders": "szolgáltató állapota",
+    "qsHome": "rövid állapot és következő lépés",
+    "qsCapabilities": "teljes parancslista",
+    "codeTui": "Code TUI:",
+    "codeShell": "kódoló héj (interaktív)",
+    "codeVersion": "Code TUI verzió",
+    "commands": "Parancsok:",
+    "moreCount": "+{count} további",
+    "more": "Tovább: zavorth capabilities",
+    "panelHelp": "Zavorth súgó"
+  },
   "common": {
     "save": "Mentés",
     "saving": "Mentés...",

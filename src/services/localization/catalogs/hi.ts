@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const hi: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "स्थानीय-प्रथम शासित AI एजेंट रनटाइम",
+    "usage": "उपयोग:",
+    "usageHome": "उत्पाद होम (ऑफ़लाइन)",
+    "usageCapability": "क्षमता चलाएँ",
+    "usageCode": "Code TUI खोलें",
+    "usageHelp": "यह स्क्रीन",
+    "usageVersion": "संस्करण प्रिंट करें",
+    "quickStart": "त्वरित शुरुआत:",
+    "qsDoctor": "टर्मिनल तैयारी का निदान करें",
+    "qsSetup": "प्रोवाइडर और ट्रस्ट कॉन्फ़िगर करें",
+    "qsStart": "शासित रनटाइम प्रारंभ करें",
+    "qsProviders": "प्रोवाइडर स्थिति",
+    "qsHome": "संक्षिप्त स्थिति और अगला कदम",
+    "qsCapabilities": "पूर्ण कमांड सूची",
+    "codeTui": "Code TUI:",
+    "codeShell": "कोडिंग शेल (इंटरैक्टिव)",
+    "codeVersion": "Code TUI संस्करण",
+    "commands": "कमांड:",
+    "moreCount": "+{count} और",
+    "more": "अधिक: zavorth capabilities",
+    "panelHelp": "Zavorth सहायता"
+  },
   "common": {
     "save": "सहेजें",
     "saving": "सहेजा जा रहा है...",

@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const fi: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Paikallisesti ensisijainen hallittu tekoälyagentin ajonaika",
+    "usage": "Käyttö:",
+    "usageHome": "tuotteen etusivu (offline)",
+    "usageCapability": "suorita ominaisuus",
+    "usageCode": "avaa Code TUI",
+    "usageHelp": "tämä näyttö",
+    "usageVersion": "tulosta versio",
+    "quickStart": "Pika-aloitus:",
+    "qsDoctor": "diagnostoi terminaalin valmius",
+    "qsSetup": "märitä tarjoajat ja luottamus",
+    "qsStart": "käynnistä hallittu ajonaika",
+    "qsProviders": "tarjoajan tila",
+    "qsHome": "lyhyt tila ja seuraava askel",
+    "qsCapabilities": "komentoluettelo kokonaisuudessaan",
+    "codeTui": "Code TUI:",
+    "codeShell": "koodauskuori (interaktiivinen)",
+    "codeVersion": "Code TUI -versio",
+    "commands": "Komennot:",
+    "moreCount": "+{count} lisää",
+    "more": "Lisää: zavorth capabilities",
+    "panelHelp": "Zavorthin ohje"
+  },
   "common": {
     "save": "Tallenna",
     "saving": "Tallennetaan...",

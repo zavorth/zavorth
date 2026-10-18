@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const phi: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Lokal-munang pinamamahalaang AI agent runtime",
+    "usage": "Paggamit:",
+    "usageHome": "home ng produkto (offline)",
+    "usageCapability": "patakbuhin ang isang kapabilidad",
+    "usageCode": "bukas ang Code TUI",
+    "usageHelp": "ang screen na ito",
+    "usageVersion": "i-print ang bersyon",
+    "quickStart": "Mabilis na simula:",
+    "qsDoctor": "diynostikahin ang kahandaan ng terminal",
+    "qsSetup": "i-configure ang mga provider at pagkakatiwala",
+    "qsStart": "simulan ang pinamamahalaang runtime",
+    "qsProviders": "status ng provider",
+    "qsHome": "maikling status at susunod na hakbang",
+    "qsCapabilities": "kumpletong listahan ng mga utos",
+    "codeTui": "Code TUI:",
+    "codeShell": "coding shell (interaktibo)",
+    "codeVersion": "bersyon ng Code TUI",
+    "commands": "Mga Utos:",
+    "moreCount": "+{count} pa",
+    "more": "Higit pa: zavorth capabilities",
+    "panelHelp": "Tulong sa Zavorth"
+  },
   "common": {
     "save": "I-save",
     "saving": "Nagsasave...",

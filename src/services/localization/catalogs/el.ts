@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const el: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "Κυβερνομενό runtime AI πράκτορα με τοπική προτεραιότητα",
+    "usage": "Χρήση:",
+    "usageHome": "αρχική σελίδα προϊόντος (εκτός σύνδεσης)",
+    "usageCapability": "εκτέλεση δυνατότητας",
+    "usageCode": "άνοιγμα Code TUI",
+    "usageHelp": "αυτή η οθόνη",
+    "usageVersion": "εκτύπωση έκδοσης",
+    "quickStart": "Γρήγορη έναρξη:",
+    "qsDoctor": "διάγνωση ετοιμότητας τερματικού",
+    "qsSetup": "ρύθμιση παρόχων και εμπιστοσύνης",
+    "qsStart": "εκκίνηση του κυβερνομένου runtime",
+    "qsProviders": "κατάσταση παρόχου",
+    "qsHome": "σύντομη κατάσταση και επόμενο βήμα",
+    "qsCapabilities": "πλήρης λίστα εντολών",
+    "codeTui": "Code TUI:",
+    "codeShell": "κέλυφος κώδικα (διαδραστικό)",
+    "codeVersion": "έκδοση Code TUI",
+    "commands": "Εντολές:",
+    "moreCount": "+{count} ακόμη",
+    "more": "Περισσότερα: zavorth capabilities",
+    "panelHelp": "Βοήθεια Zavorth"
+  },
   "common": {
     "save": "Αποθήκευση",
     "saving": "Αποθήκευση...",

@@ -6,6 +6,29 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ko: LocalizationCatalog = overlayOnEnglish({
+  "native": {
+    "tagline": "로컬 우선 거버넌스 AI 에이전트 런타임",
+    "usage": "사용법:",
+    "usageHome": "제품 홈(오프라인)",
+    "usageCapability": "기능 실행",
+    "usageCode": "Code TUI 열기",
+    "usageHelp": "이 화면",
+    "usageVersion": "버전 출력",
+    "quickStart": "빠른 시작:",
+    "qsDoctor": "터미널 준비 상태 진단",
+    "qsSetup": "공급자 및 신뢰 구성",
+    "qsStart": "거버넌스 런타임 시작",
+    "qsProviders": "공급자 상태",
+    "qsHome": "요약 상태 및 다음 단계",
+    "qsCapabilities": "전체 명령 목록",
+    "codeTui": "Code TUI:",
+    "codeShell": "코딩 셸(대화형)",
+    "codeVersion": "Code TUI 버전",
+    "commands": "명령:",
+    "moreCount": "+{count}개 더",
+    "more": "더 보기: zavorth capabilities",
+    "panelHelp": "Zavorth 도움말"
+  },
   "common": {
     "save": "저장",
     "saving": "저장 중...",
