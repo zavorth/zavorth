@@ -81,6 +81,36 @@ Let me check the diagnostics:
     expect(service.resolveExecutionTrack({ supportsNativeTools: false })).toBe('EMULATED');
   });
 
+  it('should resolve the tool interaction plan from observation, declared capability and runtime overrides', () => {
+    expect(service.resolveToolInteractionPlan({ observedTrack: 'emulated' })).toEqual({
+      track: 'EMULATED',
+      injection: 'full',
+      emulationFormat: 'XML_TAGS',
+    });
+    expect(service.resolveToolInteractionPlan({ observedTrack: 'unknown' })).toEqual({
+      track: 'UNKNOWN',
+      injection: 'minimal',
+      emulationFormat: 'XML_TAGS',
+    });
+    expect(service.resolveToolInteractionPlan({ observedTrack: 'native' })).toEqual({
+      track: 'NATIVE',
+      injection: 'none',
+      emulationFormat: 'XML_TAGS',
+    });
+
+    // Declared capability wins over a stale observation.
+    expect(
+      service.resolveToolInteractionPlan({
+        observedTrack: 'emulated',
+        capability: { supportsNativeTools: true, preferredEmulationFormat: 'JSON_BLOCKS' },
+      }),
+    ).toEqual({ track: 'NATIVE', injection: 'none', emulationFormat: 'JSON_BLOCKS' });
+
+    // Runtime overrides force injection depth on a native route.
+    expect(service.resolveToolInteractionPlan({ observedTrack: 'native', forceFullEmulation: true }).injection).toBe('full');
+    expect(service.resolveToolInteractionPlan({ observedTrack: 'native', forceMinimalHint: true }).injection).toBe('minimal');
+  });
+
   it('should extract inline JSON tool invocations without XML fences (Nemotron-style)', () => {
     const rawOutput = 'Let me check the system info for you. {"tool": "os_system_info", "arguments": {"metrics": ["cpu", "memory"]}}';
 

@@ -9,17 +9,22 @@
  */
 
 import { ZavorthJsonSchemaRepairService } from './repair/ZavorthJsonSchemaRepairService.js';
+// Deep imports (not the model barrel): the barrel pulls the metadata mapper,
+// which loads the provider factory and its decorators — a cycle the broker
+// (importing this boundary) must not re-enter at module-init time.
 import {
   RUNTIME_FAILURE_TAXONOMY_CONTRACT_VERSION,
   RuntimeModelFailureError,
-  type ResponseFormat,
-} from '../../../../contracts/runtime/model/index.js';
+} from '../../../../contracts/runtime/model/RuntimeFailureTaxonomy.js';
+import type { ResponseFormat } from '../../../../contracts/runtime/model/NormalizedModelRequest.js';
 
 export type StructuredOutputValidation = {
   ok: boolean;
   repaired: boolean;
   /** Parsed, schema-shaped value when ok. */
   value?: unknown;
+  /** Text the value was parsed from (trimmed original or repaired form). */
+  normalizedText: string;
   /** Structural violations when ok is false. */
   errors: string[];
 };
@@ -121,6 +126,6 @@ export class StructuredOutputBoundary {
         contractVersion: RUNTIME_FAILURE_TAXONOMY_CONTRACT_VERSION,
       });
     }
-    return { ok: true, repaired: repair.repaired, value: repair.data, errors };
+    return { ok: true, repaired: repair.repaired, value: repair.data, normalizedText: repair.repairedText, errors };
   }
 }

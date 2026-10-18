@@ -133,6 +133,82 @@ describe('UniversalCapabilityBroker (Phase 2 Canonical Test Suite)', () => {
       expect(result.metadata?.structuredOutputValid).toBe(true);
       expect(JSON.parse(result.content || '{}')).toEqual({ status: 'ok', count: 42 });
     });
+
+    it('repairs repairable JSON locally through the shared boundary without spending an LLM retry', async () => {
+      let callCount = 0;
+      const mock = createMockProvider(async () => {
+        callCount++;
+        return createMockResponse({
+          content: "Here you go: {'status': 'ok', 'count': 42}",
+        });
+      });
+      const broker = new UniversalCapabilityBroker(mock, { repairRetry: true });
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'give me count' }],
+        undefined,
+        {
+          responseFormat: { type: 'json_object' },
+        } as any,
+      );
+
+      expect(callCount).toBe(1);
+      expect(result.metadata?.structuredOutputRepaired).toBe(true);
+      expect(result.metadata?.structuredOutputValid).toBe(true);
+      expect(JSON.parse(result.content || '{}')).toEqual({ status: 'ok', count: 42 });
+    });
+
+    it('validates against the requested JSON schema and retries when required properties are missing', async () => {
+      let callCount = 0;
+      const mock = createMockProvider(async () => {
+        callCount++;
+        if (callCount === 1) {
+          return createMockResponse({ content: '{"status": "ok"}' });
+        }
+        return createMockResponse({ content: '{"status": "ok", "count": 42}' });
+      });
+      const broker = new UniversalCapabilityBroker(mock, { repairRetry: true });
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'give me count' }],
+        undefined,
+        {
+          responseFormat: { type: 'json_object' },
+          responseSchema: {
+            type: 'object',
+            required: ['status', 'count'],
+            properties: { status: { type: 'string' }, count: { type: 'number' } },
+          },
+        } as any,
+      );
+
+      expect(callCount).toBe(2);
+      expect(result.metadata?.structuredOutputRepaired).toBe(true);
+      expect(result.metadata?.structuredOutputValid).toBe(true);
+      expect(JSON.parse(result.content || '{}')).toEqual({ status: 'ok', count: 42 });
+    });
+
+    it('falls back to the original response with a diagnostic when the repair retry also fails', async () => {
+      let callCount = 0;
+      const mock = createMockProvider(async () => {
+        callCount++;
+        return createMockResponse({ content: 'I cannot produce JSON right now.' });
+      });
+      const broker = new UniversalCapabilityBroker(mock, { repairRetry: true });
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'give me count' }],
+        undefined,
+        {
+          responseFormat: { type: 'json_object' },
+        } as any,
+      );
+
+      expect(callCount).toBe(2);
+      expect(result.metadata?.structuredOutputValid).toBe(false);
+      expect(String(result.metadata?.structuredOutputError || '')).not.toHaveLength(0);
+      expect(result.content).toBe('I cannot produce JSON right now.');
+    });
   });
 
   describe('Vision Polyfill Compensation', () => {

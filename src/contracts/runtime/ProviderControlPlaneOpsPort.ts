@@ -463,10 +463,31 @@ export type ToolCallExtractionOptions = {
   offeredToolSchemas?: ReadonlyMap<string, ToolDefinition['parameters']>;
 };
 
+/** Mirror of `ToolInteractionPlan` from the universal tool-calling adapter. */
+export type ToolInteractionTrack = 'NATIVE' | 'EMULATED' | 'UNKNOWN';
+export type ToolInteractionInjection = 'full' | 'minimal' | 'none';
+export type ToolInteractionPlan = {
+  readonly track: ToolInteractionTrack;
+  readonly injection: ToolInteractionInjection;
+  readonly emulationFormat: 'XML_TAGS' | 'JSON_BLOCKS';
+};
+
+/** Mirror of `ToolInteractionInputs` from the universal tool-calling adapter. */
+export type ToolInteractionInputs = {
+  readonly observedTrack?: ToolCallingCapabilityTrack | null;
+  readonly capability?: {
+    readonly supportsNativeTools: boolean;
+    readonly preferredEmulationFormat?: 'XML_TAGS' | 'JSON_BLOCKS';
+  };
+  readonly forceFullEmulation?: boolean;
+  readonly forceMinimalHint?: boolean;
+};
+
 /** Structural stand-in for the concrete `ZavorthUniversalToolCallingAdapterService`. */
 export type ToolCallingEmulationAdapter = {
   buildPromptToolSpecifications(tools: readonly ToolDefinition[], format?: 'XML_TAGS' | 'JSON_BLOCKS'): string;
   extractToolInvocations(rawText: string, options?: ToolCallExtractionOptions): EmulatedToolParsingOutcome;
+  resolveToolInteractionPlan(inputs?: ToolInteractionInputs): ToolInteractionPlan;
 };
 
 /** Mirror of `ToolCallingTrack` from the model tool-calling capability tracker. */

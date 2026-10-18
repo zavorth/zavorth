@@ -27,8 +27,10 @@ import {
   type ToolCallingCapabilityTracker,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { DynamicModelCatalogService, type ModelDefinition } from '../../catalog/DynamicModelCatalogService.js';
+import type { ResponseFormat } from '../../../../contracts/runtime/model/index.js';
 import type { IVisionDistillerEngine } from '../../domain/ports/IVisionDistillerEngine.js';
 import { UniversalVisionDistillerEngine } from './UniversalVisionDistillerEngine.js';
+import { StructuredOutputBoundary } from '../../infrastructure/llm/StructuredOutputBoundary.js';
 import { logger } from '../../../../logger.js';
 
 const EMULATION_FORMAT_HINT = '__zavorth_emulated_tools__';
@@ -69,7 +71,7 @@ interface CanonicalRequestPreparation {
  * Universal Capability Compensation Broker.
  * Decouples agents and user applications from provider limitations:
  * 1. Tool Calling: prompt schema injection + multi-dialect parser + 1-turn repair loop.
- * 2. Structured Output: JSON schema enforcement + markdown fence stripping + auto-repair.
+ * 2. Structured Output: single validation boundary (shared with the canonical runtime) + 1-turn repair retry.
  * 3. Context Budgeting: dynamic window check via catalog + intelligent compression.
  * 4. Vision & Video Distiller: converts visual images & videos into rich perceptual narratives for text-only models.
  */
@@ -80,6 +82,8 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
   protected readonly compressor = readProviderControlPlaneOps().createContextImageCompressor();
   protected readonly dialectLearner: DialectLearningSink;
   protected readonly visionDistiller: IVisionDistillerEngine;
+  /** Single JSON validation authority shared with the canonical runtime path. */
+  protected readonly structuredOutputBoundary = new StructuredOutputBoundary();
   protected lastSummary: CapabilityCompensationSummary | null = null;
   protected readonly interceptors: ICapabilityInterceptor[] = [];
 
@@ -251,7 +255,10 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     }
 
     // 8. Process structured JSON output validation & auto-repair
-    processed = await this.processStructuredOutput(processed, options, finalMessages, receipts);
+    processed = await this.processStructuredOutput(processed, options, finalMessages, receipts, {
+      providerId: providerName,
+      modelId: modelName,
+    });
 
     // 8b. Pluggable capability interceptors (response phase)
     for (const interceptor of this.interceptors) {
@@ -470,21 +477,23 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     if (!tools || tools.length === 0) {
       return messages;
     }
-    const track = this.tracker.getTrack(providerName || this.name, modelName);
-    const injectFull = this.runtime.injectEmulationPrompt === true || track === 'emulated';
-    const injectMinimal = this.runtime.injectMinimalHint === true || track === 'unknown';
-    if (!injectFull && !injectMinimal) {
+    const plan = this.emulationAdapter.resolveToolInteractionPlan({
+      observedTrack: this.tracker.getTrack(providerName || this.name, modelName),
+      forceFullEmulation: this.runtime.injectEmulationPrompt === true,
+      forceMinimalHint: this.runtime.injectMinimalHint === true,
+    });
+    if (plan.injection === 'none') {
       return messages;
     }
 
     receipts?.push({
       kind: 'tool_calling',
       applied: true,
-      reason: `injected ${injectFull ? 'full emulation prompt' : 'minimal hint'} for track: ${track}`,
+      reason: `injected ${plan.injection === 'full' ? 'full emulation prompt' : 'minimal hint'} for track: ${plan.track.toLowerCase()}`,
     });
 
-    const rawSpec = injectFull
-      ? this.emulationAdapter.buildPromptToolSpecifications(tools, 'XML_TAGS')
+    const rawSpec = plan.injection === 'full'
+      ? this.emulationAdapter.buildPromptToolSpecifications(tools, plan.emulationFormat)
       : buildMinimalHint(tools);
     if (!rawSpec) {
       return messages;
@@ -672,6 +681,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     options?: ProviderChatOptions,
     messages?: ChatMessage[],
     receipts?: CapabilityCompensationReceipt[],
+    identity?: { providerId?: string; modelId?: string | null },
   ): Promise<LlmResponse> {
     const isJsonRequested =
       (options as Record<string, unknown> | undefined)?.responseFormat &&
@@ -686,20 +696,20 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     }
 
     const rawContent = response.content || '';
-    const cleanJson = this.extractJsonString(rawContent);
-
-    let parsed: unknown = null;
-    let isValid = false;
-    let parseError: string | null = null;
+    const responseFormat: ResponseFormat = {
+      name: 'structured_output',
+      jsonSchema: schema ?? {},
+    };
+    const validate = (content: string) =>
+      this.structuredOutputBoundary.validate({
+        content,
+        responseFormat,
+        providerId: identity?.providerId || this.runtime.providerType || this.name,
+        modelId: identity?.modelId || '',
+      });
 
     try {
-      parsed = JSON.parse(cleanJson);
-      isValid = true;
-    } catch (err: unknown) {
-      parseError = err instanceof Error ? err.message : 'Invalid JSON';
-    }
-
-    if (isValid) {
+      const validation = validate(rawContent);
       receipts?.push({
         kind: 'structured_output',
         applied: true,
@@ -707,75 +717,55 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       });
       return {
         ...response,
-        content: cleanJson,
+        content: validation.normalizedText,
         metadata: {
           ...(response.metadata || {}),
+          ...(validation.repaired ? { structuredOutputRepaired: true } : {}),
           structuredOutputValid: true,
         },
       };
-    }
-
-    // 1-turn repair retry for invalid JSON
-    if (this.runtime.repairRetry !== false && messages) {
-      const retryMessages: ChatMessage[] = [
-        ...messages,
-        { role: 'assistant', content: rawContent },
-        {
-          role: 'user',
-          content: `Your previous response failed JSON parsing (${parseError}). Return ONLY the valid JSON object without markdown or formatting.`,
-        },
-      ];
-      try {
-        const retryResp = await this.inner.chat(retryMessages, undefined, options);
-        const retryJson = this.extractJsonString(retryResp.content || '');
-        JSON.parse(retryJson);
-        receipts?.push({
-          kind: 'structured_output',
-          applied: true,
-          reason: 'repaired invalid JSON output on 1-turn retry',
-        });
-        return {
-          ...retryResp,
-          content: retryJson,
-          metadata: {
-            ...(retryResp.metadata || {}),
-            structuredOutputRepaired: true,
-            structuredOutputValid: true,
+    } catch (err: unknown) {
+      const validationError = err instanceof Error ? err.message : 'Invalid JSON';
+      // 1-turn repair retry for unparseable or schema-violating JSON
+      if (this.runtime.repairRetry !== false && messages) {
+        const retryMessages: ChatMessage[] = [
+          ...messages,
+          { role: 'assistant', content: rawContent },
+          {
+            role: 'user',
+            content: `Your previous response failed structured-output validation (${validationError}). Return ONLY the valid JSON object matching the requested schema, without markdown or formatting.`,
           },
-        };
-      } catch {
-        // Fall back to original on failure
+        ];
+        try {
+          const retryResp = await this.inner.chat(retryMessages, undefined, options);
+          const retryValidation = validate(retryResp.content || '');
+          receipts?.push({
+            kind: 'structured_output',
+            applied: true,
+            reason: 'repaired invalid JSON output on 1-turn retry',
+          });
+          return {
+            ...retryResp,
+            content: retryValidation.normalizedText,
+            metadata: {
+              ...(retryResp.metadata || {}),
+              structuredOutputRepaired: true,
+              structuredOutputValid: true,
+            },
+          };
+        } catch {
+          // Fall back to original on failure
+        }
       }
-    }
 
-    return {
-      ...response,
-      metadata: {
-        ...(response.metadata || {}),
-        structuredOutputValid: false,
-        structuredOutputError: parseError,
-      },
-    };
-  }
-
-  protected extractJsonString(text: string): string {
-    const trimmed = text.trim();
-    if (trimmed.startsWith('```json') && trimmed.endsWith('```')) {
-      return trimmed.slice(7, -3).trim();
+      return {
+        ...response,
+        metadata: {
+          ...(response.metadata || {}),
+          structuredOutputValid: false,
+          structuredOutputError: validationError,
+        },
+      };
     }
-    if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
-      return trimmed.slice(3, -3).trim();
-    }
-    const firstBrace = trimmed.indexOf('{');
-    const lastBrace = trimmed.lastIndexOf('}');
-    if (firstBrace >= 0 && lastBrace > firstBrace) {
-      return trimmed.slice(firstBrace, lastBrace + 1).trim();
-    }
-    const firstBracket = trimmed.indexOf('[');
-    const lastBracket = trimmed.lastIndexOf(']');
-    if (firstBracket >= 0 && lastBracket > firstBracket) {
-      return trimmed.slice(firstBracket, lastBracket + 1).trim();
-    }
-    return trimmed;
   }
 }
