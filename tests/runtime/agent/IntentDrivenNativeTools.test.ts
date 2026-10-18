@@ -1,9 +1,9 @@
-import { AgentRunNativeToolLoopService } from '../../../src/runtime/agent/AgentRunNativeToolLoopService.js';
-import { AgentRunLlmRequestBuilder } from '../../../src/runtime/agent/AgentRunLlmRequestBuilder.js';
+import { AgentRunNativeToolLoopService } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService.js';
+import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 
 function tool(name: string): ToolDefinition {

@@ -11,8 +11,8 @@ function read(relativePath: string): string {
 
 describe('Effect Boundary invariants', () => {
   it('keeps native LLM tool execution behind the effect boundary', () => {
-    const executor = read('src/runtime/agent/AgentRunLlmRuntimeExecutor.ts');
-    const source = read('src/runtime/agent/AgentRunNativeToolLoopService.ts');
+    const executor = read('src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.ts');
+    const source = read('src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService.ts');
     const executeToolIndex = source.indexOf('this.toolRuntime.executeTool');
     const safeObservationIndex = source.indexOf('const safeObservation =');
     const deferredIndex = source.indexOf('effect-boundary-deferred');
@@ -28,7 +28,7 @@ describe('Effect Boundary invariants', () => {
 
   it('keeps safe observation tools explicit and auditable', () => {
     const safeTools = read('src/domain/ecosystem/tools/governance/SafeObservationTools.ts');
-    const nativeLoop = read('src/runtime/agent/AgentRunNativeToolLoopService.ts');
+    const nativeLoop = read('src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService.ts');
 
     for (const toolName of ['get_datetime', 'read_file', 'list_directory', 'workspace.read', 'workspace.list']) {
       expect(safeTools).toContain(`'${toolName}'`);
@@ -38,7 +38,7 @@ describe('Effect Boundary invariants', () => {
   });
 
   it('keeps open-ended user text on an LLM-preferred path', () => {
-    const classifier = read('src/runtime/agent/NaturalFirstRunClassifier.ts');
+    const classifier = read('src/domain/execution/infrastructure/agent/NaturalFirstRunClassifier.ts');
 
     expect(classifier).toMatch(/route:\s*'llm-reply'[\s\S]{0,220}usesLlm:\s*'preferred'/);
     expect(classifier).toMatch(/route:\s*'slash-command'[\s\S]{0,220}usesLlm:\s*'not-required'/);

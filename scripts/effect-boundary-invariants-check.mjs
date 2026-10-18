@@ -12,13 +12,13 @@ function check(id, ok, detail) {
   checks.push({ id, ok, detail });
 }
 
-const executorPath = 'src/runtime/agent/AgentRunLlmRuntimeExecutor.ts';
+const executorPath = 'src/domain/execution/infrastructure/agent/flows/AgentRunLlmRuntimeExecutor.ts';
 const executor = read(executorPath);
-const nativeLoopPath = 'src/runtime/agent/AgentRunNativeToolLoopService.ts';
+const nativeLoopPath = 'src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService.ts';
 const nativeLoop = read(nativeLoopPath);
 const safeToolsPath = 'src/domain/ecosystem/tools/governance/SafeObservationTools.ts';
 const safeTools = read(safeToolsPath);
-const classifierPath = 'src/runtime/agent/NaturalFirstRunClassifier.ts';
+const classifierPath = 'src/domain/execution/infrastructure/agent/NaturalFirstRunClassifier.ts';
 const classifier = read(classifierPath);
 
 check(
