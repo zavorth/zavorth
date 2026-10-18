@@ -31,6 +31,7 @@ export interface CommandResultText {
 
 /** An action the user can take next (CLI command, button label, link). */
 export interface CommandResultAction {
+  readonly kind: 'action';
   readonly label: string;
   readonly command?: string;
   readonly url?: string;
