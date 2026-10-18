@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ga: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Cainéil Zavorth",
+    "envReadiness": "Réidhteacht na timpeallachta (tóicíní i láthair, luachanna folaithe):",
+    "nextSteps": "Ar aghaidh:",
+    "tokenEnvSet": "tóicín timpeallachta socraithe",
+    "notSet": "gan socrú",
+    "channelManifests": "Manifiistí cumas (le clib cainéil):",
+    "noChannelManifests": "Níor aimsíodh manifiistí cumas le clib cainéil.",
     "tagline": "Amshul bainisteoireachta AI go háitiúil ar dtús",
     "usage": "Úsáid:",
     "usageHome": "baile an táirge (as líne)",

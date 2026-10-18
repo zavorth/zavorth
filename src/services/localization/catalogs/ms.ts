@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ms: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Saluran Zavorth",
+    "envReadiness": "Kesediaan persekitaran (token hadir, nilai tersembunyi):",
+    "nextSteps": "Seterusnya:",
+    "tokenEnvSet": "token persekitaran ditetapkan",
+    "notSet": "tidak ditetapkan",
+    "channelManifests": "Manifest keupayaan (bertag saluran):",
+    "noChannelManifests": "Tiada manifest keupayaan bertag saluran dijumpai.",
     "tagline": "Runtime ejen AI terkawal dengan keutamaan setempat",
     "usage": "Penggunaan:",
     "usageHome": "lam utama produk (luar talian)",

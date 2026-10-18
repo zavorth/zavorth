@@ -3,6 +3,13 @@ import { getProviderInterviewCatalog } from './providerInterviewCatalogs.js';
 
 export const pt: LocalizationCatalog = {
   native: {
+    panelChannels: 'Canais Zavorth',
+    envReadiness: 'Prontidão do ambiente (tokens presentes, valores ocultos):',
+    nextSteps: 'Próximos passos:',
+    tokenEnvSet: 'token de ambiente definido',
+    notSet: 'não definido',
+    channelManifests: 'Manifestos de capacidades (marcados por canal):',
+    noChannelManifests: 'Nenhum manifesto de capacidades marcado por canal encontrado.',
     tagline: 'Runtime de agente de IA governado, local primeiro',
     usage: 'Uso:',
     usageHome: 'início do produto (offline)',

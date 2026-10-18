@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const fi: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Zavorth-kanavat",
+    "envReadiness": "Ympäristön valmius (tokenit läsnä, arvot piilotettu):",
+    "nextSteps": "Seuraavat:",
+    "tokenEnvSet": "token-ympäristö asetettu",
+    "notSet": "ei asetettu",
+    "channelManifests": "Kykymanifestit (kanavatagillä):",
+    "noChannelManifests": "Kanavatagitettyjä kykymanifesteja ei löytynyt.",
     "tagline": "Paikallisesti ensisijainen hallittu tekoälyagentin ajonaika",
     "usage": "Käyttö:",
     "usageHome": "tuotteen etusivu (offline)",

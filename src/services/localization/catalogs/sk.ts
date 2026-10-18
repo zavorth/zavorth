@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const sk: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Kanály Zavorth",
+    "envReadiness": "Pripravenosť prostredia (tokeny prítomné, hodnoty skryté):",
+    "nextSteps": "Ďalšie kroky:",
+    "tokenEnvSet": "token prostredia nastavený",
+    "notSet": "nenastavený",
+    "channelManifests": "Manifesty schopností (s tagom kanála):",
+    "noChannelManifests": "Nenájdené žiadne manifesty schopností s tagom kanála.",
     "tagline": "Lokálne orientovaný riadený runtime AI agenta",
     "usage": "Použitie:",
     "usageHome": "domovská stránka produktu (offline)",

@@ -2154,23 +2154,23 @@ async function runNativeChannels(rest, opts) {
     '',
   ];
   if (snap.manifests.length) {
-    lines.push('Capability manifests (channel-tagged):');
+    lines.push(tNative('channelManifests'));
     for (const m of snap.manifests) {
       lines.push(`  ● ${m.id.padEnd(14)} ${m.label}`);
     }
     lines.push('');
   } else {
-    lines.push('No channel-tagged capability manifests found.');
+    lines.push(tNative('noChannelManifests'));
     lines.push('');
   }
-  lines.push('Env readiness (tokens present, values hidden):');
+  lines.push(tNative('envReadiness'));
   for (const c of snap.envChannels) {
-    lines.push(`  ${c.envReady ? '●' : '○'} ${c.id.padEnd(12)} ${c.envReady ? 'token env set' : 'not set'}`);
+    lines.push(`  ${c.envReady ? '●' : '○'} ${c.id.padEnd(12)} ${c.envReady ? tNative('tokenEnvSet') : tNative('notSet')}`);
   }
   lines.push('');
-  lines.push('Next:');
+  lines.push(tNative('nextSteps'));
   for (const step of snap.nextSteps) lines.push(`  ${step}`);
-  printPanel('Zavorth channels', lines);
+  printPanel(tNative('panelChannels'), lines);
   return 0;
 }
 

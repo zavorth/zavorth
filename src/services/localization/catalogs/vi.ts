@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const vi: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Kênh Zavorth",
+    "envReadiness": "Sẵn sàng môi trường (tokens hiện diện, giá trị ẩn):",
+    "nextSteps": "Bước tiếp theo:",
+    "tokenEnvSet": "token môi trường đã đặt",
+    "notSet": "chưa đặt",
+    "channelManifests": "Manifest năng lực (gắn thẻ kênh):",
+    "noChannelManifests": "Không tìm thấy manifest năng lực nào gắn thẻ kênh.",
     "tagline": "Runtime tác nhân AI được quản lý, ưu tiên cục bộ",
     "usage": "Cách dùng:",
     "usageHome": "trang chủ sản phẩm (ngoại tuyến)",

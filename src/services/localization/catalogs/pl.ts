@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const pl: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Kanały Zavorth",
+    "envReadiness": "Gotowość środowiska (tokeny obecne, wartości ukryte):",
+    "nextSteps": "Następne kroki:",
+    "tokenEnvSet": "token środowiska ustawiony",
+    "notSet": "nie ustawiony",
+    "channelManifests": "Manifesty możliwości (otagowane kanałem):",
+    "noChannelManifests": "Nie znaleziono manifesty możliwości otagowanych kanałem.",
     "tagline": "Lokalny w pierwszej kolejności nadzorowany runtime agenta AI",
     "usage": "Użycie:",
     "usageHome": "strona główna produktu (offline)",

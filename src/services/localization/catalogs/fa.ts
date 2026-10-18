@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const fa: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "کانال‌های Zavorth",
+    "envReadiness": "آمادگی محیط (توکن‌ها موجود، مقادیر پنهان):",
+    "nextSteps": "بعدی:",
+    "tokenEnvSet": "توکن محیط تنظیم شده",
+    "notSet": "تنظیم نشده",
+    "channelManifests": "مانیفست‌های قابلیت (برچسب کانال):",
+    "noChannelManifests": "هیچ مانیفست قابلیت برچسب‌دار کانال پیدا نشد.",
     "tagline": "زمان اجرای عامل هوش مصنوعی مدیریت‌شده با اولویت محلی",
     "usage": "کاربرد:",
     "usageHome": "خانه محصول (آفلاین)",

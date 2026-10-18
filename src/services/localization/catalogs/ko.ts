@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ko: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Zavorth 채널",
+    "envReadiness": "환경 준비 상태(토큰 존재, 값 숨김):",
+    "nextSteps": "다음 단계:",
+    "tokenEnvSet": "토큰 환경 설정됨",
+    "notSet": "설정 안 됨",
+    "channelManifests": "기능 매니페스트(채널 태그):",
+    "noChannelManifests": "채널 태그가 있는 기능 매니페스트를 찾을 수 없습니다.",
     "tagline": "로컬 우선 거버넌스 AI 에이전트 런타임",
     "usage": "사용법:",
     "usageHome": "제품 홈(오프라인)",

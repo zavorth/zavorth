@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const he: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "ערוצי Zavorth",
+    "envReadiness": "מוכנות סביבה (טוקנים קיימים, ערכים מוסתרים):",
+    "nextSteps": "הבאים:",
+    "tokenEnvSet": "טוקן סביבה מוגדר",
+    "notSet": "לא מוגדר",
+    "channelManifests": "מניפסטים של יכולות (מתויגים לפי ערוץ):",
+    "noChannelManifests": "לא נמצאו מניפסטים של יכולות מתויגים לפי ערוץ.",
     "tagline": "סביבת הרצה מקומית-תחילה של סוכן AI מנוהל",
     "usage": "שימוש:",
     "usageHome": "בית המוצר (לא מקוון)",

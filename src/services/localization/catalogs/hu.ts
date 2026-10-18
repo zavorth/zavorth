@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const hu: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Zavorth csatornák",
+    "envReadiness": "Környezet készség (tokenek jelen, értékek rejtve):",
+    "nextSteps": "Következő:",
+    "tokenEnvSet": "token környezet beállítva",
+    "notSet": "nincs beállítva",
+    "channelManifests": "Képességmanifesztumok (csatorna-címkézve):",
+    "noChannelManifests": "Nem találhatók csatorna-címkézett képességmanifesztumok.",
     "tagline": "Helyi prioritású, felügyelt AI-ügynök futtatókörnyezet",
     "usage": "Használat:",
     "usageHome": "termék kezdőlap (offline)",

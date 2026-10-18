@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ja: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Zavorthチャンネル",
+    "envReadiness": "環境の準備状況(トークンは存在、値は非表示):",
+    "nextSteps": "次のステップ:",
+    "tokenEnvSet": "トークン環境設定済み",
+    "notSet": "未設定",
+    "channelManifests": "ケイパビリティマニフェスト(チャンネルタグ付き):",
+    "noChannelManifests": "チャンネルタグ付きケイパビリティマニフェストが見つかりません。",
     "tagline": "ローカルファーストのガバンドAIエージェントランタイム",
     "usage": "使用方法:",
     "usageHome": "製品ホーム(オフライン)",

@@ -319,5 +319,12 @@ export const en: LocalizationCatalog = {
     moreCount: '+{count} more',
     more: 'More: zavorth capabilities',
     panelHelp: 'Zavorth help',
+    panelChannels: 'Zavorth channels',
+    envReadiness: 'Env readiness (tokens present, values hidden):',
+    nextSteps: 'Next:',
+    tokenEnvSet: 'token env set',
+    notSet: 'not set',
+    channelManifests: 'Capability manifests (channel-tagged):',
+    noChannelManifests: 'No channel-tagged capability manifests found.',
   },
 };

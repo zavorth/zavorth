@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ru: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Каналы Zavorth",
+    "envReadiness": "Готовность окружения (токены присутствуют, значения скрыты):",
+    "nextSteps": "Дальнейшие шаги:",
+    "tokenEnvSet": "токен окружения задан",
+    "notSet": "не задан",
+    "channelManifests": "Манифесты возможностей (с тегом канала):",
+    "noChannelManifests": "Манифесты возможностей с тегом канала не найдены.",
     "tagline": "Локально-ориентированная управляемая среда ИИ-агента",
     "usage": "Использование:",
     "usageHome": "главная страница продукта (офлайн)",

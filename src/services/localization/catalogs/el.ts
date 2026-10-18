@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const el: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Κανάλια Zavorth",
+    "envReadiness": "Ετοιμότητα περιβάλλοντος (tokens παρόντα, τιμές κρυφές):",
+    "nextSteps": "Επόμενα:",
+    "tokenEnvSet": "token περιβάλλοντος ορισμένο",
+    "notSet": "μη ορισμένο",
+    "channelManifests": "Μανιφέστα δυνατοτήτων (με ετικέτα καναλιού):",
+    "noChannelManifests": "Δεν βρέθηκαν μανιφέστα δυνατοτήτων με ετικέτα καναλιού.",
     "tagline": "Κυβερνομενό runtime AI πράκτορα με τοπική προτεραιότητα",
     "usage": "Χρήση:",
     "usageHome": "αρχική σελίδα προϊόντος (εκτός σύνδεσης)",

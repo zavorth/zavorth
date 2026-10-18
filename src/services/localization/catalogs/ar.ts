@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ar: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "قنوات Zavorth",
+    "envReadiness": "جهوزية البيئة (الرموز موجودة، القيم مخفية):",
+    "nextSteps": "التالي:",
+    "tokenEnvSet": "رمز البيئة مضبوط",
+    "notSet": "غير مضبوط",
+    "channelManifests": "بيانات القدرات (موسومة بالقناة):",
+    "noChannelManifests": "لم يتم العثور على بيانات قدرات موسومة بالقناة.",
     "tagline": "بيئة تشغيل وكيل ذكاء اصطناعي مُدار تعمل محليًا أولاً",
     "usage": "الاستخدام:",
     "usageHome": "الصفحة الرئيسية للمنتج (دون اتصال)",

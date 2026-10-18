@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const th: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "ช่องทาง Zavorth",
+    "envReadiness": "ความพร้อมของสภาพแวดล้อม (โทเคนมีอยู่ ค่าถูกซ่อน):",
+    "nextSteps": "ขั้นตอนถัดไป:",
+    "tokenEnvSet": "ตั้งค่าโทเคนสภาพแวดล้อมแล้ว",
+    "notSet": "ยังไม่ได้ตั้ง",
+    "channelManifests": "รายการความสามารถ (แท็กช่องทาง):",
+    "noChannelManifests": "ไม่พบรายการความสามารถที่แท็กช่องทาง",
     "tagline": "รันไทม์เอเจนต์ AI แบบควบคุมที่เน้นท้องถิ่นก่อน",
     "usage": "การใช้งาน:",
     "usageHome": "หน้าหลักของผลิตภัณฑ์ (ออฟไลน์)",

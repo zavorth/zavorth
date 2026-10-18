@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const id: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Saluran Zavorth",
+    "envReadiness": "Kesiapan lingkungan (token tersedia, nilai disembunyikan):",
+    "nextSteps": "Berikutnya:",
+    "tokenEnvSet": "token lingkungan diatur",
+    "notSet": "belum diatur",
+    "channelManifests": "Manifest kapabilitas (bertag saluran):",
+    "noChannelManifests": "Tidak ditemukan manifest kapabilitas bertag saluran.",
     "tagline": "Runtime agen AI terkelola dengan prioritas lokal",
     "usage": "Penggunaan:",
     "usageHome": "beranda produk (offline)",

@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const de: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Zavorth-Kanäle",
+    "envReadiness": "Umgebungsbereitschaft (Tokens vorhanden, Werte verborgen):",
+    "nextSteps": "Nächste Schritte:",
+    "tokenEnvSet": "Token-Umgebung gesetzt",
+    "notSet": "nicht gesetzt",
+    "channelManifests": "Fähigkeitsmanifeste (kanal-getaggt):",
+    "noChannelManifests": "Keine kanal-getaggten Fähigkeitsmanifeste gefunden.",
     "tagline": "Lokal-first geführte KI-Agenten-Runtime",
     "usage": "Verwendung:",
     "usageHome": "Produkt-Startseite (offline)",

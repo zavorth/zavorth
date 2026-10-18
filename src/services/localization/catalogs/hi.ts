@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const hi: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Zavorth चैनल",
+    "envReadiness": "पर्यावरण तैयारी (टोकन मौजूद, मान छिपे हुए):",
+    "nextSteps": "अगले कदम:",
+    "tokenEnvSet": "टोकन एनवी सेट",
+    "notSet": "सेट नहीं",
+    "channelManifests": "क्षमता मैनिफेस्ट (चैनल-टैग):",
+    "noChannelManifests": "कोई चैनल-टैग क्षमता मैनिफेस्ट नहीं मिला।",
     "tagline": "स्थानीय-प्रथम शासित AI एजेंट रनटाइम",
     "usage": "उपयोग:",
     "usageHome": "उत्पाद होम (ऑफ़लाइन)",

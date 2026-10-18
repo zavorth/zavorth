@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const sv: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Zavorth-kanaler",
+    "envReadiness": "Miljöberedskap (tokens närvarande, värden dolda):",
+    "nextSteps": "Nästa:",
+    "tokenEnvSet": "token-miljö satt",
+    "notSet": "ej satt",
+    "channelManifests": "Kapabilitetsmanifest (kanaltagg):",
+    "noChannelManifests": "Inga kanaltagg kapabilitetsmanifest funna.",
     "tagline": "Lokalt först styrd AI-agent-runtime",
     "usage": "Användning:",
     "usageHome": "produktsida (offline)",

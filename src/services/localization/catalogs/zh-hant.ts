@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const zhHant: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Zavorth 頻道",
+    "envReadiness": "環境就緒狀態(權杖存在,值已隱藏):",
+    "nextSteps": "下一步:",
+    "tokenEnvSet": "權杖環境已設定",
+    "notSet": "未設定",
+    "channelManifests": "能力清單(頻道標籤):",
+    "noChannelManifests": "未找到帶頻道標籤的能力清單。",
     "tagline": "本地優先的受管 AI 智能體執行環境",
     "usage": "用法:",
     "usageHome": "產品首頁(離線)",

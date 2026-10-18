@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const phi: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Mga channel ng Zavorth",
+    "envReadiness": "Kahandaan ng environment (mga token nandyan, mga value nakatago):",
+    "nextSteps": "Susunod:",
+    "tokenEnvSet": "token ng environment naka-set",
+    "notSet": "hindi naka-set",
+    "channelManifests": "Mga manifest ng kapabilidad (may tag ng channel):",
+    "noChannelManifests": "Walang nahanap na manifest ng kapabilidad na may tag ng channel.",
     "tagline": "Lokal-munang pinamamahalaang AI agent runtime",
     "usage": "Paggamit:",
     "usageHome": "home ng produkto (offline)",

@@ -7,6 +7,13 @@ import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const tr: LocalizationCatalog = overlayOnEnglish({
   "native": {
+    "panelChannels": "Zavorth kanalları",
+    "envReadiness": "Ortam hazırlığı (token mevcut, değerler gizli):",
+    "nextSteps": "Sonraki adımlar:",
+    "tokenEnvSet": "ortam token ayarlı",
+    "notSet": "ayarlı değil",
+    "channelManifests": "Yetenek manifestleri (kanal etiketli):",
+    "noChannelManifests": "Kanal etiketli yetenek manifesti bulunamadı.",
     "tagline": "Yerel öncelikli yönetilen yapay zekâ ajanı çalışma zamanı",
     "usage": "Kullanım:",
     "usageHome": "ürün ana sayfası (çevrimdışı)",
