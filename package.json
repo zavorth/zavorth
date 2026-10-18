@@ -210,7 +210,7 @@
     "final-absorption-certify": "npx tsx scripts/final-absorption-certify.ts",
     "final-absorption-certify:json": "npx tsx scripts/final-absorption-certify.ts --json",
     "gate": "npm run typecheck && npm run dist:freshness && npm run cli-commands:check --silent && npm run i18n:source-pt --silent && npm run i18n:all --silent && npm run test:parity && npm run check:ai-gateway",
-    "i18n:all": "npm run i18n:dup-keys && npm run i18n:icu && npm run i18n:placeholders && npm run i18n:safety && npm run i18n:ratchet && npm run i18n:glossary && npm run i18n:tm",
+    "i18n:all": "npm run i18n:dup-keys && npm run i18n:icu && npm run i18n:placeholders && npm run i18n:safety && npm run i18n:ratchet && npm run i18n:glossary && npm run i18n:tm && npm run i18n:check",
     "i18n:check": "node scripts/i18n-english-bleed-check.mjs",
     "i18n:coverage": "node scripts/i18n-coverage-diff.mjs",
     "i18n:dup-keys": "node scripts/i18n-check.mjs",
