@@ -38,9 +38,6 @@ export const ZAVORTH_ORB_SKINS: Record<string, OrbSkin> = {
     glow: '#00E5FF',
     coreIris: 'rgba(0, 229, 255, 0.95)',
   },
-  get grok() {
-    return this.studioWhite;
-  },
   titanium: {
     name: 'Titanium Matte (Aerospace)',
     base: ['#FFFFFF', '#E2E8F0', '#94A3B8', '#64748B'],
@@ -663,8 +660,9 @@ export class AegisOrbBot {
   }
 
   setSkin(skinKey: string): void {
-    if (ZAVORTH_ORB_SKINS[skinKey]) {
-      this.palette = ZAVORTH_ORB_SKINS[skinKey];
+    const key = skinKey === 'grok' ? 'studioWhite' : skinKey;
+    if (ZAVORTH_ORB_SKINS[key]) {
+      this.palette = ZAVORTH_ORB_SKINS[key];
       this.skinShading = deriveSkinShading(this.palette);
     }
   }
@@ -1337,7 +1335,7 @@ export class AegisOrbBot {
       x.save();
       x.translate(px, py);
       x.scale(fx, fy);
-      this.drawGrokEye(eyeShape, slotW, slotH, s.open, sd, P);
+      this.drawSentinelEye(eyeShape, slotW, slotH, s.open, sd, P);
       x.restore();
     }
     x.restore();
@@ -1431,7 +1429,7 @@ export class AegisOrbBot {
     }
   }
 
-  drawGrokEye(
+  drawSentinelEye(
     shape: string,
     w: number,
     h: number,
