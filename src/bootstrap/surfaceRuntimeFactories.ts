@@ -37,6 +37,7 @@ import { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';
 import { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
 import { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
+import { PrismTemplateCatalog } from '../domain/surface/infrastructure/templates/PrismTemplateCatalog.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
@@ -60,6 +61,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   ServiceRegistry.registerOnce(ServiceTokens.ChatWidgetStreamingService, () => ChatWidgetStreamingService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
+  ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => PrismTemplateCatalog.getInstance());
   registerOnce(ServiceTokens.CoreOrchestrator, (resolver) =>
     new CoreOrchestrator(
       foundation.logRepo,

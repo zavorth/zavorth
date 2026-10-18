@@ -64,6 +64,7 @@ import type { ZavorthMiddlewareChainService } from '../application/middleware/Za
 import type { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
 import type { DistributedRelayControlService } from '../services/distributed/DistributedRelayControlService.js';
 import type { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
+import type { IPrismTemplateRepository } from '../domain/surface/application/contracts/IPrismTemplateRepository.js';
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import type { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
 import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
@@ -342,6 +343,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.NestedSessionReporter'),
     description: 'NestedSessionReporter',
   } as ServiceToken<NestedSessionReporter>,
+  PrismTemplateCatalog: {
+    id: Symbol.for('zavorth.PrismTemplateCatalog'),
+    description: 'PrismTemplateCatalog',
+  } as ServiceToken<IPrismTemplateRepository>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

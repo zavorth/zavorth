@@ -1,0 +1,127 @@
+import vm from 'node:vm';
+import type {
+  IPrismTemplateRepository,
+  PrismTemplateCategory,
+  PrismTemplateDescriptor,
+  PrismTemplateExpansionResult,
+  PrismWidgetSize,
+} from '../../application/contracts/IPrismTemplateRepository.js';
+import { MetricCardTemplate } from './MetricCardTemplate.js';
+import { ChartViewTemplate } from './ChartViewTemplate.js';
+import { DataTableTemplate } from './DataTableTemplate.js';
+import { InteractiveFormTemplate } from './InteractiveFormTemplate.js';
+import { TimelineViewTemplate } from './TimelineViewTemplate.js';
+import { MapViewTemplate } from './MapViewTemplate.js';
+import { logger } from '../../../../logger.js';
+
+export class PrismTemplateCatalog implements IPrismTemplateRepository {
+  private static instance: PrismTemplateCatalog | null = null;
+  private readonly templates = new Map<string, PrismTemplateDescriptor<any>>();
+
+  public constructor() {
+    this.registerDefaults();
+  }
+
+  public static getInstance(): PrismTemplateCatalog {
+    if (!PrismTemplateCatalog.instance) {
+      PrismTemplateCatalog.instance = new PrismTemplateCatalog();
+    }
+    return PrismTemplateCatalog.instance;
+  }
+
+  public static resetInstance(): void {
+    PrismTemplateCatalog.instance = null;
+  }
+
+  private registerDefaults(): void {
+    this.register(new MetricCardTemplate());
+    this.register(new ChartViewTemplate());
+    this.register(new DataTableTemplate());
+    this.register(new InteractiveFormTemplate());
+    this.register(new TimelineViewTemplate());
+    this.register(new MapViewTemplate());
+  }
+
+  public register<T>(descriptor: PrismTemplateDescriptor<T>): void {
+    if (!descriptor.id) {
+      throw new Error('Template descriptor must have a non-empty id.');
+    }
+    this.templates.set(descriptor.id, descriptor);
+  }
+
+  public getTemplate(id: string): PrismTemplateDescriptor | null {
+    return this.templates.get(id) ?? null;
+  }
+
+  public hasTemplate(id: string): boolean {
+    return this.templates.has(id);
+  }
+
+  public listTemplates(category?: PrismTemplateCategory): readonly PrismTemplateDescriptor[] {
+    const all = Array.from(this.templates.values());
+    if (category) {
+      return all.filter((t) => t.category === category);
+    }
+    return all;
+  }
+
+  public expand(
+    templateId: string,
+    input: {
+      readonly title?: string;
+      readonly size?: PrismWidgetSize;
+      readonly props: unknown;
+    },
+  ): PrismTemplateExpansionResult {
+    const descriptor = this.getTemplate(templateId);
+    if (!descriptor) {
+      throw new Error(`Prism template not found: "${templateId}". Available: ${Array.from(this.templates.keys()).join(', ')}`);
+    }
+
+    const title = input.title || descriptor.name;
+    const result = descriptor.expand({
+      title,
+      size: input.size,
+      props: input.props,
+    });
+
+    // AST syntax validation on the combined script blocks to guarantee runtime safety
+    const combinedScript = `${result.jsFunctions}\n${result.jsExpressions.join('\n')}`.trim();
+    if (combinedScript) {
+      try {
+        new vm.Script(combinedScript, { filename: `prism-template-${templateId}.js` });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        logger.error(`[PrismTemplateCatalog] Generated script syntax error for template "${templateId}": ${message}`);
+        throw new Error(`Prism template "${templateId}" generated invalid JavaScript: ${message}`);
+      }
+    }
+
+    return result;
+  }
+
+  public degradeToText(templateId: string, props: unknown, title?: string): string {
+    const descriptor = this.getTemplate(templateId);
+    if (!descriptor) {
+      return `[WIDGET: ${title || templateId}] ${JSON.stringify(props)}`;
+    }
+    try {
+      return descriptor.degradeToText(props, title);
+    } catch {
+      return `[WIDGET: ${title || descriptor.name}] ${JSON.stringify(props)}`;
+    }
+  }
+
+  public generatePromptCatalog(): string {
+    const entries = Array.from(this.templates.values()).map((t) => {
+      return `- **${t.id}** (${t.category}): ${t.description}\n  *Props:* \`${t.promptSignature}\``;
+    });
+
+    return [
+      '### Available PrismUI Macro-Templates',
+      'When rendering common visual UI, prefer using a macro-template with `report` or `props` to save 90%+ tokens over writing raw HTML:',
+      ...entries,
+      'If none of the templates fit, you can still generate arbitrary HTML/CSS/JS in `widget_code`.',
+    ].join('\n');
+  }
+}

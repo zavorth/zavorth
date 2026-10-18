@@ -8,8 +8,24 @@ import {
   type WidgetStreamPayload,
 } from '../../surface/application/services/ChatWidgetStreamingService.js';
 import type { AgentRunRuntimeEventBus } from '../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+import type { IPrismTemplateRepository } from '../../surface/application/contracts/IPrismTemplateRepository.js';
+import { PrismTemplateCatalog } from '../../surface/infrastructure/templates/PrismTemplateCatalog.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+
+export const showWidgetTemplateEnum = z.enum([
+  'html5-micro',
+  'react-tailwind',
+  'canvas-studio',
+  'webgl',
+  'mod-custom',
+  'metric-card',
+  'chart-view',
+  'data-table',
+  'interactive-form',
+  'timeline-view',
+  'map-view',
+]);
 
 export const showWidgetSchema = z.object({
   title: z
@@ -17,10 +33,7 @@ export const showWidgetSchema = z.object({
     .trim()
     .min(1, "Missing required argument 'title'."),
   widget_code: z.string().optional().default(''),
-  template: z
-    .enum(['html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom'])
-    .optional()
-    .default('html5-micro'),
+  template: showWidgetTemplateEnum.optional().default('html5-micro'),
   externalScripts: z
     .array(
       z
@@ -75,8 +88,9 @@ export class ShowWidgetTool extends BaseTool {
       },
       template: {
         type: 'string',
-        enum: ['html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom'],
-        description: "Widget template runtime type ('html5-micro' by default).",
+        enum: showWidgetTemplateEnum.options,
+        description:
+          "Widget template runtime type. Use macro-templates ('metric-card', 'chart-view', 'data-table', 'interactive-form', 'timeline-view', 'map-view') with 'report' to save 90%+ tokens, or custom runtime types ('html5-micro').",
       },
       externalScripts: {
         type: 'array',
@@ -121,6 +135,9 @@ export class ShowWidgetTool extends BaseTool {
       ? ServiceRegistry.get(ServiceTokens.ChatWidgetStreamingService)
       : new ChatWidgetStreamingService(),
     private eventBus: AgentRunRuntimeEventBus | null = null,
+    private readonly templateCatalog: IPrismTemplateRepository = ServiceRegistry.has(ServiceTokens.PrismTemplateCatalog)
+      ? ServiceRegistry.get(ServiceTokens.PrismTemplateCatalog)
+      : PrismTemplateCatalog.getInstance(),
   ) {
     super();
   }
@@ -135,6 +152,10 @@ export class ShowWidgetTool extends BaseTool {
       return ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus);
     }
     return null;
+  }
+
+  public getTemplateCatalog(): IPrismTemplateRepository {
+    return this.templateCatalog;
   }
 
   /**
@@ -191,32 +212,80 @@ export class ShowWidgetTool extends BaseTool {
       capabilities,
     } = parseResult.data;
 
-    // 1. Pre-execution AST Syntax Check
-    if (widgetCode) {
-      const syntaxCheck = this.validateScriptSyntax(widgetCode);
-      if (!syntaxCheck.valid) {
-        logger.warn('[ShowWidgetTool] AST Syntax Validation Failed', { error: syntaxCheck.error });
+    const widgetId = `widget_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    let finalHtml = '';
+    let finalCss = '';
+    let finalJsFunctions = '';
+    let finalJsExpressions = '';
+    let finalInitialHeight = size === 'compact' || size === 'sm' ? 180 : size === 'expanded' || size === 'lg' || size === 'xl' || size === 'full' ? 520 : 320;
+    const finalExternalScripts = [...externalScripts];
+
+    const isPrismTemplate = Boolean(template && this.templateCatalog.hasTemplate(template));
+
+    if (isPrismTemplate && (report || !widgetCode || widgetCode.trim().startsWith('{'))) {
+      let props: unknown = report;
+      if (!props && widgetCode && widgetCode.trim().startsWith('{')) {
+        try {
+          props = JSON.parse(widgetCode);
+        } catch {
+          props = {};
+        }
+      }
+      props = props ?? {};
+
+      try {
+        const expanded = this.templateCatalog.expand(template, {
+          title,
+          size,
+          props,
+        });
+        finalHtml = expanded.html;
+        finalCss = expanded.css;
+        finalJsFunctions = expanded.jsFunctions;
+        finalJsExpressions = Array.from(expanded.jsExpressions).join('\n');
+        finalInitialHeight = expanded.initialHeight;
+        if (expanded.externalScripts && expanded.externalScripts.length > 0) {
+          finalExternalScripts.push(...expanded.externalScripts);
+        }
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        logger.warn('[ShowWidgetTool] Template expansion failed', { template, error: message });
         return JSON.stringify({
           status: 'error',
-          error: syntaxCheck.error,
-          hint: 'Fix the syntax error in your JavaScript before rendering.',
+          error: `Template expansion failed for "${template}": ${message}`,
+          hint: 'Verify that your report data matches the schema for template: ' + template,
         });
       }
+    } else {
+      // 1. Pre-execution AST Syntax Check for raw code
+      if (widgetCode) {
+        const syntaxCheck = this.validateScriptSyntax(widgetCode);
+        if (!syntaxCheck.valid) {
+          logger.warn('[ShowWidgetTool] AST Syntax Validation Failed', { error: syntaxCheck.error });
+          return JSON.stringify({
+            status: 'error',
+            error: syntaxCheck.error,
+            hint: 'Fix the syntax error in your JavaScript before rendering.',
+          });
+        }
+      }
+
+      const decomposed = this.streamingService.decomposeWidgetMarkup(widgetCode);
+      finalHtml = decomposed.html;
+      finalCss = decomposed.css;
+      finalJsFunctions = decomposed.jsFunctions;
+      finalJsExpressions = decomposed.jsExpressions;
     }
 
-    // 2. Generate Unique Widget ID
-    const widgetId = `widget_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
-    // 3. Decompose & Stream if streamingService & eventBus are configured
-    const decomposed = this.streamingService.decomposeWidgetMarkup(widgetCode);
+    // 2. Stream if streamingService & eventBus are configured
     const streamPayload: WidgetStreamPayload = {
       widgetId,
-      initialHeight: size === 'compact' || size === 'sm' ? 180 : size === 'expanded' || size === 'lg' || size === 'xl' || size === 'full' ? 520 : 320,
+      initialHeight: finalInitialHeight,
       placeholderMessages: ['Initializing widget environment...', 'Loading visual components...'],
-      css: decomposed.css,
-      html: decomposed.html,
-      jsFunctions: decomposed.jsFunctions,
-      jsExpressions: decomposed.jsExpressions,
+      css: finalCss,
+      html: finalHtml,
+      jsFunctions: finalJsFunctions,
+      jsExpressions: finalJsExpressions,
     };
 
     const activeBus = this.getEventBus();
@@ -224,13 +293,13 @@ export class ShowWidgetTool extends BaseTool {
       await this.streamingService.emitStream(activeBus, streamPayload);
     }
 
-    // 4. Return Output Payload to LLM
+    // 3. Return Output Payload to LLM
     const result = {
       status: 'success',
       widgetId,
       title,
       template,
-      externalScripts,
+      externalScripts: finalExternalScripts,
       size,
       pin,
       hasReport: Boolean(report),

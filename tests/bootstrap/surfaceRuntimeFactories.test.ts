@@ -123,8 +123,13 @@ describe('surfaceRuntimeFactories', () => {
     expect(ServiceRegistry.has(ServiceTokens.ChatWidgetStreamingService)).toBe(true);
     expect(ServiceRegistry.has(ServiceTokens.IdleCompactionService)).toBe(true);
     expect(ServiceRegistry.has(ServiceTokens.NestedSessionReporter)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.PrismTemplateCatalog)).toBe(true);
 
     const streamingService = ServiceRegistry.get(ServiceTokens.ChatWidgetStreamingService);
     expect(streamingService).toBeTruthy();
+
+    const templateCatalog = ServiceRegistry.get(ServiceTokens.PrismTemplateCatalog);
+    expect(templateCatalog).toBeTruthy();
+    expect(templateCatalog.hasTemplate('metric-card')).toBe(true);
   });
 });
