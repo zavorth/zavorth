@@ -16,6 +16,8 @@ jest.mock('openai', () => ({
 
 import { XaiProvider } from '../../../../src/domain/providers/infrastructure/adapters/XaiProvider.js';
 import { GroqProvider } from '../../../../src/domain/providers/infrastructure/adapters/GroqProvider.js';
+import { OpenAIProvider } from '../../../../src/domain/providers/infrastructure/adapters/OpenAIProvider.js';
+import { OpenRouterProvider } from '../../../../src/domain/providers/infrastructure/adapters/OpenRouterProvider.js';
 import type { ToolDefinition } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 type MutableProviderConfig = {
@@ -23,6 +25,10 @@ type MutableProviderConfig = {
   xaiModel?: string;
   groqApiKey?: string;
   groqModel?: string;
+  openaiApiKey?: string;
+  openaiApiKeys?: string[];
+  openRouterApiKey?: string;
+  openRouterModel?: string;
 };
 
 const mutableConfig = config as unknown as MutableProviderConfig;
@@ -41,6 +47,10 @@ describe('Constrained decoding payload delivery via standalone SDK providers (F9
     xaiModel: mutableConfig.xaiModel,
     groqApiKey: mutableConfig.groqApiKey,
     groqModel: mutableConfig.groqModel,
+    openaiApiKey: mutableConfig.openaiApiKey,
+    openaiApiKeys: mutableConfig.openaiApiKeys,
+    openRouterApiKey: mutableConfig.openRouterApiKey,
+    openRouterModel: mutableConfig.openRouterModel,
   };
 
   beforeEach(() => {
@@ -51,6 +61,9 @@ describe('Constrained decoding payload delivery via standalone SDK providers (F9
     });
     mutableConfig.xaiApiKey = 'xai-test-key';
     mutableConfig.groqApiKey = 'groq-test-key';
+    mutableConfig.openaiApiKey = 'openai-test-key';
+    mutableConfig.openaiApiKeys = ['openai-test-key'];
+    mutableConfig.openRouterApiKey = 'openrouter-test-key';
   });
 
   afterEach(() => {
@@ -150,5 +163,41 @@ describe('Constrained decoding payload delivery via standalone SDK providers (F9
     const body = capturedCreateBody();
     expect(body.response_format).toBeUndefined();
     expect(body.tool_choice).toBe('auto');
+  });
+
+  it('OpenAI provider forces tool_choice and strict tools for a forcedToolName request', async () => {
+    const provider = new OpenAIProvider();
+
+    await provider.chat([{ role: 'user', content: 'hi' }], tools, {
+      constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
+    });
+
+    const body = capturedCreateBody();
+    expect(body.tool_choice).toEqual({ type: 'function', function: { name: 'read_file' } });
+    expect(body.tools).toEqual([
+      {
+        type: 'function',
+        function: {
+          name: 'read_file',
+          description: 'Read a file',
+          parameters: { type: 'object', properties: {} },
+          strict: true,
+        },
+      },
+    ]);
+  });
+
+  it('OpenRouter provider emits response_format for a jsonSchema request', async () => {
+    const provider = new OpenRouterProvider();
+
+    await provider.chat([{ role: 'user', content: 'hi' }], tools, {
+      constrainedDecoding: { enabled: true, jsonSchema: { type: 'object' }, schemaName: 'result' },
+    });
+
+    const body = capturedCreateBody();
+    expect(body.response_format).toEqual({
+      type: 'json_schema',
+      json_schema: { name: 'result', strict: true, schema: { type: 'object' } },
+    });
   });
 });

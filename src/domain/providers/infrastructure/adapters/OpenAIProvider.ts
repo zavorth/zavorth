@@ -13,6 +13,7 @@ import {
   ToolDefinition,
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { buildOpenAiCompatibleNativeToolPayload } from './ProviderNativeToolPayload.js';
+import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 
 import { buildProviderRequestOptions, isProviderAbortError } from './ProviderAbort.js';
 import { buildOpenAiReasoningEffortBody } from './reasoningEffortPayload.js';
@@ -53,10 +54,15 @@ export class OpenAIProvider implements ILlmProvider {
           tools,
           options,
         });
+        const constrainedPayload = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
         const response = await client.chat.completions.create({
           model: options?.modelName || config.openaiModel || getModelForProvider('openai'),
           messages: convertChatMessagesToOpenAI(messages),
-          tools: nativeToolPayload.tools,
+          tools: constrainedPayload?.tools ?? nativeToolPayload.tools,
+          tool_choice: constrainedPayload?.tool_choice,
+          ...(constrainedPayload?.response_format
+            ? { response_format: constrainedPayload.response_format }
+            : {}),
           ...nativeToolPayload.extraBody,
           ...buildOpenAiReasoningEffortBody(options),
         } as OpenAI.ChatCompletionCreateParamsNonStreaming, buildProviderRequestOptions(options) as OpenAI.RequestOptions);
@@ -100,10 +106,15 @@ export class OpenAIProvider implements ILlmProvider {
           tools,
           options,
         });
+        const constrainedPayload = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
         const stream = await client.chat.completions.create({
           model: options?.modelName || config.openaiModel || getModelForProvider('openai'),
           messages: convertChatMessagesToOpenAI(messages),
-          tools: nativeToolPayload.tools,
+          tools: constrainedPayload?.tools ?? nativeToolPayload.tools,
+          tool_choice: constrainedPayload?.tool_choice,
+          ...(constrainedPayload?.response_format
+            ? { response_format: constrainedPayload.response_format }
+            : {}),
           ...nativeToolPayload.extraBody,
           ...buildOpenAiReasoningEffortBody(options),
           stream: true,

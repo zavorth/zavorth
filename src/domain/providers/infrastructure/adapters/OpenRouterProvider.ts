@@ -12,6 +12,7 @@ import {
   ToolDefinition,
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { buildOpenAiCompatibleNativeToolPayload } from './ProviderNativeToolPayload.js';
+import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 
 import { buildProviderRequestOptions } from './ProviderAbort.js';
 import { streamOpenAICompatibleCompletion } from './OpenAICompatibleStreaming.js';
@@ -53,11 +54,16 @@ export class OpenRouterProvider implements ILlmProvider {
         tools,
         options,
       });
+      const constrainedPayload = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
       const response = await this.client.chat.completions.create({
         model: modelName,
         messages: convertChatMessagesToOpenAI(messages),
         max_tokens: config.maxTokens,
-        tools: nativeToolPayload.tools,
+        tools: constrainedPayload?.tools ?? nativeToolPayload.tools,
+        tool_choice: constrainedPayload?.tool_choice,
+        ...(constrainedPayload?.response_format
+          ? { response_format: constrainedPayload.response_format }
+          : {}),
         ...nativeToolPayload.extraBody,
       } as OpenAI.ChatCompletionCreateParamsNonStreaming, buildProviderRequestOptions(options) as OpenAI.RequestOptions);
 
@@ -89,11 +95,16 @@ export class OpenRouterProvider implements ILlmProvider {
         tools,
         options,
       });
+      const constrainedPayload = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
       const stream = await this.client.chat.completions.create({
         model: modelName,
         messages: convertChatMessagesToOpenAI(messages),
         max_tokens: config.maxTokens,
-        tools: nativeToolPayload.tools,
+        tools: constrainedPayload?.tools ?? nativeToolPayload.tools,
+        tool_choice: constrainedPayload?.tool_choice,
+        ...(constrainedPayload?.response_format
+          ? { response_format: constrainedPayload.response_format }
+          : {}),
         ...nativeToolPayload.extraBody,
         stream: true,
       } as OpenAI.ChatCompletionCreateParamsStreaming, buildProviderRequestOptions(options) as OpenAI.RequestOptions);
