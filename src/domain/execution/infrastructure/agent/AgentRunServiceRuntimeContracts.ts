@@ -179,7 +179,10 @@ export type AgentRunRuntimeEventType =
   | 'agent.stream.tool'
   | 'agent.stream.assistant'
   | 'agent.skill.evolution.candidate'
-  | 'agent.adapter.proof.required';
+  | 'agent.adapter.proof.required'
+  | 'agent.widget.stream'
+  | 'agent.session.compacted'
+  | 'agent.subsession.reported';
 
 export type AgentRunRuntimeEventBus = {
   emit: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>;

@@ -20,6 +20,10 @@ describe('IntegrationConnectorMeshService', () => {
       'zapier',
       'n8n',
       'workato',
+      'linear',
+      'notion',
+      'canva',
+      'adobe',
     ]));
   });
 
@@ -79,6 +83,31 @@ describe('IntegrationConnectorMeshService', () => {
       }),
     );
     expect(JSON.stringify(doctor)).not.toContain('secret-nango-key');
+  });
+
+  it('runs a Notion probe with Notion-Version header', async () => {
+    const fetchImpl = jest.fn(async () => new Response(JSON.stringify({ object: 'user' }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }));
+    const service = new IntegrationConnectorMeshService({
+      env: asPartial({ NOTION_API_KEY: 'secret-notion-key' }),
+      fetchImpl: asPartial(fetchImpl),
+    });
+
+    const doctor = await service.doctor('notion');
+
+    expect(doctor.status).toBe('ready');
+    expect(doctor.checkedTarget).toBe('https://api.notion.com/v1/users/me');
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://api.notion.com/v1/users/me',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer secret-notion-key',
+          'Notion-Version': '2022-06-28',
+        }),
+      }),
+    );
   });
 
   it('builds approval-gated execution previews and redacts input secrets', () => {

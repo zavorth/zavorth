@@ -33,6 +33,7 @@ import { registerSurfaceRuntimeGovernanceFactories } from './surfaceRuntimeGover
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
+import { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
@@ -52,6 +53,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     ServiceRegistry.register(ServiceTokens.BotGateway, botGateway);
   }
   registerSurfaceRuntimeGovernanceFactories();
+  registerOnce(ServiceTokens.A2UIService, () => new ZavorthA2UIService());
   registerOnce(ServiceTokens.CoreOrchestrator, (resolver) =>
     new CoreOrchestrator(
       foundation.logRepo,

@@ -1,0 +1,259 @@
+import { createEffect, createMemo, createSignal, onCleanup, onMount, Show, type JSX } from "solid-js"
+import { Icon } from "./icon"
+import { IconButton } from "./icon-button"
+import { TextShimmer } from "./text-shimmer"
+import { Spinner } from "./spinner"
+
+export interface InlineSandboxFrameProps {
+  title: string
+  widgetCode?: string
+  size?: "inline" | "compact" | "expanded" | "sm" | "md" | "lg" | "xl" | "full"
+  capabilities?: {
+    netOrigins?: readonly string[] | string[]
+    tools?: readonly string[] | string[]
+  }
+  report?: Record<string, unknown> | null
+  status?: string
+  pin?: boolean
+  onPrompt?: (text: string) => void
+  onPinToggle?: (pinned: boolean) => void
+}
+
+function resolveInitialHeight(size?: string): number {
+  switch (size) {
+    case "compact":
+    case "sm":
+      return 180
+    case "expanded":
+    case "lg":
+    case "xl":
+    case "full":
+      return 520
+    case "inline":
+    case "md":
+    default:
+      return 320
+  }
+}
+
+function buildSandboxHtml(widgetCode: string, netOrigins: readonly string[] = []): string {
+  const allowedConnect = netOrigins.length > 0 ? netOrigins.join(" ") : ""
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh https://unpkg.com; style-src 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; frame-src 'self' https://www.google.com https://maps.google.com; connect-src 'self' ${allowedConnect};" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: transparent;
+      color: #e2e8f0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  </style>
+  <script>
+    (function() {
+      // 1. Auto-Resize Bridge
+      var lastReportedHeight = 0;
+      function notifyHeight() {
+        var body = document.body;
+        var html = document.documentElement;
+        var height = Math.max(
+          body ? body.scrollHeight : 0,
+          body ? body.offsetHeight : 0,
+          html ? html.clientHeight : 0,
+          html ? html.scrollHeight : 0
+        );
+        if (height > 30 && Math.abs(height - lastReportedHeight) >= 4) {
+          lastReportedHeight = height;
+          window.parent.postMessage({ type: 'zavorth:widget-size', height: Math.min(Math.max(height, 60), 4000) }, '*');
+        }
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(notifyHeight).observe(document.documentElement);
+      }
+      window.addEventListener('load', notifyHeight);
+      window.addEventListener('resize', notifyHeight);
+
+      // 2. UserActivation-Protected Prompt Bridge
+      window.zavorth = {
+        prompt: {
+          send: function(text) {
+            if (!text || typeof text !== 'string') return;
+            if (navigator.userActivation && !navigator.userActivation.isActive) {
+              console.warn('[Zavorth Widget] Prompt rejected: requires active user activation.');
+              return;
+            }
+            if (text.trim().indexOf('/') === 0) {
+              console.warn('[Zavorth Widget] Prompt rejected: slash commands not allowed from sandboxed frames.');
+              return;
+            }
+            window.parent.postMessage({ type: 'zavorth:prompt', text: text.trim() }, '*');
+          }
+        }
+      };
+
+      // 3. Runtime Error Interceptor
+      window.onerror = function(message, source, lineno, colno, error) {
+        window.parent.postMessage({
+          type: 'zavorth:widget-error',
+          error: { message: String(message), lineno: lineno, colno: colno }
+        }, '*');
+        return false;
+      };
+      window.addEventListener('unhandledrejection', function(event) {
+        window.parent.postMessage({
+          type: 'zavorth:widget-error',
+          error: { message: event.reason ? String(event.reason) : 'Unhandled promise rejection' }
+        }, '*');
+      });
+
+      // 4. Dynamic Design Token & Theme Bridge
+      window.addEventListener('message', function(ev) {
+        if (!ev.data) return;
+        if (ev.data.type === 'zavorth:theme-change' && ev.data.theme) {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  ${widgetCode}
+</body>
+</html>`
+}
+
+export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
+  const [frameHeight, setFrameHeight] = createSignal(resolveInitialHeight(props.size))
+  const [isPinned, setIsPinned] = createSignal(Boolean(props.pin))
+  const [copied, setCopied] = createSignal(false)
+  let iframeRef: HTMLIFrameElement | undefined
+
+  const isPending = createMemo(() => props.status === "pending" || props.status === "running")
+  const netOrigins = createMemo(() => props.capabilities?.netOrigins ?? [])
+
+  const srcDoc = createMemo(() => {
+    if (!props.widgetCode) return ""
+    return buildSandboxHtml(props.widgetCode, netOrigins())
+  })
+
+  onMount(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (!event.data || typeof event.data !== "object") return
+      if (iframeRef && event.source !== iframeRef.contentWindow) return
+
+      if (event.data.type === "zavorth:widget-size" && typeof event.data.height === "number") {
+        setFrameHeight(event.data.height + 16)
+      } else if (event.data.type === "zavorth:prompt" && typeof event.data.text === "string") {
+        props.onPrompt?.(event.data.text)
+      }
+    }
+
+    window.addEventListener("message", handleMessage)
+    onCleanup(() => {
+      window.removeEventListener("message", handleMessage)
+    })
+  })
+
+  const handleCopyCode = async () => {
+    if (!props.widgetCode) return
+    try {
+      await navigator.clipboard.writeText(props.widgetCode)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Ignore clipboard write errors
+    }
+  }
+
+  const handleTogglePin = () => {
+    const nextState = !isPinned()
+    setIsPinned(nextState)
+    props.onPinToggle?.(nextState)
+  }
+
+  return (
+    <div
+      class="my-3 rounded-lg border border-border-weak bg-surface-subtle overflow-hidden shadow-xs transition-colors"
+      data-component="inline-sandbox-frame"
+    >
+      {/* Widget Header Chrome */}
+      <div class="flex items-center justify-between px-3 py-2 border-b border-border-weak bg-surface-base/80 backdrop-blur-xs select-none">
+        <div class="flex items-center gap-2 min-w-0">
+          <Icon name="layout-dashboard" class="w-4 h-4 text-accent shrink-0" />
+          <span class="text-13-medium text-text-strong truncate">
+            {props.title}
+          </span>
+          <Show when={props.size}>
+            <span class="text-11-regular px-1.5 py-0.5 rounded bg-surface-raised text-text-weak shrink-0 uppercase tracking-wide">
+              {props.size}
+            </span>
+          </Show>
+          <Show when={isPending()}>
+            <Spinner class="w-3.5 h-3.5 text-accent shrink-0 ml-1" />
+          </Show>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <Show when={props.widgetCode}>
+            <IconButton
+              icon={copied() ? "check" : "copy"}
+              tooltip={copied() ? "Copied" : "Copy Widget Code"}
+              onClick={handleCopyCode}
+              class="w-7 h-7 text-text-weak hover:text-text-base"
+            />
+          </Show>
+          <IconButton
+            icon={isPinned() ? "pin-fill" : "pin"}
+            tooltip={isPinned() ? "Pinned to Dashboard" : "Pin to Dashboard"}
+            onClick={handleTogglePin}
+            class={`w-7 h-7 ${isPinned() ? "text-accent" : "text-text-weak hover:text-text-base"}`}
+          />
+        </div>
+      </div>
+
+      {/* Widget Content Body */}
+      <div class="relative w-full overflow-hidden bg-surface-base">
+        <Show
+          when={Boolean(props.widgetCode)}
+          fallback={
+            <Show
+              when={Boolean(props.report)}
+              fallback={
+                <div class="p-6 text-center text-text-weak text-13-regular">
+                  <TextShimmer text="Preparing dynamic interactive view..." active={isPending()} />
+                </div>
+              }
+            >
+              {/* Structured Report Fallback */}
+              <div class="p-4 overflow-x-auto text-13-regular text-text-base">
+                <pre class="bg-surface-raised p-3 rounded text-12-regular font-mono text-text-weak overflow-x-auto">
+                  {JSON.stringify(props.report, null, 2)}
+                </pre>
+              </div>
+            </Show>
+          }
+        >
+          <iframe
+            ref={iframeRef}
+            srcdoc={srcDoc()}
+            sandbox="allow-scripts allow-forms allow-popups"
+            style={{ height: `${frameHeight()}px` }}
+            class="w-full border-0 block transition-[height] duration-150 ease-out"
+            title={props.title}
+          />
+        </Show>
+      </div>
+    </div>
+  )
+}

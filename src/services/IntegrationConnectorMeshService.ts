@@ -231,6 +231,102 @@ export class IntegrationConnectorMeshService {
           requiresApproval: true,
         },
       }),
+      baseManifest({
+        id: 'linear',
+        label: 'Linear',
+        summary: 'Project management and issue tracking broker for engineering workflows.',
+        docsUrl: 'https://developers.linear.app/docs',
+        env: {
+          apiKey: 'LINEAR_API_KEY',
+          baseUrl: 'LINEAR_BASE_URL',
+          healthUrl: null,
+          executeUrl: 'LINEAR_GRAPHQL_URL',
+        },
+        defaultBaseUrl: 'https://api.linear.app',
+        capabilities: ['actions', 'oauth', 'mcp'],
+        toolDiscovery: {
+          supported: true,
+          endpoint: '/graphql',
+          summary: 'Introspects GraphQL schema and available project management actions.',
+        },
+        toolExecution: {
+          supported: true,
+          endpointTemplate: '/graphql',
+          requiresApproval: true,
+        },
+      }),
+      baseManifest({
+        id: 'notion',
+        label: 'Notion',
+        summary: 'Connected workspace for documentation, wikis, and structured databases.',
+        docsUrl: 'https://developers.notion.com/reference',
+        env: {
+          apiKey: 'NOTION_API_KEY',
+          baseUrl: 'NOTION_BASE_URL',
+          healthUrl: null,
+          executeUrl: null,
+        },
+        defaultBaseUrl: 'https://api.notion.com/v1',
+        capabilities: ['actions', 'oauth', 'sync', 'mcp'],
+        toolDiscovery: {
+          supported: true,
+          endpoint: '/users/me',
+          summary: 'Validates integration bot capabilities and accessible workspaces.',
+        },
+        toolExecution: {
+          supported: true,
+          endpointTemplate: null,
+          requiresApproval: true,
+        },
+      }),
+      baseManifest({
+        id: 'canva',
+        label: 'Canva',
+        summary: 'Design platform integration for creative assets, templates, and asset generation.',
+        docsUrl: 'https://www.canva.dev/docs',
+        env: {
+          apiKey: 'CANVA_API_KEY',
+          baseUrl: 'CANVA_BASE_URL',
+          healthUrl: null,
+          executeUrl: null,
+        },
+        defaultBaseUrl: 'https://api.canva.com/rest/v1',
+        capabilities: ['actions', 'oauth'],
+        toolDiscovery: {
+          supported: true,
+          endpoint: '/users/me',
+          summary: 'Verifies Canva user profile and active workspace scopes.',
+        },
+        toolExecution: {
+          supported: true,
+          endpointTemplate: null,
+          requiresApproval: true,
+        },
+      }),
+      baseManifest({
+        id: 'adobe',
+        label: 'Adobe Creative Cloud',
+        summary: 'Creative workflows, Photoshop, and Firefly generation APIs for enterprise design.',
+        docsUrl: 'https://developer.adobe.com/developer-console/docs/',
+        env: {
+          apiKey: 'ADOBE_API_KEY',
+          baseUrl: 'ADOBE_BASE_URL',
+          healthUrl: null,
+          executeUrl: null,
+        },
+        defaultBaseUrl: 'https://api.adobe.io',
+        capabilities: ['actions', 'oauth', 'agent_tools'],
+        toolDiscovery: {
+          supported: true,
+          endpoint: '/ims/organizations/v6',
+          summary: 'Discovers active Adobe organization capabilities and IMS access privileges.',
+        },
+        toolExecution: {
+          supported: true,
+          endpointTemplate: null,
+          requiresApproval: true,
+        },
+      }),
     ];
   }
 
@@ -534,6 +630,19 @@ export class IntegrationConnectorMeshService {
     }
     if (manifest.id === 'n8n') {
       headers['X-N8N-API-KEY'] = apiKey;
+      return headers;
+    }
+    if (manifest.id === 'notion') {
+      headers.Authorization = `Bearer ${apiKey}`;
+      headers['Notion-Version'] = '2022-06-28';
+      return headers;
+    }
+    if (manifest.id === 'adobe') {
+      headers.Authorization = `Bearer ${apiKey}`;
+      const clientId = this.env.ADOBE_CLIENT_ID;
+      if (clientId) {
+        headers['x-api-key'] = clientId;
+      }
       return headers;
     }
     headers.Authorization = `Bearer ${apiKey}`;

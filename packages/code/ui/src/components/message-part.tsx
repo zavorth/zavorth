@@ -55,6 +55,7 @@ import { ToolStatusTitle } from "./tool-status-title"
 import { patchFiles } from "./apply-patch-file"
 import { animate } from "motion"
 import { attached, inline, kind } from "./message-file"
+import { InlineSandboxFrame } from "./inline-sandbox-frame"
 
 function ShellSubmessage(props: { text: string; animate?: boolean }) {
   let widthRef: HTMLSpanElement | undefined
@@ -2214,3 +2215,36 @@ ToolRegistry.register({
     return <BasicTool icon="brain" status={props.status} trigger={trigger()} hideDetails />
   },
 })
+
+ToolRegistry.register({
+  name: "zavorth_show_widget",
+  render(props) {
+    const input = () => props.input ?? {}
+    const title = () => (typeof input().title === "string" ? input().title : "Dynamic Widget")
+    const widgetCode = () => (typeof input().widget_code === "string" ? input().widget_code : undefined)
+    const size = () => input().size
+    const report = () => input().report
+    const capabilities = () => input().capabilities
+    const pin = () => Boolean(input().pin)
+
+    return (
+      <InlineSandboxFrame
+        title={title()}
+        widgetCode={widgetCode()}
+        size={size()}
+        report={report()}
+        capabilities={capabilities()}
+        status={props.status}
+        pin={pin()}
+      />
+    )
+  },
+})
+
+ToolRegistry.register({
+  name: "show_widget",
+  render(props) {
+    return ToolRegistry.render("zavorth_show_widget")?.(props) ?? null
+  },
+})
+

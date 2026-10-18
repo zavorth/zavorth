@@ -484,14 +484,14 @@ export class CanvasPreviewServer {
     response.setHeader('Content-Security-Policy', [
       "default-src 'none'",
       "connect-src 'self'",
-      "img-src 'self' data: blob:",
-      "media-src 'self' data: blob:",
+      "img-src 'self' data: blob: https:",
+      "media-src 'self' data: blob: https:",
       "style-src 'self' 'unsafe-inline'",
       "script-src 'self' 'unsafe-inline'",
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
-      "frame-src 'none'",
+      "frame-src 'self' https://www.google.com https://maps.google.com",
       "frame-ancestors 'self' http://127.0.0.1:* http://localhost:*",
     ].join('; '));
 

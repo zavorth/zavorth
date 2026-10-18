@@ -4,7 +4,11 @@ export type IntegrationConnectorId =
   | 'pipedream'
   | 'zapier'
   | 'n8n'
-  | 'workato';
+  | 'workato'
+  | 'linear'
+  | 'notion'
+  | 'canva'
+  | 'adobe';
 
 export type IntegrationConnectorCapability =
   | 'agent_tools'

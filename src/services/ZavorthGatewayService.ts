@@ -41,7 +41,6 @@ import {
   OperationsHealthService,
   type OperationsHealthSnapshot,
 } from '../observability/OperationsHealthService.js';
-import { ZavorthA2UIService } from './ZavorthA2UIService.js';
 import { ZavorthProactivePermissionService } from './ZavorthProactivePermissionService.js';
 import { GoalLoopStatusProjectionService, type GoalLoopStatusProjection } from './GoalLoopStatusProjectionService.js';
 import { logger } from '../logger.js';
@@ -70,7 +69,6 @@ type ZavorthGatewayRuntime = {
   artifactPipelineService?: Pick<ArtifactPipelineService, 'normalizeArtifacts' | 'buildManifest'>;
   platformCapabilityService?: Pick<PlatformCapabilityService, 'getCapabilities' | 'getSummary'>;
   channelRegistryService?: Pick<GatewayChannelRegistryService, 'listChannels'>;
-  a2ui?: ZavorthA2UIService;
   proactivePermissions?: ZavorthProactivePermissionService;
   goalLoopStatusService?: Pick<GoalLoopStatusProjectionService, 'buildSnapshot'>;
 };
@@ -177,7 +175,6 @@ export class ZavorthGatewayService {
   private readonly platforms: Pick<PlatformCapabilityService, 'getCapabilities' | 'getSummary'>;
   private readonly channelRegistry: Pick<GatewayChannelRegistryService, 'listChannels'>;
   private readonly domains: DomainRegistry;
-  public readonly a2ui: ZavorthA2UIService;
   public readonly proactivePermissions: ZavorthProactivePermissionService;
   private readonly goalLoopStatus: Pick<GoalLoopStatusProjectionService, 'buildSnapshot'> | null;
 
@@ -212,7 +209,6 @@ export class ZavorthGatewayService {
         new GatewayChannelRegistryService({
           platformCapabilityService: this.platforms,
         });
-      this.a2ui = runtime.a2ui || new ZavorthA2UIService();
       this.proactivePermissions = runtime.proactivePermissions || new ZavorthProactivePermissionService();
       this.goalLoopStatus = runtime.goalLoopStatusService || null;
 

@@ -11,6 +11,7 @@ import { EnableMnemosTool } from '../tools/EnableMnemosTool.js';
 import { ToolRuntimeHandsTool as EchoHandsTool } from '../tools/ToolRuntimeHandsTool.js';
 import { ConfigureLlmProfileTool } from '../tools/ConfigureLlmProfileTool.js';
 import { ZavorthActionTool } from '../tools/ZavorthActionTool.js';
+import { ShowWidgetTool } from '../tools/ShowWidgetTool.js';
 import { wireSelfConfigToolRuntime } from './selfConfigWiring.js';
 import { config as runtimeConfig } from '../config/index.js';
 
@@ -31,6 +32,7 @@ export function registerCoreEnvironmentTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new EchoHandsTool());
   toolRegistry.register(new ConfigureLlmProfileTool());
   toolRegistry.register(new ZavorthActionTool());
+  toolRegistry.register(new ShowWidgetTool());
 
   wireSelfConfigToolRuntime(toolRegistry, {
     projectRoot: runtimeConfig.projectRoot || process.cwd(),

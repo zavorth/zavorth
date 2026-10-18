@@ -1,0 +1,99 @@
+import { ShowWidgetTool } from '../../../../src/domain/ecosystem/tools/ShowWidgetTool.js';
+import { ChatWidgetStreamingService } from '../../../../src/domain/surface/application/services/ChatWidgetStreamingService.js';
+import type { AgentRunRuntimeEventBus } from '../../../../src/domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+
+describe('ShowWidgetTool', () => {
+  let tool: ShowWidgetTool;
+  let streamingService: ChatWidgetStreamingService;
+
+  beforeEach(() => {
+    streamingService = new ChatWidgetStreamingService();
+    tool = new ShowWidgetTool(streamingService);
+  });
+
+  it('exposes the canonical tool metadata and parameters schema', () => {
+    expect(tool.name).toBe('zavorth_show_widget');
+    expect(tool.description).toContain('interactive, sandboxed visual widget');
+    expect(tool.parameters.type).toBe('object');
+    expect(tool.parameters.required).toContain('title');
+  });
+
+  it('validates JavaScript syntax correctly using V8 AST parser', () => {
+    const validMarkup = `
+      <div id="app">Hello</div>
+      <script>
+        const message = 'World';
+        console.log(message);
+      </script>
+    `;
+    const invalidMarkup = `
+      <div id="app">Hello</div>
+      <script>
+        const broken = { ;
+      </script>
+    `;
+
+    expect(tool.validateScriptSyntax(validMarkup)).toEqual({ valid: true });
+    const invalidResult = tool.validateScriptSyntax(invalidMarkup);
+    expect(invalidResult.valid).toBe(false);
+    expect(invalidResult.error).toContain('SyntaxError');
+  });
+
+  it('returns an error if title argument is missing', async () => {
+    const response = await tool.execute({ widget_code: '<div>No title</div>' });
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('error');
+    expect(parsed.message).toContain("Missing required argument 'title'");
+  });
+
+  it('returns a syntax error immediately without rendering if script contains syntax errors', async () => {
+    const response = await tool.execute({
+      title: 'Broken Widget',
+      widget_code: '<script>function test() { return 1 +++ ; }</script>',
+    });
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('error');
+    expect(parsed.error).toContain('SyntaxError');
+    expect(parsed.hint).toBeDefined();
+  });
+
+  it('successfully executes and returns spec payload for valid inputs', async () => {
+    const response = await tool.execute({
+      title: 'Interactive Calculator',
+      widget_code: '<div class="calc"><button onclick="calc()">7</button></div><script>function calc() { return 42; }</script>',
+      size: 'expanded',
+      pin: true,
+      capabilities: {
+        netOrigins: ['https://api.example.com'],
+        tools: ['prompt'],
+      },
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('success');
+    expect(parsed.title).toBe('Interactive Calculator');
+    expect(parsed.size).toBe('expanded');
+    expect(parsed.pin).toBe(true);
+    expect(parsed.rendered).toBe(true);
+    expect(parsed.widgetId).toMatch(/^widget_\d+_[a-z0-9]+$/);
+    expect(parsed.capabilities.netOrigins).toContain('https://api.example.com');
+  });
+
+  it('emits streaming events when eventBus is provided', async () => {
+    const emittedEvents: Array<{ type: string; payload: unknown }> = [];
+    const mockBus: AgentRunRuntimeEventBus = {
+      emit: jest.fn(async (event, payload) => {
+        emittedEvents.push({ type: String(event), payload });
+      }),
+    };
+
+    const streamingTool = new ShowWidgetTool(streamingService, mockBus);
+    await streamingTool.execute({
+      title: 'Streamed Component',
+      widget_code: '<style>.btn { color: red; }</style><div class="btn">Click</div><script>function run() {}</script>',
+    });
+
+    expect(mockBus.emit).toHaveBeenCalled();
+    expect(emittedEvents.some((e) => e.type === 'agent.widget.stream')).toBe(true);
+  });
+});

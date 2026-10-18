@@ -170,7 +170,7 @@ export type ZavorthControlCoreRouteDeps = {
   writeJson: WriteJson;
   writeText: WriteText;
   writeRedirect: WriteRedirect;
-  a2ui: A2UIServiceLike;
+  a2ui?: A2UIServiceLike | null;
   proactivePermissions: ProactivePermissionsServiceLike;
   experienceCore?: Pick<ExperienceCoreService, 'buildHome' | 'executeCommand' | 'buildTimelineForRun' | 'dispatchRuntimeStateAction' | 'buildRuntimeCapabilities' | 'syncRuntimeOperationalState'> | null;
   authService?: Pick<ZavorthControlAuthService, 'validate' | 'resolveAuthenticatedIdentity'>;

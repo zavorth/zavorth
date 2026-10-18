@@ -1,4 +1,4 @@
-﻿import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
+import type { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import type { ToolHookPipelineService } from '../services/ToolHookPipelineService.js';
 import type { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRuntimeService.js';
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
@@ -58,6 +58,7 @@ import type {
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { ProofLedgerService } from '../domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { SchedulerService } from '../domain/execution/application/services/SchedulerService.js';
+import type { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';
 import type { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import type { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
 import type { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
@@ -69,6 +70,10 @@ export interface ServiceToken<_T> {
 }
 
 export const ServiceTokens = {
+  A2UIService: {
+    id: Symbol.for('zavorth.A2UIService'),
+    description: 'ZavorthA2UIService',
+  } as ServiceToken<ZavorthA2UIService>,
   SecurityAuditLogger: {
     id: Symbol.for('zavorth.SecurityAuditLogger'),
     description: 'SecurityAuditLogger',
