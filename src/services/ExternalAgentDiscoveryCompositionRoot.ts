@@ -1,0 +1,273 @@
+/**
+ * ExternalAgentDiscoveryCompositionRoot (Frente P — production wiring).
+ *
+ * One composition for the whole universal discovery stack: the shared
+ * external-agent gateway (P1.a), the eight collectors and the concurrent
+ * aggregator with its SQLite probe cache (P1.b), the one-call LLM triage
+ * bridged onto the canonical model runtime (P1.b.3), the registration
+ * backbone (P1.b.3), the delegated capability arsenal published into the
+ * SHARED composed retrieval index (P1.c) and the governed delegating tool
+ * with Sentinel taint + TransportSelectionPolicy + isolation preparation
+ * (P1.c/P1.d). First call initializes the shared composition (first-wins);
+ * every consumer resolves the same instance so the arsenal, the cache and
+ * the catalog stay coherent across surfaces.
+ */
+import { getSharedExternalAgentGateway } from './ExternalAgentGatewayCompositionRoot.js';
+import type { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
+import { ExternalAgentDiscoveryCacheStore } from '../infrastructure/discovery/ExternalAgentDiscoveryCacheStore.js';
+import { WorkspaceManifestDiscoverySource } from '../infrastructure/discovery/WorkspaceManifestDiscoverySource.js';
+import { McpConfigDiscoverySource } from '../infrastructure/discovery/McpConfigDiscoverySource.js';
+import { LocalRegistryDiscoverySource } from '../infrastructure/discovery/LocalRegistryDiscoverySource.js';
+import { HttpOpenApiDiscoverySource } from '../infrastructure/discovery/HttpOpenApiDiscoverySource.js';
+import { AcpPortDiscoverySource } from '../infrastructure/discovery/AcpPortDiscoverySource.js';
+import { RunningDaemonDiscoverySource } from '../infrastructure/discovery/RunningDaemonDiscoverySource.js';
+import { NetworkServiceDiscoverySource } from '../infrastructure/discovery/NetworkServiceDiscoverySource.js';
+import { FederatedRegistryDiscoverySource } from '../infrastructure/discovery/FederatedRegistryDiscoverySource.js';
+import { DiscoveryAggregatorService } from '../infrastructure/discovery/DiscoveryAggregatorService.js';
+import type { DiscoverySourcePlan } from '../infrastructure/discovery/DiscoveryAggregatorService.js';
+import { BatchDiscoveryTriageService } from '../infrastructure/discovery/BatchDiscoveryTriageService.js';
+import type { DiscoveryTriageChat } from '../infrastructure/discovery/BatchDiscoveryTriageService.js';
+import { LlmRuntimeTriageChat } from '../infrastructure/discovery/LlmRuntimeTriageChat.js';
+import { DiscoveryRegistrationService } from '../infrastructure/discovery/DiscoveryRegistrationService.js';
+import { computeDiscoveredAgentFingerprint } from '../domain/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveredAgentCandidate } from '../domain/discovery/DiscoveredAgentCandidate.js';
+import type { DiscoveryTriageAssessment } from '../domain/discovery/DiscoveryTriage.js';
+import type { IsolationPlaneKind } from '../domain/execution/isolation/IsolationPlaneKind.js';
+import { IsolationPlaneManagerService } from '../infrastructure/execution/isolation/IsolationPlaneManagerService.js';
+import { ProcessDirectIsolationRuntimeAdapter } from '../infrastructure/execution/isolation/ProcessDirectIsolationRuntimeAdapter.js';
+import { AgentIsolationPreparerService } from '../infrastructure/execution/isolation/AgentIsolationPreparerService.js';
+import { buildDelegatedCapabilityManifests } from '../domain/orchestration/capabilities/DelegatedCapabilityBridge.js';
+import { DelegatedCapabilityArsenalService } from '../domain/orchestration/capabilities/DelegatedCapabilityArsenalService.js';
+import { DelegatingCapabilityTool } from '../domain/orchestration/capabilities/DelegatingCapabilityTool.js';
+import { getSharedComposedCapabilitySearchAdapter } from '../domain/ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
+import { TransportSelectionPolicy } from '../application/external-agents/TransportSelectionPolicy.js';
+import type { TransportCapabilityDeclaration } from '../application/external-agents/TransportSelectionPolicy.js';
+import type { TransportKind } from '../domain/external-agents/TransportKind.js';
+import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { logger } from '../logger.js';
+
+export interface ExternalAgentDiscoveryComposition {
+  readonly gateway: ZavorthExternalAgentGatewayService;
+  readonly cacheStore: ExternalAgentDiscoveryCacheStore;
+  readonly sources: {
+    readonly workspace: WorkspaceManifestDiscoverySource;
+    readonly mcpConfig: McpConfigDiscoverySource;
+    readonly localRegistry: LocalRegistryDiscoverySource;
+    readonly httpOpenApi: HttpOpenApiDiscoverySource;
+    readonly acpPort: AcpPortDiscoverySource;
+    readonly runningDaemon: RunningDaemonDiscoverySource;
+    readonly networkService: NetworkServiceDiscoverySource;
+    readonly federatedRegistry: FederatedRegistryDiscoverySource;
+  };
+  /**
+   * Zero-noise default aggregation plans (workspace, mcp-config,
+   * local-registry, federated). The opt-in collectors (http probes, ACP
+   * ports, process listing, network scan) stay constructed and available
+   * for explicit operator plans.
+   */
+  readonly defaultPlans: readonly DiscoverySourcePlan[];
+  readonly aggregator: DiscoveryAggregatorService;
+  readonly triage: BatchDiscoveryTriageService;
+  readonly registration: DiscoveryRegistrationService;
+  readonly arsenal: DelegatedCapabilityArsenalService;
+  readonly isolationManager: IsolationPlaneManagerService;
+  readonly isolationPreparer: AgentIsolationPreparerService;
+  readonly delegatingTool: DelegatingCapabilityTool;
+  /** Republishes every registered agent's capabilities into the arsenal. */
+  refreshDelegatedArsenal(): Promise<number>;
+}
+
+export interface ExternalAgentDiscoveryCompositionRootRuntime {
+  readonly projectRoot?: string;
+  readonly registryFile?: string;
+  /** Overrides the shared gateway (tests, alternative compositions). */
+  readonly gateway?: ZavorthExternalAgentGatewayService;
+  /** Triage chat port; default bridges the canonical LLM runtime. null disables triage (fail-closed). */
+  readonly triageChat?: DiscoveryTriageChat | null;
+  /** Isolation degradation policy (default: fail-closed, no degradation). */
+  readonly allowDegradationTo?: IsolationPlaneKind | null;
+  readonly now?: () => Date;
+}
+
+function firstNonEmpty(...values: ReadonlyArray<string | null | undefined>): string | null {
+  for (const value of values) {
+    const normalized = value === null || value === undefined ? '' : String(value).trim();
+    if (normalized) {
+      return normalized;
+    }
+  }
+  return null;
+}
+
+function transportDeclarationsFor(
+  gateway: ZavorthExternalAgentGatewayService,
+  agentId: string,
+): readonly TransportCapabilityDeclaration[] {
+  try {
+    const snapshot = gateway.buildRegistrySnapshot();
+    const profile = snapshot.profiles.find((entry) => entry.id === agentId);
+    if (!profile) {
+      return [];
+    }
+    const kinds = new Set<string>([String(profile.adapter)]);
+    for (const entry of profile.transports ?? []) {
+      if (entry && typeof entry === 'object') {
+        const kind = (entry as { kind?: unknown }).kind;
+        if (typeof kind === 'string' && kind) {
+          kinds.add(kind);
+        }
+      }
+    }
+    return [...kinds].map((kind) => ({ kind: kind as TransportKind, supported: true }));
+  } catch {
+    return [];
+  }
+}
+
+async function refreshDelegatedArsenalFromRegistry(
+  gateway: ZavorthExternalAgentGatewayService,
+  arsenal: DelegatedCapabilityArsenalService,
+): Promise<number> {
+  let profiles: ReturnType<ZavorthExternalAgentGatewayService['buildRegistrySnapshot']>['profiles'];
+  try {
+    profiles = gateway.buildRegistrySnapshot().profiles;
+  } catch (error: unknown) {
+    logger.warn('[ExternalAgentDiscoveryCompositionRoot] Registry snapshot failed during arsenal refresh', error);
+    return 0;
+  }
+  let published = 0;
+  for (const profile of profiles) {
+    const fingerprint = computeDiscoveredAgentFingerprint({
+      transport: String(profile.adapter || ''),
+      endpoint: firstNonEmpty(profile.endpoint, profile.command, profile.root) ?? String(profile.id || ''),
+      resourcePath: firstNonEmpty(profile.root) ?? undefined,
+    });
+    if (!fingerprint) {
+      continue;
+    }
+    const candidate: DiscoveredAgentCandidate = {
+      fingerprint,
+      sourceKind: 'local-registry',
+      evidence: [`registered agent profile "${profile.id}" (adapter=${profile.adapter})`],
+      rawManifest: profile,
+      ...(profile.allowedCapabilities.length > 0
+        ? { declaredCapabilities: [...profile.allowedCapabilities] }
+        : {}),
+    };
+    const assessment: DiscoveryTriageAssessment = {
+      fingerprint,
+      verdict: 'agent',
+      preferredTransport: String(profile.adapter || ''),
+      capabilities: [...profile.allowedCapabilities],
+      operationalConstraints: [],
+      rationale: `registered external agent profile (adapter ${profile.adapter})`,
+    };
+    published += await arsenal.publish(buildDelegatedCapabilityManifests(profile.id, [{ candidate, assessment }]));
+  }
+  return published;
+}
+
+function buildComposition(
+  runtime: ExternalAgentDiscoveryCompositionRootRuntime,
+): ExternalAgentDiscoveryComposition {
+  const now = runtime.now ?? (() => new Date());
+  const projectRoot = runtime.projectRoot ?? process.cwd();
+
+  const gateway =
+    runtime.gateway ??
+    getSharedExternalAgentGateway({
+      projectRoot,
+      ...(runtime.registryFile ? { registryFile: runtime.registryFile } : {}),
+    });
+
+  const cacheStore = new ExternalAgentDiscoveryCacheStore({ projectRoot, now });
+  const sources = {
+    workspace: new WorkspaceManifestDiscoverySource({ projectRoot }),
+    mcpConfig: new McpConfigDiscoverySource({ projectRoot }),
+    localRegistry: new LocalRegistryDiscoverySource({
+      projectRoot,
+      ...(runtime.registryFile ? { registryFile: runtime.registryFile } : {}),
+    }),
+    httpOpenApi: new HttpOpenApiDiscoverySource({}),
+    acpPort: new AcpPortDiscoverySource({}),
+    runningDaemon: new RunningDaemonDiscoverySource({}),
+    networkService: new NetworkServiceDiscoverySource({}),
+    federatedRegistry: new FederatedRegistryDiscoverySource({ projectRoot }),
+  };
+  const defaultPlans: DiscoverySourcePlan[] = [
+    { source: sources.workspace },
+    { source: sources.mcpConfig },
+    { source: sources.localRegistry },
+    { source: sources.federatedRegistry },
+  ];
+
+  const aggregator = new DiscoveryAggregatorService({ cacheStore, now });
+  const triage = new BatchDiscoveryTriageService({
+    chat:
+      runtime.triageChat === undefined
+        ? new LlmRuntimeTriageChat(new LlmRuntimeService())
+        : runtime.triageChat,
+  });
+  const registration = new DiscoveryRegistrationService({ gateway });
+  const arsenal = new DelegatedCapabilityArsenalService({
+    port: getSharedComposedCapabilitySearchAdapter().forSource('delegated-arsenal'),
+  });
+
+  const isolationManager = new IsolationPlaneManagerService();
+  isolationManager.register(new ProcessDirectIsolationRuntimeAdapter({ now }));
+  const isolationPreparer = new AgentIsolationPreparerService({
+    manager: isolationManager,
+    listProfiles: gateway,
+    allowDegradationTo: runtime.allowDegradationTo ?? null,
+  });
+
+  const transportPolicy = new TransportSelectionPolicy();
+  const delegatingTool = new DelegatingCapabilityTool({
+    arsenal,
+    gateway,
+    selectTransport: (agentId: string) =>
+      transportPolicy.select(transportDeclarationsFor(gateway, agentId)),
+    isolation: isolationPreparer,
+  });
+
+  const refreshDelegatedArsenal = (): Promise<number> =>
+    refreshDelegatedArsenalFromRegistry(gateway, arsenal);
+
+  const composition: ExternalAgentDiscoveryComposition = {
+    gateway,
+    cacheStore,
+    sources,
+    defaultPlans,
+    aggregator,
+    triage,
+    registration,
+    arsenal,
+    isolationManager,
+    isolationPreparer,
+    delegatingTool,
+    refreshDelegatedArsenal,
+  };
+
+  // First composition triggers an arsenal refresh so registered agents
+  // surface immediately; explicit callers may await a later refresh.
+  void refreshDelegatedArsenal().catch((error: unknown) => {
+    logger.warn('[ExternalAgentDiscoveryCompositionRoot] Initial arsenal refresh failed', error);
+  });
+  return composition;
+}
+
+let sharedComposition: ExternalAgentDiscoveryComposition | null = null;
+
+export function getSharedExternalAgentDiscoveryComposition(
+  runtime: ExternalAgentDiscoveryCompositionRootRuntime = {},
+): ExternalAgentDiscoveryComposition {
+  if (!sharedComposition) {
+    sharedComposition = buildComposition(runtime);
+  }
+  return sharedComposition;
+}
+
+/** Test-only seam: drops the shared composition so the next call re-creates it. */
+export function resetSharedExternalAgentDiscoveryCompositionForTests(): void {
+  sharedComposition = null;
+}

@@ -1,4 +1,5 @@
 import { AgentRunToolCallRepair, ACTIVATE_CAPABILITIES_TOOL_NAME, COMPACT_TOOL_CATALOG_NAME, TOOL_PLANNER_NAME, type ToolCallRepair, type ToolCatalogState } from './AgentRunToolCallRepair.js';
+import { getSharedComposedCapabilitySearchAdapter } from '../../../../ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
 import { AgentRunToolResolver, MAX_EXPOSED_NATIVE_TOOLS } from './AgentRunToolResolver.js';
 import { AgentRunSpeculativeExecutor } from './AgentRunSpeculativeExecutor.js';
 import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../providers/ILlmProvider.js';
@@ -257,7 +258,9 @@ export class AgentRunNativeToolLoopService {
     this.emulationAdapter = runtime.emulationAdapter === null
       ? null
       : runtime.emulationAdapter || new ZavorthUniversalToolCallingAdapterService();
-    this.toolCallRepair = new AgentRunToolCallRepair(this.toolCatalogByRun);
+    this.toolCallRepair = new AgentRunToolCallRepair(this.toolCatalogByRun, {
+      capabilitySearchPort: getSharedComposedCapabilitySearchAdapter().forSource('tool-repair'),
+    });
     this.toolResolver = new AgentRunToolResolver({
       toolRuntime: this.toolRuntime,
       requestBuilder: this.requestBuilder,

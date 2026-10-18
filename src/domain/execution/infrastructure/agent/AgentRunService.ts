@@ -15,6 +15,7 @@
  */
 
 import { ReplyPipeline } from '../reply/ReplyPipeline.js';
+import { getSharedComposedCapabilitySearchAdapter } from '../../../ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
 import {
   DynamicHierarchySwarmService,
 } from '../DynamicHierarchySwarmService.js';
@@ -463,6 +464,7 @@ export class AgentRunService {
       ? null
       : runtime.autoSkillInvocation || new AgentRunAutomaticSkillInvocationService({
         now: this.now,
+        capabilitySearchPort: getSharedComposedCapabilitySearchAdapter().forSource('skills'),
       });
     this.llmBrain = runtime.llmBrain || new ZavorthLlmBrainService({
       now: this.now,
