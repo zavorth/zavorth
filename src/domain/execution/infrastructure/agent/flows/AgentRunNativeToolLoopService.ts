@@ -111,6 +111,10 @@ export type NativeToolLoopStats = {
   stopReasonRecoveries: number;
   emulatedExtracted: number;
   emulatedExecuted: number;
+  emulatedDropped: number;
+  emulatedNameRepaired: number;
+  emulatedUnparsedArguments: number;
+  emulatedReflectionNudges: number;
 };
 
 /** How a single tool call inside a native tool-loop round ended. */
@@ -209,6 +213,21 @@ const TOOL_EFFECT_REGISTRY = new ToolEffectRegistry();
 
 
 
+
+/** Bounded corrective note listing emulated calls discarded by name grounding. */
+function buildEmulatedDropFeedback(
+  droppedCandidates: readonly { name: string; snippet: string }[],
+  droppedCount: number,
+): string {
+  const detailLines = droppedCandidates.length > 0
+    ? droppedCandidates.slice(0, 3).map((candidate) => `- "${candidate.name}" (raw call: ${candidate.snippet})`)
+    : ['- (rejected call details were not preserved)'];
+  return [
+    `Some tool calls could not be executed because their tool name is not among the offered tools (${droppedCount} rejected):`,
+    ...detailLines,
+    'Re-emit only the calls you still need, using an exact offered tool name.',
+  ].join('\n');
+}
 
 type ExecuteToolAttemptResult = {
   output: string;
@@ -324,6 +343,10 @@ export class AgentRunNativeToolLoopService {
       stopReasonRecoveries: 0,
       emulatedExtracted: 0,
       emulatedExecuted: 0,
+      emulatedDropped: 0,
+      emulatedNameRepaired: 0,
+      emulatedUnparsedArguments: 0,
+      emulatedReflectionNudges: 0,
     };
     const evidenceTexts: string[] = [];
     const events: NativeToolLoopResult['events'] = [];
@@ -344,6 +367,7 @@ export class AgentRunNativeToolLoopService {
 
     let knownToolNames = new Set(input.tools.map((tool) => tool.name));
     let stopReasonRecoveryUsed = false;
+    let emulatedReflectionUsed = false;
 
     try {
       for (let round = 0; round < stats.maxRounds; round += 1) {
@@ -386,11 +410,31 @@ export class AgentRunNativeToolLoopService {
             : [];
         let emulatedToolCalls: ToolCall[] = [];
         let emulatedCleanContent = result.response.content || '';
+        let emulatedDropFeedback: string | null = null;
         if (declaredToolCalls.length === 0 && fallbackToolCalls.length === 0 && this.emulationAdapter) {
           const parsed = this.emulationAdapter.extractToolInvocations(result.response.content || '', {
             offeredTools: [...knownToolNames],
             offeredToolSchemas: new Map(input.tools.map((tool) => [tool.name.toLowerCase(), tool.parameters])),
           });
+          const droppedCandidates = parsed.droppedCandidates || [];
+          const droppedCount = Math.max(parsed.droppedByGrounding || 0, droppedCandidates.length);
+          if (droppedCount > 0) {
+            stats.emulatedDropped += droppedCount;
+            emulatedDropFeedback = buildEmulatedDropFeedback(droppedCandidates, droppedCount);
+            events.push(
+              buildToolEvent(
+                input.run,
+                'llm.emulated_tool_calls_dropped',
+                `Discarded ${droppedCount} emulated tool call(s) whose names are not among the offered tools.`,
+                'done',
+                {
+                  reason: 'emulated-tool-name-grounding',
+                  droppedByGrounding: droppedCount,
+                  toolNames: droppedCandidates.slice(0, 3).map((candidate) => candidate.name),
+                },
+              ),
+            );
+          }
           if (parsed.hasToolCalls) {
             emulatedToolCalls = parsed.toolCalls.map((invocation) => ({
               id: invocation.id,
@@ -399,6 +443,10 @@ export class AgentRunNativeToolLoopService {
             }));
             emulatedCleanContent = parsed.cleanConversationalText || emulatedCleanContent;
             stats.emulatedExtracted += emulatedToolCalls.length;
+            for (const receipt of parsed.receipts) {
+              if (receipt.nameRepaired) stats.emulatedNameRepaired += 1;
+              if (receipt.argumentsUnparsed) stats.emulatedUnparsedArguments += 1;
+            }
             events.push(
               buildToolEvent(
                 input.run,
@@ -426,7 +474,33 @@ export class AgentRunNativeToolLoopService {
         const repairs = rawToolCalls.map((toolCall) => this.toolCallRepair.repairToolCall(toolCall, knownToolNames));
         const toolCalls = repairs.map((repair) => repair.toolCall);
         stats.repairedToolCalls += repairs.filter((repair) => repair.repaired).length;
-        if (toolCalls.length === 0) break;
+        if (toolCalls.length === 0) {
+          if (!emulatedDropFeedback || emulatedReflectionUsed || !this.llmRuntime) break;
+          emulatedReflectionUsed = true;
+          stats.emulatedReflectionNudges += 1;
+          input.messages.push({
+            role: 'assistant',
+            content: emulatedCleanContent || result.response.content || '',
+          });
+          input.messages.push({ role: 'user', content: emulatedDropFeedback });
+          events.push(
+            buildToolEvent(
+              input.run,
+              'llm.emulated_tool_calls_reflection',
+              'Requested a corrected emulated tool call after every invocation was discarded by name grounding.',
+              'done',
+              { reason: 'emulated-tool-name-grounding' },
+            ),
+          );
+          result = await this.llmRuntime.chatDetailed(input.messages, input.tools, input.options).catch(
+            (error: unknown) => {
+              throw withLlmAbortSource(error, {
+                externalSignalAborted: input.options.signal?.aborted === true,
+              });
+            },
+          );
+          continue;
+        }
         stats.rounds += 1;
         if (emulatedToolCalls.length > 0) {
           stats.emulatedExecuted += toolCalls.length;
@@ -787,6 +861,9 @@ export class AgentRunNativeToolLoopService {
 
         if (toolMessages.length === 0) break;
         input.messages.push(...toolMessages);
+        if (emulatedDropFeedback) {
+          input.messages.push({ role: 'user', content: emulatedDropFeedback });
+        }
         if (input.options.signal?.aborted) {
           break;
         }

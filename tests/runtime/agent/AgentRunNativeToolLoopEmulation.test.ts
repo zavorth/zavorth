@@ -1,10 +1,10 @@
-import { AgentRunLlmRequestBuilder } from '../../../src/runtime/agent/AgentRunLlmRequestBuilder.js';
-import { AgentRunNativeToolLoopService } from '../../../src/runtime/agent/AgentRunNativeToolLoopService.js';
+import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder.js';
+import { AgentRunNativeToolLoopService } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunNativeToolLoopService.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
-} from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 describe('AgentRunNativeToolLoopService emulated tool calling track', () => {
   it('extracts and executes emulated tool calls written as inline JSON in the model content', async () => {
@@ -143,6 +143,113 @@ describe('AgentRunNativeToolLoopService emulated tool calling track', () => {
     expect(executeTool).not.toHaveBeenCalled();
     expect(result.stats.emulatedExtracted).toBe(0);
     expect(result.stats.emulatedExecuted).toBe(0);
+  });
+
+  it('executes valid emulated calls and pushes corrective feedback for grounded-out candidates', async () => {
+    const llmRuntime = {
+      chatDetailed: jest.fn(async () => runtimeResult('Done.', [], 'stop')),
+    };
+    const executeTool = jest.fn(async () => 'ok');
+    const service = buildService({
+      llmRuntime,
+      toolRuntime: {
+        getToolDefinitions: () => [tool('read_file')],
+        hasTool: (name: string) => name === 'read_file',
+        isAvailable: () => true,
+        executeTool,
+      },
+    });
+
+    const result = await service.run({
+      messages: [{ role: 'user', content: 'read a.txt and also ghost it' }],
+      initialResult: runtimeResult(
+        'On it. {"tool": "read_file", "arguments": {"path": "a.txt"}} then {"tool": "ghost_tool", "arguments": {"x": 1}}',
+        [],
+        'stop',
+      ),
+      tools: [tool('read_file')],
+      options: {},
+      run: run(),
+      request: request('read a.txt'),
+    });
+
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({ path: 'a.txt' }));
+    expect(result.stats.emulatedDropped).toBe(1);
+    expect(result.events.some((event) => event.title === 'llm.emulated_tool_calls_dropped')).toBe(true);
+    const nextCompletionMessages = llmRuntime.chatDetailed.mock.calls[0][0] as Array<{ role: string; content?: string }>;
+    const feedback = nextCompletionMessages.find(
+      (message) => message.role === 'user' && (message.content || '').includes('ghost_tool'),
+    );
+    expect(feedback).toBeTruthy();
+    expect(feedback?.content).toContain('offered tool name');
+  });
+
+  it('re-requests a corrected call once when every emulated invocation was discarded by grounding', async () => {
+    const llmRuntime = {
+      chatDetailed: jest.fn()
+        .mockResolvedValueOnce(runtimeResult('Corrected: {"tool": "read_file", "arguments": {"path": "b.txt"}}', [], 'stop'))
+        .mockResolvedValueOnce(runtimeResult('Done.', [], 'stop')),
+    };
+    const executeTool = jest.fn(async () => 'ok');
+    const service = buildService({
+      llmRuntime,
+      toolRuntime: {
+        getToolDefinitions: () => [tool('read_file')],
+        hasTool: (name: string) => name === 'read_file',
+        isAvailable: () => true,
+        executeTool,
+      },
+    });
+
+    const result = await service.run({
+      messages: [{ role: 'user', content: 'read b.txt' }],
+      initialResult: runtimeResult('Trying {"tool": "ghost_tool", "arguments": {}}', [], 'stop'),
+      tools: [tool('read_file')],
+      options: {},
+      run: run(),
+      request: request('read b.txt'),
+    });
+
+    expect(result.stats.emulatedDropped).toBe(1);
+    expect(result.stats.emulatedReflectionNudges).toBe(1);
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({ path: 'b.txt' }));
+    const nudgeMessages = llmRuntime.chatDetailed.mock.calls[0][0] as Array<{ role: string; content?: string }>;
+    const nudge = nudgeMessages.find(
+      (message) => message.role === 'user' && (message.content || '').includes('ghost_tool'),
+    );
+    expect(nudge).toBeTruthy();
+    expect(result.events.some((event) => event.title === 'llm.emulated_tool_calls_reflection')).toBe(true);
+  });
+
+  it('counts deterministically repaired emulated tool names from extraction receipts', async () => {
+    const llmRuntime = {
+      chatDetailed: jest.fn(async () => runtimeResult('Done.', [], 'stop')),
+    };
+    const executeTool = jest.fn(async () => 'file content');
+    const service = buildService({
+      llmRuntime,
+      toolRuntime: {
+        getToolDefinitions: () => [tool('read_file'), tool('get_datetime')],
+        hasTool: (name: string) => name === 'read_file' || name === 'get_datetime',
+        isAvailable: () => true,
+        executeTool,
+      },
+    });
+
+    const result = await service.run({
+      messages: [{ role: 'user', content: 'read c.txt' }],
+      initialResult: runtimeResult('Sure. {"tool": "read_fil", "arguments": {"path": "c.txt"}}', [], 'stop'),
+      tools: [tool('read_file'), tool('get_datetime')],
+      options: {},
+      run: run(),
+      request: request('read c.txt'),
+    });
+
+    expect(executeTool).toHaveBeenLastCalledWith('read_file', expect.objectContaining({ path: 'c.txt' }));
+    expect(result.stats.emulatedNameRepaired).toBe(1);
+    expect(result.stats.emulatedDropped).toBe(0);
   });
 });
 
