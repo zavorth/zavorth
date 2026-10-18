@@ -181,10 +181,16 @@ export async function handleZavorthConnectCliCommand(params: {
     // Wait for the Baileys connection to reach a stable state (QR ready,
     // connected, or degraded) before reporting — the socket generates the
     // QR asynchronously and the pairing prompt is useless without it.
+    // Also wait for the QR payload itself: the status flips to qr_ready
+    // before the async QRCode render completes, and printing the status
+    // panel before the QR hits stdout loses the code to a race.
     const maxWaitMs = 30000;
     const startedAt = Date.now();
     let status = adapter.getStatus();
-    while (status === 'connecting' && Date.now() - startedAt < maxWaitMs) {
+    while (
+      (status === 'connecting' || (status === 'qr_ready' && !adapter.getLatestQr()))
+      && Date.now() - startedAt < maxWaitMs
+    ) {
       await new Promise((resolve) => setTimeout(resolve, 500));
       status = adapter.getStatus();
     }

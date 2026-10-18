@@ -154,7 +154,7 @@ export class ExternalProviderConfigLoader {
       }
     }
 
-    if (result.registered.length > 0) {
+    if (result.registered.length > 0 && !process.env.ZAVORTH_QUIET) {
       logger.info('[ExternalProviderConfig] Custom providers registered.', {
         file: result.configFile,
         registered: result.registered,

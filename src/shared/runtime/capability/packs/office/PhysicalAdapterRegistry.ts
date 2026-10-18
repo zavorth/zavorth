@@ -70,7 +70,7 @@ export class PhysicalAdapterRegistry {
   private constructor(projectRoot: string) {
     this.storePath = path.join(projectRoot, 'data', 'credentials', 'physical-adapters.json');
     const secret = process.env.ZAVORTH_CRED_SECRET ?? 'zavorth-local-default-secret';
-    if (!process.env.ZAVORTH_CRED_SECRET) {
+    if (!process.env.ZAVORTH_CRED_SECRET && !process.env.ZAVORTH_QUIET) {
       logger.warn('[PhysicalAdapterRegistry] Using machine-scoped default credential secret (set ZAVORTH_CRED_SECRET in production)');
     }
     this.key = deriveKey(secret);
@@ -126,7 +126,9 @@ export class PhysicalAdapterRegistry {
   public register(id: string, type: PhysicalAdapterType, config: Record<string, unknown>): void {
     this.entries.set(id, { id, type, config, status: 'configured' });
     this.save();
-    logger.info(`[PhysicalAdapterRegistry] Registered ${type}:${id}`);
+    if (!process.env.ZAVORTH_QUIET) {
+      logger.info(`[PhysicalAdapterRegistry] Registered ${type}:${id}`);
+    }
   }
 
   public unregister(id: string): boolean {

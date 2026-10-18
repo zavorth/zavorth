@@ -191,9 +191,17 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
       const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = baileysModule;
       const { state, saveCreds } = await useMultiFileAuthState(this.authDir);
 
+      // Baileys ships a default pino logger that dumps raw JSON wire
+      // payloads to stdout; silence it so the user-facing QR pairing
+      // output stays clean. Debug output belongs in the Zavorth log file.
+      const pinoModule = await import('pino');
+      const createPino = (typeof pinoModule.default === 'function' ? pinoModule.default : pinoModule) as unknown as (opts?: unknown) => unknown;
+      const silentBaileysLogger = createPino({ level: 'silent' });
+
       const sock = makeWASocket({
         auth: state,
         printQRInTerminal: false,
+        logger: silentBaileysLogger as any,
       });
       this.socketInstance = sock;
 

@@ -216,6 +216,9 @@ export async function runZavorthCliLauncherOpsCommands(
       line: (t: string) => { out += `${t}\n`; },
       error: (e: string) => { out += `${e}\n`; },
     };
+  // User-facing connect commands run clean: infrastructure logs
+  // (SQLite, provider config, adapter registry) stay in the debug file.
+  process.env.ZAVORTH_QUIET = '1';
     const result = await handleZavorthConnectCliCommand({
       args: restArgs,
       flags: {

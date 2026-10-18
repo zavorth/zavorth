@@ -196,7 +196,9 @@ export class Database {
     this.db.pragma('temp_store = MEMORY');
 
     this.createTables();
-    logger.warn(`[V3] SQLite database initialized with \`${sqlite.driverPackage || 'better-sqlite3'}\` at: ${config.dbPath}. Encryption: ${openedWithKey ? 'active' : 'off'}`);
+    if (!process.env.ZAVORTH_QUIET) {
+      logger.warn(`[V3] SQLite database initialized with \`${sqlite.driverPackage || 'better-sqlite3'}\` at: ${config.dbPath}. Encryption: ${openedWithKey ? 'active' : 'off'}`);
+    }
   }
 
   private async init(): Promise<void> {
