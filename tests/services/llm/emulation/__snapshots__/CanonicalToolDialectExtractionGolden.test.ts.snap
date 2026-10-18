@@ -1,0 +1,919 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) arg-key pass captures name and typed values 1`] = `
+{
+  "cleanConversationalText": "",
+  "dialects": [
+    "xml-arg-key",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "xml-arg-key",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "get_datetime",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "get_datetime",
+      "parameters": {
+        "limit": 10,
+        "timezone": "utc",
+      },
+      "rawInvocationSnippet": "<tool_call>get_datetime<arg_key>timezone</arg_key><arg_value>utc</arg_value><arg_key>limit</arg_key><arg_value>10</arg_value></tool_call>",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) arg-key pass drops unknown tool names 1`] = `
+{
+  "cleanConversationalText": "<tool_call>phantom_tool<arg_key>a</arg_key><arg_value>1</arg_value></tool_call>",
+  "dialects": [],
+  "droppedByGrounding": 1,
+  "droppedCandidates": [
+    {
+      "name": "phantom_tool",
+      "snippet": "<tool_call>phantom_tool<arg_key>a</arg_key><arg_value>1</arg_value></tool_call>",
+    },
+  ],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) arg-key pass ignores names that fail the identifier pattern 1`] = `
+{
+  "cleanConversationalText": "<tool_call>bad-name!<arg_key>a</arg_key><arg_value>1</arg_value></tool_call>",
+  "dialects": [],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) arg-key pass keeps non-primitive text as string and parses primitives 1`] = `
+{
+  "cleanConversationalText": "",
+  "dialects": [
+    "xml-arg-key",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "xml-arg-key",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "flag": null,
+        "path": "Celcoin API Pix",
+        "ratio": -2.5,
+        "recursive": true,
+      },
+      "rawInvocationSnippet": "<tool_call>read_file<arg_key>path</arg_key><arg_value>Celcoin API Pix</arg_value><arg_key>recursive</arg_key><arg_value>true</arg_value><arg_key>flag</arg_key><arg_value>null</arg_value><arg_key>ratio</arg_key><arg_value>-2.5</arg_value></tool_call>",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) empty string returns the canonical empty result 1`] = `
+{
+  "cleanConversationalText": "",
+  "dialects": [],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) fenced json captures trusted tool key block 1`] = `
+{
+  "cleanConversationalText": "Result:",
+  "dialects": [
+    "fenced-json",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "fenced-json",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "get_datetime",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "get_datetime",
+      "parameters": {
+        "timezone": "utc",
+      },
+      "rawInvocationSnippet": "\`\`\`json
+{"tool": "get_datetime", "arguments": {"timezone": "utc"}}
+\`\`\`",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) fenced json captures untrusted name key with arguments key 1`] = `
+{
+  "cleanConversationalText": "",
+  "dialects": [
+    "fenced-json",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "fenced-json",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "workspace.read",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "workspace.read",
+      "parameters": {
+        "path": "f.txt",
+      },
+      "rawInvocationSnippet": "\`\`\`json
+{"name": "workspace.read", "parameters": {"path": "f.txt"}}
+\`\`\`",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) fenced json unknown name drops once per scanning pass 1`] = `
+{
+  "cleanConversationalText": "\`\`\`json
+{"tool": "ghost_tool", "arguments": {"x": 1}}
+\`\`\`",
+  "dialects": [],
+  "droppedByGrounding": 2,
+  "droppedCandidates": [
+    {
+      "name": "ghost_tool",
+      "snippet": "\`\`\`json
+{"tool": "ghost_tool", "arguments": {"x": 1}}
+\`\`\`",
+    },
+    {
+      "name": "ghost_tool",
+      "snippet": "{"tool": "ghost_tool", "arguments": {"x": 1}}",
+    },
+  ],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) fenced json with trailing comma relies on repair 1`] = `
+{
+  "cleanConversationalText": "",
+  "dialects": [
+    "fenced-json",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "fenced-json",
+      "id": "call-emulated-#0",
+      "jsonRepaired": true,
+      "name": "get_datetime",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "get_datetime",
+      "parameters": {
+        "timezone": "utc",
+      },
+      "rawInvocationSnippet": "\`\`\`json
+{"tool": "get_datetime", "arguments": {"timezone": "utc",},}
+\`\`\`",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) function-block captures deepseek style call 1`] = `
+{
+  "cleanConversationalText": "Running ) now.",
+  "dialects": [
+    "function-block",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "function-block",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "path": "c.txt",
+      },
+      "rawInvocationSnippet": "<function>read_file</function>({"path": "c.txt"}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) function-block plus inline json: blocks win before gated passes 1`] = `
+{
+  "cleanConversationalText": "First ) and also {"tool": "get_datetime", "arguments": {}}",
+  "dialects": [
+    "function-block",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "function-block",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "path": "e.txt",
+      },
+      "rawInvocationSnippet": "<function>read_file</function>({"path": "e.txt"}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) function-block repairs near-miss name 1`] = `
+{
+  "cleanConversationalText": ")",
+  "dialects": [
+    "function-block",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "function-block",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": true,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "path": "d.txt",
+      },
+      "rawInvocationSnippet": "<function>read_fil</function>({"path": "d.txt"}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) function-block with unparseable json keeps call with unparsed flag 1`] = `
+{
+  "cleanConversationalText": ")",
+  "dialects": [
+    "function-block",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": true,
+      "coercedFields": [],
+      "dialect": "function-block",
+      "id": "call-emulated-#0",
+      "jsonRepaired": true,
+      "name": "get_datetime",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "get_datetime",
+      "parameters": {},
+      "rawInvocationSnippet": "<function>get_datetime</function>({oops}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) inline json mid-sentence capture 1`] = `
+{
+  "cleanConversationalText": "Sure thing!  here you go.",
+  "dialects": [
+    "inline-json",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "inline-json",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "get_datetime",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "get_datetime",
+      "parameters": {},
+      "rawInvocationSnippet": "{"tool": "get_datetime", "arguments": {}}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) inline json near-miss name repaired 1`] = `
+{
+  "cleanConversationalText": "",
+  "dialects": [
+    "inline-json",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "inline-json",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "get_datetime",
+      "nameRepaired": true,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "get_datetime",
+      "parameters": {},
+      "rawInvocationSnippet": "{"tool": "get_datetime2", "arguments": {}}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) inline json untrusted function key with input args 1`] = `
+{
+  "cleanConversationalText": "Use  to read it.",
+  "dialects": [
+    "inline-json",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "inline-json",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "path": "g.txt",
+      },
+      "rawInvocationSnippet": "{"function": "read_file", "input": {"path": "g.txt"}}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) inline json with braces inside strings stays balanced 1`] = `
+{
+  "cleanConversationalText": "",
+  "dialects": [
+    "inline-json",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "inline-json",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "path": "we{ird}.txt",
+      },
+      "rawInvocationSnippet": "{"tool": "read_file", "arguments": {"path": "we{ird}.txt"}}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) pack captures custom key set when marker present 1`] = `
+{
+  "cleanConversationalText": "Payload:",
+  "dialects": [
+    "pack:f8-golden",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "pack:f8-golden",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "path": "h.txt",
+      },
+      "rawInvocationSnippet": "{"fn": "read_file", "params": {"path": "h.txt"}}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) pack case uses custom name key without colliding with inline pass 1`] = `
+{
+  "cleanConversationalText": "Payload:",
+  "dialects": [
+    "pack:f8-golden",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "pack:f8-golden",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "get_datetime",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "get_datetime",
+      "parameters": {
+        "timezone": "utc",
+      },
+      "rawInvocationSnippet": "{"fn": "get_datetime", "params": {"timezone": "utc"}}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) pack marker mismatch skips the pack entirely 1`] = `
+{
+  "cleanConversationalText": "Payload: {"gizmo": "read_file", "params": {"path": "i.txt"}}",
+  "dialects": [],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) pack with marker present captures second pack 1`] = `
+{
+  "cleanConversationalText": "GIZMO_MODE",
+  "dialects": [
+    "pack:f8-marker",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "pack:f8-marker",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "get_datetime",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "get_datetime",
+      "parameters": {},
+      "rawInvocationSnippet": "{"gizmo": "get_datetime", "params": {}}",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) plain text without calls returns empty shaped result 1`] = `
+{
+  "cleanConversationalText": "Just a normal answer, nothing to execute here.",
+  "dialects": [],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) schema coercion rewrites primitive types and records receipt 1`] = `
+{
+  "cleanConversationalText": "",
+  "dialects": [
+    "xml",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [
+        "path",
+        "limit",
+        "recursive",
+      ],
+      "dialect": "xml",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "extra": "x",
+        "limit": 5,
+        "path": "123",
+        "recursive": true,
+      },
+      "rawInvocationSnippet": "<tool_call><name>read_file</name><parameters>{"path":123,"limit":"5","recursive":"true","extra":"x"}</parameters></tool_call>",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) schema violation is recorded while the call is kept 1`] = `
+{
+  "cleanConversationalText": "",
+  "dialects": [
+    "xml",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "xml",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [
+        "missing required: path",
+      ],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "limit": 3,
+      },
+      "rawInvocationSnippet": "<tool_call><name>read_file</name><parameters>{"limit":3}</parameters></tool_call>",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) untrusted pack without grounding is ignored 1`] = `
+{
+  "cleanConversationalText": "Payload: {"fn": "read_file", "params": {}}",
+  "dialects": [],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) xml canonical empty name tag ignored 1`] = `
+{
+  "cleanConversationalText": "Hmm <tool_call><name></name><parameters>{"path":"x"}</parameters></tool_call>",
+  "dialects": [],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) xml canonical malformed parameters fall back to empty object 1`] = `
+{
+  "cleanConversationalText": "Bad args",
+  "dialects": [
+    "xml",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": true,
+      "coercedFields": [],
+      "dialect": "xml",
+      "id": "call-emulated-#0",
+      "jsonRepaired": true,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {},
+      "rawInvocationSnippet": "<tool_call><name>read_file</name><parameters>{path: a.txt}</parameters></tool_call>",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) xml canonical multiple blocks with trailing text 1`] = `
+{
+  "cleanConversationalText": "Two steps:  then  done.",
+  "dialects": [
+    "xml",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "xml",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "xml",
+      "id": "call-emulated-#1",
+      "jsonRepaired": false,
+      "name": "get_datetime",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "path": "a.txt",
+      },
+      "rawInvocationSnippet": "<tool_call><name>read_file</name><parameters>{"path":"a.txt"}</parameters></tool_call>",
+    },
+    {
+      "id": "call-emulated-#1",
+      "name": "get_datetime",
+      "parameters": {
+        "timezone": "utc",
+      },
+      "rawInvocationSnippet": "<tool_call><name>get_datetime</name><parameters>{"timezone":"utc"}</parameters></tool_call>",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) xml canonical near-miss name repaired to offered casing 1`] = `
+{
+  "cleanConversationalText": "Sure.",
+  "dialects": [
+    "xml",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "xml",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": true,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "path": "b.txt",
+      },
+      "rawInvocationSnippet": "<tool_call><name>read_fil</name><parameters>{"path":"b.txt"}</parameters></tool_call>",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) xml canonical single call 1`] = `
+{
+  "cleanConversationalText": "Reading now.",
+  "dialects": [
+    "xml",
+  ],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": true,
+  "receipts": [
+    {
+      "argumentsUnparsed": false,
+      "coercedFields": [],
+      "dialect": "xml",
+      "id": "call-emulated-#0",
+      "jsonRepaired": false,
+      "name": "read_file",
+      "nameRepaired": false,
+      "schemaViolations": [],
+    },
+  ],
+  "toolCalls": [
+    {
+      "id": "call-emulated-#0",
+      "name": "read_file",
+      "parameters": {
+        "path": "a.txt",
+      },
+      "rawInvocationSnippet": "<tool_call><name>read_file</name><parameters>{"path":"a.txt"}</parameters></tool_call>",
+    },
+  ],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) xml canonical unknown name dropped with candidate snippet 1`] = `
+{
+  "cleanConversationalText": "Trying. <tool_call><name>ghost_tool</name><parameters>{"x":1}</parameters></tool_call>",
+  "dialects": [],
+  "droppedByGrounding": 1,
+  "droppedCandidates": [
+    {
+      "name": "ghost_tool",
+      "snippet": "<tool_call><name>ghost_tool</name><parameters>{"x":1}</parameters></tool_call>",
+    },
+  ],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
+
+exports[`CanonicalToolExtractionPipeline dialect goldens (F8 behavior lock) xml canonical unterminated block ignored 1`] = `
+{
+  "cleanConversationalText": "Broken <tool_call><name>read_file</name><parameters>{"path":",
+  "dialects": [],
+  "droppedByGrounding": 0,
+  "droppedCandidates": [],
+  "hasToolCalls": false,
+  "receipts": [],
+  "toolCalls": [],
+}
+`;
