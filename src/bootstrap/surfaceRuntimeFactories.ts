@@ -34,6 +34,9 @@ import type { PermissionService } from '../domain/security/application/services/
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import { ZavorthA2UIService } from '../services/ZavorthA2UIService.js';
+import { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
+import { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
+import { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
@@ -54,6 +57,9 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   }
   registerSurfaceRuntimeGovernanceFactories();
   registerOnce(ServiceTokens.A2UIService, () => new ZavorthA2UIService());
+  ServiceRegistry.registerOnce(ServiceTokens.ChatWidgetStreamingService, () => ChatWidgetStreamingService.getInstance());
+  ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());
+  ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
   registerOnce(ServiceTokens.CoreOrchestrator, (resolver) =>
     new CoreOrchestrator(
       foundation.logRepo,
@@ -257,9 +263,8 @@ export function registerSelfmodPostApprovalEffects(
   });
 }
 
-function registerOnce<T>(token: ServiceToken<T>, factory: ServiceFactory<T>): void {  if (!ServiceRegistry.has(token)) {
-    ServiceRegistry.registerFactory(token, factory);
-  }
+function registerOnce<T>(token: ServiceToken<T>, factory: ServiceFactory<T>): void {
+  ServiceRegistry.registerOnce(token, factory);
 }
 
 function sharedSurfaceCommandDeps(

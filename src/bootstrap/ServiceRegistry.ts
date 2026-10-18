@@ -159,6 +159,19 @@ export class ServiceRegistry {
     this.factories.set(token.id, factory as ServiceFactory<never>);
   }
 
+  public static registerOnce<T>(
+    token: ServiceToken<T>,
+    instanceOrFactory: T | ServiceFactory<T>,
+  ): void {
+    if (!this.has(token)) {
+      if (typeof instanceOrFactory === 'function') {
+        this.registerFactory(token, instanceOrFactory as ServiceFactory<T>);
+      } else {
+        this.register(token, instanceOrFactory);
+      }
+    }
+  }
+
   public static registerDisposable<T>(
     token: ServiceToken<T>,
     instance: T,

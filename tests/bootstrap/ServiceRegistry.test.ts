@@ -1,6 +1,6 @@
 import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
-import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -88,5 +88,17 @@ describe('ServiceRegistry Tests', () => {
     expect(() => {
       ServiceRegistry.get(ServiceTokens.SecurityAuditLogger);
     }).toThrow('Service not found');
+  });
+
+  it('registerOnce is idempotent and registers either instance or factory', () => {
+    const logger1 = new SecurityAuditLogger();
+    const logger2 = new SecurityAuditLogger();
+
+    ServiceRegistry.registerOnce(ServiceTokens.SecurityAuditLogger, logger1);
+    expect(ServiceRegistry.has(ServiceTokens.SecurityAuditLogger)).toBe(true);
+
+    // Second call does not throw and does not overwrite
+    ServiceRegistry.registerOnce(ServiceTokens.SecurityAuditLogger, logger2);
+    expect(ServiceRegistry.get(ServiceTokens.SecurityAuditLogger)).toBe(logger1);
   });
 });

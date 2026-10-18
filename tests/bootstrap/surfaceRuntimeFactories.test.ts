@@ -74,6 +74,9 @@ describe('surfaceRuntimeFactories', () => {
       ServiceTokens.ActorAuditService,
       ServiceTokens.ActorCommandDispatcher,
       ServiceTokens.CentralChannelRuntime,
+      ServiceTokens.ChatWidgetStreamingService,
+      ServiceTokens.IdleCompactionService,
+      ServiceTokens.NestedSessionReporter,
     ];
     for (const token of tokens) {
       expect(ServiceRegistry.has(token)).toBe(true);
@@ -109,5 +112,19 @@ describe('surfaceRuntimeFactories', () => {
 
     expect(() => registerSurfaceRuntimeFactories(deps)).not.toThrow();
     expect(ServiceRegistry.get(ServiceTokens.CoreOrchestrator)).toBeTruthy();
+  });
+
+  it('confirms ServiceRegistry.has(ServiceTokens.ChatWidgetStreamingService) returns true after boot', () => {
+    registerSurfaceRuntimeFactories({
+      foundation: asService(fakeFoundation()),
+      botGateway: asService(fakeBotGateway()),
+    });
+
+    expect(ServiceRegistry.has(ServiceTokens.ChatWidgetStreamingService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.IdleCompactionService)).toBe(true);
+    expect(ServiceRegistry.has(ServiceTokens.NestedSessionReporter)).toBe(true);
+
+    const streamingService = ServiceRegistry.get(ServiceTokens.ChatWidgetStreamingService);
+    expect(streamingService).toBeTruthy();
   });
 });
