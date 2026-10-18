@@ -11,8 +11,10 @@ import {
   resetSharedComposedCapabilitySearchAdapterForTests,
 } from '../../src/domain/ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
 import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
+import type { GatewayCompositionPort } from '../../src/services/ExternalAgentDiscoveryCompositionRoot.js';
 import { buildCandidateDiscoveryBatch } from '../../src/domain/discovery/CandidateDiscoveryBatch.js';
 import type { DiscoveryTriageChat } from '../../src/infrastructure/discovery/BatchDiscoveryTriageService.js';
+import type { ISemanticEnrichmentPort } from '../../src/domain/ecosystem/domain/contracts/ISemanticEnrichmentPort.js';
 
 function stubTriageChat(approvedFingerprint: string): DiscoveryTriageChat & { calls: string[] } {
   const calls: string[] = [];
@@ -39,10 +41,8 @@ function stubTriageChat(approvedFingerprint: string): DiscoveryTriageChat & { ca
 describe('ExternalAgentDiscoveryCompositionRoot (Frente P production wiring)', () => {
   let tempDir: string;
   let registryFile: string;
-  const openCompositions: Array<{
-    gateway: { close(): void };
-    cacheStore: { close(): void };
-  }> = [];
+  const openGateways: Array<{ close(): void }> = [];
+  const openStores: Array<{ close(): void }> = [];
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-discovery-root-test-'));
@@ -53,14 +53,16 @@ describe('ExternalAgentDiscoveryCompositionRoot (Frente P production wiring)', (
   });
 
   afterEach(async () => {
-    for (const composition of openCompositions.splice(0)) {
+    for (const gateway of openGateways.splice(0)) {
       try {
-        composition.gateway.close();
+        gateway.close();
       } catch {
         // ignore
       }
+    }
+    for (const store of openStores.splice(0)) {
       try {
-        composition.cacheStore.close();
+        store.close();
       } catch {
         // ignore
       }
@@ -76,13 +78,14 @@ describe('ExternalAgentDiscoveryCompositionRoot (Frente P production wiring)', (
 
   function makeComposition(runtime: Partial<ExternalAgentDiscoveryCompositionRootRuntime> = {}) {
     const gateway = new ZavorthExternalAgentGatewayService({ projectRoot: tempDir, registryFile });
+    openGateways.push(gateway);
     const composition = getSharedExternalAgentDiscoveryComposition({
       projectRoot: tempDir,
       registryFile,
       gateway,
       ...runtime,
     });
-    openCompositions.push(composition);
+    openStores.push(composition.cacheStore);
     return composition;
   }
 
@@ -227,5 +230,154 @@ describe('ExternalAgentDiscoveryCompositionRoot (Frente P production wiring)', (
     const external = await composition.arsenal.search('tool.search');
     expect(external.length).toBeGreaterThanOrEqual(1);
     expect(external[0]?.manifest.provenance).toBe('external:demo-agent');
+  });
+
+  it('records reliability end-to-end: delegation -> ledger -> catalog facet', async () => {
+    const realGateway = new ZavorthExternalAgentGatewayService({ projectRoot: tempDir, registryFile });
+    openGateways.push(realGateway);
+    realGateway.registerProfile({
+      id: 'demo-agent',
+      label: 'Demo Agent',
+      adapter: 'cli',
+      command: 'demo-agent',
+      approvalGranted: true,
+      allowedCapabilities: ['tool.search'],
+    });
+
+    let invokeStatus = 'failed';
+    const stubGateway = {
+      buildRegistrySnapshot: () => realGateway.buildRegistrySnapshot(),
+      registerProfile: (input: Parameters<ZavorthExternalAgentGatewayService['registerProfile']>[0]) =>
+        realGateway.registerProfile(input),
+      invoke: async () => ({ status: invokeStatus }),
+    } as unknown as GatewayCompositionPort;
+
+    const composition = getSharedExternalAgentDiscoveryComposition({
+      projectRoot: tempDir,
+      registryFile,
+      gateway: stubGateway,
+      now: () => new Date('2026-06-01T12:00:00.000Z'),
+    });
+    openStores.push(composition.cacheStore);
+    await composition.refreshDelegatedArsenal();
+
+    // The delegation fails at the gateway — the ledger records the typed fact.
+    const failed = await composition.delegatingTool.delegate({
+      capabilityId: 'external:demo-agent:tool.search',
+      prompt: 'run the demo task',
+      sessionId: 'e2e-reliability',
+      approvalGranted: true,
+      dryRun: false,
+    });
+    expect(failed.status).toBe('blocked');
+
+    const facetAfterFailure = composition.reliabilityLedger.healthFacetForAgent('demo-agent');
+    expect(facetAfterFailure.lastFailure?.kind).toBe('transient-failure');
+    expect(facetAfterFailure.observedTechnicalOutcomes).toBe(1);
+
+    // THE CATALOG shows it: the same ledger joins the arsenal answer.
+    const matchesAfterFailure = await composition.arsenal.search('tool.search');
+    expect(matchesAfterFailure[0]?.healthFacet?.lastFailure?.kind).toBe('transient-failure');
+
+    // Recovery: the gateway completes — the catalog facet clears.
+    invokeStatus = 'completed';
+    const recovered = await composition.delegatingTool.delegate({
+      capabilityId: 'external:demo-agent:tool.search',
+      prompt: 'run the demo task again',
+      sessionId: 'e2e-reliability',
+      approvalGranted: true,
+      dryRun: false,
+    });
+    expect(recovered.status).toBe('delegated');
+
+    const matchesAfterRecovery = await composition.arsenal.search('tool.search');
+    expect(matchesAfterRecovery[0]?.healthFacet?.health).toBe('ok');
+    // The badge recovers, but the ledger is a book of facts: the historical
+    // failure stays visible for the pilot — successes never rewrite history.
+    expect(matchesAfterRecovery[0]?.healthFacet?.lastFailure?.kind).toBe('transient-failure');
+    expect(matchesAfterRecovery[0]?.healthFacet?.observedTechnicalOutcomes).toBe(2);
+  });
+
+  it('enriches capabilities once at registration time — tags land in the manifest, never in the query path', async () => {
+    const realGateway = new ZavorthExternalAgentGatewayService({ projectRoot: tempDir, registryFile });
+    openGateways.push(realGateway);
+    realGateway.registerProfile({
+      id: 'demo-agent',
+      label: 'Demo Agent',
+      adapter: 'cli',
+      command: 'demo-agent',
+      approvalGranted: true,
+      allowedCapabilities: ['tool.search'],
+    });
+
+    const enrichmentCalls: string[] = [];
+    const enrichment: ISemanticEnrichmentPort = {
+      enrich: async (m: { capabilityId: string }) => {
+        enrichmentCalls.push(m.capabilityId);
+        return { semanticTags: ['buscar na web', 'pesquisa'] };
+      },
+    };
+    const composition = getSharedExternalAgentDiscoveryComposition({
+      projectRoot: tempDir,
+      registryFile,
+      gateway: realGateway,
+      semanticEnrichment: enrichment,
+    });
+    openStores.push(composition.cacheStore);
+    await composition.refreshDelegatedArsenal();
+
+    const resolved = composition.arsenal.resolve('external:demo-agent:tool.search');
+    expect(resolved?.tags).toContain('buscar na web');
+    expect(resolved?.tags).toContain('pesquisa');
+    expect(enrichmentCalls.every((capabilityId) => capabilityId.startsWith('external:demo-agent:'))).toBe(true);
+
+    // Index-time only: the query path NEVER touches the enrichment port.
+    enrichmentCalls.length = 0;
+    await composition.arsenal.search('tool.search');
+    expect(enrichmentCalls).toHaveLength(0);
+  });
+
+  it('publishes the un-enriched manifest when the enrichment port hallucinates (fail-soft)', async () => {
+    const realGateway = new ZavorthExternalAgentGatewayService({ projectRoot: tempDir, registryFile });
+    openGateways.push(realGateway);
+    realGateway.registerProfile({
+      id: 'demo-agent',
+      label: 'Demo Agent',
+      adapter: 'cli',
+      command: 'demo-agent',
+      approvalGranted: true,
+      allowedCapabilities: ['tool.search'],
+    });
+    const enrichment: ISemanticEnrichmentPort = {
+      enrich: async () => ({ semanticTags: [], surprise: 1 }) as unknown as { semanticTags: string[] },
+    };
+    const composition = getSharedExternalAgentDiscoveryComposition({
+      projectRoot: tempDir,
+      registryFile,
+      gateway: realGateway,
+      semanticEnrichment: enrichment,
+    });
+    openStores.push(composition.cacheStore);
+    await composition.refreshDelegatedArsenal();
+
+    const resolved = composition.arsenal.resolve('external:demo-agent:tool.search');
+    expect(resolved).not.toBeNull();
+    expect(resolved?.tags).toEqual(['external-agent', 'local-registry', 'tool.search']);
+  });
+
+  it('adds no semantic tags by default (the no-op port)', async () => {
+    const composition = makeComposition();
+    composition.gateway.registerProfile({
+      id: 'demo-agent',
+      label: 'Demo Agent',
+      adapter: 'cli',
+      command: 'demo-agent',
+      approvalGranted: true,
+      allowedCapabilities: ['tool.search'],
+    });
+    await composition.refreshDelegatedArsenal();
+
+    const resolved = composition.arsenal.resolve('external:demo-agent:tool.search');
+    expect(resolved?.tags).toEqual(['external-agent', 'local-registry', 'tool.search']);
   });
 });

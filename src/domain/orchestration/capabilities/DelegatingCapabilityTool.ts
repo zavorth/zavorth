@@ -5,6 +5,8 @@ import { parseAgentIdFromProvenance } from './DelegatedCapabilityManifest.js';
 import type { DelegatedCapabilityArsenalService } from './DelegatedCapabilityArsenalService.js';
 import { DelegatedCapabilityArsenalService as DefaultArsenal } from './DelegatedCapabilityArsenalService.js';
 import type { IsolationPlaneKind } from '../../execution/isolation/IsolationPlaneKind.js';
+import type { ExecutionOutcomeKind } from '../../execution/health/ExecutionOutcomeKind.js';
+import type { AgentReliabilityLedger } from '../../execution/health/AgentReliabilityLedger.js';
 
 /**
  * Transport selection port — the TransportSelectionPolicy (P1.a) decision
@@ -79,6 +81,10 @@ export interface DelegatingCapabilityToolRuntime {
   readonly taintTracker?: AgentContextTaintTracker;
   readonly selectTransport?: TransportSelectionDecisionPort;
   readonly isolation?: DelegationIsolationPort;
+  /** Lean reliability ledger (P7.a.2): when wired, every delegation outcome
+   * is recorded as an objective typed fact; unwired, behavior is the P1.c
+   * original. */
+  readonly reliabilityLedger?: Pick<AgentReliabilityLedger, 'recordOutcome'> | null;
 }
 
 /**
@@ -100,6 +106,7 @@ export class DelegatingCapabilityTool {
   private readonly taintTracker: AgentContextTaintTracker;
   private readonly selectTransport: TransportSelectionDecisionPort;
   private readonly isolation: DelegationIsolationPort | null;
+  private readonly reliabilityLedger: Pick<AgentReliabilityLedger, 'recordOutcome'> | null;
 
   constructor(runtime: DelegatingCapabilityToolRuntime = {}) {
     this.arsenal = runtime.arsenal ?? new DefaultArsenal();
@@ -107,9 +114,16 @@ export class DelegatingCapabilityTool {
     this.taintTracker = runtime.taintTracker ?? globalAgentContextTaintTracker;
     this.selectTransport = runtime.selectTransport ?? failClosedTransportDecision;
     this.isolation = runtime.isolation ?? null;
+    this.reliabilityLedger = runtime.reliabilityLedger ?? null;
   }
 
   public async delegate(request: DelegationRequest): Promise<DelegationOutcome> {
+    const outcome = await this.runDelegation(request);
+    this.recordReliabilityOutcome(outcome);
+    return outcome;
+  }
+
+  private async runDelegation(request: DelegationRequest): Promise<DelegationOutcome> {
     const capabilityId = String(request.capabilityId || '').trim();
     const manifest = this.arsenal.resolve(capabilityId);
     if (!manifest) {
@@ -228,5 +242,41 @@ export class DelegatingCapabilityTool {
       reason: delegated ? decision.reason : `Gateway invoke ended with status "${receipt.status}". ${decision.reason}`,
       receipt,
     };
+  }
+
+  /**
+   * Structural outcome classification — the tool KNOWS at which gate the
+   * delegation stopped, so zero parsing or guessing: a completed receipt is
+   * a success; a 'failed' receipt is the canonical environmental failure
+   * class for external execution (timeouts, refused sockets); every other
+   * stop (taint, transport, isolation preparation, approval blocks and
+   * dry-run previews) is the armor saying no — a governed refusal that
+   * never touches the agent's technical reputation.
+   */
+  private classifyDelegationOutcome(outcome: DelegationOutcome): ExecutionOutcomeKind {
+    if (outcome.status === 'delegated') {
+      return 'succeeded';
+    }
+    const receipt = (outcome.receipt ?? null) as { status?: unknown } | null;
+    if (receipt && typeof receipt.status === 'string' && receipt.status === 'failed') {
+      return 'transient-failure';
+    }
+    return 'governed-refusal';
+  }
+
+  private recordReliabilityOutcome(outcome: DelegationOutcome): void {
+    if (!this.reliabilityLedger) {
+      return;
+    }
+    const agentId = outcome.provenance ? parseAgentIdFromProvenance(outcome.provenance) : null;
+    if (!agentId) {
+      return;
+    }
+    this.reliabilityLedger.recordOutcome({
+      agentId,
+      kind: this.classifyDelegationOutcome(outcome),
+      summary: `delegation of ${outcome.capabilityId} ended ${outcome.status}: ${outcome.reason}`,
+      source: 'delegating-capability-tool',
+    });
   }
 }

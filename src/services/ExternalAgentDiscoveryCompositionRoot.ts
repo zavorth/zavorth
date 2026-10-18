@@ -37,8 +37,15 @@ import { IsolationPlaneManagerService } from '../infrastructure/execution/isolat
 import { ProcessDirectIsolationRuntimeAdapter } from '../infrastructure/execution/isolation/ProcessDirectIsolationRuntimeAdapter.js';
 import { AgentIsolationPreparerService } from '../infrastructure/execution/isolation/AgentIsolationPreparerService.js';
 import { buildDelegatedCapabilityManifests } from '../domain/orchestration/capabilities/DelegatedCapabilityBridge.js';
+import type { DelegatedCapabilityManifest } from '../domain/orchestration/capabilities/DelegatedCapabilityManifest.js';
 import { DelegatedCapabilityArsenalService } from '../domain/orchestration/capabilities/DelegatedCapabilityArsenalService.js';
 import { DelegatingCapabilityTool } from '../domain/orchestration/capabilities/DelegatingCapabilityTool.js';
+import { AgentReliabilityLedger } from '../domain/execution/health/AgentReliabilityLedger.js';
+import {
+  createNoopSemanticEnrichmentPort,
+  parseSemanticEnrichment,
+  type ISemanticEnrichmentPort,
+} from '../domain/ecosystem/domain/contracts/ISemanticEnrichmentPort.js';
 import { getSharedComposedCapabilitySearchAdapter } from '../domain/ecosystem/infrastructure/retrieval/SharedComposedCapabilitySearchAdapter.js';
 import { TransportSelectionPolicy } from '../application/external-agents/TransportSelectionPolicy.js';
 import type { TransportCapabilityDeclaration } from '../application/external-agents/TransportSelectionPolicy.js';
@@ -46,8 +53,14 @@ import type { TransportKind } from '../domain/external-agents/TransportKind.js';
 import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { logger } from '../logger.js';
 
+/** The structural gateway surface the composition actually consumes. */
+export type GatewayCompositionPort = Pick<
+  ZavorthExternalAgentGatewayService,
+  'invoke' | 'buildRegistrySnapshot' | 'registerProfile'
+>;
+
 export interface ExternalAgentDiscoveryComposition {
-  readonly gateway: ZavorthExternalAgentGatewayService;
+  readonly gateway: GatewayCompositionPort;
   readonly cacheStore: ExternalAgentDiscoveryCacheStore;
   readonly sources: {
     readonly workspace: WorkspaceManifestDiscoverySource;
@@ -73,6 +86,8 @@ export interface ExternalAgentDiscoveryComposition {
   readonly isolationManager: IsolationPlaneManagerService;
   readonly isolationPreparer: AgentIsolationPreparerService;
   readonly delegatingTool: DelegatingCapabilityTool;
+  /** Shared lean reliability ledger (P7.a.2): tool records, arsenal exposes. */
+  readonly reliabilityLedger: AgentReliabilityLedger;
   /** Republishes every registered agent's capabilities into the arsenal. */
   refreshDelegatedArsenal(): Promise<number>;
 }
@@ -81,11 +96,17 @@ export interface ExternalAgentDiscoveryCompositionRootRuntime {
   readonly projectRoot?: string;
   readonly registryFile?: string;
   /** Overrides the shared gateway (tests, alternative compositions). */
-  readonly gateway?: ZavorthExternalAgentGatewayService;
+  readonly gateway?: GatewayCompositionPort;
   /** Triage chat port; default bridges the canonical LLM runtime. null disables triage (fail-closed). */
   readonly triageChat?: DiscoveryTriageChat | null;
   /** Isolation degradation policy (default: fail-closed, no degradation). */
   readonly allowDegradationTo?: IsolationPlaneKind | null;
+  /**
+   * Registration-time semantic enrichment (P7.a.2): when provided, runs
+   * ONCE per discovered capability inside refreshDelegatedArsenal —
+   * never in the query path. Default is the no-op port; null disables.
+   */
+  readonly semanticEnrichment?: ISemanticEnrichmentPort | null;
   readonly now?: () => Date;
 }
 
@@ -100,7 +121,7 @@ function firstNonEmpty(...values: ReadonlyArray<string | null | undefined>): str
 }
 
 function transportDeclarationsFor(
-  gateway: ZavorthExternalAgentGatewayService,
+  gateway: GatewayCompositionPort,
   agentId: string,
 ): readonly TransportCapabilityDeclaration[] {
   try {
@@ -125,8 +146,9 @@ function transportDeclarationsFor(
 }
 
 async function refreshDelegatedArsenalFromRegistry(
-  gateway: ZavorthExternalAgentGatewayService,
+  gateway: GatewayCompositionPort,
   arsenal: DelegatedCapabilityArsenalService,
+  enrichment: ISemanticEnrichmentPort | null,
 ): Promise<number> {
   let profiles: ReturnType<ZavorthExternalAgentGatewayService['buildRegistrySnapshot']>['profiles'];
   try {
@@ -162,9 +184,50 @@ async function refreshDelegatedArsenalFromRegistry(
       operationalConstraints: [],
       rationale: `registered external agent profile (adapter ${profile.adapter})`,
     };
-    published += await arsenal.publish(buildDelegatedCapabilityManifests(profile.id, [{ candidate, assessment }]));
+    let manifests = buildDelegatedCapabilityManifests(profile.id, [{ candidate, assessment }]);
+    if (enrichment !== null && manifests.length > 0) {
+      manifests = await enrichManifestsWithSemanticTags(manifests, enrichment);
+    }
+    published += await arsenal.publish(manifests);
   }
   return published;
+}
+
+/**
+ * Index-time semantic enrichment (P7.a.2): runs ONCE per discovered
+ * capability inside the refresh — never in the query path. Rejected
+ * (hallucinated) or failing enrichment degrades to the un-enriched
+ * manifest with a warning: the catalog never blocks on semantics.
+ */
+async function enrichManifestsWithSemanticTags(
+  manifests: readonly DelegatedCapabilityManifest[],
+  enrichment: ISemanticEnrichmentPort,
+): Promise<readonly DelegatedCapabilityManifest[]> {
+  const enriched: DelegatedCapabilityManifest[] = [];
+  for (const manifest of manifests) {
+    try {
+      const raw = await enrichment.enrich(manifest);
+      const parsed = parseSemanticEnrichment(raw);
+      if (!parsed) {
+        logger.warn(
+          `[ExternalAgentDiscoveryCompositionRoot] Semantic enrichment rejected for ${manifest.capabilityId}; publishing un-enriched`,
+        );
+        enriched.push(manifest);
+        continue;
+      }
+      enriched.push({
+        ...manifest,
+        tags: [...new Set([...manifest.tags, ...parsed.semanticTags])],
+      });
+    } catch (error: unknown) {
+      logger.warn(
+        `[ExternalAgentDiscoveryCompositionRoot] Semantic enrichment failed for ${manifest.capabilityId}; publishing un-enriched`,
+        error,
+      );
+      enriched.push(manifest);
+    }
+  }
+  return enriched;
 }
 
 function buildComposition(
@@ -208,9 +271,13 @@ function buildComposition(
         ? new LlmRuntimeTriageChat(new LlmRuntimeService())
         : runtime.triageChat,
   });
+  // The ledger consumes an epoch-ms clock; the composition's injectable
+  // now() returns a Date — the boundary converts once, here.
+  const reliabilityLedger = new AgentReliabilityLedger({ now: () => now().getTime() });
   const registration = new DiscoveryRegistrationService({ gateway });
   const arsenal = new DelegatedCapabilityArsenalService({
     port: getSharedComposedCapabilitySearchAdapter().forSource('delegated-arsenal'),
+    health: reliabilityLedger,
   });
 
   const isolationManager = new IsolationPlaneManagerService();
@@ -228,10 +295,15 @@ function buildComposition(
     selectTransport: (agentId: string) =>
       transportPolicy.select(transportDeclarationsFor(gateway, agentId)),
     isolation: isolationPreparer,
+    reliabilityLedger,
   });
 
+  const semanticEnrichment =
+    runtime.semanticEnrichment === undefined
+      ? createNoopSemanticEnrichmentPort()
+      : runtime.semanticEnrichment;
   const refreshDelegatedArsenal = (): Promise<number> =>
-    refreshDelegatedArsenalFromRegistry(gateway, arsenal);
+    refreshDelegatedArsenalFromRegistry(gateway, arsenal, semanticEnrichment);
 
   const composition: ExternalAgentDiscoveryComposition = {
     gateway,
@@ -245,6 +317,7 @@ function buildComposition(
     isolationManager,
     isolationPreparer,
     delegatingTool,
+    reliabilityLedger,
     refreshDelegatedArsenal,
   };
 

@@ -11,15 +11,23 @@ import {
   toSearchManifest,
   type DelegatedCapabilityManifest,
 } from './DelegatedCapabilityManifest.js';
+import type {
+  AgentReliabilityLedger,
+  CapabilityHealthFacet,
+} from '../../execution/health/AgentReliabilityLedger.js';
 
 export interface DelegatedCapabilityMatch {
   readonly match: ScoredCapabilityMatch;
   readonly manifest: DelegatedCapabilityManifest;
+  /** Objective health telemetry for pilot inspection (null when no ledger is wired). */
+  readonly healthFacet: CapabilityHealthFacet | null;
 }
 
 export interface DelegatedCapabilityArsenalRuntime {
   /** Retrieval port; defaults to the house offline-first deterministic adapter. */
   readonly port?: ICapabilitySearchPort;
+  /** Lean reliability ledger (P7.a.2): when wired, every search result carries the agent's health facet. */
+  readonly health?: Pick<AgentReliabilityLedger, 'healthFacetForAgent'> | null;
 }
 
 /**
@@ -35,10 +43,12 @@ export interface DelegatedCapabilityArsenalRuntime {
  */
 export class DelegatedCapabilityArsenalService {
   private readonly port: ICapabilitySearchPort;
+  private readonly health: Pick<AgentReliabilityLedger, 'healthFacetForAgent'> | null;
   private readonly catalog = new Map<string, DelegatedCapabilityManifest>();
 
   constructor(runtime: DelegatedCapabilityArsenalRuntime = {}) {
     this.port = runtime.port ?? new LocalDeterministicSearchAdapter();
+    this.health = runtime.health ?? null;
   }
 
   /**
@@ -76,9 +86,18 @@ export class DelegatedCapabilityArsenalService {
         // Evicted/disconnected agent: out of the live mirror, out of the answer.
         continue;
       }
-      live.push({ match, manifest });
+      live.push({ match, manifest, healthFacet: this.healthFacetFor(manifest) });
     }
     return live;
+  }
+
+  /** Joins the agent's health facet into the result when a ledger is wired. */
+  private healthFacetFor(manifest: DelegatedCapabilityManifest): CapabilityHealthFacet | null {
+    if (!this.health) {
+      return null;
+    }
+    const agentId = parseAgentIdFromProvenance(manifest.provenance);
+    return agentId ? this.health.healthFacetForAgent(agentId) : null;
   }
 
   /** Removes every capability of an agent from the live mirror. */

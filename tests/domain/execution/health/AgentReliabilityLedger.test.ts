@@ -1,4 +1,8 @@
-import { AgentReliabilityLedger } from '../../../../src/domain/execution/health/AgentReliabilityLedger.js';
+import {
+  AgentReliabilityLedger,
+  formatCapabilityHealthFacet,
+} from '../../../../src/domain/execution/health/AgentReliabilityLedger.js';
+import type { CapabilityHealthFacet } from '../../../../src/domain/execution/health/AgentReliabilityLedger.js';
 
 const T0 = 1_780_000_000_000;
 
@@ -129,5 +133,49 @@ describe('AgentReliabilityLedger (P7.a.1 — facts, not equations)', () => {
       lastFailure: null,
       observedTechnicalOutcomes: 0,
     });
+  });
+});
+
+describe('formatCapabilityHealthFacet (P7.a.2 legible telemetry for the pilot)', () => {
+  const CLEAN: CapabilityHealthFacet = {
+    agentId: 'discovery-demo-cli',
+    health: 'ok',
+    lastFailure: null,
+    observedTechnicalOutcomes: 3,
+  };
+
+  it('renders a clean ok facet as a single chat-ready line', () => {
+    expect(formatCapabilityHealthFacet(CLEAN)).toBe(
+      'Health: ok — no recent technical failures (3 fact(s) retained).',
+    );
+  });
+
+  it('renders the last failure with relative age, category and receipt', () => {
+    const NOW = 1_780_003_600_000;
+    const degraded: CapabilityHealthFacet = {
+      agentId: 'discovery-demo-cli',
+      health: 'degraded',
+      lastFailure: {
+        kind: 'deterministic-failure',
+        at: NOW - 3_600_000,
+        summary: 'invalid argument: --flag expected a value',
+      },
+      observedTechnicalOutcomes: 2,
+    };
+    expect(formatCapabilityHealthFacet(degraded, { now: () => NOW })).toBe(
+      'Health: degraded — last failure 1h ago (deterministic-failure): invalid argument: --flag expected a value',
+    );
+  });
+
+  it('buckets ages into seconds and minutes deterministically', () => {
+    const NOW = 1_780_000_000_000;
+    const facetFor = (ageMs: number): CapabilityHealthFacet => ({
+      agentId: 'demo',
+      health: 'degraded',
+      lastFailure: { kind: 'transient-failure', at: NOW - ageMs, summary: 'socket hang up' },
+      observedTechnicalOutcomes: 1,
+    });
+    expect(formatCapabilityHealthFacet(facetFor(45_000), { now: () => NOW })).toContain('45s ago');
+    expect(formatCapabilityHealthFacet(facetFor(5 * 60_000), { now: () => NOW })).toContain('5min ago');
   });
 });

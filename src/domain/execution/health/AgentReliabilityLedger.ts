@@ -175,3 +175,29 @@ export class AgentReliabilityLedger {
     return null;
   }
 }
+
+/** Renders one facet as a single legible line for chat surfaces. */
+export function formatCapabilityHealthFacet(
+  facet: CapabilityHealthFacet,
+  options: { now?: () => number } = {},
+): string {
+  const now = options.now ?? (() => Date.now());
+  if (facet.health === 'ok' && !facet.lastFailure) {
+    return `Health: ok — no recent technical failures (${facet.observedTechnicalOutcomes} fact(s) retained).`;
+  }
+  const failure = facet.lastFailure;
+  if (!failure) {
+    return `Health: ${facet.health}.`;
+  }
+  return `Health: ${facet.health} — last failure ${formatAge(Math.max(0, now() - failure.at))} ago (${failure.kind}): ${failure.summary}`;
+}
+
+function formatAge(ageMs: number): string {
+  if (ageMs < 60_000) {
+    return `${Math.max(1, Math.round(ageMs / 1_000))}s`;
+  }
+  if (ageMs < 3_600_000) {
+    return `${Math.round(ageMs / 60_000)}min`;
+  }
+  return `${Math.round(ageMs / 3_600_000)}h`;
+}

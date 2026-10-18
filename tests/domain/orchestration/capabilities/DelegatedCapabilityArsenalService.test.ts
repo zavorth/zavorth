@@ -115,4 +115,85 @@ describe('DelegatedCapabilityArsenalService (P1.c live mirror + port wiring)', (
     expect(arsenal.list()).toHaveLength(1);
     expect(arsenal.resolve('external:discovery-demo-cli:tool.search')?.estimatedCostHint).toBe(2);
   });
+
+  it('joins the agent health facet into search results when a ledger is wired', async () => {
+    const facet = {
+      agentId: 'discovery-demo-cli',
+      health: 'degraded' as const,
+      lastFailure: { kind: 'transient-failure' as const, at: 123, summary: 'socket hang up' },
+      observedTechnicalOutcomes: 1,
+    };
+    const { port, setResults } = stubPort();
+    setResults([
+      {
+        capabilityId: 'external:discovery-demo-cli:tool.search',
+        score: 1,
+        matchKind: 'lexical',
+        provenance: 'local-deterministic',
+      },
+    ]);
+    const arsenal = new DelegatedCapabilityArsenalService({
+      port,
+      health: {
+        healthFacetForAgent: (agentId: string) =>
+          agentId === 'discovery-demo-cli' ? facet : null,
+      },
+    });
+    await arsenal.publish([manifest()]);
+
+    const matches = await arsenal.search('anything');
+    expect(matches[0]?.healthFacet).toEqual(facet);
+  });
+
+  it('returns null health facets when no ledger is wired', async () => {
+    const { port, setResults } = stubPort();
+    setResults([
+      {
+        capabilityId: 'external:discovery-demo-cli:tool.search',
+        score: 1,
+        matchKind: 'lexical',
+        provenance: 'local-deterministic',
+      },
+    ]);
+    const arsenal = new DelegatedCapabilityArsenalService({ port });
+    await arsenal.publish([manifest()]);
+
+    const matches = await arsenal.search('anything');
+    expect(matches[0]?.healthFacet).toBeNull();
+  });
+
+  it('isolates health facets per agent inside one search answer', async () => {
+    const { port, setResults } = stubPort();
+    setResults([
+      {
+        capabilityId: 'external:agent-a:reconcile',
+        score: 0.9,
+        matchKind: 'lexical',
+        provenance: 'local-deterministic',
+      },
+      {
+        capabilityId: 'external:agent-b:deploy',
+        score: 0.8,
+        matchKind: 'lexical',
+        provenance: 'local-deterministic',
+      },
+    ]);
+    const arsenal = new DelegatedCapabilityArsenalService({
+      port,
+      health: {
+        healthFacetForAgent: (agentId: string) =>
+          agentId === 'agent-a'
+            ? { agentId, health: 'ok', lastFailure: null, observedTechnicalOutcomes: 0 }
+            : { agentId, health: 'offline', lastFailure: { kind: 'transient-failure', at: 9, summary: 'connection refused' }, observedTechnicalOutcomes: 3 },
+      },
+    });
+    await arsenal.publish([
+      manifest({ capabilityId: 'external:agent-a:reconcile', provenance: 'external:agent-a', description: 'runs invoice reconciliation' }),
+      manifest({ capabilityId: 'external:agent-b:deploy', provenance: 'external:agent-b', description: 'performs kube deployment' }),
+    ]);
+
+    const matches = await arsenal.search('anything');
+    expect(matches[0]?.healthFacet?.health).toBe('ok');
+    expect(matches[1]?.healthFacet?.health).toBe('offline');
+  });
 });
