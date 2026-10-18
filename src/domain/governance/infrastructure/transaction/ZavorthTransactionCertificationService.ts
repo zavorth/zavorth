@@ -107,7 +107,7 @@ export class ZavorthTransactionCertificationService {
       gates,
       scenarios,
       safety: SAFETY,
-      nextAction: 'Owner-Gated Live Candidate Envelope',
+      nextAction: 'Just-in-time unified decision card',
     };
   }
 
@@ -208,12 +208,14 @@ function buildScenarioSpecs(): CertificationScenarioSpec[] {
   return [
     {
       id: 'web-trade-approval',
-      label: 'Web trade stops at approval gate.',
+      label: 'Web trade stops at the unified approval gate.',
       surface: 'web',
       input: () => ({
         text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
         kind: 'execute-trade',
         actionKind: 'trade-order',
+        // Model-inferred structured fields (any language; never keyword-matched).
+        target: { label: 'ETH', symbol: 'ETH' },
         surface: 'web',
         mode: 'paper',
       }),
@@ -235,6 +237,7 @@ function buildScenarioSpecs(): CertificationScenarioSpec[] {
         text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
         kind: 'execute-trade',
         actionKind: 'trade-order',
+        target: { label: 'ETH', symbol: 'ETH' },
         surface: 'api',
         approve: true,
         mode: 'paper',
@@ -259,6 +262,7 @@ function buildScenarioSpecs(): CertificationScenarioSpec[] {
         text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
         kind: 'execute-trade',
         actionKind: 'trade-order',
+        target: { label: 'ETH', symbol: 'ETH' },
         surface: 'cli',
         approve: true,
         mode: 'paper',
@@ -283,6 +287,8 @@ function buildScenarioSpecs(): CertificationScenarioSpec[] {
         text: 'Monitor notebook below R$3500 and notify me.',
         kind: 'monitor-price',
         actionKind: 'price-monitor',
+        target: { label: 'notebook' },
+        conditions: [{ kind: 'price-below', value: 3500, unit: 'BRL', rawText: 'below R$3500' }],
         surface: 'telegram',
         mode: 'sandbox',
       }),

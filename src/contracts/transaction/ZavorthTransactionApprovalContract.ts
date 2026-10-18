@@ -18,7 +18,8 @@ export type ZavorthTransactionApprovalLedgerEntryKind =
   | 'preview-recorded'
   | 'approval-granted'
   | 'approval-rejected'
-  | 'approval-blocked';
+  | 'approval-blocked'
+  | 'execution-settled';
 
 export type ZavorthTransactionApprovalActor = 'owner' | 'operator' | 'system';
 
@@ -64,6 +65,44 @@ export type ZavorthTransactionApprovalLedgerEntry = {
   receipts: string[];
 };
 
+/**
+ * Durable execution receipt for the just-in-time atomic settle operation.
+ * Same signed, digest-chained JSONL ledger as decision entries — this is the
+ * receipt trail for consent → security lease → lazy promotion → settlement,
+ * and it powers first-real-execution signaling on the unified decision card.
+ */
+export type ZavorthTransactionExecutionLedgerEntry = {
+  version: typeof ZAVORTH_TRANSACTION_APPROVAL_CONTRACT_VERSION;
+  id: string;
+  createdAt: string;
+  kind: 'execution-settled';
+  previewId: string;
+  approvalId?: string;
+  actor: ZavorthTransactionApprovalActor;
+  reason: string;
+  actionKind: ZavorthTransactionActionKind;
+  targetLabel: string;
+  riskLevel: ZavorthTransactionRiskLevel;
+  connectorId: string;
+  connectorMode: 'paper' | 'live';
+  executionId: string;
+  /** Signed approval-ledger entry id that acted as the security lease. */
+  securityLeaseEntryId: string;
+  /** Approval-harness decision receipt id (consent proof). */
+  approvalReceiptId: string;
+  settlementStatus: 'executed' | 'paper_simulated' | 'failed';
+  settlementReceipt: string;
+  amount: number | null;
+  currency: string | null;
+  firstRealExecution: boolean;
+  liveActionApplied: boolean;
+  previousEntryDigest?: string;
+  payloadDigest: string;
+  signature: string;
+  signatureSource: ZavorthTransactionApprovalSignatureSource;
+  receipts: string[];
+};
+
 export type ZavorthTransactionApprovalDecisionInput = {
   preview: ZavorthTransactionPreview;
   decision: ZavorthTransactionApprovalDecision;
@@ -79,8 +118,9 @@ export type ZavorthTransactionApprovalLedgerSummary = {
   approvalsGranted: number;
   approvalsRejected: number;
   approvalsBlocked: number;
-  liveActionsApplied: 0;
-  executableEntries: 0;
+  executionsSettled: number;
+  liveActionsApplied: number;
+  executableEntries: number;
   latestEntryId: string | null;
   latestEntryDigest: string | null;
 };
@@ -97,12 +137,13 @@ export function buildZavorthTransactionApprovalContractSnapshot(): ZavorthTransa
   return {
     version: ZAVORTH_TRANSACTION_APPROVAL_CONTRACT_VERSION,
     summary: 'Signed approval ledger contract for Zavorth Transaction Plane Approval gate.',
-    ledgerEntryKinds: ['preview-recorded', 'approval-granted', 'approval-rejected', 'approval-blocked'],
+    ledgerEntryKinds: ['preview-recorded', 'approval-granted', 'approval-rejected', 'approval-blocked', 'execution-settled'],
     decisions: ['approved', 'rejected'],
     invariants: [
       'Approval ledger entries are append-only JSONL records.',
       'Approving a preview in Approval gate does not execute a transaction.',
       'Approved previews still report liveExecutionAuthorized=false until a later connector execution phase.',
+      'Execution-settled entries are signed durable receipts produced only by the atomic just-in-time settle operation.',
       'Blocked or clarification-needed previews cannot become approval-granted.',
       'Every entry includes payload digest, signature and previous-entry digest for auditability.',
       'Raw secrets must never appear in approval ledger entries.',

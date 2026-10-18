@@ -56,11 +56,12 @@ describe('ZavorthTransactionZavorthControlProjectionService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       surface: 'web',
       mode: 'paper',
     });
 
-    expect(projection.version).toBe('zavorth-transaction-zavorthControl/checkpoint-8');
+    expect(projection.version).toBe('zavorth-transaction-zavorthControl/gate-8');
     expect(projection.status).toBe('approval-required');
     expect(projection.tone).toBe('attention');
     expect(projection.lanes.map((lane) => lane.kind)).toEqual([
@@ -129,6 +130,7 @@ describe('ZavorthTransactionZavorthControlProjectionService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       surface: 'api',
       approve: true,
       mode: 'paper',
@@ -141,7 +143,7 @@ describe('ZavorthTransactionZavorthControlProjectionService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           kind: 'connector',
-          status: 'simulated',
+          status: 'dryRun',
           severity: 'success',
         }),
         expect.objectContaining({
@@ -166,6 +168,8 @@ describe('ZavorthTransactionZavorthControlProjectionService', () => {
       text: 'Monitor notebook below R$3500 and notify me.',
       kind: 'monitor-price',
       actionKind: 'price-monitor',
+      target: { label: 'notebook' },
+      conditions: [{ kind: 'price-below', value: 3500, unit: 'BRL', rawText: 'below R$3500' }],
       surface: 'telegram',
       mode: 'sandbox',
     });
@@ -182,7 +186,7 @@ describe('ZavorthTransactionZavorthControlProjectionService', () => {
       expect.arrayContaining([
         expect.objectContaining({
           channel: 'telegram',
-          body: expect.stringContaining('Simulado'),
+          body: expect.stringContaining('Simulation'),
         }),
       ]),
     );

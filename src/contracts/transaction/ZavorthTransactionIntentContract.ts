@@ -124,6 +124,20 @@ export type ZavorthTransactionIntentParseInput = {
   actionKind?: ZavorthTransactionActionKind;
   /** Structured target kind only — free text never activates target kinds. */
   targetKind?: ZavorthTransactionIntentTargetKind;
+  /**
+   * Model-inferred structured target (label/symbol in any language). The
+   * production model layer supplies this from natural language; the plane
+   * never keyword-matches free text.
+   */
+  target?: {
+    label: string;
+    symbol?: string;
+    vendorHints?: string[];
+  };
+  /** Model-inferred execution conditions, authoritative when present. */
+  conditions?: ZavorthTransactionIntentCondition[];
+  /** Model-inferred execution window, authoritative when present. */
+  window?: ZavorthTransactionIntentWindow;
   channel?: string;
   sessionId?: string;
   now?: Date;
@@ -221,6 +235,7 @@ export function buildZavorthTransactionIntentContractSnapshot(): ZavorthTransact
     invariants: [
       'Intent parsing never executes a transaction.',
       'Free text never activates transaction kind; only structured kind/actionKind/targetKind may set product intent.',
+      'Target labels, conditions and windows come from model-inferred structured input in any language — never from keyword regex.',
       'Raw secrets are redacted before intent output is persisted or displayed.',
       'Real-money actions are routed to preview or approval proposal, never direct execution.',
       'Every parsed intent carries a Transaction Plane safety decision.',

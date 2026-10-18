@@ -48,6 +48,7 @@ describe('ZavorthTransactionRuntimeOrchestratorService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       mode: 'paper',
     });
 
@@ -73,6 +74,7 @@ describe('ZavorthTransactionRuntimeOrchestratorService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       approve: true,
       mode: 'paper',
       credentialRef: credential.record?.ref,
@@ -81,9 +83,9 @@ describe('ZavorthTransactionRuntimeOrchestratorService', () => {
     expect(result.status).toBe('simulated');
     expect(result.approvalEntry?.kind).toBe('approval-granted');
     expect(result.credentialValidation?.status).toBe('ready');
-    expect(result.connectorRun?.status).toBe('simulated');
+    expect(result.connectorRun?.status).toBe('dryRun');
     expect(result.connectorRun?.payload?.credentialRef).toBe(credential.record?.ref);
-    expect(result.stageReceipts.map((receipt) => receipt.stage)).toEqual(
+    expect(result.phaseReceipts.map((receipt) => receipt.phase)).toEqual(
       expect.arrayContaining(['intent', 'preview', 'approval-ledger', 'credential-validation', 'typed-connector']),
     );
     expect(result.externalSideEffects).toBe(false);
@@ -96,6 +98,7 @@ describe('ZavorthTransactionRuntimeOrchestratorService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       approve: true,
       mode: 'paper',
       requireCredential: true,
@@ -111,6 +114,7 @@ describe('ZavorthTransactionRuntimeOrchestratorService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       approve: true,
       mode: 'paper',
       credentialRef: 'vault://zavorth/transaction/exchange/missing-ref',
@@ -126,6 +130,8 @@ describe('ZavorthTransactionRuntimeOrchestratorService', () => {
       text: 'Monitor notebook below R$3500 and notify me.',
       kind: 'monitor-price',
       actionKind: 'price-monitor',
+      target: { label: 'notebook' },
+      conditions: [{ kind: 'price-below', value: 3500, unit: 'BRL', rawText: 'below R$3500' }],
       mode: 'sandbox',
     });
 

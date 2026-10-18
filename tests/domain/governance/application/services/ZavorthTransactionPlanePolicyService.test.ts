@@ -1,7 +1,7 @@
 import { ZavorthTransactionPlanePolicyService } from '../../../../../src/domain/governance/application/services/ZavorthTransactionPlanePolicyService';
 
 describe('ZavorthTransactionPlanePolicyService', () => {
-  it('builds a ready transaction-plane policy snapshot', () => {
+  it('builds a ready transaction-plane policy snapshot with just-in-time lazy promotion', () => {
     const service = new ZavorthTransactionPlanePolicyService();
     const snapshot = service.buildSnapshot(new Date('2026-05-11T00:00:00.000Z'));
 
@@ -9,6 +9,8 @@ describe('ZavorthTransactionPlanePolicyService', () => {
     expect(snapshot.generatedAt).toBe('2026-05-11T00:00:00.000Z');
     expect(snapshot.securityContract).toEqual(expect.objectContaining({
       liveExecutionAuthorizedByDefault: false,
+      lazyLivePromotion: true,
+      unifiedDecisionCardRequired: true,
       llmDirectExecutionAllowed: false,
       realMoneyRequiresExplicitApproval: true,
       rawSecretPersistenceAllowed: false,
@@ -22,6 +24,8 @@ describe('ZavorthTransactionPlanePolicyService', () => {
 
     expect(report).toContain('Security contract security contract');
     expect(report).toContain('llm direct execution: blocked');
+    expect(report).toContain('live promotion: lazy-at-point-of-use (no pre-activation step)');
+    expect(report).toContain('human decision: unified-decision-card (single card, 1-click or natural confirmation)');
     expect(report).toContain('real money approval: required');
     expect(report).toContain('critical value movement: blocked-by-default');
   });

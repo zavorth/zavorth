@@ -5,7 +5,6 @@ import { ZavorthPaperPaymentConnector } from '../../../src/domain/governance/inf
 import { ZavorthTransactionApprovalLedgerService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService';
 import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService';
 import { NeedsConnectorError } from '../../../src/contracts/transaction/ZavorthPaymentConnectorContract.js';
-import { ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE } from '../../../src/contracts/ZavorthTransactionLiveExecutorGateContract.js';
 
 describe('Phase 14 F14.3: Certified Typed PaymentConnector (Paper → Live)', () => {
   let tmpDir: string;
@@ -93,7 +92,7 @@ describe('Phase 14 F14.3: Certified Typed PaymentConnector (Paper → Live)', ()
     expect(approvedEntries[0].id).toBe(execution.ledgerEntryId);
   });
 
-  it('enforces live safeguards: rejects execution without allowLive or owner phrase', async () => {
+  it('enforces live safeguards: rejects execution without allowLive or signed consent artifact', async () => {
     const connector = new ZavorthPaperPaymentConnector({ ledgerService, mode: 'live', maxLiveSymbolicAmount: 5.0 });
     await connector.initIntent({
       intentId: 'intent-live-unconfirmed',
@@ -111,14 +110,13 @@ describe('Phase 14 F14.3: Certified Typed PaymentConnector (Paper → Live)', ()
     expect(rejectedNoLive.status).toBe('rejected');
     expect(rejectedNoLive.error).toContain('allowLive flag is required');
 
-    // Case 2: Wrong owner phrase
-    const rejectedWrongPhrase = await connector.execute({
+    // Case 2: allowLive without the signed consent artifact from the unified decision card
+    const rejectedNoConsentArtifact = await connector.execute({
       intentId: 'intent-live-unconfirmed',
       allowLive: true,
-      ownerPhrase: 'wrong phrase',
     });
-    expect(rejectedWrongPhrase.status).toBe('rejected');
-    expect(rejectedWrongPhrase.error).toContain('explicit owner confirmation phrase required');
+    expect(rejectedNoConsentArtifact.status).toBe('rejected');
+    expect(rejectedNoConsentArtifact.error).toContain('signed consent artifact (approvalToken)');
 
     // Case 3: Exceeding symbolic limit ($5.00)
     await connector.initIntent({
@@ -131,13 +129,14 @@ describe('Phase 14 F14.3: Certified Typed PaymentConnector (Paper → Live)', ()
     const rejectedLarge = await connector.execute({
       intentId: 'intent-live-too-large',
       allowLive: true,
-      ownerPhrase: ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE,
+      approvalToken: 'ztx-approval-consent-artifact',
+      confirmedByOwner: true,
     });
     expect(rejectedLarge.status).toBe('rejected');
     expect(rejectedLarge.error).toContain('exceeds symbolic maximum');
   });
 
-  it('executes live transaction of symbolic value with explicit approval and reconciles with audited refund', async () => {
+  it('executes live transaction of symbolic value with the signed consent artifact and reconciles with audited refund', async () => {
     const connector = new ZavorthPaperPaymentConnector({ ledgerService, mode: 'live', maxLiveSymbolicAmount: 5.0 });
     await connector.initIntent({
       intentId: 'intent-live-valid',
@@ -150,7 +149,8 @@ describe('Phase 14 F14.3: Certified Typed PaymentConnector (Paper → Live)', ()
     const execution = await connector.execute({
       intentId: 'intent-live-valid',
       allowLive: true,
-      ownerPhrase: ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE,
+      approvalToken: 'ztx-approval-consent-artifact',
+      confirmedByOwner: true,
     });
 
     expect(execution.status).toBe('executed');

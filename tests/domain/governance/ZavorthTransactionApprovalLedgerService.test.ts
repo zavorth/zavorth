@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { ZavorthTransactionApprovalLedgerService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.js';
-import { ZavorthTransactionPreviewService } from '../../../src/services/ZavorthTransactionPreviewService.js';
+import { ZavorthTransactionPreviewService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionPreviewService.js';
 
 const signingKey = 'approval-gate-test-signing-key-000000000000000000000000000000';
 

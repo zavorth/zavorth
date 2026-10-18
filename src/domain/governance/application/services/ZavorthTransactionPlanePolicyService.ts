@@ -13,9 +13,17 @@ export type ZavorthTransactionPlanePolicySnapshot = {
   summary: string;
   contract: ZavorthTransactionPlaneContractSnapshot;
   securityContract: {
-    liveExecutionAuthorizedByDefault: boolean;
+    /**
+     * Live execution is never authorized "by default" — but this is NOT a
+     * pre-activation lock anymore. Connector readiness is verified lazily at
+     * the point of use, and the human decision happens on the unified
+     * decision card (just-in-time progressive escalation).
+     */
+    liveExecutionAuthorizedByDefault: false;
+    lazyLivePromotion: true;
+    unifiedDecisionCardRequired: true;
     llmDirectExecutionAllowed: boolean;
-    realMoneyRequiresExplicitApproval: boolean;
+    realMoneyRequiresExplicitApproval: true;
     rawSecretPersistenceAllowed: false;
     criticalValueMovementBlockedByDefault: boolean;
   };
@@ -31,6 +39,8 @@ export class ZavorthTransactionPlanePolicyService {
       contract,
       securityContract: {
         liveExecutionAuthorizedByDefault: false,
+        lazyLivePromotion: true,
+        unifiedDecisionCardRequired: true,
         llmDirectExecutionAllowed: options?.llmDirectExecutionAllowed ?? false,
         realMoneyRequiresExplicitApproval: true,
         rawSecretPersistenceAllowed: false,
@@ -59,6 +69,8 @@ export class ZavorthTransactionPlanePolicyService {
       `[transaction-plane] status: ${snapshot.status}`,
       `[transaction-plane] summary: ${snapshot.summary}`,
       `[transaction-plane] llm direct execution: ${snapshot.securityContract.llmDirectExecutionAllowed ? 'allowed' : 'blocked'}`,
+      '[transaction-plane] live promotion: lazy-at-point-of-use (no pre-activation step)',
+      '[transaction-plane] human decision: unified-decision-card (single card, 1-click or natural confirmation)',
       `[transaction-plane] real money approval: ${snapshot.securityContract.realMoneyRequiresExplicitApproval ? 'required' : 'not-required'}`,
       `[transaction-plane] critical value movement: ${snapshot.securityContract.criticalValueMovementBlockedByDefault ? 'blocked-by-default' : 'allowed'}`,
       `[transaction-plane] irreversible actions: ${snapshot.contract.irreversibleActions.join(', ')}`,

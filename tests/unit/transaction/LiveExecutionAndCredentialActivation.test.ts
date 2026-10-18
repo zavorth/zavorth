@@ -11,8 +11,8 @@ import { PixBaaSRailAdapter } from '../../../src/domain/governance/infrastructur
 import { PixUserPresenceRailAdapter } from '../../../src/domain/governance/infrastructure/transaction/connectors/pix/PixUserPresenceRailAdapter.js';
 import { BaaIssuanceVirtualCardRailAdapter } from '../../../src/domain/governance/infrastructure/transaction/adapters/BaaIssuanceVirtualCardRailAdapter.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
-import { ZavorthTransactionLiveExecutorGateService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionLiveExecutorGateService.js';
 import { ZavorthTransactionApprovalLedgerService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.js';
+import { ZavorthTransactionJustInTimeExecutionService } from '../../../src/domain/governance/infrastructure/transaction/ZavorthTransactionJustInTimeExecutionService.js';
 import { AgentContextTaintTracker } from '../../../src/domain/security/sentinel/AgentContextTaintTracker.js';
 import type { ValueTransactionIntent } from '../../../src/contracts/transaction/ZavorthTransactionPlaneContract.js';
 
@@ -55,7 +55,7 @@ describe('Live Execution & Credential Activation (Value Hub v3.2 Real-World Plan
   describe('Deterministic Missing Credential Message', () => {
     it('matches the exact canonical user-facing string', () => {
       expect(TRANSACTION_CREDENTIAL_MISSING_MESSAGE).toBe(
-        'Credencial não encontrada. Configure as chaves do seu provedor no .env ou envie pelo cofre.',
+        'Credential not found. Configure your provider keys in .env or send them through the vault.',
       );
     });
   });
@@ -318,18 +318,45 @@ describe('Live Execution & Credential Activation (Value Hub v3.2 Real-World Plan
     });
   });
 
-  describe('ZavorthTransactionLiveExecutorGateService - Dynamic Execution Safety', () => {
-    it('sets dynamic noLiveExecution based on credentials and operator confirmation', () => {
-      const gateService = new ZavorthTransactionLiveExecutorGateService();
-
-      const resultWithoutLive = gateService.prepare({
-        text: 'Pay provider 100 BRL',
-        executeLive: false,
+  describe('ZavorthTransactionJustInTimeExecutionService - Just-in-Time Execution Safety', () => {
+    it('keeps request-time results non-executing and requires the consent artifact for live settlement', async () => {
+      const jitLedger = new ZavorthTransactionApprovalLedgerService({
+        ledgerFile: path.join(tmpDir, 'jit-approval-ledger.jsonl'),
+      });
+      const jitRegistry = new ZavorthTransactionConnectorRegistryService();
+      const { ZavorthPaperPaymentConnector } = await import(
+        '../../../src/domain/governance/infrastructure/transaction/connectors/ZavorthPaperPaymentConnector.js'
+      );
+      jitRegistry.registerPaymentConnector(new ZavorthPaperPaymentConnector({ ledgerService: jitLedger }));
+      const jit = new ZavorthTransactionJustInTimeExecutionService({
+        approvalLedger: jitLedger,
+        connectorRegistry: jitRegistry,
       });
 
-      // When executeLive is false, noLiveExecution is true
-      expect(resultWithoutLive.safety.noLiveExecution).toBe(true);
-      expect(resultWithoutLive.safety.liveExecutionAuthorized).toBe(false);
+      const request = await jit.requestAction({
+        text: 'Pay the hosting bill of 100 BRL',
+        kind: 'pay-bill',
+        actionKind: 'payment-submit',
+        targetLabel: 'hosting bill',
+        amount: 100,
+        currency: 'BRL',
+      });
+
+      // Request-time: readiness verified at the point of use, unified card issued,
+      // but nothing is executed or authorized yet.
+      expect(request.status).toBe('decision-card-issued');
+      expect(request.safety.noPreActivationStep).toBe(true);
+      expect(request.safety.readinessVerifiedAtPointOfUse).toBe(true);
+      expect(request.safety.externalSideEffects).toBe(false);
+      expect(request.safety.liveExecutionAuthorized).toBe(false);
+      expect(request.safety.liveActionApplied).toBe(false);
+      expect(request.card.controls.length).toBeGreaterThan(0);
+
+      // The contract forbids owner phrases and separate activation rituals:
+      // live settlement requires the signed consent artifact from the card.
+      const invariants = jit.buildSnapshot().invariants.join(' ');
+      expect(invariants).toContain('owner phrases and activation rituals are forbidden');
+      expect(invariants).toContain('no separate connector activation step');
     });
   });
 });

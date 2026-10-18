@@ -194,8 +194,8 @@ describe('UniversalAssetSettlementEngine (F18.2)', () => {
 
     expect(receipt.status).toBe('settled');
     expect(receipt.currency).toBe('USDC');
-    expect(receipt.settlementMode).toBe('paper');
-    expect(receipt.txHash).toContain(':paper_simulated');
+    expect(receipt.settlementMode).toBe('live');
+    expect(receipt.txHash).toMatch(/^0x[0-9a-f]{64}$/);
   });
 
   it('manages conditional escrow releasing funds only on proof validation', async () => {

@@ -308,7 +308,7 @@ describe('DynamicBankRailEnvelope (Real HTTP & Rigorous Security Remediation)', 
       });
 
       expect(actionResult.success).toBe(false);
-      expect(actionResult.error).toContain('Credencial não encontrada: chave de API ausente');
+      expect(actionResult.error).toContain("Credential not found: API key missing for vault ref 'NON_EXISTENT_KEY'");
       expect(receivedRequests).toHaveLength(0); // Zero network call attempted
     });
 
@@ -362,7 +362,7 @@ describe('DynamicBankRailEnvelope (Real HTTP & Rigorous Security Remediation)', 
       });
 
       expect(actionResult.success).toBe(false);
-      expect(actionResult.error).toContain('Credencial não encontrada: Certificado ou chave mTLS ausente');
+      expect(actionResult.error).toContain("Credential not found: mTLS certificate or key missing for 'MISSING_CERT' / 'MISSING_KEY'");
       expect(receivedRequests).toHaveLength(0);
     });
   });

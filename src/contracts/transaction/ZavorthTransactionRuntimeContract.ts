@@ -5,8 +5,10 @@ import type {
 } from './ZavorthTransactionConnectorContract.js';
 import type { ZavorthTransactionCredentialValidationResult } from './ZavorthTransactionCredentialContract.js';
 import type {
+  ZavorthTransactionIntentCondition,
   ZavorthTransactionIntentKind,
   ZavorthTransactionIntentTargetKind,
+  ZavorthTransactionIntentWindow,
 } from './ZavorthTransactionIntentContract.js';
 import type { ZavorthTransactionActionKind } from './ZavorthTransactionPlaneContract.js';
 import type { ZavorthTransactionPreview } from './ZavorthTransactionPreviewContract.js';
@@ -34,6 +36,20 @@ export type ZavorthTransactionRuntimeRunInput = {
   kind?: ZavorthTransactionIntentKind;
   actionKind?: ZavorthTransactionActionKind;
   targetKind?: ZavorthTransactionIntentTargetKind;
+  /** Model-inferred structured target label/symbol (any language). */
+  target?: {
+    label: string;
+    symbol?: string;
+    vendorHints?: string[];
+  };
+  /** Model-inferred execution conditions, authoritative when present. */
+  conditions?: ZavorthTransactionIntentCondition[];
+  /** Model-inferred execution window, authoritative when present. */
+  window?: ZavorthTransactionIntentWindow;
+  /** Model-inferred amount, authoritative when present. */
+  amount?: number;
+  /** Model-inferred currency, authoritative when present. */
+  currency?: string;
   channel?: string;
   mode?: ZavorthTransactionConnectorMode;
   approve?: boolean;

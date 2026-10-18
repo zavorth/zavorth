@@ -5,11 +5,12 @@ const now = new Date('2026-05-11T12:00:00.000Z');
 describe('ZavorthTransactionIntentService', () => {
   const service = new ZavorthTransactionIntentService();
 
-  it('parses a governed crypto trade intent from structured kind without executing it', () => {
+  it('parses a governed crypto trade intent from model-inferred structured fields without executing it', () => {
     const result = service.parse({
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       channel: 'web',
       now,
     });
@@ -17,6 +18,7 @@ describe('ZavorthTransactionIntentService', () => {
     expect(result.status).toBe('parsed');
     expect(result.intent.kind).toBe('execute-trade');
     expect(result.intent.actionKind).toBe('trade-order');
+    // Target label comes from model-inferred structured input, never from keyword matching.
     expect(result.intent.target).toEqual(
       expect.objectContaining({
         kind: 'asset',
@@ -30,6 +32,25 @@ describe('ZavorthTransactionIntentService', () => {
         currency: 'BRL',
       }),
     ]);
+    expect(result.intent.naturalFirstRoute).toBe('approval-proposal');
+    expect(result.intent.executionMode).toBe('preview');
+    expect(result.intent.safetyDecision.allowed).toBe(true);
+    expect(result.intent.safetyDecision.status).toBe('simulation-only');
+  });
+
+  it('treats model-inferred conditions and windows as authoritative in any language', () => {
+    const result = service.parse({
+      text: 'manda os créditos quando o preço cair 5%, me confirma antes',
+      kind: 'execute-trade',
+      actionKind: 'trade-order',
+      target: { label: 'ETH' },
+      amount: 300,
+      currency: 'BRL',
+      conditions: [{ kind: 'percent-drop', value: 5, unit: 'percent', rawText: 'quando o preço cair 5%' }],
+      window: { durationText: 'fim do mês', rawText: 'fim do mês' },
+      now,
+    });
+
     expect(result.intent.conditions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -37,15 +58,10 @@ describe('ZavorthTransactionIntentService', () => {
           value: 5,
           unit: 'percent',
         }),
-        expect.objectContaining({
-          kind: 'manual-confirmation',
-        }),
       ]),
     );
-    expect(result.intent.naturalFirstRoute).toBe('approval-proposal');
-    expect(result.intent.executionMode).toBe('preview');
-    expect(result.intent.safetyDecision.allowed).toBe(true);
-    expect(result.intent.safetyDecision.status).toBe('simulation-only');
+    expect(result.intent.window?.durationText).toBe('fim do mês');
+    expect(result.intent.needsClarification).toBe(false);
   });
 
   it('parses price monitoring as a tool preview intent when kind is structured', () => {
@@ -53,6 +69,8 @@ describe('ZavorthTransactionIntentService', () => {
       text: 'Monitor notebook below R$3500 and notify me.',
       kind: 'monitor-price',
       actionKind: 'price-monitor',
+      target: { label: 'notebook' },
+      conditions: [{ kind: 'price-below', value: 3500, unit: 'BRL', rawText: 'below R$3500' }],
       channel: 'telegram',
       now,
     });
@@ -109,7 +127,7 @@ describe('ZavorthTransactionIntentService', () => {
 
     expect(result.intent.kind).toBe('purchase-product');
     expect(result.intent.needsClarification).toBe(true);
-    expect(result.intent.extraction.missingFields).toEqual(expect.arrayContaining(['target', 'amount_or_limit']));
+    expect(result.intent.extraction.missingFields).toEqual(expect.arrayContaining(['amount_or_limit']));
     expect(result.intent.clarifyingQuestions.length).toBeGreaterThan(0);
   });
 
@@ -138,7 +156,6 @@ describe('ZavorthTransactionIntentService', () => {
     expect(result.intent.kind).toBe('cancel-subscription');
     expect(result.intent.actionKind).toBe('subscription-cancel');
     expect(result.intent.naturalFirstRoute).toBe('approval-proposal');
-    expect(result.intent.window?.durationText).toBe('end of month');
     expect(result.intent.riskLevel).toBe('medium');
   });
 });

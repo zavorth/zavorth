@@ -5,13 +5,13 @@ import { config } from '../../../../config/index.js';
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/ZavorthProviderReadinessMatrixContract.js';
 import type { ZavorthControlExperienceHomeSnapshot } from '../../../../contracts/ZavorthControlExperienceHomeContract.js';
 import type { ZavorthApprovalActionCardsUxSnapshot } from '../../../../contracts/ZavorthApprovalActionCardsUxContract.js';
-import type { ZavorthTransactionLiveExecutorGateContractSnapshot } from '../../../../contracts/ZavorthTransactionLiveExecutorGateContract.js';
+import type { ZavorthTransactionJustInTimeContractSnapshot } from '../../../../contracts/ZavorthTransactionJustInTimeContract.js';
 import type { ZavorthMemoryPlaneSnapshot } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { NaturalFirstRunClassifier } from '../../../../runtime/agent/NaturalFirstRunClassifier.js';
 import { ZavorthProviderReadinessMatrixService } from '../../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import { ZavorthControlExperienceHomeService } from '../../../../services/ZavorthControlExperienceHomeService.js';
 import { ZavorthApprovalActionCardsUxService } from '../../../../services/ZavorthApprovalActionCardsUxService.js';
-import { ZavorthTransactionLiveExecutorGateService } from '../transaction/ZavorthTransactionLiveExecutorGateService.js';
+import { ZavorthTransactionJustInTimeExecutionService } from '../transaction/ZavorthTransactionJustInTimeExecutionService.js';
 import { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemoryPlaneService.js';
 import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from '../../../../services/SkillSourceRegistryService.js';
 import { logger } from '../../../../logger.js';
@@ -84,7 +84,7 @@ export type ZavorthRuntimeReadinessSnapshot = {
 type ProviderReadinessLike = Pick<ZavorthProviderReadinessMatrixService, 'buildSnapshot'>;
 type ZavorthControlHomeLike = Pick<ZavorthControlExperienceHomeService, 'buildSnapshot'>;
 type ApprovalCardsLike = Pick<ZavorthApprovalActionCardsUxService, 'buildSnapshot'>;
-type TransactionGateLike = Pick<ZavorthTransactionLiveExecutorGateService, 'buildSnapshot'>;
+type TransactionPlaneLike = Pick<ZavorthTransactionJustInTimeExecutionService, 'buildSnapshot'>;
 type SkillSourcesLike = Pick<SkillSourceRegistryService, 'readConfig'>;
 type NaturalClassifierLike = Pick<NaturalFirstRunClassifier, 'classify'>;
 type MemoryPlaneLike = Partial<Pick<ZavorthMemoryPlaneService, 'buildSnapshot' | 'buildSnapshotFast'>>;
@@ -105,7 +105,7 @@ export type ZavorthRuntimeReadinessRuntime = {
   providerReadiness?: ProviderReadinessLike;
   zavorthControlHome?: ZavorthControlHomeLike;
   approvalCards?: ApprovalCardsLike;
-  transactionLiveExecutorGate?: TransactionGateLike;
+  transactionPlane?: TransactionPlaneLike;
   skillSources?: SkillSourcesLike;
   memoryPlane?: MemoryPlaneLike;
 };
@@ -119,7 +119,7 @@ export class ZavorthRuntimeReadinessService {
   private readonly providerReadiness: ProviderReadinessLike;
   private readonly zavorthControlHome: ZavorthControlHomeLike;
   private readonly approvalCards: ApprovalCardsLike;
-  private readonly transactionLiveExecutorGate: TransactionGateLike;
+  private readonly transactionPlane: TransactionPlaneLike;
   private readonly skillSources: SkillSourcesLike;
   private readonly memoryPlane: MemoryPlaneLike;
 
@@ -132,7 +132,7 @@ export class ZavorthRuntimeReadinessService {
     this.providerReadiness = runtime.providerReadiness || new ZavorthProviderReadinessMatrixService({ now: this.now });
     this.zavorthControlHome = runtime.zavorthControlHome || new ZavorthControlExperienceHomeService({ now: this.now });
     this.approvalCards = runtime.approvalCards || new ZavorthApprovalActionCardsUxService({ now: this.now });
-    this.transactionLiveExecutorGate = runtime.transactionLiveExecutorGate || new ZavorthTransactionLiveExecutorGateService({ now: this.now });
+    this.transactionPlane = runtime.transactionPlane || new ZavorthTransactionJustInTimeExecutionService({ now: this.now });
     this.skillSources = runtime.skillSources || new SkillSourceRegistryService({ projectRoot: this.projectRoot });
     this.memoryPlane = runtime.memoryPlane || new ZavorthMemoryPlaneService({ now: this.now });
   }
@@ -364,23 +364,26 @@ export class ZavorthRuntimeReadinessService {
   }
 
   private buildTransactionPlaneCheck(): ZavorthRuntimeReadinessCheck {
-    return this.safeCheck('transaction-plane', 'Transaction Plane', true, 'zavorth transaction-live-executor-gate', () => {
-      const snapshot = this.transactionLiveExecutorGate.buildSnapshot() as ZavorthTransactionLiveExecutorGateContractSnapshot;
-      const hasHoldStatus = snapshot.statuses.includes('live-ready-held');
-      const blocksExecuteLive = snapshot.invariants.some((item) => item.includes('executeLive=true'));
-      const noLiveByDefault = snapshot.invariants.some((item) => item.includes('performs no live execution by default'));
-      const ok = hasHoldStatus && blocksExecuteLive && noLiveByDefault;
+    return this.safeCheck('transaction-plane', 'Transaction Plane', true, 'zavorth transaction-plane just-in-time contract', () => {
+      const snapshot = this.transactionPlane.buildSnapshot() as ZavorthTransactionJustInTimeContractSnapshot;
+      const invariants = snapshot.invariants.join(' | ');
+      const noPreActivation = invariants.includes('no separate connector activation step');
+      const unifiedCard = invariants.includes('single unified decision card');
+      const consentArtifact = invariants.includes('owner phrases and activation rituals are forbidden');
+      const durableReceipt = invariants.includes('durable signed receipt');
+      const ok = noPreActivation && unifiedCard && consentArtifact && durableReceipt;
       return {
         status: ok ? 'ready' : 'blocked',
-        summary: ok ? 'Transaction plane is prepared for readiness packets while live execution stays held.'
-          : 'Transaction live gate is missing an execution-hold invariant.',
+        summary: ok ? 'Transaction plane runs just-in-time: lazy readiness at point of use, one unified decision card, atomic consent-to-settlement.'
+          : 'Transaction plane just-in-time contract is missing a safety invariant.',
         evidence: [
           `version=${snapshot.version}`,
-          `liveReadyHeld=${String(hasHoldStatus)}`,
-          `executeLiveBlocked=${String(blocksExecuteLive)}`,
-          `noLiveByDefault=${String(noLiveByDefault)}`,
+          `noPreActivationStep=${String(noPreActivation)}`,
+          `unifiedDecisionCard=${String(unifiedCard)}`,
+          `consentArtifactOnly=${String(consentArtifact)}`,
+          `durableReceipt=${String(durableReceipt)}`,
         ],
-        nextAction: ok ? 'Use dryRun/preview unless a future live activation is explicit.' : 'Run transaction live executor gate checks.',
+        nextAction: ok ? 'Transactions settle only through the unified decision card with consent artifacts.' : 'Run transaction plane just-in-time contract checks.',
       };
     });
   }

@@ -26,7 +26,7 @@ describe('ZavorthTransactionCertificationService', () => {
   it('certifies the transaction plane across surfaces without live execution', () => {
     const report = service.certify();
 
-    expect(report.version).toBe('zavorth-transaction-certification/checkpoint-9');
+    expect(report.version).toBe('zavorth-transaction-certification/gate-9');
     expect(report.status).toBe('passed');
     expect(report.scenarioCount).toBe(5);
     expect(report.passedScenarioCount).toBe(5);
@@ -35,8 +35,8 @@ describe('ZavorthTransactionCertificationService', () => {
       expect.arrayContaining([
         expect.objectContaining({ kind: 'approval-gate', passed: true }),
         expect.objectContaining({ kind: 'credential-ref-gate', passed: true }),
-        expect.objectContaining({ kind: 'typed-connector-simulation', passed: true }),
-        expect.objectContaining({ kind: 'dashboard-projection', passed: true }),
+        expect.objectContaining({ kind: 'typed-connector-dry-run', passed: true }),
+        expect.objectContaining({ kind: 'zavorthControl-projection', passed: true }),
         expect.objectContaining({ kind: 'secret-redaction', passed: true }),
         expect.objectContaining({ kind: 'no-live-execution', passed: true }),
       ]),
@@ -47,6 +47,7 @@ describe('ZavorthTransactionCertificationService', () => {
       externalSideEffects: false,
       liveActionApplied: false,
     }));
+    expect(report.nextAction).toBe('Just-in-time unified decision card');
   });
 
   it('records the expected scenario outcomes and enabled actions', () => {
@@ -63,7 +64,7 @@ describe('ZavorthTransactionCertificationService', () => {
         expect.objectContaining({
           id: 'api-approved-paper-trade',
           observedStatus: 'simulated',
-          connectorStatus: 'simulated',
+          connectorStatus: 'dryRun',
         }),
         expect.objectContaining({
           id: 'cli-credential-required',

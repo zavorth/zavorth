@@ -117,6 +117,20 @@ export type ZavorthTransactionPreviewBuildInput = {
   kind?: ZavorthTransactionIntentKind;
   actionKind?: ZavorthTransactionActionKind;
   targetKind?: ZavorthTransactionIntentTargetKind;
+  /** Model-inferred structured target label/symbol (any language). */
+  target?: {
+    label: string;
+    symbol?: string;
+    vendorHints?: string[];
+  };
+  /** Model-inferred execution conditions, authoritative when present. */
+  conditions?: ZavorthTransactionIntentCondition[];
+  /** Model-inferred execution window, authoritative when present. */
+  window?: ZavorthTransactionIntentWindow;
+  /** Model-inferred amount, authoritative when present. */
+  amount?: number;
+  /** Model-inferred currency, authoritative when present. */
+  currency?: string;
   intent?: ZavorthTransactionIntent;
   channel?: string;
   now?: Date;

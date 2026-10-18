@@ -52,6 +52,7 @@ describe('ZavorthTransactionSurfaceGatewayService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       surface: 'web',
       mode: 'paper',
     });
@@ -111,6 +112,7 @@ describe('ZavorthTransactionSurfaceGatewayService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       surface: 'api',
       approve: true,
       mode: 'paper',
@@ -118,7 +120,7 @@ describe('ZavorthTransactionSurfaceGatewayService', () => {
     });
 
     expect(projection.status).toBe('simulated');
-    expect(projection.runtime.connectorRun?.status).toBe('simulated');
+    expect(projection.runtime.connectorRun?.status).toBe('dryRun');
     expect(projection.runtime.credentialValidation?.status).toBe('ready');
     expect(projection.apiPayload).toEqual(
       expect.objectContaining({
@@ -148,6 +150,8 @@ describe('ZavorthTransactionSurfaceGatewayService', () => {
       text: 'Monitor notebook below R$3500 and notify me.',
       kind: 'monitor-price',
       actionKind: 'price-monitor',
+      target: { label: 'notebook' },
+      conditions: [{ kind: 'price-below', value: 3500, unit: 'BRL', rawText: 'below R$3500' }],
       surface: 'telegram',
       mode: 'sandbox',
     });
@@ -155,8 +159,8 @@ describe('ZavorthTransactionSurfaceGatewayService', () => {
     expect(projection.status).toBe('simulated');
     expect(projection.naturalFirst.route).toBe('tool-preview');
     expect(projection.runtime.connectorRun?.connector?.kind).toBe('market-data');
-    expect(projection.replyText).toContain('Simulado');
-    expect(projection.replyText).toContain('Nada live foi executado');
+    expect(projection.replyText).toContain('Simulation');
+    expect(projection.replyText).toContain('Nothing live was executed');
   });
 
   it('redacts raw secrets before projecting surface payloads', () => {

@@ -9,7 +9,6 @@ import type {
   PaymentReconciliationResult,
   ZavorthPaymentConnector,
 } from '../../../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
-import { ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE } from '../../../../../contracts/ZavorthTransactionLiveExecutorGateContract.js';
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
 import { logger } from '../../../../../logger.js';
 
@@ -162,7 +161,7 @@ export class OpenBankingPaymentConnector implements ZavorthPaymentConnector {
     }
 
     if (this.mode === 'live' && input.allowLive) {
-      if (input.ownerPhrase !== ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE) {
+      if (!input.approvalToken || input.confirmedByOwner !== true) {
         return {
           executionId: `exec-ob-rejected-${randomUUID().slice(0, 8)}`,
           intentId: input.intentId,
@@ -174,7 +173,7 @@ export class OpenBankingPaymentConnector implements ZavorthPaymentConnector {
           ledgerEntryId: 'none',
           executedAt: this.now().toISOString(),
           receipt: '',
-          error: 'Missing or invalid owner confirmation phrase for live Open Banking settlement',
+          error: 'Missing signed consent artifact (approvalToken) from the unified decision card for live Open Banking settlement',
         };
       }
     }

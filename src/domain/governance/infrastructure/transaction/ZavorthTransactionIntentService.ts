@@ -67,9 +67,11 @@ export class ZavorthTransactionIntentService {
     const actionKind: ZavorthTransactionActionKind = input.actionKind ?? defaults.actionKind;
     const structuredTargetKind: ZavorthTransactionIntentTargetKind = input.targetKind ?? defaults.targetKind;
 
-    // Soft field extraction only when kind/action is structured — never activates kind from text.
+    // Model-inferred structured fields are authoritative: the production model
+    // layer resolves any natural language into these; the plane never
+    // keyword-matches free text.
     const target = hasStructuredKind
-      ? extractTarget(redaction.text, normalized, structuredTargetKind)
+      ? buildStructuredTarget(input, structuredTargetKind)
       : { kind: 'unknown' as const, label: 'unknown', vendorHints: [] as string[] };
     const extractedLimits = hasStructuredKind ? extractLimits(redaction.text) : [];
     const limits: ZavorthTransactionIntentLimit[] =
@@ -85,10 +87,12 @@ export class ZavorthTransactionIntentService {
               },
             ]
           : extractedLimits;
-    const conditions = hasStructuredKind
-      ? extractConditions(redaction.text, limits)
-      : [{ kind: 'always' as const, rawText: 'no explicit condition detected' }];
-    const window = hasStructuredKind ? extractWindow(redaction.text, now) : undefined;
+    const conditions = input.conditions && input.conditions.length > 0
+      ? input.conditions
+      : hasStructuredKind
+        ? extractConditions(redaction.text, limits)
+        : [{ kind: 'always' as const, rawText: 'no explicit condition detected' }];
+    const window = input.window ?? (hasStructuredKind ? extractWindow(redaction.text, now) : undefined);
 
     const approvalPreference = detectApprovalPreference(normalized, actionKind);
     const dryRunMode = detectDryRunMode(normalized, actionKind);
@@ -132,8 +136,8 @@ export class ZavorthTransactionIntentService {
         redactionMarkers: redaction.markers,
         // Keywords never drive kind; surface structured kind only when present.
         detectedKeywords: hasStructuredKind ? [kind] : [],
-        detectedAssets: extractAssetSymbols(redaction.text),
-        detectedCurrencies: extractCurrencyCodes(redaction.text),
+        detectedAssets: modelTargetSymbols(input),
+        detectedCurrencies: limits.map((limit) => limit.currency).slice(0, 4),
         missingFields,
       },
     };
@@ -247,41 +251,29 @@ function normalizeText(text: string): string {
 }
 
 /**
- * Soft target field extraction. Does not activate product kind — caller supplies fallbackKind
- * from structured input only.
+ * Structured target assembly. The model-inferred `input.target` label is
+ * authoritative when present; the structured target kind comes from
+ * input.targetKind or the structured kind default. Free text never selects it.
  */
-function extractTarget(
-  rawText: string,
-  normalized: string,
+function buildStructuredTarget(
+  input: ZavorthTransactionIntentParseInput,
   fallbackKind: ZavorthTransactionIntentTargetKind,
 ): ZavorthTransactionIntentTarget {
-  const assets = extractAssetSymbols(rawText);
-  if (assets.length > 0) {
+  const modelTarget = input.target;
+  if (modelTarget && modelTarget.label.trim().length > 0) {
     return {
-      kind: 'asset',
-      label: assets[0] ?? 'asset',
-      symbol: assets[0],
-      vendorHints: extractVendorHints(rawText),
+      kind: fallbackKind,
+      label: modelTarget.label.trim().slice(0, 120),
+      ...(modelTarget.symbol ? { symbol: modelTarget.symbol } : {}),
+      vendorHints: [...(modelTarget.vendorHints ?? [])].slice(0, 8),
     };
   }
 
   return {
     kind: fallbackKind,
     label: fallbackKind === 'unknown' ? 'unknown' : fallbackKind,
-    vendorHints: extractVendorHints(rawText),
+    vendorHints: [],
   };
-}
-
-function extractVendorHints(_text: string): string[] {
-  return [];
-}
-
-function extractAssetSymbols(_text: string): string[] {
-  return [];
-}
-
-function extractCurrencyCodes(_text: string): string[] {
-  return [];
 }
 
 function extractLimits(text: string): ZavorthTransactionIntentLimit[] {
@@ -407,12 +399,17 @@ function buildMissingFields(
     missing.add('amount_or_limit');
   }
   if (
-    ['monitor-price', 'execute-trade'].includes(kind) &&
+    ['monitor-price'].includes(kind) &&
     conditions.every((condition) => condition.kind === 'always')
   ) {
     missing.add('condition');
   }
   return [...missing];
+}
+
+function modelTargetSymbols(input: ZavorthTransactionIntentParseInput): string[] {
+  const symbol = input.target?.symbol?.trim();
+  return symbol ? [symbol] : [];
 }
 
 function isAmbiguousTargetLabel(_label: string): boolean {

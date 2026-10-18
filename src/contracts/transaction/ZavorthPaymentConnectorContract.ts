@@ -41,9 +41,13 @@ export type PaymentPreviewResult = {
 
 export type PaymentExecutionInput = {
   intentId: string;
+  /**
+   * Signed consent artifact from the unified decision card (the approval-ledger
+   * security lease entry id). Live settlement requires it; owner phrases and
+   * separate activation rituals are forbidden.
+   */
   approvalToken?: string;
   confirmedByOwner?: boolean;
-  ownerPhrase?: string;
   allowLive?: boolean;
 };
 

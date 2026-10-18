@@ -38,6 +38,7 @@ describe('ZavorthTransactionConnectorRegistryService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       now,
     });
 
@@ -58,6 +59,7 @@ describe('ZavorthTransactionConnectorRegistryService', () => {
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       now,
     });
     ledger.recordPreview(preview, 'system');
@@ -73,11 +75,11 @@ describe('ZavorthTransactionConnectorRegistryService', () => {
       mode: 'paper',
     });
 
-    expect(result.status).toBe('simulated');
+    expect(result.status).toBe('dryRun');
     expect(result.connector).toEqual(
       expect.objectContaining({
         id: 'zavorth.connector.exchange.typed',
-        supportsLive: false,
+        supportsLive: true,
         rawSecretsAccepted: false,
       }),
     );
@@ -102,6 +104,8 @@ describe('ZavorthTransactionConnectorRegistryService', () => {
       text: 'Monitor notebook below R$3500 and notify me.',
       kind: 'monitor-price',
       actionKind: 'price-monitor',
+      target: { label: 'notebook' },
+      conditions: [{ kind: 'price-below', value: 3500, unit: 'BRL', rawText: 'below R$3500' }],
       now,
     });
 
@@ -110,7 +114,7 @@ describe('ZavorthTransactionConnectorRegistryService', () => {
       mode: 'sandbox',
     });
 
-    expect(result.status).toBe('simulated');
+    expect(result.status).toBe('dryRun');
     expect(result.connector?.kind).toBe('market-data');
     expect(result.policy.approvalRequired).toBe(false);
     expect(result.payload?.method).toBe('SIMULATE_PRICE_MONITOR');
@@ -147,6 +151,8 @@ describe('ZavorthTransactionConnectorRegistryService', () => {
       text: 'Monitor notebook below R$3500 and notify me.',
       kind: 'monitor-price',
       actionKind: 'price-monitor',
+      target: { label: 'notebook' },
+      conditions: [{ kind: 'price-below', value: 3500, unit: 'BRL', rawText: 'below R$3500' }],
       now,
     });
 

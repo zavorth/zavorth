@@ -84,7 +84,7 @@ export type ZavorthTransactionCertificationReport = {
   gates: ZavorthTransactionCertificationGate[];
   scenarios: ZavorthTransactionCertificationScenario[];
   safety: ZavorthTransactionCertificationSafety;
-  nextAction: 'Owner-Gated Live Candidate Envelope';
+  nextAction: 'Just-in-time unified decision card';
 };
 
 export type ZavorthTransactionCertificationContractSnapshot = {

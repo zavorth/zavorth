@@ -13,6 +13,7 @@ import {
   type ZavorthTransactionApprovalLedgerSummary,
   type ZavorthTransactionApprovalQuoteSnapshot,
   type ZavorthTransactionApprovalSignatureSource,
+  type ZavorthTransactionExecutionLedgerEntry,
 } from '../../../../contracts/ZavorthTransactionApprovalContract.js';
 import type {
   ZavorthTransactionIntentKind,
@@ -130,6 +131,30 @@ export class ZavorthTransactionApprovalLedgerService {
   }
 
   public readLedger(): ZavorthTransactionApprovalLedgerEntry[] {
+    return this.readAllRecords()
+      .filter((record): record is ZavorthTransactionApprovalLedgerEntry => record.kind !== 'execution-settled');
+  }
+
+  /**
+   * Durable execution receipts produced by the atomic just-in-time settle
+   * operation. These power first-real-execution signaling and settlement
+   * audit; they live in the same signed, digest-chained JSONL ledger.
+   */
+  public readExecutionLedger(): ZavorthTransactionExecutionLedgerEntry[] {
+    return this.readAllRecords()
+      .filter((record): record is ZavorthTransactionExecutionLedgerEntry => record.kind === 'execution-settled');
+  }
+
+  /**
+   * True when the connector has already settled at least one real execution.
+   * Used by the unified decision card to signal the FIRST real execution
+   * transparently before it happens.
+   */
+  public hasSettledConnectorExecution(connectorId: string): boolean {
+    return this.readExecutionLedger().some((entry) => entry.connectorId === connectorId);
+  }
+
+  private readAllRecords(): Array<ZavorthTransactionApprovalLedgerEntry | ZavorthTransactionExecutionLedgerEntry> {
     if (!this.fsImpl.existsSync(this.ledgerFile)) {
       return [];
     }
@@ -138,21 +163,89 @@ export class ZavorthTransactionApprovalLedgerService {
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean)
-      .map((line) => JSON.parse(line) as ZavorthTransactionApprovalLedgerEntry);
+      .map((line) => JSON.parse(line) as ZavorthTransactionApprovalLedgerEntry | ZavorthTransactionExecutionLedgerEntry);
+  }
+
+  /**
+   * Records the durable settlement receipt for the just-in-time atomic
+   * execution (consent → signed security lease → lazy promotion → settle).
+   * The entry is signed and digest-chained like every other ledger entry.
+   */
+  public recordExecutionSettlement(input: {
+    preview: ZavorthTransactionPreview;
+    connectorId: string;
+    connectorMode: 'paper' | 'live';
+    executionId: string;
+    securityLeaseEntryId: string;
+    approvalReceiptId: string;
+    settlementStatus: 'executed' | 'paper_simulated' | 'failed';
+    settlementReceipt: string;
+    amount: number | null;
+    currency: string | null;
+    firstRealExecution: boolean;
+    actor?: ZavorthTransactionApprovalActor;
+    reason?: string;
+  }): ZavorthTransactionExecutionLedgerEntry {
+    const previousEntryDigest = this.readAllRecords().at(-1)?.payloadDigest;
+    const createdAt = this.now().toISOString();
+    const base = {
+      version: ZAVORTH_TRANSACTION_APPROVAL_CONTRACT_VERSION,
+      id: buildExecutionEntryId(input.preview, input.executionId, createdAt),
+      createdAt,
+      kind: 'execution-settled' as const,
+      previewId: input.preview.id,
+      ...(input.preview.approval.approvalId ? { approvalId: input.preview.approval.approvalId } : {}),
+      actor: input.actor ?? 'owner',
+      reason: sanitizeLedgerText(input.reason ?? defaultExecutionReason(input)),
+      actionKind: input.preview.intent.actionKind,
+      targetLabel: sanitizeLedgerText(input.preview.intent.target.label),
+      riskLevel: input.preview.intent.riskLevel,
+      connectorId: sanitizeLedgerText(input.connectorId),
+      connectorMode: input.connectorMode,
+      executionId: input.executionId,
+      securityLeaseEntryId: input.securityLeaseEntryId,
+      approvalReceiptId: input.approvalReceiptId,
+      settlementStatus: input.settlementStatus,
+      settlementReceipt: sanitizeLedgerText(input.settlementReceipt),
+      amount: input.amount,
+      currency: input.currency,
+      firstRealExecution: input.firstRealExecution,
+      liveActionApplied: input.settlementStatus !== 'failed',
+      ...(previousEntryDigest ? { previousEntryDigest } : {}),
+      receipts: [
+        'transaction-approval-execution-settled',
+        `transaction-approval-connector:${sanitizeLedgerText(input.connectorId)}`,
+        `transaction-approval-settlement:${input.settlementStatus}`,
+        input.firstRealExecution ? 'transaction-approval-first-real-execution' : 'transaction-approval-repeat-execution',
+      ],
+    };
+    const payloadDigest = digestPayload(base);
+    const signing = this.resolveSigningMaterial();
+    const entry: ZavorthTransactionExecutionLedgerEntry = {
+      ...base,
+      payloadDigest,
+      signature: signDigest(payloadDigest, signing.key),
+      signatureSource: signing.source,
+    };
+    this.appendEntry(entry);
+    return entry;
   }
 
   public buildSummary(): ZavorthTransactionApprovalLedgerSummary {
-    const entries = this.readLedger();
-    const latest = entries.at(-1) ?? null;
+    const records = this.readAllRecords();
+    const decisionEntries = records.filter((record): record is ZavorthTransactionApprovalLedgerEntry => record.kind !== 'execution-settled');
+    const executionEntries = records.filter((record): record is ZavorthTransactionExecutionLedgerEntry => record.kind === 'execution-settled');
+    const latest = records.at(-1) ?? null;
     return {
       version: ZAVORTH_TRANSACTION_APPROVAL_CONTRACT_VERSION,
       ledgerFile: this.ledgerFile,
-      entries: entries.length,
-      previewsRecorded: entries.filter((entry) => entry.kind === 'preview-recorded').length,
-      approvalsGranted: entries.filter((entry) => entry.kind === 'approval-granted').length,
-      approvalsRejected: entries.filter((entry) => entry.kind === 'approval-rejected').length,
-      approvalsBlocked: entries.filter((entry) => entry.kind === 'approval-blocked').length,
-      liveActionsApplied: 0,
+      entries: records.length,
+      previewsRecorded: decisionEntries.filter((entry) => entry.kind === 'preview-recorded').length,
+      approvalsGranted: decisionEntries.filter((entry) => entry.kind === 'approval-granted').length,
+      approvalsRejected: decisionEntries.filter((entry) => entry.kind === 'approval-rejected').length,
+      approvalsBlocked: decisionEntries.filter((entry) => entry.kind === 'approval-blocked').length,
+      executionsSettled: executionEntries.filter((entry) => entry.settlementStatus !== 'failed').length,
+      liveActionsApplied: executionEntries.filter((entry) => entry.liveActionApplied).length,
       executableEntries: 0,
       latestEntryId: latest?.id ?? null,
       latestEntryDigest: latest?.payloadDigest ?? null,
@@ -189,6 +282,7 @@ export class ZavorthTransactionApprovalLedgerService {
       `[transaction-approval] approvals-granted: ${summary.approvalsGranted}`,
       `[transaction-approval] approvals-rejected: ${summary.approvalsRejected}`,
       `[transaction-approval] approvals-blocked: ${summary.approvalsBlocked}`,
+      `[transaction-approval] executions-settled: ${summary.executionsSettled}`,
       `[transaction-approval] executable-entries: ${summary.executableEntries}`,
       `[transaction-approval] live-actions-applied: ${summary.liveActionsApplied}`,
       `[transaction-approval] latest-entry: ${summary.latestEntryId ?? 'none'}`,
@@ -202,7 +296,7 @@ export class ZavorthTransactionApprovalLedgerService {
     decision?: 'approved' | 'rejected';
     reason: string;
   }): ZavorthTransactionApprovalLedgerEntry {
-    const previousEntryDigest = this.readLedger().at(-1)?.payloadDigest;
+    const previousEntryDigest = this.readAllRecords().at(-1)?.payloadDigest;
     const createdAt = this.now().toISOString();
     const approvalStatus = approvalStatusForKind(input.kind);
     const base = {
@@ -245,7 +339,7 @@ export class ZavorthTransactionApprovalLedgerService {
     };
   }
 
-  private appendEntry(entry: ZavorthTransactionApprovalLedgerEntry): void {
+  private appendEntry(entry: ZavorthTransactionApprovalLedgerEntry | ZavorthTransactionExecutionLedgerEntry): void {
     this.fsImpl.mkdirSync(path.dirname(this.ledgerFile), { recursive: true });
     this.fsImpl.appendFileSync(this.ledgerFile, `${JSON.stringify(entry)}\n`, 'utf8');
   }
@@ -306,6 +400,13 @@ function defaultDecisionReason(decision: 'approved' | 'rejected', preview: Zavor
     : `Operator rejected preview ${preview.id}.`;
 }
 
+function defaultExecutionReason(input: {
+  connectorId: string;
+  settlementStatus: 'executed' | 'paper_simulated' | 'failed';
+}): string {
+  return `Just-in-time settlement on connector ${input.connectorId} finished with status ${input.settlementStatus}.`;
+}
+
 function approvalStatusForKind(
   kind: ZavorthTransactionApprovalLedgerEntryKind,
 ): 'none' | 'pending' | 'approved' | 'rejected' {
@@ -335,6 +436,15 @@ function buildApprovalEntryId(
 ): string {
   const hash = createHash('sha256').update(`${createdAt}:${preview.id}:${kind}:${reason}`).digest('hex').slice(0, 16);
   return `ztx-approval-${hash}`;
+}
+
+function buildExecutionEntryId(
+  preview: ZavorthTransactionPreview,
+  executionId: string,
+  createdAt: string,
+): string {
+  const hash = createHash('sha256').update(`${createdAt}:${preview.id}:${executionId}`).digest('hex').slice(0, 16);
+  return `ztx-execution-${hash}`;
 }
 
 function digestPayload(payload: unknown): string {

@@ -13,6 +13,7 @@ describe('ZavorthTransactionApprovalContract', () => {
       'approval-granted',
       'approval-rejected',
       'approval-blocked',
+      'execution-settled',
     ]);
     expect(snapshot.decisions).toEqual(['approved', 'rejected']);
   });
@@ -24,6 +25,7 @@ describe('ZavorthTransactionApprovalContract', () => {
       expect.arrayContaining([
         'Approving a preview in Approval gate does not execute a transaction.',
         'Approved previews still report liveExecutionAuthorized=false until a later connector execution phase.',
+        'Execution-settled entries are signed durable receipts produced only by the atomic just-in-time settle operation.',
         'Raw secrets must never appear in approval ledger entries.',
       ]),
     );

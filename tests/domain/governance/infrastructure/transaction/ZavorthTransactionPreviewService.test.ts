@@ -5,16 +5,17 @@ const now = new Date('2026-05-11T12:00:00.000Z');
 describe('ZavorthTransactionPreviewService', () => {
   const service = new ZavorthTransactionPreviewService();
 
-  it('builds an approval-ready exchange preview from a trade intent', () => {
+  it('builds an approval-ready exchange preview from a model-inferred trade intent', () => {
     const preview = service.buildPreview({
       text: 'Buy ETH up to R$300 if it drops 5%, but ask for confirmation first.',
       kind: 'execute-trade',
       actionKind: 'trade-order',
+      target: { label: 'ETH', symbol: 'ETH' },
       channel: 'web',
       now,
     });
 
-    expect(preview.version).toBe('zavorth-transaction-preview/checkpoint-2');
+    expect(preview.version).toBe('zavorth-transaction-preview/gate-2');
     expect(preview.status).toBe('ready-for-review');
     expect(preview.intent.kind).toBe('execute-trade');
     expect(preview.intent.actionKind).toBe('trade-order');
@@ -53,6 +54,8 @@ describe('ZavorthTransactionPreviewService', () => {
       text: 'Monitor notebook below R$3500 and notify me.',
       kind: 'monitor-price',
       actionKind: 'price-monitor',
+      target: { label: 'notebook' },
+      conditions: [{ kind: 'price-below', value: 3500, unit: 'BRL', rawText: 'below R$3500' }],
       channel: 'telegram',
       now,
     });
@@ -74,7 +77,7 @@ describe('ZavorthTransactionPreviewService', () => {
 
     expect(preview.status).toBe('needs-clarification');
     expect(preview.validation.canAskApproval).toBe(false);
-    expect(preview.validation.missingFields).toEqual(expect.arrayContaining(['target', 'amount_or_limit']));
+    expect(preview.validation.missingFields).toEqual(expect.arrayContaining(['amount_or_limit']));
     expect(preview.nextSteps.length).toBeGreaterThan(0);
   });
 

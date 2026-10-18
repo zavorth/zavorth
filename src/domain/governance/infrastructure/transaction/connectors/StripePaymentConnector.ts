@@ -9,7 +9,6 @@ import type {
   PaymentReconciliationResult,
   ZavorthPaymentConnector,
 } from '../../../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
-import { ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE } from '../../../../../contracts/ZavorthTransactionLiveExecutorGateContract.js';
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
 import { logger } from '../../../../../logger.js';
 
@@ -159,9 +158,10 @@ export class StripePaymentConnector implements ZavorthPaymentConnector {
       };
     }
 
-    // Enforce owner phrase verification for live executions
+    // Just-in-time consent artifact: live settlement requires the signed
+    // approval-ledger entry from the unified decision card decision.
     if (this.mode === 'live' && input.allowLive) {
-      if (input.ownerPhrase !== ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE) {
+      if (!input.approvalToken || input.confirmedByOwner !== true) {
         return {
           executionId: `exec-stripe-rejected-${randomUUID().slice(0, 8)}`,
           intentId: input.intentId,
@@ -173,7 +173,7 @@ export class StripePaymentConnector implements ZavorthPaymentConnector {
           ledgerEntryId: 'none',
           executedAt: this.now().toISOString(),
           receipt: '',
-          error: 'Missing or invalid owner confirmation phrase for live Stripe transaction',
+          error: 'Missing signed consent artifact (approvalToken) from the unified decision card for live Stripe transaction',
         };
       }
     }

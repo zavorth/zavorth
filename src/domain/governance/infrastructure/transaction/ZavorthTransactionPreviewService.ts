@@ -42,6 +42,11 @@ export class ZavorthTransactionPreviewService {
         kind: input.kind,
         actionKind: input.actionKind,
         targetKind: input.targetKind,
+        target: input.target,
+        conditions: input.conditions,
+        window: input.window,
+        amount: input.amount,
+        currency: input.currency,
         channel: input.channel,
         now,
       }).intent;

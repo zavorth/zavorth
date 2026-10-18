@@ -2,8 +2,8 @@ import {
   CapabilityDiscoveryService,
   type CapabilityReadinessBadge,
 } from '../../src/services/CapabilityDiscoveryService.js';
-import { ZavorthTransactionConnectorRegistryService } from '../../src/services/ZavorthTransactionConnectorRegistryService.js';
-import { ZavorthPaperPaymentConnector } from '../../src/services/transaction/ZavorthPaperPaymentConnector.js';
+import { ZavorthTransactionConnectorRegistryService } from '../../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
+import { ZavorthPaperPaymentConnector } from '../../src/domain/governance/infrastructure/transaction/connectors/ZavorthPaperPaymentConnector.js';
 
 describe('Phase 15 F15.4: Capability Discovery & Readiness Label Ratchet', () => {
   let service: CapabilityDiscoveryService;

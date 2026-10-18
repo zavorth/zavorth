@@ -9,7 +9,6 @@ import {
   type PaymentReconciliationResult,
   type ZavorthPaymentConnector,
 } from '../../../../../contracts/transaction/ZavorthPaymentConnectorContract.js';
-import { ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE } from '../../../../../contracts/ZavorthTransactionLiveExecutorGateContract.js';
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
 import { ZavorthTransactionPlanePolicyService } from '../../../application/services/ZavorthTransactionPlanePolicyService.js';
 
@@ -184,7 +183,10 @@ export class ZavorthPaperPaymentConnector implements ZavorthPaymentConnector {
         };
       }
 
-      if (input.ownerPhrase !== ZAVORTH_TRANSACTION_LIVE_EXECUTOR_GATE_OWNER_PHRASE) {
+      // Just-in-time consent artifact: live settlement requires the signed
+      // approval-ledger entry produced by the unified decision card decision.
+      // Owner phrases and separate activation rituals are forbidden.
+      if (!input.approvalToken || input.confirmedByOwner !== true) {
         return {
           executionId,
           intentId: intent.intentId,
@@ -196,7 +198,7 @@ export class ZavorthPaperPaymentConnector implements ZavorthPaymentConnector {
           ledgerEntryId: 'none',
           executedAt: now.toISOString(),
           receipt: '',
-          error: 'Live execution rejected: explicit owner confirmation phrase required',
+          error: 'Live execution rejected: signed consent artifact (approvalToken) from the unified decision card is required',
         };
       }
 
@@ -228,7 +230,7 @@ export class ZavorthPaperPaymentConnector implements ZavorthPaymentConnector {
       preview,
       actor: 'owner',
       decision: 'approved',
-      reason: this.mode === 'live' ? 'Live transaction authorized with explicit owner confirmation phrase' : 'Paper simulation authorized',
+      reason: this.mode === 'live' ? 'Live transaction authorized by the signed consent artifact from the unified decision card' : 'Paper simulation authorized',
     });
 
     const receipt = `rcpt-exec-${executionId}-${approvalEntry.id}`;

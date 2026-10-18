@@ -128,6 +128,16 @@ export type ZavorthTransactionZavorthControlProjectInput = {
   kind?: import('./ZavorthTransactionIntentContract.js').ZavorthTransactionIntentKind;
   actionKind?: import('./ZavorthTransactionPlaneContract.js').ZavorthTransactionActionKind;
   targetKind?: import('./ZavorthTransactionIntentContract.js').ZavorthTransactionIntentTargetKind;
+  /** Model-inferred structured target label/symbol (any language). */
+  target?: {
+    label: string;
+    symbol?: string;
+    vendorHints?: string[];
+  };
+  /** Model-inferred execution conditions, authoritative when present. */
+  conditions?: import('./ZavorthTransactionIntentContract.js').ZavorthTransactionIntentCondition[];
+  /** Model-inferred execution window, authoritative when present. */
+  window?: import('./ZavorthTransactionIntentContract.js').ZavorthTransactionIntentWindow;
   surface?: ZavorthTransactionSurfaceKind;
   userId?: string | null;
   sessionId?: string | null;
