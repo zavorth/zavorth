@@ -433,4 +433,12 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     requiresConfirmation: false,
     description: 'Pin, update, or unpin living dashboard widgets across Web Control, Desktop, CLI, and mobile Mini Apps.',
   },
+  {
+    toolName: 'zavorth_sales_negotiator',
+    surface: 'native-tool',
+    capabilities: ['local-observation', 'network', 'untrusted-input'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    description: 'Commercial sales intelligence — lead evaluation, objection handling, and governed autonomous discount limits (≤15% autonomous; above requires supervisor handoff).',
+  },
 ];
