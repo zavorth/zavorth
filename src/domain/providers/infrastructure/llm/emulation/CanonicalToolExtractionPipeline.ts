@@ -1,4 +1,5 @@
 import { ZavorthJsonSchemaRepairService } from '../repair/ZavorthJsonSchemaRepairService.js';
+import { ALL_NAME_KEYS, ARGS_KEYS } from './BuiltInToolDialects.js';
 import { DialectPackRegistry } from './DialectPackRegistry.js';
 import { coerceToolArguments } from './ToolArgumentCoercion.js';
 import type { ToolDefinition } from '../../../../../providers/ILlmProvider.js';
@@ -65,16 +66,6 @@ export interface ExtractionOptions {
    */
   readonly offeredToolSchemas?: ReadonlyMap<string, ToolDefinition['parameters']>;
 }
-
-/**
- * Name keys that unambiguously announce a tool invocation and are trusted
- * without grounding; keys in UNTRUSTED_NAME_KEYS collide with ordinary JSON
- * payloads and require grounding against the offered tools.
- */
-const TRUSTED_NAME_KEYS: readonly string[] = ['tool', 'tool_name'];
-const UNTRUSTED_NAME_KEYS: readonly string[] = ['name', 'function', 'function_name', 'action'];
-const ARGS_KEYS: readonly string[] = ['arguments', 'parameters', 'args', 'input'];
-const ALL_NAME_KEYS: readonly string[] = [...TRUSTED_NAME_KEYS, ...UNTRUSTED_NAME_KEYS];
 
 const jsonRepair = new ZavorthJsonSchemaRepairService();
 

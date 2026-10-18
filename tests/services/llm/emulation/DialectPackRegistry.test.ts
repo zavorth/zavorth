@@ -219,6 +219,7 @@ describe('DialectPackRegistry manifest DSL (F8)', () => {
       id: '  mixed  ',
       trusted: true,
       priority: -3,
+      gated: true,
       markers: ['"fn"'],
       nameKeys: ['fn'],
       argsKeys: ['args'],
@@ -229,6 +230,7 @@ describe('DialectPackRegistry manifest DSL (F8)', () => {
       expect(mixed.manifest.id).toBe('mixed');
       expect(mixed.manifest.trusted).toBe(true);
       expect(mixed.manifest.priority).toBe(-3);
+      expect(mixed.manifest.gated).toBe(true);
       expect(mixed.manifest.markers).toEqual(['"fn"']);
       expect(mixed.manifest.nameKeys).toEqual(['fn']);
       expect(mixed.manifest.argsKeys).toEqual(['args']);
@@ -242,6 +244,7 @@ describe('DialectPackRegistry manifest DSL (F8)', () => {
     if (defaults.ok) {
       expect(defaults.manifest.trusted).toBe(false);
       expect(defaults.manifest.priority).toBe(0);
+      expect(defaults.manifest.gated).toBe(false);
       expect(defaults.manifest.markers).toEqual([]);
       expect(defaults.manifest.nameKeys).toEqual([]);
       expect(defaults.manifest.argsKeys).toEqual([]);

@@ -58,6 +58,8 @@ export interface ToolDialectManifest {
   readonly id: string;
   readonly trusted: boolean;
   readonly priority: number;
+  /** Fallback tier: only attempted when earlier dialects extracted nothing. */
+  readonly gated: boolean;
   readonly markers: readonly string[];
   readonly nameKeys: readonly string[];
   readonly argsKeys: readonly string[];
@@ -264,6 +266,15 @@ export function validateToolDialectManifest(
     }
   }
 
+  let gated = false;
+  if (record.gated !== undefined) {
+    if (typeof record.gated !== 'boolean') {
+      errors.push('gated must be a boolean');
+    } else {
+      gated = record.gated;
+    }
+  }
+
   const markers = readStringListField(record, 'markers', errors);
   const nameKeys = readStringListField(record, 'nameKeys', errors);
   const argsKeys = readStringListField(record, 'argsKeys', errors);
@@ -277,7 +288,7 @@ export function validateToolDialectManifest(
     return { ok: false, errors };
   }
 
-  return { ok: true, manifest: { id, trusted, priority, markers, nameKeys, argsKeys, sections } };
+  return { ok: true, manifest: { id, trusted, priority, gated, markers, nameKeys, argsKeys, sections } };
 }
 
 export class DialectPackRegistry {
