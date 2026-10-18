@@ -42,6 +42,7 @@ import {
   PrismStateService,
   type PrismRuntimeStateBusDispatcher,
 } from '../domain/surface/application/services/PrismStateService.js';
+import { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
 import { ZavorthRuntimeStateBusService } from '../services/ZavorthRuntimeStateBusService.js';
 import type {
   AgentRunRuntimeEventBus,
@@ -94,6 +95,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   ServiceRegistry.registerOnce(ServiceTokens.ChatWidgetStreamingService, () => ChatWidgetStreamingService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
+  ServiceRegistry.registerOnce(ServiceTokens.GenerativeUIReliabilityService, () => GenerativeUIReliabilityService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => PrismTemplateCatalog.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.PrismStateService, (resolver) => {
     const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
@@ -170,8 +172,16 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       foundation.logRepo,
       resolver.get(ServiceTokens.DiscordSurfacePolicyService),
     ));
-  registerOnce(ServiceTokens.RuntimeDiagnosticsService, () =>
-    new RuntimeDiagnosticsService(foundation.taskManager, foundation.logRepo));
+  registerOnce(ServiceTokens.RuntimeDiagnosticsService, (resolver) =>
+    new RuntimeDiagnosticsService(
+      foundation.taskManager,
+      foundation.logRepo,
+      undefined,
+      {},
+      resolver.has(ServiceTokens.GenerativeUIReliabilityService)
+        ? resolver.get(ServiceTokens.GenerativeUIReliabilityService)
+        : GenerativeUIReliabilityService.getInstance(),
+    ));
   registerOnce(ServiceTokens.GatewaySessionStoreService, () =>
     new GatewaySessionStoreService());
   registerOnce(ServiceTokens.GatewaySessionService, () =>

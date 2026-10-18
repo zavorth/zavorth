@@ -201,5 +201,44 @@ describe('RuntimeDiagnosticsService', () => {
     expect(persisted.generatedAt).toBe(snapshot.generatedAt);
     expect(persisted.tenants.totalCount).toBe(0);
     expect(persisted.tasks.activeCount).toBe(0);
+    expect(persisted.prismUI).toBeDefined();
+    expect(persisted.prismUI.healthScorePercentage).toBe(100);
+    expect(persisted.prismUI.status).toBe('healthy');
+  });
+
+  it('includes custom GenerativeUIReliabilityService health metrics in the diagnostics snapshot', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-diagnostics-'));
+    tempDirs.push(root);
+    const diagnosticsFile = path.join(root, 'runtime-diagnostics.json');
+
+    const mockReliability = asPartial<{ getHealthSummary: () => unknown }>({
+      getHealthSummary: jest.fn().mockReturnValue({
+        totalRenders: 10,
+        successfulRenders: 9,
+        failedRenders: 1,
+        healthScorePercentage: 90,
+        status: 'healthy',
+        macroTemplateRenders: 8,
+        rawCodeRenders: 2,
+        rendersByTemplate: { 'metric-card': 8, 'html5-micro': 2 },
+        failuresByType: { ast_syntax: 1 },
+        recentWindowSize: 10,
+      }),
+    });
+
+    const service = new RuntimeDiagnosticsService(
+      asPartial({ getPendingTasks: jest.fn().mockReturnValue([]), getRecentTasks: jest.fn().mockReturnValue([]) }),
+      asPartial({ getRecentLogs: jest.fn().mockReturnValue([]) }),
+      diagnosticsFile,
+      {},
+      mockReliability as any,
+    );
+
+    const snapshot = service.buildSnapshot();
+    expect(snapshot.prismUI).toBeDefined();
+    expect(snapshot.prismUI?.totalRenders).toBe(10);
+    expect(snapshot.prismUI?.healthScorePercentage).toBe(90);
+    expect(snapshot.prismUI?.status).toBe('healthy');
+    expect(mockReliability.getHealthSummary).toHaveBeenCalled();
   });
 });

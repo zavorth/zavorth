@@ -1049,6 +1049,23 @@ async function collectHealthSnapshot(opts) {
         ? 'sources-need-runtime'
         : 'missing';
 
+  const diagnosticsPath = path.join(projectRoot, 'data', 'runtime', 'runtime-diagnostics.json');
+  let prismUiHealth = null;
+  if (fs.existsSync(diagnosticsPath)) {
+    const diagDoc = readJsonFile(diagnosticsPath);
+    if (diagDoc && typeof diagDoc === 'object' && diagDoc.prismUI) {
+      prismUiHealth = diagDoc.prismUI;
+    }
+  }
+
+  const prismOk = !prismUiHealth || prismUiHealth.status !== 'unhealthy';
+  const prismLabel = prismUiHealth
+    ? `PrismUI / Generative UI: ${prismUiHealth.healthScorePercentage}% health score (${prismUiHealth.status})`
+    : 'PrismUI / Generative UI: ready (offline runtime)';
+  const prismDetail = prismUiHealth
+    ? `${prismUiHealth.successfulRenders}/${prismUiHealth.totalRenders} rendered (${prismUiHealth.failuresByType ? prismUiHealth.failuresByType.ast_syntax : 0} syntax errors)`
+    : 'GenerativeUIReliabilityService active';
+
   /** @type {{ id: string, ok: boolean, label: string, detail?: string }[]} */
   const checks = [
     {
@@ -1176,6 +1193,12 @@ async function collectHealthSnapshot(opts) {
       detail: routing.productHosted
         ? 'product-hosted TUI merges config/runtime-permissions.json on tool permission checks'
         : 'standalone TUI uses local permission rules only',
+    },
+    {
+      id: 'prism-ui',
+      ok: prismOk,
+      label: prismLabel,
+      detail: prismDetail,
     },
   ];
 

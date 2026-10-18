@@ -12,8 +12,20 @@ import type { IPrismTemplateRepository } from '../../surface/application/contrac
 import { PrismTemplateCatalog } from '../../surface/infrastructure/templates/PrismTemplateCatalog.js';
 import type { IPrismStateService } from '../../surface/application/contracts/IPrismStateBridge.js';
 import { PrismStateService } from '../../surface/application/services/PrismStateService.js';
+import { GenerativeUIReliabilityService } from '../../surface/application/services/GenerativeUIReliabilityService.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+
+export interface AstSyntaxCheckResult {
+  readonly valid: boolean;
+  readonly error?: string;
+  readonly details?: {
+    readonly line?: number;
+    readonly column?: number;
+    readonly cause?: string;
+    readonly snippet?: string;
+  };
+}
 
 export const showWidgetTemplateEnum = z.enum([
   'html5-micro',
@@ -170,6 +182,9 @@ export class ShowWidgetTool extends BaseTool {
     private readonly stateService: IPrismStateService = ServiceRegistry.has(ServiceTokens.PrismStateService)
       ? ServiceRegistry.get(ServiceTokens.PrismStateService)
       : PrismStateService.getInstance(),
+    private readonly reliabilityService: GenerativeUIReliabilityService = ServiceRegistry.has(ServiceTokens.GenerativeUIReliabilityService)
+      ? ServiceRegistry.get(ServiceTokens.GenerativeUIReliabilityService)
+      : GenerativeUIReliabilityService.getInstance(),
   ) {
     super();
   }
@@ -190,26 +205,64 @@ export class ShowWidgetTool extends BaseTool {
     return this.templateCatalog;
   }
 
+  public getReliabilityService(): GenerativeUIReliabilityService {
+    return this.reliabilityService;
+  }
+
   /**
    * Validates inline JavaScript blocks using the native V8 AST compiler (vm.Script).
    */
-  public validateScriptSyntax(widgetCode: string): { valid: boolean; error?: string } {
+  public validateScriptSyntax(widgetCode: string): AstSyntaxCheckResult {
     if (!widgetCode) return { valid: true };
 
     const scriptRegex = /<script[^>]*>([\s\S]*?)<\/script>/gi;
     let match: RegExpExecArray | null;
 
     while ((match = scriptRegex.exec(widgetCode)) !== null) {
-      const code = match[1].trim();
-      if (!code) continue;
+      const fullMatch = match[0];
+      const code = match[1];
+      if (!code || !code.trim()) continue;
+
+      const matchIndex = match.index;
+      const scriptTagOpenLength = fullMatch.indexOf(code);
+      const codeStartIndex = matchIndex + scriptTagOpenLength;
+      const linesBeforeCode = widgetCode.slice(0, codeStartIndex).split('\n').length;
 
       try {
         new vm.Script(code, { filename: 'widget-inline-script.js' });
       } catch (err: unknown) {
-        const error = err instanceof Error ? err.message : String(err);
+        const errorObj = typeof err === 'object' && err !== null ? (err as Record<string, unknown>) : null;
+        const errorMsg = errorObj && typeof errorObj.message === 'string' ? errorObj.message : String(err);
+        const stack = errorObj && typeof errorObj.stack === 'string' ? errorObj.stack : '';
+
+        const lineMatch = /widget-inline-script\.js:(\d+)(?::(\d+))?/.exec(stack);
+        const scriptLine = lineMatch && lineMatch[1] ? Number.parseInt(lineMatch[1], 10) : 1;
+        let scriptColumn: number | undefined = lineMatch && lineMatch[2] ? Number.parseInt(lineMatch[2], 10) : undefined;
+
+        if (scriptColumn === undefined && stack) {
+          const stackLines = stack.split('\n');
+          for (const sLine of stackLines) {
+            const caretIdx = sLine.indexOf('^');
+            if (caretIdx !== -1 && !sLine.includes('widget-inline-script.js')) {
+              scriptColumn = caretIdx + 1;
+              break;
+            }
+          }
+        }
+
+        const absoluteLine = linesBeforeCode + (scriptLine - 1);
+        const codeLines = code.split('\n');
+        const snippet = codeLines[scriptLine - 1]?.trim() ?? '';
+
         return {
           valid: false,
-          error: `SyntaxError in widget_code: ${error}`,
+          error: `SyntaxError in widget_code on line ${absoluteLine}: ${errorMsg}`,
+          details: {
+            line: absoluteLine,
+            column: scriptColumn,
+            cause: errorMsg,
+            snippet,
+          },
         };
       }
     }
@@ -221,7 +274,9 @@ export class ShowWidgetTool extends BaseTool {
     if (args.action !== 'get_state' && (!args.title || typeof args.title !== 'string' || !args.title.trim())) {
       return JSON.stringify({
         status: 'error',
+        code: 'INVALID_ARGUMENT',
         message: "Missing required argument 'title'.",
+        recoveryHint: "Provide a concise display title for the widget chrome.",
       });
     }
 
@@ -229,7 +284,15 @@ export class ShowWidgetTool extends BaseTool {
     if (!parseResult.success) {
       return JSON.stringify({
         status: 'error',
+        code: 'SCHEMA_VALIDATION_ERROR',
         message: parseResult.error.issues.map((issue) => issue.message).join('; '),
+        details: {
+          issues: parseResult.error.issues.map((issue) => ({
+            path: issue.path.join('.'),
+            message: issue.message,
+          })),
+        },
+        recoveryHint: 'Review argument types and ensure valid parameters are provided.',
       });
     }
 
@@ -311,10 +374,26 @@ export class ShowWidgetTool extends BaseTool {
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
         logger.warn('[ShowWidgetTool] Template expansion failed', { template, error: message });
+        this.reliabilityService.recordRender({
+          widgetId,
+          template,
+          success: false,
+          isMacroTemplate: true,
+          errorType: 'template_error',
+          errorMessage: message,
+        });
         return JSON.stringify({
           status: 'error',
+          code: 'TEMPLATE_EXPANSION_ERROR',
           error: `Template expansion failed for "${template}": ${message}`,
+          message: `Template expansion failed for "${template}": ${message}`,
           hint: 'Verify that your report data matches the schema for template: ' + template,
+          details: {
+            template,
+            widgetId,
+            cause: message,
+          },
+          recoveryHint: 'Verify that your report data matches the schema for template: ' + template,
         });
       }
     } else {
@@ -322,11 +401,27 @@ export class ShowWidgetTool extends BaseTool {
       if (widgetCode) {
         const syntaxCheck = this.validateScriptSyntax(widgetCode);
         if (!syntaxCheck.valid) {
-          logger.warn('[ShowWidgetTool] AST Syntax Validation Failed', { error: syntaxCheck.error });
+          logger.warn('[ShowWidgetTool] AST Syntax Validation Failed', { error: syntaxCheck.error, details: syntaxCheck.details });
+          this.reliabilityService.recordRender({
+            widgetId,
+            template,
+            success: false,
+            isMacroTemplate: false,
+            errorType: 'ast_syntax',
+            errorMessage: syntaxCheck.error,
+          });
           return JSON.stringify({
             status: 'error',
+            code: 'AST_SYNTAX_ERROR',
             error: syntaxCheck.error,
+            message: syntaxCheck.error,
             hint: 'Fix the syntax error in your JavaScript before rendering.',
+            details: {
+              ...syntaxCheck.details,
+              template,
+              widgetId,
+            },
+            recoveryHint: `Fix the syntax error on line ${syntaxCheck.details?.line ?? 'unknown'}: ${syntaxCheck.details?.cause ?? 'syntax error'}. Check that your <script> tags contain valid JavaScript.`,
           });
         }
       }
@@ -353,6 +448,13 @@ export class ShowWidgetTool extends BaseTool {
     if (activeBus) {
       await this.streamingService.emitStream(activeBus, streamPayload);
     }
+
+    this.reliabilityService.recordRender({
+      widgetId,
+      template,
+      success: true,
+      isMacroTemplate: isPrismTemplate,
+    });
 
     // 3. Return Output Payload to LLM
     const result = {

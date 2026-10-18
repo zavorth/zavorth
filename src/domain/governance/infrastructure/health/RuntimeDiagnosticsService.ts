@@ -10,6 +10,10 @@ import { LogRepository, type SystemLog } from '../../../../storage/LogRepository
 import type { Task } from '../../../../contracts/TaskContract.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import {
+  GenerativeUIReliabilityService,
+  type GenerativeUIHealthSummary,
+} from '../../../surface/application/services/GenerativeUIReliabilityService.js';
 type RuntimeDiagnosticsRuntime = {
   hostLockFilePath?: string;
   workerLockFilePath?: string;
@@ -89,6 +93,7 @@ export type RuntimeDiagnosticsSnapshot = {
       message: string;
     } | null;
   };
+  prismUI?: GenerativeUIHealthSummary;
 };
 
 export class RuntimeDiagnosticsService {
@@ -114,6 +119,7 @@ export class RuntimeDiagnosticsService {
     private readonly logRepo: LogRepository,
     private readonly diagnosticsFilePath: string = config.runtimeDiagnosticsFile,
     runtime: RuntimeDiagnosticsRuntime = {},
+    private readonly reliabilityService: GenerativeUIReliabilityService = GenerativeUIReliabilityService.getInstance(),
   ) {
     this.now = runtime.now || (() => new Date());
     this.readFileSync = runtime.readFileSync || fs.readFileSync.bind(fs);
@@ -195,6 +201,7 @@ export class RuntimeDiagnosticsService {
       logs: {
         lastError: this.findLastError(recentLogs),
       },
+      prismUI: this.reliabilityService.getHealthSummary(),
     };
   }
 

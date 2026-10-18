@@ -220,6 +220,97 @@ describe('ShowWidgetTool', () => {
     expect(parsedNotFound.status).toBe('not_found');
     expect(parsedNotFound.action).toBe('get_state');
   });
+
+  it('returns a fully structured error envelope with line, cause, and recoveryHint on AST syntax failure', async () => {
+    const markupWithMultilineScript = `
+      <div id="chart"></div>
+      <script>
+        const valid = 1;
+        const broken = ;
+      </script>
+    `;
+
+    const response = await tool.execute({
+      title: 'Broken Script Widget',
+      widget_code: markupWithMultilineScript,
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('error');
+    expect(parsed.code).toBe('AST_SYNTAX_ERROR');
+    expect(parsed.error).toContain('SyntaxError in widget_code on line 5');
+    expect(parsed.details).toBeDefined();
+    expect(parsed.details.line).toBe(5);
+    expect(parsed.details.cause).toBeDefined();
+    expect(parsed.details.snippet).toBe('const broken = ;');
+    expect(parsed.details.widgetId).toBeDefined();
+    expect(parsed.details.template).toBe('html5-micro');
+    expect(parsed.recoveryHint).toContain('Fix the syntax error on line 5');
+
+    // Also verifies that error is logged in reliability service
+    const reliability = tool.getReliabilityService();
+    const summary = reliability.getHealthSummary();
+    expect(summary.failedRenders).toBeGreaterThanOrEqual(1);
+    expect(summary.failuresByType.ast_syntax).toBeGreaterThanOrEqual(1);
+  });
+
+  it('returns a structured error envelope and records metrics on template expansion failure', async () => {
+    const failingCatalog = {
+      hasTemplate: jest.fn().mockReturnValue(true),
+      expand: jest.fn().mockImplementation(() => {
+        throw new Error('Missing required schema fields');
+      }),
+      listTemplates: jest.fn().mockReturnValue([]),
+      getTemplate: jest.fn().mockReturnValue(undefined),
+    };
+    const failingTool = new ShowWidgetTool(streamingService, null, failingCatalog);
+
+    const response = await failingTool.execute({
+      title: 'Malformed Metric',
+      template: 'metric-card',
+      report: { some: 'data' },
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('error');
+    expect(parsed.code).toBe('TEMPLATE_EXPANSION_ERROR');
+    expect(parsed.error).toContain('Template expansion failed for "metric-card"');
+    expect(parsed.details.template).toBe('metric-card');
+    expect(parsed.details.cause).toContain('Missing required schema fields');
+    expect(parsed.recoveryHint).toBeDefined();
+
+    const summary = failingTool.getReliabilityService().getHealthSummary();
+    expect(summary.failedRenders).toBeGreaterThanOrEqual(1);
+    expect(summary.failuresByType.template_error).toBeGreaterThanOrEqual(1);
+  });
+
+  it('tracks success rates and records metrics in GenerativeUIReliabilityService across operations', async () => {
+    const reliability = tool.getReliabilityService();
+    reliability.reset();
+
+    // 1. Successful render
+    await tool.execute({
+      title: 'Successful Widget',
+      widget_code: '<div>Working</div>',
+    });
+
+    let summary = reliability.getHealthSummary();
+    expect(summary.successfulRenders).toBe(1);
+    expect(summary.failedRenders).toBe(0);
+    expect(summary.healthScorePercentage).toBe(100);
+
+    // 2. Failed AST render
+    await tool.execute({
+      title: 'Failing Widget',
+      widget_code: '<script>function bad() { %%% }</script>',
+    });
+
+    summary = reliability.getHealthSummary();
+    expect(summary.successfulRenders).toBe(1);
+    expect(summary.failedRenders).toBe(1);
+    expect(summary.healthScorePercentage).toBe(50);
+  });
 });
+
 
 
