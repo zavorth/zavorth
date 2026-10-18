@@ -36,8 +36,63 @@ async function dispatchChat(ctx: UnifiedCommandContext): Promise<CommandResult> 
   };
 }
 
+type QrTerminalModule = {
+  generate?: (text: string, opts: { small: boolean }, cb: (qr: string) => void) => void;
+};
+
+/** Render the pairing payload as terminal QR art; null when unavailable. */
+async function renderPairingQrArt(raw: string): Promise<string | null> {
+  try {
+    // ESM import of the CJS package: the function lives either as a named
+    // export (jest interop) or on the default export (Node ESM in dist).
+    const mod = (await import('qrcode-terminal')) as unknown as QrTerminalModule & {
+      default?: QrTerminalModule;
+    };
+    const generate = mod.generate ?? mod.default?.generate;
+    if (typeof generate !== 'function') {
+      return null;
+    }
+    // qrcode-terminal reads `this.error` internally: generate must keep the
+    // module object as receiver or it throws.
+    const receiver = mod.generate ? mod : (mod.default as QrTerminalModule);
+    return await new Promise<string | null>((resolve) => {
+      generate.call(receiver, raw, { small: true }, (qr: string) => resolve(qr));
+    });
+  } catch {
+    return null;
+  }
+}
+
+function isPairingSubcommand(sub: string): boolean {
+  return sub === 'pair' || sub === 'qr' || sub === 'pairing';
+}
+
 async function dispatchChannels(ctx: UnifiedCommandContext): Promise<CommandResult> {
   const channel = ctx.args[0] ?? '';
+  const sub = ctx.args[1] ?? '';
+  if (channel && isPairingSubcommand(sub)) {
+    const raw = `zavorth://pair/${channel}`;
+    const qrAscii = await renderPairingQrArt(raw);
+    return {
+      ok: true,
+      title: `Pair ${channel}`,
+      blocks: [
+        { kind: 'status', state: 'connecting', message: `Waiting for ${channel} to scan the code.` },
+        {
+          kind: 'qr',
+          raw,
+          qrAscii: qrAscii ?? undefined,
+          instructions: [
+            `Open ${channel} on your phone.`,
+            'Tap Linked devices, then Link a device.',
+            'Scan this code to connect.',
+          ],
+        },
+      ],
+      locale: ctx.locale,
+      data: { channel, mode: 'pair', args: ctx.args },
+    };
+  }
   return {
     ok: true,
     title: channel ? `Channel: ${channel}` : 'Channels',
@@ -199,20 +254,23 @@ async function dispatchBackup(ctx: UnifiedCommandContext): Promise<CommandResult
 }
 
 async function dispatchHelp(ctx: UnifiedCommandContext): Promise<CommandResult> {
+  const groups = new Map<string, string[]>();
+  for (const root of CANONICAL_ROOTS) {
+    const bucket = groups.get(root.group) ?? [];
+    bucket.push(root.name);
+    groups.set(root.group, bucket);
+  }
+  // One line per domain keeps the whole catalog on a single 80x24 screen.
+  const lines = Array.from(groups.entries()).map(([group, roots]) => {
+    const label = group.charAt(0).toUpperCase() + group.slice(1);
+    return `${label}: ${roots.join('  ')}`;
+  });
   return {
     ok: true,
-    title: 'Help',
+    title: 'Zavorth commands',
     blocks: [
-      {
-        kind: 'table',
-        title: 'Commands',
-        rows: CANONICAL_ROOTS.map((root) => ({
-          label: root.name,
-          value: root.subcommands?.length
-            ? `${root.subcommands.length} subcommand${root.subcommands.length > 1 ? 's' : ''}`
-            : '—',
-        })),
-      },
+      { kind: 'text', lines },
+      { kind: 'hint', message: 'Run `zavorth <command>`, or press / inside the chat.' },
     ],
     locale: ctx.locale,
     data: { mode: 'help', args: ctx.args },

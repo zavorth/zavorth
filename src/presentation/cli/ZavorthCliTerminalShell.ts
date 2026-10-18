@@ -5,6 +5,7 @@ import {
   normalizeTerminalComposerInput,
   type TerminalComposerInlineCardKind,
 } from './ZavorthCliTerminalComposer.js';
+import { buildUcrTerminalShellCommands } from './ZavorthTerminalShellUcrPalette.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import {
   isFirstLine,
@@ -223,15 +224,18 @@ const TERMINAL_SECTIONS: TerminalShellSection[] = [
   { id: 'logs', title: 'Logs', shortcut: 'l', command: 'zavorth logs' },
 ];
 
-const TERMINAL_COMMANDS: TerminalShellCommand[] = [
+/**
+ * Terminal-surface-only commands (no UCR canonical equivalent).
+ * Capability commands (`/tasks`, `/memory`, `/channels`, …) come from the
+ * UCR catalog via buildUcrTerminalShellCommands — the palette keeps a
+ * single dynamic source for every canonical root.
+ */
+const TERMINAL_LOCAL_COMMANDS: TerminalShellCommand[] = [
   command('zavorth.action.lookup', 'Find action', '/actions lookup', ['/', '/action'], 'chat', 'read'),
   command('zavorth.action.preview', 'Preview action', '/preview', ['/apply-preview'], 'approvals', 'preview'),
   command('zavorth.approvals.open', 'Review approvals', '/approvals', ['/approve', '/decisions'], 'approvals', 'approval'),
   command('zavorth.diff.open', 'Open diffs', '/diffs', ['/diff'], 'diffs', 'read'),
-  command('zavorth.tasks.list', 'Show tasks', '/tasks', ['/task'], 'tasks', 'read'),
-  command('zavorth.memory.recall', 'Recall memory', '/memory', ['/mnemos', '/recall'], 'memory', 'read'),
   command('zavorth.providers.pick', 'Pick model', '/model', ['/models', '/provider'], 'providers', 'preview'),
-  command('zavorth.channels.status', 'Check channels', '/channels', ['/channel'], 'channels', 'read'),
   command('zavorth.voice.toggle', 'Toggle voice wake', '/voice', ['/echo', 'v'], 'voice', 'preview'),
   command('zavorth.sandbox.status', 'Sandbox status', '/sandbox', ['/safe-run'], 'sandbox', 'read'),
   command('zavorth.swarm.plan', 'Plan parallel work', '/swarm', ['/parallel'], 'tasks', 'preview'),
@@ -274,12 +278,17 @@ export function buildTerminalShellCommandRegistry(
   options: TerminalShellCommandRegistryOptions = {},
 ): TerminalShellCommandRegistry {
   const locale = String(options.locale || '').toLowerCase();
-  return {
-    contractVersion: 'zavorth-terminal-shell-command-registry/1',
-    commands: TERMINAL_COMMANDS.map((entry) => ({
+  const ucrCommands = buildUcrTerminalShellCommands();
+  const ucrCommandTexts = new Set(ucrCommands.map((entry) => entry.command));
+  const localCommands = TERMINAL_LOCAL_COMMANDS
+    .filter((entry) => !ucrCommandTexts.has(entry.command))
+    .map((entry) => ({
       ...entry,
       aliases: [...entry.aliases, ...localizedAliasesForCommand(entry.id, locale)],
-    })),
+    }));
+  return {
+    contractVersion: 'zavorth-terminal-shell-command-registry/1',
+    commands: [...ucrCommands, ...localCommands],
   };
 }
 

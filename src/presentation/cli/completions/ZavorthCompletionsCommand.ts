@@ -10,6 +10,7 @@ import {
   type ZavorthCompletionShell,
 } from './ZavorthCompletionData.js';
 import { CommandCompletionGenerator } from './CommandCompletionGenerator.js';
+import { buildUnifiedCompletionEntries } from './ZavorthUnifiedCompletionCatalog.js';
 import { LazyCommandRegistry } from '../registry/LazyCommandRegistry.js';
 
 export async function handleZavorthCompletionsCommand(input: {
@@ -47,10 +48,16 @@ export async function handleZavorthCompletionsCommand(input: {
 
 export function renderCompletionScript(shell: ZavorthCompletionShell): string {
   if (shell === 'bash' || shell === 'zsh' || shell === 'fish') {
-    return CommandCompletionGenerator.generate(shell, LazyCommandRegistry.getInstance());
+    return CommandCompletionGenerator.generate(
+      shell,
+      LazyCommandRegistry.getInstance(),
+      buildUnifiedCompletionEntries(),
+    );
   }
 
-  const commands = ZAVORTH_COMPLETION_COMMANDS.join(' ');
+  // PowerShell: everyday commands plus the UCR canonical roots and aliases.
+  const unifiedWords = buildUnifiedCompletionEntries().flatMap((entry) => [entry.id, ...entry.aliases]);
+  const commands = Array.from(new Set([...ZAVORTH_COMPLETION_COMMANDS, ...unifiedWords])).join(' ');
   const flags = ZAVORTH_COMPLETION_FLAGS.join(' ');
   const channels = ZAVORTH_COMPLETION_CHANNELS.join(' ');
   const approvalModes = ZAVORTH_COMPLETION_APPROVAL_MODES.join(' ');

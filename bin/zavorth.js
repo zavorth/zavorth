@@ -23,6 +23,7 @@ const {
   executeCapability,
   printProductHelp,
   printProductVersion,
+  tryUnifiedDispatch,
 } = require('./lib/zavorth-capabilities.cjs');
 
 /**
@@ -45,11 +46,29 @@ function offlineFirstContact(argv) {
 const firstContact = offlineFirstContact(userArgs);
 if (firstContact === 'version') {
   process.exitCode = printProductVersion({ projectRoot, env: process.env });
-} else if (firstContact === 'help' || firstContact === 'home') {
+} else if (firstContact === 'help') {
+  // Phase C: help renders through the Unified Command Registry when the
+  // canonical catalog is available; legacy offline help stays the fallback.
+  void tryUnifiedDispatch('help', userArgs.slice(1), {
+    projectRoot,
+    env: process.env,
+    exit: false,
+  })
+    .then((code) => {
+      if (code === null) {
+        printProductHelp({ projectRoot, env: process.env, kind: 'help' });
+        return;
+      }
+      process.exitCode = code;
+    })
+    .catch(() => {
+      printProductHelp({ projectRoot, env: process.env, kind: 'help' });
+    });
+} else if (firstContact === 'home') {
   process.exitCode = printProductHelp({
     projectRoot,
     env: process.env,
-    kind: firstContact === 'home' ? 'home' : 'help',
+    kind: 'home',
   });
 } else {
   const { resolveEntryMode } = require('./lib/resolve-zavorth-entry.cjs');
