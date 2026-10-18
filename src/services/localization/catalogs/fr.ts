@@ -211,6 +211,49 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
     "logLevel": "Niveau de journalisation",
     "resetDefaults": "Réinitialiser aux valeurs par défaut"
   },
+  "approval": {
+    "prompt": {
+      "hint": "Utilisez les commandes interactives, répondez avec le numéro de l'option ou décrivez votre décision avec vos propres mots.",
+      "clarificationNeeded": "Je n'ai pas pu déterminer votre décision avec certitude. Sélectionnez un numéro d'option ou cliquez sur l'un des boutons."
+    },
+    "choices": {
+      "header": "Choisissez comment gérer cette action :",
+      "once": "Exécuter une fois",
+      "session": "Cette session",
+      "always": "Toujours autoriser",
+      "defer": "Différer / Mettre en pause",
+      "deny": "Refuser",
+      "other": "Ajuster / Personnaliser",
+      "descriptions": {
+        "once": "Autoriser uniquement cette exécution",
+        "session": "Mémoriser pour la session en cours",
+        "always": "Mémoriser définitivement pour cet outil/motif",
+        "defer": "Mettre l'exécution en pause sans bloquer ni annuler",
+        "deny": "Bloquer l'exécution immédiatement",
+        "other": "Fournir des directives d'orientation ou des paramètres modifiés"
+      }
+    },
+    "receipt": {
+      "approved": "{ref} approuvé ({choice}).",
+      "denied": "Approbation {ref} refusée.",
+      "notFound": "Aucune approbation en attente trouvée pour {ref}.",
+      "resolvedApprovedElsewhere": "Résolu ailleurs : l'approbation {ref} a été accordée sur une autre surface. Aucune action n'est nécessaire ici.",
+      "resolvedDeniedElsewhere": "Résolu ailleurs : l'approbation {ref} a été refusée sur une autre surface. Aucune action n'est nécessaire ici."
+    },
+    "bulk": {
+      "approvedAll": "{count} approbation(s) approuvée(s) ({choice}).",
+      "deniedAll": "{count} approbation(s) refusée(s).",
+      "approvedPartial": "{resolved} sur {total} approbation(s) approuvée(s) ({choice}).",
+      "deniedPartial": "{resolved} sur {total} approbation(s) refusée(s).",
+      "notFound": "Aucune approbation en attente trouvée pour l'ensemble."
+    },
+    "other": {
+      "armed": "Décrivez votre réponse pour {count} approbation(s) en attente ; votre prochain message sera capturé comme contexte de décision.",
+      "deniedWithReason": "{count} approbation(s) refusée(s). Votre réponse a été transmise à l'agent.",
+      "referencedNotFound": "Aucune approbation en attente trouvée pour les approbations référencées."
+    }
+  },
+
   "connections": {
     "title": "Sous-système de connexion universel",
     "connectedSuccess": "Connexion à **{target}** réussie !",
@@ -312,7 +355,9 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Échec de la validation pour {path} ; l'aperçu n'a pas été généré.",
         "deep_validation_blocked": "La validation approfondie a bloqué la modification pour {path}.",
         "inform_goal": "Décrivez l'objectif que vous souhaitez que le selfmod atteigne.",
-        "no_safe_files": "Aucun fichier sûr à modifier n'a été trouvé pour cet objectif."
+        "no_safe_files": "Aucun fichier sûr à modifier n'a été trouvé pour cet objectif.",
+
+        "no_registry": "Aperçu enregistré. Ce runtime n'a pas de registre d'approbations central, il n'y a donc rien à décider ici."
       }
     }
   }

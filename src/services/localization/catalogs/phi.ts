@@ -339,7 +339,8 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Nabigo ang validation para sa {path}; hindi nabuo ang preview.",
         "deep_validation_blocked": "Hinarangan ng malalim na validation ang pagbabago para sa {path}.",
         "inform_goal": "Ilarawan ang layunin na nais mong makamit ng selfmod.",
-        "no_safe_files": "Walang natagpuang ligtas na mga file na maaaring baguhin para sa layuning ito."
+        "no_safe_files": "Walang natagpuang ligtas na mga file na maaaring baguhin para sa layuning ito.",
+        "no_registry": "Naitala ang pag-preview. Ang runtime na ito ay walang sentral na rehistro ng pag-apruba, kaya walang dapat pagpasyahan dito."
       }
     }
   }

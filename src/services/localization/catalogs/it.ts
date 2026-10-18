@@ -354,7 +354,8 @@ export const it: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Convalida fallita per {path}; l'anteprima non è stata generata.",
         "deep_validation_blocked": "La convalida approfondita ha bloccato la modifica per {path}.",
         "inform_goal": "Descrivi l'obiettivo che vuoi far raggiungere al selfmod.",
-        "no_safe_files": "Nessun file sicuro da modificare è stato trovato per questo obiettivo."
+        "no_safe_files": "Nessun file sicuro da modificare è stato trovato per questo obiettivo.",
+        "no_registry": "Anteprima registrata. Questo runtime non ha un registro centrale delle approvazioni, quindi qui non c'è nulla da decidere."
       }
     }
   }

@@ -350,7 +350,8 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validasi gagal untuk {path}; pratonton tidak dijana.",
         "deep_validation_blocked": "Validasi mendalam menyekat perubahan untuk {path}.",
         "inform_goal": "Huraikan matlamat yang anda mahu selfmod capai.",
-        "no_safe_files": "Tiada fail selamat untuk diubah suai ditemui bagi matlamat ini."
+        "no_safe_files": "Tiada fail selamat untuk diubah suai ditemui bagi matlamat ini.",
+        "no_registry": "Pratonton direkodkan. Runtime ini tidak mempunyai daftar kelulusan berpusat, jadi tiada apa-apa untuk diputuskan di sini."
       }
     }
   }

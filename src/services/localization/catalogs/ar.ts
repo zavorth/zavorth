@@ -356,7 +356,8 @@ export const ar: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "فشل التحقق لـ {path}؛ لم يتم إنشاء المعاينة.",
         "deep_validation_blocked": "حظر التحقق العميق التغيير لـ {path}.",
         "inform_goal": "صف الهدف الذي تريد أن يحققه selfmod.",
-        "no_safe_files": "لم يتم العثور على ملفات آمنة للتعديل لهذا الهدف."
+        "no_safe_files": "لم يتم العثور على ملفات آمنة للتعديل لهذا الهدف.",
+        "no_registry": "تم تسجيل المعاينة. لا يحتوي هذا العميل على سجل موافقات مركزي، لذلك لا يوجد شيء لاتخاذ قرار بشأنه هنا."
       }
     }
   }

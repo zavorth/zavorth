@@ -353,7 +353,8 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validarea a eșuat pentru {path}; previzualizarea nu a fost generată.",
         "deep_validation_blocked": "Validarea profundă a blocat modificarea pentru {path}.",
         "inform_goal": "Descrie obiectivul pe care vrei ca selfmod să îl realizeze.",
-        "no_safe_files": "Nu au fost găsite fișiere sigure de modificat pentru acest obiectiv."
+        "no_safe_files": "Nu au fost găsite fișiere sigure de modificat pentru acest obiectiv.",
+        "no_registry": "Previzualizare înregistrată. Acest runtime nu are un registru central de aprobări, deci nu există nimic de decis aici."
       }
     }
   }

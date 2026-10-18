@@ -353,7 +353,8 @@ export const cs: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validace pro {path} selhala; náhled nebyl vygenerován.",
         "deep_validation_blocked": "Hluboká validace zablokovala změnu pro {path}.",
         "inform_goal": "Popište cíl, kterého chcete pomocí selfmod dosáhnout.",
-        "no_safe_files": "Pro tento cíl nebyly nalezeny žádné bezpečné soubory k úpravě."
+        "no_safe_files": "Pro tento cíl nebyly nalezeny žádné bezpečné soubory k úpravě.",
+        "no_registry": "Náhled byl zaznamenán. Toto runtime nemá centrální registr schvalování, takže zde není co rozhodovat."
       }
     }
   }

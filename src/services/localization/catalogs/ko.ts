@@ -357,7 +357,8 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "{path}에 대한 유효성 검사가 실패하여 미리보기가 생성되지 않았습니다.",
         "deep_validation_blocked": "심층 유효성 검사로 인해 {path}에 대한 변경이 차단되었습니다.",
         "inform_goal": "selfmod가 달성하길 원하는 목표를 설명하세요.",
-        "no_safe_files": "이 목표에 대해 안전하게 수정할 수 있는 파일을 찾을 수 없습니다."
+        "no_safe_files": "이 목표에 대해 안전하게 수정할 수 있는 파일을 찾을 수 없습니다.",
+        "no_registry": "미리보기가 기록되었습니다. 이 런타임에는 중앙 승인 레지스트리가 없으므로 여기에서 결정할 사항이 없습니다."
       }
     }
   }

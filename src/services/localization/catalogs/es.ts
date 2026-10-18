@@ -351,7 +351,8 @@ export const es: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "La validación falló para {path}; la vista previa no se generó.",
         "deep_validation_blocked": "La validación profunda bloqueó el cambio para {path}.",
         "inform_goal": "Describe el objetivo que quieres que el selfmod logre.",
-        "no_safe_files": "No se encontraron archivos seguros para modificar para este objetivo."
+        "no_safe_files": "No se encontraron archivos seguros para modificar para este objetivo.",
+        "no_registry": "Vista previa registrada. Este entorno de ejecución no tiene un registro central de aprobaciones, así que no hay nada que decidir aquí."
       }
     }
   }

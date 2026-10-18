@@ -353,7 +353,8 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validácia pre {path} zlyhala; náhľad nebol vygenerovaný.",
         "deep_validation_blocked": "Hlboká validácia zablokovala zmenu pre {path}.",
         "inform_goal": "Opíšte cieľ, ktorý má selfmod dosiahnuť.",
-        "no_safe_files": "Pre tento cieľ sa nenašli žiadne bezpečné súbory na úpravu."
+        "no_safe_files": "Pre tento cieľ sa nenašli žiadne bezpečné súbory na úpravu.",
+        "no_registry": "Náhľad bol zaznamenaný. Toto runtime nemá centrálny register schválení, takže tu niet čo rozhodovať."
       }
     }
   }

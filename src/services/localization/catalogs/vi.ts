@@ -356,7 +356,8 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Xác thực thất bại đối với {path}; bản xem trước đã không được tạo.",
         "deep_validation_blocked": "Xác thực sâu đã chặn thay đổi đối với {path}.",
         "inform_goal": "Hãy mô tả mục tiêu bạn muốn selfmod đạt được.",
-        "no_safe_files": "Không tìm thấy tệp an toàn nào để sửa đổi cho mục tiêu này."
+        "no_safe_files": "Không tìm thấy tệp an toàn nào để sửa đổi cho mục tiêu này.",
+        "no_registry": "Đã ghi lại bản xem trước. Runtime này không có sổ phê duyệt tập trung, nên không có gì để quyết định ở đây."
       }
     }
   }

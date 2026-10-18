@@ -349,7 +349,8 @@ export const de: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validierung für {path} fehlgeschlagen; die Vorschau wurde nicht erstellt.",
         "deep_validation_blocked": "Die tiefgehende Validierung hat die Änderung für {path} blockiert.",
         "inform_goal": "Beschreiben Sie das Ziel, das die Selbstmodifikation erreichen soll.",
-        "no_safe_files": "Für dieses Ziel wurden keine sicheren zu ändernden Dateien gefunden."
+        "no_safe_files": "Für dieses Ziel wurden keine sicheren zu ändernden Dateien gefunden.",
+        "no_registry": "Vorschau aufgezeichnet. Diese Laufzeitumgebung hat keine zentrale Genehmigungsregistry, daher gibt es hier nichts zu entscheiden."
       }
     }
   }

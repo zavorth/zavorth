@@ -357,7 +357,8 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "{path} の検証に失敗しました。プレビューは生成されませんでした。",
         "deep_validation_blocked": "ディープ検証により {path} への変更がブロックされました。",
         "inform_goal": "selfmod で達成したい目標を説明してください。",
-        "no_safe_files": "この目標に対して安全に変更できるファイルが見つかりませんでした。"
+        "no_safe_files": "この目標に対して安全に変更できるファイルが見つかりませんでした。",
+        "no_registry": "プレビューを記録しました。このランタイムには承認の中央レジストリがないため、ここで判断すべきことはありません。"
       }
     }
   }

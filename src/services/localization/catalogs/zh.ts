@@ -357,7 +357,8 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "{path} 的验证失败；预览未生成。",
         "deep_validation_blocked": "深度验证阻止了 {path} 的更改。",
         "inform_goal": "请描述您希望 selfmod 实现的目标。",
-        "no_safe_files": "未找到可针对此目标安全修改的文件。"
+        "no_safe_files": "未找到可针对此目标安全修改的文件。",
+        "no_registry": "预览已记录。此运行环境没有中央审批注册表，因此此处无需做出决定。"
       }
     }
   }

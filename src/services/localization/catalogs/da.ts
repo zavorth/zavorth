@@ -346,7 +346,8 @@ export const da: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validering mislykkedes for {path}; forhåndsvisningen blev ikke genereret.",
         "deep_validation_blocked": "Dyb validering blokerede ændringen for {path}.",
         "inform_goal": "Beskriv det mål, du ønsker, at selfmod skal opnå.",
-        "no_safe_files": "Der blev ikke fundet nogen sikre filer at ændre til dette mål."
+        "no_safe_files": "Der blev ikke fundet nogen sikre filer at ændre til dette mål.",
+        "no_registry": "Forhåndsvisning registreret. Denne runtime har intet centralt godkendelsesregister, så der er intet at beslutte her."
       }
     }
   }

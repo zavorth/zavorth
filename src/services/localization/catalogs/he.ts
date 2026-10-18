@@ -355,7 +355,8 @@ export const he: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "האימות נכשל עבור {path}; התצוגה המקדימה לא נוצרה.",
         "deep_validation_blocked": "אימות עמוק חסם את השינוי עבור {path}.",
         "inform_goal": "תאר את המטרה שברצונך שה-selfmod ישיג.",
-        "no_safe_files": "לא נמצאו קבצים בטוחים לשינוי עבור מטרה זו."
+        "no_safe_files": "לא נמצאו קבצים בטוחים לשינוי עבור מטרה זו.",
+        "no_registry": "התצוגה המקדימה נרשמה. לסביבת הריצה הזו אין רישום אישורים מרכזי, לכן אין מה להחליט כאן."
       }
     }
   }

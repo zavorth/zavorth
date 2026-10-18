@@ -342,7 +342,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validatie mislukt voor {path}; de preview is niet gegenereerd.",
         "deep_validation_blocked": "Diepe validatie heeft de wijziging voor {path} geblokkeerd.",
         "inform_goal": "Beschrijf het doel dat je wilt bereiken met de selfmod.",
-        "no_safe_files": "Er zijn geen veilige bestanden om te wijzigen gevonden voor dit doel."
+        "no_safe_files": "Er zijn geen veilige bestanden om te wijzigen gevonden voor dit doel.",
+        "no_registry": "Voorbeeld opgenomen. Deze runtime heeft geen centraal goedkeuringsregister, dus er is hier niets te beslissen."
       }
     }
   }

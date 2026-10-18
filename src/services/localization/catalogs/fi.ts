@@ -355,7 +355,8 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validointi epäonnistui kohteelle {path}; esikatselua ei luotu.",
         "deep_validation_blocked": "Syvä validointi esti muutoksen kohteessa {path}.",
         "inform_goal": "Kuvaile tavoite, jonka haluat selfmodin saavuttavan.",
-        "no_safe_files": "Tälle tavoitteelle ei löytynyt turvallisia muokattavia tiedostoja."
+        "no_safe_files": "Tälle tavoitteelle ei löytynyt turvallisia muokattavia tiedostoja.",
+        "no_registry": "Esikatselu tallennettu. Tämä suoritusympäristö ei sisällä keskitettyä hyväksyntärekisteriä, joten täällä ei ole päätettävää."
       }
     }
   }

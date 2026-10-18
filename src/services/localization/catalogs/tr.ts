@@ -355,7 +355,8 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "{path} için doğrulama başarısız oldu; önizleme oluşturulmadı.",
         "deep_validation_blocked": "Derin doğrulama, {path} için değişikliği engelledi.",
         "inform_goal": "Selfmod'un ulaşmasını istediğiniz hedefi tanımlayın.",
-        "no_safe_files": "Bu hedef için değiştirilebilecek güvenli dosya bulunamadı."
+        "no_safe_files": "Bu hedef için değiştirilebilecek güvenli dosya bulunamadı.",
+        "no_registry": "Önizleme kaydedildi. Bu çalışma ortamında merkezi bir onay kaydı yok, bu yüzden burada karar verilecek bir şey yok."
       }
     }
   }

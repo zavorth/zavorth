@@ -348,7 +348,8 @@ export const id: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validasi gagal untuk {path}; pratinjau tidak dibuat.",
         "deep_validation_blocked": "Validasi mendalam memblokir perubahan untuk {path}.",
         "inform_goal": "Jelaskan tujuan yang ingin dicapai oleh selfmod.",
-        "no_safe_files": "Tidak ditemukan file aman untuk dimodifikasi bagi tujuan ini."
+        "no_safe_files": "Tidak ditemukan file aman untuk dimodifikasi bagi tujuan ini.",
+        "no_registry": "Pratinjau tercatat. Runtime ini tidak memiliki registri persetujuan terpusat, jadi tidak ada yang perlu diputuskan di sini."
       }
     }
   }

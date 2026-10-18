@@ -351,7 +351,8 @@ export const af: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Validering het misluk vir {path}; die voorskou is nie gegenereer nie.",
         "deep_validation_blocked": "Diep validering het die verandering vir {path} geblokkeer.",
         "inform_goal": "Beskryf die doel wat jy die selfmod wil laat bereik.",
-        "no_safe_files": "Geen veilige lêers om te wysig is vir hierdie doel gevind nie."
+        "no_safe_files": "Geen veilige lêers om te wysig is vir hierdie doel gevind nie.",
+        "no_registry": "Voorskou aangeteken. Hierdie runtime het geen sentrale goedkeuringsregister nie, so daar is niks om hier te besluit nie."
       }
     }
   }

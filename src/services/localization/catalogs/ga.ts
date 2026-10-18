@@ -355,7 +355,8 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Theip ar an mbailíochtú do {path}; níor gineadh an réamhamharc.",
         "deep_validation_blocked": "Chuir bailíochtú domhain bac ar an athrú do {path}.",
         "inform_goal": "Déan cur síos ar an sprioc atá uait don fhéin-mhodhnú.",
-        "no_safe_files": "Níor aimsíodh aon chomhaid shábháilte le modhnú don sprioc seo."
+        "no_safe_files": "Níor aimsíodh aon chomhaid shábháilte le modhnú don sprioc seo.",
+        "no_registry": "Taifeadadh an réamhamharc. Níl aon chlár ceadúnais lárnach ag an amshul seo, mar sin níl aon ní le cinneadh anseo."
       }
     }
   }

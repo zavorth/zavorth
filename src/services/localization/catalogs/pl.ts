@@ -353,7 +353,8 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Walidacja nie powiodła się dla {path}; podgląd nie został wygenerowany.",
         "deep_validation_blocked": "Dogłębna walidacja zablokowała zmianę dla {path}.",
         "inform_goal": "Opisz cel, który chcesz osiągnąć za pomocą selfmod.",
-        "no_safe_files": "Nie znaleziono bezpiecznych plików do zmodyfikowania dla tego celu."
+        "no_safe_files": "Nie znaleziono bezpiecznych plików do zmodyfikowania dla tego celu.",
+        "no_registry": "Podgląd zapisany. To środowisko uruchomieniowe nie ma centralnego rejestru zatwierdzeń, więc nie ma tu nic do rozstrzygnięcia."
       }
     }
   }

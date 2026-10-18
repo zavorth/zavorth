@@ -356,7 +356,8 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "{path} 驗證失敗；未產生預覽。",
         "deep_validation_blocked": "深度驗證封鎖了 {path} 的變更。",
         "inform_goal": "請描述您希望自我修改達成的目標。",
-        "no_safe_files": "找不到可針對此目標安全修改的檔案。"
+        "no_safe_files": "找不到可針對此目標安全修改的檔案。",
+        "no_registry": "預覽已記錄。此執行環境沒有中央核准登錄檔，因此此處無需做出決定。"
       }
     }
   }

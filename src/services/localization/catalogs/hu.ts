@@ -357,7 +357,8 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
         "changeset_validation_failed": "Az ellenőrzés sikertelen a(z) {path} esetében; az előnézet nem jött létre.",
         "deep_validation_blocked": "A mély ellenőrzés blokkolta a módosítást a(z) {path} esetében.",
         "inform_goal": "Írd le a célt, amelyet az önmódosítással el szeretnél érni.",
-        "no_safe_files": "Ehhez a célhoz nem találhatók biztonságosan módosítható fájlok."
+        "no_safe_files": "Ehhez a célhoz nem találhatók biztonságosan módosítható fájlok.",
+        "no_registry": "Előnézet rögzítve. Ez a futtatókörnyezet nem rendelkezik központi jóváhagyási regiszterrel, így itt nincs mit eldönteni."
       }
     }
   }
