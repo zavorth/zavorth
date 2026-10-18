@@ -36,7 +36,7 @@ import ts from 'typescript';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const REQUIRED_LOCALES = ['en', 'pt'];
+const REQUIRED_LOCALES = ['en'];
 const REQUIRED_NAMESPACES = ['cli', 'common', 'desktop', 'trust-loop'];
 const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
 const CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs');
@@ -164,8 +164,7 @@ function checkGatewaySurface() {
   const en = load('en');
   const pt = load('pt');
   if (en.error) result.loadErrors.push(`en: ${en.error}`);
-  if (pt.error) result.loadErrors.push(`pt: ${pt.error}`);
-  if (!en.data || !pt.data) return result;
+  if (!en.data) return result;
 
   const enKeys = flattenKeys(en.data);
   const ptKeys = flattenKeys(pt.data);
@@ -240,7 +239,6 @@ function main() {
   const en = loadLegacyCatalog('en');
   const pt = loadLegacyCatalog('pt');
   if (!en.exists) loadErrors.push(`en: ${en.error}`);
-  if (!pt.exists) loadErrors.push(`pt: ${pt.error}`);
 
   const gateway = checkGatewaySurface();
   loadErrors.push(...gateway.loadErrors);
@@ -285,16 +283,13 @@ function main() {
 
   const failed =
     loadErrors.length > 0
-    || missingInPt.length > 0
     || missingTrustLoop.length > 0
-    || gateway.missingInPt.length > 0
-    || gateway.orphanedInPt.length > 0
     || duplicateCatalogKeys.length > 0;
 
   const summary = {
     ok: !failed,
     locales: REQUIRED_LOCALES,
-    source: 'src/services/localization/catalogs/legacy/{en,pt}.ts',
+    source: 'src/services/localization/catalogs/legacy/en.ts',
     namespaces: REQUIRED_NAMESPACES,
     enKeyCount,
     ptKeyCount,
@@ -323,12 +318,12 @@ function main() {
   if (wantJson) {
     console.log(JSON.stringify(summary, null, 2));
   } else {
-    console.log('i18n:check — en / pt completeness (legacy TS catalogs)');
+    console.log('i18n:check — en completeness & catalog integrity (sole Tier-1 source of truth)');
     console.log(`  namespaces: ${REQUIRED_NAMESPACES.join(', ')}`);
     console.log(`  en keys: ${enKeyCount}`);
     console.log(`  pt keys: ${ptKeyCount}`);
     console.log(`  matched en→pt pairs: ${okPairs}`);
-    console.log(`  missing in pt: ${missingInPt.length}`);
+    console.log(`  missing in pt (informational debt): ${missingInPt.length}`);
     console.log(`  missing required trust-loop (en): ${missingTrustLoop.length}`);
     console.log(`  load errors: ${loadErrors.length}`);
     console.log(`  duplicate catalog keys: ${duplicateCatalogKeys.length}`);

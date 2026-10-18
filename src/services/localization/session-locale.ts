@@ -19,9 +19,9 @@
  *   prune sweep. The store holds no timers.
  */
 
-export const DEFAULT_SESSION_LOCALE_ID = 'default';
+import { resolveLocaleTag } from './localeContracts.js';
 
-/** Default inactivity window before a session override expires. */
+export const DEFAULT_SESSION_LOCALE_ID = 'default';
 export const DEFAULT_SESSION_LOCALE_TTL_MS = 30 * 60 * 1000;
 
 /** Storage contract for session locale overrides. */
@@ -253,4 +253,24 @@ export function clearSessionLocale(sessionId: string = DEFAULT_SESSION_LOCALE_ID
 /** Explicit maintenance sweep over the default store; returns the number pruned. */
 export function pruneExpiredSessionLocales(): number {
   return getDefaultStore().pruneExpired();
+}
+
+/** Detect shell locale tag from session override, falling back to English. */
+export function detectShellLocaleTag(): string {
+  const sessionOverride = getSessionLocale(DEFAULT_SESSION_LOCALE_ID);
+  if (sessionOverride) return sessionOverride;
+  return 'en';
+}
+
+/** Set shell session locale tag after validating through the registry. */
+export function setShellSessionLocale(localeTag: string): void {
+  const normalized = resolveLocaleTag(localeTag);
+  if (normalized) {
+    setSessionLocale(normalized, DEFAULT_SESSION_LOCALE_ID);
+  }
+}
+
+/** Clear shell session locale tag. */
+export function clearShellSessionLocale(): void {
+  clearSessionLocale(DEFAULT_SESSION_LOCALE_ID);
 }

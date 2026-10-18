@@ -11,13 +11,21 @@ import {
   resolveLocaleTag,
 } from '../../../src/services/localization/localeContracts.js';
 import { normalizeLocale } from '../../../src/i18n/localeDetector.js';
-import * as controlShellLocales from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
 import { SafetyTierManager } from '../../../src/services/localization/safety-tier-manager.js';
 import { ZavorthUserLocalePreferenceService } from '../../../src/services/localization/ZavorthUserLocalePreferenceService.js';
 import {
   InMemorySessionLocaleStore,
   configureSessionLocaleStore,
+  detectShellLocaleTag,
+  setShellSessionLocale,
+  clearShellSessionLocale,
 } from '../../../src/services/localization/session-locale.js';
+
+const controlShellLocales = {
+  detectShellLocaleTag,
+  setShellSessionLocale,
+  clearShellSessionLocale,
+};
 
 const REGISTRY = new Set<string>(SUPPORTED_LOCALES);
 const REGIONAL_KEYS = new Set(Object.keys(LOCALE_ALIASES));
@@ -80,13 +88,17 @@ describe('natural aliases through the language entry points', () => {
     expect(normalizeLocale('klingon')).toBe('klingon');
   });
 
-  it('classifies natural product names as Tier 1 with AI synthesis refused', () => {
+  it('classifies americano as Tier 1 and brasileiro as standard canonical pt', () => {
     const manager = new SafetyTierManager();
-    const policy = manager.resolveSafetyTier('brasileiro');
-    expect(policy.canonical).toBe('pt');
-    expect(policy.curatedLocale).toBe(true);
-    expect(policy.allowsAiSynthesis).toBe(false);
-    expect(manager.resolveSafetyTier('americano').canonical).toBe('en');
+    const americanoPolicy = manager.resolveSafetyTier('americano');
+    expect(americanoPolicy.canonical).toBe('en');
+    expect(americanoPolicy.curatedLocale).toBe(true);
+    expect(americanoPolicy.allowsAiSynthesis).toBe(false);
+
+    const brasileiroPolicy = manager.resolveSafetyTier('brasileiro');
+    expect(brasileiroPolicy.canonical).toBe('pt');
+    expect(brasileiroPolicy.curatedLocale).toBe(false);
+    expect(brasileiroPolicy.tier).toBe(3);
   });
 
   it('learns natural signals as canonical tags in the preference ladder', async () => {

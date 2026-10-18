@@ -402,7 +402,7 @@ function saveProgress(progress) {
 }
 
 function isCurated(locale) {
-  return locale === 'pt';
+  return locale === 'en';
 }
 
 function main() {

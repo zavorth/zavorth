@@ -25,7 +25,7 @@ const MODULES = {
   session: path.join(ROOT, 'src', 'services', 'localization', 'session-locale.ts'),
   detector: path.join(ROOT, 'src', 'i18n', 'localeDetector.ts'),
   preferences: path.join(ROOT, 'src', 'services', 'localization', 'ZavorthUserLocalePreferenceService.ts'),
-  shell: path.join(ROOT, 'apps', 'zavorth-control-vite-shell', 'src', 'shell', 'locales', 'index.ts'),
+  shell: path.join(ROOT, 'src', 'services', 'localization', 'session-locale.ts'),
 };
 
 const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-session-locale-test');

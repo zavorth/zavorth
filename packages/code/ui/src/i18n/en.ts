@@ -174,3 +174,6 @@ export const dict: Record<string, string> = {
   "ui.inlineSandbox.pinned": "Pinned to Dashboard",
   "ui.inlineSandbox.pin": "Pin to Dashboard",
 }
+
+export type UiDictionary = typeof dict;
+export default dict;

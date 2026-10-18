@@ -56,9 +56,9 @@ describe('refineTranslation', () => {
       },
     });
     const result = await service.refineTranslation({
-      locale: 'pt',
+      locale: 'en',
       source: 'Save',
-      current: 'Salvar',
+      current: 'Save',
     });
     expect(result).toBeNull();
     expect(calls).toHaveLength(0);

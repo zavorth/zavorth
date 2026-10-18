@@ -182,7 +182,7 @@ export const NATURAL_LOCALE_ALIASES: Readonly<Record<string, SupportedLocale>> =
  * best-effort (AI-translated on demand, may be partial without breaking
  * anything).
  */
-export const CURATED_LOCALES = ['en', 'pt'] as const;
+export const CURATED_LOCALES = ['en'] as const;
 
 export const RTL_LOCALES = new Set<SupportedLocale>(['ar', 'he', 'fa']);
 

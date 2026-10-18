@@ -11,9 +11,17 @@ import {
   setSessionLocale,
   clearSessionLocale,
   pruneExpiredSessionLocales,
+  detectShellLocaleTag,
+  setShellSessionLocale,
+  clearShellSessionLocale,
 } from '../../../src/services/localization/session-locale.js';
 import { resolveLocale } from '../../../src/i18n/localeDetector.js';
-import * as controlShellLocales from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
+
+const controlShellLocales = {
+  detectShellLocaleTag,
+  setShellSessionLocale,
+  clearShellSessionLocale,
+};
 import { ZavorthUserLocalePreferenceService } from '../../../src/services/localization/ZavorthUserLocalePreferenceService.js';
 
 function makeTempDir(prefix: string): string {

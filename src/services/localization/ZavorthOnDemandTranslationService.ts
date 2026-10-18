@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import type { GatewayCatalogSection, LocalizationCatalog, SupportedLocale } from './localeContracts.js';
 import { en } from './catalogs/en.js';
-import { pt } from './catalogs/pt.js';
+
 import { logger } from '../../logger.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
 import {
@@ -174,7 +174,7 @@ export class ZavorthOnDemandTranslationService {
     // serve the curated catalog directly, refusing AI synthesis and bypassing
     // caches so legacy machine caches can never surface.
     if (tierPolicy.curatedLocale) {
-      const curatedCatalog = tierPolicy.canonical === 'en' ? en : pt;
+      const curatedCatalog = en;
       this.memoryCache.set(normalized, curatedCatalog);
       this.safetyTierManager.recordTranslationOutcome(normalized, 'curated-served');
       logger.debug('[OnDemandTranslation] curated locale served from the curated catalog', {
@@ -412,7 +412,7 @@ export class ZavorthOnDemandTranslationService {
     if (!this.providerBridge) return null;
 
     const sourceLeaves = flattenSectionLeaves(sourceSection);
-    const { resolved, providerFailed } = await this.translateLeaves(normalized, sourceLeaves, {
+    const { resolved, providerFailed, aiTranslatedCount } = await this.translateLeaves(normalized, sourceLeaves, {
       recordOutcomes: false,
     });
     if (providerFailed) {
@@ -421,7 +421,7 @@ export class ZavorthOnDemandTranslationService {
       });
       return null;
     }
-    if (Object.keys(resolved).length === 0) {
+    if (Object.keys(resolved).length === 0 || aiTranslatedCount === 0) {
       logger.warn('[OnDemandTranslation] section synthesis produced no validated translations; falling back', {
         locale: normalized,
       });
@@ -673,7 +673,7 @@ export class ZavorthOnDemandTranslationService {
     normalized: string,
     sourceEntries: Record<string, string>,
     options: { recordOutcomes: boolean } = { recordOutcomes: true },
-  ): Promise<{ resolved: Record<string, string>; providerFailed: boolean }> {
+  ): Promise<{ resolved: Record<string, string>; providerFailed: boolean; aiTranslatedCount: number }> {
     const recordOutcome = (kind: TranslationOutcomeKind): void => {
       if (options.recordOutcomes) {
         this.safetyTierManager.recordTranslationOutcome(normalized, kind);
@@ -681,7 +681,7 @@ export class ZavorthOnDemandTranslationService {
     };
 
     if (Object.keys(sourceEntries).length === 0) {
-      return { resolved: {}, providerFailed: false };
+      return { resolved: {}, providerFailed: false, aiTranslatedCount: 0 };
     }
 
     const resolved: Record<string, string> = {};
@@ -717,7 +717,7 @@ export class ZavorthOnDemandTranslationService {
     }
 
     if (Object.keys(aiPending).length === 0 || !this.providerBridge) {
-      return { resolved, providerFailed: false };
+      return { resolved, providerFailed: false, aiTranslatedCount: Object.keys(resolved).length };
     }
 
     const pendingKeys = Object.keys(aiPending);
@@ -741,7 +741,7 @@ export class ZavorthOnDemandTranslationService {
           locale: normalized,
           error: error instanceof Error ? error.message : String(error),
         });
-        return { resolved, providerFailed: true };
+        return { resolved, providerFailed: true, aiTranslatedCount: pendingKeys.filter((key) => key in resolved).length };
       }
     }
 
@@ -759,7 +759,8 @@ export class ZavorthOnDemandTranslationService {
       }
     }
 
-    return { resolved, providerFailed: false };
+    const aiTranslatedCount = pendingKeys.length === 0 ? Object.keys(resolved).length : pendingKeys.filter((key) => key in resolved).length;
+    return { resolved, providerFailed: false, aiTranslatedCount };
   }
 
   private async requestProviderTranslations(
@@ -949,7 +950,7 @@ function isLocalizedMessageTreeNode(value: unknown): boolean {
 
 const CURATED_SECTION_CATALOGS: Readonly<Partial<Record<SupportedLocale, LocalizationCatalog>>> = {
   en,
-  pt,
+
 };
 
 function lookupCuratedSection(locale: SupportedLocale | null, sectionName: string): GatewayCatalogSection | null {

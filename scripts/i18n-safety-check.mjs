@@ -35,7 +35,9 @@ const EN_CATALOG_PATH = path.join(ROOT, 'src', 'services', 'localization', 'cata
 const PT_CATALOG_PATH = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'pt.ts');
 
 const VALID_SOURCES = ['curated', 'translation-memory', 'ai-validated'];
-const ALIAS_SAMPLES = ['pt-BR', 'pt-PT', 'en-US', 'en-GB'];
+const TIER1_ALIAS_SAMPLES = ['en-US', 'en-GB'];
+const DERIVED_ALIAS_SAMPLES = ['pt-BR', 'pt-PT'];
+const ALIAS_SAMPLES = [...TIER1_ALIAS_SAMPLES, ...DERIVED_ALIAS_SAMPLES];
 const UNDECLARED_SAMPLES = ['xx', 'klingon', 'is'];
 
 const wantJson = process.argv.includes('--json');
@@ -101,7 +103,8 @@ function ensureChecker() {
     "const rows = {",
     "  curated: curatedLocales.map((tag) => ({ tag, ...classify(tag) })),",
     "  registryNonCurated: registry.filter((l) => !curatedLocales.includes(l)).map((tag) => ({ tag, ...classify(tag) })),",
-    "  aliases: [...process.env.I18N_SAFETY_ALIAS_SAMPLES.split(',')].map((tag) => ({ tag, ...classify(tag) })),",
+    "  aliasesTier1: [...process.env.I18N_SAFETY_TIER1_ALIAS_SAMPLES.split(',')].map((tag) => ({ tag, ...classify(tag) })),",
+    "  aliasesDerived: [...process.env.I18N_SAFETY_DERIVED_ALIAS_SAMPLES.split(',')].map((tag) => ({ tag, ...classify(tag) })),",
     "  undeclared: [...process.env.I18N_SAFETY_UNDECLARED_SAMPLES.split(',')].map((tag) => ({ tag, ...classify(tag) })),",
     "};",
     "console.log(JSON.stringify({",
@@ -129,7 +132,8 @@ function runChecker(checkerPath) {
         I18N_SAFETY_CONTRACTS_PATH: CONTRACTS_PATH,
         I18N_SAFETY_EN_CATALOG_PATH: EN_CATALOG_PATH,
         I18N_SAFETY_PT_CATALOG_PATH: PT_CATALOG_PATH,
-        I18N_SAFETY_ALIAS_SAMPLES: ALIAS_SAMPLES.join(','),
+        I18N_SAFETY_TIER1_ALIAS_SAMPLES: TIER1_ALIAS_SAMPLES.join(','),
+        I18N_SAFETY_DERIVED_ALIAS_SAMPLES: DERIVED_ALIAS_SAMPLES.join(','),
         I18N_SAFETY_UNDECLARED_SAMPLES: UNDECLARED_SAMPLES.join(','),
       },
     },
@@ -188,10 +192,17 @@ function main() {
       failures.push('registry must contain at least one non-curated locale');
     }
 
-    // Curated aliases resolve onto Tier 1.
-    for (const row of report.rows.aliases) {
-      if (row.tier !== 1) {
-        failures.push(`alias ${row.tag} must resolve onto a Tier 1 curated locale (got tier=${row.tier})`);
+    // Curated Tier 1 aliases resolve onto Tier 1.
+    for (const row of report.rows.aliasesTier1) {
+      if (row.tier !== 1 || row.curatedLocale !== true) {
+        failures.push(`Tier 1 alias ${row.tag} must resolve onto a Tier 1 curated locale (got tier=${row.tier})`);
+      }
+    }
+
+    // Derived aliases resolve onto standard registry locale (Tier 3).
+    for (const row of report.rows.aliasesDerived) {
+      if (row.tier !== 3 || row.curatedLocale !== false) {
+        failures.push(`derived alias ${row.tag} must resolve onto a Tier 3 standard locale (got tier=${row.tier})`);
       }
     }
 
@@ -215,9 +226,6 @@ function main() {
     // Curated catalogs carry content.
     if (!report.catalogLeaves || report.catalogLeaves.en <= 0) {
       failures.push('curated en catalog must carry at least one string');
-    }
-    if (report.catalogLeaves && report.catalogLeaves.pt <= 0) {
-      failures.push('curated pt catalog must carry at least one string');
     }
   }
 
@@ -252,9 +260,9 @@ function main() {
     console.log(`  config: ${summary.configPath} (policy=${summary.undeclaredLocalePolicy ?? 'unreadable'})`);
     console.log(`  curated locales (Tier 1, AI refused): ${(summary.curatedLocales || []).join(', ') || 'none'}`);
     console.log(`  registry locales: ${summary.registryLocaleCount} (Tier 3 until translation memory lands)`);
-    console.log(`  alias samples: ${ALIAS_SAMPLES.join(', ')} -> Tier 1`);
+    console.log(`  alias samples: ${TIER1_ALIAS_SAMPLES.join(', ')} -> Tier 1 | ${DERIVED_ALIAS_SAMPLES.join(', ')} -> Tier 3`);
     console.log(`  undeclared samples: ${UNDECLARED_SAMPLES.join(', ')} -> policy "${summary.undeclaredLocalePolicy}"`);
-    console.log(`  curated catalog leaves: en=${summary.curatedCatalogLeaves?.en ?? '?'} pt=${summary.curatedCatalogLeaves?.pt ?? '?'}`);
+    console.log(`  curated catalog leaves: en=${summary.curatedCatalogLeaves?.en ?? '?'}`);
     console.log(`  Tier 1 parity (i18n:check): ${parityOk ? 'OK' : 'FAIL'}`);
     if (failures.length) {
       console.log('\nFailures:');

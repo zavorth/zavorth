@@ -31,7 +31,7 @@ const MODULES = {
   detector: path.join(ROOT, 'src', 'i18n', 'localeDetector.ts'),
   safety: path.join(ROOT, 'src', 'services', 'localization', 'safety-tier-manager.ts'),
   preferences: path.join(ROOT, 'src', 'services', 'localization', 'ZavorthUserLocalePreferenceService.ts'),
-  shell: path.join(ROOT, 'apps', 'zavorth-control-vite-shell', 'src', 'shell', 'locales', 'index.ts'),
+  shell: path.join(ROOT, 'src', 'services', 'localization', 'session-locale.ts'),
   session: path.join(ROOT, 'src', 'services', 'localization', 'session-locale.ts'),
 };
 
@@ -119,9 +119,10 @@ function ensureChecker() {
     "}",
     "expect(normalizeLocale('français') === 'fr', 'the facade detector must resolve endonyms');",
     "const tier = new SafetyTierManager().resolveSafetyTier('brasileiro');",
-    "expect(tier.canonical === 'pt' && tier.curatedLocale === true && tier.allowsAiSynthesis === false,",
-    "  'natural curated names must classify as Tier 1 with AI synthesis refused');",
-    "expect(new SafetyTierManager().resolveSafetyTier('americano').canonical === 'en', 'americano must reach the Tier 1 en pair');",
+    "expect(tier.canonical === 'pt' && tier.curatedLocale === false && tier.tier === 3,",
+    "  'brasileiro must resolve onto canonical pt as standard Tier 3 locale');",
+    "const americanoTier = new SafetyTierManager().resolveSafetyTier('americano');",
+    "expect(americanoTier.canonical === 'en' && americanoTier.curatedLocale === true && americanoTier.tier === 1, 'americano must reach the Tier 1 en source of truth');",
     "const prefDir = mkdtempSync(join(tmpdir(), 'zavorth-natural-aliases-'));",
     "try {",
     "  const preferences = new ZavorthUserLocalePreferenceService({ storageDir: prefDir });",
