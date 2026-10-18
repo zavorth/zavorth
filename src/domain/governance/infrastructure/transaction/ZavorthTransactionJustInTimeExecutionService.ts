@@ -28,6 +28,7 @@ import {
   SEMANTIC_CARD_CONTRACT_VERSION,
   type SemanticCard,
 } from '../../../surface/application/surface-projection/SemanticControlContract.js';
+import { logger } from '../../../../logger.js';
 
 export type ZavorthTransactionJustInTimeRequestOutcome = ZavorthTransactionJustInTimeRequestResult & {
   /** The unified decision card projected on the requesting chat surface. */
@@ -58,6 +59,8 @@ type JustInTimeDeps = {
    * choice fails closed to clarification instead of guessing.
    */
   consentResolver?: ZavorthTransactionConsentResolverPort;
+  /** Circuit elo 2: LLM structured-output extraction of {kind, actionKind, targetKind, targetLabel, destination, amount, currency} from natural language. */
+  intentExtractor?: { extract(text: string, locale?: string): Promise<{ kind?: string; actionKind?: string; targetKind?: string; targetLabel?: string; destination?: string; amount?: number; currency?: string }> };
 };
 
 /**
@@ -91,6 +94,7 @@ export class ZavorthTransactionJustInTimeExecutionService {
   private readonly connectorRegistry: ZavorthTransactionConnectorRegistryService;
   private readonly approvalHarness: NonNullable<JustInTimeDeps['approvalHarness']>;
   private readonly consentResolver: ZavorthTransactionConsentResolverPort | null;
+  private readonly intentExtractor: { extract(text: string, locale?: string): Promise<{ kind?: string; actionKind?: string; targetKind?: string; targetLabel?: string; destination?: string; amount?: number; currency?: string }> } | null;
   private readonly decisions = new Map<string, PendingDecision>();
   private decisionSequence = 0;
 
@@ -107,6 +111,7 @@ export class ZavorthTransactionJustInTimeExecutionService {
     }
     this.approvalHarness = deps.approvalHarness ?? getUnifiedApprovalHarness();
     this.consentResolver = deps.consentResolver ?? null;
+    this.intentExtractor = deps.intentExtractor ?? null;
   }
 
   public buildSnapshot(): ZavorthTransactionJustInTimeContractSnapshot {
@@ -123,8 +128,35 @@ export class ZavorthTransactionJustInTimeExecutionService {
     const channel = input.surface ?? 'chat';
     const actorId = input.actorId ?? 'owner';
 
+    // Circuit elo 2: when the model-inferred fields are absent and text is
+    // present, the LLM extracts the structured parameters from the natural
+    // language request itself — no pre-parsing, no keyword gates.
+    let enriched = input;
+    const needsExtraction = !input.amount && !input.targetLabel && !!input.text?.trim();
+    if (this.intentExtractor && needsExtraction) {
+      try {
+        const extracted = await this.intentExtractor.extract(input.text, input.sessionId);
+        if (extracted.kind || extracted.actionKind || extracted.targetKind || extracted.targetLabel || extracted.destination || extracted.amount || extracted.currency) {
+          enriched = {
+            ...input,
+            kind: input.kind ?? (extracted.kind as ZavorthTransactionJustInTimeRequestInput['kind']),
+            actionKind: input.actionKind ?? (extracted.actionKind as ZavorthTransactionJustInTimeRequestInput['actionKind']),
+            targetKind: input.targetKind ?? (extracted.targetKind as ZavorthTransactionJustInTimeRequestInput['targetKind']),
+            targetLabel: input.targetLabel ?? extracted.targetLabel,
+            destination: input.destination ?? extracted.destination,
+            amount: input.amount ?? extracted.amount,
+            currency: input.currency ?? extracted.currency,
+          };
+        }
+      } catch (err) {
+        logger.warn('[JustInTimeExecution] Intent extraction failed; proceeding with the raw request', {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
     const preview = this.previewService.buildPreview({
-      text: input.text,
+      text: enriched.text,
       kind: input.kind,
       actionKind: input.actionKind,
       targetKind: input.targetKind,
@@ -285,7 +317,7 @@ export class ZavorthTransactionJustInTimeExecutionService {
       ]);
     }
 
-    const consent = this.resolveConsent(input, decision);
+      const consent = await this.resolveConsent(input, decision);
     if (!consent.resolved) {
       return {
         version: ZAVORTH_TRANSACTION_JUST_IN_TIME_CONTRACT_VERSION,
@@ -500,10 +532,10 @@ export class ZavorthTransactionJustInTimeExecutionService {
     return this.decisions.get(decisionId)?.summary ?? null;
   }
 
-  private resolveConsent(
+  private async resolveConsent(
     input: ZavorthTransactionJustInTimeResolveInput,
     decision: PendingDecision,
-  ): ZavorthTransactionConsentResolution {
+  ): Promise<ZavorthTransactionConsentResolution> {
     if (input.choice === 'allow' || input.choice === 'deny') {
       return { resolved: true, choice: input.choice, confidence: 1, reason: 'Structured one-click choice from the decision card.' };
     }
@@ -517,7 +549,7 @@ export class ZavorthTransactionJustInTimeExecutionService {
       };
     }
     if (this.consentResolver) {
-      return this.consentResolver.resolveConsent({
+      return await this.consentResolver.resolveConsent({
         text,
         locale: input.locale,
         decisionSummary: decision.summary,
