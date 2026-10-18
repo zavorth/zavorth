@@ -1,6 +1,6 @@
 export const ZAVORTH_HALLUCINATION_MITIGATION_VERSION = 'zavorth-hallucination-mitigation.v1' as const;
 
-export type ZavorthHallucinationMitigationStatus = 'allow' | 'mitigated' | 'needs-evidence';
+export type ZavorthHallucinationMitigationStatus = 'allow' | 'mitigated';
 
 export type ZavorthHallucinationGroundedness =
   | 'grounded'
