@@ -1,4 +1,4 @@
-import type { CanvasSessionSnapshot } from '../../../../contracts/runtime/ExecutionEngineContract.js';
+import type { CanvasFileSnapshot, CanvasSessionSnapshot } from '../../../../contracts/runtime/ExecutionEngineContract.js';
 
 /**
  * Preview runtime contract for canvas sessions (Z-Canvas plan, section 4.2).
@@ -40,17 +40,48 @@ export type PreviewRuntimeSelection = {
   readonly reason: string;
 };
 
+/** Project markers that require a live dev-server process to be previewed. */
+export const SANDBOX_PROJECT_MARKERS = [
+  'package.json',
+  'vite.config.',
+  'next.config.',
+  'manage.py',
+  'requirements.txt',
+  'go.mod',
+  'Cargo.toml',
+  'pyproject.toml',
+] as const;
+
+function findProjectMarker(files: readonly CanvasFileSnapshot[]): string | null {
+  for (const file of files) {
+    const base = file.path.replace(/\\/g, '/').toLowerCase().split('/').pop() ?? '';
+    for (const marker of SANDBOX_PROJECT_MARKERS) {
+      if (base === marker || base.startsWith(marker)) {
+        return base;
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Resolves the preview runtime tier for a canvas session.
  *
- * Current policy: the static preview server satisfies every session — it
- * already serves attempt and variant routing with SSE hot patches. The
- * sandbox escalation gate (sessions whose artifacts require installable
- * dependencies or a live dev-server process) arrives with the Phase 2
- * adapter; until then 'static-html' is the only tier this policy selects,
- * and every escalation will be a traced, explicit decision.
+ * Policy: the static preview serves design sessions (attempt + variant
+ * routing with SSE hot patches). Sessions whose artifacts carry project
+ * markers — installable dependencies or a live dev-server process —
+ * escalate to the sandbox-process tier. Escalation is emitted by the
+ * session service as a traced, auditable decision; unknown tiers fail
+ * loud instead of silently degrading to a weaker runtime.
  */
 export function resolvePreviewRuntime(session: CanvasSessionSnapshot): PreviewRuntimeSelection {
+  const marker = findProjectMarker(session.files);
+  if (marker) {
+    return {
+      kind: 'sandbox-process',
+      reason: `project-marker-detected(${marker})`,
+    };
+  }
   return {
     kind: 'static-html',
     reason: `static-preview-satisfies-session(engine=${session.engineId})`,

@@ -15,7 +15,9 @@ import type {
 
 import { GlassBoxTraceService } from './GlassBoxTraceService';
 import { StaticHtmlRuntime } from './design/StaticHtmlRuntime';
+import { SandboxProcessRuntime } from './design/SandboxProcessRuntime';
 import { resolvePreviewRuntime } from '../domain/ecosystem/application/contracts/PreviewRuntimeContract';
+import type { PreviewRuntimeHandle } from '../domain/ecosystem/application/contracts/PreviewRuntimeContract';
 import { logger } from '../logger.js';
 import type {
 ZavorthSpeculativeAttempt,
@@ -121,6 +123,7 @@ export class CanvasSessionService {
   private readonly storageDir: string;
   private readonly enablePersistence: boolean;
   private readonly staticPreviewRuntime: StaticHtmlRuntime;
+  private readonly sandboxPreviewRuntime: SandboxProcessRuntime;
 
   public constructor(
     private readonly previewServer: CanvasPreviewServer = new CanvasPreviewServer(),
@@ -128,6 +131,7 @@ export class CanvasSessionService {
     options?: CanvasSessionServiceOptions,
   ) {
     this.staticPreviewRuntime = new StaticHtmlRuntime(this.previewServer);
+    this.sandboxPreviewRuntime = new SandboxProcessRuntime();
     this.storageDir = options?.storageDir
       ? path.resolve(options.storageDir)
       : path.resolve(process.cwd(), 'data', 'runtime', 'canvas-sessions');
@@ -521,6 +525,7 @@ export class CanvasSessionService {
   }
 
   public async dispose(): Promise<void> {
+    await this.sandboxPreviewRuntime.stopAll();
     await this.previewServer.stop();
   }
 
@@ -605,12 +610,6 @@ export class CanvasSessionService {
     session.diffs = active.diffs;
     session.logs = active.logs;
     const runtimeSelection = resolvePreviewRuntime(session);
-    // Invariant: this wiring only owns the static tier. If the policy ever
-    // escalates a session, failing loud beats silently serving a preview
-    // that cannot satisfy the requested runtime.
-    if (runtimeSelection.kind !== 'static-html') {
-      throw new Error(`Preview runtime tier is not wired yet: ${runtimeSelection.kind}`);
-    }
     this.trace.append({
       kind: 'canvas',
       title: 'Preview runtime selected',
@@ -619,9 +618,20 @@ export class CanvasSessionService {
       status: 'info',
       metadata: { sessionId: session.sessionId, runtimeKind: runtimeSelection.kind },
     });
-    const runtimeHandle = await this.staticPreviewRuntime.start({ session });
+    // Invariant: every wired tier is served by its own adapter; unknown
+    // tiers fail loud instead of silently degrading to a weaker runtime.
+    let runtimeHandle: PreviewRuntimeHandle;
+    if (runtimeSelection.kind === 'sandbox-process') {
+      runtimeHandle = await this.sandboxPreviewRuntime.start({ session });
+    } else if (runtimeSelection.kind === 'static-html') {
+      runtimeHandle = await this.staticPreviewRuntime.start({ session });
+    } else {
+      throw new Error(`Preview runtime tier is not wired yet: ${runtimeSelection.kind}`);
+    }
     session.previewUrl = runtimeHandle.url;
-    active.previewUrl = this.previewServer.getAttemptUrl(session.sessionId, active.id);
+    active.previewUrl = runtimeSelection.kind === 'sandbox-process'
+      ? runtimeHandle.url
+      : this.previewServer.getAttemptUrl(session.sessionId, active.id);
   }
 
   private readAttemptFiles(attempt: ZavorthSpeculativeAttempt): CanvasFileSnapshot[] {
