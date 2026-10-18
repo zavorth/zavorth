@@ -130,7 +130,7 @@ export interface ZavorthTransactionConsentResolverPort {
     readonly text: string;
     readonly locale?: string;
     readonly decisionSummary: ZavorthTransactionDecisionSummary;
-  }): ZavorthTransactionConsentResolution;
+  }): ZavorthTransactionConsentResolution | Promise<ZavorthTransactionConsentResolution>;
 }
 
 export type ZavorthTransactionJustInTimeResolveInput = {
