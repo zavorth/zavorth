@@ -11,6 +11,7 @@ import { fetchWithTimeout, readJsonPayloads } from '../protocols/utils/http.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails, ProviderFailureCategory } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
+import { buildAnthropicToolUseConstrainedPayload } from '../llm/constrained/AnthropicToolUseFormatter.js';
 
 /** Raw Anthropic usage object as returned by the messages API. */
 export interface AnthropicUsage {
@@ -108,7 +109,7 @@ export class AnthropicAdapter implements ProtocolAdapter {
   private buildRequestBody(
     config: AdapterConfig,
     messages: ChatMessage[],
-    _tools: ToolDefinition[] | undefined,
+    tools: ToolDefinition[] | undefined,
     options: ProviderChatOptions | undefined,
     stream: boolean
   ): AnthropicRequest {
@@ -127,6 +128,16 @@ export class AnthropicAdapter implements ProtocolAdapter {
     if (config.extra) {
       const { headers: _headers, ...rest } = config.extra;
       Object.assign(body, rest);
+    }
+    const constrainedRequest = options?.constrainedDecoding;
+    if (constrainedRequest?.enabled) {
+      const constrained = buildAnthropicToolUseConstrainedPayload(tools ?? [], constrainedRequest);
+      if (constrained.tools) {
+        body.tools = constrained.tools;
+      }
+      if (constrained.tool_choice) {
+        body.tool_choice = constrained.tool_choice;
+      }
     }
     return body;
   }

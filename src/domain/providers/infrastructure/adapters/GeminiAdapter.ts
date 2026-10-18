@@ -11,6 +11,7 @@ import { fetchWithTimeout } from '../protocols/utils/http.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails, ProviderFailureCategory } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
+import { buildGeminiFunctionCallingConstrainedPayload } from '../llm/constrained/GeminiFunctionCallingFormatter.js';
 
 /** Raw Gemini usageMetadata as returned by generateContent. */
 export interface GeminiUsageMetadata {
@@ -40,6 +41,8 @@ interface GeminiRequest {
   generationConfig: {
     temperature?: number;
     maxOutputTokens?: number;
+    responseMimeType?: string;
+    responseSchema?: Record<string, unknown>;
   };
   [key: string]: unknown;
 }
@@ -96,7 +99,7 @@ export class GeminiAdapter implements ProtocolAdapter {
   private buildRequestBody(
     config: AdapterConfig,
     messages: ChatMessage[],
-    _tools: ToolDefinition[] | undefined,
+    tools: ToolDefinition[] | undefined,
     options: ProviderChatOptions | undefined
   ): GeminiRequest {
     const body: GeminiRequest = {
@@ -115,6 +118,30 @@ export class GeminiAdapter implements ProtocolAdapter {
     if (config.extra) {
       const { headers: _headers, ...rest } = config.extra;
       Object.assign(body, rest);
+    }
+    const constrainedRequest = options?.constrainedDecoding;
+    if (constrainedRequest?.enabled) {
+      const constrained = buildGeminiFunctionCallingConstrainedPayload(tools ?? [], constrainedRequest);
+      if (constrained.tools) {
+        body.tools = constrained.tools.map((entry) => ({
+          functionDeclarations: entry.function_declarations,
+        }));
+      }
+      if (constrained.tool_config) {
+        const callingConfig = constrained.tool_config.function_calling_config;
+        body.toolConfig = {
+          functionCallingConfig: {
+            mode: callingConfig.mode,
+            ...(callingConfig.allowed_function_names
+              ? { allowedFunctionNames: callingConfig.allowed_function_names }
+              : {}),
+          },
+        };
+      }
+      if (constrained.generation_config) {
+        body.generationConfig.responseMimeType = constrained.generation_config.response_mime_type;
+        body.generationConfig.responseSchema = constrained.generation_config.response_schema;
+      }
     }
     return body;
   }

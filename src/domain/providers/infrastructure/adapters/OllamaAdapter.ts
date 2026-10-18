@@ -10,6 +10,7 @@ import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFe
 import { fetchWithTimeout, readJsonPayloads } from '../protocols/utils/http.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails } from '../protocols/ProviderFailure.js';
+import { buildOllamaGrammarConstrainedPayload } from '../llm/constrained/OllamaGrammarFormatter.js';
 
 interface OllamaMessage {
   role: string;
@@ -80,6 +81,19 @@ export class OllamaAdapter implements ProtocolAdapter {
     if (config.extra) {
       const { headers: _headers, ...rest } = config.extra;
       Object.assign(body, rest);
+    }
+    const constrainedRequest = options?.constrainedDecoding;
+    if (constrainedRequest?.enabled) {
+      const constrained = buildOllamaGrammarConstrainedPayload(constrainedRequest);
+      if (constrained.format !== undefined) {
+        body.format = constrained.format;
+      }
+      if (constrained.grammar !== undefined) {
+        body.grammar = constrained.grammar;
+      }
+      if (constrained.extraBody) {
+        Object.assign(body, constrained.extraBody);
+      }
     }
     return body;
   }

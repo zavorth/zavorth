@@ -15,6 +15,7 @@ import { buildOpenAiCompatibleNativeToolPayload } from '../adapters/ProviderNati
 import type { OpenAiFunctionTool, ProviderSpecificNativeTool } from '../adapters/ProviderNativeToolPayload.js';
 import { buildProviderRequestOptions, isProviderAbortError } from '../adapters/ProviderAbort.js';
 import { buildOpenAiReasoningEffortBody } from '../adapters/reasoningEffortPayload.js';
+import { buildOpenAiStructuredOutputsConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 import { streamOpenAICompatibleCompletion } from '../adapters/OpenAICompatibleStreaming.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 
@@ -59,6 +60,17 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
     return undefined;
   }
 
+  private buildConstrainedPayload(
+    tools: ToolDefinition[] | undefined,
+    options?: ProviderChatOptions,
+  ): ReturnType<typeof buildOpenAiStructuredOutputsConstrainedPayload> | undefined {
+    const request = options?.constrainedDecoding;
+    if (!request?.enabled) {
+      return undefined;
+    }
+    return buildOpenAiStructuredOutputsConstrainedPayload(tools ?? [], request);
+  }
+
   public async chat(
     messages: ChatMessage[],
     tools?: ToolDefinition[],
@@ -73,13 +85,18 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
           options,
         });
         const mergedTools = this.mergeTools(nativeToolPayload.tools, options);
+        const constrainedPayload = this.buildConstrainedPayload(tools, options);
+        const requestTools = constrainedPayload?.tools ?? mergedTools;
         const response = await this.client.chat.completions.create({
           model: options?.modelName || this.defaultModel,
           messages: convertChatMessagesToOpenAI(messages),
           max_tokens: options?.maxTokens ?? this.maxTokens,
           temperature: options?.temperature,
-          tools: mergedTools,
-          tool_choice: mergedTools ? 'auto' : undefined,
+          tools: requestTools,
+          tool_choice: constrainedPayload?.tool_choice ?? (requestTools ? 'auto' : undefined),
+          ...(constrainedPayload?.response_format
+            ? { response_format: constrainedPayload.response_format }
+            : {}),
           ...nativeToolPayload.extraBody,
           ...this.extraBody,
           ...buildOpenAiReasoningEffortBody(options),
@@ -136,12 +153,17 @@ export abstract class OpenAICompatibleProvider implements ILlmProvider {
           options,
         });
         const mergedTools = this.mergeTools(nativeToolPayload.tools, options);
+        const constrainedPayload = this.buildConstrainedPayload(tools, options);
+        const requestTools = constrainedPayload?.tools ?? mergedTools;
         const stream = await this.client.chat.completions.create({
           model: options?.modelName || this.defaultModel,
           messages: convertChatMessagesToOpenAI(messages),
           max_tokens: this.maxTokens,
-          tools: mergedTools,
-          tool_choice: mergedTools ? 'auto' : undefined,
+          tools: requestTools,
+          tool_choice: constrainedPayload?.tool_choice ?? (requestTools ? 'auto' : undefined),
+          ...(constrainedPayload?.response_format
+            ? { response_format: constrainedPayload.response_format }
+            : {}),
           ...nativeToolPayload.extraBody,
           ...this.extraBody,
           ...buildOpenAiReasoningEffortBody(options),
