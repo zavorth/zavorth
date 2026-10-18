@@ -63,6 +63,44 @@ interface OpenAIChatResponse {
   usage?: OpenAiUsage;
 }
 
+/**
+ * Maps OpenAI-compatible stream payloads to LlmStreamEvents.
+ *
+ * Providers may attach the last content delta and the terminal finish_reason
+ * to the same payload; both are preserved so messages are never silently cut
+ * mid-token (which used to strip emulated tool calls of their closing tag).
+ */
+export async function* mapChatCompletionStream(
+  payloads: AsyncIterable<unknown>
+): AsyncIterable<LlmStreamEvent> {
+  yield { type: 'start', accumulated: '', done: false };
+  let accumulated = '';
+  let finishReason = 'stop';
+  for await (const payload of payloads) {
+    const data = payload as OpenAIChatResponse;
+    const choice = data.choices?.[0];
+    if (choice?.finish_reason) {
+      finishReason = choice.finish_reason;
+    }
+    const delta = choice?.delta?.content ?? '';
+    if (delta) {
+      accumulated += delta;
+      yield { type: 'delta', delta, accumulated, done: false };
+    }
+  }
+  yield {
+    type: 'done',
+    accumulated,
+    done: true,
+    response: {
+      content: accumulated || null,
+      toolCalls: [],
+      finishReason,
+      tokens: { input: 0, output: 0 }
+    }
+  };
+}
+
 export class OpenAICompatibleAdapter implements ProtocolAdapter {
   public readonly protocolId = 'openai_compatible';
 
@@ -224,31 +262,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
           response.headers.get('Retry-After'),
         );
       }
-      yield { type: 'start', accumulated: '', done: false };
-      let accumulated = '';
-      for await (const payload of readJsonPayloads(response.body, { linePrefix: 'data:' })) {
-        const data = payload as OpenAIChatResponse;
-        const choice = data.choices?.[0];
-        if (choice?.finish_reason) {
-          continue;
-        }
-        const delta = choice?.delta?.content ?? '';
-        if (delta) {
-          accumulated += delta;
-          yield { type: 'delta', delta, accumulated, done: false };
-        }
-      }
-      yield {
-        type: 'done',
-        accumulated,
-        done: true,
-        response: {
-          content: accumulated || null,
-          toolCalls: [],
-          finishReason: 'stop',
-          tokens: { input: 0, output: 0 }
-        }
-      };
+      yield* mapChatCompletionStream(readJsonPayloads(response.body, { linePrefix: 'data:' }));
     } finally {
       done();
     }

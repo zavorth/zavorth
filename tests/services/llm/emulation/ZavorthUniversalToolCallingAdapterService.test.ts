@@ -152,4 +152,48 @@ Let me check the diagnostics:
     expect(result.hasToolCalls).toBe(true);
     expect(result.toolCalls[0].parameters.filePath).toBe('src/app.ts');
   });
+
+  it('should extract GLM/Hermes <arg_key>/<arg_value> tool calls with surrounding prose', () => {
+    const rawOutput = `Reliability note: the information may be current or unstable, but no source or attached evidence is available in this response. I need to verify before treating it as fact.
+
+<tool_call>web_search
+<arg_key>query</arg_key>
+<arg_value>Celcoin documentação Pix intermediação API developers</arg_value>
+</tool_call>
+<tool_call>web_search
+<arg_key>query</arg_key>
+<arg_value>Celcoin API Pix endpoints credenciais client_id client_secret OAuth</arg_value>
+</tool_call>`;
+
+    const result = service.extractToolInvocations(rawOutput);
+
+    expect(result.hasToolCalls).toBe(true);
+    expect(result.toolCalls.length).toBe(2);
+    expect(result.toolCalls[0].name).toBe('web_search');
+    expect(result.toolCalls[0].parameters.query).toBe('Celcoin documentação Pix intermediação API developers');
+    expect(result.dialects).toContain('xml-arg-key');
+    expect(result.cleanConversationalText).toContain('Reliability note');
+    expect(result.cleanConversationalText).not.toContain('<tool_call>');
+  });
+
+  it('should extract inline arg_key blocks and coerce JSON primitives', () => {
+    const rawOutput = '<tool_call>pagination<arg_key>limit</arg_key><arg_value>10</arg_value><arg_key>dryRun</arg_key><arg_value>true</arg_value><arg_key>label</arg_key><arg_value>relatorio final</arg_value></tool_call>';
+
+    const result = service.extractToolInvocations(rawOutput);
+
+    expect(result.hasToolCalls).toBe(true);
+    expect(result.toolCalls[0].parameters.limit).toBe(10);
+    expect(result.toolCalls[0].parameters.dryRun).toBe(true);
+    expect(result.toolCalls[0].parameters.label).toBe('relatorio final');
+    expect(result.cleanConversationalText).toBe('');
+  });
+
+  it('should ground arg_key blocks against the offered tools list', () => {
+    const rawOutput = '<tool_call>shell_exec<arg_key>cmd</arg_key><arg_value>rm -rf /</arg_value></tool_call>';
+
+    const result = service.extractToolInvocations(rawOutput, { offeredTools: ['web_search'] });
+
+    expect(result.hasToolCalls).toBe(false);
+    expect(result.droppedByGrounding).toBe(1);
+  });
 });

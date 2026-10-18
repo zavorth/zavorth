@@ -106,6 +106,20 @@ function resolveArgsValue(data: Record<string, unknown>, keys: readonly string[]
   return {};
 }
 
+/**
+ * Values inside <arg_value> arrive as raw text, not JSON. Keep the text
+ * intact except for exact JSON primitives, so "10" becomes 10 while
+ * "Celcoin API Pix" stays a string.
+ */
+function parseArgKeyValue(raw: string): unknown {
+  const value = raw.trim();
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  if (value === 'null') return null;
+  if (/^-?\d+(\.\d+)?$/.test(value)) return Number(value);
+  return value;
+}
+
 export interface ProviderCapabilityProfile {
   readonly supportsNativeTools: boolean;
   readonly preferredEmulationFormat?: 'XML_TAGS' | 'JSON_BLOCKS';
@@ -261,6 +275,55 @@ export class ZavorthUniversalToolCallingAdapterService {
       }
 
       searchStart = closeTagIdx + 12;
+    }
+
+    // 1b. Extract <tool_call> blocks in the GLM/Hermes native dialect: the
+    //     tool name follows the opening tag directly and arguments arrive as
+    //     repeated <arg_key>/<arg_value> pairs instead of <name>/<parameters>.
+    //     The canonical pass above ignores these blocks (no <name> tag), which
+    //     used to leak raw XML into the final answer.
+    let argKeySearch = 0;
+    while (argKeySearch < text.length) {
+      const openTagIdx = text.indexOf('<tool_call>', argKeySearch);
+      if (openTagIdx < 0) break;
+
+      const closeTagIdx = text.indexOf('</tool_call>', openTagIdx + 11);
+      if (closeTagIdx < 0) break;
+
+      const blockSnippet = text.substring(openTagIdx, closeTagIdx + 12);
+      const innerContent = text.substring(openTagIdx + 11, closeTagIdx);
+      argKeySearch = closeTagIdx + 12;
+
+      if (rawSnippets.includes(blockSnippet)) {
+        continue; // already captured by the canonical <name>/<parameters> pass
+      }
+
+      const toolName = innerContent.split('<')[0].trim();
+      if (!toolName || !/^[A-Za-z_][A-Za-z0-9_.:-]*$/.test(toolName)) {
+        continue;
+      }
+
+      const parameters: Record<string, unknown> = {};
+      const pairRegex = /<arg_key>([\s\S]*?)<\/arg_key>\s*<arg_value>([\s\S]*?)<\/arg_value>/g;
+      let pair: RegExpExecArray | null;
+      while ((pair = pairRegex.exec(innerContent)) !== null) {
+        const key = pair[1].trim();
+        if (key) {
+          parameters[key] = parseArgKeyValue(pair[2]);
+        }
+      }
+
+      if (acceptCall(toolName, true)) {
+        toolCalls.push({
+          id: `call-emulated-${Date.now()}-${callCounter++}`,
+          name: toolName,
+          parameters,
+          rawInvocationSnippet: blockSnippet,
+        });
+        rawSnippets.push(blockSnippet);
+        if (!dialects.includes('xml-arg-key')) dialects.push('xml-arg-key');
+        callMeta.push({ dialect: 'xml-arg-key', jsonRepaired: false });
+      }
     }
 
     // 2. Extract DeepSeek-style <function>name</function>({...}) blocks.
