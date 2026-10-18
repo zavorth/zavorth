@@ -21,10 +21,12 @@ function discoverySnapshot(run?: UniversalAgentRun | null): NaturalCapabilityDis
 /**
  * Intent-requested tool names for a turn, from structured signals only:
  * explicit caller requests plus the capability-discovery recommendations
- * already computed for this run. Free text is never scanned here; the
- * discovery service owns inference and the LLM owns the final choice.
- * Profile-agnostic by construction: no profile id or tool name is hardcoded,
- * so every present and future profile resolves intent the same way.
+ * already computed for this run. Free text is never scanned here — the
+ * discovery service is a structured-signal index (no vector/cosine intent
+ * guessing) and the LLM owns every cognitive choice through explicit tool
+ * calls. Profile-agnostic by construction: no profile id or tool name is
+ * hardcoded, so every present and future profile resolves intent the same
+ * way.
  */
 export function resolveIntentToolNames(input: {
   request?: UniversalAgentRequest | null;

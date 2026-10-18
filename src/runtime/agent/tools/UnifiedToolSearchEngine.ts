@@ -3,7 +3,6 @@ import { ToolGroupCatalog } from './ToolGroupCatalog.js';
 import type { UniversalToolRiskLevel } from '../UniversalAgentRuntimeTypes.js';
 import { globalCommandRegistry } from '../../../domain/commands/UniversalCommandRegistry.js';
 import type { CommandParameterSchema } from '../../../contracts/commands/UniversalCommandContract.js';
-import { LocalEmbeddingService } from '../../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 
 export interface UnifiedToolSearchOptions {
   readonly limit?: number;
@@ -201,20 +200,23 @@ function humanizeToolId(toolId: string): string {
     .replace(/^./, (letter) => letter.toUpperCase());
 }
 
+/**
+ * Text/token recall index over the governed tool catalog (LLM = pilot).
+ *
+ * Pure lexical scoring: exact ids/phrases, token overlap and declared
+ * multi-language synonym expansion over names, descriptions, groups and
+ * policy tags. No dense vectors, no cosine similarity — the engine only
+ * recalls candidates; the LLM inspects the returned list and decides which
+ * tool to actually call.
+ */
 export class UnifiedToolSearchEngine {
   private readonly catalog: ToolGroupCatalog;
-  private readonly embeddingService: LocalEmbeddingService | null;
   private indexedRecords: IndexedToolRecord[] | null = null;
 
   public constructor(options?: {
     catalog?: ToolGroupCatalog;
-    embeddingService?: LocalEmbeddingService | null;
   }) {
     this.catalog = options?.catalog ?? new ToolGroupCatalog();
-    this.embeddingService =
-      options?.embeddingService === undefined
-        ? new LocalEmbeddingService()
-        : options.embeddingService;
   }
 
   public getIndexSize(): number {

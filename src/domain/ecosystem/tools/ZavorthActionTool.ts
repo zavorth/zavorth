@@ -66,7 +66,12 @@ export class ZavorthActionTool extends BaseTool {
   public readonly metadata = {
     [TOOL_DECLARATIVE_METADATA_KEY]: {
       category: 'action-harness',
-      requiredTrustLevel: 'workspace_write',
+      // Read-only at the EXPOSURE level: lookup/status/preview/receipts are
+      // reads, and the canonical gateway itself gates every apply behind
+      // approval + the mutation plane. The perennial arsenal order forbids
+      // any heuristic hiding this gateway from the model, so the trust
+      // declaration must not exceed the honest read_only floor.
+      requiredTrustLevel: 'read_only',
       tags: ['action', 'harness', 'gateway'],
       exposure: 'always',
     } satisfies ToolDeclarativeMetadata,

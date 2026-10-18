@@ -10,8 +10,6 @@ import type {
   UniversalToolRiskLevel,
 } from './UniversalAgentRuntimeTypes.js';
 import { resolveToolGroupCatalogEntry, ToolGroupCatalog } from '../../../../shared/runtime/agent/tools/ToolGroupCatalog.js';
-import { matchSemanticDescriptors } from '../../../../shared/runtime/agent/tools/SemanticIntentMatcher.js';
-import { LocalEmbeddingService } from '../../../../domain/memory/infrastructure/embeddings/LocalEmbeddingService.js';
 import {
   buildToolExecutionFailure,
   type ToolExecutionFailure,
@@ -234,12 +232,23 @@ function confidenceFromScore(score: number): number {
   return Math.max(0.25, Math.min(0.98, score / 10));
 }
 
+/**
+ * Natural capability discovery (LLM = pilot, harness = armor).
+ *
+ * Discovery is a STRUCTURED-SIGNAL index, never a language interpreter: it
+ * recommends capabilities only from explicit caller requests (requestedTools /
+ * canonical capability ids), declared tool metadata, workload declarations and
+ * the always-on Tier-0 intrinsic meta-tools. Free-text intent guessing by
+ * cosine/embedding similarity was extirpated — the cognitive decision (how a
+ * phrase relates to a tool, including negations, anaphora and irony) belongs
+ * exclusively to the LLM through native typed tool calling. Nothing here gates
+ * which tools the model can see: the perennial arsenal is exposed
+ * declaratively (`exposure: 'always'`) and mid-turn recall is a textual index
+ * the model queries itself.
+ */
 export class NaturalCapabilityDiscoveryService {
   private readonly capabilityLoop: CapabilityLoopGovernanceService;
   private readonly toolGroupCatalog: ToolGroupCatalog;
-  private readonly semanticEmbedder: ((text: string) => number[] | null) | null;
-  private readonly semanticThreshold: number;
-  private readonly maxSemanticMatches: number;
   private readonly now: () => Date;
   private readonly declarativeMetadataByToolId: ((toolId: string) => ToolDeclarativeMetadata | null) | null;
   private readonly registeredDeclarativeMetadata = new Map<string, ToolDeclarativeMetadata>();
@@ -259,16 +268,6 @@ export class NaturalCapabilityDiscoveryService {
     capabilityLoop?: CapabilityLoopGovernanceService | null;
     toolGroupCatalog?: ToolGroupCatalog | null;
     /**
-     * Pluggable text embedder for intent matching. Defaults to the offline
-     * hashed embedding backend (deterministic, no network). Pass null to
-     * disable semantic matching entirely.
-     */
-    semanticEmbedder?: ((text: string) => number[] | null) | null;
-    /** Minimum cosine similarity in [0,1] for a semantic capability match. */
-    semanticThreshold?: number;
-    /** Maximum semantic matches admitted per discovery call. */
-    maxSemanticMatches?: number;
-    /**
      * Optional registry hook resolving a tool id to its declarative metadata
      * (F3). When present, grouping and intent-category derivation read the
      * tool's declared category/tags instead of name heuristics.
@@ -279,12 +278,6 @@ export class NaturalCapabilityDiscoveryService {
     this.capabilityLoop = runtime.capabilityLoop || new CapabilityLoopGovernanceService();
     this.toolGroupCatalog = runtime.toolGroupCatalog || new ToolGroupCatalog();
     this.declarativeMetadataByToolId = runtime.declarativeMetadataByToolId || null;
-    const localEmbeddings = new LocalEmbeddingService();
-    this.semanticEmbedder = runtime.semanticEmbedder === null
-      ? null
-      : runtime.semanticEmbedder || ((text: string) => localEmbeddings.embedSync(text));
-    this.semanticThreshold = runtime.semanticThreshold ?? 0.04;
-    this.maxSemanticMatches = runtime.maxSemanticMatches ?? 6;
     this.now = runtime.now || (() => new Date());
   }
 
@@ -531,100 +524,7 @@ export class NaturalCapabilityDiscoveryService {
       }
     }
 
-    for (const match of this.semanticMatches(text)) {
-      candidates.push(match);
-    }
-
     return candidates;
-  }
-
-  /**
-   * Semantic intent pass: matches request text against capability and tool
-   * descriptors by embedding cosine similarity. No keywords and no per-tool
-   * rules — new catalog entries and tools are covered automatically through
-   * their label and description.
-   */
-  private semanticMatches(text: string): Candidate[] {
-    if (!this.semanticEmbedder) return [];
-    type Descriptor = {
-      id: string;
-      label: string;
-      description: string;
-      toolIds: string[];
-      groups: string[];
-      kind: 'strong-capability' | 'tool-catalog';
-      capabilityId?: string;
-      risk?: UniversalToolRiskLevel;
-      requiresApproval?: boolean;
-      previewRequired?: boolean;
-      permission?: 'none' | 'preview' | 'approval' | 'operator';
-    };
-    const descriptors: Descriptor[] = [];
-    for (const entry of this.capabilityLoop.listCatalog()) {
-      descriptors.push({
-        id: entry.capabilityId,
-        label: entry.label,
-        description: entry.description,
-        toolIds: [...entry.toolIds],
-        groups: [entry.policyMode],
-        kind: 'strong-capability',
-        capabilityId: entry.capabilityId,
-        permission: entry.permission,
-      });
-    }
-    for (const entry of this.toolGroupCatalog.list()) {
-      descriptors.push({
-        id: `tool-group:${entry.id}`,
-        label: humanize(entry.id),
-        description: entry.description,
-        toolIds: [entry.id],
-        groups: [entry.group],
-        kind: 'tool-catalog',
-        capabilityId: entry.id,
-        risk: entry.risk,
-        requiresApproval: entry.requiresApproval,
-        previewRequired: entry.policyTags.includes('preview-required') || entry.policyTags.includes('preview-first'),
-      });
-    }
-    for (const mcp of this.indexedMcpTools.values()) {
-      descriptors.push({
-        id: `mcp:${mcp.name}`,
-        label: humanize(mcp.name),
-        description: mcp.description,
-        toolIds: [mcp.name],
-        groups: [mcp.group || 'mcp'],
-        kind: 'tool-catalog',
-        capabilityId: mcp.name,
-        risk: mcp.risk || 'safe',
-        requiresApproval: mcp.risk === 'danger',
-        previewRequired: false,
-      });
-    }
-    const matches: Candidate[] = [];
-    for (const match of matchSemanticDescriptors(text, descriptors, this.semanticEmbedder, {
-      threshold: this.semanticThreshold,
-      maxMatches: this.maxSemanticMatches,
-    })) {
-      const descriptor = descriptors.find((entry) => entry.id === match.descriptor.id);
-      if (!descriptor) continue;
-      const risk = descriptor.risk || maxRisk(descriptor.toolIds.map(inferRisk));
-      const requiresApproval = descriptor.requiresApproval ?? risk === 'danger';
-      matches.push({
-        id: `semantic:${descriptor.id}`,
-        label: descriptor.label,
-        source: descriptor.kind,
-        capabilityId: descriptor.capabilityId,
-        toolIds: [...descriptor.toolIds],
-        groups: [...descriptor.groups],
-        score: Math.min(10, 4 + 6 * match.score),
-        risk,
-        requiresApproval,
-        previewRequired: descriptor.previewRequired ?? false,
-        permission: descriptor.permission || permissionFromRisk(descriptor.toolIds, risk),
-        reason: `Semantic intent match (${match.score.toFixed(2)}): ${descriptor.description}`,
-      });
-    }
-    return matches;
   }
 
   private candidateFromTool(

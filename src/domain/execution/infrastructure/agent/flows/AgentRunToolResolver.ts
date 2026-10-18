@@ -218,12 +218,23 @@ export class AgentRunToolResolver {
     const policyFilteredTools = dynamicToolResults.filter((tool) => policyAllowedNames.has(tool.name.toLowerCase()));
 
     const rankedTools = this.rankNativeTools(policyFilteredTools, run, request, exposureProfile, intentCapabilityTags);
-    const syntheticTools = this.buildSyntheticToolDefinitions(rankedTools.length, maxExposedTools);
+    const syntheticTools = this.buildSyntheticToolDefinitions(rankedTools.length);
+    // Perennial arsenal (LLM = pilot): tools that DECLARE `exposure: 'always'`
+    // — and already survived the trust/policy armature above — are PINNED
+    // into the manifest. Ranking order and the exposure cap only shape the
+    // remaining slots; no heuristic may hide a declarative always-exposed
+    // surface (the action gateway, introspection, discovery, catalog search)
+    // from the model.
+    const pinnedTools = rankedTools.filter((tool) => isProfileAlwaysExpose(exposureProfile, tool));
+    const pinnedNames = new Set(pinnedTools.map((tool) => tool.name));
+    const rankedTail = rankedTools.filter((tool) => !pinnedNames.has(tool.name));
     const maxRealTools = Math.max(1, maxExposedTools - syntheticTools.length);
-    const exposedTools =
-      rankedTools.length > maxRealTools
-        ? [...rankedTools.slice(0, maxRealTools), ...syntheticTools]
-        : [...rankedTools, ...syntheticTools.filter(() => rankedTools.length > 1)];
+    const remainingSlots = Math.max(0, maxRealTools - pinnedTools.length);
+    const exposedTools = [
+      ...pinnedTools,
+      ...rankedTail.slice(0, remainingSlots),
+      ...syntheticTools,
+    ];
     const uniqueTools = uniqueToolDefinitions(exposedTools);
     // F3: trust-blocked tools stay LISTABLE in the catalog with their
     // requirement, but are absent from the exposed set (fail-closed).
@@ -486,7 +497,6 @@ export class AgentRunToolResolver {
 
   public buildSyntheticToolDefinitions(
     realToolCount: number,
-    maxExposedTools: number = MAX_EXPOSED_NATIVE_TOOLS,
   ): ToolDefinition[] {
     const tools: ToolDefinition[] = [];
     if (realToolCount > 1) {
@@ -515,7 +525,11 @@ export class AgentRunToolResolver {
         },
       });
     }
-    if (realToolCount > maxExposedTools - 1) {
+    // Perennial catalog search meta-tool: whenever any real tool is exposed,
+    // the model can ALWAYS recall the rest of the governed catalog mid-turn.
+    // It is a textual index (no vectors) the model queries explicitly —
+    // recall support, never a gatekeeper.
+    if (realToolCount >= 1) {
       tools.push({
         name: COMPACT_TOOL_CATALOG_NAME,
         description:

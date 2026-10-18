@@ -104,9 +104,10 @@ function toCapabilityManifest(skill: SkillMetadata): DeclarativeCapabilityManife
 /**
  * Default skill selector (Frente de Modernização do Retrieval): explicit
  * skill id/alias mentions short-circuit; otherwise selection runs exclusively
- * through the ICapabilitySearchPort (RRF hybrid lexical+dense fusion with a
- * relative statistical cutoff — no arbitrary similarity thresholds). The
- * manifest-hash cache makes re-indexing per turn cheap (only changed skills).
+ * through the ICapabilitySearchPort (pure textual lexical index with a
+ * relative statistical keep-ratio — no vectors, no arbitrary similarity
+ * thresholds). The manifest-hash cache makes re-indexing per turn cheap
+ * (only changed skills).
  */
 export function createDefaultSkillSelector(
   port: ICapabilitySearchPort,

@@ -78,9 +78,10 @@ export class AgentRunToolCallRepair {
     options?: {
       /**
        * Hexagonal retrieval port (Frente de Modernização do Retrieval).
-       * Defaults to the deterministic offline adapter: RRF hybrid
-       * lexical+dense fusion with a relative statistical cutoff — zero
-       * network, zero arbitrary similarity thresholds.
+       * Defaults to the deterministic offline adapter: a pure TEXT/TOKEN
+       * lexical index over tool name/description with a relative statistical
+       * keep-ratio — zero network, zero dense vectors, zero arbitrary
+       * similarity thresholds.
        */
       capabilitySearchPort?: ICapabilitySearchPort;
       /** Search options passthrough for catalog/planner queries. */
@@ -377,10 +378,12 @@ export class AgentRunToolCallRepair {
 
   /**
    * Ranks catalog tools for a query EXCLUSIVELY through the
-   * ICapabilitySearchPort (Frente de Modernização do Retrieval): RRF hybrid
-   * lexical+dense fusion with a relative statistical cutoff. An empty port
-   * ranking (noise statistically discarded) means NO ranking — callers
-   * fail-closed instead of injecting an arbitrary tool.
+   * ICapabilitySearchPort: a textual lexical index (name/description/tags)
+   * with a relative statistical keep-ratio. The ranking is RECALL SUPPORT —
+   * the model inspects the returned list and decides what to call; it never
+   * hides exposure by itself. An empty port ranking (no textual signal at
+   * all) means NO candidates — callers fail-closed instead of injecting an
+   * arbitrary tool.
    */
   public async rankCatalogTools(tools: ToolDefinition[], query: string): Promise<ToolDefinition[]> {
     const manifests = tools.map(toCatalogManifest);

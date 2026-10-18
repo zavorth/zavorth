@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { UnifiedToolSearchEngine } from '../../../../src/runtime/agent/tools/UnifiedToolSearchEngine.js';
-import { createToolSearchCommandDescriptor } from '../../../../src/domain/commands/builtin/ToolSearchToolDescriptor.js';
+import { createToolSearchCommandDescriptor } from '../../../../src/domain/execution/infrastructure/commands/builtin/ToolSearchToolDescriptor.js';
 
 describe('UnifiedToolSearchEngine & Canonical tool_search', () => {
   const engine = new UnifiedToolSearchEngine();

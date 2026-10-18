@@ -1,9 +1,21 @@
 import { BaseTool } from './BaseTool.js';
 import { CapabilityDiscoveryService } from '../../../services/CapabilityDiscoveryService.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export class CapabilityDiscoveryTool extends BaseTool {
   public readonly name = 'capability_discovery';
   public readonly description = 'Discover all capabilities Zavorth has. Use this when the user asks what Zavorth can do, what features are available, or how to accomplish something.';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'agent-runtime',
+      // Perennial arsenal: the capability index is always visible to the
+      // model — a read-only recall surface the LLM queries itself.
+      requiredTrustLevel: 'read_only',
+      tags: ['capability', 'discovery', 'meta'],
+      exposure: 'always',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly parameters = {
     type: 'object' as const,

@@ -1,7 +1,7 @@
 import {
   matchesIntentTools,
   resolveIntentToolNames,
-} from '../../../../src/runtime/agent/tools/IntentDrivenExposure.js';
+} from '../../../../src/shared/runtime/agent/tools/IntentDrivenExposure.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,

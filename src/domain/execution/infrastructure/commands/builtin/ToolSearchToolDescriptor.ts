@@ -40,7 +40,7 @@ export function createToolSearchCommandDescriptor(
   const resolveEngine = (): UnifiedToolSearchEngine => {
     if (!lazyEngine) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const mod = require('../../../runtime/agent/tools/UnifiedToolSearchEngine.js') as {
+      const mod = require('../../../../../runtime/agent/tools/UnifiedToolSearchEngine.js') as {
         UnifiedToolSearchEngine: new () => UnifiedToolSearchEngine;
       };
       lazyEngine = new mod.UnifiedToolSearchEngine();

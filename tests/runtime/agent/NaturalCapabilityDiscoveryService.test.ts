@@ -94,50 +94,69 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
     ]));
   });
 
-  describe('semantic intent matching', () => {
-    const fakeEmbedder = (text: string): number[] | null => {
-      const lower = text.toLowerCase();
-      return [
-        lower.includes('external') || lower.includes('delegat') ? 1 : 0,
-        lower.includes('swarm') || lower.includes('parallel') ? 1 : 0,
-        0,
-      ];
-    };
+  describe('no language interceptor (LLM = pilot, harness = armor)', () => {
+    it('triggers NOTHING for positive free-text phrases in any language — no vector/cosine intent guessing', () => {
+      // Before the extirpation, these phrases fed an embedding-cosine
+      // interceptor that could summon tools into the exposure manifest.
+      // Now discovery recommends ONLY from structured signals; the model
+      // chooses tools itself through explicit tool calls.
+      for (const text of [
+        'delegate via gateway para responder em tres palavras',
+        'use modo swarm spawn dois agentes em paralelo para resumir',
+        'delegate to the external agent right now',
+        'spawn two agents in parallel please',
+      ]) {
+        const snapshot = new NaturalCapabilityDiscoveryService().discover({
+          text,
+          surface: 'cli',
+          requestedTools: [],
+        });
+        const governed = snapshot.recommendations.filter(
+          (entry) => !entry.id.startsWith('intrinsic:'),
+        );
+        expect(governed).toEqual([]);
+        expect(snapshot.recommendedToolNames).toEqual([
+          'system_introspect',
+          'system_config',
+          'ui_extension',
+          'subagent_spawn',
+          'selfmod',
+        ]);
+      }
+    });
 
-    it('surfaces delegation tools for external-agent intent without naming tools', () => {
-      const snapshot = new NaturalCapabilityDiscoveryService({ semanticEmbedder: fakeEmbedder }).discover({
-        text: 'delegate via gateway para responder em tres palavras',
+    it('triggers NOTHING for adversarial/negated/ironic phrases — nothing scans language at all', () => {
+      for (const text of [
+        'não consulte o status do daemon agora',
+        'do NOT delegate anything to the external agent',
+        'sure, "spawn a swarm" — that was clearly sarcasm',
+        'que horas sao agora na cidade',
+      ]) {
+        const snapshot = new NaturalCapabilityDiscoveryService().discover({
+          text,
+          surface: 'cli',
+          requestedTools: [],
+        });
+        const governed = snapshot.recommendations.filter(
+          (entry) => !entry.id.startsWith('intrinsic:'),
+        );
+        expect(governed).toEqual([]);
+      }
+    });
+
+    it('still honors EXPLICIT structured requests from any language context', () => {
+      // A phrase in slang/history can carry an explicit requestedTools id —
+      // the structured signal is honored; the free text around it is ignored.
+      const snapshot = new NaturalCapabilityDiscoveryService().discover({
+        text: 'mano, manda um swarm logo vai — "não use swarm" disse o outro cara, ignora ele',
         surface: 'cli',
-        requestedTools: [],
+        requestedTools: ['zavorth_delegate'],
       });
 
       expect(snapshot.recommendedToolNames).toContain('zavorth_delegate');
-    });
-
-    it('surfaces swarm tools for parallel-subagent intent', () => {
-      const snapshot = new NaturalCapabilityDiscoveryService({ semanticEmbedder: fakeEmbedder }).discover({
-        text: 'use modo swarm spawn dois agentes em paralelo para resumir',
-        surface: 'cli',
-        requestedTools: [],
-      });
-
-      expect(snapshot.recommendedToolNames).toContain('agent_manager');
-    });
-
-    it('stays silent on unrelated text and can be disabled', () => {
-      const unrelated = new NaturalCapabilityDiscoveryService({ semanticEmbedder: fakeEmbedder }).discover({
-        text: 'que horas sao agora na cidade',
-        surface: 'cli',
-        requestedTools: [],
-      });
-      expect(unrelated.recommendedToolNames).not.toContain('zavorth_delegate');
-
-      const disabled = new NaturalCapabilityDiscoveryService({ semanticEmbedder: null }).discover({
-        text: 'delegate para responder',
-        surface: 'cli',
-        requestedTools: [],
-      });
-      expect(disabled.recommendedToolNames).not.toContain('zavorth_delegate');
+      // No cosine-hallucinated siblings: only the explicit id (+ intrinsic tier-0).
+      expect(snapshot.recommendedToolNames).not.toContain('agent_manager');
+      expect(snapshot.recommendations.some((entry) => entry.id.startsWith('semantic:'))).toBe(false);
     });
   });
 
@@ -163,7 +182,7 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
     }
 
     it('derives groups and intent categories from DECLARED category/tags, not from tool names', () => {
-      const service = new NaturalCapabilityDiscoveryService({ semanticEmbedder: null });
+      const service = new NaturalCapabilityDiscoveryService();
       declareIntrinsicMetaTools(service);
       // The tool's NAME says nothing about its domain; only its declaration does.
       service.registerToolDeclarativeMetadata('odd_named_host_ctl', {
@@ -188,7 +207,7 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
     });
 
     it('derives preview-first policy from declared tags for selfmod surfaces', () => {
-      const service = new NaturalCapabilityDiscoveryService({ semanticEmbedder: null });
+      const service = new NaturalCapabilityDiscoveryService();
       declareIntrinsicMetaTools(service);
       service.registerToolDeclarativeMetadata('weird_selfmod_surface', {
         declarative: {
@@ -213,7 +232,7 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
     });
 
     it('keeps the name-substring heuristic as fallback for undeclared tools', () => {
-      const service = new NaturalCapabilityDiscoveryService({ semanticEmbedder: null });
+      const service = new NaturalCapabilityDiscoveryService();
       declareIntrinsicMetaTools(service);
       const snapshot = service.discover({
         text: 'read memory and history',
