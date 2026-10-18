@@ -25,7 +25,9 @@ export class StaticHtmlRuntime implements PreviewRuntimeAdapter {
     return {
       kind: this.kind,
       url: sessionUrl,
-      eventsUrl: this.server.getEventsUrl(input.session.sessionId),
+      // The SSE events channel is optional in the preview contract:
+      // structural fakes of the shared server may predate the events API.
+      eventsUrl: this.server.getEventsUrl?.(input.session.sessionId) ?? null,
       stop: async () => {
         // Shared server: intentional no-op, documented above.
       },

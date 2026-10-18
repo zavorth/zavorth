@@ -209,6 +209,7 @@ export class DesignCritiqueService {
             autoFixPayload: {
               action: 'global_apply',
               targetSelector: pat.selector,
+              delta: { color: '#4b5563' },
               styleTransform: { color: '#4b5563' },
             },
           });
@@ -268,6 +269,7 @@ export class DesignCritiqueService {
               action: stableId ? 'apply_geometry' : 'global_apply',
               targetAnchor: stableId,
               targetSelector: selector,
+              delta: { color: suggestedColor },
               styleTransform: { color: suggestedColor },
             },
           });
@@ -393,6 +395,7 @@ export class DesignCritiqueService {
                 action: stableId ? 'apply_geometry' : 'global_apply',
                 targetAnchor: stableId,
                 targetSelector: selector,
+                delta: { 'border-radius': `${closest}px` },
                 styleTransform: { 'border-radius': `${closest}px` },
               },
             });
