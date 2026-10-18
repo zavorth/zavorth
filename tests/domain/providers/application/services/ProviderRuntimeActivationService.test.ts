@@ -5,7 +5,7 @@ import {
 } from '../../../../../src/adapters/providers/ProviderP0LiveClients.js';
 import { ProviderFactory } from '../../../../../src/providers/ProviderFactory.js';
 
-import { LiveReadinessService } from '../../../../../src/services/LiveReadinessService.js';
+import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 import { ProviderRuntimeActivationService } from '../../../../../src/domain/providers/application/services/ProviderRuntimeActivationService.js';
 import { ZavorthProviderReadinessMatrixService } from '../../../../../src/services/ZavorthProviderReadinessMatrixService.js';
 

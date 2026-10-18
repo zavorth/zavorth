@@ -21,7 +21,7 @@ describe('ZavorthProviderReadinessMatrixService', () => {
 
     const snapshot = service.buildSnapshot();
 
-    expect(snapshot.contractVersion).toBe('2026-05-14.checkpoint-3-live-completion');
+    expect(snapshot.contractVersion).toBe('2026-05-14.gate-3-live-completion');
     expect(snapshot.summary.ready).toBe(1);
     expect(snapshot.summary.liveNotRun).toBeGreaterThan(0);
     expect(snapshot.summary.catalogReadyButNotLive).toBe(1);
@@ -31,7 +31,7 @@ describe('ZavorthProviderReadinessMatrixService', () => {
     expect(snapshot.summary.needsProbe).toBe(1);
     expect(snapshot.summary.degraded).toBe(1);
     expect(snapshot.summary.unsupported).toBe(1);
-    expect(snapshot.dashboardProjection.executionAuthority).toBe(false);
+    expect(snapshot.zavorthControlProjection.executionAuthority).toBe(false);
     expect(snapshot.liveCompletion).toEqual(expect.objectContaining({
       providerSelectionRequiresLiveProof: true,
       catalogSupportIsNotLiveProof: true,

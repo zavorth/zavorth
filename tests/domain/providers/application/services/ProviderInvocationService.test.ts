@@ -1,7 +1,7 @@
 import { ProviderInvocationService } from '../../../../../src/domain/providers/application/services/ProviderInvocationService.js';
 import { ProviderRuntimeRouter } from '../../../../../src/services/ProviderRuntimeRouter.js';
 import { ProviderRuntimeClientFactory } from '../../../../../src/services/ProviderRuntimeClientFactory.js';
-import { SecurityAuditLogger } from '../../../../../src/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger.js';
 
 jest.mock('../../../../../src/services/ProviderRuntimeRouter.js', () => {
   return {

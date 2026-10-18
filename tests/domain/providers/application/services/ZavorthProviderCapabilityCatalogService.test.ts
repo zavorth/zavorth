@@ -17,7 +17,9 @@ describe('ZavorthProviderCapabilityCatalogService', () => {
     expect(snapshot.summary.staticCatalogProviderCount).toBeGreaterThanOrEqual(26);
     expect(snapshot.summary.staticCatalogModelCount).toBeGreaterThanOrEqual(260);
     expect(snapshot.summary.catalogModelEntries).toBeGreaterThanOrEqual(300);
-    expect(snapshot.summary.registeredCapabilityRoutes).toBe(snapshot.summary.capabilityManifests);
+    // Delegated capability arsenal routes may exceed the static manifests,
+    // mirroring the service readiness rule (routes >= manifests).
+    expect(snapshot.summary.registeredCapabilityRoutes).toBeGreaterThanOrEqual(snapshot.summary.capabilityManifests);
     expect(snapshot.modalities.image.providerCount).toBeGreaterThanOrEqual(10);
     expect(snapshot.modalities.video.providerCount).toBeGreaterThanOrEqual(16);
     expect(snapshot.modalities.music.providerCount).toBeGreaterThanOrEqual(3);

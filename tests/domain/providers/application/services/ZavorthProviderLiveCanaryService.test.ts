@@ -121,7 +121,7 @@ describe('ZavorthProviderLiveCanaryService', () => {
       toolCalls: [],
       finishReason: 'stop',
     });
-    const createSpy = jest.spyOn(ProviderFactory, 'create').mockReturnValue(chat as never);
+    const createSpy = jest.spyOn(ProviderFactory, 'create').mockReturnValue({ chat } as never);
     const service = new ZavorthProviderLiveCanaryService({
       now,
       probeStore,

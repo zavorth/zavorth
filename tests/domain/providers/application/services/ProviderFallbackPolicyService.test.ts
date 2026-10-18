@@ -1,7 +1,7 @@
 import { ProviderFallbackPolicyService } from '../../../../../src/domain/providers/application/services/ProviderFallbackPolicyService.js';
 import { ProviderInvocationService } from '../../../../../src/services/ProviderInvocationService.js';
 import { ProviderConfigService } from '../../../../../src/services/ProviderConfigService.js';
-import { SecurityAuditLogger } from '../../../../../src/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../../../../src/domain/security/application/services/SecurityAuditLogger.js';
 
 jest.mock('../../../../../src/services/ProviderInvocationService.js', () => {
   return {

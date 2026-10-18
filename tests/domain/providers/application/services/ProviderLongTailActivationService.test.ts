@@ -4,7 +4,7 @@ import {
 } from '../../../../../src/adapters/providers/ProviderLongTailLiveClients.js';
 import { ProviderFactory } from '../../../../../src/providers/ProviderFactory.js';
 
-import { LiveReadinessService } from '../../../../../src/services/LiveReadinessService.js';
+import { LiveReadinessService } from '../../../../../src/domain/governance/infrastructure/health/LiveReadinessService.js';
 import { ProviderLongTailActivationService } from '../../../../../src/domain/providers/application/services/ProviderLongTailActivationService.js';
 import { ProviderMeshReadinessService } from '../../../../../src/services/ProviderMeshReadinessService.js';
 
