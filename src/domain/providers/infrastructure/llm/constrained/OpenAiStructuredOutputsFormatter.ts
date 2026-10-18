@@ -71,3 +71,17 @@ export function buildOpenAiStructuredOutputsConstrainedPayload(
     tool_choice: toolChoice,
   };
 }
+
+/**
+ * Convenience wrapper for request builders: returns the constrained payload
+ * only when the request is enabled, otherwise undefined.
+ */
+export function buildEnabledOpenAiConstrainedPayload(
+  tools: readonly ToolDefinition[] | undefined,
+  request: ConstrainedDecodingRequest | undefined,
+): OpenAiConstrainedPayload | undefined {
+  if (!request?.enabled) {
+    return undefined;
+  }
+  return buildOpenAiStructuredOutputsConstrainedPayload(tools ?? [], request);
+}

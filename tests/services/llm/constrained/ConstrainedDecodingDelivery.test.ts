@@ -3,6 +3,7 @@ import { OpenAICompatibleProvider } from '../../../../src/domain/providers/infra
 import { AnthropicAdapter } from '../../../../src/domain/providers/infrastructure/adapters/AnthropicAdapter.js';
 import { GeminiAdapter } from '../../../../src/domain/providers/infrastructure/adapters/GeminiAdapter.js';
 import { OllamaAdapter } from '../../../../src/domain/providers/infrastructure/adapters/OllamaAdapter.js';
+import { OpenAICompatibleAdapter } from '../../../../src/domain/providers/infrastructure/adapters/OpenAICompatibleAdapter.js';
 import type { AdapterConfig } from '../../../../src/domain/providers/infrastructure/protocols/ProtocolAdapter.js';
 import type { ToolDefinition } from '../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
@@ -225,5 +226,55 @@ describe('Constrained decoding payload delivery (F9)', () => {
     await adapter.chat(adapterConfig(), [{ role: 'user', content: 'hi' }], tools);
 
     expect(capturedBody().format).toBeUndefined();
+  });
+
+  it('OpenAI-compatible protocol adapter sends response_format for a jsonSchema request', async () => {
+    mockFetch.mockResolvedValue(jsonResponse({ choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] }));
+    const adapter = new OpenAICompatibleAdapter();
+
+    await adapter.chat(adapterConfig(), [{ role: 'user', content: 'hi' }], tools, {
+      constrainedDecoding: { enabled: true, jsonSchema: { type: 'object' }, schemaName: 'result' },
+    });
+
+    const body = capturedBody();
+    expect(body.response_format).toEqual({
+      type: 'json_schema',
+      json_schema: { name: 'result', strict: true, schema: { type: 'object' } },
+    });
+  });
+
+  it('OpenAI-compatible protocol adapter forces tool_choice with strict tools', async () => {
+    mockFetch.mockResolvedValue(jsonResponse({ choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] }));
+    const adapter = new OpenAICompatibleAdapter();
+
+    await adapter.chat(adapterConfig(), [{ role: 'user', content: 'hi' }], tools, {
+      constrainedDecoding: { enabled: true, forcedToolName: 'read_file' },
+    });
+
+    const body = capturedBody();
+    expect(body.tool_choice).toEqual({ type: 'function', function: { name: 'read_file' } });
+    expect(body.tools).toEqual([
+      {
+        type: 'function',
+        function: {
+          name: 'read_file',
+          description: 'Read a file',
+          parameters: { type: 'object', properties: {} },
+          strict: true,
+        },
+      },
+    ]);
+  });
+
+  it('OpenAI-compatible protocol adapter omits tool fields without a constrained request', async () => {
+    mockFetch.mockResolvedValue(jsonResponse({ choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] }));
+    const adapter = new OpenAICompatibleAdapter();
+
+    await adapter.chat(adapterConfig(), [{ role: 'user', content: 'hi' }], tools);
+
+    const body = capturedBody();
+    expect(body.tools).toBeUndefined();
+    expect(body.tool_choice).toBeUndefined();
+    expect(body.response_format).toBeUndefined();
   });
 });

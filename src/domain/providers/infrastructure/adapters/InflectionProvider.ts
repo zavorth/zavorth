@@ -10,6 +10,7 @@ import {
   ToolDefinition,
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { buildOpenAiCompatibleNativeToolPayload } from './ProviderNativeToolPayload.js';
+import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 
 import { buildProviderRequestOptions } from './ProviderAbort.js';
 import { buildOpenAiReasoningEffortBody } from './reasoningEffortPayload.js';
@@ -41,12 +42,17 @@ export class InflectionProvider implements ILlmProvider {
       options,
     });
     const openaiTools = nativeToolPayload.tools;
+    const constrainedPayload = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
+    const requestTools = constrainedPayload?.tools ?? openaiTools;
 
     const response = await this.client.chat.completions.create({
       model: options?.modelName || config.inflectionModel || getModelForProvider('inflection'),
       messages: openaiMessages,
-      tools: openaiTools,
-      tool_choice: openaiTools ? 'auto' : undefined,
+      tools: requestTools,
+      tool_choice: constrainedPayload?.tool_choice ?? (requestTools ? 'auto' : undefined),
+      ...(constrainedPayload?.response_format
+        ? { response_format: constrainedPayload.response_format }
+        : {}),
       ...nativeToolPayload.extraBody,
       ...buildOpenAiReasoningEffortBody(options),
     } as never, buildProviderRequestOptions(options) as never);
