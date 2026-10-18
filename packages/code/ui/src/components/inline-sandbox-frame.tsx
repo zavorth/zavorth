@@ -39,8 +39,11 @@ export interface InlineSandboxFrameProps {
   report?: Record<string, unknown> | null
   status?: string
   pin?: boolean
+  widgetId?: string
+  sessionId?: string
   onPrompt?: (text: string) => void
   onPinToggle?: (pinned: boolean) => void
+  onStateMessage?: (message: unknown, sender: { postMessage: (msg: unknown) => void }) => void
 }
 
 function resolveInitialHeight(size?: string): number {
@@ -64,7 +67,12 @@ function escapeAttr(text: string): string {
   return text.replace(/"/g, '&quot;')
 }
 
-function buildSandboxHtml(widgetCode: string, externalScripts: readonly string[] = []): string {
+function buildSandboxHtml(
+  widgetCode: string,
+  externalScripts: readonly string[] = [],
+  widgetId = "widget-current",
+  sessionId = "session-current"
+): string {
   const scriptTags = externalScripts
     .filter((src) => typeof src === 'string' && src.trim().length > 0)
     .map((src) => `  <script src="${escapeAttr(src.trim())}" crossorigin></script>`)
@@ -116,7 +124,12 @@ ${scriptTags}
       window.addEventListener('load', notifyHeight);
       window.addEventListener('resize', notifyHeight);
 
-      // 2. UserActivation-Protected Prompt Bridge & RPC
+      // 2. PrismState & UserActivation-Protected Prompt Bridge
+      var _prismState = {};
+      var _prismListeners = [];
+      var _widgetId = ${JSON.stringify(widgetId)};
+      var _sessionId = ${JSON.stringify(sessionId)};
+
       function dispatchPrompt(text) {
         if (!text || typeof text !== 'string') return;
         if (navigator.userActivation && !navigator.userActivation.isActive) {
@@ -128,14 +141,67 @@ ${scriptTags}
           return;
         }
         window.parent.postMessage({ type: 'zavorth:prompt', text: text.trim() }, '*');
+        window.parent.postMessage({
+          channel: 'zavorth.prism.state',
+          type: 'prompt',
+          widgetId: _widgetId,
+          sessionId: _sessionId,
+          text: text.trim(),
+          userActivation: true
+        }, '*');
       }
 
-      window.ZavorthBridge = {
+      window.PrismState = {
+        get: function(key) {
+          return key ? _prismState[key] : _prismState;
+        },
+        set: function(newState) {
+          window.parent.postMessage({
+            channel: 'zavorth.prism.state',
+            type: 'set',
+            widgetId: _widgetId,
+            sessionId: _sessionId,
+            state: newState || {}
+          }, '*');
+        },
+        patch: function(patch) {
+          window.parent.postMessage({
+            channel: 'zavorth.prism.state',
+            type: 'patch',
+            widgetId: _widgetId,
+            sessionId: _sessionId,
+            patch: patch || {}
+          }, '*');
+        },
+        subscribe: function(fn) {
+          if (typeof fn === 'function') _prismListeners.push(fn);
+          return function() {
+            var i = _prismListeners.indexOf(fn);
+            if (i >= 0) _prismListeners.splice(i, 1);
+          };
+        },
         sendPrompt: function(param) {
           var text = typeof param === 'string' ? param : (param && typeof param.text === 'string' ? param.text : '');
           dispatchPrompt(text);
+        },
+        submitAction: function(action, payload) {
+          if (navigator.userActivation && !navigator.userActivation.isActive) {
+            console.warn('[Zavorth Widget] Action rejected: requires active user activation.');
+            return;
+          }
+          window.parent.postMessage({
+            channel: 'zavorth.prism.state',
+            type: 'action',
+            widgetId: _widgetId,
+            sessionId: _sessionId,
+            action: action,
+            payload: payload,
+            userActivation: true
+          }, '*');
         }
       };
+
+      window.ZavorthBridge = window.PrismState;
 
       window.zavorth = {
         prompt: {
@@ -160,11 +226,16 @@ ${scriptTags}
         }, '*');
       });
 
-      // 4. Dynamic Design Token & Theme Bridge
+      // 4. Dynamic Design Token & State Message Listener
       window.addEventListener('message', function(ev) {
         if (!ev.data) return;
         if (ev.data.type === 'zavorth:theme-change' && ev.data.theme) {
           document.documentElement.setAttribute('data-theme', ev.data.theme);
+        } else if (ev.data.channel === 'zavorth.prism.state' && ev.data.type === 'state_update') {
+          _prismState = ev.data.state || {};
+          for (var i = 0; i < _prismListeners.length; i++) {
+            try { _prismListeners[i](_prismState); } catch (e) {}
+          }
         }
       });
     })();
@@ -188,7 +259,7 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
 
   const srcDoc = createMemo(() => {
     if (!props.widgetCode) return ""
-    return buildSandboxHtml(props.widgetCode, externalScripts())
+    return buildSandboxHtml(props.widgetCode, externalScripts(), props.widgetId, props.sessionId)
   })
 
   onMount(() => {
@@ -200,6 +271,12 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
         setFrameHeight(event.data.height + 16)
       } else if (event.data.type === "zavorth:prompt" && typeof event.data.text === "string") {
         props.onPrompt?.(event.data.text)
+      } else if (event.data.channel === "zavorth.prism.state") {
+        props.onStateMessage?.(event.data, {
+          postMessage: (msg: unknown) => {
+            iframeRef?.contentWindow?.postMessage(msg, "*")
+          },
+        })
       }
     }
 

@@ -34,6 +34,53 @@ export interface PinnedWidgetReceipt {
   readonly signature: string;
 }
 
+export interface WidgetStateRecord {
+  readonly widgetId: string;
+  readonly sessionId: string;
+  readonly tenantId: string;
+  readonly state: Record<string, unknown>;
+  readonly version: number;
+  readonly updatedAt: string;
+}
+
+export interface SetWidgetStateInput {
+  readonly widgetId: string;
+  readonly sessionId: string;
+  readonly tenantId?: string;
+  readonly state: Record<string, unknown>;
+  readonly expectedVersion?: number;
+}
+
+export interface PatchWidgetStateInput {
+  readonly widgetId: string;
+  readonly sessionId: string;
+  readonly tenantId?: string;
+  readonly patch: Record<string, unknown>;
+  readonly expectedVersion?: number;
+}
+
+export class WidgetStateVersionConflictError extends Error {
+  public readonly code = 'VERSION_CONFLICT';
+  public constructor(
+    public readonly widgetId: string,
+    public readonly currentVersion: number,
+    public readonly expectedVersion: number,
+  ) {
+    super(`Version conflict for widget '${widgetId}': current version is ${currentVersion}, expected ${expectedVersion}`);
+    this.name = 'WidgetStateVersionConflictError';
+  }
+}
+
+export class WidgetStatePayloadTooLargeError extends Error {
+  public readonly code = 'PAYLOAD_TOO_LARGE';
+  public constructor(public readonly widgetId: string, public readonly byteSize: number, public readonly maxBytes: number) {
+    super(`State payload for widget '${widgetId}' exceeds limit: ${byteSize} bytes (max ${maxBytes})`);
+    this.name = 'WidgetStatePayloadTooLargeError';
+  }
+}
+
+export const MAX_WIDGET_STATE_BYTES = 64 * 1024; // 64 KB
+
 export interface SurfaceWidgetStoreOptions {
   readonly dbPath?: string;
   readonly clock?: () => Date;
@@ -47,6 +94,15 @@ interface SqliteWidgetRow {
   position: number;
   pinned_by_actor_id: string;
   created_at: string;
+  updated_at: string;
+}
+
+interface SqliteWidgetStateRow {
+  widget_id: string;
+  session_id: string;
+  tenant_id: string;
+  state_json: string;
+  version: number;
   updated_at: string;
 }
 
@@ -93,6 +149,17 @@ export class SurfaceWidgetStore {
         updated_at TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS idx_pinned_widgets_session ON zavorth_pinned_widgets(session_id);
+
+      CREATE TABLE IF NOT EXISTS zavorth_widget_state (
+        widget_id TEXT NOT NULL,
+        session_id TEXT NOT NULL,
+        tenant_id TEXT NOT NULL DEFAULT 'default',
+        state_json TEXT NOT NULL,
+        version INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (widget_id, session_id, tenant_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_widget_state_session_tenant ON zavorth_widget_state(session_id, tenant_id);
     `);
   }
 
@@ -240,6 +307,184 @@ export class SurfaceWidgetStore {
     }
 
     return rows.map((row) => this.mapRowToWidget(row));
+  }
+
+  private mapRowToWidgetState(row: SqliteWidgetStateRow): WidgetStateRecord {
+    let state: Record<string, unknown>;
+    try {
+      state = JSON.parse(row.state_json) as Record<string, unknown>;
+    } catch {
+      state = {};
+    }
+    return {
+      widgetId: row.widget_id,
+      sessionId: row.session_id,
+      tenantId: row.tenant_id,
+      state,
+      version: row.version,
+      updatedAt: row.updated_at,
+    };
+  }
+
+  public async getWidgetState(
+    widgetId: string,
+    sessionId: string,
+    tenantId = 'default',
+  ): Promise<WidgetStateRecord | null> {
+    const row = this.db
+      .prepare('SELECT * FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+      .get(widgetId, sessionId, tenantId) as SqliteWidgetStateRow | undefined;
+
+    if (!row) return null;
+    return this.mapRowToWidgetState(row);
+  }
+
+  public async setWidgetState(input: SetWidgetStateInput): Promise<WidgetStateRecord> {
+    const tenantId = input.tenantId?.trim() || 'default';
+    const nowIso = this.clock().toISOString();
+    const serialized = JSON.stringify(input.state);
+    const byteSize = Buffer.byteLength(serialized, 'utf8');
+
+    if (byteSize > MAX_WIDGET_STATE_BYTES) {
+      throw new WidgetStatePayloadTooLargeError(input.widgetId, byteSize, MAX_WIDGET_STATE_BYTES);
+    }
+
+    const runTx = this.db.transaction(() => {
+      const existing = this.db
+        .prepare('SELECT * FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+        .get(input.widgetId, input.sessionId, tenantId) as SqliteWidgetStateRow | undefined;
+
+      if (existing) {
+        if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
+          throw new WidgetStateVersionConflictError(input.widgetId, existing.version, input.expectedVersion);
+        }
+        const nextVersion = existing.version + 1;
+        this.db
+          .prepare(
+            'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
+          )
+          .run(serialized, nextVersion, nowIso, input.widgetId, input.sessionId, tenantId);
+
+        return {
+          widgetId: input.widgetId,
+          sessionId: input.sessionId,
+          tenantId,
+          state: input.state,
+          version: nextVersion,
+          updatedAt: nowIso,
+        };
+      } else {
+        if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
+          throw new WidgetStateVersionConflictError(input.widgetId, 0, input.expectedVersion);
+        }
+        const initialVersion = 1;
+        this.db
+          .prepare(
+            'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+          )
+          .run(input.widgetId, input.sessionId, tenantId, serialized, initialVersion, nowIso);
+
+        return {
+          widgetId: input.widgetId,
+          sessionId: input.sessionId,
+          tenantId,
+          state: input.state,
+          version: initialVersion,
+          updatedAt: nowIso,
+        };
+      }
+    });
+
+    return runTx();
+  }
+
+  public async patchWidgetState(input: PatchWidgetStateInput): Promise<WidgetStateRecord> {
+    const tenantId = input.tenantId?.trim() || 'default';
+    const nowIso = this.clock().toISOString();
+
+    const runTx = this.db.transaction(() => {
+      const existing = this.db
+        .prepare('SELECT * FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+        .get(input.widgetId, input.sessionId, tenantId) as SqliteWidgetStateRow | undefined;
+
+      let currentState: Record<string, unknown> = {};
+      let nextVersion = 1;
+
+      if (existing) {
+        if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
+          throw new WidgetStateVersionConflictError(input.widgetId, existing.version, input.expectedVersion);
+        }
+        try {
+          currentState = JSON.parse(existing.state_json) as Record<string, unknown>;
+        } catch {
+          currentState = {};
+        }
+        nextVersion = existing.version + 1;
+      } else {
+        if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
+          throw new WidgetStateVersionConflictError(input.widgetId, 0, input.expectedVersion);
+        }
+        nextVersion = 1;
+      }
+
+      const mergedState = { ...currentState, ...input.patch };
+      const serialized = JSON.stringify(mergedState);
+      const byteSize = Buffer.byteLength(serialized, 'utf8');
+
+      if (byteSize > MAX_WIDGET_STATE_BYTES) {
+        throw new WidgetStatePayloadTooLargeError(input.widgetId, byteSize, MAX_WIDGET_STATE_BYTES);
+      }
+
+      if (existing) {
+        this.db
+          .prepare(
+            'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
+          )
+          .run(serialized, nextVersion, nowIso, input.widgetId, input.sessionId, tenantId);
+      } else {
+        this.db
+          .prepare(
+            'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+          )
+          .run(input.widgetId, input.sessionId, tenantId, serialized, nextVersion, nowIso);
+      }
+
+      return {
+        widgetId: input.widgetId,
+        sessionId: input.sessionId,
+        tenantId,
+        state: mergedState,
+        version: nextVersion,
+        updatedAt: nowIso,
+      };
+    });
+
+    return runTx();
+  }
+
+  public async deleteWidgetState(
+    widgetId: string,
+    sessionId: string,
+    tenantId = 'default',
+  ): Promise<boolean> {
+    const info = this.db
+      .prepare('DELETE FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+      .run(widgetId, sessionId, tenantId);
+
+    return info.changes > 0;
+  }
+
+  public async listWidgetStates(
+    sessionId: string,
+    tenantId = 'default',
+  ): Promise<readonly WidgetStateRecord[]> {
+    const rows = this.db
+      .prepare(
+        'SELECT * FROM zavorth_widget_state WHERE session_id = ? AND tenant_id = ? ORDER BY updated_at DESC',
+      )
+      .all(sessionId, tenantId) as SqliteWidgetStateRow[];
+
+    return rows.map((row) => this.mapRowToWidgetState(row));
   }
 
   public close(): void {

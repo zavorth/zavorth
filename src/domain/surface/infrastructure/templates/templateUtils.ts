@@ -162,3 +162,6 @@ export function getBasePrismStyles(): string {
     }
   `.trim();
 }
+
+export { createPrismStateBridgeScript, type PrismStateBridgeScriptOptions } from './prismStateBridgeScript.js';
+

@@ -181,6 +181,7 @@ export type AgentRunRuntimeEventType =
   | 'agent.skill.evolution.candidate'
   | 'agent.adapter.proof.required'
   | 'agent.widget.stream'
+  | 'agent.widget.state'
   | 'agent.session.compacted'
   | 'agent.subsession.reported';
 

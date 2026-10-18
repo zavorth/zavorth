@@ -38,6 +38,7 @@ import { ChatWidgetStreamingService } from '../domain/surface/application/servic
 import { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
 import { PrismTemplateCatalog } from '../domain/surface/infrastructure/templates/PrismTemplateCatalog.js';
+import { PrismStateService } from '../domain/surface/application/services/PrismStateService.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
@@ -62,6 +63,12 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => PrismTemplateCatalog.getInstance());
+  ServiceRegistry.registerOnce(ServiceTokens.PrismStateService, (resolver) => {
+    const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+    return PrismStateService.getInstance({ eventBus });
+  });
   registerOnce(ServiceTokens.CoreOrchestrator, (resolver) =>
     new CoreOrchestrator(
       foundation.logRepo,

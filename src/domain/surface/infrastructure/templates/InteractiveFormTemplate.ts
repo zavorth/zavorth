@@ -351,6 +351,11 @@ export class InteractiveFormTemplate
             };
             window.parent.postMessage(eventPayload, '*');
 
+            if (window.PrismState && typeof window.PrismState.submitAction === 'function') {
+              window.PrismState.submitAction(config.actionId, payload).catch(function() {});
+              window.PrismState.patch(payload).catch(function() {});
+            }
+
             if (feedback) {
               feedback.textContent = 'Submitted successfully!';
               feedback.style.display = 'inline';
