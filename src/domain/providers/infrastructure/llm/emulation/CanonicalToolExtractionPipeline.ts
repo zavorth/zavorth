@@ -1,6 +1,6 @@
 import { ZavorthJsonSchemaRepairService } from '../repair/ZavorthJsonSchemaRepairService.js';
-import { ALL_NAME_KEYS, ARGS_KEYS } from './BuiltInToolDialects.js';
-import { DialectPackRegistry } from './DialectPackRegistry.js';
+import { BUILT_IN_TOOL_DIALECTS } from './BuiltInToolDialects.js';
+import { DialectPackRegistry, type ToolDialectManifest, type ToolDialectSection } from './DialectPackRegistry.js';
 import { coerceToolArguments } from './ToolArgumentCoercion.js';
 import type { ToolDefinition } from '../../../../../providers/ILlmProvider.js';
 import { resolveToolName } from '../ToolCallReflectionPolicy.js';
@@ -151,6 +151,9 @@ function extractBalancedJson(text: string, startIndex: number): { json: string; 
  * that produced the text. Both the synchronous chat route and the streaming
  * route funnel through this module, so extraction, dialect decoding, type
  * coercion and raw-fragment purge can never diverge between channels.
+ * Extraction is manifest-driven: built-in dialect manifests are merged with
+ * user manifests from the registry (builtin < learned < config by id) and
+ * executed by one interpreter.
  */
 export class CanonicalToolExtractionPipeline {
   public extract(rawText: string, options?: ExtractionOptions): EmulatedToolParsingResult {
@@ -205,257 +208,254 @@ export class CanonicalToolExtractionPipeline {
       return null;
     };
 
-    // 1. Extract XML <tool_call> blocks (canonical emulation format).
-    let searchStart = 0;
-    while (searchStart < text.length) {
-      const openTagIdx = text.indexOf('<tool_call>', searchStart);
-      if (openTagIdx < 0) break;
+    // 1. Resolve the dialect program: built-in manifests merged with user
+    //    manifests from the registry (file wins over builtin by id), ordered
+    //    by priority (stable sort keeps declaration order for ties).
+    const registry = options?.packRegistry ?? DialectPackRegistry.getInstance();
+    const merged = new Map<string, ToolDialectManifest>();
+    for (const manifest of BUILT_IN_TOOL_DIALECTS) merged.set(manifest.id, manifest);
+    for (const manifest of registry.getManifests()) merged.set(manifest.id, manifest); // file wins over builtin by id
+    const ordered = [...merged.values()].sort((a, b) => b.priority - a.priority); // Array.sort is stable
+    const isKeyBased = (manifest: ToolDialectManifest): boolean =>
+      manifest.sections.length === 0 && manifest.nameKeys.length > 0;
+    const structural = ordered.filter((manifest) => !isKeyBased(manifest));
+    const keyBased = ordered.filter(isKeyBased);
+    const nonGated = structural.filter((manifest) => !manifest.gated);
+    const gated = structural.filter((manifest) => manifest.gated);
 
-      const closeTagIdx = text.indexOf('</tool_call>', openTagIdx + 11);
-      if (closeTagIdx < 0) break;
+    const pushCall = (
+      name: string,
+      parameters: Record<string, unknown>,
+      snippet: string,
+      dialect: string,
+      meta: { jsonRepaired: boolean; nameRepaired: boolean; argumentsUnparsed: boolean },
+    ): void => {
+      toolCalls.push({
+        id: `call-emulated-${Date.now()}-${callCounter++}`,
+        name,
+        parameters,
+        rawInvocationSnippet: snippet,
+      });
+      rawSnippets.push(snippet);
+      if (!dialects.includes(dialect)) dialects.push(dialect);
+      callMeta.push({ dialect, ...meta });
+    };
 
-      const blockSnippet = text.substring(openTagIdx, closeTagIdx + 12);
-      const innerContent = text.substring(openTagIdx + 11, closeTagIdx);
-
-      const nameStart = innerContent.indexOf('<name>');
-      const nameEnd = innerContent.indexOf('</name>', nameStart + 6);
-
-      let toolName = '';
-      if (nameStart >= 0 && nameEnd > nameStart) {
-        toolName = innerContent.substring(nameStart + 6, nameEnd).trim();
-      }
-
-      const paramStart = innerContent.indexOf('<parameters>');
-      const paramEnd = innerContent.indexOf('</parameters>', paramStart + 12);
-
-      let rawParamString = '{}';
-      if (paramStart >= 0 && paramEnd > paramStart) {
-        rawParamString = innerContent.substring(paramStart + 12, paramEnd).trim();
-      }
-
-      const resolvedName = toolName ? resolveAcceptedName(toolName, true, blockSnippet) : null;
-      if (resolvedName) {
-        const repairRes = jsonRepair.parseSafe<Record<string, unknown>>(rawParamString, {});
-        toolCalls.push({
-          id: `call-emulated-${Date.now()}-${callCounter++}`,
-          name: resolvedName,
-          parameters: repairRes.data || {},
-          rawInvocationSnippet: blockSnippet,
-        });
-        rawSnippets.push(blockSnippet);
-        if (!dialects.includes('xml')) dialects.push('xml');
-        callMeta.push({
-          dialect: 'xml',
-          jsonRepaired: repairRes.repaired,
-          nameRepaired: resolvedName !== toolName,
-          argumentsUnparsed: repairRes.success === false,
-        });
-      }
-
-      searchStart = closeTagIdx + 12;
-    }
-
-    // 1b. Extract <tool_call> blocks in the GLM/Hermes native dialect: the
-    //     tool name follows the opening tag directly and arguments arrive as
-    //     repeated <arg_key>/<arg_value> pairs instead of <name>/<parameters>.
-    //     The canonical pass above ignores these blocks (no <name> tag), which
-    //     used to leak raw XML into the final answer.
-    let argKeySearch = 0;
-    while (argKeySearch < text.length) {
-      const openTagIdx = text.indexOf('<tool_call>', argKeySearch);
-      if (openTagIdx < 0) break;
-
-      const closeTagIdx = text.indexOf('</tool_call>', openTagIdx + 11);
-      if (closeTagIdx < 0) break;
-
-      const blockSnippet = text.substring(openTagIdx, closeTagIdx + 12);
-      const innerContent = text.substring(openTagIdx + 11, closeTagIdx);
-      argKeySearch = closeTagIdx + 12;
-
-      if (rawSnippets.includes(blockSnippet)) {
-        continue; // already captured by the canonical <name>/<parameters> pass
-      }
-
-      const toolName = innerContent.split('<')[0].trim();
-      if (!toolName || !/^[A-Za-z_][A-Za-z0-9_.:-]*$/.test(toolName)) {
-        continue;
-      }
-
-      const parameters: Record<string, unknown> = {};
-      const pairRegex = /<arg_key>([\s\S]*?)<\/arg_key>\s*<arg_value>([\s\S]*?)<\/arg_value>/g;
-      let pair: RegExpExecArray | null;
-      while ((pair = pairRegex.exec(innerContent)) !== null) {
-        const key = pair[1].trim();
-        if (key) {
-          parameters[key] = parseArgKeyValue(pair[2]);
-        }
-      }
-
-      const resolvedName = resolveAcceptedName(toolName, true, blockSnippet);
-      if (resolvedName) {
-        toolCalls.push({
-          id: `call-emulated-${Date.now()}-${callCounter++}`,
-          name: resolvedName,
-          parameters,
-          rawInvocationSnippet: blockSnippet,
-        });
-        rawSnippets.push(blockSnippet);
-        if (!dialects.includes('xml-arg-key')) dialects.push('xml-arg-key');
-        callMeta.push({
-          dialect: 'xml-arg-key',
-          jsonRepaired: false,
-          nameRepaired: resolvedName !== toolName,
-          argumentsUnparsed: false,
-        });
-      }
-    }
-
-    // 2. Extract DeepSeek-style <function>name</function>({...}) blocks.
-    let functionSearch = 0;
-    while (functionSearch < text.length) {
-      const openIdx = text.indexOf('<function>', functionSearch);
-      if (openIdx < 0) break;
-      const nameStart = openIdx + '<function>'.length;
-      const nameEnd = text.indexOf('</function>', nameStart);
-      if (nameEnd < 0) break;
-      const toolName = text.substring(nameStart, nameEnd).trim();
-      const jsonStart = text.indexOf('{', nameEnd);
-      if (jsonStart < 0) break;
-      const balanced = extractBalancedJson(text, jsonStart);
-      if (!balanced) break;
-      const resolvedName = toolName ? resolveAcceptedName(toolName, true, text.substring(openIdx, balanced.endIndex)) : null;
-      if (resolvedName) {
-        const repairRes = jsonRepair.parseSafe<Record<string, unknown>>(balanced.json, {});
-        toolCalls.push({
-          id: `call-emulated-${Date.now()}-${callCounter++}`,
-          name: resolvedName,
-          parameters: repairRes.data || {},
-          rawInvocationSnippet: text.substring(openIdx, balanced.endIndex),
-        });
-        rawSnippets.push(text.substring(openIdx, balanced.endIndex));
-        if (!dialects.includes('function-block')) dialects.push('function-block');
-        callMeta.push({
-          dialect: 'function-block',
-          jsonRepaired: repairRes.repaired,
-          nameRepaired: resolvedName !== toolName,
-          argumentsUnparsed: repairRes.success === false,
-        });
-      }
-      functionSearch = balanced.endIndex;
-    }
-
-    // 3. Extract ```json blocks with {"tool": ..., "parameters": {...}} (JSON_BLOCKS format).
-    if (toolCalls.length === 0) {
-      let codeSearch = 0;
-      while (codeSearch < text.length) {
-        const fenceStart = text.indexOf('```json', codeSearch);
-        if (fenceStart < 0) break;
-
-        const fenceEnd = text.indexOf('```', fenceStart + 7);
-        if (fenceEnd < 0) break;
-
-        const snippet = text.substring(fenceStart, fenceEnd + 3);
-        const jsonContent = text.substring(fenceStart + 7, fenceEnd).trim();
-        const parsed = jsonRepair.parseSafe<Record<string, unknown>>(jsonContent);
-        const data = parsed.success ? parsed.data : null;
-        const name = data ? resolveField(data, ALL_NAME_KEYS) : null;
-
-        const resolvedName = name ? resolveAcceptedName(name, true, snippet) : null;
-        if (resolvedName) {
-          toolCalls.push({
-            id: `call-emulated-${Date.now()}-${callCounter++}`,
-            name: resolvedName,
-            parameters: resolveArgsValue(data as Record<string, unknown>, ARGS_KEYS),
-            rawInvocationSnippet: snippet,
-          });
-          rawSnippets.push(snippet);
-          if (!dialects.includes('fenced-json')) dialects.push('fenced-json');
-          callMeta.push({
-            dialect: 'fenced-json',
-            jsonRepaired: parsed.repaired,
-            nameRepaired: resolvedName !== name,
-            argumentsUnparsed: false,
-          });
-        }
-
-        codeSearch = fenceEnd + 3;
-      }
-    }
-
-    // 4. Extract inline JSON tool invocations ({"tool|name|action": "...", "arguments|parameters|args|input": {...}}).
-    if (toolCalls.length === 0) {
-      let jsonSearch = 0;
-      while (jsonSearch < text.length) {
-        const jsonStart = text.indexOf('{', jsonSearch);
+    /**
+     * Inline whole-text JSON scan shared by `json-scan` sections with empty
+     * delimiters and by key-based sugar packs. The search position advances
+     * past every balanced object regardless of resolution, which is what
+     * makes grounding drops happen once per pass over the same object.
+     */
+    const runInlineJsonScan = (manifest: ToolDialectManifest, dialectTag: string): void => {
+      let search = 0;
+      while (search < text.length) {
+        const jsonStart = text.indexOf('{', search);
         if (jsonStart < 0) break;
         const balanced = extractBalancedJson(text, jsonStart);
         if (!balanced) break;
         const parsed = jsonRepair.parseSafe<Record<string, unknown>>(balanced.json);
         const data = parsed.success ? parsed.data : null;
-        const name = data ? resolveField(data, ALL_NAME_KEYS) : null;
-        const resolvedName = name ? resolveAcceptedName(name, true, balanced.json) : null;
+        const name = data ? resolveField(data, manifest.nameKeys) : null;
+        const resolvedName = name ? resolveAcceptedName(name, manifest.trusted, balanced.json) : null;
         if (resolvedName) {
-          toolCalls.push({
-            id: `call-emulated-${Date.now()}-${callCounter++}`,
-            name: resolvedName,
-            parameters: resolveArgsValue(data as Record<string, unknown>, ARGS_KEYS),
-            rawInvocationSnippet: balanced.json,
-          });
-          rawSnippets.push(balanced.json);
-          if (!dialects.includes('inline-json')) dialects.push('inline-json');
-          callMeta.push({
-            dialect: 'inline-json',
+          pushCall(resolvedName, resolveArgsValue(data as Record<string, unknown>, manifest.argsKeys), balanced.json, dialectTag, {
             jsonRepaired: parsed.repaired,
             nameRepaired: resolvedName !== name,
             argumentsUnparsed: false,
           });
         }
-        jsonSearch = balanced.endIndex;
+        search = balanced.endIndex;
       }
-    }
+    };
 
-    // 5. Dialect packs from the user config directory: JSON scans with
-    //    pack-provided key sets. Untrusted packs only act when grounding is
-    //    available; markers restrict a pack to text that shows its signal.
-    if (toolCalls.length === 0) {
-      const registry = options?.packRegistry ?? DialectPackRegistry.getInstance();
-      for (const pack of registry.getPacks()) {
-        if (pack.markers.length > 0 && !pack.markers.some((marker) => text.includes(marker))) {
-          continue;
+    /** Runs one manifest section with the exact semantics of the pass it encodes. */
+    const runSection = (manifest: ToolDialectManifest, section: ToolDialectSection): void => {
+      if (section.mode === 'name-tag-json-args') {
+        const nameTagOpen = `<${section.nameTag ?? ''}>`;
+        const nameTagClose = `</${section.nameTag ?? ''}>`;
+        const argsTagOpen = `<${section.argsTag ?? ''}>`;
+        const argsTagClose = `</${section.argsTag ?? ''}>`;
+        let searchStart = 0;
+        while (searchStart < text.length) {
+          const openTagIdx = text.indexOf(section.open, searchStart);
+          if (openTagIdx < 0) break;
+
+          const closeTagIdx = text.indexOf(section.close, openTagIdx + section.open.length);
+          if (closeTagIdx < 0) break;
+
+          const blockSnippet = text.substring(openTagIdx, closeTagIdx + section.close.length);
+          const innerContent = text.substring(openTagIdx + section.open.length, closeTagIdx);
+
+          const nameStart = innerContent.indexOf(nameTagOpen);
+          const nameEnd = innerContent.indexOf(nameTagClose, nameStart + nameTagOpen.length);
+
+          let toolName = '';
+          if (nameStart >= 0 && nameEnd > nameStart) {
+            toolName = innerContent.substring(nameStart + nameTagOpen.length, nameEnd).trim();
+          }
+
+          const paramStart = innerContent.indexOf(argsTagOpen);
+          const paramEnd = innerContent.indexOf(argsTagClose, paramStart + argsTagOpen.length);
+
+          let rawParamString = '{}';
+          if (paramStart >= 0 && paramEnd > paramStart) {
+            rawParamString = innerContent.substring(paramStart + argsTagOpen.length, paramEnd).trim();
+          }
+
+          const resolvedName = toolName ? resolveAcceptedName(toolName, manifest.trusted, blockSnippet) : null;
+          if (resolvedName) {
+            const repairRes = jsonRepair.parseSafe<Record<string, unknown>>(rawParamString, {});
+            pushCall(resolvedName, repairRes.data || {}, blockSnippet, manifest.id, {
+              jsonRepaired: repairRes.repaired,
+              nameRepaired: resolvedName !== toolName,
+              argumentsUnparsed: repairRes.success === false,
+            });
+          }
+
+          searchStart = closeTagIdx + section.close.length;
         }
-        let packSearch = 0;
-        while (packSearch < text.length) {
-          const jsonStart = text.indexOf('{', packSearch);
+        return;
+      }
+
+      if (section.mode === 'name-tag-kv-args') {
+        let searchIndex = 0;
+        while (searchIndex < text.length) {
+          const openTagIdx = text.indexOf(section.open, searchIndex);
+          if (openTagIdx < 0) break;
+
+          const closeTagIdx = text.indexOf(section.close, openTagIdx + section.open.length);
+          if (closeTagIdx < 0) break;
+
+          const blockSnippet = text.substring(openTagIdx, closeTagIdx + section.close.length);
+          const innerContent = text.substring(openTagIdx + section.open.length, closeTagIdx);
+          searchIndex = closeTagIdx + section.close.length;
+
+          if (rawSnippets.includes(blockSnippet)) {
+            continue; // already captured by an earlier section (e.g. the canonical <name>/<parameters> pass)
+          }
+
+          const toolName = innerContent.split('<')[0].trim();
+          if (!toolName || !/^[A-Za-z_][A-Za-z0-9_.:-]*$/.test(toolName)) {
+            continue;
+          }
+
+          const parameters: Record<string, unknown> = {};
+          const pairRegex = new RegExp(
+            `<${section.argKeyTag ?? ''}>([\\s\\S]*?)<\\/${section.argKeyTag ?? ''}>\\s*<${section.argValueTag ?? ''}>([\\s\\S]*?)<\\/${section.argValueTag ?? ''}>`,
+            'g',
+          );
+          let pair: RegExpExecArray | null;
+          while ((pair = pairRegex.exec(innerContent)) !== null) {
+            const key = pair[1].trim();
+            if (key) {
+              parameters[key] = section.valueCoercion === 'string' ? pair[2].trim() : parseArgKeyValue(pair[2]);
+            }
+          }
+
+          const resolvedName = resolveAcceptedName(toolName, manifest.trusted, blockSnippet);
+          if (resolvedName) {
+            pushCall(resolvedName, parameters, blockSnippet, manifest.id, {
+              jsonRepaired: false,
+              nameRepaired: resolvedName !== toolName,
+              argumentsUnparsed: false,
+            });
+          }
+        }
+        return;
+      }
+
+      if (section.mode === 'function-json-body') {
+        let functionSearch = 0;
+        while (functionSearch < text.length) {
+          const openIdx = text.indexOf(section.open, functionSearch);
+          if (openIdx < 0) break;
+          const nameStart = openIdx + section.open.length;
+          const nameEnd = text.indexOf(section.close, nameStart);
+          if (nameEnd < 0) break;
+          const toolName = text.substring(nameStart, nameEnd).trim();
+          const jsonStart = text.indexOf('{', nameEnd);
           if (jsonStart < 0) break;
           const balanced = extractBalancedJson(text, jsonStart);
           if (!balanced) break;
-          const parsed = jsonRepair.parseSafe<Record<string, unknown>>(balanced.json);
-          const data = parsed.success ? parsed.data : null;
-          const name = data ? resolveField(data, pack.nameKeys) : null;
-          const resolvedName = name ? resolveAcceptedName(name, pack.trusted, balanced.json) : null;
+          const snippet = text.substring(openIdx, balanced.endIndex);
+          const resolvedName = toolName ? resolveAcceptedName(toolName, manifest.trusted, snippet) : null;
           if (resolvedName) {
-            toolCalls.push({
-              id: `call-emulated-${Date.now()}-${callCounter++}`,
-              name: resolvedName,
-              parameters: resolveArgsValue(data as Record<string, unknown>, pack.argsKeys),
-              rawInvocationSnippet: balanced.json,
+            const repairRes = jsonRepair.parseSafe<Record<string, unknown>>(balanced.json, {});
+            pushCall(resolvedName, repairRes.data || {}, snippet, manifest.id, {
+              jsonRepaired: repairRes.repaired,
+              nameRepaired: resolvedName !== toolName,
+              argumentsUnparsed: repairRes.success === false,
             });
-            rawSnippets.push(balanced.json);
-            const tag = `pack:${pack.id}`;
-            if (!dialects.includes(tag)) dialects.push(tag);
-            callMeta.push({
-              dialect: tag,
+          }
+          functionSearch = balanced.endIndex;
+        }
+        return;
+      }
+
+      // section.mode === 'json-scan'
+      if (section.open.length > 0) {
+        let codeSearch = 0;
+        while (codeSearch < text.length) {
+          const fenceStart = text.indexOf(section.open, codeSearch);
+          if (fenceStart < 0) break;
+
+          const fenceEnd = text.indexOf(section.close, fenceStart + section.open.length);
+          if (fenceEnd < 0) break;
+
+          const snippet = text.substring(fenceStart, fenceEnd + section.close.length);
+          const jsonContent = text.substring(fenceStart + section.open.length, fenceEnd).trim();
+          const parsed = jsonRepair.parseSafe<Record<string, unknown>>(jsonContent);
+          const data = parsed.success ? parsed.data : null;
+          const name = data ? resolveField(data, manifest.nameKeys) : null;
+
+          const resolvedName = name ? resolveAcceptedName(name, manifest.trusted, snippet) : null;
+          if (resolvedName) {
+            pushCall(resolvedName, resolveArgsValue(data as Record<string, unknown>, manifest.argsKeys), snippet, manifest.id, {
               jsonRepaired: parsed.repaired,
               nameRepaired: resolvedName !== name,
               argumentsUnparsed: false,
             });
           }
-          packSearch = balanced.endIndex;
+
+          codeSearch = fenceEnd + section.close.length;
+        }
+        return;
+      }
+
+      runInlineJsonScan(manifest, manifest.id);
+    };
+
+    // 2. Non-gated structural manifests in priority order (xml, xml-arg-key,
+    //    function-block for the built-ins): always run.
+    for (const manifest of nonGated) {
+      for (const section of manifest.sections) {
+        runSection(manifest, section);
+      }
+    }
+
+    // 3. Gated structural manifests in priority order (fenced-json, inline-json
+    //    for the built-ins): fallback tier, each gated on nothing extracted so far.
+    for (const manifest of gated) {
+      if (toolCalls.length === 0) {
+        for (const section of manifest.sections) {
+          runSection(manifest, section);
         }
       }
     }
 
-    // 6. Typed forgiveness: coerce extracted arguments to the declared tool
+    // 4. Key-based sugar packs: last tier, gated once; every pack scans the
+    //    whole text regardless of what earlier packs in this tier extracted.
+    if (toolCalls.length === 0) {
+      for (const manifest of keyBased) {
+        if (manifest.markers.length > 0 && !manifest.markers.some((marker) => text.includes(marker))) {
+          continue;
+        }
+        runInlineJsonScan(manifest, `pack:${manifest.id}`);
+      }
+    }
+
+    // 5. Typed forgiveness: coerce extracted arguments to the declared tool
     //    schemas and build per-call provenance receipts.
     const receipts: ToolCallReceipt[] = [];
     for (let i = 0; i < toolCalls.length; i += 1) {

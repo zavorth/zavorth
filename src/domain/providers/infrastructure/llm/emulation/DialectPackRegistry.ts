@@ -21,7 +21,8 @@
  * `sections` describing delimited tool-call shapes (see ToolDialectSection).
  * Files are validated by validateToolDialectManifest; sections-only
  * manifests are exposed via getManifests() and stay invisible to the legacy
- * getPacks() view consumed by the canonical extraction pipeline.
+ * getPacks() key-based view (kept for compatibility; the extraction pipeline
+ * consumes getManifests()).
  */
 
 import fs from 'fs';
