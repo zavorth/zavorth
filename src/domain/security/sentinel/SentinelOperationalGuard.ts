@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { logger } from '../../../logger.js';
-import type { ZavorthSentinelDaemon } from '../../../security/sentinel/ZavorthSentinelDaemon.js';
+import type { SentinelViolationRecord } from '../../../security/sentinel/ZavorthSentinelDaemon.js';
 
 export type CircuitBreakerState = 'CLOSED' | 'HALF_OPEN' | 'OPEN';
 
@@ -104,11 +104,11 @@ export class SentinelOperationalGuard {
   private history: NormalizedCallEntry[] = [];
   private readonly recordsByTool = new Map<string, ToolExecutionErrorRecord>();
   private readonly circuitsByTool = new Map<string, ToolCircuitEntry>();
-  private readonly daemon?: ZavorthSentinelDaemon;
+  private readonly recordViolationHandler?: (violation: SentinelViolationRecord) => void | Promise<void>;
 
   constructor(
     config?: SentinelOperationalGuardConfig,
-    daemon?: ZavorthSentinelDaemon,
+    recordViolationHandler?: (violation: SentinelViolationRecord) => void | Promise<void>,
   ) {
     this.maxConsecutiveIdentical = config?.maxConsecutiveIdentical ?? 3;
     this.warnConsecutiveIdentical = config?.warnConsecutiveIdentical ?? 2;
@@ -120,7 +120,7 @@ export class SentinelOperationalGuard {
     this.halfOpenSuccessThreshold = config?.halfOpenSuccessThreshold ?? 1;
     this.coolDownMs = config?.coolDownMs ?? DEFAULT_COOL_DOWN_MS;
     this.now = config?.now ?? (() => Date.now());
-    this.daemon = daemon;
+    this.recordViolationHandler = recordViolationHandler;
   }
 
   /**
@@ -485,8 +485,8 @@ export class SentinelOperationalGuard {
       coolDownMs: this.coolDownMs,
     });
 
-    if (this.daemon) {
-      this.daemon.recordViolation({
+    if (this.recordViolationHandler) {
+      void this.recordViolationHandler({
         timestamp: new Date().toISOString(),
         source: 'SentinelOperationalGuard',
         target: toolName,

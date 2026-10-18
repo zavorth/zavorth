@@ -53,19 +53,13 @@ export class ToolExecutionCircuitBreaker {
     if (options.guard) {
       this.operationalGuard = options.guard;
     } else {
-      let daemon;
-      try {
-        daemon = getSentinelHarness().getDaemon();
-      } catch {
-        daemon = undefined;
-      }
       this.operationalGuard = new SentinelOperationalGuard(
         {
           failureThreshold: this.failureThreshold,
           ...(options.coolDownMs !== undefined ? { coolDownMs: options.coolDownMs } : {}),
           now: this.now,
         },
-        daemon,
+        (violation) => getSentinelHarness().recordViolation(violation),
       );
     }
   }

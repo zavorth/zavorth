@@ -4,7 +4,7 @@ import { globalContainedSessionRegistry } from './ContainedSessionRegistry.js';
 import { ScopedContainmentService } from './ScopedContainmentService.js';
 import { SentinelPersonaBridge } from './SentinelPersonaBridge.js';
 import { SurrogateTokenService, globalSurrogateTokenService } from './SurrogateTokenService.js';
-import { ZavorthSentinelDaemon, getDefaultSentinelSocketPath } from './ZavorthSentinelDaemon.js';
+import { ZavorthSentinelDaemon, getDefaultSentinelSocketPath, type SentinelViolationRecord } from './ZavorthSentinelDaemon.js';
 import { SentinelIpcClient } from './SentinelIpcClient.js';
 import { SentinelOperationalGuard } from '../../../security/sentinel/SentinelOperationalGuard.js';
 import { ZavorthSubagentLifecycleSupervisor } from '../../../runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
@@ -66,7 +66,7 @@ export class SentinelHarnessComposition {
   private constructor(options?: { supervisor?: SentinelDaemonSupervisorPort }) {
     this.externalSupervisor = options?.supervisor ?? null;
     this.daemon = new ZavorthSentinelDaemon();
-    this.operationalGuard = new SentinelOperationalGuard(undefined, this.daemon);
+    this.operationalGuard = new SentinelOperationalGuard(undefined, (violation) => this.recordViolation(violation));
     this.killswitch = ZavorthProcessKillswitch.getInstance();
     this.subagentSupervisor = new ZavorthSubagentLifecycleSupervisor({
       killswitch: this.killswitch,
@@ -121,6 +121,19 @@ export class SentinelHarnessComposition {
 
   public getIpcClient(): SentinelIpcClient | null {
     return this.ipcClient;
+  }
+
+  /**
+   * Records a violation into the live sentinel ledger, routed by mode:
+   * the authenticated IPC channel when the external daemon is supervised,
+   * the local daemon ledger in the in-process mode.
+   */
+  public async recordViolation(violation: SentinelViolationRecord): Promise<void> {
+    if (this.externalSupervisor && this.ipcClient) {
+      await this.ipcClient.recordViolation(violation.source, violation.reason, violation.details, violation.target);
+      return;
+    }
+    this.daemon.recordViolation(violation);
   }
 
   public getOperationalGuard(): SentinelOperationalGuard {
@@ -243,8 +256,4 @@ export class SentinelHarnessComposition {
       logger.warn('[SentinelHarness] Daemon start degraded', { error: this.lastError });
     }
   }
-}
-
-export function getSentinelHarness(): SentinelHarnessComposition {
-  return SentinelHarnessComposition.getInstance();
 }

@@ -19,7 +19,9 @@ describe('SentinelOperationalGuard', () => {
         maxConsecutiveSimilar: 3,
         failureThreshold: 3,
       },
-      daemon,
+      (violation) => {
+        daemon.recordViolation(violation);
+      },
     );
   });
 

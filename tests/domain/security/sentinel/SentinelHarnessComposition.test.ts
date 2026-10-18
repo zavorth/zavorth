@@ -1,5 +1,5 @@
 import os from 'node:os';
-import { getSentinelHarness, SentinelHarnessComposition } from '../../../../src/domain/security/sentinel/SentinelHarnessComposition.js';
+import { SentinelHarnessComposition } from '../../../../src/domain/security/sentinel/SentinelHarnessComposition.js';
 import { SentinelIpcClient } from '../../../../src/domain/security/sentinel/SentinelIpcClient.js';
 import { ZavorthSentinelDaemon } from '../../../../src/domain/security/sentinel/ZavorthSentinelDaemon.js';
 import { LocalEgressViolationError } from '../../../../src/domain/security/sentinel/LocalEgressProxy.js';
@@ -25,7 +25,7 @@ const samplePersona: Persona = {
 
 describe('SentinelHarnessComposition (F13.8 composition hub)', () => {
   afterEach(async () => {
-    const harness = getSentinelHarness();
+    const harness = SentinelHarnessComposition.getInstance();
     const state = harness.getStatus().state;
     if (state !== 'not-started' && state !== 'stopped') {
       await harness.stop();
@@ -34,15 +34,15 @@ describe('SentinelHarnessComposition (F13.8 composition hub)', () => {
   });
 
   it('forwards a process-singleton identity and resetForTests detaches it', () => {
-    const first = getSentinelHarness();
-    expect(getSentinelHarness()).toBe(first);
+    const first = SentinelHarnessComposition.getInstance();
+    expect(SentinelHarnessComposition.getInstance()).toBe(first);
 
     SentinelHarnessComposition.resetForTests();
-    expect(getSentinelHarness()).not.toBe(first);
+    expect(SentinelHarnessComposition.getInstance()).not.toBe(first);
   });
 
   it('starts the supervised daemon, attaches the IPC client and reports listening', async () => {
-    const harness = getSentinelHarness();
+    const harness = SentinelHarnessComposition.getInstance();
     const status = await harness.ensureStarted();
 
     expect(status.state).toBe('listening');
@@ -57,7 +57,7 @@ describe('SentinelHarnessComposition (F13.8 composition hub)', () => {
   });
 
   it('serves authenticated IPC through the attached client (ping round-trip)', async () => {
-    const harness = getSentinelHarness();
+    const harness = SentinelHarnessComposition.getInstance();
     await harness.ensureStarted();
 
     const client = harness.getIpcClient();
@@ -68,7 +68,7 @@ describe('SentinelHarnessComposition (F13.8 composition hub)', () => {
   });
 
   it('wires the bridge egress proxy to the daemon IPC client (recordViolation round-trip)', async () => {
-    const harness = getSentinelHarness();
+    const harness = SentinelHarnessComposition.getInstance();
     await harness.ensureStarted();
 
     const spy = jest.spyOn(SentinelIpcClient.prototype, 'recordViolation').mockResolvedValue(true);
@@ -91,7 +91,7 @@ describe('SentinelHarnessComposition (F13.8 composition hub)', () => {
   });
 
   it('is idempotent under concurrent ensureStarted callers', async () => {
-    const harness = getSentinelHarness();
+    const harness = SentinelHarnessComposition.getInstance();
     const [first, second] = await Promise.all([harness.ensureStarted(), harness.ensureStarted()]);
 
     expect(first.state).toBe('listening');
@@ -99,7 +99,7 @@ describe('SentinelHarnessComposition (F13.8 composition hub)', () => {
   });
 
   it('stops cleanly, detaches IPC, and can restart', async () => {
-    const harness = getSentinelHarness();
+    const harness = SentinelHarnessComposition.getInstance();
     await harness.ensureStarted();
 
     const stopped = await harness.stop();
@@ -120,7 +120,7 @@ describe('SentinelHarnessComposition (F13.8 composition hub)', () => {
     const blocker = new ZavorthSentinelDaemon(); // same default socket path
     await blocker.start();
     try {
-      const harness = getSentinelHarness();
+      const harness = SentinelHarnessComposition.getInstance();
       const status = await harness.ensureStarted();
       expect(status.state).toBe('degraded');
       expect(status.lastError).toBeTruthy();
