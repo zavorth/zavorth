@@ -2,7 +2,7 @@ import {
   LocalEgressProxy,
   LocalEgressViolationError,
 } from '../../../../src/domain/security/sentinel/LocalEgressProxy.js';
-import { SurrogateTokenService } from '../../../../src/domain/security/sentinel/SurrogateTokenService.js';
+import { SurrogateTokenService, SurrogateTokenServiceError } from '../../../../src/domain/security/sentinel/SurrogateTokenService.js';
 import type { SentinelIpcClient } from '../../../../src/domain/security/sentinel/SentinelIpcClient.js';
 
 describe('LocalEgressProxy & SurrogateTokenService (F13.3 & F13.4)', () => {
@@ -11,7 +11,7 @@ describe('LocalEgressProxy & SurrogateTokenService (F13.3 & F13.4)', () => {
   let mockSentinelClient: SentinelIpcClient;
 
   beforeEach(() => {
-    surrogateService = new SurrogateTokenService();
+    surrogateService = new SurrogateTokenService({ edgeSecret: 'test-edge-secret' });
     mockFetch = jest.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
@@ -111,6 +111,63 @@ describe('LocalEgressProxy & SurrogateTokenService (F13.3 & F13.4)', () => {
       ).rejects.toThrow(/Unregistered or forged surrogate token/);
 
       expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it('re-verifies the lease HMAC signature at the edge and rejects tampered signatures', () => {
+      const valid = surrogateService.generateSurrogateToken({
+        secretKey: 'STRIPE_SECRET_KEY',
+        realSecret: 'sk_live_real_striped_key',
+        expiresAt: Date.now() + 60000,
+      });
+
+      const tampered = surrogateService.generateSurrogateToken({
+        secretKey: 'STRIPE_SECRET_KEY',
+        realSecret: 'sk_live_real_striped_key',
+        expiresAt: Date.now() + 60000,
+        leaseId: valid.leaseId,
+        signature: `deadbeef${'0'.repeat(56)}`,
+      });
+
+      const rejected = surrogateService.performEdgeSwap(tampered.surrogateToken);
+      expect(rejected.ok).toBe(false);
+      expect(rejected.realToken).toBeNull();
+      expect(rejected.error).toBe('Surrogate lease signature verification failed');
+
+      // Fail-closed invalidation: the tampered token no longer swaps.
+      const secondAttempt = surrogateService.performEdgeSwap(tampered.surrogateToken);
+      expect(secondAttempt.ok).toBe(false);
+      expect(secondAttempt.error).toBe('Unregistered or forged surrogate token');
+    });
+
+    it('accepts a valid, non-expired signature at the edge', () => {
+      const grant = surrogateService.generateSurrogateToken({
+        secretKey: 'OPENAI_API_KEY',
+        realSecret: 'sk-real-openai-key',
+        expiresAt: Date.now() + 60000,
+      });
+
+      const swap = surrogateService.performEdgeSwap(grant.surrogateToken);
+      expect(swap.ok).toBe(true);
+      expect(swap.realToken).toBe('sk-real-openai-key');
+    });
+
+    it('fails closed when no signing secret is configured', () => {
+      const previousSecret = process.env.SENTINEL_EDGE_SECRET;
+      delete process.env.SENTINEL_EDGE_SECRET;
+      try {
+        const bare = new SurrogateTokenService({ edgeSecret: null });
+        expect(() =>
+          bare.generateSurrogateToken({
+            secretKey: 'ANY_SECRET',
+            realSecret: 'real-value',
+            expiresAt: Date.now() + 60000,
+          }),
+        ).toThrow(SurrogateTokenServiceError);
+      } finally {
+        if (previousSecret !== undefined) {
+          process.env.SENTINEL_EDGE_SECRET = previousSecret;
+        }
+      }
     });
   });
 });
