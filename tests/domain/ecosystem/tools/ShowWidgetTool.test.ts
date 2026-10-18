@@ -79,6 +79,33 @@ describe('ShowWidgetTool', () => {
     expect(parsed.capabilities.netOrigins).toContain('https://api.example.com');
   });
 
+  it('supports custom templates and external CDN scripts', async () => {
+    const response = await tool.execute({
+      title: 'Geographic Map',
+      widget_code: '<div id="map"></div><script>var map = L.map("map");</script>',
+      template: 'webgl',
+      externalScripts: ['https://unpkg.com/leaflet/dist/leaflet.js'],
+      size: 'compact',
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('success');
+    expect(parsed.template).toBe('webgl');
+    expect(parsed.externalScripts).toContain('https://unpkg.com/leaflet/dist/leaflet.js');
+    expect(parsed.size).toBe('compact');
+  });
+
+  it('rejects invalid template enum values through Zod validation', async () => {
+    const response = await tool.execute({
+      title: 'Invalid Widget',
+      template: 'unsupported-template-kind',
+    });
+
+    const parsed = JSON.parse(response);
+    expect(parsed.status).toBe('error');
+    expect(parsed.message).toBeDefined();
+  });
+
   it('emits streaming events when eventBus is provided', async () => {
     const emittedEvents: Array<{ type: string; payload: unknown }> = [];
     const mockBus: AgentRunRuntimeEventBus = {

@@ -1,4 +1,5 @@
 import vm from 'node:vm';
+import { z } from 'zod';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
@@ -8,18 +9,36 @@ import {
 } from '../../surface/application/services/ChatWidgetStreamingService.js';
 import type { AgentRunRuntimeEventBus } from '../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 
+export const showWidgetSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Missing required argument 'title'."),
+  widget_code: z.string().optional().default(''),
+  template: z
+    .enum(['html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom'])
+    .optional()
+    .default('html5-micro'),
+  externalScripts: z.array(z.string()).optional().default([]),
+  size: z
+    .enum(['inline', 'compact', 'expanded', 'sm', 'md', 'lg', 'xl', 'full'])
+    .optional()
+    .default('inline'),
+  pin: z.boolean().optional().default(false),
+  report: z.record(z.string(), z.unknown()).optional(),
+  capabilities: z
+    .object({
+      netOrigins: z.array(z.string()).optional(),
+      tools: z.array(z.string()).optional(),
+    })
+    .optional(),
+});
+
+export type ShowWidgetInput = z.infer<typeof showWidgetSchema>;
+
 export interface ShowWidgetToolCapabilities {
   readonly netOrigins?: readonly string[];
   readonly tools?: readonly string[];
-}
-
-export interface ShowWidgetToolArguments {
-  readonly title: string;
-  readonly widget_code?: string;
-  readonly size?: 'inline' | 'compact' | 'expanded' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
-  readonly pin?: boolean;
-  readonly report?: Record<string, unknown>;
-  readonly capabilities?: ShowWidgetToolCapabilities;
 }
 
 export class ShowWidgetTool extends BaseTool {
@@ -27,7 +46,7 @@ export class ShowWidgetTool extends BaseTool {
 
   public readonly description =
     'Renders an interactive, sandboxed visual widget inline in the chat or pinned to the dashboard. ' +
-    'Supports arbitrary HTML/CSS/JS or structured data reports with bidirectional event feedback. ' +
+    'Supports arbitrary HTML/CSS/JS, WebGL, React-Tailwind, Canvas 2D/3D or structured data reports with bidirectional RPC feedback. ' +
     'Syntax is validated via AST inspection ahead of execution.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
@@ -41,9 +60,19 @@ export class ShowWidgetTool extends BaseTool {
         type: 'string',
         description: 'Self-contained executable markup with optional style and script tags.',
       },
+      template: {
+        type: 'string',
+        enum: ['html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom'],
+        description: "Widget template runtime type ('html5-micro' by default).",
+      },
+      externalScripts: {
+        type: 'array',
+        items: { type: 'string', description: 'HTTPS CDN script URL.' },
+        description: 'Optional external HTTPS CDN script URLs to inject (e.g. Leaflet, Chart.js, Three.js).',
+      },
       size: {
         type: 'string',
-        enum: ['inline', 'compact', 'expanded', 'sm', 'md', 'lg', 'xl', 'full'],
+        enum: ['inline', 'compact', 'expanded'],
         description: "Display layout size dimension ('inline' by default).",
       },
       pin: {
@@ -97,22 +126,31 @@ export class ShowWidgetTool extends BaseTool {
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
-    const title = typeof args.title === 'string' ? args.title.trim() : '';
-    if (!title) {
+    if (!args.title || typeof args.title !== 'string' || !args.title.trim()) {
       return JSON.stringify({
         status: 'error',
         message: "Missing required argument 'title'.",
       });
     }
 
-    const widgetCode = typeof args.widget_code === 'string' ? args.widget_code : '';
-    const size = typeof args.size === 'string' ? args.size : 'inline';
-    const pin = Boolean(args.pin);
-    const report = typeof args.report === 'object' && args.report !== null ? (args.report as Record<string, unknown>) : null;
-    const capabilities =
-      typeof args.capabilities === 'object' && args.capabilities !== null
-        ? (args.capabilities as ShowWidgetToolCapabilities)
-        : { netOrigins: [], tools: [] };
+    const parseResult = showWidgetSchema.safeParse(args);
+    if (!parseResult.success) {
+      return JSON.stringify({
+        status: 'error',
+        message: parseResult.error.issues.map((issue) => issue.message).join('; '),
+      });
+    }
+
+    const {
+      title,
+      widget_code: widgetCode,
+      template,
+      externalScripts,
+      size,
+      pin,
+      report,
+      capabilities,
+    } = parseResult.data;
 
     // 1. Pre-execution AST Syntax Check
     if (widgetCode) {
@@ -134,7 +172,7 @@ export class ShowWidgetTool extends BaseTool {
     const decomposed = this.streamingService.decomposeWidgetMarkup(widgetCode);
     const streamPayload: WidgetStreamPayload = {
       widgetId,
-      initialHeight: size === 'compact' ? 180 : size === 'expanded' ? 520 : 320,
+      initialHeight: size === 'compact' || size === 'sm' ? 180 : size === 'expanded' || size === 'lg' || size === 'xl' || size === 'full' ? 520 : 320,
       placeholderMessages: ['Initializing widget environment...', 'Loading visual components...'],
       css: decomposed.css,
       html: decomposed.html,
@@ -151,10 +189,12 @@ export class ShowWidgetTool extends BaseTool {
       status: 'success',
       widgetId,
       title,
+      template,
+      externalScripts,
       size,
       pin,
       hasReport: Boolean(report),
-      capabilities,
+      capabilities: capabilities ?? { netOrigins: [], tools: [] },
       rendered: true,
       timestamp: new Date().toISOString(),
     };

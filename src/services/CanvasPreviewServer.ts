@@ -482,16 +482,17 @@ export class CanvasPreviewServer {
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     response.setHeader('Content-Security-Policy', [
-      "default-src 'none'",
-      "connect-src 'self'",
+      "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
+      "connect-src 'self' https: wss:",
       "img-src 'self' data: blob: https:",
       "media-src 'self' data: blob: https:",
-      "style-src 'self' 'unsafe-inline'",
-      "script-src 'self' 'unsafe-inline'",
+      "style-src 'self' 'unsafe-inline' https:",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:",
+      "font-src 'self' data: https:",
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'none'",
-      "frame-src 'self' https://www.google.com https://maps.google.com",
+      "frame-src 'self' https: blob:",
       "frame-ancestors 'self' http://127.0.0.1:* http://localhost:*",
     ].join('; '));
 

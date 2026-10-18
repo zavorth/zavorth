@@ -2222,6 +2222,8 @@ ToolRegistry.register({
     const input = () => props.input ?? {}
     const title = () => (typeof input().title === "string" ? input().title : "Dynamic Widget")
     const widgetCode = () => (typeof input().widget_code === "string" ? input().widget_code : undefined)
+    const template = () => (typeof input().template === "string" ? input().template : undefined)
+    const externalScripts = () => (Array.isArray(input().externalScripts) ? input().externalScripts : undefined)
     const size = () => input().size
     const report = () => input().report
     const capabilities = () => input().capabilities
@@ -2231,6 +2233,8 @@ ToolRegistry.register({
       <InlineSandboxFrame
         title={title()}
         widgetCode={widgetCode()}
+        template={template()}
+        externalScripts={externalScripts()}
         size={size()}
         report={report()}
         capabilities={capabilities()}

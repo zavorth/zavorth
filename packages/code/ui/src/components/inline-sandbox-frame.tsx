@@ -7,6 +7,8 @@ import { Spinner } from "./spinner"
 export interface InlineSandboxFrameProps {
   title: string
   widgetCode?: string
+  template?: "html5-micro" | "react-tailwind" | "canvas-studio" | "webgl" | "mod-custom" | string
+  externalScripts?: readonly string[] | string[]
   size?: "inline" | "compact" | "expanded" | "sm" | "md" | "lg" | "xl" | "full"
   capabilities?: {
     netOrigins?: readonly string[] | string[]
@@ -36,15 +38,22 @@ function resolveInitialHeight(size?: string): number {
   }
 }
 
-function buildSandboxHtml(widgetCode: string, netOrigins: readonly string[] = []): string {
-  const allowedConnect = netOrigins.length > 0 ? netOrigins.join(" ") : ""
+function escapeAttr(text: string): string {
+  return text.replace(/"/g, '&quot;')
+}
+
+function buildSandboxHtml(widgetCode: string, externalScripts: readonly string[] = []): string {
+  const scriptTags = externalScripts
+    .filter((src) => typeof src === 'string' && src.trim().length > 0)
+    .map((src) => `  <script src="${escapeAttr(src.trim())}" crossorigin></script>`)
+    .join('\n')
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://esm.sh https://unpkg.com; style-src 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; frame-src 'self' https://www.google.com https://maps.google.com; connect-src 'self' ${allowedConnect};" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; frame-src https: blob:; img-src https: data: blob:; connect-src https: wss:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:;" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -59,6 +68,7 @@ function buildSandboxHtml(widgetCode: string, netOrigins: readonly string[] = []
       line-height: 1.5;
     }
   </style>
+${scriptTags}
   <script>
     (function() {
       // 1. Auto-Resize Bridge
@@ -84,20 +94,31 @@ function buildSandboxHtml(widgetCode: string, netOrigins: readonly string[] = []
       window.addEventListener('load', notifyHeight);
       window.addEventListener('resize', notifyHeight);
 
-      // 2. UserActivation-Protected Prompt Bridge
+      // 2. UserActivation-Protected Prompt Bridge & RPC
+      function dispatchPrompt(text) {
+        if (!text || typeof text !== 'string') return;
+        if (navigator.userActivation && !navigator.userActivation.isActive) {
+          console.warn('[Zavorth Widget] Prompt rejected: requires active user activation.');
+          return;
+        }
+        if (text.trim().indexOf('/') === 0) {
+          console.warn('[Zavorth Widget] Prompt rejected: slash commands not allowed from sandboxed frames.');
+          return;
+        }
+        window.parent.postMessage({ type: 'zavorth:prompt', text: text.trim() }, '*');
+      }
+
+      window.ZavorthBridge = {
+        sendPrompt: function(param) {
+          var text = typeof param === 'string' ? param : (param && typeof param.text === 'string' ? param.text : '');
+          dispatchPrompt(text);
+        }
+      };
+
       window.zavorth = {
         prompt: {
           send: function(text) {
-            if (!text || typeof text !== 'string') return;
-            if (navigator.userActivation && !navigator.userActivation.isActive) {
-              console.warn('[Zavorth Widget] Prompt rejected: requires active user activation.');
-              return;
-            }
-            if (text.trim().indexOf('/') === 0) {
-              console.warn('[Zavorth Widget] Prompt rejected: slash commands not allowed from sandboxed frames.');
-              return;
-            }
-            window.parent.postMessage({ type: 'zavorth:prompt', text: text.trim() }, '*');
+            dispatchPrompt(text);
           }
         }
       };
@@ -140,11 +161,11 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
   let iframeRef: HTMLIFrameElement | undefined
 
   const isPending = createMemo(() => props.status === "pending" || props.status === "running")
-  const netOrigins = createMemo(() => props.capabilities?.netOrigins ?? [])
+  const externalScripts = createMemo(() => props.externalScripts ?? [])
 
   const srcDoc = createMemo(() => {
     if (!props.widgetCode) return ""
-    return buildSandboxHtml(props.widgetCode, netOrigins())
+    return buildSandboxHtml(props.widgetCode, externalScripts())
   })
 
   onMount(() => {
@@ -194,7 +215,12 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
           <span class="text-13-medium text-text-strong truncate">
             {props.title}
           </span>
-          <Show when={props.size}>
+          <Show when={props.template}>
+            <span class="text-11-regular px-1.5 py-0.5 rounded bg-surface-raised text-text-weak shrink-0 uppercase tracking-wide">
+              {props.template}
+            </span>
+          </Show>
+          <Show when={props.size && props.size !== "inline"}>
             <span class="text-11-regular px-1.5 py-0.5 rounded bg-surface-raised text-text-weak shrink-0 uppercase tracking-wide">
               {props.size}
             </span>
@@ -247,7 +273,7 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
           <iframe
             ref={iframeRef}
             srcdoc={srcDoc()}
-            sandbox="allow-scripts allow-forms allow-popups"
+            sandbox="allow-scripts allow-forms allow-popups allow-downloads"
             style={{ height: `${frameHeight()}px` }}
             class="w-full border-0 block transition-[height] duration-150 ease-out"
             title={props.title}
