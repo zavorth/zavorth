@@ -4,6 +4,7 @@ import type { ZavorthExternalAgentGatewayService } from '../../../services/Zavor
 import { parseAgentIdFromProvenance } from './DelegatedCapabilityManifest.js';
 import type { DelegatedCapabilityArsenalService } from './DelegatedCapabilityArsenalService.js';
 import { DelegatedCapabilityArsenalService as DefaultArsenal } from './DelegatedCapabilityArsenalService.js';
+import type { IsolationPlaneKind } from '../../execution/isolation/IsolationPlaneKind.js';
 
 /**
  * Transport selection port — the TransportSelectionPolicy (P1.a) decision
@@ -30,9 +31,30 @@ export interface DelegationOutcome {
   readonly capabilityId: string;
   readonly provenance: string | null;
   readonly transportKind: string | null;
+  readonly isolationKind: string | null;
   readonly reason: string;
   readonly receipt?: unknown;
 }
+
+export interface IsolationPreparationOutcome {
+  readonly prepared: boolean;
+  readonly kind: IsolationPlaneKind | null;
+  readonly degradedFrom?: IsolationPlaneKind | null;
+  readonly handleId?: string | null;
+  readonly reason: string;
+}
+
+/**
+ * Isolation port for delegated execution (Phase P1.d fiação).
+ * prepareForAgent mounts the isolation declared by the agent profile
+ * BEFORE the load is dispatched; releaseForAgent disposes it afterwards
+ * and never rejects. prepared=false means no live handle exists — the
+ * executor does not call release.
+ */
+export type DelegationIsolationPort = {
+  prepareForAgent: (agentId: string) => Promise<IsolationPreparationOutcome>;
+  releaseForAgent: (agentId: string) => Promise<{ released: boolean; reason: string }>;
+};
 
 const DELEGATED_EXECUTION_ACTION = 'delegate_external_agent';
 /**
@@ -56,6 +78,7 @@ export interface DelegatingCapabilityToolRuntime {
   readonly gateway?: Pick<ZavorthExternalAgentGatewayService, 'invoke'>;
   readonly taintTracker?: AgentContextTaintTracker;
   readonly selectTransport?: TransportSelectionDecisionPort;
+  readonly isolation?: DelegationIsolationPort;
 }
 
 /**
@@ -76,12 +99,14 @@ export class DelegatingCapabilityTool {
   private readonly gateway: Pick<ZavorthExternalAgentGatewayService, 'invoke'> | null;
   private readonly taintTracker: AgentContextTaintTracker;
   private readonly selectTransport: TransportSelectionDecisionPort;
+  private readonly isolation: DelegationIsolationPort | null;
 
   constructor(runtime: DelegatingCapabilityToolRuntime = {}) {
     this.arsenal = runtime.arsenal ?? new DefaultArsenal();
     this.gateway = runtime.gateway ?? null;
     this.taintTracker = runtime.taintTracker ?? globalAgentContextTaintTracker;
     this.selectTransport = runtime.selectTransport ?? failClosedTransportDecision;
+    this.isolation = runtime.isolation ?? null;
   }
 
   public async delegate(request: DelegationRequest): Promise<DelegationOutcome> {
@@ -93,6 +118,7 @@ export class DelegatingCapabilityTool {
         capabilityId,
         provenance: null,
         transportKind: null,
+        isolationKind: null,
         reason: `Capability "${capabilityId}" is not published in the delegated capability arsenal; fail-closed.`,
       };
     }
@@ -103,6 +129,7 @@ export class DelegatingCapabilityTool {
         capabilityId,
         provenance: manifest.provenance,
         transportKind: null,
+        isolationKind: null,
         reason: `Arsenal manifest for "${capabilityId}" carries no parseable agent provenance; fail-closed.`,
       };
     }
@@ -117,6 +144,7 @@ export class DelegatingCapabilityTool {
           capabilityId,
           provenance: manifest.provenance,
           transportKind: null,
+          isolationKind: null,
           reason: error.message,
         };
       }
@@ -130,6 +158,7 @@ export class DelegatingCapabilityTool {
         capabilityId,
         provenance: manifest.provenance,
         transportKind: null,
+        isolationKind: null,
         reason: decision.reason,
       };
     }
@@ -140,8 +169,29 @@ export class DelegatingCapabilityTool {
         capabilityId,
         provenance: manifest.provenance,
         transportKind: decision.selected,
+        isolationKind: null,
         reason: 'No external agent gateway wired for delegated execution; fail-closed.',
       };
+    }
+
+    // Isolation gate (P1.d): the declared runtime is mounted BEFORE the
+    // load is dispatched; preparation failures block the delegation.
+    let isolationKind: string | null = null;
+    let preparedIsolation = false;
+    if (this.isolation) {
+      const preparation = await this.isolation.prepareForAgent(agentId);
+      if (!preparation.prepared) {
+        return {
+          status: 'blocked',
+          capabilityId,
+          provenance: manifest.provenance,
+          transportKind: decision.selected,
+          isolationKind: preparation.kind,
+          reason: `Isolation preparation failed: ${preparation.reason}`,
+        };
+      }
+      preparedIsolation = true;
+      isolationKind = preparation.kind;
     }
 
     let receipt: Awaited<ReturnType<ZavorthExternalAgentGatewayService['invoke']>>;
@@ -159,8 +209,13 @@ export class DelegatingCapabilityTool {
         capabilityId,
         provenance: manifest.provenance,
         transportKind: decision.selected,
+        isolationKind,
         reason: `Delegated invoke failed: ${error instanceof Error ? error.message : String(error)}`,
       };
+    } finally {
+      if (this.isolation && preparedIsolation) {
+        await this.isolation.releaseForAgent(agentId);
+      }
     }
 
     const delegated = receipt.status === 'completed';
@@ -169,6 +224,7 @@ export class DelegatingCapabilityTool {
       capabilityId,
       provenance: manifest.provenance,
       transportKind: decision.selected,
+      isolationKind,
       reason: delegated ? decision.reason : `Gateway invoke ended with status "${receipt.status}". ${decision.reason}`,
       receipt,
     };
