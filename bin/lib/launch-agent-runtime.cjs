@@ -66,8 +66,8 @@ function launchAgentRuntime(userArgs, options) {
       ZAVORTH_AGENT_RUNTIME: '1',
       // Delegated commands are user-facing: infrastructure logs (SQLite,
       // provider config, adapter registry) stay in the debug file, not
-      // on the terminal. Debug output re-enables them via --debug.
-      ZAVORTH_QUIET: baseEnv.ZAVORTH_DEBUG === '1' ? '0' : '1',
+      // on the terminal. --verbose (or ZAVORTH_DEBUG=1) re-enables them.
+      ZAVORTH_QUIET: (baseEnv.ZAVORTH_DEBUG === '1' || args.includes('--verbose')) ? '0' : '1',
       // Compat for older agent code that still reads the previous name
       ZAVORTH_LEGACY_CLI: '1',
     },
