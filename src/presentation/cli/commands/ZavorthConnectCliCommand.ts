@@ -178,7 +178,16 @@ export async function handleZavorthConnectCliCommand(params: {
     const adapter = new BaileysWhatsAppChannelAdapter(bus, policy, { printQrInTerminal: true });
     await adapter.initialize();
 
-    const status = adapter.getStatus();
+    // Wait for the Baileys connection to reach a stable state (QR ready,
+    // connected, or degraded) before reporting — the socket generates the
+    // QR asynchronously and the pairing prompt is useless without it.
+    const maxWaitMs = 30000;
+    const startedAt = Date.now();
+    let status = adapter.getStatus();
+    while (status === 'connecting' && Date.now() - startedAt < maxWaitMs) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      status = adapter.getStatus();
+    }
     PhysicalAdapterRegistry.getInstance().register('primary-whatsapp', 'whatsapp', {
       authDir: 'data/baileys-auth',
       printQrInTerminal: false,
