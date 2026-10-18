@@ -154,6 +154,12 @@ export const LOCALE_ALIASES: Record<string, SupportedLocale> = {
   'nb-no': 'no',
   'nn-no': 'no',
   'fil-ph': 'phi',
+  // Standard ISO/IANA language codes for Filipino/Tagalog: the registry
+  // carries the locale under its own 'phi' tag, so the codes users actually
+  // type (ZAVORTH_LANG=fil, LANG=tl_PH) must resolve onto it instead of
+  // silently falling back to English.
+  'fil': 'phi',
+  'tl': 'phi',
 };
 
 /**
@@ -309,6 +315,10 @@ export function resolveLocaleTag(tag: string): SupportedLocale | null {
   const base = clean.split('-')[0] ?? '';
   if ((SUPPORTED_LOCALES as readonly string[]).includes(base)) {
     return base as SupportedLocale;
+  }
+  const aliasedBase = LOCALE_ALIASES[base];
+  if (aliasedBase) {
+    return aliasedBase;
   }
   const natural = NATURAL_LOCALE_ALIASES[clean];
   if (natural) {
