@@ -1,8 +1,30 @@
+/**
+ * Architectural Security Model & Defense-in-Depth Specification
+ * -------------------------------------------------------------
+ * 1. Server-Side CSP Protection:
+ *    CanvasPreviewServer enforces strict CSP on host-served pages to prevent control channel compromise.
+ *
+ * 2. Opaque Origin Sandbox Isolation:
+ *    This component executes embedded code inside an iframe with:
+ *    `sandbox="allow-scripts allow-forms allow-popups allow-downloads"`
+ *    Notice that `allow-same-origin` is strictly omitted. This forces the browser to evaluate the
+ *    document under an opaque origin (`null`), isolating the untrusted markup from host cookies,
+ *    localStorage, IndexedDB, credentials, and parent window DOM.
+ *
+ * 3. Bidirectional PostMessage RPC & User Activation Guard:
+ *    Because the iframe has an opaque origin (`null`), browser specifications mandate `postMessage(..., '*')`
+ *    for frame-to-parent communication. This is defended by:
+ *    - Receiver payload schema validation;
+ *    - `navigator.userActivation.isActive` gating to ensure prompts originate from genuine user interaction;
+ *    - Rejection of slash command executions from sandboxed frames.
+ */
+
 import { createEffect, createMemo, createSignal, onCleanup, onMount, Show, type JSX } from "solid-js"
 import { Icon } from "./icon"
 import { IconButton } from "./icon-button"
 import { TextShimmer } from "./text-shimmer"
 import { Spinner } from "./spinner"
+import { useI18n } from "../context/i18n"
 
 export interface InlineSandboxFrameProps {
   title: string
@@ -155,6 +177,7 @@ ${scriptTags}
 }
 
 export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
+  const i18n = useI18n()
   const [frameHeight, setFrameHeight] = createSignal(resolveInitialHeight(props.size))
   const [isPinned, setIsPinned] = createSignal(Boolean(props.pin))
   const [copied, setCopied] = createSignal(false)
@@ -234,14 +257,14 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
           <Show when={props.widgetCode}>
             <IconButton
               icon={copied() ? "check" : "copy"}
-              tooltip={copied() ? "Copied" : "Copy Widget Code"}
+              tooltip={copied() ? i18n.t("ui.inlineSandbox.copied") : i18n.t("ui.inlineSandbox.copyCode")}
               onClick={handleCopyCode}
               class="w-7 h-7 text-text-weak hover:text-text-base"
             />
           </Show>
           <IconButton
             icon={isPinned() ? "pin-fill" : "pin"}
-            tooltip={isPinned() ? "Pinned to Dashboard" : "Pin to Dashboard"}
+            tooltip={isPinned() ? i18n.t("ui.inlineSandbox.pinned") : i18n.t("ui.inlineSandbox.pin")}
             onClick={handleTogglePin}
             class={`w-7 h-7 ${isPinned() ? "text-accent" : "text-text-weak hover:text-text-base"}`}
           />
@@ -257,7 +280,7 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
               when={Boolean(props.report)}
               fallback={
                 <div class="p-6 text-center text-text-weak text-13-regular">
-                  <TextShimmer text="Preparing dynamic interactive view..." active={isPending()} />
+                  <TextShimmer text={i18n.t("ui.inlineSandbox.preparingView")} active={isPending()} />
                 </div>
               }
             >

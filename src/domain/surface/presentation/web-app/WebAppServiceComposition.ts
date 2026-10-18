@@ -11,6 +11,8 @@ import {
   type AgentRunRuntimeEventBus,
   type UniversalAgentToolRuntime,
 } from '../../../../runtime/agent/index.js';
+import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
 import { RuntimeAccessManifestService } from '../../../../runtime/access/RuntimeAccessManifestService.js';
 import { SessionV2Service } from '../../../../services/SessionV2Service.js';
 
@@ -451,7 +453,9 @@ export function createWebAppServiceComposition(
     selfModificationService: selfModificationCommandService,
     swarmScalePlaneService: swarmScalePlane,
   });
-  agentGateway.addRuntimeEventBus(createWebAgentRunRuntimeEventBus(options.getRealtime));
+  const webBus = createWebAgentRunRuntimeEventBus(options.getRealtime);
+  agentGateway.addRuntimeEventBus(webBus);
+  ServiceRegistry.registerOrReplace(ServiceTokens.AgentRunRuntimeEventBus, webBus);
   const capabilityLifecycle = new CapabilityLifecycleService();
   const mutationPlane = new ZavorthMutationPlaneService();
   const trustDecision = new TrustDecisionService({

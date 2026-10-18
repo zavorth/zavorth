@@ -35,6 +35,9 @@ export class NestedSessionReporter {
 
   public constructor(private readonly eventBus: AgentRunRuntimeEventBus | null = null) {}
 
+  /**
+   * @deprecated Prefer resolving NestedSessionReporter via ServiceRegistry or direct constructor injection.
+   */
   public static getInstance(eventBus?: AgentRunRuntimeEventBus): NestedSessionReporter {
     if (!NestedSessionReporter.instance) {
       NestedSessionReporter.instance = new NestedSessionReporter(eventBus ?? null);

@@ -27,6 +27,8 @@ export interface ToolParameter {
   description: string;
   enum?: string[];
   items?: { type: string; description?: string };
+  properties?: Record<string, ToolParameter>;
+  required?: string[];
 }
 
 export interface ToolDefinition {

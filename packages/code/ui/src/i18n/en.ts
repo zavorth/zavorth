@@ -165,4 +165,12 @@ export const dict: Record<string, string> = {
   "ui.question.multiHint": "Select all answers that apply",
   "ui.question.singleHint": "Select one answer",
   "ui.question.custom.placeholder": "Type your answer...",
+  "ui.inlineSandbox.initializing": "Initializing widget environment...",
+  "ui.inlineSandbox.loadingComponents": "Loading visual components...",
+  "ui.inlineSandbox.preparingView": "Preparing dynamic interactive view...",
+  "ui.inlineSandbox.defaultTitle": "Dynamic Widget",
+  "ui.inlineSandbox.copied": "Copied",
+  "ui.inlineSandbox.copyCode": "Copy Widget Code",
+  "ui.inlineSandbox.pinned": "Pinned to Dashboard",
+  "ui.inlineSandbox.pin": "Pin to Dashboard",
 }

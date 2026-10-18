@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import {
   ChatWidgetStreamingService,
   WIDGET_STREAM_CHANNELS,
@@ -45,6 +46,46 @@ describe('ChatWidgetStreamingService', () => {
     expect(decomposed.html).not.toContain('<script>');
     expect(decomposed.jsFunctions).toContain('function handleClick()');
     expect(decomposed.jsExpressions).toContain("document.querySelector('.container').style.opacity = '1';");
+  });
+
+  it('correctly decomposes complex scripts with if/else, loops, closures, and nested structures without syntax corruption', () => {
+    const complexMarkup = `
+      <div id="chart"></div>
+      <script>
+        function computeSummary(metrics, threshold) {
+          let sum = 0;
+          if (Array.isArray(metrics)) {
+            for (let i = 0; i < metrics.length; i++) {
+              if (metrics[i].val > threshold) {
+                sum += metrics[i].val;
+              } else {
+                sum += 1;
+              }
+            }
+          }
+          return {
+            sum,
+            average: metrics && metrics.length > 0 ? sum / metrics.length : 0,
+            report: () => "Summary computed"
+          };
+        }
+
+        const metricsData = [{ val: 12 }, { val: 4 }, { val: 20 }];
+        const result = computeSummary(metricsData, 5);
+        console.log(result.report());
+      </script>
+    `;
+
+    const decomposed = service.decomposeWidgetMarkup(complexMarkup);
+    expect(decomposed.jsFunctions).toContain('function computeSummary(metrics, threshold)');
+    expect(decomposed.jsFunctions).toContain('for (let i = 0; i < metrics.length; i++)');
+    expect(decomposed.jsFunctions).toContain('return {');
+    expect(decomposed.jsFunctions).toContain('const result = computeSummary(metricsData, 5);');
+    expect(decomposed.jsExpressions).toContain('console.log(result.report());');
+
+    // Both partitions must be valid JavaScript
+    expect(() => new vm.Script(decomposed.jsFunctions)).not.toThrow();
+    expect(() => new vm.Script(decomposed.jsExpressions)).not.toThrow();
   });
 
   it('builds stream chunks strictly following the OpenUI order', () => {
@@ -103,3 +144,4 @@ describe('ChatWidgetStreamingService', () => {
     expect(events.length).toBe(2);
   });
 });
+

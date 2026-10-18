@@ -8,6 +8,8 @@ import {
   type WidgetStreamPayload,
 } from '../../surface/application/services/ChatWidgetStreamingService.js';
 import type { AgentRunRuntimeEventBus } from '../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
 
 export const showWidgetSchema = z.object({
   title: z
@@ -19,7 +21,18 @@ export const showWidgetSchema = z.object({
     .enum(['html5-micro', 'react-tailwind', 'canvas-studio', 'webgl', 'mod-custom'])
     .optional()
     .default('html5-micro'),
-  externalScripts: z.array(z.string()).optional().default([]),
+  externalScripts: z
+    .array(
+      z
+        .string()
+        .trim()
+        .url('Invalid URL format for externalScript.')
+        .refine((url) => url.startsWith('https://'), {
+          message: 'External script URLs must strictly use HTTPS protocol.',
+        }),
+    )
+    .optional()
+    .default([]),
   size: z
     .enum(['inline', 'compact', 'expanded', 'sm', 'md', 'lg', 'xl', 'full'])
     .optional()
@@ -67,12 +80,12 @@ export class ShowWidgetTool extends BaseTool {
       },
       externalScripts: {
         type: 'array',
-        items: { type: 'string', description: 'HTTPS CDN script URL.' },
-        description: 'Optional external HTTPS CDN script URLs to inject (e.g. Leaflet, Chart.js, Three.js).',
+        items: { type: 'string', description: 'Strict HTTPS CDN script URL.' },
+        description: 'Optional external HTTPS CDN script URLs to inject (e.g. Leaflet, Chart.js, Three.js). Must strictly start with https://.',
       },
       size: {
         type: 'string',
-        enum: ['inline', 'compact', 'expanded'],
+        enum: ['inline', 'compact', 'expanded', 'sm', 'md', 'lg', 'xl', 'full'],
         description: "Display layout size dimension ('inline' by default).",
       },
       pin: {
@@ -81,21 +94,47 @@ export class ShowWidgetTool extends BaseTool {
       },
       report: {
         type: 'object',
-        description: 'Structured JSON data report (metrics, tables, cards) for native rendering.',
+        description: 'Structured JSON data report (metrics, tables, cards, key-value summaries) for native rendering fallback.',
       },
       capabilities: {
         type: 'object',
         description: 'Declared capability grants for the widget, e.g. netOrigins (array of strings) or tools (array of strings).',
+        properties: {
+          netOrigins: {
+            type: 'array',
+            items: { type: 'string', description: 'Allowed network origin URL (must be HTTPS).' },
+            description: 'Network origins that widget may connect to.',
+          },
+          tools: {
+            type: 'array',
+            items: { type: 'string', description: 'Bridge capability name.' },
+            description: 'Bridge capabilities granted to the widget.',
+          },
+        },
       },
     },
     required: ['title'],
   };
 
   public constructor(
-    private readonly streamingService: ChatWidgetStreamingService = ChatWidgetStreamingService.getInstance(),
-    private readonly eventBus: AgentRunRuntimeEventBus | null = null,
+    private readonly streamingService: ChatWidgetStreamingService = ServiceRegistry.has(ServiceTokens.ChatWidgetStreamingService)
+      ? ServiceRegistry.get(ServiceTokens.ChatWidgetStreamingService)
+      : new ChatWidgetStreamingService(),
+    private eventBus: AgentRunRuntimeEventBus | null = null,
   ) {
     super();
+  }
+
+  public setEventBus(eventBus: AgentRunRuntimeEventBus | null): void {
+    this.eventBus = eventBus;
+  }
+
+  public getEventBus(): AgentRunRuntimeEventBus | null {
+    if (this.eventBus) return this.eventBus;
+    if (ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)) {
+      return ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus);
+    }
+    return null;
   }
 
   /**
@@ -180,8 +219,9 @@ export class ShowWidgetTool extends BaseTool {
       jsExpressions: decomposed.jsExpressions,
     };
 
-    if (this.eventBus) {
-      await this.streamingService.emitStream(this.eventBus, streamPayload);
+    const activeBus = this.getEventBus();
+    if (activeBus) {
+      await this.streamingService.emitStream(activeBus, streamPayload);
     }
 
     // 4. Return Output Payload to LLM

@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import { logger } from '../../../../logger.js';
 import type { AgentRunRuntimeEventBus } from '../../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 
@@ -39,6 +40,9 @@ export interface WidgetStreamPayload {
 export class ChatWidgetStreamingService {
   private static instance: ChatWidgetStreamingService | null = null;
 
+  /**
+   * @deprecated Prefer resolving ChatWidgetStreamingService via ServiceRegistry or direct constructor injection.
+   */
   public static getInstance(): ChatWidgetStreamingService {
     if (!ChatWidgetStreamingService.instance) {
       ChatWidgetStreamingService.instance = new ChatWidgetStreamingService();
@@ -84,33 +88,44 @@ export class ChatWidgetStreamingService {
     }
     cleanHtml = cleanHtml.replace(scriptRegex, '').trim();
 
-    // Partition scripts: declarations vs top-level execution
+    // Partition scripts: declarations vs top-level execution preserving complete AST block structure
     for (const script of scripts) {
-      const lines = script.split('\n');
-      const fnLines: string[] = [];
-      const exprLines: string[] = [];
+      const statements = this.extractTopLevelStatements(script);
+      const fnStatements: string[] = [];
+      const exprStatements: string[] = [];
 
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (
+      for (const stmt of statements) {
+        const trimmed = stmt.trim();
+        if (!trimmed) continue;
+
+        try {
+          new vm.Script(trimmed, { filename: 'statement-check.js' });
+        } catch {
+          // If statement-level validation fails in isolation, retain the whole script intact
+          jsFunctions += (jsFunctions ? '\n' : '') + script;
+          continue;
+        }
+
+        const isDeclaration =
           trimmed.startsWith('function ') ||
           trimmed.startsWith('async function ') ||
           trimmed.startsWith('const ') ||
           trimmed.startsWith('let ') ||
           trimmed.startsWith('var ') ||
-          trimmed.startsWith('class ')
-        ) {
-          fnLines.push(line);
+          trimmed.startsWith('class ');
+
+        if (isDeclaration) {
+          fnStatements.push(stmt);
         } else {
-          exprLines.push(line);
+          exprStatements.push(stmt);
         }
       }
 
-      if (fnLines.length > 0) {
-        jsFunctions += (jsFunctions ? '\n' : '') + fnLines.join('\n');
+      if (fnStatements.length > 0) {
+        jsFunctions += (jsFunctions ? '\n' : '') + fnStatements.join('\n');
       }
-      if (exprLines.length > 0) {
-        jsExpressions += (jsExpressions ? '\n' : '') + exprLines.join('\n');
+      if (exprStatements.length > 0) {
+        jsExpressions += (jsExpressions ? '\n' : '') + exprStatements.join('\n');
       }
     }
 
@@ -120,6 +135,143 @@ export class ChatWidgetStreamingService {
       jsFunctions,
       jsExpressions,
     };
+  }
+
+  /**
+   * Splits top-level JavaScript statements while preserving block structure,
+   * strings, comments, closures, and nested braces.
+   */
+  public extractTopLevelStatements(code: string): string[] {
+    const statements: string[] = [];
+    let current = '';
+    let braceDepth = 0;
+    let parenDepth = 0;
+    let bracketDepth = 0;
+    let inString: "'" | '"' | '`' | null = null;
+    let inLineComment = false;
+    let inBlockComment = false;
+    let isEscaped = false;
+
+    for (let i = 0; i < code.length; i++) {
+      const char = code[i];
+      const nextChar = i + 1 < code.length ? code[i + 1] : '';
+
+      if (inLineComment) {
+        current += char;
+        if (char === '\n') {
+          inLineComment = false;
+        }
+        continue;
+      }
+
+      if (inBlockComment) {
+        current += char;
+        if (char === '*' && nextChar === '/') {
+          current += '/';
+          i++;
+          inBlockComment = false;
+        }
+        continue;
+      }
+
+      if (inString !== null) {
+        current += char;
+        if (isEscaped) {
+          isEscaped = false;
+        } else if (char === '\\') {
+          isEscaped = true;
+        } else if (char === inString) {
+          inString = null;
+        }
+        continue;
+      }
+
+      if (char === '/' && nextChar === '/') {
+        inLineComment = true;
+        current += '//';
+        i++;
+        continue;
+      }
+      if (char === '/' && nextChar === '*') {
+        inBlockComment = true;
+        current += '/*';
+        i++;
+        continue;
+      }
+
+      if (char === "'" || char === '"' || char === '`') {
+        inString = char;
+        current += char;
+        continue;
+      }
+
+      if (char === '{') {
+        braceDepth++;
+        current += char;
+        continue;
+      }
+      if (char === '}') {
+        if (braceDepth > 0) braceDepth--;
+        current += char;
+        if (braceDepth === 0 && parenDepth === 0 && bracketDepth === 0) {
+          const rest = code.slice(i + 1).trimStart();
+          if (
+            !rest.startsWith('else') &&
+            !rest.startsWith('catch') &&
+            !rest.startsWith('finally') &&
+            !rest.startsWith('while')
+          ) {
+            if (rest.startsWith(';')) {
+              current += ';';
+              i += code.slice(i + 1).indexOf(';') + 1;
+            }
+            if (current.trim().length > 0) {
+              statements.push(current.trim());
+              current = '';
+            }
+          }
+        }
+        continue;
+      }
+
+      if (char === '(') {
+        parenDepth++;
+        current += char;
+        continue;
+      }
+      if (char === ')') {
+        if (parenDepth > 0) parenDepth--;
+        current += char;
+        continue;
+      }
+      if (char === '[') {
+        bracketDepth++;
+        current += char;
+        continue;
+      }
+      if (char === ']') {
+        if (bracketDepth > 0) bracketDepth--;
+        current += char;
+        continue;
+      }
+
+      if (char === ';' && braceDepth === 0 && parenDepth === 0 && bracketDepth === 0) {
+        current += char;
+        if (current.trim().length > 0) {
+          statements.push(current.trim());
+          current = '';
+        }
+        continue;
+      }
+
+      current += char;
+    }
+
+    if (current.trim().length > 0) {
+      statements.push(current.trim());
+    }
+
+    return statements;
   }
 
   /**

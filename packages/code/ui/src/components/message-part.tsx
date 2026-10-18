@@ -2219,8 +2219,9 @@ ToolRegistry.register({
 ToolRegistry.register({
   name: "zavorth_show_widget",
   render(props) {
+    const i18n = useI18n()
     const input = () => props.input ?? {}
-    const title = () => (typeof input().title === "string" ? input().title : "Dynamic Widget")
+    const title = () => (typeof input().title === "string" ? input().title : i18n.t("ui.inlineSandbox.defaultTitle"))
     const widgetCode = () => (typeof input().widget_code === "string" ? input().widget_code : undefined)
     const template = () => (typeof input().template === "string" ? input().template : undefined)
     const externalScripts = () => (Array.isArray(input().externalScripts) ? input().externalScripts : undefined)

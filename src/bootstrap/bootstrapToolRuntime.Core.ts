@@ -4,7 +4,7 @@ import { UserModelFactStore } from '../services/user-model/UserModelFactStore.js
 import { UserModelMnemosProceduralBridgeService } from '../services/user-model/UserModelMnemosProceduralBridgeService.js';
 import { config as runtimeConfig } from '../config/index.js';
 import { registerCoreWorkspaceTools } from './bootstrapToolRuntime.Core.Workspace.js';
-import { registerCoreEnvironmentTools } from './bootstrapToolRuntime.Core.Environment.js';
+import { registerCoreEnvironmentTools, type CoreEnvironmentToolsOptions } from './bootstrapToolRuntime.Core.Environment.js';
 import { registerCoreRecallTools } from './bootstrapToolRuntime.Core.Recall.js';
 import { registerCoreAutomationTools } from './bootstrapToolRuntime.Core.Automation.js';
 import { registerCoreSessionTools } from './bootstrapToolRuntime.Core.Session.js';
@@ -20,13 +20,16 @@ export function createUserModelMnemosBridge(): UserModelMnemosProceduralBridgeSe
   return new UserModelMnemosProceduralBridgeService({ factStore, projectRoot });
 }
 
-export function registerCoreTools(toolRegistry: ToolRegistry): void {
+export function registerCoreTools(
+  toolRegistry: ToolRegistry,
+  options?: CoreEnvironmentToolsOptions,
+): void {
   registerCoreWorkspaceTools(toolRegistry);
-  registerCoreEnvironmentTools(toolRegistry);
+  registerCoreEnvironmentTools(toolRegistry, options);
   registerCoreRecallTools(toolRegistry);
   registerCoreAutomationTools(toolRegistry);
   registerCoreSessionTools(toolRegistry);
   registerCoreAgentTools(toolRegistry);
   registerCoreSelfmodTools(toolRegistry);
   registerCoreControlTools(toolRegistry);
-}
+}

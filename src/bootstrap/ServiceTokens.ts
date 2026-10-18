@@ -63,6 +63,10 @@ import type { AutomationHubService } from '../application/automation/AutomationH
 import type { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
 import type { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
 import type { DistributedRelayControlService } from '../services/distributed/DistributedRelayControlService.js';
+import type { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
+import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
+import type { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
+import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 
 export interface ServiceToken<_T> {
   readonly id: symbol;
@@ -322,6 +326,22 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.DistributedRelayControlService'),
     description: 'DistributedRelayControlService',
   } as ServiceToken<DistributedRelayControlService>,
+  ChatWidgetStreamingService: {
+    id: Symbol.for('zavorth.ChatWidgetStreamingService'),
+    description: 'ChatWidgetStreamingService',
+  } as ServiceToken<ChatWidgetStreamingService>,
+  AgentRunRuntimeEventBus: {
+    id: Symbol.for('zavorth.AgentRunRuntimeEventBus'),
+    description: 'AgentRunRuntimeEventBus',
+  } as ServiceToken<AgentRunRuntimeEventBus>,
+  IdleCompactionService: {
+    id: Symbol.for('zavorth.IdleCompactionService'),
+    description: 'IdleCompactionService',
+  } as ServiceToken<IdleCompactionService>,
+  NestedSessionReporter: {
+    id: Symbol.for('zavorth.NestedSessionReporter'),
+    description: 'NestedSessionReporter',
+  } as ServiceToken<NestedSessionReporter>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

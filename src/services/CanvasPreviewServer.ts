@@ -1,3 +1,25 @@
+/**
+ * Architectural Security Model & Defense-in-Depth Specification
+ * -------------------------------------------------------------
+ * 1. Server-Side CSP Control:
+ *    The Content-Security-Policy headers emitted by CanvasPreviewServer protect
+ *    the host application and local preview server by enforcing strict resource
+ *    partitioning, blocking object embeds (`object-src 'none'`), disallowing base-uri
+ *    manipulation (`base-uri 'none'`), and restricting framing to self and local loops.
+ *
+ * 2. Opaque Origin Sandbox Isolation:
+ *    Widget and preview iframes run strictly with `sandbox="allow-scripts allow-forms allow-popups allow-downloads"`,
+ *    intentionally omitting `allow-same-origin`. This forces the browser to assign an opaque
+ *    unique origin (`null`) to the execution context, preventing cross-origin access to
+ *    host cookies, LocalStorage, IndexedDB, session tokens, or parent window DOM.
+ *
+ * 3. Bidirectional PostMessage RPC & Target Origin:
+ *    Because sandboxed iframes without `allow-same-origin` resolve to an opaque origin (`null`),
+ *    the browser specification requires `targetOrigin: '*'` for postMessage dispatch to parent.
+ *    This is neutralized by strict receiver-side schema and type validation on the host,
+ *    and requiring active user activation (`navigator.userActivation.isActive`) for interactive prompt dispatches.
+ */
+
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';

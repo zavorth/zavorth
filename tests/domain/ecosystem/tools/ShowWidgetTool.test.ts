@@ -1,6 +1,8 @@
 import { ShowWidgetTool } from '../../../../src/domain/ecosystem/tools/ShowWidgetTool.js';
 import { ChatWidgetStreamingService } from '../../../../src/domain/surface/application/services/ChatWidgetStreamingService.js';
 import type { AgentRunRuntimeEventBus } from '../../../../src/domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+import { ServiceRegistry } from '../../../../src/bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../src/bootstrap/ServiceTokens.js';
 
 describe('ShowWidgetTool', () => {
   let tool: ShowWidgetTool;
@@ -123,4 +125,64 @@ describe('ShowWidgetTool', () => {
     expect(mockBus.emit).toHaveBeenCalled();
     expect(emittedEvents.some((e) => e.type === 'agent.widget.stream')).toBe(true);
   });
+
+  it('rejects non-HTTPS and insecure schemes in externalScripts', async () => {
+    const httpRes = await tool.execute({
+      title: 'Insecure Script Widget',
+      externalScripts: ['http://example.com/lib.js'],
+    });
+    const parsedHttp = JSON.parse(httpRes);
+    expect(parsedHttp.status).toBe('error');
+    expect(parsedHttp.message).toContain('External script URLs must strictly use HTTPS protocol');
+
+    const jsRes = await tool.execute({
+      title: 'XSS Script Widget',
+      externalScripts: ['javascript:alert(1)'],
+    });
+    const parsedJs = JSON.parse(jsRes);
+    expect(parsedJs.status).toBe('error');
+    expect(parsedJs.message).toBeDefined();
+  });
+
+  it('wires EventBus dynamically through IoC ServiceRegistry and setEventBus', async () => {
+    const emittedEvents: Array<{ type: string; payload: unknown }> = [];
+    const mockBus: AgentRunRuntimeEventBus = {
+      emit: jest.fn(async (event, payload) => {
+        emittedEvents.push({ type: String(event), payload });
+      }),
+    };
+
+    // 1. Through setEventBus
+    const dynamicTool = new ShowWidgetTool(streamingService);
+    dynamicTool.setEventBus(mockBus);
+    expect(dynamicTool.getEventBus()).toBe(mockBus);
+
+    await dynamicTool.execute({
+      title: 'Dynamic Bus Streamed',
+      widget_code: '<div id="app">Test</div><script>function render() {}</script>',
+    });
+    expect(mockBus.emit).toHaveBeenCalled();
+
+    // 2. Through ServiceRegistry IoC
+    ServiceRegistry.registerOrReplace(ServiceTokens.AgentRunRuntimeEventBus, mockBus);
+    const iocTool = new ShowWidgetTool(streamingService);
+    expect(iocTool.getEventBus()).toBe(mockBus);
+
+    emittedEvents.length = 0;
+    await iocTool.execute({
+      title: 'IoC Streamed',
+      widget_code: '<div id="app">IoC</div><script>function run() {}</script>',
+    });
+    expect(emittedEvents.some((e) => e.type === 'agent.widget.stream')).toBe(true);
+  });
+
+  it('exposes strictly aligned parameter properties matching the runtime schema', () => {
+    expect(tool.parameters.properties.size.enum).toEqual([
+      'inline', 'compact', 'expanded', 'sm', 'md', 'lg', 'xl', 'full'
+    ]);
+    expect(tool.parameters.properties.capabilities.properties.netOrigins).toBeDefined();
+    expect(tool.parameters.properties.capabilities.properties.tools).toBeDefined();
+    expect(tool.parameters.properties.externalScripts.description).toContain('https://');
+  });
 });
+

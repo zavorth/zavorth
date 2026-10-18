@@ -157,4 +157,12 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Copiar erro",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
+  "ui.inlineSandbox.initializing": "Inicializando ambiente do widget...",
+  "ui.inlineSandbox.loadingComponents": "Carregando componentes visuais...",
+  "ui.inlineSandbox.preparingView": "Preparando visualização dinâmica e interativa...",
+  "ui.inlineSandbox.defaultTitle": "Widget Dinâmico",
+  "ui.inlineSandbox.copied": "Copiado",
+  "ui.inlineSandbox.copyCode": "Copiar código do widget",
+  "ui.inlineSandbox.pinned": "Fixado no painel",
+  "ui.inlineSandbox.pin": "Fixar no painel",
 }

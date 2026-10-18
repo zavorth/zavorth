@@ -42,6 +42,9 @@ export class IdleCompactionService {
     this.defaultTargetBudgetTokens = options.targetBudgetTokens ?? 32000;
   }
 
+  /**
+   * @deprecated Prefer resolving IdleCompactionService via ServiceRegistry or direct constructor injection.
+   */
   public static getInstance(eventBus?: AgentRunRuntimeEventBus): IdleCompactionService {
     if (!IdleCompactionService.instance) {
       IdleCompactionService.instance = new IdleCompactionService({}, eventBus ?? null);
