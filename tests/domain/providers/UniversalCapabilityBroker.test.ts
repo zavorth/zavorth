@@ -77,6 +77,103 @@ describe('UniversalCapabilityBroker (Phase 2 Canonical Test Suite)', () => {
       expect(summary?.compensated).toBe(true);
       expect(summary?.receipts.some((r) => r.kind === 'tool_calling' && r.applied)).toBe(true);
     });
+
+    it('repairs a near-miss tool name to the offered canonical name with an auditable receipt', async () => {
+      const mock = createMockProvider(async () =>
+        createMockResponse({
+          content: 'Vou ler agora: {"tool": "Read-File", "arguments": {"path": "src/main.ts"}}',
+        }),
+      );
+      const broker = new UniversalCapabilityBroker(mock);
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'read src/main.ts' }],
+        [{ name: 'read_file', description: 'Read', parameters: { type: 'object', properties: {} } }],
+      );
+
+      expect(result.toolCalls).toHaveLength(1);
+      expect(result.toolCalls[0].name).toBe('read_file');
+      const receipts = result.metadata?.emulatedCallReceipts as Array<{ nameRepaired: boolean }> | undefined;
+      expect(receipts?.[0].nameRepaired).toBe(true);
+      const quality = result.metadata?.toolCallQuality as { nameRepaired: number } | undefined;
+      expect(quality?.nameRepaired).toBe(1);
+    });
+
+    it('refuses the repair retry when the output was truncated mid tool call', async () => {
+      let callCount = 0;
+      const mock = createMockProvider(async () => {
+        callCount++;
+        return createMockResponse({
+          content: 'Vou pesquisar agora. <tool_call>web_search<arg_key>query</arg_key><arg_value>stripe',
+          finishReason: 'length',
+        });
+      });
+      const broker = new UniversalCapabilityBroker(mock, { repairRetry: true });
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'pesquise stripe' }],
+        [{ name: 'web_search', description: 'Search', parameters: { type: 'object', properties: {} } }],
+      );
+
+      expect(callCount).toBe(1);
+      expect(result.metadata?.toolCallRefusedTruncated).toBe(true);
+      expect(result.metadata?.repairedViaPromptRerun).toBeUndefined();
+      const summary = broker.getLastCompensationSummary();
+      expect(summary?.receipts.some((r) => r.reason.includes('truncated'))).toBe(true);
+    });
+
+    it('teaches the XML emulation contract in the repair retry when XML was the injected dialect', async () => {
+      let callCount = 0;
+      let retryPrompt = '';
+      const mock = createMockProvider(async (messages: any) => {
+        callCount++;
+        if (callCount === 1) {
+          return createMockResponse({
+            content: 'Vou chamar: {"ferramenta": "read_file", "parametros": {"path": "a.ts"}}',
+          });
+        }
+        const last = (messages as Array<{ role: string; content: string | null }>)[messages.length - 1];
+        retryPrompt = last?.content || '';
+        return createMockResponse({
+          content: '<tool_call><name>read_file</name><parameters>{"path": "a.ts"}</parameters></tool_call>',
+        });
+      });
+      const broker = new UniversalCapabilityBroker(mock, { repairRetry: true, injectEmulationPrompt: true });
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'read a.ts' }],
+        [{ name: 'read_file', description: 'Read', parameters: { type: 'object', properties: {} } }],
+      );
+
+      expect(callCount).toBe(2);
+      expect(retryPrompt).toContain('format was not recognized');
+      expect(retryPrompt).toContain('<tool_call>');
+      expect(retryPrompt).not.toContain('"tool": "tool_name"');
+      expect(result.toolCalls).toHaveLength(1);
+      expect(result.toolCalls[0].name).toBe('read_file');
+      expect(result.metadata?.repairedViaPromptRerun).toBe(true);
+    });
+
+    it('exposes dropped candidates in the tool-call quality entry without forcing a retry', async () => {
+      const mock = createMockProvider(async () =>
+        createMockResponse({
+          content: 'Vou tentar: {"name": "ghost_tool", "parameters": {}}',
+        }),
+      );
+      const broker = new UniversalCapabilityBroker(mock, { repairRetry: true });
+
+      const result = await broker.chat(
+        [{ role: 'user', content: 'do something' }],
+        [{ name: 'read_file', description: 'Read', parameters: { type: 'object', properties: {} } }],
+      );
+
+      expect(result.toolCalls).toHaveLength(0);
+      const quality = result.metadata?.toolCallQuality as
+        | { droppedInvalidName: number; executable: number }
+        | undefined;
+      expect(quality?.droppedInvalidName).toBe(1);
+      expect(quality?.executable).toBe(0);
+    });
   });
 
   describe('Structured Output / JSON Schema Compensation', () => {

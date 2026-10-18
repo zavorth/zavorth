@@ -445,6 +445,14 @@ export type ToolCallExtractionReceipt = {
   coercedFields: readonly string[];
   schemaViolations: readonly string[];
   jsonRepaired: boolean;
+  nameRepaired: boolean;
+  argumentsUnparsed: boolean;
+};
+
+/** Mirror of `DroppedToolCallCandidate` from the universal tool-calling adapter. */
+export type DroppedToolCallCandidate = {
+  name: string;
+  snippet: string;
 };
 
 /** Mirror of `EmulatedToolParsingResult` from the universal tool-calling adapter. */
@@ -455,6 +463,7 @@ export type EmulatedToolParsingOutcome = {
   dialects: readonly string[];
   droppedByGrounding: number;
   receipts: readonly ToolCallExtractionReceipt[];
+  droppedCandidates?: readonly DroppedToolCallCandidate[];
 };
 
 /** Mirror of `ExtractionOptions` from the universal tool-calling adapter (pack registry omitted). */

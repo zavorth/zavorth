@@ -226,4 +226,26 @@ Let me check the diagnostics:
     expect(result.hasToolCalls).toBe(false);
     expect(result.droppedByGrounding).toBe(1);
   });
+
+  it('should repair a near-miss tool name to the offered canonical name', () => {
+    const rawOutput = '<tool_call><name>Read-File</name><parameters>{"path": "a.ts"}</parameters></tool_call>';
+
+    const result = service.extractToolInvocations(rawOutput, { offeredTools: ['read_file'] });
+
+    expect(result.hasToolCalls).toBe(true);
+    expect(result.toolCalls[0].name).toBe('read_file');
+    expect(result.receipts[0].nameRepaired).toBe(true);
+    expect(result.droppedByGrounding).toBe(0);
+  });
+
+  it('should expose dropped candidates with capped snippets for the reflection policy', () => {
+    const rawOutput = '<tool_call><name>ghost_tool</name><parameters>{}</parameters></tool_call>';
+
+    const result = service.extractToolInvocations(rawOutput, { offeredTools: ['read_file'] });
+
+    expect(result.hasToolCalls).toBe(false);
+    expect(result.droppedByGrounding).toBe(1);
+    expect(result.droppedCandidates).toHaveLength(1);
+    expect(result.droppedCandidates?.[0].name).toBe('ghost_tool');
+  });
 });

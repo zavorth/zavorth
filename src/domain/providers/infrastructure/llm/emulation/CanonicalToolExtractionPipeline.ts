@@ -2,6 +2,7 @@ import { ZavorthJsonSchemaRepairService } from '../repair/ZavorthJsonSchemaRepai
 import { DialectPackRegistry } from './DialectPackRegistry.js';
 import { coerceToolArguments } from './ToolArgumentCoercion.js';
 import type { ToolDefinition } from '../../../../../providers/ILlmProvider.js';
+import { resolveToolName } from '../ToolCallReflectionPolicy.js';
 
 export interface ExtractedToolCall {
   readonly id: string;
@@ -21,6 +22,17 @@ export interface ToolCallReceipt {
   readonly schemaViolations: readonly string[];
   /** True when the tool-name JSON needed deterministic repair to parse. */
   readonly jsonRepaired: boolean;
+  /** True when the tool name was deterministically repaired to an offered name. */
+  readonly nameRepaired: boolean;
+  /** True when the argument JSON could not be parsed even after repair (call kept with empty arguments). */
+  readonly argumentsUnparsed: boolean;
+}
+
+/** Candidate rejected during grounding, kept for reflection and error synthesis. */
+export interface DroppedToolCallCandidate {
+  readonly name: string;
+  /** Capped raw snippet of the rejected invocation. */
+  readonly snippet: string;
 }
 
 export interface EmulatedToolParsingResult {
@@ -33,6 +45,8 @@ export interface EmulatedToolParsingResult {
   readonly droppedByGrounding: number;
   /** Per-call receipts, aligned with toolCalls; empty when nothing extracted. */
   readonly receipts: readonly ToolCallReceipt[];
+  /** Candidates rejected by grounding, for reflection policy and error-result synthesis. */
+  readonly droppedCandidates?: readonly DroppedToolCallCandidate[];
 }
 
 export interface ExtractionOptions {
@@ -157,6 +171,7 @@ export class CanonicalToolExtractionPipeline {
         dialects: [],
         droppedByGrounding: 0,
         receipts: [],
+        droppedCandidates: [],
       };
     }
 
@@ -164,22 +179,39 @@ export class CanonicalToolExtractionPipeline {
     const toolCalls: ExtractedToolCall[] = [];
     const rawSnippets: string[] = [];
     const dialects: string[] = [];
+    const droppedCandidates: DroppedToolCallCandidate[] = [];
     let droppedByGrounding = 0;
     let callCounter = 0;
-    const callMeta: Array<{ dialect: string; jsonRepaired: boolean }> = [];
+    const callMeta: Array<{
+      dialect: string;
+      jsonRepaired: boolean;
+      nameRepaired: boolean;
+      argumentsUnparsed: boolean;
+    }> = [];
 
     const offeredSet = options?.offeredTools
       ? new Set(options.offeredTools.map((name) => String(name).toLowerCase()))
       : null;
-    const acceptCall = (name: string, trusted: boolean): boolean => {
+    /**
+     * Grounds a candidate name against the offered tools. Near-miss names are
+     * deterministically repaired to the canonical offered casing (exact,
+     * case-insensitive, separator-normalized or single-edit unique); anything
+     * unresolved is dropped and exposed for the reflection policy.
+     */
+    const resolveAcceptedName = (name: string, trusted: boolean, snippet: string): string | null => {
       if (!offeredSet) {
-        return trusted;
+        return trusted ? name : null;
       }
-      if (offeredSet.has(name.toLowerCase())) {
-        return true;
+      const resolved = resolveToolName(name, options?.offeredTools ?? []);
+      if (resolved !== null) {
+        return resolved;
       }
       droppedByGrounding += 1;
-      return false;
+      droppedCandidates.push({
+        name,
+        snippet: snippet.length > 160 ? `${snippet.slice(0, 160)}...` : snippet,
+      });
+      return null;
     };
 
     // 1. Extract XML <tool_call> blocks (canonical emulation format).
@@ -210,17 +242,23 @@ export class CanonicalToolExtractionPipeline {
         rawParamString = innerContent.substring(paramStart + 12, paramEnd).trim();
       }
 
-      if (toolName && acceptCall(toolName, true)) {
+      const resolvedName = toolName ? resolveAcceptedName(toolName, true, blockSnippet) : null;
+      if (resolvedName) {
         const repairRes = jsonRepair.parseSafe<Record<string, unknown>>(rawParamString, {});
         toolCalls.push({
           id: `call-emulated-${Date.now()}-${callCounter++}`,
-          name: toolName,
+          name: resolvedName,
           parameters: repairRes.data || {},
           rawInvocationSnippet: blockSnippet,
         });
         rawSnippets.push(blockSnippet);
         if (!dialects.includes('xml')) dialects.push('xml');
-        callMeta.push({ dialect: 'xml', jsonRepaired: repairRes.repaired });
+        callMeta.push({
+          dialect: 'xml',
+          jsonRepaired: repairRes.repaired,
+          nameRepaired: resolvedName !== toolName,
+          argumentsUnparsed: repairRes.success === false,
+        });
       }
 
       searchStart = closeTagIdx + 12;
@@ -262,16 +300,22 @@ export class CanonicalToolExtractionPipeline {
         }
       }
 
-      if (acceptCall(toolName, true)) {
+      const resolvedName = resolveAcceptedName(toolName, true, blockSnippet);
+      if (resolvedName) {
         toolCalls.push({
           id: `call-emulated-${Date.now()}-${callCounter++}`,
-          name: toolName,
+          name: resolvedName,
           parameters,
           rawInvocationSnippet: blockSnippet,
         });
         rawSnippets.push(blockSnippet);
         if (!dialects.includes('xml-arg-key')) dialects.push('xml-arg-key');
-        callMeta.push({ dialect: 'xml-arg-key', jsonRepaired: false });
+        callMeta.push({
+          dialect: 'xml-arg-key',
+          jsonRepaired: false,
+          nameRepaired: resolvedName !== toolName,
+          argumentsUnparsed: false,
+        });
       }
     }
 
@@ -288,17 +332,23 @@ export class CanonicalToolExtractionPipeline {
       if (jsonStart < 0) break;
       const balanced = extractBalancedJson(text, jsonStart);
       if (!balanced) break;
-      if (toolName && acceptCall(toolName, true)) {
+      const resolvedName = toolName ? resolveAcceptedName(toolName, true, text.substring(openIdx, balanced.endIndex)) : null;
+      if (resolvedName) {
         const repairRes = jsonRepair.parseSafe<Record<string, unknown>>(balanced.json, {});
         toolCalls.push({
           id: `call-emulated-${Date.now()}-${callCounter++}`,
-          name: toolName,
+          name: resolvedName,
           parameters: repairRes.data || {},
           rawInvocationSnippet: text.substring(openIdx, balanced.endIndex),
         });
         rawSnippets.push(text.substring(openIdx, balanced.endIndex));
         if (!dialects.includes('function-block')) dialects.push('function-block');
-        callMeta.push({ dialect: 'function-block', jsonRepaired: repairRes.repaired });
+        callMeta.push({
+          dialect: 'function-block',
+          jsonRepaired: repairRes.repaired,
+          nameRepaired: resolvedName !== toolName,
+          argumentsUnparsed: repairRes.success === false,
+        });
       }
       functionSearch = balanced.endIndex;
     }
@@ -319,16 +369,22 @@ export class CanonicalToolExtractionPipeline {
         const data = parsed.success ? parsed.data : null;
         const name = data ? resolveField(data, ALL_NAME_KEYS) : null;
 
-        if (name && acceptCall(name, true)) {
+        const resolvedName = name ? resolveAcceptedName(name, true, snippet) : null;
+        if (resolvedName) {
           toolCalls.push({
             id: `call-emulated-${Date.now()}-${callCounter++}`,
-            name,
+            name: resolvedName,
             parameters: resolveArgsValue(data as Record<string, unknown>, ARGS_KEYS),
             rawInvocationSnippet: snippet,
           });
           rawSnippets.push(snippet);
           if (!dialects.includes('fenced-json')) dialects.push('fenced-json');
-          callMeta.push({ dialect: 'fenced-json', jsonRepaired: parsed.repaired });
+          callMeta.push({
+            dialect: 'fenced-json',
+            jsonRepaired: parsed.repaired,
+            nameRepaired: resolvedName !== name,
+            argumentsUnparsed: false,
+          });
         }
 
         codeSearch = fenceEnd + 3;
@@ -346,16 +402,22 @@ export class CanonicalToolExtractionPipeline {
         const parsed = jsonRepair.parseSafe<Record<string, unknown>>(balanced.json);
         const data = parsed.success ? parsed.data : null;
         const name = data ? resolveField(data, ALL_NAME_KEYS) : null;
-        if (name && acceptCall(name, true)) {
+        const resolvedName = name ? resolveAcceptedName(name, true, balanced.json) : null;
+        if (resolvedName) {
           toolCalls.push({
             id: `call-emulated-${Date.now()}-${callCounter++}`,
-            name,
+            name: resolvedName,
             parameters: resolveArgsValue(data as Record<string, unknown>, ARGS_KEYS),
             rawInvocationSnippet: balanced.json,
           });
           rawSnippets.push(balanced.json);
           if (!dialects.includes('inline-json')) dialects.push('inline-json');
-          callMeta.push({ dialect: 'inline-json', jsonRepaired: parsed.repaired });
+          callMeta.push({
+            dialect: 'inline-json',
+            jsonRepaired: parsed.repaired,
+            nameRepaired: resolvedName !== name,
+            argumentsUnparsed: false,
+          });
         }
         jsonSearch = balanced.endIndex;
       }
@@ -379,17 +441,23 @@ export class CanonicalToolExtractionPipeline {
           const parsed = jsonRepair.parseSafe<Record<string, unknown>>(balanced.json);
           const data = parsed.success ? parsed.data : null;
           const name = data ? resolveField(data, pack.nameKeys) : null;
-          if (name && acceptCall(name, pack.trusted)) {
+          const resolvedName = name ? resolveAcceptedName(name, pack.trusted, balanced.json) : null;
+          if (resolvedName) {
             toolCalls.push({
               id: `call-emulated-${Date.now()}-${callCounter++}`,
-              name,
+              name: resolvedName,
               parameters: resolveArgsValue(data as Record<string, unknown>, pack.argsKeys),
               rawInvocationSnippet: balanced.json,
             });
             rawSnippets.push(balanced.json);
             const tag = `pack:${pack.id}`;
             if (!dialects.includes(tag)) dialects.push(tag);
-            callMeta.push({ dialect: tag, jsonRepaired: parsed.repaired });
+            callMeta.push({
+              dialect: tag,
+              jsonRepaired: parsed.repaired,
+              nameRepaired: resolvedName !== name,
+              argumentsUnparsed: false,
+            });
           }
           packSearch = balanced.endIndex;
         }
@@ -404,7 +472,12 @@ export class CanonicalToolExtractionPipeline {
       if (!call) {
         continue;
       }
-      const meta = callMeta[i] ?? { dialect: 'unknown', jsonRepaired: false };
+      const meta = callMeta[i] ?? {
+        dialect: 'unknown',
+        jsonRepaired: false,
+        nameRepaired: false,
+        argumentsUnparsed: false,
+      };
       const schema = options?.offeredToolSchemas?.get(call.name.toLowerCase());
       let parameters = call.parameters;
       let coercedFields: readonly string[] = [];
@@ -423,6 +496,8 @@ export class CanonicalToolExtractionPipeline {
         coercedFields,
         schemaViolations,
         jsonRepaired: meta.jsonRepaired,
+        nameRepaired: meta.nameRepaired,
+        argumentsUnparsed: meta.argumentsUnparsed,
       });
     }
 
@@ -439,6 +514,7 @@ export class CanonicalToolExtractionPipeline {
       dialects,
       droppedByGrounding,
       receipts,
+      droppedCandidates,
     };
   }
 }

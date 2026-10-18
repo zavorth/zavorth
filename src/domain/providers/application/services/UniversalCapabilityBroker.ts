@@ -25,12 +25,19 @@ import {
   type DialectLearningSink,
   type ToolCallExtractionOptions,
   type ToolCallingCapabilityTracker,
+  type ToolInteractionPlan,
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 import { DynamicModelCatalogService, type ModelDefinition } from '../../catalog/DynamicModelCatalogService.js';
 import type { ResponseFormat } from '../../../../contracts/runtime/model/index.js';
 import type { IVisionDistillerEngine } from '../../domain/ports/IVisionDistillerEngine.js';
 import { UniversalVisionDistillerEngine } from './UniversalVisionDistillerEngine.js';
 import { StructuredOutputBoundary } from '../../infrastructure/llm/StructuredOutputBoundary.js';
+import {
+  assessToolCallBatch,
+  buildToolCallReflectionPrompt,
+  isTruncatedToolOutput,
+  type ToolCallQualityEntry,
+} from '../../infrastructure/llm/ToolCallReflectionPolicy.js';
 import { logger } from '../../../../logger.js';
 
 const EMULATION_FORMAT_HINT = '__zavorth_emulated_tools__';
@@ -65,12 +72,14 @@ interface CanonicalRequestPreparation {
   readonly extraction: ToolCallExtractionOptions | undefined;
   readonly finalMessages: ChatMessage[];
   readonly interceptorCtx: CapabilityCompensationContext;
+  /** Request-phase tool-interaction decision reused by the reflection retry. */
+  readonly toolPlan?: ToolInteractionPlan;
 }
 
 /**
  * Universal Capability Compensation Broker.
  * Decouples agents and user applications from provider limitations:
- * 1. Tool Calling: prompt schema injection + multi-dialect parser + 1-turn repair loop.
+ * 1. Tool Calling: prompt schema injection + multi-dialect parser + reflection policy (format-aware repair retry, truncation refusal, quality metrics).
  * 2. Structured Output: single validation boundary (shared with the canonical runtime) + 1-turn repair retry.
  * 3. Context Budgeting: dynamic window check via catalog + intelligent compression.
  * 4. Vision & Video Distiller: converts visual images & videos into rich perceptual narratives for text-only models.
@@ -153,6 +162,13 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     const providerName = this.name;
     const modelName = options?.modelName || null;
     const modelDef = this.resolveModelDefinition(modelName);
+    const toolPlan = tools && tools.length > 0
+      ? this.emulationAdapter.resolveToolInteractionPlan({
+          observedTrack: this.tracker.getTrack(providerName, modelName),
+          forceFullEmulation: this.runtime.injectEmulationPrompt === true,
+          forceMinimalHint: this.runtime.injectMinimalHint === true,
+        })
+      : undefined;
 
     // 1. Vision & Media Distiller for non-multimodal models
     const visionPrepared = await this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
@@ -208,6 +224,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       modelName,
       extraction,
       finalMessages,
+      toolPlan,
       interceptorCtx,
     };
   }
@@ -230,8 +247,28 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     // 6. Process tool calling extraction
     let processed = this.processResponse(rawResponse, providerName, modelName, extraction, receipts);
 
-    // 7. Tool calling 1-turn repair loop
-    if (
+    // 7. Tool calling 1-turn repair loop (reflection policy: format-aware prompt, truncation refusal)
+    const truncatedToolOutput =
+      processed.toolCalls.length === 0 &&
+      isTruncatedToolOutput({
+        content: processed.content || rawResponse.content || '',
+        finishReason: processed.finishReason || rawResponse.finishReason || '',
+        offeredTools: extraction?.offeredTools,
+      });
+    if (truncatedToolOutput) {
+      processed = {
+        ...processed,
+        metadata: {
+          ...(processed.metadata || {}),
+          toolCallRefusedTruncated: true,
+        },
+      };
+      receipts.push({
+        kind: 'tool_calling',
+        applied: true,
+        reason: 'refused the tool-call repair retry: output was truncated mid tool call',
+      });
+    } else if (
       processed.toolCalls.length === 0 &&
       tools &&
       tools.length > 0 &&
@@ -246,6 +283,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
         providerName,
         modelName,
         extraction,
+        toolPlan: prepared.toolPlan,
       });
       receipts.push({
         kind: 'tool_calling',
@@ -571,6 +609,14 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     const content = response.content || '';
     const parsed = this.emulationAdapter.extractToolInvocations(content, extraction);
     const hadEmulated = parsed.hasToolCalls;
+    const assessment = assessToolCallBatch({
+      parsed,
+      truncated: isTruncatedToolOutput({
+        content,
+        finishReason: response.finishReason,
+        offeredTools: offeredNames,
+      }),
+    });
     this.tracker.record({
       providerName,
       modelName,
@@ -587,38 +633,66 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
             logger.warn('[UniversalCapabilityBroker] Failed to record dialect observation:', err);
           }
         }
-        return {
-          ...response,
-          metadata: {
-            ...(response.metadata || {}),
-            toolIntentUnparsed: true,
-            toolIntentDroppedByGrounding: parsed.droppedByGrounding,
+        return this.attachToolCallQuality(
+          {
+            ...response,
+            metadata: {
+              ...(response.metadata || {}),
+              toolIntentUnparsed: true,
+              toolIntentDroppedByGrounding: parsed.droppedByGrounding,
+            },
           },
-        };
+          assessment.quality,
+        );
       }
-      return response;
+      return this.attachToolCallQuality(response, assessment.quality);
     }
     receipts?.push({
       kind: 'tool_calling',
       applied: true,
       reason: `extracted ${parsed.toolCalls.length} emulated tool call(s)`,
     });
+    return this.attachToolCallQuality(
+      {
+        ...response,
+        content: parsed.cleanConversationalText || content,
+        toolCalls: parsed.toolCalls.map((invocation) => ({
+          id: invocation.id,
+          name: invocation.name,
+          arguments: invocation.parameters,
+        })),
+        finishReason: 'tool_calls',
+        metadata: {
+          ...(response.metadata || {}),
+          emulatedToolCalling: true,
+          emulatedToolCount: parsed.toolCalls.length,
+          emulatedDialect: parsed.dialects[0] ?? null,
+          emulatedDroppedByGrounding: parsed.droppedByGrounding,
+          emulatedCallReceipts: parsed.receipts,
+        },
+      },
+      assessment.quality,
+    );
+  }
+
+  /**
+   * Attaches the reflection-quality entry only when the response carries
+   * tool-call signal, keeping ordinary answers free of bookkeeping metadata.
+   */
+  protected attachToolCallQuality(response: LlmResponse, quality: ToolCallQualityEntry): LlmResponse {
+    const hasSignal =
+      quality.executable > 0 ||
+      quality.droppedInvalidName > 0 ||
+      quality.argumentsUnparsed > 0 ||
+      quality.truncated;
+    if (!hasSignal) {
+      return response;
+    }
     return {
       ...response,
-      content: parsed.cleanConversationalText || content,
-      toolCalls: parsed.toolCalls.map((invocation) => ({
-        id: invocation.id,
-        name: invocation.name,
-        arguments: invocation.parameters,
-      })),
-      finishReason: 'tool_calls',
       metadata: {
         ...(response.metadata || {}),
-        emulatedToolCalling: true,
-        emulatedToolCount: parsed.toolCalls.length,
-        emulatedDialect: parsed.dialects[0] ?? null,
-        emulatedDroppedByGrounding: parsed.droppedByGrounding,
-        emulatedCallReceipts: parsed.receipts,
+        toolCallQuality: quality,
       },
     };
   }
@@ -631,18 +705,18 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     providerName: string;
     modelName: string | null;
     extraction?: ToolCallExtractionOptions;
+    toolPlan?: ToolInteractionPlan;
   }): Promise<LlmResponse> {
-    const toolNames = (args.extraction?.offeredTools || args.tools.map((tool) => tool.name)).join(', ');
+    const toolNames = args.extraction?.offeredTools || args.tools.map((tool) => tool.name);
     const retryMessages: ChatMessage[] = [
       ...args.finalMessages,
       { role: 'assistant', content: args.processed.content || '' },
       {
         role: 'user',
-        content: [
-          'Your previous reply intended to call a tool but the format was not recognized.',
-          'Re-emit ONLY the tool call in this exact format: {"tool": "tool_name", "arguments": {...}}',
-          `Available tools: ${toolNames}`,
-        ].join('\n'),
+        content: buildToolCallReflectionPrompt({
+          format: args.toolPlan?.emulationFormat,
+          toolNames,
+        }),
       },
     ];
 
