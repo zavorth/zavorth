@@ -10,6 +10,7 @@ import {
   ToolDefinition,
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { buildOpenAiCompatibleNativeToolPayload } from './ProviderNativeToolPayload.js';
+import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 
 import { buildProviderRequestOptions } from './ProviderAbort.js';
 import { buildOpenAiReasoningEffortBody } from './reasoningEffortPayload.js';
@@ -42,14 +43,20 @@ export class MistralProvider implements ILlmProvider {
     });
     const openaiTools = nativeToolPayload.tools;
     const mistralNativeTools = this.buildMistralNativeTools(options);
+    const constrainedPayload = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
 
-    const mergedTools = [...(openaiTools || []), ...mistralNativeTools];
+    const mergedTools = constrainedPayload?.tools
+      ? [...constrainedPayload.tools, ...mistralNativeTools]
+      : [...(openaiTools || []), ...mistralNativeTools];
 
     const response = await this.client.chat.completions.create({
       model: options?.modelName || config.mistralModel || getModelForProvider('mistral'),
       messages: openaiMessages,
       tools: mergedTools.length > 0 ? mergedTools : undefined,
-      tool_choice: mergedTools.length > 0 ? 'auto' : undefined,
+      tool_choice: constrainedPayload?.tool_choice ?? (mergedTools.length > 0 ? 'auto' : undefined),
+      ...(constrainedPayload?.response_format
+        ? { response_format: constrainedPayload.response_format }
+        : {}),
       ...nativeToolPayload.extraBody,
       ...buildOpenAiReasoningEffortBody(options),
     } as never, buildProviderRequestOptions(options) as never);

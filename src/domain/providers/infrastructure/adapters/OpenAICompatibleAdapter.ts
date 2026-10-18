@@ -11,6 +11,7 @@ import { fetchWithTimeout, readJsonPayloads } from '../protocols/utils/http.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
+import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 
 /** Raw OpenAI-style usage object as returned by chat-completions or responses APIs. */
 export interface OpenAiUsage {
@@ -128,7 +129,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
   private buildRequestBody(
     config: AdapterConfig,
     messages: ChatMessage[],
-    _tools: ToolDefinition[] | undefined,
+    tools: ToolDefinition[] | undefined,
     options: ProviderChatOptions | undefined,
     stream: boolean
   ): OpenAIChatRequest {
@@ -171,6 +172,18 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
     if (config.extra) {
       const { headers: _headers, ...rest } = config.extra;
       Object.assign(body, rest);
+    }
+    const constrained = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
+    if (constrained) {
+      if (constrained.tools) {
+        body.tools = constrained.tools;
+      }
+      if (constrained.tool_choice) {
+        body.tool_choice = constrained.tool_choice;
+      }
+      if (constrained.response_format) {
+        body.response_format = constrained.response_format;
+      }
     }
     return body;
   }

@@ -10,6 +10,7 @@ import {
   ToolDefinition,
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { buildOpenAiCompatibleNativeToolPayload } from './ProviderNativeToolPayload.js';
+import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 
 import { buildProviderRequestOptions } from './ProviderAbort.js';
 
@@ -40,12 +41,17 @@ export class TogetherProvider implements ILlmProvider {
       options,
     });
     const openaiTools = nativeToolPayload.tools;
+    const constrainedPayload = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
+    const requestTools = constrainedPayload?.tools ?? openaiTools;
 
     const response = await this.client.chat.completions.create({
       model: options?.modelName || config.togetherModel || getModelForProvider('together'),
       messages: openaiMessages,
-      tools: openaiTools,
-      tool_choice: openaiTools ? 'auto' : undefined,
+      tools: requestTools,
+      tool_choice: constrainedPayload?.tool_choice ?? (requestTools ? 'auto' : undefined),
+      ...(constrainedPayload?.response_format
+        ? { response_format: constrainedPayload.response_format }
+        : {}),
       ...nativeToolPayload.extraBody,
     } as never, buildProviderRequestOptions(options) as never);
 

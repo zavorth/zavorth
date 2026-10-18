@@ -2,6 +2,8 @@
  * Types and interface for LLM providers.
  */
 
+import type { ConstrainedDecodingRequest } from '../contracts/ConstrainedDecoding.js';
+
 export interface InlineData {
   mimeType: string;
   data: string; // Base64
@@ -114,6 +116,12 @@ export interface ProviderChatOptions {
    * wherever the transport supports cache breakpoints (Anthropic).
    */
   enablePromptCache?: boolean;
+  /**
+   * F9: ask the route to constrain output natively (strict JSON schema or
+   * grammar) when the provider family supports it; otherwise the route
+   * degrades cleanly to the declarative dialect fallback.
+   */
+  constrainedDecoding?: ConstrainedDecodingRequest;
 }
 
 export type ProviderNativeToolName =

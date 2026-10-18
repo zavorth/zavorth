@@ -5,6 +5,7 @@ import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import { convertChatMessagesToOpenAI } from './openaiMessageConversion.js';
 import { ILlmProvider, ChatMessage, ToolDefinition, LlmResponse, ToolCall, ProviderChatOptions, LlmStreamEvent } from '../../domain/ports/ILanguageModelProvider.js';
 import { buildOpenAiCompatibleNativeToolPayload } from './ProviderNativeToolPayload.js';
+import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 import { buildProviderRequestOptions } from './ProviderAbort.js';
 import { buildOpenAiReasoningEffortBody } from './reasoningEffortPayload.js';
 import { streamOpenAICompatibleCompletion } from './OpenAICompatibleStreaming.js';
@@ -46,10 +47,15 @@ export class GatewayProvider implements ILlmProvider {
         tools,
         options,
       });
+      const constrainedPayload = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
       const response = await this.client.chat.completions.create({
         model: options?.modelName || this.defaultModelName,
         messages: convertChatMessagesToOpenAI(messages),
-        tools: nativeToolPayload.tools,
+        tools: constrainedPayload?.tools ?? nativeToolPayload.tools,
+        tool_choice: constrainedPayload?.tool_choice,
+        ...(constrainedPayload?.response_format
+          ? { response_format: constrainedPayload.response_format }
+          : {}),
         ...nativeToolPayload.extraBody,
         ...buildOpenAiReasoningEffortBody(options),
       } as OpenAI.ChatCompletionCreateParamsNonStreaming, buildProviderRequestOptions(options) as OpenAI.RequestOptions);
@@ -75,10 +81,15 @@ export class GatewayProvider implements ILlmProvider {
         tools,
         options,
       });
+      const constrainedPayload = buildEnabledOpenAiConstrainedPayload(tools, options?.constrainedDecoding);
       const stream = await this.client.chat.completions.create({
         model: options?.modelName || this.defaultModelName,
         messages: convertChatMessagesToOpenAI(messages),
-        tools: nativeToolPayload.tools,
+        tools: constrainedPayload?.tools ?? nativeToolPayload.tools,
+        tool_choice: constrainedPayload?.tool_choice,
+        ...(constrainedPayload?.response_format
+          ? { response_format: constrainedPayload.response_format }
+          : {}),
         ...nativeToolPayload.extraBody,
         ...buildOpenAiReasoningEffortBody(options),
         stream: true,

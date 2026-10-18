@@ -33,6 +33,14 @@ import type { IVisionDistillerEngine } from '../../domain/ports/IVisionDistiller
 import { UniversalVisionDistillerEngine } from './UniversalVisionDistillerEngine.js';
 import { StructuredOutputBoundary } from '../../infrastructure/llm/StructuredOutputBoundary.js';
 import {
+  negotiateConstrainedDecoding,
+  type ConstrainedDecodingPlan,
+} from '../../infrastructure/llm/constrained/ConstrainedDecodingNegotiator.js';
+import {
+  CONSTRAINED_DECODING_RECEIPT_METADATA_KEY,
+  type ConstrainedDecodingInspectionInputs,
+} from '../../domain/contracts/ConstrainedDecoding.js';
+import {
   assessToolCallBatch,
   buildToolCallReflectionPrompt,
   isTruncatedToolOutput,
@@ -44,6 +52,14 @@ const EMULATION_FORMAT_HINT = '__zavorth_emulated_tools__';
 
 export interface UniversalCapabilityBrokerOptions {
   providerType?: string;
+  /** F9: protocol family consumed by constrained-decoding capability inspection. */
+  protocolFamily?: string;
+  /** F9: deployment-level structured-output support (JSON-schema constraints). */
+  structuredOutput?: boolean;
+  /** F9: deployment-level native tool support evidence. */
+  supportsNativeTools?: boolean;
+  /** F9: deployment-level grammar endpoints (GBNF / guided_*). */
+  deploymentGrammarSupport?: boolean;
   injectEmulationPrompt?: boolean;
   injectMinimalHint?: boolean;
   compressContext?: boolean;
@@ -74,6 +90,8 @@ interface CanonicalRequestPreparation {
   readonly interceptorCtx: CapabilityCompensationContext;
   /** Request-phase tool-interaction decision reused by the reflection retry. */
   readonly toolPlan?: ToolInteractionPlan;
+  /** F9 constrained-decoding plan; null when not requested. */
+  readonly constrainedPlan?: ConstrainedDecodingPlan | null;
 }
 
 /**
@@ -140,11 +158,12 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
   ): Promise<LlmResponse> {
     const receipts: CapabilityCompensationReceipt[] = [];
     const prepared = await this.prepareCanonicalRequest(messages, tools, options, receipts);
+    const callOptions = this.gateConstrainedDecodingOptions(options, prepared);
 
     // 5. Upstream execution
-    const rawResponse = await this.inner.chat(prepared.finalMessages, tools, options);
+    const rawResponse = await this.inner.chat(prepared.finalMessages, tools, callOptions);
 
-    return await this.finalizeCanonicalResponse(rawResponse, prepared, tools, options, receipts);
+    return await this.finalizeCanonicalResponse(rawResponse, prepared, tools, callOptions, receipts);
   }
 
   /**
@@ -169,6 +188,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
           forceMinimalHint: this.runtime.injectMinimalHint === true,
         })
       : undefined;
+    const constrainedPlan = this.resolveConstrainedDecodingPlan(tools, options, modelDef);
 
     // 1. Vision & Media Distiller for non-multimodal models
     const visionPrepared = await this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
@@ -225,6 +245,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       extraction,
       finalMessages,
       toolPlan,
+      constrainedPlan,
       interceptorCtx,
     };
   }
@@ -298,6 +319,18 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       modelId: modelName,
     });
 
+    // 8a. Constrained decoding execution receipt (F9): records whether the
+    // route honored the native constraint or kept the declarative fallback.
+    if (prepared.constrainedPlan) {
+      processed = {
+        ...processed,
+        metadata: {
+          ...(processed.metadata || {}),
+          [CONSTRAINED_DECODING_RECEIPT_METADATA_KEY]: prepared.constrainedPlan.receipt,
+        },
+      };
+    }
+
     // 8b. Pluggable capability interceptors (response phase)
     for (const interceptor of this.interceptors) {
       if (interceptor.interceptResponse) {
@@ -348,14 +381,15 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
 
     const receipts: CapabilityCompensationReceipt[] = [];
     const prepared = await this.prepareCanonicalRequest(messages, tools, options, receipts);
-    const stream = this.inner.streamChat(prepared.finalMessages, tools, options);
+    const callOptions = this.gateConstrainedDecodingOptions(options, prepared);
+    const stream = this.inner.streamChat(prepared.finalMessages, tools, callOptions);
     let terminalDoneEmitted = false;
     let fallbackResponse: LlmResponse | null = null;
 
     for await (const event of stream) {
       if (event.type === 'done' && event.response) {
         terminalDoneEmitted = true;
-        const finalized = await this.finalizeCanonicalResponse(event.response, prepared, tools, options, receipts);
+        const finalized = await this.finalizeCanonicalResponse(event.response, prepared, tools, callOptions, receipts);
         yield { ...event, response: finalized };
         continue;
       }
@@ -369,7 +403,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       yield {
         type: 'done',
         done: true,
-        response: await this.finalizeCanonicalResponse(fallbackResponse, prepared, tools, options, receipts),
+        response: await this.finalizeCanonicalResponse(fallbackResponse, prepared, tools, callOptions, receipts),
       };
     }
   }
@@ -385,6 +419,52 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Resolves the constrained-decoding plan for one call. Additive to the
+   * compensation pipeline: it only decides whether the route can honor a
+   * native constraint ('native_constrained') or must keep the declarative
+   * dialect path ('dsl_fallback').
+   */
+  protected resolveConstrainedDecodingPlan(
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined,
+    modelDef: ModelDefinition | null,
+  ): ConstrainedDecodingPlan | null {
+    const request = options?.constrainedDecoding;
+    if (!request?.enabled) {
+      return null;
+    }
+    const inspection: ConstrainedDecodingInspectionInputs = {
+      protocolFamily: this.runtime.protocolFamily,
+      structuredOutput: modelDef?.structured_output ?? this.runtime.structuredOutput,
+      supportsNativeTools: modelDef?.tool_call ?? this.runtime.supportsNativeTools,
+      deploymentGrammarSupport: this.runtime.deploymentGrammarSupport,
+    };
+    return negotiateConstrainedDecoding({ request, tools, inspection });
+  }
+
+  /**
+   * F9 execution gate: the native constraint only travels to the inner route
+   * when negotiation resolved a native mechanism. On 'dsl_fallback' the
+   * declarative dialect pipeline owns execution (per the negotiation
+   * contract), so forwarding the request would force a native answer on a
+   * route that cannot consume it — losing the tool call the emulation
+   * pipeline would otherwise capture.
+   */
+  protected gateConstrainedDecodingOptions(
+    options: ProviderChatOptions | undefined,
+    prepared: CanonicalRequestPreparation,
+  ): ProviderChatOptions | undefined {
+    if (!options?.constrainedDecoding) {
+      return options;
+    }
+    if (prepared.constrainedPlan?.receipt === 'native_constrained') {
+      return options;
+    }
+    const { constrainedDecoding: _nativeConstraintDropped, ...rest } = options;
+    return rest;
   }
 
   protected async maybeApplyVisionPolyfill(
