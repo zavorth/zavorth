@@ -3166,11 +3166,78 @@ async function runDelegated(def, rest, opts) {
  * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv, exit?: boolean }} [opts]
  * @returns {Promise<number>}
  */
+/**
+ * Phase C cutover: attempt dispatch through the UnifiedCommandRegistry.
+ * Returns the exit code when the UCR handles the command, or null to
+ * signal the caller to fall through to the legacy native/hybrid/delegated
+ * strategies. Fails soft on any load or execution error.
+ * @param {string} command
+ * @param {string[]} rest
+ * @param {{ projectRoot?: string, env?: NodeJS.ProcessEnv, exit?: boolean }} [opts]
+ * @returns {Promise<number|null>}
+ */
+async function tryUnifiedDispatch(command, rest, opts) {
+  const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
+  const registryPath = path.join(projectRoot, 'dist', 'src', 'domain', 'execution', 'infrastructure', 'commands', 'UnifiedCommandRegistry.js');
+  const catalogPath = path.join(projectRoot, 'dist', 'src', 'domain', 'execution', 'infrastructure', 'commands', 'commandCatalog.js');
+  if (!fs.existsSync(registryPath) || !fs.existsSync(catalogPath)) {
+    return null;
+  }
+  try {
+    const { unifiedCommandRegistry } = require(registryPath);
+    const { resolveCanonical, registerCanonicalCommands } = require(catalogPath);
+    // Register the 15 canonical roots (idempotent on re-dispatch).
+    const registered = unifiedCommandRegistry.listAll().length;
+    if (registered === 0) {
+      registerCanonicalCommands((d) => unifiedCommandRegistry.register(d));
+    }
+    const canonical = resolveCanonical(command);
+    const descriptor = unifiedCommandRegistry.getById(canonical);
+    if (!descriptor) {
+      return null;
+    }
+    const env = (opts && opts.env) || process.env;
+    const result = await unifiedCommandRegistry.execute(canonical, {
+      surface: {
+        kind: 'cli',
+        locale: 'en',
+        width: Number(process.stdout.columns || 80),
+        sensoryModalities: ['streaming_text'],
+        maxMessageLength: 4096,
+      },
+      args: rest,
+      flags: {},
+      locale: 'en',
+      userId: 'cli',
+      sessionId: 'cli',
+    });
+    const output = unifiedCommandRegistry.render(result, {
+      kind: 'cli',
+      locale: 'en',
+      width: Number(process.stdout.columns || 80),
+      sensoryModalities: ['streaming_text'],
+      maxMessageLength: 4096,
+    });
+    process.stdout.write(`${output}\n`);
+    return result.ok ? 0 : 1;
+  } catch {
+    return null;
+  }
+}
+
 async function executeCapability(def, rest, opts) {
   const projectRoot = path.resolve((opts && opts.projectRoot) || defaultProjectRoot());
   const env = (opts && opts.env) || process.env;
   const shouldExit = !opts || opts.exit !== false;
   const notice = env.ZAVORTH_CAPABILITY_NOTICE === '1' || env.ZAVORTH_CAPABILITY_NOTICE === 'true';
+
+  // Phase C cutover: UCR-first dispatch (canonical 15 roots + aliases).
+  // Falls through to legacy when the UCR is unavailable or unhandled.
+  const ucrExit = await tryUnifiedDispatch(def.command, rest, opts);
+  if (ucrExit !== null) {
+    if (shouldExit) process.exit(ucrExit);
+    return ucrExit;
+  }
 
   const useNative =
     def.strategy === 'native' ||
