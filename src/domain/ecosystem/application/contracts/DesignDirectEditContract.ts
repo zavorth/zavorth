@@ -50,6 +50,8 @@ export interface DesignGeometryDelta {
   readonly margin?: string;
   readonly padding?: string;
   readonly transform?: string;
+  readonly color?: string;
+  readonly 'border-radius'?: string;
 }
 
 export interface DesignGeometryInput {
