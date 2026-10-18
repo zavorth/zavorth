@@ -52,6 +52,7 @@ import {
 import { appScriptExecutionHandler } from './ZavorthActionHandlersAppScript.js';
 import { effortRouteHandler } from './ZavorthActionHandlersEffortRouter.js';
 import { voiceSensitiveAuthorizationHandler } from './ZavorthActionHandlersVoiceAuthorization.js';
+import { createResidentStatusHandler, type ZavorthResidentActionRuntime } from './ZavorthActionHandlersResident.js';
 import {
   sandboxStatusHandler,
   capabilityAtlasHandler,
@@ -167,6 +168,8 @@ export type ZavorthActionCatalogRuntime = {
   root?: string | null;
   goalLoopLlmRuntime?: GoalLoopLlmRuntime | null;
   goalLoopAgentRunner?: GoalLoopAgentRunner | null;
+  /** Injectable resident-status dependencies (deterministic clock/services for tests). */
+  residentStatusRuntime?: ZavorthResidentActionRuntime | null;
 };
 
 function buildDefaultActions(runtime: ZavorthActionCatalogRuntime = {}): ZavorthActionDefinition[] {
@@ -563,6 +566,54 @@ function buildDefaultActions(runtime: ZavorthActionCatalogRuntime = {}): Zavorth
       },
       outputSchema,
       handler: voiceSensitiveAuthorizationHandler,
+    },
+    {
+      id: 'resident.status',
+      title: 'Resident mode status',
+      description: 'Read the 24/7 resident daemon status: active, hibernated (sleeping) or offline, with process pid, uptime, active personas and the out-of-process sentinel supervisor attachment. Use for natural questions like "how is the daemon", "status of the resident mode", "is the bot sleeping?", "como esta o daemon", "status do modo residente", "o robo esta dormindo?".',
+      aliases: [
+        'resident.status',
+        'resident status',
+        'resident daemon status',
+        'daemon status',
+        'status do daemon',
+        'status do modo residente',
+        'como esta o daemon',
+        'como esta o modo residente',
+        'modo residente',
+        'o robo esta dormindo',
+        'o robo ta dormindo',
+        'robo dormindo',
+        'is the daemon running',
+        'is the resident mode running',
+        'is the bot sleeping',
+        'daemon alive',
+        'resident mode',
+        'daemon uptime',
+        'wake status',
+        '24/7 status',
+      ],
+      domains: ['resident', 'daemon', 'runtime', 'status', 'modes', 'sleep'],
+      surface: ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'],
+      risk: 'safe',
+      effects: ['read'],
+      scope: 'resident',
+      receiptPolicy: 'none',
+      requiresPreview: false,
+      requiresApproval: false,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          category: {
+            type: 'string',
+            enum: ['resident', 'daemon'],
+            description: 'Status category. "resident" is canonical; "daemon" is an accepted alias.',
+          },
+          query: { type: 'string' },
+        },
+      },
+      outputSchema,
+      handler: createResidentStatusHandler(runtime.residentStatusRuntime),
     },
     ...([
       ['providers.status', 'Provider readiness status', 'Read provider readiness and connection state.', ['providers', 'models', 'configuration'], providerStatusHandler],

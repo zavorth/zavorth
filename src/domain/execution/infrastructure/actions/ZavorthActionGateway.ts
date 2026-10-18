@@ -11,6 +11,7 @@ import {
   type ZavorthActionReceipt,
 } from './ZavorthActionContracts.js';
 import { ZavorthActionCatalog } from './ZavorthActionCatalog.js';
+import type { ZavorthResidentActionRuntime } from './ZavorthActionHandlersResident.js';
 import { redactSecretValue } from '../../../../security/SecretRedactionService.js';
 import {
   OperatorContinuityKernel,
@@ -32,6 +33,7 @@ type Runtime = {
   mutationPlane?: Pick<ZavorthMutationPlaneService, 'createPlan' | 'readPlan'> | null;
   continuityKernel?: OperatorContinuityKernel;
   now?: () => Date;
+  residentStatusRuntime?: ZavorthResidentActionRuntime | null;
 };
 
 function normalizeText(value: unknown, fallback = ''): string {
@@ -111,6 +113,7 @@ export class ZavorthActionGateway {
       root: this.root,
       goalLoopLlmRuntime: runtime.llmRuntime || null,
       goalLoopAgentRunner: runtime.goalLoopAgentRunner || null,
+      residentStatusRuntime: runtime.residentStatusRuntime ?? (runtime.now ? { now: runtime.now } : null),
     });
     this.mutationPlane = runtime.mutationPlane === null
       ? null

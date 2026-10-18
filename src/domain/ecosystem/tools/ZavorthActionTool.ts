@@ -90,7 +90,7 @@ export class ZavorthActionTool extends BaseTool {
       },
       domain: {
         type: 'string',
-        description: 'Optional domain hint, for example skills, providers, home, memory, channels or sandbox.',
+        description: 'Optional domain hint, for example skills, providers, home, memory, channels, sandbox or resident.',
       },
       argsJson: {
         type: 'string',
