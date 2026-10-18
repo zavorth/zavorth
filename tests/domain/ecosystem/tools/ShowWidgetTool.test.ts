@@ -3,6 +3,7 @@ import { ChatWidgetStreamingService } from '../../../../src/domain/surface/appli
 import type { AgentRunRuntimeEventBus } from '../../../../src/domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { ServiceRegistry } from '../../../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../src/bootstrap/ServiceTokens.js';
+import { PrismStateService } from '../../../../src/domain/surface/application/services/PrismStateService.js';
 
 describe('ShowWidgetTool', () => {
   let tool: ShowWidgetTool;
@@ -184,5 +185,41 @@ describe('ShowWidgetTool', () => {
     expect(tool.parameters.properties.capabilities.properties.tools).toBeDefined();
     expect(tool.parameters.properties.externalScripts.description).toContain('https://');
   });
+
+  it('allows subsequent LLM turns to inspect widget state via action: get_state without re-rendering', async () => {
+    const stateService = PrismStateService.getInstance();
+
+    // 1. Seed state simulating widget user interactions in session
+    await stateService.setState({
+      widgetId: 'sales-chart-42',
+      sessionId: 'sess-turn-2',
+      state: { selectedYear: 2026, drilldown: 'EMEA', zoomLevel: 3 },
+    });
+
+    // 2. LLM inspects state across turns
+    const stateResponse = await tool.execute({
+      action: 'get_state',
+      widget_id: 'sales-chart-42',
+      session_id: 'sess-turn-2',
+    });
+
+    const parsedState = JSON.parse(stateResponse);
+    expect(parsedState.status).toBe('success');
+    expect(parsedState.action).toBe('get_state');
+    expect(parsedState.widgetId).toBe('sales-chart-42');
+    expect(parsedState.state).toEqual({ selectedYear: 2026, drilldown: 'EMEA', zoomLevel: 3 });
+    expect(parsedState.version).toBe(1);
+
+    // 3. Inspecting unknown widget returns not_found gracefully
+    const notFoundRes = await tool.execute({
+      action: 'get_state',
+      widget_id: 'unknown-widget-99',
+      session_id: 'sess-turn-2',
+    });
+    const parsedNotFound = JSON.parse(notFoundRes);
+    expect(parsedNotFound.status).toBe('not_found');
+    expect(parsedNotFound.action).toBe('get_state');
+  });
 });
+
 

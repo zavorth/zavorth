@@ -125,6 +125,11 @@ export function createPrismStateBridgeScript(options: PrismStateBridgeScriptOpti
 
     set: function(newState, options) {
       return new Promise(function(resolve, reject) {
+        var active = hasUserActivation();
+        if (!active) {
+          return reject(new Error('State mutations require active user activation.'));
+        }
+
         var reqId = 'req_' + (++_reqCounter) + '_' + Date.now();
         _pendingRequests[reqId] = { resolve: resolve, reject: reject, kind: 'state' };
 
@@ -135,7 +140,9 @@ export function createPrismStateBridgeScript(options: PrismStateBridgeScriptOpti
           sessionId: SESSION_ID,
           tenantId: TENANT_ID,
           state: newState || {},
-          expectedVersion: options && options.expectedVersion
+          expectedVersion: options && options.expectedVersion,
+          ttlMs: options && options.ttlMs,
+          userActivation: active
         }, '*');
 
         setTimeout(function() {
@@ -149,6 +156,11 @@ export function createPrismStateBridgeScript(options: PrismStateBridgeScriptOpti
 
     patch: function(partialState, options) {
       return new Promise(function(resolve, reject) {
+        var active = hasUserActivation();
+        if (!active) {
+          return reject(new Error('State mutations require active user activation.'));
+        }
+
         var reqId = 'req_' + (++_reqCounter) + '_' + Date.now();
         _pendingRequests[reqId] = { resolve: resolve, reject: reject, kind: 'state' };
 
@@ -159,7 +171,9 @@ export function createPrismStateBridgeScript(options: PrismStateBridgeScriptOpti
           sessionId: SESSION_ID,
           tenantId: TENANT_ID,
           patch: partialState || {},
-          expectedVersion: options && options.expectedVersion
+          expectedVersion: options && options.expectedVersion,
+          ttlMs: options && options.ttlMs,
+          userActivation: active
         }, '*');
 
         setTimeout(function() {
@@ -268,9 +282,32 @@ export function createPrismStateBridgeScript(options: PrismStateBridgeScriptOpti
     }
   };
 
+  var ZavorthState = {
+    get: function(key) {
+      if (typeof key === 'string') return _state[key];
+      return _state;
+    },
+    set: function(key, value) {
+      if (typeof key === 'string') {
+        var patchObj = {};
+        patchObj[key] = value;
+        return PrismState.patch(patchObj);
+      }
+      if (typeof key === 'object' && key !== null) {
+        return PrismState.set(key);
+      }
+      return Promise.reject(new Error('Invalid key or state in ZavorthState.set'));
+    },
+    emitAction: function(actionId, payload) {
+      return PrismState.submitAction(actionId, payload);
+    }
+  };
+
+  window.ZavorthState = ZavorthState;
   window.PrismState = PrismState;
   window.ZavorthBridge = PrismState;
   window.zavorth = {
+    state: ZavorthState,
     prompt: {
       send: function(text) {
         return PrismState.sendPrompt(text);

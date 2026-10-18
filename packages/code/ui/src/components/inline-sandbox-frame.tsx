@@ -161,7 +161,8 @@ ${scriptTags}
             type: 'set',
             widgetId: _widgetId,
             sessionId: _sessionId,
-            state: newState || {}
+            state: newState || {},
+            userActivation: Boolean(typeof navigator !== 'undefined' && navigator.userActivation ? navigator.userActivation.isActive : true)
           }, '*');
         },
         patch: function(patch) {
@@ -170,7 +171,8 @@ ${scriptTags}
             type: 'patch',
             widgetId: _widgetId,
             sessionId: _sessionId,
-            patch: patch || {}
+            patch: patch || {},
+            userActivation: Boolean(typeof navigator !== 'undefined' && navigator.userActivation ? navigator.userActivation.isActive : true)
           }, '*');
         },
         subscribe: function(fn) {
@@ -201,9 +203,32 @@ ${scriptTags}
         }
       };
 
+      window.ZavorthState = {
+        get: function(key) {
+          return key ? _prismState[key] : _prismState;
+        },
+        set: function(key, value) {
+          if (navigator.userActivation && !navigator.userActivation.isActive) {
+            console.warn('[Zavorth Widget] State mutation rejected: requires active user activation.');
+            return;
+          }
+          if (typeof key === 'string') {
+            var patch = {};
+            patch[key] = value;
+            window.PrismState.patch(patch);
+          } else if (typeof key === 'object' && key !== null) {
+            window.PrismState.set(key);
+          }
+        },
+        emitAction: function(actionId, payload) {
+          return window.PrismState.submitAction(actionId, payload);
+        }
+      };
+
       window.ZavorthBridge = window.PrismState;
 
       window.zavorth = {
+        state: window.ZavorthState,
         prompt: {
           send: function(text) {
             dispatchPrompt(text);

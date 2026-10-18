@@ -31,6 +31,8 @@ export const PrismInboundSetSchema = z.object({
   tenantId: z.string().optional(),
   state: z.record(z.string(), z.unknown()),
   expectedVersion: z.number().int().nonnegative().optional(),
+  ttlMs: z.number().int().positive().optional(),
+  userActivation: z.boolean().optional(),
 });
 
 export const PrismInboundPatchSchema = z.object({
@@ -41,6 +43,8 @@ export const PrismInboundPatchSchema = z.object({
   tenantId: z.string().optional(),
   patch: z.record(z.string(), z.unknown()),
   expectedVersion: z.number().int().nonnegative().optional(),
+  ttlMs: z.number().int().positive().optional(),
+  userActivation: z.boolean().optional(),
 });
 
 export const PrismInboundSubscribeSchema = z.object({
@@ -188,3 +192,6 @@ export interface IPrismStateService extends IPrismStateBridgePort {
   subscribeToWidget(widgetId: string, sessionId: string, listener: (record: WidgetStateRecord) => void): () => void;
   getListenerCount(widgetId: string, sessionId: string): number;
 }
+
+export type IWidgetStateBridgeService = IPrismStateService;
+

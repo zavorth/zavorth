@@ -234,6 +234,15 @@ export class PrismStateService implements IPrismStateService {
     // 3. Emit on AgentRunRuntimeEventBus (canonical agent runtime bus)
     if (this.eventBus) {
       try {
+        await this.eventBus.emit('agent.widget.state_changed', {
+          widgetId: record.widgetId,
+          sessionId: record.sessionId,
+          tenantId: record.tenantId,
+          state: record.state,
+          version: record.version,
+          updatedAt: record.updatedAt,
+          expiresAt: record.expiresAt,
+        });
         await this.eventBus.emit('agent.widget.state', {
           widgetId: record.widgetId,
           sessionId: record.sessionId,
@@ -241,6 +250,7 @@ export class PrismStateService implements IPrismStateService {
           state: record.state,
           version: record.version,
           updatedAt: record.updatedAt,
+          expiresAt: record.expiresAt,
         });
       } catch (err) {
         logger.warn('[PrismStateService] Error emitting on AgentRunRuntimeEventBus', {
@@ -331,12 +341,30 @@ export class PrismStateService implements IPrismStateService {
         }
 
         case 'set': {
+          if (!message.userActivation) {
+            const errorMsg = 'State mutations from sandboxed widgets require active user activation.';
+            const response: PrismOutboundMessage = {
+              channel: PRISM_STATE_CHANNEL,
+              type: 'state_error',
+              widgetId: message.widgetId,
+              error: errorMsg,
+              code: 'SECURITY_HUMAN_INTERACTION_REQUIRED',
+            };
+            if (sender) sender.postMessage(response, '*');
+            return {
+              success: false,
+              code: 'SECURITY_HUMAN_INTERACTION_REQUIRED',
+              error: errorMsg,
+              response,
+            };
+          }
           const record = await this.setState({
             widgetId: message.widgetId,
             sessionId: message.sessionId,
             tenantId: message.tenantId,
             state: message.state,
             expectedVersion: message.expectedVersion,
+            ttlMs: message.ttlMs,
           });
           const response: PrismOutboundMessage = {
             channel: PRISM_STATE_CHANNEL,
@@ -353,12 +381,30 @@ export class PrismStateService implements IPrismStateService {
         }
 
         case 'patch': {
+          if (!message.userActivation) {
+            const errorMsg = 'State mutations from sandboxed widgets require active user activation.';
+            const response: PrismOutboundMessage = {
+              channel: PRISM_STATE_CHANNEL,
+              type: 'state_error',
+              widgetId: message.widgetId,
+              error: errorMsg,
+              code: 'SECURITY_HUMAN_INTERACTION_REQUIRED',
+            };
+            if (sender) sender.postMessage(response, '*');
+            return {
+              success: false,
+              code: 'SECURITY_HUMAN_INTERACTION_REQUIRED',
+              error: errorMsg,
+              response,
+            };
+          }
           const record = await this.patchState({
             widgetId: message.widgetId,
             sessionId: message.sessionId,
             tenantId: message.tenantId,
             patch: message.patch,
             expectedVersion: message.expectedVersion,
+            ttlMs: message.ttlMs,
           });
           const response: PrismOutboundMessage = {
             channel: PRISM_STATE_CHANNEL,
@@ -463,6 +509,26 @@ export class PrismStateService implements IPrismStateService {
             };
           }
 
+          // Anti-exploit: System command and shell injection defense
+          if (isSystemCommandOrInjection(message.text)) {
+            const errorMsg = 'System commands and command injection patterns are strictly forbidden from sandboxed widgets.';
+            const response: PrismOutboundMessage = {
+              channel: PRISM_STATE_CHANNEL,
+              type: 'prompt_ack',
+              widgetId: message.widgetId,
+              promptId: crypto.randomUUID(),
+              status: 'rejected',
+              error: errorMsg,
+            };
+            if (sender) sender.postMessage(response, '*');
+            return {
+              success: false,
+              code: 'SECURITY_SYSTEM_COMMAND_FORBIDDEN',
+              error: errorMsg,
+              response,
+            };
+          }
+
           const promptId = crypto.randomUUID();
           if (this.onPrompt) {
             await this.onPrompt(message.text.trim(), message.widgetId, message.sessionId);
@@ -495,6 +561,29 @@ export class PrismStateService implements IPrismStateService {
             return {
               success: false,
               code: 'SECURITY_HUMAN_INTERACTION_REQUIRED',
+              error: errorMsg,
+              response,
+            };
+          }
+
+          // Anti-exploit: System command and shell injection defense
+          if (
+            isSystemCommandOrInjection(message.action) ||
+            (typeof message.payload === 'string' && isSystemCommandOrInjection(message.payload))
+          ) {
+            const errorMsg = 'System commands and command injection patterns are strictly forbidden from sandboxed widgets.';
+            const response: PrismOutboundMessage = {
+              channel: PRISM_STATE_CHANNEL,
+              type: 'action_ack',
+              widgetId: message.widgetId,
+              actionId: crypto.randomUUID(),
+              status: 'rejected',
+              error: errorMsg,
+            };
+            if (sender) sender.postMessage(response, '*');
+            return {
+              success: false,
+              code: 'SECURITY_SYSTEM_COMMAND_FORBIDDEN',
               error: errorMsg,
               response,
             };
@@ -568,3 +657,20 @@ export class PrismStateService implements IPrismStateService {
     this.rateLimits.clear();
   }
 }
+
+export function isSystemCommandOrInjection(text: string): boolean {
+  if (!text || typeof text !== 'string') return false;
+  const trimmed = text.trim();
+  if (trimmed.startsWith('/')) return true;
+  const lower = trimmed.toLowerCase();
+  const dangerousPatterns = [
+    /\b(cmd(\.exe)?|powershell(\.exe)?|bash|sh|zsh)\b/,
+    /\b(rm\s+-rf|del\s+\/[fq]|rmdir\s+\/[sq])\b/,
+    /\b(exec|spawn|fork)\s*\(/,
+    /\b(curl|wget)\s+.*\|\s*(ba)?sh/,
+    /\b(system_command|run_command|os\.system)\b/,
+    /\b(cat\s+\/etc\/passwd|type\s+c:\\windows)\b/,
+  ];
+  return dangerousPatterns.some((pattern) => pattern.test(lower));
+}
+

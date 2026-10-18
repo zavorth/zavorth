@@ -10,6 +10,8 @@ import {
 import type { AgentRunRuntimeEventBus } from '../../execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import type { IPrismTemplateRepository } from '../../surface/application/contracts/IPrismTemplateRepository.js';
 import { PrismTemplateCatalog } from '../../surface/infrastructure/templates/PrismTemplateCatalog.js';
+import type { IPrismStateService } from '../../surface/application/contracts/IPrismStateBridge.js';
+import { PrismStateService } from '../../surface/application/services/PrismStateService.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
 
@@ -27,38 +29,52 @@ export const showWidgetTemplateEnum = z.enum([
   'map-view',
 ]);
 
-export const showWidgetSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, "Missing required argument 'title'."),
-  widget_code: z.string().optional().default(''),
-  template: showWidgetTemplateEnum.optional().default('html5-micro'),
-  externalScripts: z
-    .array(
-      z
-        .string()
-        .trim()
-        .url('Invalid URL format for externalScript.')
-        .refine((url) => url.startsWith('https://'), {
-          message: 'External script URLs must strictly use HTTPS protocol.',
-        }),
-    )
-    .optional()
-    .default([]),
-  size: z
-    .enum(['inline', 'compact', 'expanded', 'sm', 'md', 'lg', 'xl', 'full'])
-    .optional()
-    .default('inline'),
-  pin: z.boolean().optional().default(false),
-  report: z.record(z.string(), z.unknown()).optional(),
-  capabilities: z
-    .object({
-      netOrigins: z.array(z.string()).optional(),
-      tools: z.array(z.string()).optional(),
-    })
-    .optional(),
-});
+export const showWidgetSchema = z
+  .object({
+    action: z.enum(['render', 'get_state']).optional().default('render'),
+    widget_id: z.string().trim().optional(),
+    widgetId: z.string().trim().optional(),
+    session_id: z.string().trim().optional(),
+    tenant_id: z.string().trim().optional(),
+    title: z.string().trim().optional(),
+    widget_code: z.string().optional().default(''),
+    template: showWidgetTemplateEnum.optional().default('html5-micro'),
+    externalScripts: z
+      .array(
+        z
+          .string()
+          .trim()
+          .url('Invalid URL format for externalScript.')
+          .refine((url) => url.startsWith('https://'), {
+            message: 'External script URLs must strictly use HTTPS protocol.',
+          }),
+      )
+      .optional()
+      .default([]),
+    size: z
+      .enum(['inline', 'compact', 'expanded', 'sm', 'md', 'lg', 'xl', 'full'])
+      .optional()
+      .default('inline'),
+    pin: z.boolean().optional().default(false),
+    report: z.record(z.string(), z.unknown()).optional(),
+    capabilities: z
+      .object({
+        netOrigins: z.array(z.string()).optional(),
+        tools: z.array(z.string()).optional(),
+      })
+      .optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.action === 'get_state') {
+        return Boolean(data.widget_id || data.widgetId);
+      }
+      return Boolean(data.title && data.title.trim().length > 0);
+    },
+    {
+      message: "Missing required argument 'title' for action 'render', or 'widget_id' for action 'get_state'.",
+    },
+  );
 
 export type ShowWidgetInput = z.infer<typeof showWidgetSchema>;
 
@@ -78,6 +94,19 @@ export class ShowWidgetTool extends BaseTool {
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
     properties: {
+      action: {
+        type: 'string',
+        enum: ['render', 'get_state'],
+        description: "Operation kind: 'render' (default) to render visual widget, or 'get_state' to inspect persisted state of a widget across turns.",
+      },
+      widget_id: {
+        type: 'string',
+        description: "Target widget identifier (required for 'get_state', optional for 'render').",
+      },
+      session_id: {
+        type: 'string',
+        description: "Session identifier partition for widget state lookup (defaults to current session).",
+      },
       title: {
         type: 'string',
         description: 'Concise display title for the widget chrome.',
@@ -138,6 +167,9 @@ export class ShowWidgetTool extends BaseTool {
     private readonly templateCatalog: IPrismTemplateRepository = ServiceRegistry.has(ServiceTokens.PrismTemplateCatalog)
       ? ServiceRegistry.get(ServiceTokens.PrismTemplateCatalog)
       : PrismTemplateCatalog.getInstance(),
+    private readonly stateService: IPrismStateService = ServiceRegistry.has(ServiceTokens.PrismStateService)
+      ? ServiceRegistry.get(ServiceTokens.PrismStateService)
+      : PrismStateService.getInstance(),
   ) {
     super();
   }
@@ -186,7 +218,7 @@ export class ShowWidgetTool extends BaseTool {
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
-    if (!args.title || typeof args.title !== 'string' || !args.title.trim()) {
+    if (args.action !== 'get_state' && (!args.title || typeof args.title !== 'string' || !args.title.trim())) {
       return JSON.stringify({
         status: 'error',
         message: "Missing required argument 'title'.",
@@ -201,6 +233,35 @@ export class ShowWidgetTool extends BaseTool {
       });
     }
 
+    if (parseResult.data.action === 'get_state') {
+      const targetWidgetId = (parseResult.data.widget_id || parseResult.data.widgetId)!;
+      const sessionId = parseResult.data.session_id || 'default';
+      const tenantId = parseResult.data.tenant_id || 'default';
+      const stateRecord = await this.stateService.getState(targetWidgetId, sessionId, tenantId);
+
+      if (!stateRecord) {
+        return JSON.stringify({
+          status: 'not_found',
+          action: 'get_state',
+          widgetId: targetWidgetId,
+          sessionId,
+          message: `No active state found for widget '${targetWidgetId}'.`,
+        });
+      }
+
+      return JSON.stringify({
+        status: 'success',
+        action: 'get_state',
+        widgetId: targetWidgetId,
+        sessionId: stateRecord.sessionId,
+        tenantId: stateRecord.tenantId,
+        state: stateRecord.state,
+        version: stateRecord.version,
+        updatedAt: stateRecord.updatedAt,
+        expiresAt: stateRecord.expiresAt,
+      });
+    }
+
     const {
       title,
       widget_code: widgetCode,
@@ -212,7 +273,7 @@ export class ShowWidgetTool extends BaseTool {
       capabilities,
     } = parseResult.data;
 
-    const widgetId = `widget_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const widgetId = parseResult.data.widget_id || parseResult.data.widgetId || `widget_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     let finalHtml = '';
     let finalCss = '';
     let finalJsFunctions = '';

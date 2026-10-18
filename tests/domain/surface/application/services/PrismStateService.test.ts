@@ -71,6 +71,7 @@ describe('PrismStateService - Secure State Bridge & Runtime Bus Integration', ()
         sessionId: 'session-42',
         tenantId: 'tenant-acme',
         state: { selectedMetric: 'cpu', threshold: 85 },
+        userActivation: true,
       },
       mockSender,
     );
@@ -88,14 +89,16 @@ describe('PrismStateService - Secure State Bridge & Runtime Bus Integration', ()
     expect(outbound.version).toBe(1);
     expect(outbound.state).toEqual({ selectedMetric: 'cpu', threshold: 85 });
 
-    // 2. Canonical event bus received 'agent.widget.state'
-    expect(mockEventBus.emit).toHaveBeenCalledTimes(1);
-    expect(emittedEvents).toHaveLength(1);
-    expect(emittedEvents[0].type).toBe('agent.widget.state');
+    // 2. Canonical event bus received 'agent.widget.state_changed' and 'agent.widget.state'
+    expect(mockEventBus.emit).toHaveBeenCalledTimes(2);
+    expect(emittedEvents).toHaveLength(2);
+    expect(emittedEvents[0].type).toBe('agent.widget.state_changed');
     expect(emittedEvents[0].payload?.widgetId).toBe('chart-1');
     expect(emittedEvents[0].payload?.sessionId).toBe('session-42');
     expect(emittedEvents[0].payload?.tenantId).toBe('tenant-acme');
     expect(emittedEvents[0].payload?.version).toBe(1);
+    expect(emittedEvents[1].type).toBe('agent.widget.state');
+    expect(emittedEvents[1].payload?.widgetId).toBe('chart-1');
 
     // 3. Runtime State Bus received dispatched domain event
     expect(mockStateBusDispatcher.dispatch).toHaveBeenCalledTimes(1);
@@ -111,6 +114,30 @@ describe('PrismStateService - Secure State Bridge & Runtime Bus Integration', ()
       },
       source: 'prism-state-bridge',
     });
+  });
+
+  it('rejects postMessage set and patch when userActivation is missing', async () => {
+    const setResult = await service.handlePostMessage({
+      channel: PRISM_STATE_CHANNEL,
+      type: 'set',
+      widgetId: 'spam-widget',
+      sessionId: 'sess-1',
+      state: { flooded: true },
+      // userActivation: false/missing
+    });
+    expect(setResult.success).toBe(false);
+    expect(setResult.code).toBe('SECURITY_HUMAN_INTERACTION_REQUIRED');
+
+    const patchResult = await service.handlePostMessage({
+      channel: PRISM_STATE_CHANNEL,
+      type: 'patch',
+      widgetId: 'spam-widget',
+      sessionId: 'sess-1',
+      patch: { flooded: true },
+      // userActivation: false/missing
+    });
+    expect(patchResult.success).toBe(false);
+    expect(patchResult.code).toBe('SECURITY_HUMAN_INTERACTION_REQUIRED');
   });
 
   it('handles inbound patch and delivers real-time updates to local and remote subscribers', async () => {
@@ -152,6 +179,7 @@ describe('PrismStateService - Secure State Bridge & Runtime Bus Integration', ()
       widgetId: 'table-grid',
       sessionId: 'session-10',
       patch: { page: 2 },
+      userActivation: true,
     });
 
     expect(patchResult.success).toBe(true);
@@ -238,5 +266,11 @@ describe('PrismStateService - Secure State Bridge & Runtime Bus Integration', ()
     expect(resolved).toBeDefined();
     expect(typeof resolved.getState).toBe('function');
     expect(typeof resolved.handlePostMessage).toBe('function');
+
+    expect(ServiceRegistry.has(ServiceTokens.WidgetStateBridgeService)).toBe(true);
+    const widgetBridgeResolved = ServiceRegistry.get(ServiceTokens.WidgetStateBridgeService);
+    expect(widgetBridgeResolved).toBeDefined();
+    expect(widgetBridgeResolved).toBe(resolved);
   });
 });
+

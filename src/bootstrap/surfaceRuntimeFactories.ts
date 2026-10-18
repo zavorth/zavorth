@@ -69,6 +69,9 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       : null;
     return PrismStateService.getInstance({ eventBus });
   });
+  ServiceRegistry.registerOnce(ServiceTokens.WidgetStateBridgeService, (resolver) => {
+    return resolver.get(ServiceTokens.PrismStateService);
+  });
   registerOnce(ServiceTokens.CoreOrchestrator, (resolver) =>
     new CoreOrchestrator(
       foundation.logRepo,

@@ -41,6 +41,7 @@ export interface WidgetStateRecord {
   readonly state: Record<string, unknown>;
   readonly version: number;
   readonly updatedAt: string;
+  readonly expiresAt?: string | null;
 }
 
 export interface SetWidgetStateInput {
@@ -49,6 +50,7 @@ export interface SetWidgetStateInput {
   readonly tenantId?: string;
   readonly state: Record<string, unknown>;
   readonly expectedVersion?: number;
+  readonly ttlMs?: number;
 }
 
 export interface PatchWidgetStateInput {
@@ -57,6 +59,7 @@ export interface PatchWidgetStateInput {
   readonly tenantId?: string;
   readonly patch: Record<string, unknown>;
   readonly expectedVersion?: number;
+  readonly ttlMs?: number;
 }
 
 export class WidgetStateVersionConflictError extends Error {
@@ -104,6 +107,7 @@ interface SqliteWidgetStateRow {
   state_json: string;
   version: number;
   updated_at: string;
+  expires_at?: string | null;
 }
 
 export class SurfaceWidgetStore {
@@ -157,10 +161,17 @@ export class SurfaceWidgetStore {
         state_json TEXT NOT NULL,
         version INTEGER NOT NULL DEFAULT 1,
         updated_at TEXT NOT NULL,
+        expires_at TEXT,
         PRIMARY KEY (widget_id, session_id, tenant_id)
       );
       CREATE INDEX IF NOT EXISTS idx_widget_state_session_tenant ON zavorth_widget_state(session_id, tenant_id);
     `);
+
+    try {
+      this.db.exec('ALTER TABLE zavorth_widget_state ADD COLUMN expires_at TEXT;');
+    } catch {
+      // Column already present in existing database
+    }
   }
 
   private mapRowToWidget(row: SqliteWidgetRow): PinnedWidget {
@@ -323,6 +334,7 @@ export class SurfaceWidgetStore {
       state,
       version: row.version,
       updatedAt: row.updated_at,
+      expiresAt: row.expires_at ?? null,
     };
   }
 
@@ -336,12 +348,23 @@ export class SurfaceWidgetStore {
       .get(widgetId, sessionId, tenantId) as SqliteWidgetStateRow | undefined;
 
     if (!row) return null;
+
+    if (row.expires_at && new Date(row.expires_at).getTime() <= this.clock().getTime()) {
+      this.db
+        .prepare('DELETE FROM zavorth_widget_state WHERE widget_id = ? AND session_id = ? AND tenant_id = ?')
+        .run(widgetId, sessionId, tenantId);
+      return null;
+    }
+
     return this.mapRowToWidgetState(row);
   }
 
   public async setWidgetState(input: SetWidgetStateInput): Promise<WidgetStateRecord> {
     const tenantId = input.tenantId?.trim() || 'default';
     const nowIso = this.clock().toISOString();
+    const expiresAtIso = typeof input.ttlMs === 'number' && input.ttlMs > 0
+      ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
+      : null;
     const serialized = JSON.stringify(input.state);
     const byteSize = Buffer.byteLength(serialized, 'utf8');
 
@@ -361,9 +384,9 @@ export class SurfaceWidgetStore {
         const nextVersion = existing.version + 1;
         this.db
           .prepare(
-            'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
+            'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ?, expires_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
           )
-          .run(serialized, nextVersion, nowIso, input.widgetId, input.sessionId, tenantId);
+          .run(serialized, nextVersion, nowIso, expiresAtIso, input.widgetId, input.sessionId, tenantId);
 
         return {
           widgetId: input.widgetId,
@@ -372,6 +395,7 @@ export class SurfaceWidgetStore {
           state: input.state,
           version: nextVersion,
           updatedAt: nowIso,
+          expiresAt: expiresAtIso,
         };
       } else {
         if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
@@ -380,9 +404,9 @@ export class SurfaceWidgetStore {
         const initialVersion = 1;
         this.db
           .prepare(
-            'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+            'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
           )
-          .run(input.widgetId, input.sessionId, tenantId, serialized, initialVersion, nowIso);
+          .run(input.widgetId, input.sessionId, tenantId, serialized, initialVersion, nowIso, expiresAtIso);
 
         return {
           widgetId: input.widgetId,
@@ -391,6 +415,7 @@ export class SurfaceWidgetStore {
           state: input.state,
           version: initialVersion,
           updatedAt: nowIso,
+          expiresAt: expiresAtIso,
         };
       }
     });
@@ -409,6 +434,7 @@ export class SurfaceWidgetStore {
 
       let currentState: Record<string, unknown> = {};
       let nextVersion = 1;
+      let expiresAtIso: string | null = null;
 
       if (existing) {
         if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
@@ -420,11 +446,17 @@ export class SurfaceWidgetStore {
           currentState = {};
         }
         nextVersion = existing.version + 1;
+        expiresAtIso = typeof input.ttlMs === 'number' && input.ttlMs > 0
+          ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
+          : (existing.expires_at ?? null);
       } else {
         if (input.expectedVersion !== undefined && input.expectedVersion !== 0) {
           throw new WidgetStateVersionConflictError(input.widgetId, 0, input.expectedVersion);
         }
         nextVersion = 1;
+        expiresAtIso = typeof input.ttlMs === 'number' && input.ttlMs > 0
+          ? new Date(this.clock().getTime() + input.ttlMs).toISOString()
+          : null;
       }
 
       const mergedState = { ...currentState, ...input.patch };
@@ -438,15 +470,15 @@ export class SurfaceWidgetStore {
       if (existing) {
         this.db
           .prepare(
-            'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
+            'UPDATE zavorth_widget_state SET state_json = ?, version = ?, updated_at = ?, expires_at = ? WHERE widget_id = ? AND session_id = ? AND tenant_id = ?',
           )
-          .run(serialized, nextVersion, nowIso, input.widgetId, input.sessionId, tenantId);
+          .run(serialized, nextVersion, nowIso, expiresAtIso, input.widgetId, input.sessionId, tenantId);
       } else {
         this.db
           .prepare(
-            'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+            'INSERT INTO zavorth_widget_state (widget_id, session_id, tenant_id, state_json, version, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
           )
-          .run(input.widgetId, input.sessionId, tenantId, serialized, nextVersion, nowIso);
+          .run(input.widgetId, input.sessionId, tenantId, serialized, nextVersion, nowIso, expiresAtIso);
       }
 
       return {
@@ -456,6 +488,7 @@ export class SurfaceWidgetStore {
         state: mergedState,
         version: nextVersion,
         updatedAt: nowIso,
+        expiresAt: expiresAtIso,
       };
     });
 
@@ -478,13 +511,22 @@ export class SurfaceWidgetStore {
     sessionId: string,
     tenantId = 'default',
   ): Promise<readonly WidgetStateRecord[]> {
+    const nowIso = this.clock().toISOString();
     const rows = this.db
       .prepare(
-        'SELECT * FROM zavorth_widget_state WHERE session_id = ? AND tenant_id = ? ORDER BY updated_at DESC',
+        'SELECT * FROM zavorth_widget_state WHERE session_id = ? AND tenant_id = ? AND (expires_at IS NULL OR expires_at > ?) ORDER BY updated_at DESC',
       )
-      .all(sessionId, tenantId) as SqliteWidgetStateRow[];
+      .all(sessionId, tenantId, nowIso) as SqliteWidgetStateRow[];
 
     return rows.map((row) => this.mapRowToWidgetState(row));
+  }
+
+  public pruneExpiredStates(): number {
+    const nowIso = this.clock().toISOString();
+    const info = this.db
+      .prepare('DELETE FROM zavorth_widget_state WHERE expires_at IS NOT NULL AND expires_at <= ?')
+      .run(nowIso);
+    return info.changes;
   }
 
   public close(): void {

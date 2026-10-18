@@ -182,6 +182,7 @@ export type AgentRunRuntimeEventType =
   | 'agent.adapter.proof.required'
   | 'agent.widget.stream'
   | 'agent.widget.state'
+  | 'agent.widget.state_changed'
   | 'agent.session.compacted'
   | 'agent.subsession.reported';
 

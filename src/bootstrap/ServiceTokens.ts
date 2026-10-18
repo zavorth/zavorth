@@ -65,7 +65,7 @@ import type { ZavorthPersistentApprovalPolicyService } from '../domain/governanc
 import type { DistributedRelayControlService } from '../services/distributed/DistributedRelayControlService.js';
 import type { ChatWidgetStreamingService } from '../domain/surface/application/services/ChatWidgetStreamingService.js';
 import type { IPrismTemplateRepository } from '../domain/surface/application/contracts/IPrismTemplateRepository.js';
-import type { IPrismStateService } from '../domain/surface/application/contracts/IPrismStateBridge.js';
+import type { IPrismStateService, IWidgetStateBridgeService } from '../domain/surface/application/contracts/IPrismStateBridge.js';
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import type { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
 import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
@@ -352,6 +352,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.PrismStateService'),
     description: 'PrismStateService',
   } as ServiceToken<IPrismStateService>,
+  WidgetStateBridgeService: {
+    id: Symbol.for('zavorth.WidgetStateBridgeService'),
+    description: 'WidgetStateBridgeService',
+  } as ServiceToken<IWidgetStateBridgeService>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();
