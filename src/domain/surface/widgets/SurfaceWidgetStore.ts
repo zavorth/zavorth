@@ -507,6 +507,17 @@ export class SurfaceWidgetStore {
     return info.changes > 0;
   }
 
+  public async deleteSessionStates(
+    sessionId: string,
+    tenantId = 'default',
+  ): Promise<number> {
+    const info = this.db
+      .prepare('DELETE FROM zavorth_widget_state WHERE session_id = ? AND tenant_id = ?')
+      .run(sessionId, tenantId);
+
+    return info.changes;
+  }
+
   public async listWidgetStates(
     sessionId: string,
     tenantId = 'default',

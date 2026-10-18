@@ -247,7 +247,24 @@ describe('PrismStateService - Secure State Bridge & Runtime Bus Integration', ()
     ).rejects.toThrow(/Rate limit exceeded/);
   });
 
-  it('is resolved via ServiceTokens.PrismStateService in IoC container', () => {
+  it('is resolved via ServiceTokens.PrismStateService in IoC container and dispatches over runtime buses', async () => {
+    PrismStateService.resetInstance();
+    const processedMessages: Array<Record<string, unknown>> = [];
+    const mockCoreOrchestrator = {
+      processMessage: jest.fn(async (msg: Record<string, unknown>) => {
+        processedMessages.push(msg);
+      }),
+    };
+    ServiceRegistry.register(ServiceTokens.CoreOrchestrator, mockCoreOrchestrator as any);
+
+    const emittedRuntimeEvents: Array<{ type: string; payload?: Record<string, unknown> }> = [];
+    const mockBus: AgentRunRuntimeEventBus = {
+      emit: jest.fn(async (type, payload) => {
+        emittedRuntimeEvents.push({ type, payload });
+      }),
+    };
+    ServiceRegistry.register(ServiceTokens.AgentRunRuntimeEventBus, mockBus);
+
     const mockDeps: any = {
       foundation: {
         taskManager: {},
@@ -256,6 +273,7 @@ describe('PrismStateService - Secure State Bridge & Runtime Bus Integration', ()
       },
       botGateway: {
         getSurfaceTaskDispatcher: () => ({}),
+        getPermissionService: () => ({}),
       },
     };
 
@@ -271,6 +289,64 @@ describe('PrismStateService - Secure State Bridge & Runtime Bus Integration', ()
     const widgetBridgeResolved = ServiceRegistry.get(ServiceTokens.WidgetStateBridgeService);
     expect(widgetBridgeResolved).toBeDefined();
     expect(widgetBridgeResolved).toBe(resolved);
+
+    // 1. Verify mutation triggers event on AgentRunRuntimeEventBus
+    await resolved.setState({
+      widgetId: 'ioc-widget-1',
+      sessionId: 'session-ioc',
+      state: { key: 'val' },
+    });
+
+    expect(emittedRuntimeEvents.some((e) => e.type === 'agent.widget.state')).toBe(true);
+
+    // 2. Verify onAction and onPrompt forward to CoreOrchestrator
+    const postResult = await resolved.handlePostMessage({
+      channel: PRISM_STATE_CHANNEL,
+      type: 'prompt',
+      widgetId: 'ioc-widget-1',
+      sessionId: 'session-ioc',
+      text: 'Hello from widget',
+      userActivation: true,
+    });
+    expect(postResult.success).toBe(true);
+    expect(processedMessages.some((m) => m.rawText === 'Hello from widget')).toBe(true);
+
+    const actionResult = await resolved.handlePostMessage({
+      channel: PRISM_STATE_CHANNEL,
+      type: 'action',
+      widgetId: 'ioc-widget-1',
+      sessionId: 'session-ioc',
+      action: 'submit-filter',
+      payload: { filter: 'active' },
+      userActivation: true,
+    });
+    expect(actionResult.success).toBe(true);
+    expect(processedMessages.some((m) => typeof m.rawText === 'string' && m.rawText.includes('submit-filter'))).toBe(true);
+  });
+
+  it('supports session lifecycle destruction via deleteSessionStates', async () => {
+    await service.setState({
+      widgetId: 'w1',
+      sessionId: 'sess-to-delete',
+      state: { a: 1 },
+    });
+    await service.setState({
+      widgetId: 'w2',
+      sessionId: 'sess-to-delete',
+      state: { b: 2 },
+    });
+    await service.setState({
+      widgetId: 'w3',
+      sessionId: 'other-sess',
+      state: { c: 3 },
+    });
+
+    const deleted = await service.deleteSessionStates('sess-to-delete');
+    expect(deleted).toBe(2);
+
+    expect(await service.getState('w1', 'sess-to-delete')).toBeNull();
+    expect(await service.getState('w2', 'sess-to-delete')).toBeNull();
+    expect(await service.getState('w3', 'other-sess')).not.toBeNull();
   });
 });
 

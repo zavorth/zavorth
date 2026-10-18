@@ -149,6 +149,28 @@ export class PrismStateService implements IPrismStateService {
     return deleted;
   }
 
+  public async deleteSessionStates(
+    sessionId: string,
+    tenantId = 'default',
+  ): Promise<number> {
+    const deletedCount = await this.widgetStore.deleteSessionStates(sessionId, tenantId);
+    for (const key of Array.from(this.subscribers.keys())) {
+      if (key.startsWith(`${sessionId}:`)) {
+        this.subscribers.delete(key);
+      }
+    }
+    for (const key of Array.from(this.remoteSubscribers.keys())) {
+      if (key.startsWith(`${sessionId}:`)) {
+        this.remoteSubscribers.delete(key);
+      }
+    }
+    return deletedCount;
+  }
+
+  public async pruneExpiredStates(): Promise<number> {
+    return this.widgetStore.pruneExpiredStates();
+  }
+
   public async listStates(
     sessionId: string,
     tenantId = 'default',

@@ -38,7 +38,16 @@ import { ChatWidgetStreamingService } from '../domain/surface/application/servic
 import { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
 import { PrismTemplateCatalog } from '../domain/surface/infrastructure/templates/PrismTemplateCatalog.js';
-import { PrismStateService } from '../domain/surface/application/services/PrismStateService.js';
+import {
+  PrismStateService,
+  type PrismRuntimeStateBusDispatcher,
+} from '../domain/surface/application/services/PrismStateService.js';
+import { ZavorthRuntimeStateBusService } from '../services/ZavorthRuntimeStateBusService.js';
+import type {
+  AgentRunRuntimeEventBus,
+  AgentRunRuntimeEventType,
+} from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+import { logger } from '../logger.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
@@ -59,6 +68,29 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   }
   registerSurfaceRuntimeGovernanceFactories();
   registerOnce(ServiceTokens.A2UIService, () => new ZavorthA2UIService());
+  ServiceRegistry.registerOnce(ServiceTokens.AgentRunRuntimeEventBus, () => {
+    const listeners = new Set<(type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>>();
+    return {
+      emit: async (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => {
+        for (const listener of listeners) {
+          try {
+            await listener(type, payload);
+          } catch (err) {
+            logger.warn('[AgentRunRuntimeEventBus] Listener invocation error', {
+              type,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          }
+        }
+      },
+      subscribe: (listener: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      snapshot: () => ({ listenerCount: listeners.size }),
+    };
+  });
+  ServiceRegistry.registerOnce(ServiceTokens.ZavorthRuntimeStateBusService, () => new ZavorthRuntimeStateBusService());
   ServiceRegistry.registerOnce(ServiceTokens.ChatWidgetStreamingService, () => ChatWidgetStreamingService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
@@ -67,7 +99,68 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)
       ? resolver.get(ServiceTokens.AgentRunRuntimeEventBus)
       : null;
-    return PrismStateService.getInstance({ eventBus });
+    const stateBus = resolver.has(ServiceTokens.ZavorthRuntimeStateBusService)
+      ? resolver.get(ServiceTokens.ZavorthRuntimeStateBusService)
+      : null;
+
+    const stateBusDispatcher: PrismRuntimeStateBusDispatcher = {
+      dispatch: async (action) => {
+        if (stateBus) {
+          stateBus.dispatch({
+            type: 'surface-event',
+            source: action.source ?? 'prism-state-bridge',
+            payload: {
+              metadata: {
+                domain: action.domain,
+                action: action.action,
+                payload: action.payload,
+              },
+            },
+          });
+        }
+      },
+    };
+
+    const onPrompt = async (text: string, _widgetId: string, sessionId: string) => {
+      if (resolver.has(ServiceTokens.CoreOrchestrator)) {
+        const coreOrchestrator = resolver.get(ServiceTokens.CoreOrchestrator);
+        await coreOrchestrator.processMessage({
+          platform: 'api',
+          userId: 'user',
+          chatId: sessionId,
+          isGroup: false,
+          rawText: text,
+          reply: async () => {},
+          editMessage: async () => {},
+        });
+      }
+    };
+
+    const onAction = async (action: string, payload: unknown, _widgetId: string, sessionId: string) => {
+      if (resolver.has(ServiceTokens.CoreOrchestrator)) {
+        const coreOrchestrator = resolver.get(ServiceTokens.CoreOrchestrator);
+        const actionPayloadText = typeof payload === 'object' && payload !== null
+          ? JSON.stringify(payload)
+          : String(payload ?? '');
+        const messageText = actionPayloadText ? `[Action: ${action}] ${actionPayloadText}` : `[Action: ${action}]`;
+        await coreOrchestrator.processMessage({
+          platform: 'api',
+          userId: 'user',
+          chatId: sessionId,
+          isGroup: false,
+          rawText: messageText,
+          reply: async () => {},
+          editMessage: async () => {},
+        });
+      }
+    };
+
+    return PrismStateService.getInstance({
+      eventBus,
+      stateBusDispatcher,
+      onPrompt,
+      onAction,
+    });
   });
   ServiceRegistry.registerOnce(ServiceTokens.WidgetStateBridgeService, (resolver) => {
     return resolver.get(ServiceTokens.PrismStateService);

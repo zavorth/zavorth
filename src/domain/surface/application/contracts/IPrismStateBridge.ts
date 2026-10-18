@@ -184,6 +184,8 @@ export interface IPrismStateBridgePort {
   setState(input: SetWidgetStateInput): Promise<WidgetStateRecord>;
   patchState(input: PatchWidgetStateInput): Promise<WidgetStateRecord>;
   deleteState(widgetId: string, sessionId: string, tenantId?: string): Promise<boolean>;
+  deleteSessionStates(sessionId: string, tenantId?: string): Promise<number>;
+  pruneExpiredStates(): Promise<number>;
   listStates(sessionId: string, tenantId?: string): Promise<readonly WidgetStateRecord[]>;
 }
 

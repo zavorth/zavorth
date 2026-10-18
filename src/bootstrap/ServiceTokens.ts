@@ -69,6 +69,7 @@ import type { IPrismStateService, IWidgetStateBridgeService } from '../domain/su
 import type { IdleCompactionService } from '../domain/execution/application/services/IdleCompactionService.js';
 import type { NestedSessionReporter } from '../domain/execution/application/services/NestedSessionReporter.js';
 import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
+import type { ZavorthRuntimeStateBusService } from '../services/ZavorthRuntimeStateBusService.js';
 
 export interface ServiceToken<_T> {
   readonly id: symbol;
@@ -356,6 +357,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.WidgetStateBridgeService'),
     description: 'WidgetStateBridgeService',
   } as ServiceToken<IWidgetStateBridgeService>,
+  ZavorthRuntimeStateBusService: {
+    id: Symbol.for('zavorth.ZavorthRuntimeStateBusService'),
+    description: 'ZavorthRuntimeStateBusService',
+  } as ServiceToken<ZavorthRuntimeStateBusService>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();
