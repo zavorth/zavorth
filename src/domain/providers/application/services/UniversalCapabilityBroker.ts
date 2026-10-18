@@ -33,6 +33,14 @@ import type { IVisionDistillerEngine } from '../../domain/ports/IVisionDistiller
 import { UniversalVisionDistillerEngine } from './UniversalVisionDistillerEngine.js';
 import { StructuredOutputBoundary } from '../../infrastructure/llm/StructuredOutputBoundary.js';
 import {
+  negotiateConstrainedDecoding,
+  type ConstrainedDecodingPlan,
+} from '../../infrastructure/llm/constrained/ConstrainedDecodingNegotiator.js';
+import {
+  CONSTRAINED_DECODING_RECEIPT_METADATA_KEY,
+  type ConstrainedDecodingInspectionInputs,
+} from '../../domain/contracts/ConstrainedDecoding.js';
+import {
   assessToolCallBatch,
   buildToolCallReflectionPrompt,
   isTruncatedToolOutput,
@@ -44,6 +52,14 @@ const EMULATION_FORMAT_HINT = '__zavorth_emulated_tools__';
 
 export interface UniversalCapabilityBrokerOptions {
   providerType?: string;
+  /** F9: protocol family consumed by constrained-decoding capability inspection. */
+  protocolFamily?: string;
+  /** F9: deployment-level structured-output support (JSON-schema constraints). */
+  structuredOutput?: boolean;
+  /** F9: deployment-level native tool support evidence. */
+  supportsNativeTools?: boolean;
+  /** F9: deployment-level grammar endpoints (GBNF / guided_*). */
+  deploymentGrammarSupport?: boolean;
   injectEmulationPrompt?: boolean;
   injectMinimalHint?: boolean;
   compressContext?: boolean;
@@ -74,6 +90,8 @@ interface CanonicalRequestPreparation {
   readonly interceptorCtx: CapabilityCompensationContext;
   /** Request-phase tool-interaction decision reused by the reflection retry. */
   readonly toolPlan?: ToolInteractionPlan;
+  /** F9 constrained-decoding plan; null when not requested. */
+  readonly constrainedPlan?: ConstrainedDecodingPlan | null;
 }
 
 /**
@@ -169,6 +187,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
           forceMinimalHint: this.runtime.injectMinimalHint === true,
         })
       : undefined;
+    const constrainedPlan = this.resolveConstrainedDecodingPlan(tools, options, modelDef);
 
     // 1. Vision & Media Distiller for non-multimodal models
     const visionPrepared = await this.maybeApplyVisionPolyfill(messages, modelDef, receipts);
@@ -225,6 +244,7 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       extraction,
       finalMessages,
       toolPlan,
+      constrainedPlan,
       interceptorCtx,
     };
   }
@@ -297,6 +317,18 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
       providerId: providerName,
       modelId: modelName,
     });
+
+    // 8a. Constrained decoding execution receipt (F9): records whether the
+    // route honored the native constraint or kept the declarative fallback.
+    if (prepared.constrainedPlan) {
+      processed = {
+        ...processed,
+        metadata: {
+          ...(processed.metadata || {}),
+          [CONSTRAINED_DECODING_RECEIPT_METADATA_KEY]: prepared.constrainedPlan.receipt,
+        },
+      };
+    }
 
     // 8b. Pluggable capability interceptors (response phase)
     for (const interceptor of this.interceptors) {
@@ -385,6 +417,30 @@ export class UniversalCapabilityBroker implements ICapabilityCompensationBroker 
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Resolves the constrained-decoding plan for one call. Additive to the
+   * compensation pipeline: it only decides whether the route can honor a
+   * native constraint ('native_constrained') or must keep the declarative
+   * dialect path ('dsl_fallback').
+   */
+  protected resolveConstrainedDecodingPlan(
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined,
+    modelDef: ModelDefinition | null,
+  ): ConstrainedDecodingPlan | null {
+    const request = options?.constrainedDecoding;
+    if (!request?.enabled) {
+      return null;
+    }
+    const inspection: ConstrainedDecodingInspectionInputs = {
+      protocolFamily: this.runtime.protocolFamily,
+      structuredOutput: modelDef?.structured_output ?? this.runtime.structuredOutput,
+      supportsNativeTools: modelDef?.tool_call ?? this.runtime.supportsNativeTools,
+      deploymentGrammarSupport: this.runtime.deploymentGrammarSupport,
+    };
+    return negotiateConstrainedDecoding({ request, tools, inspection });
   }
 
   protected async maybeApplyVisionPolyfill(

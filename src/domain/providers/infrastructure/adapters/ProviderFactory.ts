@@ -156,6 +156,7 @@ export class ProviderFactory {
     const guarded = wrapLlmProviderWithEgressGuard(provider);
     const decorated = new EmulatedToolCallingProviderDecorator(guarded, {
       providerType: target.providerName,
+      protocolFamily: providerCatalogRegistry.get(target.providerName)?.protocol,
       compressContext: process.env.ZAVORTH_COMPRESS_CONTEXT === '1',
       modelResolver: (modelName?: string) => DynamicModelCatalogService.getModel(modelName || '', target.providerName),
     });
