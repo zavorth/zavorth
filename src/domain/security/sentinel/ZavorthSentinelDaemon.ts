@@ -9,7 +9,6 @@ export interface SentinelDaemonOptions {
   socketPath?: string;
   authToken?: string;
   storageDir?: string;
-  allowInProcessFallback?: boolean;
 }
 
 export interface SentinelIpcMessage {

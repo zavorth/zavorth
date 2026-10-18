@@ -18,7 +18,20 @@ export interface SentinelHarnessStatus {
   pid: number | null;
   startedAt: string | null;
   lastError: string | null;
-  mode: 'in-process-supervisor';
+  mode: 'in-process-supervisor' | 'out-of-process-supervisor';
+}
+
+/** Connection facts of a supervised external sentinel daemon process. */
+export interface SentinelExternalDaemonBinding {
+  readonly socketPath: string;
+  readonly authToken: string;
+  readonly daemonPid: number;
+}
+
+/** Supervisor port implemented by the out-of-process launcher adapter. */
+export interface SentinelDaemonSupervisorPort {
+  start(): Promise<SentinelExternalDaemonBinding>;
+  stop(): Promise<void>;
 }
 
 /**
@@ -28,14 +41,17 @@ export interface SentinelHarnessStatus {
  * and the persona bridge so every surface (CLI, channels, personas, transactions)
  * shares the same security authority instead of constructing private, silent twins.
  *
- * The daemon runs in-process as a supervised net server bound to a local
- * socket/pipe; out-of-process hard isolation remains the confidential-VM class
- * evolution, without pretending parity here.
+ * Production compositions supervise the daemon OUT-OF-PROCESS through the
+ * SentinelDaemonSupervisorPort (spawned host, credential handshake, physical
+ * pid-isolation verification). The in-process supervisor mode remains
+ * available for fast local unit suites that opt in explicitly.
  */
 export class SentinelHarnessComposition {
   private static instance: SentinelHarnessComposition | null = null;
 
   private readonly daemon: ZavorthSentinelDaemon;
+  private readonly externalSupervisor: SentinelDaemonSupervisorPort | null;
+  private externalBinding: SentinelExternalDaemonBinding | null = null;
   private bridge: SentinelPersonaBridge;
   private readonly operationalGuard: SentinelOperationalGuard;
   private readonly subagentSupervisor: ZavorthSubagentLifecycleSupervisor;
@@ -47,7 +63,8 @@ export class SentinelHarnessComposition {
   private lastError: string | null = null;
   private startInFlight: Promise<void> | null = null;
 
-  private constructor() {
+  private constructor(options?: { supervisor?: SentinelDaemonSupervisorPort }) {
+    this.externalSupervisor = options?.supervisor ?? null;
     this.daemon = new ZavorthSentinelDaemon();
     this.operationalGuard = new SentinelOperationalGuard(undefined, this.daemon);
     this.killswitch = ZavorthProcessKillswitch.getInstance();
@@ -67,6 +84,11 @@ export class SentinelHarnessComposition {
       surrogateService: globalSurrogateTokenService,
       sentinelClient: client,
     });
+  }
+
+  /** Production composition: a harness supervised by an external daemon process. */
+  public static create(options: { supervisor: SentinelDaemonSupervisorPort }): SentinelHarnessComposition {
+    return new SentinelHarnessComposition(options);
   }
 
   public static getInstance(): SentinelHarnessComposition {
@@ -137,6 +159,30 @@ export class SentinelHarnessComposition {
     return this.getStatus();
   }
 
+  private async startExternalDaemon(): Promise<void> {
+    if (!this.externalSupervisor) {
+      throw new Error('Sentinel supervisor is not configured.');
+    }
+    const binding = await this.externalSupervisor.start();
+    const client = new SentinelIpcClient({
+      socketPath: binding.socketPath,
+      authToken: binding.authToken,
+    });
+    await client.connect();
+    const pong = await client.ping();
+    if (pong.pid === process.pid) {
+      throw new Error(
+        `Sentinel daemon PID ${pong.pid} equals the agent PID; out-of-process isolation is mandatory.`,
+      );
+    }
+    this.externalBinding = binding;
+    this.attachIpcClient(client);
+    logger.info('[SentinelHarness] External daemon supervised', {
+      socketPath: binding.socketPath,
+      pid: binding.daemonPid,
+    });
+  }
+
   public async stop(): Promise<SentinelHarnessStatus> {
     if (this.ipcClient) {
       try {
@@ -146,7 +192,12 @@ export class SentinelHarnessComposition {
       }
       this.ipcClient = null;
     }
-    await this.daemon.stop();
+    if (this.externalSupervisor) {
+      await this.externalSupervisor.stop();
+      this.externalBinding = null;
+    } else {
+      await this.daemon.stop();
+    }
     // Rebuild the bridge without the stale IPC client so post-stop use is
     // explicit local-only (taint + surrogate), never a dangling socket handle.
     this.bridge = new SentinelPersonaBridge({
@@ -160,11 +211,11 @@ export class SentinelHarnessComposition {
   public getStatus(): SentinelHarnessStatus {
     return {
       state: this.state,
-      socketPath: getDefaultSentinelSocketPath('default'),
-      pid: process.pid || null,
+      socketPath: this.externalBinding?.socketPath ?? getDefaultSentinelSocketPath('default'),
+      pid: this.externalBinding?.daemonPid ?? (process.pid || null),
       startedAt: this.startedAt,
       lastError: this.lastError,
-      mode: 'in-process-supervisor',
+      mode: this.externalBinding ? 'out-of-process-supervisor' : 'in-process-supervisor',
     };
   }
 
@@ -172,16 +223,20 @@ export class SentinelHarnessComposition {
     this.state = 'starting';
     this.lastError = null;
     try {
-      await this.daemon.start();
-      const client = new SentinelIpcClient({
-        socketPath: this.daemon.getSocketPath(),
-        authToken: this.daemon.getAuthToken(),
-      });
-      await client.connect();
-      this.attachIpcClient(client);
+      if (this.externalSupervisor) {
+        await this.startExternalDaemon();
+      } else {
+        await this.daemon.start();
+        const client = new SentinelIpcClient({
+          socketPath: this.daemon.getSocketPath(),
+          authToken: this.daemon.getAuthToken(),
+        });
+        await client.connect();
+        this.attachIpcClient(client);
+        logger.info('[SentinelHarness] Daemon listening', { socketPath: this.daemon.getSocketPath() });
+      }
       this.state = 'listening';
       this.startedAt = new Date().toISOString();
-      logger.info('[SentinelHarness] Daemon listening', { socketPath: this.daemon.getSocketPath() });
     } catch (error: unknown) {
       this.state = 'degraded';
       this.lastError = error instanceof Error ? error.message : String(error);
