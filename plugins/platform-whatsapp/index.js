@@ -166,7 +166,9 @@ function register(ctx) {
           let dataUrl = '';
           try {
             dataUrl = await qrcode.toDataURL(qr);
-          } catch (_) {}
+          } catch (qrDataErr) {
+            logger.warn('Failed to encode QR data URL for UI surfaces', { error: errMsg(qrDataErr) });
+          }
 
           const qrPayload = {
             qr,
@@ -356,7 +358,9 @@ function register(ctx) {
     if (sock) {
       try {
         sock.end(undefined);
-      } catch (_) {}
+      } catch (sockErr) {
+        logger.warn('Failed to end Baileys socket cleanly', { error: errMsg(sockErr) });
+      }
       sock = null;
     }
     isConnected = false;
