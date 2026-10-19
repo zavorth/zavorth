@@ -3342,4 +3342,5 @@ module.exports = {
   runNativeCapabilities,
   executeCapability,
   resolveGatewayBaseUrl,
+  tryUnifiedDispatch,
 };

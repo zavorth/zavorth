@@ -12,6 +12,7 @@ import {
   reduceTerminalShellInput,
   resolveTerminalShellCardAction,
 } from '../../src/cli/ZavorthCliTerminalShell';
+import { CANONICAL_ROOTS } from '../../src/domain/execution/infrastructure/commands/commandCatalog';
 import { mkdtempSync, rmSync } from 'fs';
 
 import { tmpdir } from 'os';
@@ -59,21 +60,48 @@ describe('Zavorth CLI terminal shell', () => {
         'zavorth.action.preview',
         'zavorth.approvals.open',
         'zavorth.diff.open',
-        'zavorth.tasks.list',
-        'zavorth.memory.recall',
         'zavorth.providers.pick',
-        'zavorth.channels.status',
         'zavorth.voice.toggle',
         'zavorth.sandbox.status',
+        // Capability commands now come from the UCR catalog.
+        'ucr.tasks',
+        'ucr.memory',
+        'ucr.channels',
       ]),
     );
     expect(registry.commands.every((command) => command.surface === 'terminal')).toBe(true);
     expect(registry.commands.some((command) => command.title.toLowerCase().includes('hidden'))).toBe(false);
   });
 
+  it('sources canonical command entries dynamically from the UCR catalog', () => {
+    const registry = buildTerminalShellCommandRegistry();
+    const commands = registry.commands.map((command) => command.command);
+
+    for (const root of CANONICAL_ROOTS) {
+      expect(commands).toContain(`/${root.name}`);
+    }
+    for (const sub of ['channels pair', 'doctor explain', 'daemon start', 'config setup']) {
+      expect(commands).toContain(`/${sub}`);
+    }
+    expect(new Set(commands).size).toBe(commands.length);
+    // 15 roots + 35 catalog subcommands + 12 terminal-local affordances.
+    expect(registry.commands).toHaveLength(62);
+  });
+
+  it('exposes legacy command aliases transparently through the palette', () => {
+    const registry = buildTerminalShellCommandRegistry();
+    const channels = registry.commands.find((command) => command.id === 'ucr.channels');
+    const chat = registry.commands.find((command) => command.id === 'ucr.chat');
+
+    expect(channels?.aliases).toEqual(
+      expect.arrayContaining(['/connect', '/gateway', '/message', '/pairing', '/qr', '/webhooks']),
+    );
+    expect(chat?.aliases).toEqual(expect.arrayContaining(['/ask', '/infer', '/learn']));
+  });
+
   it('keeps the base terminal language in English while allowing localized command aliases', () => {
     const registry = buildTerminalShellCommandRegistry({ locale: 'pt-BR' });
-    const memory = registry.commands.find((command) => command.id === 'zavorth.memory.recall');
+    const providers = registry.commands.find((command) => command.id === 'zavorth.providers.pick');
     const output = formatTerminalShellScreen(
       buildTerminalShellSnapshot({
         providerLabel: 'not selected',
@@ -81,8 +109,8 @@ describe('Zavorth CLI terminal shell', () => {
       }),
     );
 
-    expect(memory?.title).toBe('Recall memory');
-    expect(memory?.aliases).toEqual(expect.arrayContaining(['/mnemos', '/recall']));
+    expect(providers?.title).toBe('Pick model');
+    expect(providers?.aliases).toEqual(expect.arrayContaining(['/models', '/provider']));
     expect(output).toContain('auto:auto');
     expect(output).toContain('Conversation');
     expect(output).not.toContain('Memória');

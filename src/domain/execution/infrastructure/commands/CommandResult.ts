@@ -42,6 +42,8 @@ export interface CommandResultQrCode {
   readonly kind: 'qr';
   readonly raw: string;
   readonly dataUrl?: string;
+  /** Pre-rendered terminal QR art (monospace); the adapter only positions it. */
+  readonly qrAscii?: string;
   readonly instructions: readonly string[];
 }
 

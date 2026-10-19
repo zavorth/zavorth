@@ -68,60 +68,77 @@ export class SurfaceAdapter {
     return this.renderPlainText(result);
   }
 
-  /** CLI / TUI: bordered terminal panel with monospace alignment. */
+  /** CLI / TUI: bordered terminal panel that fits the surface width. */
   private renderTerminalPanel(result: CommandResult): string {
     const width = Math.min(this.caps.width, 80);
-    const inner = width - 4;
+    const inner = width - 2;
     const lines: string[] = [];
-    const title = result.title.slice(0, inner - 3);
+    const title = result.title.slice(0, inner - 4);
     lines.push(`┌─ ${title} ${'─'.repeat(Math.max(0, inner - title.length - 3))}┐`);
-    lines.push(`│${' '.repeat(inner)}│`);
+    lines.push(this.panelRow(inner, ''));
     for (const block of result.blocks) {
       lines.push(...this.renderBlockTerminal(block, inner));
-      lines.push(`│${' '.repeat(inner)}│`);
+      lines.push(this.panelRow(inner, ''));
     }
     if (result.error && !result.ok) {
-      lines.push(`│  ✕ ${result.error.message}`.slice(0, inner) + '│');
+      lines.push(this.panelRow(inner, `  ✕ ${result.error.message}`));
       if (result.error.suggestedAction) {
-        lines.push(`│  → ${result.error.suggestedAction}`.slice(0, inner) + '│');
+        lines.push(this.panelRow(inner, `  → ${result.error.suggestedAction}`));
       }
-      lines.push(`│${' '.repeat(inner)}│`);
+      lines.push(this.panelRow(inner, ''));
     }
     lines.push(`└${'─'.repeat(inner)}┘`);
     return lines.join('\n');
+  }
+
+  /** One content row of the panel, always closed with the right border. */
+  private panelRow(inner: number, content: string): string {
+    const safe = content.slice(0, inner);
+    return `│${safe}${' '.repeat(Math.max(0, inner - safe.length))}│`;
   }
 
   private renderBlockTerminal(block: CommandResultBlock, inner: number): string[] {
     switch (block.kind) {
       case 'table': {
         const out: string[] = [];
-        if (block.title) out.push(`│  ${block.title}`);
+        if (block.title) out.push(this.panelRow(inner, `  ${block.title}`));
         const maxLabel = Math.max(...block.rows.map((r) => r.label.length), 12);
         for (const row of block.rows) {
           const sym = TONE_SYMBOL[row.tone ?? 'neutral'] ?? '○';
           const pad = ' '.repeat(Math.max(0, maxLabel - row.label.length));
-          out.push(`│  ${sym} ${row.label}${pad}  ${row.value}`);
+          out.push(this.panelRow(inner, `  ${sym} ${row.label}${pad}  ${row.value}`));
         }
         return out;
       }
       case 'text': {
-        return block.lines.map((l) => `│  ${l}`);
+        return block.lines.map((line) => this.panelRow(inner, `  ${line}`));
       }
       case 'qr': {
-        const out = [`│  [QR CODE]`, `│`];
-        for (const step of block.instructions) out.push(`│  ${step}`);
+        const out: string[] = [];
+        if (block.qrAscii) {
+          const art = block.qrAscii.split('\n').filter((line) => line.length > 0);
+          const artWidth = Math.max(...art.map((line) => line.length), 1);
+          const indent = ' '.repeat(Math.max(0, Math.floor((inner - 2 - artWidth) / 2)));
+          for (const line of art) out.push(this.panelRow(inner, `${indent}${line}`));
+        } else {
+          out.push(this.panelRow(inner, '  [QR CODE]'));
+        }
+        out.push(this.panelRow(inner, ''));
+        block.instructions.forEach((step, index) => {
+          out.push(this.panelRow(inner, `  ${index + 1}. ${step}`));
+        });
         return out;
       }
       case 'status': {
         const sym = STATE_SYMBOL[block.state] ?? '○';
-        return [`│  ${sym} ${block.message}`];
+        return [this.panelRow(inner, `  ${sym} ${block.message}`)];
       }
       case 'hint': {
-        return [`│  → ${block.message}`];
+        return [this.panelRow(inner, `  → ${block.message}`)];
       }
       case 'action': {
         const target = block.command ?? block.url ?? '';
-        return [`│  $ ${block.label} (${target})`];
+        return [this.panelRow(inner, `  $ ${block.label} (${target})`)];
       }
     }
   }
