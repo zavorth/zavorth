@@ -21,6 +21,7 @@ import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js'
 import { providerCatalogRegistry } from '../../catalog/ProviderCatalogRegistry.js';
 import type { ProviderProtocol, ToolCallingMode } from '../../../../contracts/runtime/model/index.js';
 import { ProviderFactory } from '../adapters/ProviderFactory.js';
+import { resolveProviderModalities } from './ProviderModalityResolver.js';
 
 export type ProviderPluginCapabilities = {
   chat?: boolean;
@@ -31,6 +32,37 @@ export type ProviderPluginCapabilities = {
   reasoning?: boolean;
   promptCaching?: boolean;
   structuredOutput?: boolean;
+};
+
+/** Modalities a provider can expose beyond the default chat binding. */
+export type ProviderModality =
+  | 'chat'
+  | 'image'
+  | 'video'
+  | 'speech'
+  | 'transcription'
+  | 'embedding';
+
+/** Input kinds a modality binding accepts. */
+export type ProviderInputKind = 'text' | 'image' | 'audio' | 'video' | 'file';
+
+/** Delivery shape: single response, streamed response, or asynchronous job. */
+export type ProviderDeliveryMode = 'sync' | 'stream' | 'job';
+
+/**
+ * Declarative binding of one provider modality to one wire protocol.
+ * Unset fields inherit the plugin-level defaults and per-modality conventions
+ * (video defaults to `job`, transcription accepts audio/file, and so on).
+ */
+export type ProviderModalityBinding = {
+  modality: ProviderModality;
+  /** Wire protocol serving this modality. */
+  protocol: ProviderProtocol;
+  baseUrl?: string | null;
+  defaultModel?: string;
+  inputs?: ProviderInputKind[];
+  delivery?: ProviderDeliveryMode;
+  streaming?: boolean;
 };
 
 export type ProviderPluginMetadata = {
@@ -51,6 +83,12 @@ export type ProviderPluginMetadata = {
   defaultModel: string;
   /** Capability overrides the resolver honors verbatim. */
   capabilities?: ProviderPluginCapabilities;
+  /**
+   * Declarative modality bindings (chat, image, video, speech, transcription,
+   * embedding). Absent means a single chat binding derived from the fields
+   * above — every plugin from before this field stays valid unchanged.
+   */
+  modalities?: ProviderModalityBinding[];
   /** Tool-calling mode override (native/emulated/unknown). */
   toolCalling?: ToolCallingMode;
   /** Streaming reach override: 'native' or 'unsupported'. */
@@ -87,6 +125,9 @@ class ProviderPluginRegistry {
     if (typeof plugin.createProvider !== 'function') {
       throw new Error(`Provider plugin "${id}" requires a createProvider factory.`);
     }
+    // Fail fast: a plugin with invalid modality declarations never reaches
+    // route resolution, so the error surfaces at registration instead.
+    resolveProviderModalities(plugin.metadata);
     this.plugins.set(id, plugin);
     // Catalog registration (via the factory so the fuzzy resolver reindexes and
     // provider caches reset) lets provider-name normalization and registry

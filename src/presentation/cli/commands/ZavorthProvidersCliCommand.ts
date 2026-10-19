@@ -3,12 +3,13 @@
  *
  * Implements:
  * - zavorth providers doctor <id> [--resume <token>]
- * - zavorth provider add <id> --base-url <url> [--key <key>] [--model <model>] [--diff-form]
+ * - zavorth provider add [<id>] [--base-url <url>] [--key <key>] [--model <model>] [--diff-form]
  * - zavorth provider author <id> --base-url <url> --api-key-env <ENV> --docs-file <path> (agent-authored plugin)
  * - zavorth providers list
  *
- * Provides interactive diagnostic interview on the terminal with cohesive styling,
- * instant registration on happy path, and seamless resumption across surfaces.
+ * Catalog ids resolve endpoint and default model automatically, so the user
+ * only supplies the credential. A failed probe is terminal: no registration
+ * happens and the exact observation is printed.
  */
 
 import readline from 'node:readline/promises';
@@ -24,6 +25,14 @@ import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { paintCliBadge, paintCliDivider } from '../ZavorthCliVisualTheme.js';
 import { ZavorthProviderFuzzyResolver } from '../../../domain/providers/catalog/ZavorthProviderFuzzyResolver.js';
 import { providerCatalogRegistry } from '../../../domain/providers/catalog/ProviderCatalogRegistry.js';
+import {
+  findCatalogProvider,
+  UNIVERSAL_PROVIDER_CATALOG,
+  type ProviderCatalogEntry,
+} from '../../../domain/providers/catalog/UniversalProviderCatalog.js';
+import type {
+  ProbeObservationResult,
+} from '../../../domain/providers/infrastructure/interview/ProbeObservationContract.js';
 
 /**
  * Non-blocking typo nudge for `provider add`: when the new id fails to
@@ -40,6 +49,122 @@ export function describeProviderTypoNudge(
     return null;
   }
   return `Note: '${providerId}' did not match an existing provider; if you meant '${close.id}', use that id`;
+}
+
+export type ProviderAddTarget = {
+  providerId: string;
+  baseUrl: string;
+  defaultModel: string | null;
+  credentialEnv: string | null;
+  catalogEntry: ProviderCatalogEntry | null;
+};
+
+/**
+ * Resolve `provider add` inputs without touching the network.
+ *
+ * A catalog id supplies endpoint, default model and the credential env-var
+ * name, so the user only provides (or already has in the environment) the API
+ * key. Unknown ids keep the explicit `--base-url` contract.
+ */
+export function resolveProviderAddTarget(input: {
+  providerId: string;
+  baseUrl?: string;
+  model?: string;
+}): { target: ProviderAddTarget | null; error: string | null } {
+  const providerId = input.providerId.trim().toLowerCase();
+  const entry = findCatalogProvider(providerId);
+  const flaggedBaseUrl = (input.baseUrl || '').trim();
+  const baseUrl = flaggedBaseUrl || (entry?.baseUrl || '').trim();
+
+  if (!baseUrl) {
+    return {
+      target: null,
+      error: entry
+        ? `Provider "${providerId}" has no catalog endpoint. Pass --base-url <url>.`
+        : 'Missing base URL: --base-url <url> is required for providers outside the catalog.',
+    };
+  }
+
+  const defaultModel = (input.model || '').trim() || (entry?.defaultModel || '').trim();
+
+  return {
+    target: {
+      providerId,
+      baseUrl,
+      defaultModel: defaultModel || null,
+      credentialEnv: entry?.envKey?.trim() || null,
+      catalogEntry: entry,
+    },
+    error: null,
+  };
+}
+
+/** Catalog entries selectable by id: runtime-backed and with a known endpoint. */
+export function listSelectableCatalogProviders(): ProviderCatalogEntry[] {
+  return UNIVERSAL_PROVIDER_CATALOG
+    .filter((entry) => entry.runtimeSupported && Boolean(entry.baseUrl))
+    .sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+}
+
+/** Human-readable probe failure used by the deterministic red path. */
+export function describeProviderProbeFailure(probe: ProbeObservationResult): string {
+  const status = probe.statusCode
+    ? `HTTP ${probe.statusCode}${probe.statusText ? ` ${probe.statusText}` : ''}`
+    : 'no HTTP response';
+  const detail = probe.error ? `: ${probe.error}` : '';
+  return `${probe.observation} (${status})${detail}`;
+}
+
+async function promptCatalogProviderSelection(writer: CliWriter): Promise<ProviderCatalogEntry | null> {
+  const entries = listSelectableCatalogProviders();
+  if (entries.length === 0) {
+    writer.line(TerminalTheme.colors.error('No catalog providers with a known endpoint are available.'));
+    return null;
+  }
+
+  const lines = [
+    paintCliBadge('KNOWN PROVIDERS', 'brand'),
+    paintCliDivider(60, 'muted'),
+    ...entries.map(
+      (entry, index) => ` ${String(index + 1).padStart(2, ' ')}. [${entry.category}] ${entry.name} (${entry.id})`,
+    ),
+    paintCliDivider(60, 'muted'),
+  ];
+  writer.line(lines.join('\n'));
+
+  const rl = readline.createInterface({ input, output });
+  try {
+    const answer = await rl.question(
+      TerminalTheme.colors.primary(`Select provider [1-${entries.length}] (or 'q' to cancel): `),
+    );
+    if (/^\s*q(uit)?\s*$/i.test(answer)) {
+      return null;
+    }
+    const index = Number.parseInt(answer.trim(), 10) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= entries.length) {
+      writer.line(TerminalTheme.colors.error('Invalid selection.'));
+      return null;
+    }
+    return entries[index];
+  } finally {
+    rl.close();
+  }
+}
+
+async function promptProviderApiKey(writer: CliWriter, target: ProviderAddTarget): Promise<string> {
+  const envHint = target.credentialEnv
+    ? ` or set ${target.credentialEnv} in your environment`
+    : '';
+  writer.line(TerminalTheme.colors.dim(`No credential found for "${target.providerId}".`));
+  writer.line(TerminalTheme.colors.dim(`Paste the API key${envHint}.`));
+
+  const rl = readline.createInterface({ input, output });
+  try {
+    const answer = await rl.question(TerminalTheme.colors.accent('API key: '));
+    return answer.trim();
+  } finally {
+    rl.close();
+  }
 }
 
 export async function handleZavorthProvidersCliCommand(params: {
@@ -89,14 +214,8 @@ export async function handleZavorthProvidersCliCommand(params: {
     return { ok: true, handled: true, output: lines, error: null };
   }
 
-  // 2. zavorth provider add <id> --base-url <url> [--key <key>] [--model <model>] [--diff-form]
+  // 2. zavorth provider add [<id>] [--base-url <url>] [--key <key>] [--model <model>] [--diff-form]
   if (subCommand === 'add') {
-    const providerId = (args[1] || '').trim().toLowerCase();
-    if (!providerId) {
-      writer.line(TerminalTheme.colors.error('Error: provider ID is required. Example: zavorth provider add my-api --base-url http://localhost:8000'));
-      return { ok: false, handled: true, output: [], error: 'Missing provider ID' };
-    }
-
     // Extract flags or inline args
     let baseUrl = '';
     let apiKey = '';
@@ -119,27 +238,45 @@ export async function handleZavorthProvidersCliCommand(params: {
       }
     }
 
-    if (!baseUrl) {
-      writer.line(TerminalTheme.colors.error('Error: --base-url <url> is required.'));
-      return { ok: false, handled: true, output: [], error: 'Missing base URL' };
+    const interactive = Boolean(process.stdout.isTTY) && !flags.headless && !flags.json;
+    let providerId = (args[1] || '').trim().toLowerCase();
+
+    if (!providerId) {
+      if (!interactive) {
+        writer.line(TerminalTheme.colors.error('Error: provider ID is required. Example: zavorth provider add groq'));
+        return { ok: false, handled: true, output: [], error: 'Missing provider ID' };
+      }
+      const selected = await promptCatalogProviderSelection(writer);
+      if (!selected) {
+        writer.line(TerminalTheme.colors.warning('Provider selection cancelled.'));
+        return { ok: false, handled: true, output: [], error: 'Provider selection cancelled' };
+      }
+      providerId = selected.id;
     }
+
+    const resolved = resolveProviderAddTarget({ providerId, baseUrl, model });
+    if (!resolved.target) {
+      const message = resolved.error ?? 'Unable to resolve provider target';
+      writer.line(TerminalTheme.colors.error(`Error: ${message}`));
+      return { ok: false, handled: true, output: [message], error: message };
+    }
+    const target = resolved.target;
 
     // Typo nudge: catch near-miss ids before anything is registered.
     const typoSuggestion = describeProviderTypoNudge(
-      providerId,
+      target.providerId,
       params.resolver ?? new ZavorthProviderFuzzyResolver(() => providerCatalogRegistry.getAll()),
     );
     if (typoSuggestion) {
-      const interactive = Boolean(process.stdout.isTTY) && !flags.headless && !flags.json;
       if (interactive) {
         const rl = readline.createInterface({ input, output });
         try {
           const answer = await rl.question(
-            `${TerminalTheme.colors.warning(typoSuggestion)}\nRegister '${providerId}' anyway? [y/N] `,
+            `${TerminalTheme.colors.warning(typoSuggestion)}\nRegister '${target.providerId}' anyway? [y/N] `,
           );
           if (!/^\s*y(es)?\s*$/i.test(answer)) {
             writer.line(TerminalTheme.colors.warning(`Aborted before registration: ${typoSuggestion}`));
-            return { ok: false, handled: true, output: [typoSuggestion], error: `Provider add aborted for '${providerId}'` };
+            return { ok: false, handled: true, output: [typoSuggestion], error: `Provider add aborted for '${target.providerId}'` };
           }
         } finally {
           rl.close();
@@ -150,34 +287,67 @@ export async function handleZavorthProvidersCliCommand(params: {
       }
     }
 
-    writer.line(TerminalTheme.colors.dim(`Probing provider "${providerId}" at ${baseUrl}...`));
+    // Credential precedence: explicit flag, catalog env var, interactive prompt.
+    let apiKeyValue = apiKey.trim();
+    const envCredential = target.credentialEnv
+      ? String(process.env[target.credentialEnv] || '').trim()
+      : '';
+    if (!apiKeyValue && envCredential) {
+      apiKeyValue = envCredential;
+    }
+
+    const needsCredential = Boolean(target.catalogEntry && target.catalogEntry.category !== 'local');
+    if (!apiKeyValue && needsCredential && interactive) {
+      apiKeyValue = await promptProviderApiKey(writer, target);
+    }
+    if (!apiKeyValue && needsCredential) {
+      const hint = target.credentialEnv ? `Set ${target.credentialEnv} or pass --key <key>.` : 'Pass --key <key>.';
+      const message = `No credential found for "${target.providerId}". ${hint}`;
+      writer.line(TerminalTheme.colors.error(`Error: ${message}`));
+      return { ok: false, handled: true, output: [message], error: message };
+    }
+
+    writer.line(TerminalTheme.colors.dim(`Probing provider "${target.providerId}" at ${target.baseUrl}...`));
 
     const result = await interviewService.startInterview({
-      providerId,
-      baseUrl,
-      apiKey: apiKey || null,
-      defaultModel: model || null,
+      providerId: target.providerId,
+      baseUrl: target.baseUrl,
+      apiKey: apiKeyValue || null,
+      defaultModel: target.defaultModel,
       forceInterview,
     });
 
     if (result.isHappyPath) {
       const successText = terminalRenderer.renderSuccess(
-        providerId,
-        `Provider "${providerId}" is fully OpenAI-compatible and was registered automatically.`,
+        target.providerId,
+        `Provider "${target.providerId}" is fully OpenAI-compatible and was registered automatically.`,
         { discoveredModels: result.probeResult.discoveredModels },
       );
       writer.line(successText);
       return { ok: true, handled: true, output: [successText], error: null };
     }
 
-    // Entered interview
-    writer.line(terminalRenderer.renderQuestion(result.session, result.session.lastQuestion!));
+    if (forceInterview) {
+      writer.line(terminalRenderer.renderQuestion(result.session, result.session.lastQuestion!));
 
-    if (!flags.headless && !flags.json) {
-      await runInteractiveCliInterview(interviewService, terminalRenderer, result.session, writer);
+      if (interactive) {
+        await runInteractiveCliInterview(interviewService, terminalRenderer, result.session, writer);
+      }
+
+      return { ok: true, handled: true, output: [], error: null };
     }
 
-    return { ok: true, handled: true, output: [], error: null };
+    // Deterministic red: no registration, no questionnaire — the exact
+    // observation is the output and the session stays resumable.
+    const failure = describeProviderProbeFailure(result.probeResult);
+    const failureText = TerminalTheme.colors.error(
+      `Provider "${target.providerId}" was NOT registered. ${failure}`,
+    );
+    writer.line(failureText);
+    writer.line(TerminalTheme.colors.dim(
+      `Fix the endpoint/credential and retry, or diagnose with: zavorth providers doctor ${target.providerId} --resume ${result.session.resumeToken}`,
+    ));
+    return { ok: false, handled: true, output: [failure], error: failure };
   }
 
   // 3. zavorth provider author <id> --base-url <url> --api-key-env <ENV> --docs-file <path> [--model <model>] [--max-iterations <n>]
