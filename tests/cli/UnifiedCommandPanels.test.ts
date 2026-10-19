@@ -39,8 +39,13 @@ describe('Unified command terminal panels', () => {
     for (const root of ['home', 'chat', 'channels', 'memory', 'install', 'daemon', 'doctor', 'tasks', 'config', 'security', 'network', 'docs', 'backup', 'help', 'version']) {
       expect(lines.join('\n')).toContain(root);
     }
-    expect(lines.join('\n')).toContain('Core:');
-    expect(lines.join('\n')).toContain('Channels:');
+    expect(lines.join('\n')).toContain('Core ');
+    expect(lines.join('\n')).toContain('Channels ');
+    // CommandDef-style usage hints: arguments and subcommands are visible.
+    const panel = lines.join('\n');
+    expect(panel).toMatch(/chat \[prompt\]/);
+    expect(panel).toMatch(/channels <name> \[pair\|status\|…\]/);
+    expect(panel).toMatch(/help \[command\]/);
   });
 
   it('renders the channels stub honestly with the native path pointer', async () => {

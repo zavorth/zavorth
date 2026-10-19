@@ -240,11 +240,31 @@ async function dispatchHelp(ctx: UnifiedCommandContext): Promise<CommandResult> 
     groups.set(root.group, bucket);
   }
   const labelWidth = Math.max(...Array.from(groups.keys()).map((group) => group.length));
-  // One line per domain keeps the whole catalog on a single 80x24 screen.
-  const lines = Array.from(groups.entries()).map(([group, roots]) => {
-    const label = group.charAt(0).toUpperCase() + group.slice(1);
-    return `${label.padEnd(labelWidth)}  ${roots.map(rootUsageLabel).join(' · ')}`;
-  });
+  // Panel borders plus the two-space indent the adapter adds to text lines.
+  const contentWidth = Math.max(40, Math.min(ctx.surface.width, 80) - 4);
+  const lines: string[] = [];
+  for (const [group, roots] of groups) {
+    const label = (group.charAt(0).toUpperCase() + group.slice(1)).padEnd(labelWidth);
+    const prefix = `${label}  `;
+    const continuation = ' '.repeat(prefix.length);
+    const usage = roots.map(rootUsageLabel);
+    // Greedy wrap: a long domain continues on the next line, aligned under
+    // its label, so no root is ever truncated out of the panel.
+    let current = prefix;
+    let shown = 0;
+    for (const item of usage) {
+      const separator = shown === 0 ? '' : ' · ';
+      if (shown > 0 && current.length + separator.length + item.length > contentWidth) {
+        lines.push(current);
+        current = `${continuation}${item}`;
+        shown = 1;
+        continue;
+      }
+      current += separator + item;
+      shown += 1;
+    }
+    lines.push(current);
+  }
   return {
     ok: true,
     title: 'Zavorth commands',
