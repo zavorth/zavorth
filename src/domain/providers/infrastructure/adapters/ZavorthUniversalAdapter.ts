@@ -6,15 +6,9 @@ import { withProviderErrorDetails, redactProviderSecrets } from '../protocols/Pr
 import { resolveCallAuth, type ResolvedCallAuth } from '../auth/resolveCallAuth.js';
 import { getCredentialPool, type CredentialPool } from '../auth/CredentialPool.js';
 import {
-  decideImageDelivery,
-  messagesContainImages,
   type ImageInputMode,
 } from '../vision/ImageInputRouter.js';
 import { resolveVisionWithOptionalLive } from '../catalog/ModelCapabilitiesSource.js';
-import {
-  getImageDescriber,
-  isVisionDescriptionActive,
-} from '../vision/ImageDescriberService.js';
 import {
   getMediaContentNegotiator,
   isMultimodalRejectionError,

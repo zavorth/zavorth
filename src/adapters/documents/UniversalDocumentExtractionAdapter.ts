@@ -15,8 +15,6 @@ import type {
   UniversalExtractionResult,
 } from '../../domain/surface/contracts/UniversalDocumentExtractorContract.js';
 import { SqliteVecMemoryBackend } from '../memory/SqliteVecMemoryBackend.js';
-import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
-import { asErrorLike } from '../../utils/errorLike.js';
 
 type Runtime = {
   now?: () => Date;
@@ -1076,7 +1074,7 @@ function cleanXmlText(value: string): string {
 function cleanText(value: string): string {
   if (!value) return '';
   return String(value)
-    .replace(/\u0000/g, ' ')
+    .split('\0').join(' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
