@@ -59,7 +59,9 @@ export function buildUnifiedCompletionEntries(): UnifiedCompletionEntry[] {
     aliases: aliasesForRoot(root.id),
     subcommands: (root.subcommands ?? []).map((sub) => ({
       id: sub.id,
-      summary: humanizeCompletionSummary(sub.descriptionKey),
+      summary: sub.argsHint
+        ? `${humanizeCompletionSummary(sub.descriptionKey)} ${sub.argsHint}`
+        : humanizeCompletionSummary(sub.descriptionKey),
     })),
   }));
 }

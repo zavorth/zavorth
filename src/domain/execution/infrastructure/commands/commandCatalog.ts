@@ -306,10 +306,10 @@ export const CANONICAL_ROOTS: readonly UnifiedCommandDescriptor[] = [
     id: 'channels', name: 'channels', descriptionKey: 'command.channels.description', group: 'channels',
     argsHint: '<name>',
     subcommands: [
-      { id: 'pair', descriptionKey: 'command.channels.pair' },
+      { id: 'pair', descriptionKey: 'command.channels.pair', argsHint: '<name>' },
       { id: 'status', descriptionKey: 'command.channels.status' },
       { id: 'doctor', descriptionKey: 'command.channels.doctor' },
-      { id: 'message', descriptionKey: 'command.channels.message' },
+      { id: 'message', descriptionKey: 'command.channels.message', argsHint: '<text>' },
       { id: 'webhooks', descriptionKey: 'command.channels.webhooks' },
       { id: 'gateway', descriptionKey: 'command.channels.gateway' },
     ],
@@ -318,7 +318,7 @@ export const CANONICAL_ROOTS: readonly UnifiedCommandDescriptor[] = [
   {
     id: 'memory', name: 'memory', descriptionKey: 'command.memory.description', group: 'runtime',
     argsHint: '<query>',
-    subcommands: [{ id: 'search', descriptionKey: 'command.memory.search' }],
+    subcommands: [{ id: 'search', descriptionKey: 'command.memory.search', argsHint: '<query>' }],
     handle: dispatchMemory,
   },
   {
@@ -344,7 +344,7 @@ export const CANONICAL_ROOTS: readonly UnifiedCommandDescriptor[] = [
   {
     id: 'doctor', name: 'doctor', descriptionKey: 'command.doctor.description', group: 'system',
     subcommands: [
-      { id: 'explain', descriptionKey: 'command.doctor.explain' },
+      { id: 'explain', descriptionKey: 'command.doctor.explain', argsHint: '<check>' },
       { id: 'dns', descriptionKey: 'command.doctor.dns' },
       { id: 'proxy', descriptionKey: 'command.doctor.proxy' },
     ],

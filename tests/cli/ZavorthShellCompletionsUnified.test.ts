@@ -47,7 +47,7 @@ describe('Unified shell completions', () => {
     expect(script).toContain("'channels:Channels <name>'");
     expect(script).toContain("'connect:Channels <name> (alias)'");
     expect(script).toContain('subcommands_channels=(');
-    expect(script).toContain("'pair:Channels Pair'");
+    expect(script).toContain("'pair:Channels Pair <name>'");
     expect(script).toContain('compdef _zavorth zavorth');
   });
 

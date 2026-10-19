@@ -29,6 +29,8 @@ export type UnifiedCommandHandler = (context: UnifiedCommandContext) => Promise<
 export interface UnifiedSubcommand {
   readonly id: string;
   readonly descriptionKey: string;
+  /** Positional-argument hint shown beside this subcommand. */
+  readonly argsHint?: string;
   readonly aliases?: readonly string[];
 }
 

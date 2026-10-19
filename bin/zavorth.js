@@ -14,6 +14,7 @@
  */
 
 const path = require('node:path');
+const fs = require('node:fs');
 
 const projectRoot = path.resolve(__dirname, '..');
 const userArgs = process.argv.slice(2);
@@ -23,6 +24,7 @@ const {
   executeCapability,
   printProductHelp,
   printProductVersion,
+  routingArgsWithIntent,
   tryUnifiedDispatch,
 } = require('./lib/zavorth-capabilities.cjs');
 
@@ -71,8 +73,25 @@ if (firstContact === 'version') {
     kind: 'home',
   });
 } else {
+  // Zero-effort entry: natural language and typos normalize to canonical
+  // commands when the intent resolver is present in dist (fails soft).
+  const intentResolverPath = path.join(
+    projectRoot,
+    'dist',
+    'src',
+    'domain',
+    'execution',
+    'infrastructure',
+    'commands',
+    'commandIntent.js',
+  );
+  let routingArgs = userArgs;
+  if (fs.existsSync(intentResolverPath)) {
+    const { resolveCommandIntent } = require(intentResolverPath);
+    routingArgs = routingArgsWithIntent(userArgs, resolveCommandIntent);
+  }
   const { resolveEntryMode } = require('./lib/resolve-zavorth-entry.cjs');
-  const resolved = resolveEntryMode(userArgs, process.env);
+  const resolved = resolveEntryMode(routingArgs, process.env);
 
   if (resolved.mode === 'agent' || resolved.mode === 'legacy') {
     const { launchAgentRuntime } = require('./lib/launch-agent-runtime.cjs');

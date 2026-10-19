@@ -12,6 +12,7 @@ import {
   CANONICAL_ROOTS,
   COMMAND_ALIASES,
 } from '../../domain/execution/infrastructure/commands/commandCatalog.js';
+import { resolveCommandIntent } from '../../domain/execution/infrastructure/commands/commandIntent.js';
 import type { UnifiedCommandDescriptor } from '../../domain/execution/infrastructure/commands/UnifiedCommandRegistry.js';
 import type {
   TerminalShellCommand,
@@ -51,6 +52,11 @@ function rootUsageTitle(root: UnifiedCommandDescriptor): string {
   return root.argsHint ? `${base} ${root.argsHint}` : base;
 }
 
+/** Subcommand palette title: `Channels Pair <name>`. */
+function subUsageTitle(title: string, argsHint?: string): string {
+  return argsHint ? `${title} ${argsHint}` : title;
+}
+
 function aliasesForRoot(rootId: string): string[] {
   const aliases: string[] = [];
   for (const [alias, canonicalId] of Object.entries(COMMAND_ALIASES)) {
@@ -78,7 +84,7 @@ export function buildUcrTerminalShellCommands(): TerminalShellCommand[] {
     for (const sub of root.subcommands ?? []) {
       entries.push({
         id: `ucr.${root.name}.${sub.id}`,
-        title: titleFromDescriptionKey(sub.descriptionKey),
+        title: subUsageTitle(titleFromDescriptionKey(sub.descriptionKey), sub.argsHint),
         command: `/${root.name} ${sub.id}`,
         aliases: [],
         section,
@@ -88,4 +94,49 @@ export function buildUcrTerminalShellCommands(): TerminalShellCommand[] {
     }
   }
   return entries;
+}
+
+/**
+ * Fuzzy palette filter — the `/` surface of the smart TUI. Matches command
+ * text, aliases, titles and natural-language intents (`conectar` surfaces
+ * `/channels pair` first), tolerating typos through the intent resolver.
+ */
+export function filterTerminalShellPalette(
+  entries: readonly TerminalShellCommand[],
+  query: string,
+): TerminalShellCommand[] {
+  const token = String(query || '').trim().toLowerCase().replace(/^\//, '');
+  if (!token) {
+    return [...entries];
+  }
+  const intent = resolveCommandIntent(token);
+  const scored: Array<{ entry: TerminalShellCommand; score: number }> = [];
+  for (const entry of entries) {
+    const command = entry.command.replace(/^\//, '').toLowerCase();
+    const title = entry.title.toLowerCase();
+    const aliasHit = entry.aliases.some((alias) =>
+      alias.replace(/^\//, '').toLowerCase().startsWith(token));
+    let score = Number.POSITIVE_INFINITY;
+    if (command === token) {
+      score = 0;
+    } else if (command.startsWith(`${token} `)) {
+      score = 1;
+    } else if (intent?.subcommand && command === `${intent.canonical} ${intent.subcommand}`) {
+      score = 1;
+    } else if (command.startsWith(token)) {
+      score = 2;
+    } else if (aliasHit) {
+      score = 3;
+    } else if (title.includes(token)) {
+      score = 4;
+    } else if (intent && command.split(' ')[0] === intent.canonical) {
+      score = 5;
+    }
+    if (score < Number.POSITIVE_INFINITY) {
+      scored.push({ entry, score });
+    }
+  }
+  return scored
+    .sort((a, b) => a.score - b.score || a.entry.command.localeCompare(b.entry.command))
+    .map((item) => item.entry);
 }
