@@ -77,6 +77,9 @@ export interface ServiceToken<_T> {
   readonly description: string;
 }
 
+import type { ZavorthTransactionModelConsentResolver } from '../domain/governance/infrastructure/transaction/ZavorthTransactionModelConsentResolver.js';
+import type { ZavorthTransactionModelIntentExtractor } from '../domain/governance/infrastructure/transaction/ZavorthTransactionModelIntentExtractor.js';
+
 export const ServiceTokens = {
   A2UIService: {
     id: Symbol.for('zavorth.A2UIService'),
@@ -366,6 +369,14 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.ZavorthRuntimeStateBusService'),
     description: 'ZavorthRuntimeStateBusService',
   } as ServiceToken<ZavorthRuntimeStateBusService>,
+  JitConsentResolver: {
+    id: Symbol.for('zavorth.JitConsentResolver'),
+    description: 'Model-driven consent resolver for the JIT transaction circuit',
+  } as ServiceToken<ZavorthTransactionModelConsentResolver>,
+  JitIntentExtractor: {
+    id: Symbol.for('zavorth.JitIntentExtractor'),
+    description: 'Model-driven intent extractor for the JIT transaction circuit',
+  } as ServiceToken<ZavorthTransactionModelIntentExtractor>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

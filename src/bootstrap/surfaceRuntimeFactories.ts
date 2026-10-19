@@ -61,6 +61,10 @@ export type SurfaceRuntimeFactoryDeps = {
   readonly botGateway: BotGateway;
 };
 
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
+import { ZavorthTransactionModelConsentResolver } from '../domain/governance/infrastructure/transaction/ZavorthTransactionModelConsentResolver.js';
+import { ZavorthTransactionModelIntentExtractor } from '../domain/governance/infrastructure/transaction/ZavorthTransactionModelIntentExtractor.js';
+
 export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps): void {
   const { foundation, botGateway } = deps;
 
@@ -92,6 +96,14 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     };
   });
   ServiceRegistry.registerOnce(ServiceTokens.ZavorthRuntimeStateBusService, () => new ZavorthRuntimeStateBusService());
+  ServiceRegistry.registerOnce(ServiceTokens.JitConsentResolver, () => {
+    const runtime = getRuntimeCompositionRoot('surface-runtime').getAgentLLMRuntime();
+    return new ZavorthTransactionModelConsentResolver(runtime);
+  });
+  ServiceRegistry.registerOnce(ServiceTokens.JitIntentExtractor, () => {
+    const runtime = getRuntimeCompositionRoot('surface-runtime').getAgentLLMRuntime();
+    return new ZavorthTransactionModelIntentExtractor(runtime);
+  });
   ServiceRegistry.registerOnce(ServiceTokens.ChatWidgetStreamingService, () => ChatWidgetStreamingService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
