@@ -20,6 +20,18 @@ import {
 const TIMEOUT_ESCALATION_GRACE_MS = 1_000;
 const TEARDOWN_SAFETY_NET_MS = 10_000;
 
+/** The last non-empty line of a captured stream — the tick's tail. */
+function lastMeaningfulLine(text: string): string {
+  const lines = text.split(/\r?\n/);
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const line = lines[index].trim();
+    if (line) {
+      return line;
+    }
+  }
+  return '';
+}
+
 /** The concrete child-process launch an engine produces for one execution. */
 export interface SpawnedEngineCommand {
   readonly command: string;
@@ -62,6 +74,20 @@ export abstract class ChildProcessIsolationAdapterBase implements IIsolationRunt
     idleTimeoutMs: number,
     evidence: PhysicalActivityEvidence,
   ): void;
+
+  /**
+   * The output-activity hook (P7.d): fired for every physical chunk so the
+   * delegation streaming plane can publish throttled ticks. Default is a
+   * no-op — adapters opt in through their runtime ports.
+   */
+  protected onOutputChunk(
+    _handle: IsolationHandle,
+    _stream: 'stdout' | 'stderr',
+    _chunkBytes: number,
+    _tail: string,
+  ): void {
+    // no-op by default; streaming adapters override
+  }
 
   /** Read black-box physical activity evidence for a live handle (if any). */
   public getActivityEvidence(handleId: string): PhysicalActivityEvidence | null {
@@ -172,6 +198,7 @@ export abstract class ChildProcessIsolationAdapterBase implements IIsolationRunt
         evidence = recordOutputChunk(evidence, chunk.length, Date.now());
         this.evidenceByHandle.set(handle.handleId, evidence);
         armIdleTimer();
+        this.onOutputChunk(handle, 'stdout', chunk.length, lastMeaningfulLine(stdout));
       });
       child.stderr?.on('data', (chunk: Buffer) => {
         const next = cap(stderr, chunk);
@@ -180,6 +207,7 @@ export abstract class ChildProcessIsolationAdapterBase implements IIsolationRunt
         evidence = recordOutputChunk(evidence, chunk.length, Date.now());
         this.evidenceByHandle.set(handle.handleId, evidence);
         armIdleTimer();
+        this.onOutputChunk(handle, 'stderr', chunk.length, lastMeaningfulLine(stderr));
       });
 
       const totalCapMs = invocation.timeoutMs ?? null;

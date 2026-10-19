@@ -29,6 +29,13 @@ export interface ProcessDirectIsolationRuntime {
     readonly idleTimeoutMs: number;
     readonly evidence?: PhysicalActivityEvidence;
   }) => void;
+  /** Invoked for every physical output chunk (P7.d streaming plane). */
+  readonly onActivity?: (detail: {
+    readonly handleId: string;
+    readonly stream: 'stdout' | 'stderr';
+    readonly chunkBytes: number;
+    readonly tail: string;
+  }) => void | Promise<void>;
 }
 
 export class ProcessDirectIsolationRuntimeAdapter extends ChildProcessIsolationAdapterBase {
@@ -36,11 +43,13 @@ export class ProcessDirectIsolationRuntimeAdapter extends ChildProcessIsolationA
 
   private readonly now: () => Date;
   private readonly onStall: ProcessDirectIsolationRuntime['onStall'];
+  private readonly onActivity: ProcessDirectIsolationRuntime['onActivity'];
 
   constructor(runtime: ProcessDirectIsolationRuntime = {}) {
     super();
     this.now = runtime.now ?? (() => new Date());
     this.onStall = runtime.onStall;
+    this.onActivity = runtime.onActivity;
   }
 
   public async isAvailable(): Promise<boolean> {
@@ -72,6 +81,15 @@ export class ProcessDirectIsolationRuntimeAdapter extends ChildProcessIsolationA
     evidence: PhysicalActivityEvidence,
   ): void {
     this.onStall?.({ handleId: handle.handleId, idleTimeoutMs, evidence });
+  }
+
+  protected onOutputChunk(
+    handle: IsolationHandle,
+    stream: 'stdout' | 'stderr',
+    chunkBytes: number,
+    tail: string,
+  ): void {
+    this.onActivity?.({ handleId: handle.handleId, stream, chunkBytes, tail });
   }
 
   protected buildSpawn(

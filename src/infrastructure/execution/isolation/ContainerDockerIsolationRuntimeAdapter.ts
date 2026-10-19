@@ -30,6 +30,13 @@ export interface ContainerDockerIsolationRuntime {
     readonly idleTimeoutMs: number;
     readonly evidence?: PhysicalActivityEvidence;
   }) => void;
+  /** Invoked for every physical output chunk (P7.d streaming plane). */
+  readonly onActivity?: (detail: {
+    readonly handleId: string;
+    readonly stream: 'stdout' | 'stderr';
+    readonly chunkBytes: number;
+    readonly tail: string;
+  }) => void | Promise<void>;
 }
 
 /**
@@ -52,6 +59,7 @@ export class ContainerDockerIsolationRuntimeAdapter extends ChildProcessIsolatio
   private readonly image: string | null;
   private readonly availabilityProbe: DockerAvailabilityProbe;
   private readonly onStall: ContainerDockerIsolationRuntime['onStall'];
+  private readonly onActivity: ContainerDockerIsolationRuntime['onActivity'];
 
   constructor(runtime: ContainerDockerIsolationRuntime = {}) {
     super();
@@ -71,6 +79,7 @@ export class ContainerDockerIsolationRuntimeAdapter extends ChildProcessIsolatio
         }
       });
     this.onStall = runtime.onStall;
+    this.onActivity = runtime.onActivity;
   }
 
   public async isAvailable(): Promise<boolean> {
@@ -108,6 +117,15 @@ export class ContainerDockerIsolationRuntimeAdapter extends ChildProcessIsolatio
     evidence: PhysicalActivityEvidence,
   ): void {
     this.onStall?.({ handleId: handle.handleId, idleTimeoutMs, evidence });
+  }
+
+  protected onOutputChunk(
+    handle: IsolationHandle,
+    stream: 'stdout' | 'stderr',
+    chunkBytes: number,
+    tail: string,
+  ): void {
+    this.onActivity?.({ handleId: handle.handleId, stream, chunkBytes, tail });
   }
 
   protected buildSpawn(

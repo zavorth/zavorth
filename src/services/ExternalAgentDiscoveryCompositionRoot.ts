@@ -49,6 +49,14 @@ import {
 } from '../infrastructure/execution/isolation/ExecutionEngineRegistry.js';
 import { readUserEnginesConfig } from '../infrastructure/execution/isolation/UserEnginesConfig.js';
 import { AgentIsolationPreparerService } from '../infrastructure/execution/isolation/AgentIsolationPreparerService.js';
+import { DelegationStreamCoordinator } from '../domain/execution/streaming/DelegationStreamCoordinator.js';
+import { AnsiInlineExecutionRenderer } from '../infrastructure/execution/streaming/AnsiInlineExecutionRenderer.js';
+import { DelegationSseBridge } from '../infrastructure/execution/streaming/DelegationSseBridge.js';
+import {
+  MessagingDelegationDebouncer,
+  type DelegationMessageDigest,
+} from '../infrastructure/execution/streaming/MessagingDelegationDebouncer.js';
+import type { AgentRunRuntimeEventType } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { buildDelegatedCapabilityManifests } from '../domain/orchestration/capabilities/DelegatedCapabilityBridge.js';
 import type { DelegatedCapabilityManifest } from '../domain/orchestration/capabilities/DelegatedCapabilityManifest.js';
 import { DelegatedCapabilityArsenalService } from '../domain/orchestration/capabilities/DelegatedCapabilityArsenalService.js';
@@ -101,6 +109,10 @@ export interface ExternalAgentDiscoveryComposition {
   readonly isolationPreparer: AgentIsolationPreparerService;
   /** Agnostic engine balcão (P7.c): every registered execution engine + honest capabilities. */
   readonly engineRegistry: ExecutionEngineRegistry;
+  /** Delegation streaming plane (P7.d): throttled lifecycle + activity events. */
+  readonly delegationStream: DelegationStreamCoordinator;
+  /** Typed SSE replay bridge (P7.d): Workbench/PrismUI consumption with reconnect. */
+  readonly delegationSse: DelegationSseBridge;
   readonly delegatingTool: DelegatingCapabilityTool;
   /** Shared lean reliability ledger (P7.a.2): tool records, arsenal exposes. */
   readonly reliabilityLedger: AgentReliabilityLedger;
@@ -134,6 +146,25 @@ export interface ExternalAgentDiscoveryCompositionRootRuntime {
   readonly userEnginesConfigPath?: string;
   /** Default sandbox image for the built-in Docker engine (P7.c). */
   readonly dockerImage?: string;
+  /**
+   * Canonical runtime event bus (P7.d): the delegation stream flows into it
+   * so chat, channels and every other subscriber see the same facts.
+   */
+  readonly runtimeBus?: {
+    readonly emit: (
+      type: AgentRunRuntimeEventType,
+      payload?: Record<string, unknown>,
+    ) => void | Promise<void>;
+  } | null;
+  /** CLI in-place ANSI stream (P7.d): when provided, the renderer draws live status. */
+  readonly ansiStream?: { readonly write: (text: string) => void } | null;
+  /** Messaging attribution (P7.d): resolves a delegation event to a channel chat. */
+  readonly messagingRouting?: ((event: { readonly agentId: string; readonly capabilityId: string }) => {
+    readonly channel: string;
+    readonly chatId: string;
+  } | null) | null;
+  /** Messaging dispatch (P7.d): sends/edits one aggregated digest on a channel. */
+  readonly messagingDispatch?: ((digest: DelegationMessageDigest) => void | Promise<void>) | null;
   readonly now?: () => Date;
 }
 
@@ -307,6 +338,55 @@ function buildComposition(
     health: reliabilityLedger,
   });
 
+  // Delegation streaming plane (P7.d): one canonical emission fans out to
+  // every surface — the runtime bus (chat/channels subscribe to the same
+  // facts), the typed SSE bridge (Workbench/PrismUI with replay), the CLI
+  // ANSI in-place renderer and the messaging debouncer (rate-limit shield).
+  const delegationSse = new DelegationSseBridge();
+  const delegationAnsi = runtime.ansiStream
+    ? new AnsiInlineExecutionRenderer({ write: runtime.ansiStream.write })
+    : null;
+  const delegationDebouncer =
+    runtime.messagingRouting && runtime.messagingDispatch
+      ? new MessagingDelegationDebouncer({ dispatch: runtime.messagingDispatch })
+      : null;
+  const runtimeBus = runtime.runtimeBus ?? null;
+  const delegationStream = new DelegationStreamCoordinator({
+    sink: (event) => {
+      try {
+        const emitted = runtimeBus?.emit(
+          event.kind as AgentRunRuntimeEventType,
+          event as unknown as Record<string, unknown>,
+        );
+        if (emitted instanceof Promise) {
+          emitted.catch(() => {
+            // the bus must never break the stream
+          });
+        }
+      } catch {
+        // the bus must never break the stream
+      }
+      delegationSse.publish(event);
+      delegationAnsi?.consume(event);
+      const routing = delegationDebouncer ? (runtime.messagingRouting?.(event) ?? null) : null;
+      if (delegationDebouncer && routing) {
+        delegationDebouncer.offer(event, routing);
+      }
+    },
+    now,
+  });
+  const onIsolationActivity = (detail: {
+    readonly handleId: string;
+    readonly stream: 'stdout' | 'stderr';
+    readonly chunkBytes: number;
+    readonly tail: string;
+  }) => {
+    const agentId = isolationPreparer.agentIdForHandle(detail.handleId);
+    if (agentId) {
+      delegationStream.recordActivity(agentId, detail.chunkBytes, detail.tail);
+    }
+  };
+
   const isolationManager = new IsolationPlaneManagerService();
   const onBudgetEvent = runtime.onBudgetEvent ?? null;
   const engineRegistry = new ExecutionEngineRegistry();
@@ -344,6 +424,7 @@ function buildComposition(
         now,
         definition: def,
         onStall: onIsolationStall,
+        onActivity: onIsolationActivity,
       }),
     });
   }
@@ -354,7 +435,11 @@ function buildComposition(
     // Honest capabilities: a direct child process has no network, memory,
     // or filesystem boundary of its own.
     capabilities: { networking: false, memoryCap: false, ephemeralFs: false, gpu: false },
-    adapter: new ProcessDirectIsolationRuntimeAdapter({ now, onStall: onIsolationStall }),
+    adapter: new ProcessDirectIsolationRuntimeAdapter({
+      now,
+      onStall: onIsolationStall,
+      onActivity: onIsolationActivity,
+    }),
   });
   engineRegistry.register({
     kind: 'container-docker',
@@ -366,6 +451,7 @@ function buildComposition(
       now,
       image: runtime.dockerImage,
       onStall: onIsolationStall,
+      onActivity: onIsolationActivity,
     }),
   });
 
@@ -388,6 +474,7 @@ function buildComposition(
     isolation: isolationPreparer,
     reliabilityLedger,
     emit: onBudgetEvent,
+    delegationStream,
   });
 
   const semanticEnrichment =
@@ -409,6 +496,8 @@ function buildComposition(
     isolationManager,
     isolationPreparer,
     engineRegistry,
+    delegationStream,
+    delegationSse,
     delegatingTool,
     reliabilityLedger,
     onBudgetEvent,

@@ -138,6 +138,12 @@ export class ChannelProgressRuntimeBridgeService implements AgentRunRuntimeEvent
         ? 'final'
         : 'tool_progress';
     }
+    // Delegation streaming plane (P7.d): the canonical delegation lifecycle
+    // maps onto the existing channel progress stages.
+    if (type === 'delegation.started') return 'tool_started';
+    if (type === 'delegation.tick' || type === 'delegation.heartbeat') return 'tool_progress';
+    if (type === 'delegation.completed') return 'final';
+    if (type === 'delegation.failed') return 'failed';
     return null;
   }
 

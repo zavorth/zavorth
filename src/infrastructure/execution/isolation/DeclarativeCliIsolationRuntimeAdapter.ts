@@ -54,6 +54,13 @@ export interface DeclarativeCliIsolationRuntime {
     readonly idleTimeoutMs: number;
     readonly evidence?: PhysicalActivityEvidence;
   }) => void;
+  /** Invoked for every physical output chunk (P7.d streaming plane). */
+  readonly onActivity?: (detail: {
+    readonly handleId: string;
+    readonly stream: 'stdout' | 'stderr';
+    readonly chunkBytes: number;
+    readonly tail: string;
+  }) => void | Promise<void>;
 }
 
 /**
@@ -70,6 +77,7 @@ export class DeclarativeCliIsolationRuntimeAdapter extends ChildProcessIsolation
   private readonly definition: DeclarativeEngineDefinition;
   private readonly probeRunner: (probeCommand: string) => Promise<boolean>;
   private readonly onStall: DeclarativeCliIsolationRuntime['onStall'];
+  private readonly onActivity: DeclarativeCliIsolationRuntime['onActivity'];
 
   constructor(runtime: DeclarativeCliIsolationRuntime) {
     super();
@@ -77,6 +85,7 @@ export class DeclarativeCliIsolationRuntimeAdapter extends ChildProcessIsolation
     this.kind = runtime.definition.kind;
     this.now = runtime.now ?? (() => new Date());
     this.onStall = runtime.onStall;
+    this.onActivity = runtime.onActivity;
     this.probeRunner =
       runtime.probeRunner ??
       (async (probeCommand) => {
@@ -118,6 +127,15 @@ export class DeclarativeCliIsolationRuntimeAdapter extends ChildProcessIsolation
     evidence: PhysicalActivityEvidence,
   ): void {
     this.onStall?.({ handleId: handle.handleId, idleTimeoutMs, evidence });
+  }
+
+  protected onOutputChunk(
+    handle: IsolationHandle,
+    stream: 'stdout' | 'stderr',
+    chunkBytes: number,
+    tail: string,
+  ): void {
+    this.onActivity?.({ handleId: handle.handleId, stream, chunkBytes, tail });
   }
 
   protected buildSpawn(

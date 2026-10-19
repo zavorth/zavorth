@@ -443,4 +443,48 @@ describe('ExternalAgentDiscoveryCompositionRoot (Frente P production wiring)', (
     expect(labels).toContain('docker-one-shot');
     expect(labels).not.toContain('my-private-sandbox');
   });
+
+  it('fans the delegation stream out to the runtime bus and the SSE bridge (P7.d)', () => {
+    const busEvents: Array<{ type: string; payload?: Record<string, unknown> }> = [];
+    const composition = makeComposition({
+      runtimeBus: {
+        emit: (type, payload) => {
+          busEvents.push({ type, payload });
+        },
+      },
+    });
+
+    composition.delegationStream.startDelegation({
+      executionId: 'exec-e2e-1',
+      agentId: 'agent-a',
+      capabilityId: 'external:agent-a:tool.search',
+      transportKind: 'cli',
+      isolationKind: 'process-direct',
+    });
+    composition.delegationStream.recordActivity('agent-a', 128, 'streaming line 1');
+    composition.delegationStream.completeDelegation('agent-a', { exitCode: 0 });
+
+    const kinds = busEvents.map((event) => event.type);
+    expect(kinds).toEqual(['delegation.started', 'delegation.tick', 'delegation.completed']);
+    // The same facts land in the typed SSE replay buffer for Workbench/PrismUI.
+    expect(composition.delegationSse.snapshot().sequence).toBe(3);
+    expect(composition.delegationSse.snapshot().buffered).toBe(3);
+  });
+
+  it('the delegation SSE bridge replays missed events on reconnect (P7.d)', () => {
+    const composition = makeComposition();
+    composition.delegationStream.startDelegation({
+      executionId: 'exec-e2e-2',
+      agentId: 'agent-b',
+      capabilityId: 'external:agent-b:tool.deploy',
+      transportKind: 'cli',
+      isolationKind: 'process-direct',
+    });
+    composition.delegationStream.recordActivity('agent-b', 64, 'line');
+    composition.delegationStream.completeDelegation('agent-b');
+
+    const replayed: string[] = [];
+    composition.delegationSse.subscribe((entry) => replayed.push(entry.kind), 1);
+    expect(replayed).toEqual(['delegation.tick', 'delegation.completed']);
+  });
 });
