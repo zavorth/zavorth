@@ -97,6 +97,7 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
         const parsed = await extractPdf(rawBytes);
         title = parsed.title;
         text = parsed.text;
+        structuredOutline = parsed.outline;
         pageCount = parsed.pageCount;
         parserEngine = parsed.parserEngine;
         break;
@@ -116,6 +117,7 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
         const parsed = await extractPptx(rawBytes);
         title = parsed.title;
         text = parsed.text;
+        structuredOutline = parsed.outline;
         slideCount = parsed.slideCount;
         images = parsed.images;
         parserEngine = 'openxml-pptx-parser';
@@ -128,6 +130,7 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
           : extractCsv(rawBytes.toString('utf8'), fileName);
         title = parsed.title;
         text = parsed.text;
+        structuredOutline = parsed.outline;
         sheetCount = parsed.sheetCount;
         tableCount = parsed.tableCount;
         parserEngine = isXlsx ? 'openxml-xlsx-parser' : 'structured-csv-parser';
@@ -138,6 +141,7 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
         const parsed = extractReadableHtml(rawHtml, null);
         title = parsed.title;
         text = parsed.text;
+        structuredOutline = deriveMacroOutline(parsed.text);
         parserEngine = parsed.parser;
         break;
       }
@@ -161,6 +165,21 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
         parserEngine = format === 'markdown' ? 'markdown-ast-extractor' : 'plain-text-extractor';
         break;
       }
+    }
+
+    if (!structuredOutline || structuredOutline.length === 0) {
+      const derived = deriveMacroOutline(text);
+      if (derived.length > 0) {
+        structuredOutline = derived;
+      }
+    }
+
+    if (structuredOutline && structuredOutline.length > 0 && text.length > 500 && !text.includes('Macro Outline') && !text.includes('Table of Contents')) {
+      const outlineSummary = structuredOutline
+        .slice(0, 30)
+        .map((item) => `${'  '.repeat(Math.max(0, item.level - 1))}- ${item.title}`)
+        .join('\n');
+      text = `[Document Macro Outline]\n${outlineSummary}\n\n${text}`;
     }
 
     if (request.maxTextLength && text.length > request.maxTextLength) {
@@ -229,38 +248,44 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
     text: string;
     chunkSize: number;
     chunkOverlap: number;
+    batchSize?: number;
   }): string[] {
-    const { artifactId, fileName, namespace, text, chunkSize, chunkOverlap } = params;
-    const chunks: string[] = [];
-    let start = 0;
-
-    const MAX_INDEXABLE_CHUNKS = 500;
-    while (start < text.length && chunks.length < MAX_INDEXABLE_CHUNKS) {
-      const end = Math.min(start + chunkSize, text.length);
-      const slice = text.slice(start, end).trim();
-      if (slice) {
-        chunks.push(slice);
-      }
-      if (end >= text.length) break;
-      start += chunkSize - chunkOverlap;
-    }
-
+    const { artifactId, fileName, namespace, text, chunkSize, chunkOverlap, batchSize = 50 } = params;
     const recordIds: string[] = [];
-    chunks.forEach((chunkText, index) => {
-      const chunkId = `${artifactId}.chunk.${index}`;
-      this.memoryBackend.write({
+    const chunkIterator = streamChunks(text, chunkSize, chunkOverlap);
+    let batch: Array<{
+      id: string;
+      namespace: string;
+      text: string;
+      metadata: Record<string, unknown>;
+    }> = [];
+    let chunkIndex = 0;
+
+    for (const chunkText of chunkIterator) {
+      const chunkId = `${artifactId}.chunk.${chunkIndex}`;
+      batch.push({
         id: chunkId,
         namespace,
         text: chunkText,
         metadata: {
           artifactId,
           fileName,
-          chunkIndex: index,
-          totalChunks: chunks.length,
+          chunkIndex,
         },
       });
       recordIds.push(chunkId);
-    });
+      chunkIndex += 1;
+
+      if (batch.length >= batchSize) {
+        this.memoryBackend.writeBatch(batch);
+        batch = [];
+      }
+    }
+
+    if (batch.length > 0) {
+      this.memoryBackend.writeBatch(batch);
+      batch = [];
+    }
 
     return recordIds;
   }
@@ -475,6 +500,7 @@ function resolveImageMimeType(fileName: string, bytes: Buffer): string {
 async function extractPdf(bytes: Buffer): Promise<{
   title: string | null;
   text: string;
+  outline?: UniversalExtractionOutlineItem[];
   pageCount?: number;
   parserEngine: string;
 }> {
@@ -506,10 +532,12 @@ async function extractPdf(bytes: Buffer): Promise<{
       const combinedText = cleanText(pageTexts.join('\n\n'));
       const firstLine = combinedText.split('\n')[0] || '';
       const title = firstLine.length > 3 && firstLine.length < 120 ? firstLine : null;
+      const outline = deriveMacroOutline(combinedText);
 
       return {
         title,
         text: combinedText,
+        outline: outline.length > 0 ? outline : undefined,
         pageCount: doc.numPages,
         parserEngine: 'pdfjs-dist',
       };
@@ -519,9 +547,11 @@ async function extractPdf(bytes: Buffer): Promise<{
   }
 
   const fallback = extractPdfFallback(bytes);
+  const fallbackOutline = deriveMacroOutline(fallback.text);
   return {
     title: fallback.title,
     text: fallback.text,
+    outline: fallbackOutline.length > 0 ? fallbackOutline : undefined,
     pageCount: undefined,
     parserEngine: fallback.parser,
   };
@@ -683,6 +713,7 @@ async function extractDocx(bytes: Buffer): Promise<{
 async function extractPptx(bytes: Buffer): Promise<{
   title: string | null;
   text: string;
+  outline?: UniversalExtractionOutlineItem[];
   slideCount: number;
   images?: UniversalExtractionImage[];
 }> {
@@ -719,6 +750,7 @@ async function extractPptx(bytes: Buffer): Promise<{
   }
 
   const slideSections: string[] = [];
+  const outline: UniversalExtractionOutlineItem[] = [];
   let mainTitle: string | null = null;
 
   for (let idx = 0; idx < slideFiles.length; idx++) {
@@ -734,6 +766,7 @@ async function extractPptx(bytes: Buffer): Promise<{
         mainTitle = textRuns[0];
       }
 
+      outline.push({ title: `Slide ${slideNum}: ${slideTitle}`, level: 2 });
       const slideBody = textRuns.slice(1).join('\n- ');
       const formatted = `### Slide ${slideNum}: ${slideTitle}\n${slideBody ? `- ${slideBody}` : ''}`;
       slideSections.push(formatted);
@@ -746,6 +779,7 @@ async function extractPptx(bytes: Buffer): Promise<{
   return {
     title: mainTitle,
     text,
+    outline: outline.length > 0 ? outline : undefined,
     slideCount: slideFiles.length,
     images: images.length > 0 ? images : undefined,
   };
@@ -754,6 +788,7 @@ async function extractPptx(bytes: Buffer): Promise<{
 async function extractXlsx(bytes: Buffer): Promise<{
   title: string | null;
   text: string;
+  outline?: UniversalExtractionOutlineItem[];
   sheetCount: number;
   tableCount: number;
 }> {
@@ -789,6 +824,7 @@ async function extractXlsx(bytes: Buffer): Promise<{
 
   const sheetFiles = zip.file(/^xl\/worksheets\/sheet\d+\.xml$/);
   const sheetTables: string[] = [];
+  const outline: UniversalExtractionOutlineItem[] = [];
 
   for (let i = 0; i < sheetFiles.length; i++) {
     const sFile = sheetFiles[i];
@@ -824,6 +860,7 @@ async function extractXlsx(bytes: Buffer): Promise<{
 
       if (markdownRows.length > 0) {
         sheetTables.push(`### Sheet ${i + 1}\n\n${markdownRows.join('\n')}`);
+        outline.push({ title: `Sheet ${i + 1} (${markdownRows.length} rows)`, level: 2 });
       }
     } catch {
       // Ignore corrupted sheet
@@ -834,6 +871,7 @@ async function extractXlsx(bytes: Buffer): Promise<{
   return {
     title: `Spreadsheet (${sheetFiles.length} sheets)`,
     text,
+    outline: outline.length > 0 ? outline : undefined,
     sheetCount: sheetFiles.length,
     tableCount: sheetTables.length,
   };
@@ -842,6 +880,7 @@ async function extractXlsx(bytes: Buffer): Promise<{
 function extractCsv(raw: string, fileName: string): {
   title: string | null;
   text: string;
+  outline?: UniversalExtractionOutlineItem[];
   sheetCount: number;
   tableCount: number;
 } {
@@ -851,20 +890,48 @@ function extractCsv(raw: string, fileName: string): {
   }
 
   const delimiter = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
+  const parsedRows = lines.map((line) => parseCsvLine(line, delimiter));
+  const headers = parsedRows[0] || [];
+  const dataRows = parsedRows.slice(1);
+
+  const outline: UniversalExtractionOutlineItem[] = [
+    {
+      title: `${fileName} (Schema: ${headers.slice(0, 5).join(', ')}${headers.length > 5 ? '...' : ''} | ${dataRows.length} rows)`,
+      level: 1,
+    },
+  ];
+
+  const summaryHeader = [
+    `### Tabular Schema: ${fileName}`,
+    `- Columns (${headers.length}): ${headers.map((h) => `\`${h}\``).join(', ')}`,
+    `- Total Records: ${dataRows.length}`,
+    '',
+  ].join('\n');
+
   const tableRows: string[] = [];
+  tableRows.push(`| ${headers.join(' | ')} |`);
+  tableRows.push(`| ${headers.map(() => '---').join(' | ')} |`);
 
-  lines.forEach((line, index) => {
-    const cells = line.split(delimiter).map((c) => c.trim().replace(/^["']|["']$/g, ''));
-    tableRows.push(`| ${cells.join(' | ')} |`);
-    if (index === 0) {
-      tableRows.push(`| ${cells.map(() => '---').join(' | ')} |`);
+  const MAX_INLINE_ROWS = 200;
+  if (dataRows.length <= MAX_INLINE_ROWS) {
+    for (const row of dataRows) {
+      tableRows.push(`| ${row.join(' | ')} |`);
     }
-  });
+  } else {
+    for (const row of dataRows.slice(0, 100)) {
+      tableRows.push(`| ${row.join(' | ')} |`);
+    }
+    tableRows.push(`| ${headers.map((_, i) => (i === 0 ? `[... ${dataRows.length - 120} rows omitted for compact context ...]` : '...')).join(' | ')} |`);
+    for (const row of dataRows.slice(-20)) {
+      tableRows.push(`| ${row.join(' | ')} |`);
+    }
+  }
 
-  const text = tableRows.join('\n');
+  const text = `${summaryHeader}\n${tableRows.join('\n')}`;
   return {
     title: fileName,
     text,
+    outline,
     sheetCount: 1,
     tableCount: 1,
   };
@@ -1032,4 +1099,71 @@ function countWords(text: string): number {
 
 function hashId(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex').slice(0, 16);
+}
+
+function* streamChunks(
+  text: string,
+  chunkSize: number,
+  chunkOverlap: number,
+): Generator<string> {
+  const step = Math.max(1, chunkSize - chunkOverlap);
+  let start = 0;
+  const len = text.length;
+  while (start < len) {
+    const end = Math.min(start + chunkSize, len);
+    const slice = text.slice(start, end).trim();
+    if (slice) {
+      yield slice;
+    }
+    if (end >= len) break;
+    start += step;
+  }
+}
+
+function parseCsvLine(line: string, delimiter: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === delimiter && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function deriveMacroOutline(text: string): UniversalExtractionOutlineItem[] {
+  const outline: UniversalExtractionOutlineItem[] = [];
+  const lines = text.split('\n');
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const mdMatch = /^(#{1,6})\s+(.+)$/.exec(line);
+    if (mdMatch) {
+      outline.push({ title: mdMatch[2].trim(), level: mdMatch[1].length });
+      continue;
+    }
+    const numMatch = /^(\d+(\.\d+)*)\s+([A-Z][A-Za-z0-9\s:_-]{3,60})$/.exec(line);
+    if (numMatch) {
+      const depth = Math.min(6, numMatch[1].split('.').length);
+      outline.push({ title: line, level: depth });
+      continue;
+    }
+    if (line.length >= 4 && line.length <= 60 && line === line.toUpperCase() && /^[A-Z0-9\s:_-]+$/.test(line)) {
+      outline.push({ title: line, level: 2 });
+    }
+  }
+  return outline.slice(0, 50);
 }

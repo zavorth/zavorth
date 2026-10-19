@@ -282,6 +282,7 @@ export class DynamicModelCatalogService {
       name: model.name || model.id,
       description: model.description,
       family: model.family,
+      attachment: model.attachment,
       reasoning: model.reasoning,
       reasoning_options: model.reasoning_options,
       tool_call: model.tool_call,

@@ -15,6 +15,13 @@ import {
   getImageDescriber,
   isVisionDescriptionActive,
 } from '../vision/ImageDescriberService.js';
+import {
+  getMediaContentNegotiator,
+  isMultimodalRejectionError,
+  markMultimodalFallbackRequired,
+  isMultimodalFallbackRequired,
+  type MediaNegotiationTarget,
+} from '../negotiation/MediaContentNegotiator.js';
 import { logger } from '../../../../logger.js';
 import type {
   ChatMessage,
@@ -96,49 +103,39 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
     return messages;
   }
 
-  private async routeImageContent(messages: ChatMessage[]): Promise<ChatMessage[]> {
-    if (isVisionDescriptionActive()) {
-      return messages;
-    }
-    if (!messagesContainImages(messages)) {
-      return messages;
-    }
+  private getNegotiationTarget(options?: ProviderChatOptions): MediaNegotiationTarget {
+    const vision = Boolean(this.config.modelCapabilities?.vision || this.liveVisionSupported);
+    return {
+      providerId: this.config.providerId,
+      modelId: this.config.defaultModel,
+      protocol: this.config.protocol,
+      sessionId: options?.sessionId,
+      modelSupportsVision: vision,
+    };
+  }
+
+  private async negotiateMediaContent(
+    messages: ChatMessage[],
+    options?: ProviderChatOptions,
+    forceTextFallback = false,
+  ): Promise<ChatMessage[]> {
     const mode = this.config.imageInputMode ?? 'auto';
-    const vision = await this.resolveEffectiveVision(mode);
-    const delivery = decideImageDelivery(mode, vision);
-    if (delivery === 'native') {
-      if (!vision && !this.warnedVision) {
-        this.warnedVision = true;
-        logger.warn(
-          '[Provider] Image content sent to a model without vision support (imageInputMode=native).',
-          { provider: this.config.providerId, model: this.config.defaultModel },
-        );
-      }
-      return messages;
+    if (!this.liveVisionChecked && mode === 'auto' && this.config.pluginVision !== false) {
+      await this.resolveEffectiveVision(mode);
     }
-    try {
-      return await getImageDescriber().replaceImagesWithNotes(messages);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      if (mode === 'text') {
-        throw new Error(
-          `Image input cannot be delivered to "${this.config.providerId}" model ` +
-          `"${this.config.defaultModel}": the model lacks vision and text-mode ` +
-          `description failed. ${detail} Configure a vision describer ` +
-          `(ZAVORTH_VISION_PROVIDER/ZAVORTH_VISION_MODEL) or set ` +
-          `ZAVORTH_IMAGE_INPUT_MODE=auto.`,
-          { cause: error },
-        );
-      }
-      if (!this.warnedVisionFallback) {
-        this.warnedVisionFallback = true;
-        logger.warn(
-          '[Provider] Vision describer unavailable; sending image natively to a non-vision model.',
-          { provider: this.config.providerId, model: this.config.defaultModel, error: detail },
-        );
-      }
-      return messages;
-    }
+    const target = this.getNegotiationTarget(options);
+    const negotiator = getMediaContentNegotiator();
+    const result = await negotiator.negotiate(
+      messages,
+      target,
+      options,
+      forceTextFallback || mode === 'text',
+    );
+    return result.messages;
+  }
+
+  private async routeImageContent(messages: ChatMessage[]): Promise<ChatMessage[]> {
+    return this.negotiateMediaContent(messages);
   }
 
   /**
@@ -276,9 +273,8 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
       const hookedMessages = hooks?.transformMessages
         ? hooks.transformMessages(messages, this.config.providerId)
         : messages;
-      const finalMessages = this.applyCapabilitiesToMessages(
-        await this.routeImageContent(hookedMessages),
-      );
+      const negotiatedMessages = await this.negotiateMediaContent(hookedMessages, options);
+      const finalMessages = this.applyCapabilitiesToMessages(negotiatedMessages);
       const finalOptions = this.effectiveOptions(options);
       const auth = await this.resolveAuthForCall();
       poolEntryId = auth.poolEntryId;
@@ -288,7 +284,18 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
       try {
         response = await adapter.chat(callConfig, finalMessages, tools, finalOptions);
       } catch (error) {
-        if (hooks?.handleError && error instanceof Error) {
+        const target = this.getNegotiationTarget(options);
+        const hasMedia = messages.some((m) => m.inlineData && m.inlineData.length > 0);
+        if (isMultimodalRejectionError(error) && !isMultimodalFallbackRequired(target) && hasMedia) {
+          logger.warn(
+            '[ContentNegotiation] Remote endpoint returned HTTP 400 multimodal rejection. Activating optimistic rollback in the same turn.',
+            { provider: this.config.providerId, model: this.config.defaultModel },
+          );
+          markMultimodalFallbackRequired(target);
+          const rollbackNegotiated = await this.negotiateMediaContent(hookedMessages, options, true);
+          const rollbackMessages = this.applyCapabilitiesToMessages(rollbackNegotiated);
+          response = await adapter.chat(callConfig, rollbackMessages, tools, finalOptions);
+        } else if (hooks?.handleError && error instanceof Error) {
           response = await hooks.handleError(error, this.config.providerId, () =>
             adapter.chat(callConfig, finalMessages, tools, finalOptions)
           );
@@ -322,16 +329,32 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
     const hookedMessages = hooks?.transformMessages
       ? hooks.transformMessages(messages, this.config.providerId)
       : messages;
-    const finalMessages = this.applyCapabilitiesToMessages(
-      await this.routeImageContent(hookedMessages),
-    );
+    const negotiatedMessages = await this.negotiateMediaContent(hookedMessages, options);
+    const finalMessages = this.applyCapabilitiesToMessages(negotiatedMessages);
     const finalOptions = this.effectiveOptions(options);
     const auth = await this.resolveAuthForCall();
     const poolEntryId = auth.poolEntryId;
     const callConfig = auth.callConfig;
     const adapter = this.resolveAdapter();
     try {
-      yield* adapter.streamChat(callConfig, finalMessages, tools, finalOptions);
+      try {
+        yield* adapter.streamChat(callConfig, finalMessages, tools, finalOptions);
+      } catch (error) {
+        const target = this.getNegotiationTarget(options);
+        const hasMedia = messages.some((m) => m.inlineData && m.inlineData.length > 0);
+        if (isMultimodalRejectionError(error) && !isMultimodalFallbackRequired(target) && hasMedia) {
+          logger.warn(
+            '[ContentNegotiation] Remote stream returned HTTP 400 multimodal rejection. Activating optimistic rollback in the same turn.',
+            { provider: this.config.providerId, model: this.config.defaultModel },
+          );
+          markMultimodalFallbackRequired(target);
+          const rollbackNegotiated = await this.negotiateMediaContent(hookedMessages, options, true);
+          const rollbackMessages = this.applyCapabilitiesToMessages(rollbackNegotiated);
+          yield* adapter.streamChat(callConfig, rollbackMessages, tools, finalOptions);
+        } else {
+          throw error;
+        }
+      }
       await this.reportPoolSuccess(poolEntryId);
       this.emitMetrics('streamChat', startTimeMs, true);
     } catch (error) {

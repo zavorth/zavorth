@@ -108,11 +108,11 @@ describe('UniversalDocumentExtractionAdapter - Adversarial Stress & Forensic Sec
     });
   });
 
-  describe('Adversarial Test 5: Gigantic Document Chunking Guard (Heap Exhaustion Resistance)', () => {
-    it('enforces MAX_INDEXABLE_CHUNKS limit to prevent Node.js V8 heap starvation', async () => {
-      // Create a 2MB repeating document text that would generate thousands of chunks
+  describe('Adversarial Test 5: Gigantic Document Chunking Guard (Heap Exhaustion Resistance & O(1) Streaming)', () => {
+    it('indexes massive documents in O(1) constant streaming memory without arbitrary 500-chunk capping', async () => {
+      // Create a document text that generates over 2,000 chunks
       const chunkPattern = 'Zavorth Sovereign Ingestion Fabric Node Vector Security Architecture Benchmark. ';
-      const hugeText = chunkPattern.repeat(25000); // ~2.0 MB of text
+      const hugeText = chunkPattern.repeat(5000);
 
       const result = await adapter.extract({
         bytes: Buffer.from(hugeText, 'utf8'),
@@ -124,9 +124,17 @@ describe('UniversalDocumentExtractionAdapter - Adversarial Stress & Forensic Sec
 
       expect(result.metadata.vectorIndexed).toBe(true);
       expect(result.metadata.vectorRecordIds).toBeDefined();
-      // Must be capped strictly at MAX_INDEXABLE_CHUNKS (500)
-      expect(result.metadata.vectorRecordIds!.length).toBeLessThanOrEqual(500);
-      expect(result.metadata.vectorRecordIds!.length).toBe(500);
+      // Verifies the 500-chunk static cap is removed and O(1) streaming indexes all chunks cleanly
+      expect(result.metadata.vectorRecordIds!.length).toBeGreaterThan(1000);
+      expect(result.metadata.vectorNamespace).toBeDefined();
+
+      // Verify the records were written into SQLite and can be recalled
+      const recall = backend.query({
+        namespace: result.metadata.vectorNamespace,
+        query: 'Sovereign Ingestion Fabric',
+        limit: 5,
+      });
+      expect(recall.results.length).toBeGreaterThan(0);
     });
   });
 

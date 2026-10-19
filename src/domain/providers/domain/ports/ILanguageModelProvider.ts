@@ -7,6 +7,7 @@ import type { ConstrainedDecodingRequest } from '../contracts/ConstrainedDecodin
 export interface InlineData {
   mimeType: string;
   data: string; // Base64
+  fileName?: string;
 }
 
 export interface ChatMessage {
@@ -122,6 +123,10 @@ export interface ProviderChatOptions {
    * degrades cleanly to the declarative dialect fallback.
    */
   constrainedDecoding?: ConstrainedDecodingRequest;
+  /** Optional session identifier for optimistic rollback and state persistence. */
+  sessionId?: string;
+  /** Force text fallback for multimodal payloads in this turn. */
+  multimodalFallbackRequired?: boolean;
 }
 
 export type ProviderNativeToolName =

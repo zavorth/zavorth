@@ -153,6 +153,94 @@ export class SqliteVecMemoryBackend {
     };
   }
 
+  public writeBatch(
+    inputs: Array<{
+      namespace?: string;
+      text: string;
+      metadata?: Record<string, unknown>;
+      id?: string;
+    }>,
+  ): Array<{ record: MemoryKnowledgeRecord; receipt: MemoryKnowledgeWriteReceipt }> {
+    if (inputs.length === 0) {
+      return [];
+    }
+
+    const items = inputs.map((input) => {
+      const namespace = normalizeNamespace(input.namespace);
+      const text = String(input.text || '').trim();
+      const id = normalizeId(input.id || hashId(`${namespace}:${text}:${this.now().toISOString()}`));
+      const vector = vectorize(text, this.vectorDimensions);
+      const record: MemoryKnowledgeRecord = {
+        id,
+        namespace,
+        text,
+        metadata: sanitizeMetadata(input.metadata || {}),
+        keywords: extractKeywords(text),
+        vector,
+        vectorHash: hashId(JSON.stringify(vector)),
+        createdAt: this.now().toISOString(),
+      };
+
+      if (!text) {
+        return {
+          record,
+          receipt: this.writeReceipt('blocked', null, namespace, 'Memory text is empty.'),
+          valid: false,
+        };
+      }
+
+      return {
+        record,
+        receipt: this.writeReceipt('applied', record.id, namespace, 'Memory record persisted with deterministic vector metadata.'),
+        valid: true,
+      };
+    });
+
+    const validRecords = items.filter((item) => item.valid).map((item) => item.record);
+
+    if (validRecords.length > 0) {
+      if (this.db) {
+        this.db.exec('BEGIN IMMEDIATE;');
+        try {
+          const insertStmt = this.db.prepare(`
+            INSERT OR REPLACE INTO ${MEMORY_RECORDS_TABLE}
+              (id, namespace, text, metadata_json, keywords_json, vector_json, vector_hash, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          for (const record of validRecords) {
+            insertStmt.run(
+              record.id,
+              record.namespace,
+              this.encryptAtRest(record.text),
+              this.encryptAtRest(JSON.stringify(record.metadata)),
+              this.encryptAtRest(JSON.stringify(record.keywords)),
+              this.encryptAtRest(JSON.stringify(record.vector)),
+              record.vectorHash,
+              record.createdAt,
+            );
+          }
+          this.db.exec('COMMIT;');
+        } catch (error) {
+          try {
+            this.db.exec('ROLLBACK;');
+          } catch {
+            // Best effort rollback.
+          }
+          throw error;
+        }
+      } else {
+        const records = this.readJsonRecords();
+        const recordsById = new Map<string, MemoryKnowledgeRecord>(records.map((r) => [r.id, r]));
+        for (const record of validRecords) {
+          recordsById.set(record.id, record);
+        }
+        this.writeJsonRecords(Array.from(recordsById.values()));
+      }
+    }
+
+    return items.map(({ record, receipt }) => ({ record, receipt }));
+  }
+
   public query(input: {
     namespace?: string;
     query: string;
