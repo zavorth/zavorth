@@ -43,16 +43,17 @@ describe('Unified command terminal panels', () => {
     expect(lines.join('\n')).toContain('Channels:');
   });
 
-  it('renders the channels inventory as a closed minimalist table', async () => {
+  it('renders the channels stub honestly with the native path pointer', async () => {
     const result = await unifiedCommandRegistry.execute('channels', CTX);
-    const lines = render(result);
+    const panel = render(result).join('\n');
 
-    expect(lines.join('\n')).toContain('Connected channels');
-    expect(lines.join('\n')).toContain('WhatsApp');
-    expect(lines.join('\n')).toContain('Run `zavorth channels <name> pair` to connect.');
-    for (const line of lines) {
+    expect(panel).toContain('Live channel inventory is served by the native `zavorth channels` path.');
+    expect(panel).toContain('Run `zavorth channels <name> pair` to pair a channel.');
+    // No invented channel state may reach the panel.
+    expect(panel).not.toContain('WhatsApp');
+    expect(panel).not.toContain('Connected channels');
+    for (const line of render(result)) {
       expect(line).toHaveLength(80);
-      expect(line.endsWith('│') || line.endsWith('┐') || line.endsWith('┘')).toBe(true);
     }
   });
 
@@ -80,15 +81,16 @@ describe('Unified command terminal panels', () => {
     }
   });
 
-  it('renders doctor as an integrated diagnostics panel', async () => {
+  it('renders doctor as an honest pointer to the native diagnostics', async () => {
     const result = await unifiedCommandRegistry.execute('doctor', CTX);
-    const lines = render(result);
-    const panel = lines.join('\n');
+    const panel = render(result).join('\n');
 
     expect(panel).toContain('Diagnostics');
-    expect(panel).toContain('Health');
-    expect(panel).toContain('Database');
-    for (const line of lines) {
+    expect(panel).toContain('Full system diagnostics are served by the native `zavorth doctor` path.');
+    // No invented subsystem state may reach the panel.
+    expect(panel).not.toContain('Health');
+    expect(panel).not.toContain('Database');
+    for (const line of render(result)) {
       expect(line).toHaveLength(80);
     }
   });

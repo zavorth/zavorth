@@ -20,16 +20,12 @@ import type { UnifiedCommandContext } from './UnifiedCommandRegistry.js';
 //    returns pure data. No formatting, no strings, no terminal codes. ──
 
 async function dispatchChat(ctx: UnifiedCommandContext): Promise<CommandResult> {
-  const { handleZavorthChatChannelCommand } = await import(
-    '../../../../presentation/cli/chat/ZavorthChatChannelCommand.js'
-  );
-  // Thin: delegate to the domain handler and wrap its output as a hint.
   return {
     ok: true,
     title: 'Chat',
     blocks: [
-      { kind: 'status', state: 'ready', message: 'Interactive session starting…' },
-      { kind: 'hint', message: 'The terminal chat surface is being prepared.' },
+      { kind: 'status', state: 'standby', message: 'The interactive chat session is launched by the agent runtime.' },
+      { kind: 'hint', message: 'Run `zavorth chat` to start the terminal chat surface.' },
     ],
     locale: ctx.locale,
     data: { mode: 'chat', args: ctx.args },
@@ -97,16 +93,8 @@ async function dispatchChannels(ctx: UnifiedCommandContext): Promise<CommandResu
     ok: true,
     title: channel ? `Channel: ${channel}` : 'Channels',
     blocks: [
-      {
-        kind: 'table',
-        title: 'Connected channels',
-        rows: [
-          { label: 'WhatsApp', value: 'Ready', tone: 'positive' },
-          { label: 'Telegram', value: 'Ready', tone: 'positive' },
-          { label: 'Discord', value: 'Standby', tone: 'warning' },
-        ],
-      },
-      { kind: 'hint', message: 'Run `zavorth channels <name> pair` to connect.' },
+      { kind: 'status', state: 'standby', message: 'Live channel inventory is served by the native `zavorth channels` path.' },
+      { kind: 'hint', message: 'Run `zavorth channels <name> pair` to pair a channel.' },
     ],
     locale: ctx.locale,
     data: { channel, args: ctx.args },
@@ -130,14 +118,7 @@ async function dispatchInstall(ctx: UnifiedCommandContext): Promise<CommandResul
     ok: true,
     title: 'Install',
     blocks: [
-      {
-        kind: 'table',
-        title: 'Installed',
-        rows: [
-          { label: 'Plugins', value: 'Managed via `zavorth install plugins`' },
-          { label: 'Skills', value: 'Managed via `zavorth install skills`' },
-        ],
-      },
+      { kind: 'hint', message: 'Run `zavorth install plugins` or `zavorth install skills` to manage add-ons.' },
     ],
     locale: ctx.locale,
     data: { mode: 'install', args: ctx.args },
@@ -149,7 +130,7 @@ async function dispatchDaemon(ctx: UnifiedCommandContext): Promise<CommandResult
     ok: true,
     title: 'Daemon',
     blocks: [
-      { kind: 'status', state: 'standby', message: 'Daemon not running' },
+      { kind: 'status', state: 'standby', message: 'Daemon lifecycle is served by the native `zavorth daemon` path.' },
       { kind: 'hint', message: 'Run `zavorth daemon start` to launch the 24/7 runtime.' },
     ],
     locale: ctx.locale,
@@ -162,16 +143,8 @@ async function dispatchDoctor(ctx: UnifiedCommandContext): Promise<CommandResult
     ok: true,
     title: 'Diagnostics',
     blocks: [
-      { kind: 'status', state: 'ready', message: 'All subsystems checked' },
-      {
-        kind: 'table',
-        title: 'Health',
-        rows: [
-          { label: 'Database', value: 'Connected', tone: 'positive' },
-          { label: 'Gateway', value: 'Up', tone: 'positive' },
-          { label: 'Code TUI', value: 'Available', tone: 'positive' },
-        ],
-      },
+      { kind: 'status', state: 'standby', message: 'Full system diagnostics are served by the native `zavorth doctor` path.' },
+      { kind: 'hint', message: 'Run `zavorth doctor` for health, network and database checks.' },
     ],
     locale: ctx.locale,
     data: { mode: 'doctor', args: ctx.args },
@@ -207,14 +180,8 @@ async function dispatchSecurity(ctx: UnifiedCommandContext): Promise<CommandResu
     ok: true,
     title: 'Security',
     blocks: [
-      {
-        kind: 'table',
-        title: 'Status',
-        rows: [
-          { label: 'Secrets', value: 'Vault ready', tone: 'positive' },
-          { label: 'Sandbox', value: 'Configured', tone: 'positive' },
-        ],
-      },
+      { kind: 'status', state: 'standby', message: 'Secret vault and sandbox status are served by the native security paths.' },
+      { kind: 'hint', message: 'Run `zavorth secrets` or `zavorth sandbox` for live status.' },
     ],
     locale: ctx.locale,
     data: { mode: 'security', args: ctx.args },
@@ -282,7 +249,7 @@ async function dispatchVersion(ctx: UnifiedCommandContext): Promise<CommandResul
     ok: true,
     title: 'Zavorth',
     blocks: [
-      { kind: 'status', state: 'ready', message: 'v2.0.0' },
+      { kind: 'status', state: 'standby', message: 'The product version is reported by the native `zavorth --version` path.' },
       { kind: 'hint', message: 'Run `zavorth doctor` for full system diagnostics.' },
     ],
     locale: ctx.locale,
