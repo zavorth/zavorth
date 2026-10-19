@@ -33,6 +33,9 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     gatewayOfflineCanvasBody:
       'The generation gateway is not available yet. This local canvas will be replaced once the route is live.',
     unknownErrorState: 'Unknown error.',
+    workbenchPdfViewerPageOf: 'Page {current} of {total}',
+    workbenchMermaidOpenInStudio: 'Open in Studio',
+    workbenchMermaidCopySvg: 'Copy SVG',
   },
   'pt-BR': {
     regenerate: 'Re-gerar',
@@ -66,6 +69,9 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     gatewayOfflineCanvasBody:
       'O gateway de geração ainda não está disponível. Este canvas local será substituído quando a rota estiver ativa.',
     unknownErrorState: 'Erro desconhecido.',
+    workbenchPdfViewerPageOf: 'Página {current} de {total}',
+    workbenchMermaidOpenInStudio: 'Abrir no Studio',
+    workbenchMermaidCopySvg: 'Copiar SVG',
   },
   fr: {
     regenerate: 'Regenerer',
@@ -99,6 +105,9 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     gatewayOfflineCanvasBody:
       'La passerelle de génération n’est pas encore disponible. Ce canvas local sera remplacé dès que la route sera active.',
     unknownErrorState: 'Erreur inconnue.',
+    workbenchPdfViewerPageOf: 'Page {current} sur {total}',
+    workbenchMermaidOpenInStudio: 'Ouvrir dans Studio',
+    workbenchMermaidCopySvg: 'Copier SVG',
   },
   de: {
     regenerate: 'Neu generieren',
@@ -132,6 +141,9 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     gatewayOfflineCanvasBody:
       'Das Generierungs-Gateway ist noch nicht verfügbar. Dieses lokale Canvas wird ersetzt, sobald die Route aktiv ist.',
     unknownErrorState: 'Unbekannter Fehler.',
+    workbenchPdfViewerPageOf: 'Seite {current} von {total}',
+    workbenchMermaidOpenInStudio: 'In Studio öffnen',
+    workbenchMermaidCopySvg: 'SVG kopieren',
   },
   es: {
     regenerate: 'Regenerar',
@@ -165,6 +177,9 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     gatewayOfflineCanvasBody:
       'La pasarela de generación aún no está disponible. Este canvas local se reemplazará cuando la ruta esté activa.',
     unknownErrorState: 'Error desconocido.',
+    workbenchPdfViewerPageOf: 'Página {current} de {total}',
+    workbenchMermaidOpenInStudio: 'Abrir en Studio',
+    workbenchMermaidCopySvg: 'Copiar SVG',
   },
 };
 

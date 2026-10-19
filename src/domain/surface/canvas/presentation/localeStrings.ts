@@ -43,4 +43,8 @@ export interface CanvasLocaleStrings {
   gatewayOfflineCanvasBody: string;
   /** Error panel fallback when no error message is available. */
   unknownErrorState: string;
+  /** Workbench PDF and Mermaid integration strings. */
+  workbenchPdfViewerPageOf: string;
+  workbenchMermaidOpenInStudio: string;
+  workbenchMermaidCopySvg: string;
 }
