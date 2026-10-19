@@ -132,7 +132,7 @@ export const DashboardSurface: Component<DashboardSurfaceProps> = (props) => {
                           class="w-6 h-6 text-text-weak hover:text-text-base"
                         />
                         <IconButton
-                          icon="x"
+                          icon="close"
                           tooltip={i18n.t('ui.dashboard.unpin')}
                           onClick={() => handleUnpin(widgetId)}
                           class="w-6 h-6 text-text-weak hover:text-negative transition-colors"
@@ -153,7 +153,7 @@ export const DashboardSurface: Component<DashboardSurfaceProps> = (props) => {
                           return widget.template;
                         },
                         get size() {
-                          return widget.size ?? 'compact';
+                          return (widget.size ?? 'compact') as "inline" | "compact" | "expanded" | "sm" | "md" | "lg" | "xl" | "full";
                         },
                         get report() {
                           return widget.report;

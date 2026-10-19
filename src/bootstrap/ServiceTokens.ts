@@ -377,6 +377,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.JitIntentExtractor'),
     description: 'Model-driven intent extractor for the JIT transaction circuit',
   } as ServiceToken<ZavorthTransactionModelIntentExtractor>,
+  EngineRegistry: {
+    id: Symbol.for('zavorth.EngineRegistry'),
+    description: 'Universal engine registry for preview and execution runtimes',
+  } as ServiceToken<import('../services/design/EngineRegistryService.js').EngineRegistryService>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();

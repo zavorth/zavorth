@@ -165,4 +165,10 @@ export const dict = {
   "ui.inlineSandbox.copyCode": "Copiar código do widget",
   "ui.inlineSandbox.pinned": "Fixado no painel",
   "ui.inlineSandbox.pin": "Fixar no painel",
+  "ui.dashboard.title": "Painel",
+  "ui.dashboard.pinnedCount": "{{count}} widgets fixados",
+  "ui.dashboard.refresh": "Atualizar",
+  "ui.dashboard.emptyTitle": "Nenhum widget fixado ainda",
+  "ui.dashboard.emptyDescription": "Fixe widgets da conversa para ve-los aqui.",
+  "ui.dashboard.unpin": "Desafixar"
 }

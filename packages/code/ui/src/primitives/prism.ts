@@ -160,7 +160,7 @@ export function usePrismWidget(spec: PrismWidgetSpec): {
         return widget().template;
       },
       get size() {
-        return widget().size;
+        return widget().size as "inline" | "compact" | "expanded" | "sm" | "md" | "lg" | "xl" | "full" | undefined;
       },
       get pin() {
         return pin();

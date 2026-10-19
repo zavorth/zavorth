@@ -64,6 +64,10 @@ export type SurfaceRuntimeFactoryDeps = {
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { ZavorthTransactionModelConsentResolver } from '../domain/governance/infrastructure/transaction/ZavorthTransactionModelConsentResolver.js';
 import { ZavorthTransactionModelIntentExtractor } from '../domain/governance/infrastructure/transaction/ZavorthTransactionModelIntentExtractor.js';
+import { EngineRegistryService } from '../services/design/EngineRegistryService.js';
+import { StaticHtmlRuntime } from '../services/design/StaticHtmlRuntime.js';
+import { CanvasPreviewServer } from '../services/CanvasPreviewServer.js';
+import { SandboxProcessRuntime } from '../services/design/SandboxProcessRuntime.js';
 
 export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps): void {
   const { foundation, botGateway } = deps;
@@ -103,6 +107,36 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   ServiceRegistry.registerOnce(ServiceTokens.JitIntentExtractor, () => {
     const runtime = getRuntimeCompositionRoot('surface-runtime').getAgentLLMRuntime();
     return new ZavorthTransactionModelIntentExtractor(runtime);
+  });
+  ServiceRegistry.registerOnce(ServiceTokens.EngineRegistry, () => {
+    const registry = new EngineRegistryService();
+    registry.register({
+      manifest: {
+        id: 'static-html',
+        kind: 'static-html',
+        name: 'Static HTML Preview',
+        description: 'Serves single-file HTML/CSS/Tailwind designs with SSE hot patches and variant routing.',
+        capabilities: ['html', 'css', 'javascript', 'tailwind', 'svg', 'images'],
+        costClass: 'free',
+        securityLevel: 'in-process',
+        requiresUserSetup: false,
+      },
+      factory: () => new StaticHtmlRuntime(new CanvasPreviewServer()),
+    });
+    registry.register({
+      manifest: {
+        id: 'sandbox-process',
+        kind: 'sandbox-process',
+        name: 'Sandbox Process Runtime',
+        description: 'Runs real dev servers in isolated sandbox processes with ephemeral ports and rigorous teardown.',
+        capabilities: ['node', 'npm', 'dev-server', 'python', 'go', 'docker', 'installable-dependencies'],
+        costClass: 'medium',
+        securityLevel: 'container',
+        requiresUserSetup: false,
+      },
+      factory: () => new SandboxProcessRuntime(),
+    });
+    return registry;
   });
   ServiceRegistry.registerOnce(ServiceTokens.ChatWidgetStreamingService, () => ChatWidgetStreamingService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());

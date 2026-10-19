@@ -44,6 +44,13 @@ export class ChatStreamRuntimeBridgeService implements AgentRunRuntimeEventBus {
         error: typeof payload.error === 'string' ? payload.error : undefined,
       };
       this.chatStreamService.publishToolCall(sessionId, toolCall);
+    } else if (type === 'agent.widget.stream') {
+      const widgetId = String(payload.widgetId || payload.id || '');
+      const channel = String(payload.channel || '');
+      const content = payload.content ?? payload.value;
+      if (widgetId && channel) {
+        this.chatStreamService.publishWidget(sessionId, widgetId, channel, content);
+      }
     } else if (type === 'agent.run.completed') {
       const replyText = typeof payload.replyText === 'string' ? payload.replyText : '';
       if (replyText) {
