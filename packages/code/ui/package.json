@@ -4,6 +4,7 @@
   "type": "module",
   "license": "MIT",
   "exports": {
+    ".": "./src/index.ts",
     "./package.json": "./package.json",
     "./*": "./src/components/*.tsx",
     "./i18n/*": "./src/i18n/*.ts",

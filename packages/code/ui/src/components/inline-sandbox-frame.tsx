@@ -254,8 +254,12 @@ ${scriptTags}
       // 4. Dynamic Design Token & State Message Listener
       window.addEventListener('message', function(ev) {
         if (!ev.data) return;
-        if (ev.data.type === 'zavorth:theme-change' && ev.data.theme) {
-          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        if (ev.data.type === 'zavorth:theme-change') {
+          if (ev.data.theme) document.documentElement.setAttribute('data-theme', ev.data.theme);
+          if (ev.data.colorScheme) {
+            document.documentElement.setAttribute('data-color-scheme', ev.data.colorScheme);
+            document.documentElement.style.colorScheme = ev.data.colorScheme;
+          }
         } else if (ev.data.channel === 'zavorth.prism.state' && ev.data.type === 'state_update') {
           _prismState = ev.data.state || {};
           for (var i = 0; i < _prismListeners.length; i++) {
@@ -305,9 +309,48 @@ export function InlineSandboxFrame(props: InlineSandboxFrameProps) {
       }
     }
 
+    const syncThemeToFrame = () => {
+      if (!iframeRef?.contentWindow || typeof document === "undefined") return
+      const currentTheme =
+        document.documentElement.dataset.theme ||
+        document.documentElement.getAttribute("data-theme") ||
+        "oc-2"
+      const currentColor =
+        document.documentElement.dataset.colorScheme ||
+        document.documentElement.getAttribute("data-color-scheme") ||
+        "dark"
+      iframeRef.contentWindow.postMessage(
+        {
+          type: "zavorth:theme-change",
+          theme: currentTheme,
+          colorScheme: currentColor,
+        },
+        "*",
+      )
+    }
+
+    let themeObserver: MutationObserver | undefined
+    if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") {
+      themeObserver = new MutationObserver(() => {
+        syncThemeToFrame()
+      })
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme", "data-color-scheme", "class"],
+      })
+    }
+
+    if (iframeRef) {
+      iframeRef.addEventListener("load", syncThemeToFrame)
+    }
+
     window.addEventListener("message", handleMessage)
     onCleanup(() => {
       window.removeEventListener("message", handleMessage)
+      themeObserver?.disconnect()
+      if (iframeRef) {
+        iframeRef.removeEventListener("load", syncThemeToFrame)
+      }
     })
   })
 
