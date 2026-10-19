@@ -12,7 +12,7 @@ import type {
   PreflightPortCheck,
   PreflightRuntimeCheck,
   PreflightStatus,
-} from '../contracts/HostPreflightSanityCheckContract.js';
+} from '../../contracts/HostPreflightSanityCheckContract.js';
 
 export interface HostPreflightSanityRuntimeOptions {
   now?: () => Date;

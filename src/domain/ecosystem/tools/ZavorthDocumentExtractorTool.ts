@@ -6,6 +6,7 @@ import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../../logger.js';
+import { UniversalDocumentExtractionAdapter } from '../../../adapters/documents/UniversalDocumentExtractionAdapter.js';
 
 interface ExtractionResult {
   success: boolean;
@@ -22,6 +23,13 @@ interface ExtractionResult {
 
 export class ZavorthDocumentExtractorTool extends BaseTool {
   public readonly name = 'zavorth_document_extractor';
+
+  private readonly universalAdapter: UniversalDocumentExtractionAdapter;
+
+  constructor(deps?: { universalAdapter?: UniversalDocumentExtractionAdapter }) {
+    super();
+    this.universalAdapter = deps?.universalAdapter || new UniversalDocumentExtractionAdapter();
+  }
 
   public readonly description =
     'Extracts text, tables, metadata, and images from PDF, DOCX, XLSX, PPTX, CSV, HTML, RTF, ODT, and other document formats. Supports OCR for images and scanned PDFs.';
@@ -175,6 +183,36 @@ export class ZavorthDocumentExtractorTool extends BaseTool {
       extracted_text: '',
       metadata: {},
     };
+
+    try {
+      const buffer = fs.readFileSync(filePath);
+      const extraction = await this.universalAdapter.extract({
+        bytes: buffer,
+        fileName: path.basename(filePath),
+      });
+
+      if (extraction.text && extraction.text.trim().length > 0) {
+        return {
+          ...baseResult,
+          success: true,
+          extracted_text: extraction.text,
+          page_count: extraction.metadata.pageCount,
+          metadata: {
+            ...baseResult.metadata,
+            title: extraction.title,
+            format: extraction.format,
+            parserEngine: extraction.metadata.parserEngine,
+            wordCount: extraction.metadata.wordCount,
+            tableCount: extraction.metadata.tableCount,
+            slideCount: extraction.metadata.slideCount,
+            sheetCount: extraction.metadata.sheetCount,
+          },
+          images: extraction.images?.map((img) => img.name),
+        };
+      }
+    } catch {
+      // Fall through to specific file format handlers below
+    }
 
     try {
       switch (ext) {

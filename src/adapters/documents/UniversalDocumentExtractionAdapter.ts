@@ -54,8 +54,33 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
   }
 
   public async extract(request: UniversalExtractionRequest): Promise<UniversalExtractionResult> {
-    const fileName = request.fileName || 'unknown_document';
-    const format = detectFormat(fileName, request.mimeType, request.bytes);
+    const rawBytes = request.bytes || Buffer.alloc(0);
+    const fileName = sanitizeFileName(request.fileName);
+    const format = detectFormat(fileName, request.mimeType, rawBytes);
+
+    if (rawBytes.length === 0) {
+      return {
+        artifactId: `universal.document.${format}.${hashId(`${fileName}:empty`)}`,
+        sourceName: fileName,
+        format,
+        title: null,
+        text: '',
+        structuredOutline: undefined,
+        images: undefined,
+        metadata: {
+          pageCount: 0,
+          slideCount: 0,
+          sheetCount: 0,
+          tableCount: 0,
+          wordCount: 0,
+          parserEngine: 'empty-payload-handler',
+          hasImages: false,
+          byteLength: 0,
+          vectorIndexed: false,
+        },
+        extractedAt: this.now().toISOString(),
+      };
+    }
 
     let title: string | null = null;
     let text = '';
@@ -69,7 +94,7 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
 
     switch (format) {
       case 'pdf': {
-        const parsed = await extractPdf(request.bytes);
+        const parsed = await extractPdf(rawBytes);
         title = parsed.title;
         text = parsed.text;
         pageCount = parsed.pageCount;
@@ -77,7 +102,7 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
         break;
       }
       case 'docx': {
-        const parsed = await extractDocx(request.bytes);
+        const parsed = await extractDocx(rawBytes);
         title = parsed.title;
         text = parsed.text;
         structuredOutline = parsed.outline;
@@ -88,7 +113,7 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
         break;
       }
       case 'pptx': {
-        const parsed = await extractPptx(request.bytes);
+        const parsed = await extractPptx(rawBytes);
         title = parsed.title;
         text = parsed.text;
         slideCount = parsed.slideCount;
@@ -97,10 +122,10 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
         break;
       }
       case 'sheet': {
-        const isXlsx = isZipArchive(request.bytes);
+        const isXlsx = isZipArchive(rawBytes);
         const parsed = isXlsx
-          ? await extractXlsx(request.bytes)
-          : extractCsv(request.bytes.toString('utf8'), fileName);
+          ? await extractXlsx(rawBytes)
+          : extractCsv(rawBytes.toString('utf8'), fileName);
         title = parsed.title;
         text = parsed.text;
         sheetCount = parsed.sheetCount;
@@ -109,7 +134,7 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
         break;
       }
       case 'html': {
-        const rawHtml = request.bytes.toString('utf8');
+        const rawHtml = rawBytes.toString('utf8');
         const parsed = extractReadableHtml(rawHtml, null);
         title = parsed.title;
         text = parsed.text;
@@ -117,18 +142,18 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
         break;
       }
       case 'image': {
-        const mimeType = request.mimeType || resolveImageMimeType(fileName, request.bytes);
-        const base64 = request.bytes.toString('base64');
+        const mimeType = request.mimeType || resolveImageMimeType(fileName, rawBytes);
+        const base64 = rawBytes.toString('base64');
         images = [{ name: fileName, base64, mimeType }];
         title = fileName;
-        text = `[Image Document: ${fileName} | MIME: ${mimeType} | Size: ${request.bytes.length} bytes. Base64 payload prepared for multimodal reasoning.]`;
+        text = `[Image Document: ${fileName} | MIME: ${mimeType} | Size: ${rawBytes.length} bytes. Base64 payload prepared for multimodal reasoning.]`;
         parserEngine = 'image-multimodal-extractor';
         break;
       }
       case 'markdown':
       case 'text':
       default: {
-        const raw = request.bytes.toString('utf8');
+        const raw = rawBytes.toString('utf8');
         const parsed = extractTextOrMarkdown(raw, format);
         title = parsed.title;
         text = parsed.text;
@@ -178,7 +203,7 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
       wordCount,
       parserEngine,
       hasImages: Boolean(images && images.length > 0),
-      byteLength: request.bytes.length,
+      byteLength: rawBytes.length,
       vectorIndexed,
       vectorRecordIds,
       vectorNamespace,
@@ -209,7 +234,8 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
     const chunks: string[] = [];
     let start = 0;
 
-    while (start < text.length) {
+    const MAX_INDEXABLE_CHUNKS = 500;
+    while (start < text.length && chunks.length < MAX_INDEXABLE_CHUNKS) {
       const end = Math.min(start + chunkSize, text.length);
       const slice = text.slice(start, end).trim();
       if (slice) {
@@ -383,6 +409,25 @@ export class UniversalDocumentExtractionAdapter implements IUniversalDocumentExt
   }
 }
 
+function sanitizeFileName(rawName?: string): string {
+  if (!rawName) return 'unknown_document';
+  const cleaned = String(rawName).replace(/\0/g, '').trim();
+  const base = path.basename(cleaned);
+  return base.replace(/^[\\/]+/, '') || 'sanitized_document';
+}
+
+function sanitizeXmlPayload(rawXml: string): string {
+  return rawXml
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, '')
+    .replace(/<!ENTITY[\s\S]*?>/gi, '');
+}
+
+function extractPrintableStringsFallback(bytes: Buffer): string {
+  const raw = bytes.toString('latin1');
+  const matches = raw.match(/[\x20-\x7E\t\r\n]{4,}/g) || [];
+  return cleanText(matches.join('\n'));
+}
+
 function detectFormat(fileName: string, mimeType?: string, bytes?: Buffer): UniversalExtractionFormat {
   const ext = path.extname(fileName).toLowerCase();
   const mime = (mimeType || '').toLowerCase();
@@ -439,7 +484,6 @@ async function extractPdf(bytes: Buffer): Promise<{
       const loadingTask = pdfjs.getDocument({
         data: new Uint8Array(bytes),
         useSystemFonts: true,
-        isEvalSupported: false,
       });
       const doc = await loadingTask.promise;
       const pageTexts: string[] = [];
@@ -447,9 +491,15 @@ async function extractPdf(bytes: Buffer): Promise<{
       for (let i = 1; i <= doc.numPages; i++) {
         const page = await doc.getPage(i);
         const content = await page.getTextContent();
-        const strings = content.items
-          .filter((item: unknown): item is { str: string } => typeof item === 'object' && item !== null && 'str' in item)
-          .map((item: { str: string }) => item.str);
+        const strings: string[] = [];
+        for (const item of content.items) {
+          if (typeof item === 'object' && item !== null && 'str' in item) {
+            const maybeStr = (item as { str: unknown }).str;
+            if (typeof maybeStr === 'string') {
+              strings.push(maybeStr);
+            }
+          }
+        }
         pageTexts.push(strings.join(' '));
       }
 
@@ -526,13 +576,34 @@ async function extractDocx(bytes: Buffer): Promise<{
   tableCount: number;
   wordCount: number;
 }> {
-  const zip = await JSZip.loadAsync(bytes);
-  const docFile = zip.file('word/document.xml');
-  if (!docFile) {
-    return { title: null, text: '', outline: [], tableCount: 0, wordCount: 0 };
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(bytes);
+  } catch {
+    const fallbackText = extractPrintableStringsFallback(bytes);
+    return {
+      title: fallbackText ? fallbackText.slice(0, 100) : null,
+      text: fallbackText,
+      outline: [],
+      tableCount: 0,
+      wordCount: countWords(fallbackText),
+    };
   }
 
-  const xml = await docFile.async('text');
+  const docFile = zip.file('word/document.xml');
+  if (!docFile) {
+    const fallbackText = extractPrintableStringsFallback(bytes);
+    return {
+      title: fallbackText ? fallbackText.slice(0, 100) : null,
+      text: fallbackText,
+      outline: [],
+      tableCount: 0,
+      wordCount: countWords(fallbackText),
+    };
+  }
+
+  const rawXml = await docFile.async('text');
+  const xml = sanitizeXmlPayload(rawXml);
   const outline: UniversalExtractionOutlineItem[] = [];
   const bodyLines: string[] = [];
   let title: string | null = null;
@@ -615,7 +686,17 @@ async function extractPptx(bytes: Buffer): Promise<{
   slideCount: number;
   images?: UniversalExtractionImage[];
 }> {
-  const zip = await JSZip.loadAsync(bytes);
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(bytes);
+  } catch {
+    const fallbackText = extractPrintableStringsFallback(bytes);
+    return {
+      title: fallbackText ? fallbackText.slice(0, 100) : null,
+      text: fallbackText,
+      slideCount: 0,
+    };
+  }
   const slideFiles = zip.file(/^ppt\/slides\/slide\d+\.xml$/);
 
   slideFiles.sort((a, b) => {
@@ -627,10 +708,14 @@ async function extractPptx(bytes: Buffer): Promise<{
   const images: UniversalExtractionImage[] = [];
   const mediaFiles = zip.file(/^ppt\/media\//);
   for (const media of mediaFiles) {
-    const ext = path.extname(media.name).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'image/octet-stream';
-    const base64 = await media.async('base64');
-    images.push({ name: path.basename(media.name), base64, mimeType: mime });
+    try {
+      const ext = path.extname(media.name).toLowerCase();
+      const mime = ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'image/octet-stream';
+      const base64 = await media.async('base64');
+      images.push({ name: path.basename(media.name), base64, mimeType: mime });
+    } catch {
+      // Ignore corrupted media item
+    }
   }
 
   const slideSections: string[] = [];
@@ -638,18 +723,23 @@ async function extractPptx(bytes: Buffer): Promise<{
 
   for (let idx = 0; idx < slideFiles.length; idx++) {
     const file = slideFiles[idx];
-    const xml = await file.async('text');
-    const textRuns = [...xml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)].map((m) => cleanXmlText(m[1])).filter(Boolean);
+    try {
+      const rawXml = await file.async('text');
+      const xml = sanitizeXmlPayload(rawXml);
+      const textRuns = [...xml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)].map((m) => cleanXmlText(m[1])).filter(Boolean);
 
-    const slideNum = idx + 1;
-    const slideTitle = textRuns[0] || `Slide ${slideNum}`;
-    if (!mainTitle && textRuns[0]) {
-      mainTitle = textRuns[0];
+      const slideNum = idx + 1;
+      const slideTitle = textRuns[0] || `Slide ${slideNum}`;
+      if (!mainTitle && textRuns[0]) {
+        mainTitle = textRuns[0];
+      }
+
+      const slideBody = textRuns.slice(1).join('\n- ');
+      const formatted = `### Slide ${slideNum}: ${slideTitle}\n${slideBody ? `- ${slideBody}` : ''}`;
+      slideSections.push(formatted);
+    } catch {
+      // Ignore corrupted slide
     }
-
-    const slideBody = textRuns.slice(1).join('\n- ');
-    const formatted = `### Slide ${slideNum}: ${slideTitle}\n${slideBody ? `- ${slideBody}` : ''}`;
-    slideSections.push(formatted);
   }
 
   const text = cleanText(slideSections.join('\n\n'));
@@ -667,16 +757,33 @@ async function extractXlsx(bytes: Buffer): Promise<{
   sheetCount: number;
   tableCount: number;
 }> {
-  const zip = await JSZip.loadAsync(bytes);
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(bytes);
+  } catch {
+    const fallbackText = extractPrintableStringsFallback(bytes);
+    return {
+      title: fallbackText ? fallbackText.slice(0, 100) : null,
+      text: fallbackText,
+      sheetCount: 0,
+      tableCount: 0,
+    };
+  }
+
   const sharedStringsFile = zip.file('xl/sharedStrings.xml');
   const sharedStrings: string[] = [];
 
   if (sharedStringsFile) {
-    const ssXml = await sharedStringsFile.async('text');
-    const siMatches = [...ssXml.matchAll(/<si\b[\s\S]*?<\/si>/g)];
-    for (const si of siMatches) {
-      const runs = [...si[0].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) => cleanXmlText(m[1]));
-      sharedStrings.push(runs.join(''));
+    try {
+      const rawSsXml = await sharedStringsFile.async('text');
+      const ssXml = sanitizeXmlPayload(rawSsXml);
+      const siMatches = [...ssXml.matchAll(/<si\b[\s\S]*?<\/si>/g)];
+      for (const si of siMatches) {
+        const runs = [...si[0].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) => cleanXmlText(m[1]));
+        sharedStrings.push(runs.join(''));
+      }
+    } catch {
+      // Shared strings corrupted, continue parsing raw cell values
     }
   }
 
@@ -685,36 +792,41 @@ async function extractXlsx(bytes: Buffer): Promise<{
 
   for (let i = 0; i < sheetFiles.length; i++) {
     const sFile = sheetFiles[i];
-    const xml = await sFile.async('text');
-    const rows = [...xml.matchAll(/<row\b[\s\S]*?<\/row>/g)];
-    const markdownRows: string[] = [];
+    try {
+      const rawSheetXml = await sFile.async('text');
+      const xml = sanitizeXmlPayload(rawSheetXml);
+      const rows = [...xml.matchAll(/<row\b[\s\S]*?<\/row>/g)];
+      const markdownRows: string[] = [];
 
-    rows.forEach((rMatch, rIndex) => {
-      const rXml = rMatch[0];
-      const cells = [...rXml.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)].map((cMatch) => {
-        const attrs = cMatch[1];
-        const inner = cMatch[2];
-        const isShared = /t="s"/i.test(attrs);
-        const vMatch = /<v\b[^>]*>([\s\S]*?)<\/v>/i.exec(inner);
-        if (!vMatch) return '';
-        const rawVal = vMatch[1];
-        if (isShared) {
-          const idx = parseInt(rawVal, 10);
-          return sharedStrings[idx] || '';
+      rows.forEach((rMatch, rIndex) => {
+        const rXml = rMatch[0];
+        const cells = [...rXml.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)].map((cMatch) => {
+          const attrs = cMatch[1];
+          const inner = cMatch[2];
+          const isShared = /t="s"/i.test(attrs);
+          const vMatch = /<v\b[^>]*>([\s\S]*?)<\/v>/i.exec(inner);
+          if (!vMatch) return '';
+          const rawVal = vMatch[1];
+          if (isShared) {
+            const idx = parseInt(rawVal, 10);
+            return sharedStrings[idx] || '';
+          }
+          return rawVal;
+        });
+
+        if (cells.some((c) => c.trim().length > 0)) {
+          markdownRows.push(`| ${cells.join(' | ')} |`);
+          if (rIndex === 0) {
+            markdownRows.push(`| ${cells.map(() => '---').join(' | ')} |`);
+          }
         }
-        return rawVal;
       });
 
-      if (cells.some((c) => c.trim().length > 0)) {
-        markdownRows.push(`| ${cells.join(' | ')} |`);
-        if (rIndex === 0) {
-          markdownRows.push(`| ${cells.map(() => '---').join(' | ')} |`);
-        }
+      if (markdownRows.length > 0) {
+        sheetTables.push(`### Sheet ${i + 1}\n\n${markdownRows.join('\n')}`);
       }
-    });
-
-    if (markdownRows.length > 0) {
-      sheetTables.push(`### Sheet ${i + 1}\n\n${markdownRows.join('\n')}`);
+    } catch {
+      // Ignore corrupted sheet
     }
   }
 

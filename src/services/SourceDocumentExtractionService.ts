@@ -3,7 +3,7 @@ import type {
   DocumentExtractionReceipt,
 } from '../contracts/SourceMemoryDocumentTerminalPackContract.js';
 import { PdfExtractionAdapter } from '../adapters/documents/PdfExtractionAdapter.js';
-
+import { ReadabilityExtractionAdapter } from '../adapters/documents/ReadabilityExtractionAdapter.js';
 import { UniversalDocumentExtractionAdapter } from '../adapters/documents/UniversalDocumentExtractionAdapter.js';
 import type {
   UniversalExtractionRequest,

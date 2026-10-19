@@ -2,8 +2,8 @@ import type {
   CanvasDocumentPdfExportRequest,
   CanvasDocumentPdfExportResult,
   ICanvasDocumentPdfExportPort,
-} from '../../contracts/CanvasDocumentPdfExportContract.js';
-import type { CanvasNode } from '../domain/CanvasNodeSchemas.js';
+} from '../../../contracts/CanvasDocumentPdfExportContract.js';
+import type { CanvasNode } from '../../domain/CanvasNodeSchemas.js';
 
 export interface CanvasDocumentPdfExportServiceRuntime {
   now?: () => Date;
@@ -40,7 +40,7 @@ export class CanvasDocumentPdfExportService implements ICanvasDocumentPdfExportP
     }
 
     if (request.markdownText) {
-      const mdLines = request.markdownText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const mdLines = request.markdownText.split(/\r?\n/).map((line: string) => line.trim()).filter(Boolean);
       linesToRender.push(...mdLines);
     }
 
@@ -88,17 +88,17 @@ function extractLinesFromNodes(nodes: readonly CanvasNode[], output: string[]): 
         break;
       case 'flow':
         output.push(`[FLOW] ${node.title}`);
-        node.steps.forEach((step, idx) => {
+        node.steps.forEach((step: { label: string; status?: string }, idx: number) => {
           output.push(`  ${idx + 1}. ${step.label} (${step.status || 'pending'})`);
         });
         output.push('');
         break;
       case 'ticker':
-        output.push(`[TICKER] ${node.items.map((i) => `${i.label}: ${i.value}`).join(' | ')}`);
+        output.push(`[TICKER] ${node.items.map((item: { label: string; value: string }) => `${item.label}: ${item.value}`).join(' | ')}`);
         output.push('');
         break;
       case 'container':
-        output.push(`--- Container (${node.direction || 'vertical'}) ---`);
+        output.push(`--- Container (${node.layout || 'stack'}) ---`);
         extractLinesFromNodes(node.children, output);
         output.push('-----------------------------');
         output.push('');
