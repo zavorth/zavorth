@@ -4,10 +4,12 @@ import type {
   LlmResponse,
   LlmStreamEvent,
   ProviderChatOptions,
+  ToolCall,
   ToolDefinition
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
 import { fetchWithTimeout, readJsonPayloads } from '../protocols/utils/http.js';
+import { asRecord, parseToolArguments } from '../protocols/utils/toolCallParsing.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails, ProviderFailureCategory } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
@@ -52,14 +54,26 @@ interface AnthropicRequest {
   [key: string]: unknown;
 }
 
+interface AnthropicContentBlock {
+  type?: string;
+  text?: string;
+  id?: string;
+  name?: string;
+  input?: unknown;
+}
+
 interface AnthropicResponse {
-  content?: Array<{ type?: string; text?: string }>;
+  content?: AnthropicContentBlock[];
   stop_reason?: string;
   usage?: AnthropicUsage;
 }
 
 interface AnthropicStreamEvent {
-  delta?: { text?: string };
+  type?: string;
+  delta?: { type?: string; text?: string; stop_reason?: string | null; partial_json?: string };
+  content_block?: { type?: string; id?: string; name?: string };
+  message?: { usage?: AnthropicUsage };
+  usage?: AnthropicUsage;
 }
 
 export class AnthropicAdapter implements ProtocolAdapter {
@@ -143,10 +157,25 @@ export class AnthropicAdapter implements ProtocolAdapter {
   }
 
   private parseResponse(data: AnthropicResponse): LlmResponse {
+    const blocks = data.content ?? [];
+    const text = blocks
+      .filter((block) => block.type === 'text')
+      .map((block) => block.text ?? '')
+      .join('\n');
+    const toolCalls = blocks.flatMap((block, index): ToolCall[] => {
+      if (block.type !== 'tool_use') {
+        return [];
+      }
+      return [{
+        id: block.id || `call_${index}`,
+        name: block.name || 'unknown_tool',
+        arguments: asRecord(block.input) ?? {}
+      }];
+    });
     return {
-      content: data.content?.[0]?.text ?? '',
+      content: text || '',
       finishReason: data.stop_reason ?? 'end_turn',
-      toolCalls: [],
+      toolCalls,
       tokens: parseAnthropicUsage(data.usage),
       metadata: {
         ...(data.usage ? { usage: data.usage } : {}),
@@ -217,12 +246,56 @@ export class AnthropicAdapter implements ProtocolAdapter {
       }
       yield { type: 'start', accumulated: '', done: false };
       let accumulated = '';
+      let finishReason = 'end_turn';
+      let usage: AnthropicUsage | undefined;
+      const toolCalls: Array<{ id: string; name: string; inputJson: string }> = [];
+      let activeToolIndex = -1;
       for await (const payload of readJsonPayloads(response.body, { linePrefix: 'data:' })) {
         const data = payload as AnthropicStreamEvent;
-        const delta = data.delta?.text ?? '';
-        if (delta) {
-          accumulated += delta;
-          yield { type: 'delta', delta, accumulated, done: false };
+        if (data.type === 'message_start' && data.message?.usage) {
+          usage = { ...usage, ...data.message.usage };
+        }
+        if (data.type === 'content_block_start' && data.content_block?.type === 'tool_use') {
+          activeToolIndex = toolCalls.length;
+          const id = data.content_block.id || `call_${activeToolIndex}`;
+          const name = data.content_block.name || 'unknown_tool';
+          toolCalls.push({ id, name, inputJson: '' });
+          yield {
+            type: 'tool_call_delta',
+            toolCallDelta: { index: activeToolIndex, id, name },
+            accumulated,
+            done: false
+          };
+        }
+        if (data.type === 'content_block_delta') {
+          const delta = data.delta?.text ?? '';
+          if (delta) {
+            accumulated += delta;
+            yield { type: 'delta', delta, accumulated, done: false };
+          }
+          const active = toolCalls[activeToolIndex];
+          if (data.delta?.type === 'input_json_delta' && data.delta.partial_json && active) {
+            active.inputJson += data.delta.partial_json;
+            yield {
+              type: 'tool_call_delta',
+              toolCallDelta: {
+                index: activeToolIndex,
+                id: active.id,
+                argumentsDelta: data.delta.partial_json,
+                arguments: active.inputJson
+              },
+              accumulated,
+              done: false
+            };
+          }
+        }
+        if (data.type === 'message_delta') {
+          if (data.delta?.stop_reason) {
+            finishReason = data.delta.stop_reason;
+          }
+          if (data.usage) {
+            usage = { ...usage, ...data.usage };
+          }
         }
       }
       yield {
@@ -231,9 +304,13 @@ export class AnthropicAdapter implements ProtocolAdapter {
         done: true,
         response: {
           content: accumulated || null,
-          toolCalls: [],
-          finishReason: 'end_turn',
-          tokens: { input: 0, output: 0 }
+          toolCalls: toolCalls.map((toolCall) => ({
+            id: toolCall.id,
+            name: toolCall.name,
+            arguments: parseToolArguments(toolCall.inputJson)
+          })),
+          finishReason,
+          tokens: parseAnthropicUsage(usage)
         }
       };
     } finally {

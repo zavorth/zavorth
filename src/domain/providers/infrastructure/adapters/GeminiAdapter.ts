@@ -4,10 +4,12 @@ import type {
   LlmResponse,
   LlmStreamEvent,
   ProviderChatOptions,
+  ToolCall,
   ToolDefinition
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
 import { fetchWithTimeout } from '../protocols/utils/http.js';
+import { parseToolArguments } from '../protocols/utils/toolCallParsing.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails, ProviderFailureCategory } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
@@ -47,9 +49,14 @@ interface GeminiRequest {
   [key: string]: unknown;
 }
 
+interface GeminiResponsePart {
+  text?: string;
+  functionCall?: { name?: string; args?: unknown };
+}
+
 interface GeminiResponse {
   candidates?: Array<{
-    content?: { parts?: Array<{ text?: string }> };
+    content?: { parts?: GeminiResponsePart[] };
     finishReason?: string;
   }>;
   usageMetadata?: GeminiUsageMetadata;
@@ -148,10 +155,25 @@ export class GeminiAdapter implements ProtocolAdapter {
 
   private parseResponse(data: GeminiResponse): LlmResponse {
     const candidate = data.candidates?.[0];
+    const parts = candidate?.content?.parts ?? [];
+    const text = parts
+      .filter((part) => typeof part.text === 'string')
+      .map((part) => part.text ?? '')
+      .join('');
+    const toolCalls: ToolCall[] = [];
+    for (const part of parts) {
+      if (part.functionCall?.name) {
+        toolCalls.push({
+          id: `call_${toolCalls.length}`,
+          name: part.functionCall.name,
+          arguments: parseToolArguments(part.functionCall.args)
+        });
+      }
+    }
     return {
-      content: candidate?.content?.parts?.[0]?.text ?? '',
+      content: text,
       finishReason: candidate?.finishReason ?? 'STOP',
-      toolCalls: [],
+      toolCalls,
       tokens: parseGeminiUsage(data.usageMetadata),
       metadata: {
         ...(data.usageMetadata ? { usage: data.usageMetadata } : {}),

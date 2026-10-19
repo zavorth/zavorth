@@ -8,6 +8,7 @@ import type {
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
 import { fetchWithTimeout, readJsonPayloads } from '../protocols/utils/http.js';
+import { extractNativeToolCalls } from '../protocols/utils/toolCallParsing.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails } from '../protocols/ProviderFailure.js';
 import { buildOllamaGrammarConstrainedPayload } from '../llm/constrained/OllamaGrammarFormatter.js';
@@ -27,7 +28,7 @@ interface OllamaRequest {
 }
 
 interface OllamaResponse {
-  message?: { content?: string };
+  message?: { content?: string; tool_calls?: unknown };
   done?: boolean;
   prompt_eval_count?: number;
   eval_count?: number;
@@ -102,7 +103,7 @@ export class OllamaAdapter implements ProtocolAdapter {
     return {
       content: data.message?.content ?? '',
       finishReason: data.done ? 'stop' : 'unknown',
-      toolCalls: [],
+      toolCalls: extractNativeToolCalls(data.message?.tool_calls),
       tokens: {
         input: data.prompt_eval_count ?? 0,
         output: data.eval_count ?? 0
@@ -185,8 +186,36 @@ export class OllamaAdapter implements ProtocolAdapter {
       let accumulated = '';
       let inputTokens = 0;
       let outputTokens = 0;
+      let lastToolCalls: unknown[] = [];
+      let emittedToolCallsJson = '';
       for await (const payload of readJsonPayloads(response.body)) {
         const data = payload as OllamaResponse;
+        const chunkToolCalls = data.message?.tool_calls;
+        if (Array.isArray(chunkToolCalls) && chunkToolCalls.length > 0) {
+          lastToolCalls = chunkToolCalls;
+          const serialized = JSON.stringify(chunkToolCalls);
+          if (serialized !== emittedToolCallsJson) {
+            emittedToolCallsJson = serialized;
+            const parsedCalls = extractNativeToolCalls(chunkToolCalls);
+            for (let index = 0; index < parsedCalls.length; index += 1) {
+              const call = parsedCalls[index];
+              if (!call) {
+                continue;
+              }
+              yield {
+                type: 'tool_call_delta',
+                toolCallDelta: {
+                  index,
+                  id: call.id,
+                  name: call.name,
+                  arguments: JSON.stringify(call.arguments)
+                },
+                accumulated,
+                done: false
+              };
+            }
+          }
+        }
         if (data.done) {
           inputTokens = data.prompt_eval_count ?? inputTokens;
           outputTokens = data.eval_count ?? outputTokens;
@@ -196,7 +225,7 @@ export class OllamaAdapter implements ProtocolAdapter {
             done: true,
             response: {
               content: accumulated || null,
-              toolCalls: [],
+              toolCalls: extractNativeToolCalls(lastToolCalls),
               finishReason: 'stop',
               tokens: { input: inputTokens, output: outputTokens }
             }
@@ -215,7 +244,7 @@ export class OllamaAdapter implements ProtocolAdapter {
         done: true,
         response: {
           content: accumulated || null,
-          toolCalls: [],
+          toolCalls: extractNativeToolCalls(lastToolCalls),
           finishReason: 'stop',
           tokens: { input: inputTokens, output: outputTokens }
         }
