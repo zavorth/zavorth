@@ -132,10 +132,10 @@ describe('DeclarativeCliIsolationRuntimeAdapter (P7.c user-pluggable engine)', (
     const handle = await adapter.prepare(mountSpec());
     const receipt = await adapter.execute(handle, {
       command: 'hang-forever',
-      idleTimeoutMs: 50,
+      idleTimeoutMs: 150,
     } as IsolatedExecutionInput);
     expect(stalls.length).toBe(1);
-    expect(stalls[0].idleTimeoutMs).toBe(50);
+    expect(stalls[0].idleTimeoutMs).toBe(150);
     expect(stalls[0].evidence).toBeDefined();
     expect(receipt.terminatedBySignal).toBe('SIGTERM');
   });

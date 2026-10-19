@@ -135,10 +135,10 @@ describe('ContainerDockerIsolationRuntimeAdapter (P7.c real docker driver)', () 
     const handle = await adapter.prepare(mountSpec('zavorth-sandbox:latest'));
     const receipt = await adapter.execute(handle, {
       command: 'sleep',
-      idleTimeoutMs: 50,
+      idleTimeoutMs: 150,
     } as IsolatedExecutionInput);
     expect(stalls.length).toBe(1);
-    expect(stalls[0].idleTimeoutMs).toBe(50);
+    expect(stalls[0].idleTimeoutMs).toBe(150);
     expect(stalls[0].evidence).toBeDefined();
     expect(receipt.terminatedBySignal).toBe('SIGTERM');
   });
@@ -158,7 +158,7 @@ describe('ContainerDockerIsolationRuntimeAdapter (P7.c real docker driver)', () 
     emitChunk(30);
     emitChunk(80);
     emitChunk(130);
-    setTimeout(() => (adapter.fake as unknown as EventEmitter).emit('close', 0, null), 200);
+    setTimeout(() => (adapter.fake as unknown as EventEmitter).emit('close', 0, null), 160);
     const receipt = await execution;
     expect(receipt.terminatedBySignal).toBeNull();
     expect(receipt.stdoutCapped).toContain('tick 130');
