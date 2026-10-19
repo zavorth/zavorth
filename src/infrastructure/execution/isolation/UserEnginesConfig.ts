@@ -29,10 +29,16 @@ const defaultIo: UserEnginesIo = {
  * an explicit message — a half-trusted engine list is worse than none.
  */
 export function parseUserEnginesConfig(raw: unknown): readonly DeclarativeEngineDefinition[] {
-  const parsed = userEnginesFileSchema.parse(raw);
-  if (Object.prototype.hasOwnProperty.call(parsed, '__proto__')) {
-    throw new Error('user engines file carries a forbidden __proto__ key; fail-closed');
+  if (raw && typeof raw === 'object') {
+    const proto = Object.getPrototypeOf(raw);
+    if (proto !== null && proto !== Object.prototype) {
+      throw new Error('user engines file carries a forbidden __proto__ key; fail-closed');
+    }
+    if (Object.prototype.hasOwnProperty.call(raw, '__proto__')) {
+      throw new Error('user engines file carries a forbidden __proto__ key; fail-closed');
+    }
   }
+  const parsed = userEnginesFileSchema.parse(raw);
   return parsed.engines;
 }
 
