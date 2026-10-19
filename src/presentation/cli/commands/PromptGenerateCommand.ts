@@ -69,7 +69,7 @@ export function generatePrismPrompt(options: PromptGenerateOptions = {}): string
 export async function handlePromptGenerateCommand(
   params: CommandExecutionParams,
 ): Promise<CliExecutionResult> {
-  const { args, flags, writer } = params;
+  const { args = [], flags, writer } = params;
 
   let output: string | undefined;
   let templatesArg: string | undefined;

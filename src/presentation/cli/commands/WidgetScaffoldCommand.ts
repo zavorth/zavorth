@@ -99,7 +99,7 @@ ${customJs}
 export async function handleWidgetScaffoldCommand(
   params: CommandExecutionParams,
 ): Promise<CliExecutionResult> {
-  const { args, flags, writer } = params;
+  const { args = [], flags, writer } = params;
 
   let name = '';
   let template: string | undefined;

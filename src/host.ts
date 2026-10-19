@@ -210,7 +210,9 @@ export class ZavorthHost {
     this.clearBootTimeout();
 
     const isTsWorker = path.extname(this.workerScript) === '.ts';
-    const pathRegister = path.resolve(__dirname, '..', 'scripts', 'register-zavorth-paths.cjs');
+    // Only used for compiled .js workers, where __dirname is <root>/dist/src:
+    // the project root (and scripts/) is two levels up. Unused for .ts workers.
+    const pathRegister = path.resolve(__dirname, '..', '..', 'scripts', 'register-zavorth-paths.cjs');
     // Compiled dist workers need @zavorth/* path aliases (tsconfig paths are not honored by Node).
     const execArgv = isTsWorker
       ? ['--import', 'tsx']
