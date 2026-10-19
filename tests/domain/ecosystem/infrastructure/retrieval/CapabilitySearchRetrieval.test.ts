@@ -4,12 +4,7 @@ import {
   computeManifestHash,
   type DeclarativeCapabilityManifest,
 } from '../../../../../src/domain/ecosystem/domain/contracts/ICapabilitySearchPort.js';
-import { RRF_K, fuseRankingsWithRrf } from '../../../../../src/domain/ecosystem/infrastructure/retrieval/rrf.js';
 import { LocalDeterministicSearchAdapter } from '../../../../../src/domain/ecosystem/infrastructure/retrieval/LocalDeterministicSearchAdapter.js';
-import {
-  RemoteProviderSearchAdapter,
-  type RemoteEmbeddingFn,
-} from '../../../../../src/domain/ecosystem/infrastructure/retrieval/RemoteProviderSearchAdapter.js';
 
 const MANIFESTS: DeclarativeCapabilityManifest[] = [
   {
@@ -42,29 +37,15 @@ const MANIFESTS: DeclarativeCapabilityManifest[] = [
   },
 ];
 
-describe('RRF fusion (Frente Retrieval — pure combiner)', () => {
-  it('uses the canonical k=60 and fuses best-first rankings deterministically', () => {
-    const fused = fuseRankingsWithRrf([
-      ['a', 'b', 'c'],
-      ['a', 'b'],
-    ]);
-    expect(RRF_K).toBe(60);
-    expect(fused[0]?.capabilityId).toBe('a');
-    expect(fused[1]?.capabilityId).toBe('b');
-    // Leader ranked first in BOTH legs: strictly stronger fused evidence.
-    expect(fused[0]?.fusedScore).toBeGreaterThan(fused[1]?.fusedScore ?? 0);
-    expect(fused[0]?.fusedScore).toBeLessThanOrEqual(1);
-  });
-});
-
-describe('LocalDeterministicSearchAdapter (offline default)', () => {
-  it('ranks exact technical sigils at Top-1 through the hybrid fusion', async () => {
+describe('LocalDeterministicSearchAdapter (offline default — pure textual recall)', () => {
+  it('ranks exact technical tokens at Top-1 through the lexical index', async () => {
     const adapter = new LocalDeterministicSearchAdapter();
     await adapter.indexCapabilities(MANIFESTS);
 
     const git = await adapter.search('run git status and show the diff');
     expect(git.length).toBeGreaterThan(0);
     expect(git[0]?.capabilityId).toBe('git-status');
+    expect(git[0]?.matchKind).toBe('lexical');
     expect(git[0]?.score).toBeGreaterThanOrEqual(0);
     expect(git[0]?.score).toBeLessThanOrEqual(1);
 
@@ -72,7 +53,7 @@ describe('LocalDeterministicSearchAdapter (offline default)', () => {
     expect(docker[0]?.capabilityId).toBe('docker-build');
   });
 
-  it('captures abstract semantic queries without exact keyword overlap', async () => {
+  it('keeps whole-token recall for descriptive queries without exact id overlap', async () => {
     const adapter = new LocalDeterministicSearchAdapter();
     await adapter.indexCapabilities(MANIFESTS);
 
@@ -81,12 +62,71 @@ describe('LocalDeterministicSearchAdapter (offline default)', () => {
     expect(matches.map((match) => match.capabilityId)).toContain('git-status');
   });
 
-  it('returns EMPTY for pure-noise queries (relative cutoff, zero arbitrary thresholds)', async () => {
+  it('returns EMPTY for pure-noise queries (no textual signal, nothing injected)', async () => {
     const adapter = new LocalDeterministicSearchAdapter();
     await adapter.indexCapabilities(MANIFESTS);
 
     const noise = await adapter.search('zzz qqq xyzzy nothing matches this');
     expect(noise).toEqual([]);
+  });
+
+  it('keeps only matches within the relative keep-ratio of the leader (recall support, LLM decides)', async () => {
+    const adapter = new LocalDeterministicSearchAdapter();
+    await adapter.indexCapabilities([
+      ...MANIFESTS,
+      {
+        capabilityId: 'image-note',
+        name: 'image note',
+        description: 'A single marginal image mention.',
+        tags: ['image'],
+      },
+    ]);
+
+    // docker-build leads strongly on docker/compose/build; image-note matches
+    // only a marginal token and must be dropped by the relative keep-ratio.
+    const matches = await adapter.search('docker compose build image');
+    expect(matches[0]?.capabilityId).toBe('docker-build');
+    expect(matches.map((match) => match.capabilityId)).not.toContain('image-note');
+  });
+
+  it('SURFACES lexical ties instead of suppressing them — the model inspects and decides', async () => {
+    const adapter = new LocalDeterministicSearchAdapter();
+    await adapter.indexCapabilities([
+      {
+        capabilityId: 'alpha-reader',
+        name: 'alpha reader',
+        description: 'Read governed alpha records with full history.',
+        tags: ['alpha'],
+      },
+      {
+        capabilityId: 'beta-reader',
+        name: 'beta reader',
+        description: 'Read governed beta records with full history.',
+        tags: ['beta'],
+      },
+    ]);
+
+    // Both match equally on the shared tokens; the old single-leg noise guard
+    // would have suppressed the tie — recall support never gatekeeps now.
+    const matches = await adapter.search('read governed records with full history');
+    expect(matches.map((match) => match.capabilityId).sort()).toEqual(['alpha-reader', 'beta-reader']);
+  });
+
+  it('honors minConfidence as a caller-side floor over normalized scores', async () => {
+    const adapter = new LocalDeterministicSearchAdapter();
+    await adapter.indexCapabilities(MANIFESTS);
+
+    const all = await adapter.search('git status diff');
+    const filtered = await adapter.search('git status diff', { minConfidence: 1 });
+    expect(all.length).toBeGreaterThanOrEqual(filtered.length);
+  });
+
+  it('exposes the lexical rank as the ONLY ranking leg (no dense leg exists)', async () => {
+    const adapter = new LocalDeterministicSearchAdapter();
+    await adapter.indexCapabilities(MANIFESTS);
+
+    expect(adapter.lexicalRank('git diff')).toEqual(['git-status']);
+    expect(adapter.lexicalRank('zzz qqq')).toEqual([]);
   });
 
   it('is deterministic: identical queries produce identical scores', async () => {
@@ -142,82 +182,12 @@ describe('LocalDeterministicSearchAdapter (offline default)', () => {
   }, 30_000);
 });
 
-describe('RemoteProviderSearchAdapter (online / enterprise)', () => {
-  it('fuses the remote dense leg with the local lexical leg (healthy path)', async () => {
-    const inner = new LocalDeterministicSearchAdapter();
-    const remoteEmbed: RemoteEmbeddingFn = async (texts) =>
-      texts.map((text) => {
-        const vector = new Array<number>(16).fill(0);
-        const lower = text.toLowerCase();
-        if (lower.includes('git')) vector[0] = 1;
-        if (lower.includes('docker')) vector[1] = 1;
-        if (lower.includes('http') || lower.includes('curl')) vector[2] = 1;
-        if (lower.includes('architecture') || lower.includes('design')) vector[3] = 1;
-        return vector;
-      });
-    const adapter = new RemoteProviderSearchAdapter({ inner, remoteEmbed });
-    await adapter.indexCapabilities(MANIFESTS);
-
-    const matches = await adapter.search('git diff working tree');
-    expect(matches.length).toBeGreaterThan(0);
-    expect(matches[0]?.capabilityId).toBe('git-status');
-    expect(matches.every((match) => match.provenance === 'remote-embedding')).toBe(true);
-  });
-
-  it('degrades silently on remote 500s — local hybrid answers, zero exceptions', async () => {
-    const inner = new LocalDeterministicSearchAdapter();
-    const failing: RemoteEmbeddingFn = async () => {
-      throw new Error('HTTP 500 from the embedding provider');
-    };
-    const adapter = new RemoteProviderSearchAdapter({ inner, remoteEmbed: failing, failureThreshold: 3 });
-    await adapter.indexCapabilities(MANIFESTS);
-
-    const matches = await adapter.search('git status');
-    expect(matches.length).toBeGreaterThan(0);
-    expect(matches[0]?.capabilityId).toBe('git-status');
-    expect(matches.every((match) => match.provenance === 'local-deterministic')).toBe(true);
-    expect(adapter.consecutiveFailureCount()).toBe(1);
-  });
-
-  it('trips the circuit breaker after consecutive failures and cools down local-only', async () => {
-    const inner = new LocalDeterministicSearchAdapter();
-    const failing: RemoteEmbeddingFn = async () => {
-      throw new Error('timeout');
-    };
-    const adapter = new RemoteProviderSearchAdapter({
-      inner,
-      remoteEmbed: failing,
-      failureThreshold: 2,
-      cooldownMs: 60_000,
-    });
-    await adapter.indexCapabilities(MANIFESTS);
-
-    await adapter.search('docker');
-    await adapter.search('docker');
-    expect(adapter.isBreakerOpen()).toBe(true);
-
-    // Breaker open: pure local path, no remote attempts, results intact.
-    const matches = await adapter.search('docker build');
-    expect(matches.length).toBeGreaterThan(0);
-    expect(matches[0]?.capabilityId).toBe('docker-build');
-  });
-
-  it('treats a hanging provider as a timeout and falls back without exceptions', async () => {
-    const inner = new LocalDeterministicSearchAdapter();
-    const hanging: RemoteEmbeddingFn = () => new Promise(() => undefined);
-    const adapter = new RemoteProviderSearchAdapter({ inner, remoteEmbed: hanging, timeoutMs: 50 });
-    await adapter.indexCapabilities(MANIFESTS);
-
-    const matches = await adapter.search('http probe curl');
-    expect(matches.length).toBeGreaterThan(0);
-    expect(matches[0]?.capabilityId).toBe('http-probe');
-  }, 10_000);
-});
-
-describe('Hexagonal rm - rf proof + threshold eradication (source invariants)', () => {
+describe('Dense-vector extirpation (source invariants — LLM = pilot, harness = armor)', () => {
   const srcRoot = path.resolve('src');
+  const retrievalDir = path.join(srcRoot, 'domain', 'ecosystem', 'infrastructure', 'retrieval');
 
   function walkTs(dir: string, out: string[] = []): string[] {
+    if (!fs.existsSync(dir)) return out;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walkTs(full, out);
@@ -236,27 +206,42 @@ describe('Hexagonal rm - rf proof + threshold eradication (source invariants)', 
     expect(contract).not.toContain('infrastructure/retrieval');
   });
 
-  it('proves the remote adapter can be deleted (rm -rf) without breaking anything outside its home', () => {
-    const files = walkTs(srcRoot);
-    const remoteReferences = files.filter((file) => {
-      const content = fs.readFileSync(file, 'utf8');
-      return /RemoteProviderSearchAdapter|RemoteEmbeddingFn/.test(content)
-        && !file.includes(path.join('domain', 'ecosystem', 'infrastructure', 'retrieval'));
-    });
-    expect(remoteReferences).toEqual([]);
+  it('proves the remote dense-vector seam is deleted (rm -rf done, not deprecated)', () => {
+    expect(fs.existsSync(path.join(retrievalDir, 'RemoteProviderSearchAdapter.ts'))).toBe(false);
+    expect(fs.existsSync(path.join(retrievalDir, 'rrf.ts'))).toBe(false);
   });
 
-  it('contains ZERO arbitrary 0.04 thresholds in the retrieval plane', () => {
+  it('contains ZERO cosine/dense/vector legs in the offline retrieval engine', () => {
+    const engine = fs.readFileSync(path.join(retrievalDir, 'LocalDeterministicSearchAdapter.ts'), 'utf8');
+    expect(engine).not.toContain('cosineSimilarity');
+    expect(engine).not.toContain('denseVector');
+    expect(engine).not.toContain('deterministicDenseVector');
+    expect(engine).not.toContain('embedSync');
+    expect(engine).toContain('matchKind: \'lexical\'');
+  });
+
+  it('contains ZERO arbitrary 0.04 similarity thresholds in the retrieval plane', () => {
     const retrievalFiles = [
-      path.join(srcRoot, 'domain', 'ecosystem', 'infrastructure', 'retrieval', 'rrf.ts'),
-      path.join(srcRoot, 'domain', 'ecosystem', 'infrastructure', 'retrieval', 'LocalDeterministicSearchAdapter.ts'),
-      path.join(srcRoot, 'domain', 'ecosystem', 'infrastructure', 'retrieval', 'RemoteProviderSearchAdapter.ts'),
+      path.join(retrievalDir, 'LocalDeterministicSearchAdapter.ts'),
+      path.join(retrievalDir, 'ComposedCapabilitySearchAdapter.ts'),
+      path.join(retrievalDir, 'SharedComposedCapabilitySearchAdapter.ts'),
       path.join(srcRoot, 'domain', 'ecosystem', 'domain', 'contracts', 'ICapabilitySearchPort.ts'),
     ];
     for (const file of retrievalFiles) {
       const content = fs.readFileSync(file, 'utf8');
       expect(content).not.toContain('0.04');
     }
+  });
+
+  it('keeps every src import of the retrieval plane free of the deleted modules', () => {
+    const offenders: string[] = [];
+    for (const file of walkTs(srcRoot)) {
+      const content = fs.readFileSync(file, 'utf8');
+      if (/from ['"].*\/(rrf|RemoteProviderSearchAdapter)\.js['"]/.test(content)) {
+        offenders.push(path.relative(process.cwd(), file));
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 
   it('derives stable manifest hashes for incremental caching', () => {

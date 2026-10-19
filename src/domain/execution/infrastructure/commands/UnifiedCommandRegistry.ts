@@ -38,6 +38,8 @@ export interface UnifiedCommandDescriptor {
   readonly name: string;
   readonly descriptionKey: string;
   readonly group: string;
+  /** Positional-argument hint shown in help/palette/completions: `<name>`, `[prompt]`. */
+  readonly argsHint?: string;
   readonly subcommands?: readonly UnifiedSubcommand[];
   readonly handle: UnifiedCommandHandler;
 }

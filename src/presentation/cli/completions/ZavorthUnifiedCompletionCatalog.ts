@@ -11,6 +11,7 @@ import {
   CANONICAL_ROOTS,
   COMMAND_ALIASES,
 } from '../../../domain/execution/infrastructure/commands/commandCatalog.js';
+import type { UnifiedCommandDescriptor } from '../../../domain/execution/infrastructure/commands/UnifiedCommandRegistry.js';
 
 export interface UnifiedCompletionSubcommand {
   readonly id: string;
@@ -44,11 +45,17 @@ function aliasesForRoot(rootId: string): string[] {
     .map(([alias]) => alias);
 }
 
+/** Humanized summary plus the argument hint: `Channels <name>`. */
+function usageSummary(root: UnifiedCommandDescriptor): string {
+  const base = humanizeCompletionSummary(root.descriptionKey);
+  return root.argsHint ? `${base} ${root.argsHint}` : base;
+}
+
 /** One entry per canonical root: summary, aliases and subcommands. */
 export function buildUnifiedCompletionEntries(): UnifiedCompletionEntry[] {
   return CANONICAL_ROOTS.map((root) => ({
     id: root.name,
-    summary: humanizeCompletionSummary(root.descriptionKey),
+    summary: usageSummary(root),
     aliases: aliasesForRoot(root.id),
     subcommands: (root.subcommands ?? []).map((sub) => ({
       id: sub.id,

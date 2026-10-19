@@ -437,7 +437,7 @@ export class ShowWidgetTool extends BaseTool {
     const streamPayload: WidgetStreamPayload = {
       widgetId,
       initialHeight: finalInitialHeight,
-      placeholderMessages: ['Initializing widget environment...', 'Loading visual components...'],
+      placeholderMessages: ['ui.inlineSandbox.initializing', 'ui.inlineSandbox.loadingComponents'],
       css: finalCss,
       html: finalHtml,
       jsFunctions: finalJsFunctions,

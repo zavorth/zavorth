@@ -441,7 +441,6 @@ export class LazyCommandRegistry {
       { id: 'system', summary: 'Overall system diagnostic overview', category: 'system' },
       { id: 'swarm', summary: 'Manage multi-agent swarm task distribution', category: 'operations' },
       { id: 'tasks', aliases: ['task'], summary: 'Manage and trigger automated task workloads', category: 'operations' },
-      { id: 'uninstall', summary: 'Cleanly uninstall and de-register services', category: 'system' },
       { id: 'webhooks', summary: 'Manage inbound webhook receiver configurations', category: 'channels' },
       { id: 'xai', summary: 'Inspect explainability logs and model decision traces', category: 'ai' },
     ];
@@ -475,5 +474,38 @@ export class LazyCommandRegistry {
         },
       });
     }
+
+    this.register({
+      id: 'widget',
+      summary: 'Scaffold PrismUI HTML/CSS/JS widgets.',
+      category: 'operations',
+      jsonCapable: false,
+      flags: [
+        { name: 'name', description: 'Widget name identifier', valueType: 'string' },
+        { name: 'template', description: 'Prism template ID', valueType: 'string' },
+        { name: 'output', description: 'Output directory', valueType: 'string' },
+        { name: 'global', description: 'Scaffold into canvas templates', valueType: 'boolean' },
+      ],
+      load: async () => {
+        const { handleWidgetScaffoldCommand } = await import('../commands/WidgetScaffoldCommand.js');
+        return handleWidgetScaffoldCommand;
+      },
+    });
+
+    this.register({
+      id: 'prompt',
+      summary: 'Generate PrismUI system prompts and template guidelines.',
+      category: 'operations',
+      jsonCapable: true,
+      flags: [
+        { name: 'output', description: 'Output markdown or json file', valueType: 'string' },
+        { name: 'templates', description: 'Filter templates (comma-separated)', valueType: 'string' },
+        { name: 'format', description: 'Format (markdown | json)', valueType: 'string' },
+      ],
+      load: async () => {
+        const { handlePromptGenerateCommand } = await import('../commands/PromptGenerateCommand.js');
+        return handlePromptGenerateCommand;
+      },
+    });
   }
 }

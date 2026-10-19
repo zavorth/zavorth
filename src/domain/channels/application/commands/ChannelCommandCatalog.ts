@@ -172,6 +172,22 @@ const STATIC_COMMAND_CATALOG: CommandCatalogEntry[] = [
     privateMenu: false,
   },
   {
+    command: 'widget',
+    description: 'Scaffolds PrismUI HTML/CSS/JS widgets.',
+    section: 'execution',
+    usage: 'scaffold --name <name> [--template <template>]',
+    privateMenu: true,
+    groupMenu: false,
+  },
+  {
+    command: 'prompt',
+    description: 'Generates system prompts and template guidelines for PrismUI.',
+    section: 'execution',
+    usage: 'generate [--output <file>] [--templates <t1,t2>]',
+    privateMenu: true,
+    groupMenu: false,
+  },
+  {
     command: 'status',
     description: 'Health, uptime, and general state.',
     section: 'monitoring',

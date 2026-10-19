@@ -12,6 +12,7 @@ import {
   CANONICAL_ROOTS,
   COMMAND_ALIASES,
 } from '../../domain/execution/infrastructure/commands/commandCatalog.js';
+import type { UnifiedCommandDescriptor } from '../../domain/execution/infrastructure/commands/UnifiedCommandRegistry.js';
 import type {
   TerminalShellCommand,
   TerminalShellSectionId,
@@ -44,6 +45,12 @@ function titleFromDescriptionKey(descriptionKey: string): string {
   return humanizeCommandLabel(withoutGeneric || tail || descriptionKey);
 }
 
+/** Humanized title plus the argument hint: `Channels <name>`. */
+function rootUsageTitle(root: UnifiedCommandDescriptor): string {
+  const base = titleFromDescriptionKey(root.descriptionKey);
+  return root.argsHint ? `${base} ${root.argsHint}` : base;
+}
+
 function aliasesForRoot(rootId: string): string[] {
   const aliases: string[] = [];
   for (const [alias, canonicalId] of Object.entries(COMMAND_ALIASES)) {
@@ -61,7 +68,7 @@ export function buildUcrTerminalShellCommands(): TerminalShellCommand[] {
     const section = UCR_GROUP_TO_SECTION[root.group] ?? 'chat';
     entries.push({
       id: `ucr.${root.name}`,
-      title: titleFromDescriptionKey(root.descriptionKey),
+      title: rootUsageTitle(root),
       command: `/${root.name}`,
       aliases: aliasesForRoot(root.id),
       section,

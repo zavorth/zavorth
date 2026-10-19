@@ -75,6 +75,29 @@ export interface ReplayConnection {
 
 export class SurfaceAdapterRegistry {
   private readonly adapters = new Map<OutputProtocol, ISurfaceAdapter>();
+  private degradationHandler?: (
+    channelOrProtocol: string,
+    event: AgentRunRuntimeEvent,
+  ) => unknown;
+
+  /** Registers a degradation delegate for non-web channels. */
+  setDegradationHandler(
+    handler: (channelOrProtocol: string, event: AgentRunRuntimeEvent) => unknown,
+  ): this {
+    this.degradationHandler = handler;
+    return this;
+  }
+
+  /** Invokes the degradation handler for a target channel and event. */
+  degradeWidgetEvent(
+    channelOrProtocol: string,
+    event: AgentRunRuntimeEvent,
+  ): unknown {
+    if (this.degradationHandler) {
+      return this.degradationHandler(channelOrProtocol, event);
+    }
+    return null;
+  }
 
   /** Registers an adapter for its protocol (last wins). */
   register(adapter: ISurfaceAdapter): this {

@@ -13,6 +13,7 @@
  * the catalog stay coherent across surfaces.
  */
 import { getSharedExternalAgentGateway } from './ExternalAgentGatewayCompositionRoot.js';
+import { join } from 'node:path';
 import type { ZavorthExternalAgentGatewayService } from './ZavorthExternalAgentGatewayService.js';
 import { ExternalAgentDiscoveryCacheStore } from '../infrastructure/discovery/ExternalAgentDiscoveryCacheStore.js';
 import { WorkspaceManifestDiscoverySource } from '../infrastructure/discovery/WorkspaceManifestDiscoverySource.js';
@@ -35,6 +36,18 @@ import type { DiscoveryTriageAssessment } from '../domain/discovery/DiscoveryTri
 import type { IsolationPlaneKind } from '../domain/execution/isolation/IsolationPlaneKind.js';
 import { IsolationPlaneManagerService } from '../infrastructure/execution/isolation/IsolationPlaneManagerService.js';
 import { ProcessDirectIsolationRuntimeAdapter } from '../infrastructure/execution/isolation/ProcessDirectIsolationRuntimeAdapter.js';
+import {
+  ContainerDockerIsolationRuntimeAdapter,
+} from '../infrastructure/execution/isolation/ContainerDockerIsolationRuntimeAdapter.js';
+import {
+  DeclarativeCliIsolationRuntimeAdapter,
+  type DeclarativeEngineDefinition,
+} from '../infrastructure/execution/isolation/DeclarativeCliIsolationRuntimeAdapter.js';
+import {
+  ExecutionEngineRegistry,
+  type EngineCapabilityFlags,
+} from '../infrastructure/execution/isolation/ExecutionEngineRegistry.js';
+import { readUserEnginesConfig } from '../infrastructure/execution/isolation/UserEnginesConfig.js';
 import { AgentIsolationPreparerService } from '../infrastructure/execution/isolation/AgentIsolationPreparerService.js';
 import { buildDelegatedCapabilityManifests } from '../domain/orchestration/capabilities/DelegatedCapabilityBridge.js';
 import type { DelegatedCapabilityManifest } from '../domain/orchestration/capabilities/DelegatedCapabilityManifest.js';
@@ -86,6 +99,8 @@ export interface ExternalAgentDiscoveryComposition {
   readonly arsenal: DelegatedCapabilityArsenalService;
   readonly isolationManager: IsolationPlaneManagerService;
   readonly isolationPreparer: AgentIsolationPreparerService;
+  /** Agnostic engine balcão (P7.c): every registered execution engine + honest capabilities. */
+  readonly engineRegistry: ExecutionEngineRegistry;
   readonly delegatingTool: DelegatingCapabilityTool;
   /** Shared lean reliability ledger (P7.a.2): tool records, arsenal exposes. */
   readonly reliabilityLedger: AgentReliabilityLedger;
@@ -115,6 +130,10 @@ export interface ExternalAgentDiscoveryCompositionRootRuntime {
   readonly onBudgetEvent?: (event: BudgetEvent) => void;
   /** Composition-level stall guard (P7.b): applied when the delegation hints none. */
   readonly idleTimeoutMs?: number;
+  /** Path to the user-declared engines file (P7.c). Default: <root>/data/runtime/execution-engines.json. */
+  readonly userEnginesConfigPath?: string;
+  /** Default sandbox image for the built-in Docker engine (P7.c). */
+  readonly dockerImage?: string;
   readonly now?: () => Date;
 }
 
@@ -290,20 +309,69 @@ function buildComposition(
 
   const isolationManager = new IsolationPlaneManagerService();
   const onBudgetEvent = runtime.onBudgetEvent ?? null;
-  isolationManager.register(
-    new ProcessDirectIsolationRuntimeAdapter({
+  const engineRegistry = new ExecutionEngineRegistry();
+  const onIsolationStall = ({ handleId, idleTimeoutMs }: { handleId: string; idleTimeoutMs: number }) => {
+    const agentId = isolationPreparer.agentIdForHandle(handleId) ?? '';
+    onBudgetEvent?.({
+      type: 'agent.budget.stall_detected',
+      executionId: handleId,
+      agentId,
+      detail: `output silent beyond the ${idleTimeoutMs}ms idle budget`,
+    });
+  };
+
+  // User-declared engines register FIRST: registration order is preference
+  // order, so a user engine overrides the built-in for its plane kind.
+  let userEngines: readonly DeclarativeEngineDefinition[] = [];
+  try {
+    const userEnginesPath =
+      runtime.userEnginesConfigPath ??
+      join(runtime.projectRoot ?? process.cwd(), 'data', 'runtime', 'execution-engines.json');
+    userEngines = readUserEnginesConfig(userEnginesPath);
+  } catch (error) {
+    logger.warn(
+      'user execution-engines config rejected; proceeding with built-in engines only',
+      { error: error instanceof Error ? error.message : String(error) },
+    );
+    userEngines = [];
+  }
+  for (const def of userEngines) {
+    engineRegistry.register({
+      kind: def.kind,
+      label: def.label,
+      capabilities: def.capabilities,
+      adapter: new DeclarativeCliIsolationRuntimeAdapter({
+        now,
+        definition: def,
+        onStall: onIsolationStall,
+      }),
+    });
+  }
+
+  engineRegistry.register({
+    kind: 'process-direct',
+    label: 'host-child-process',
+    // Honest capabilities: a direct child process has no network, memory,
+    // or filesystem boundary of its own.
+    capabilities: { networking: false, memoryCap: false, ephemeralFs: false, gpu: false },
+    adapter: new ProcessDirectIsolationRuntimeAdapter({ now, onStall: onIsolationStall }),
+  });
+  engineRegistry.register({
+    kind: 'container-docker',
+    label: 'docker-one-shot',
+    // Docker enforces a real network boundary (--network none), a memory
+    // cap (--memory via spec) and an ephemeral filesystem (--tmpfs /tmp).
+    capabilities: { networking: true, memoryCap: true, ephemeralFs: true, gpu: false },
+    adapter: new ContainerDockerIsolationRuntimeAdapter({
       now,
-      onStall: ({ handleId, idleTimeoutMs }) => {
-        const agentId = isolationPreparer.agentIdForHandle(handleId) ?? '';
-        onBudgetEvent?.({
-          type: 'agent.budget.stall_detected',
-          executionId: handleId,
-          agentId,
-          detail: `output silent beyond the ${idleTimeoutMs}ms idle budget`,
-        });
-      },
+      image: runtime.dockerImage,
+      onStall: onIsolationStall,
     }),
-  );
+  });
+
+  for (const adapter of engineRegistry.preferredEngines()) {
+    isolationManager.register(adapter);
+  }
   const isolationPreparer = new AgentIsolationPreparerService({
     manager: isolationManager,
     listProfiles: gateway,
@@ -340,6 +408,7 @@ function buildComposition(
     arsenal,
     isolationManager,
     isolationPreparer,
+    engineRegistry,
     delegatingTool,
     reliabilityLedger,
     onBudgetEvent,

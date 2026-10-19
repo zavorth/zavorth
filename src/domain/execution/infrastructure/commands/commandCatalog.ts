@@ -220,17 +220,30 @@ async function dispatchBackup(ctx: UnifiedCommandContext): Promise<CommandResult
   };
 }
 
+/** Subcommands shown in the one-line usage hint before truncating. */
+const MAX_SUBCOMMAND_HINTS = 2;
+
+/** Compact usage label: `channels <name> [pair|status|…]`. */
+function rootUsageLabel(root: UnifiedCommandDescriptor): string {
+  const subs = root.subcommands ?? [];
+  const subHint = subs.length > 0
+    ? `[${subs.slice(0, MAX_SUBCOMMAND_HINTS).map((sub) => sub.id).join('|')}${subs.length > MAX_SUBCOMMAND_HINTS ? '|…' : ''}]`
+    : '';
+  return [root.name, root.argsHint, subHint].filter(Boolean).join(' ');
+}
+
 async function dispatchHelp(ctx: UnifiedCommandContext): Promise<CommandResult> {
-  const groups = new Map<string, string[]>();
+  const groups = new Map<string, UnifiedCommandDescriptor[]>();
   for (const root of CANONICAL_ROOTS) {
     const bucket = groups.get(root.group) ?? [];
-    bucket.push(root.name);
+    bucket.push(root);
     groups.set(root.group, bucket);
   }
+  const labelWidth = Math.max(...Array.from(groups.keys()).map((group) => group.length));
   // One line per domain keeps the whole catalog on a single 80x24 screen.
   const lines = Array.from(groups.entries()).map(([group, roots]) => {
     const label = group.charAt(0).toUpperCase() + group.slice(1);
-    return `${label}: ${roots.join('  ')}`;
+    return `${label.padEnd(labelWidth)}  ${roots.map(rootUsageLabel).join(' · ')}`;
   });
   return {
     ok: true,
@@ -266,10 +279,12 @@ export const CANONICAL_ROOTS: readonly UnifiedCommandDescriptor[] = [
   },
   {
     id: 'chat', name: 'chat', descriptionKey: 'command.chat.description', group: 'core',
+    argsHint: '[prompt]',
     handle: dispatchChat,
   },
   {
     id: 'channels', name: 'channels', descriptionKey: 'command.channels.description', group: 'channels',
+    argsHint: '<name>',
     subcommands: [
       { id: 'pair', descriptionKey: 'command.channels.pair' },
       { id: 'status', descriptionKey: 'command.channels.status' },
@@ -282,6 +297,7 @@ export const CANONICAL_ROOTS: readonly UnifiedCommandDescriptor[] = [
   },
   {
     id: 'memory', name: 'memory', descriptionKey: 'command.memory.description', group: 'runtime',
+    argsHint: '<query>',
     subcommands: [{ id: 'search', descriptionKey: 'command.memory.search' }],
     handle: dispatchMemory,
   },
@@ -364,7 +380,7 @@ export const CANONICAL_ROOTS: readonly UnifiedCommandDescriptor[] = [
   },
   {
     id: 'help', name: 'help', descriptionKey: 'command.help.description', group: 'core',
-    subcommands: [{ id: 'completions', descriptionKey: 'command.help.completions' }],
+    argsHint: '[command]',
     handle: dispatchHelp,
   },
   {

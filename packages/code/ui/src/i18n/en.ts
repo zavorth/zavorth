@@ -173,6 +173,13 @@ export const dict: Record<string, string> = {
   "ui.inlineSandbox.copyCode": "Copy Widget Code",
   "ui.inlineSandbox.pinned": "Pinned to Dashboard",
   "ui.inlineSandbox.pin": "Pin to Dashboard",
+  "ui.dashboard.title": "Dashboard",
+  "ui.dashboard.pinnedCount": "{{count}} Pinned",
+  "ui.dashboard.emptyTitle": "No pinned widgets yet",
+  "ui.dashboard.emptyDescription": "Pin widgets from the chat stream to monitor them here in real-time.",
+  "ui.dashboard.unpin": "Unpin from Dashboard",
+  "ui.dashboard.refresh": "Refresh",
+  "ui.dashboard.grid": "Widget Grid",
 }
 
 export type UiDictionary = typeof dict;

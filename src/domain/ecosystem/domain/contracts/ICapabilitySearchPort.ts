@@ -20,7 +20,12 @@ export interface DeclarativeCapabilityManifest {
   exposure?: 'always' | 'on-demand';
 }
 
-/** Normalized [0, 1] relevance of a capability for a query. */
+/**
+ * Normalized [0, 1] relevance of a capability for a query. The canonical
+ * offline adapter is lexical-only; 'semantic'/'hybrid' remain in the union
+ * for contract compatibility with external adapters, which must never gate
+ * exposure on dense-vector similarity.
+ */
 export type CapabilityMatchKind = 'lexical' | 'semantic' | 'hybrid';
 
 export interface ScoredCapabilityMatch {
@@ -46,6 +51,12 @@ export interface CapabilitySearchOptions {
  * discovery. Consumers (tool resolver, skill selection, capability
  * activation) depend exclusively on this port; concrete adapters live in
  * infrastructure and are injected at the composition root.
+ *
+ * Doctrine (LLM = pilot, harness = armor): the port is RECALL SUPPORT —
+ * a textual index over declarative manifests that returns candidate lists
+ * for the model to inspect and decide. Adapters must not gate tool/action
+ * exposure with dense vectors or cosine similarity; those legs were
+ * extirpated from the canonical offline adapter.
  */
 export interface ICapabilitySearchPort {
   search(query: string, options?: CapabilitySearchOptions): Promise<readonly ScoredCapabilityMatch[]>;

@@ -1,6 +1,7 @@
 import type { BootstrapFoundation } from './bootstrapTypes.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
+import { CompositeAgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/CompositeAgentRunRuntimeEventBus.js';
 
 /**
  * The foundation lives in the container: the boot registers the composed
@@ -17,6 +18,14 @@ export function registerBootstrapFoundationServices(foundation: BootstrapFoundat
   registerOnce(ServiceTokens.FoundationMcpCapabilityControlPlaneService, foundation.mcpCapabilityControlPlaneService);
   registerOnce(ServiceTokens.FoundationLegacyUnifiedGateway, foundation.legacyUnifiedGateway);
   registerOnce(ServiceTokens.FoundationAgentGateway, foundation.agentGateway);
+  // Register composite event bus for PrismUI streaming (fans out to all registered subscriber buses)
+  const compositeBus = new CompositeAgentRunRuntimeEventBus();
+  for (const bus of foundation.agentGateway.getRuntimeEventBuses()) {
+    if (bus) {
+      compositeBus.addBus(bus);
+    }
+  }
+  registerOnce(ServiceTokens.AgentRunRuntimeEventBus, compositeBus);
 }
 
 /**

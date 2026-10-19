@@ -318,6 +318,15 @@ export class ZavorthAgentGateway {
     this.runService.addRuntimeEventBus(service);
   }
 
+  public getRuntimeEventBuses(): ZavorthAgentGatewayRuntime['runtimeEventBus'][] {
+    const buses: ZavorthAgentGatewayRuntime['runtimeEventBus'][] = [];
+    if (this.runService.runtimeEventBus) {
+      buses.push(this.runService.runtimeEventBus);
+    }
+    buses.push(...this.runService.runtimeEventBusSubscribers);
+    return buses;
+  }
+
   public removeRuntimeEventBus(service: ZavorthAgentGatewayRuntime['runtimeEventBus']): void {
     this.runService.removeRuntimeEventBus(service);
   }

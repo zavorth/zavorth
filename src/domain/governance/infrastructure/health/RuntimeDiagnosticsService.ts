@@ -14,6 +14,8 @@ import {
   GenerativeUIReliabilityService,
   type GenerativeUIHealthSummary,
 } from '../../../surface/application/services/GenerativeUIReliabilityService.js';
+import { ServiceRegistry } from '../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../bootstrap/ServiceTokens.js';
 type RuntimeDiagnosticsRuntime = {
   hostLockFilePath?: string;
   workerLockFilePath?: string;
@@ -119,7 +121,10 @@ export class RuntimeDiagnosticsService {
     private readonly logRepo: LogRepository,
     private readonly diagnosticsFilePath: string = config.runtimeDiagnosticsFile,
     runtime: RuntimeDiagnosticsRuntime = {},
-    private readonly reliabilityService: GenerativeUIReliabilityService = GenerativeUIReliabilityService.getInstance(),
+    private readonly reliabilityService: GenerativeUIReliabilityService =
+      (ServiceRegistry.has(ServiceTokens.GenerativeUIReliabilityService)
+        ? ServiceRegistry.get(ServiceTokens.GenerativeUIReliabilityService)
+        : GenerativeUIReliabilityService.getInstance()),
   ) {
     this.now = runtime.now || (() => new Date());
     this.readFileSync = runtime.readFileSync || fs.readFileSync.bind(fs);

@@ -90,14 +90,72 @@ function isRuntimeErrorEntry(entry: CanvasRuntimeTelemetryEntry): entry is Canva
   return 'kind' in entry;
 }
 
+import {
+  GenerativeUIReliabilityService,
+  type GenerativeUIErrorType,
+} from '../../../application/services/GenerativeUIReliabilityService.js';
+
 export class CanvasRuntimeTelemetryBridge {
   private readonly entries: CanvasRuntimeTelemetryEntry[] = [];
   private readonly listeners = new Set<(entry: CanvasRuntimeTelemetryEntry) => void>();
   private activeError: CanvasRuntimeError | null = null;
   private attachedTarget: CanvasTelemetryEventTargetLike | null = null;
+  private reliabilityService?: GenerativeUIReliabilityService;
   private readonly boundMessageHandler = (event: { data: unknown }): void => {
     this.handleMessage(event.data);
   };
+
+  public constructor(reliabilityService?: GenerativeUIReliabilityService) {
+    this.reliabilityService = reliabilityService ?? GenerativeUIReliabilityService.getInstance();
+  }
+
+  public setReliabilityService(service: GenerativeUIReliabilityService): this {
+    this.reliabilityService = service;
+    return this;
+  }
+
+  public getReliabilityService(): GenerativeUIReliabilityService | undefined {
+    return this.reliabilityService;
+  }
+
+  /**
+   * Explicitly records a PrismUI render failure into the telemetry bridge and reliability ledger.
+   */
+  public recordPrismError(
+    widgetId: string,
+    errorType: GenerativeUIErrorType,
+    errorMessage: string,
+    template: string = 'canvas-studio',
+  ): void {
+    if (this.reliabilityService) {
+      this.reliabilityService.recordRender({
+        widgetId,
+        template,
+        success: false,
+        errorType,
+        errorMessage,
+        timestamp: Date.now(),
+      });
+    }
+
+    const syntheticError: CanvasRuntimeError = {
+      kind: errorType === 'csp_violation' ? 'egress' : errorType === 'ast_syntax' ? 'compile' : 'runtime',
+      message: errorMessage,
+      timestamp: Date.now(),
+    };
+    this.entries.push(syntheticError);
+    while (this.entries.length > CANVAS_TELEMETRY_BUFFER_CAP) {
+      this.entries.shift();
+    }
+    this.activeError = syntheticError;
+    for (const listener of [...this.listeners]) {
+      try {
+        listener(syntheticError);
+      } catch {
+        // Safe
+      }
+    }
+  }
 
   /**
    * Validates and ingests a raw postMessage payload. Returns true when the
@@ -189,6 +247,19 @@ export class CanvasRuntimeTelemetryBridge {
     }
     if (isRuntimeErrorEntry(entry)) {
       this.activeError = entry;
+      if (this.reliabilityService) {
+        let errorType: GenerativeUIErrorType = 'render_error';
+        if (entry.kind === 'compile') errorType = 'ast_syntax';
+        else if (entry.kind === 'egress') errorType = 'csp_violation';
+        this.reliabilityService.recordRender({
+          widgetId: 'canvas_preview',
+          template: 'canvas-studio',
+          success: false,
+          errorType,
+          errorMessage: entry.message,
+          timestamp: entry.timestamp,
+        });
+      }
     }
     for (const listener of [...this.listeners]) {
       try {

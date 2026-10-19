@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   computeManifestHash,
   type CapabilitySearchOptions,
@@ -6,21 +5,27 @@ import {
   type ICapabilitySearchPort,
   type ScoredCapabilityMatch,
 } from '../../domain/contracts/ICapabilitySearchPort.js';
-import { applyRelativeCutoff, fuseRankingsWithRrf } from './rrf.js';
 
 /**
- * LocalDeterministicSearchAdapter — the offline-first default retrieval
- * engine (air-gapped / CI): BM25-lite lexical ranking over token + trigram
- * corpora fused with a deterministic SHA-256-bucketed dense leg via
- * Reciprocal Rank Fusion, with a relative statistical cutoff (no arbitrary
- * similarity thresholds) and an incremental SHA-256 manifest cache (only
- * changed manifests are re-indexed). Zero network, zero nondeterminism.
+ * LocalDeterministicSearchAdapter — the offline-first recall engine
+ * (air-gapped / CI): a pure TEXT/TOKEN index over the declarative capability
+ * manifests (capabilityId, name, description, tags). BM25-lite lexical
+ * ranking with a relative statistical keep-ratio (no arbitrary similarity
+ * thresholds) and an incremental SHA-256 manifest cache (only changed
+ * manifests are re-indexed). Zero network, zero vectors, zero
+ * nondeterminism.
+ *
+ * LLM = pilot, harness = armor: this index is RECALL SUPPORT for the
+ * mid-turn capability search — it returns plausible candidates as a list;
+ * the model inspects the list and decides which tool to actually call. It
+ * never gates exposure by itself, and it contains no dense-vector leg: the
+ * cosine/embedding interception of free-text intent was extirpated.
  */
 
-const DENSE_DIMENSIONS = 256;
-const DENSE_BUCKET_SHIFT = 8; // log2(DENSE_DIMENSIONS)
 const LEXICAL_IDF_FLOOR = 0.1;
 const TF_SATURATION = 1.2;
+/** Relative keep-ratio: matches within this fraction of the leader are kept. */
+const RELATIVE_KEEP_RATIO = 0.5;
 
 type IndexedManifest = {
   capabilityId: string;
@@ -28,7 +33,6 @@ type IndexedManifest = {
   tokens: string[];
   tokenCounts: Map<string, number>;
   documentLength: number;
-  denseVector: number[];
 };
 
 export class LocalDeterministicSearchAdapter implements ICapabilitySearchPort {
@@ -39,12 +43,11 @@ export class LocalDeterministicSearchAdapter implements ICapabilitySearchPort {
   private documentFrequencies = new Map<string, number>();
   private totalDocuments = 0;
   private totalDocumentLength = 0;
-  private vectorsDirty = false;
 
   /**
    * Incremental indexing: only manifests whose SHA-256 declarative hash
-   * changed are re-tokenized / re-vectorized. Removing a capabilityId that
-   * vanished from the batch is also handled.
+   * changed are re-tokenized. Removing a capabilityId that vanished from the
+   * batch is also handled.
    */
   public async indexCapabilities(manifests: readonly DeclarativeCapabilityManifest[]): Promise<void> {
     const nextIds = new Set(manifests.map((manifest) => manifest.capabilityId));
@@ -56,18 +59,15 @@ export class LocalDeterministicSearchAdapter implements ICapabilitySearchPort {
       }
       this.removeFromStats(this.index.get(manifest.capabilityId));
       const tokens = tokenize(`${manifest.capabilityId} ${manifest.name ?? manifest.capabilityId} ${manifest.description} ${(manifest.tags ?? []).join(' ')}`);
-      const denseVector = deterministicDenseVector(tokens);
       this.index.set(manifest.capabilityId, {
         capabilityId: manifest.capabilityId,
         hash,
         tokens,
         tokenCounts: countTokens(tokens),
         documentLength: tokens.length,
-        denseVector,
       });
       this.hashes.set(manifest.capabilityId, hash);
       this.addToStats(this.index.get(manifest.capabilityId));
-      this.vectorsDirty = true;
     }
 
     for (const existingId of Array.from(this.index.keys())) {
@@ -75,7 +75,6 @@ export class LocalDeterministicSearchAdapter implements ICapabilitySearchPort {
         this.removeFromStats(this.index.get(existingId));
         this.index.delete(existingId);
         this.hashes.delete(existingId);
-        this.vectorsDirty = true;
       }
     }
   }
@@ -95,35 +94,33 @@ export class LocalDeterministicSearchAdapter implements ICapabilitySearchPort {
       return [];
     }
 
-    const lexicalRanking = this.lexicalRankInternal(queryTokens, corpus);
-    const queryVector = deterministicDenseVector(queryTokens);
-    const semanticRanking = corpus
-      .map((entry) => ({
-        capabilityId: entry.capabilityId,
-        similarity: cosineSimilarity(queryVector, entry.denseVector),
-      }))
-      .filter((entry) => entry.similarity > 0)
-      .sort((left, right) => right.similarity - left.similarity)
-      .map((entry) => entry.capabilityId);
+    const scored = this.lexicalScoredEntries(queryTokens, corpus);
+    if (scored.length === 0) {
+      return [];
+    }
 
-    const fused = fuseRankingsWithRrf([lexicalRanking, semanticRanking]);
-    const cutoff = applyRelativeCutoff(fused);
-
+    // Relative statistical keep (recall support, never a gatekeeper): keep
+    // every match whose lexical score stays within the keep-ratio of the
+    // leader. Ties are plausible candidates — the LLM inspects and decides,
+    // so ambiguity is surfaced instead of suppressed. Normalized scores are
+    // reported in [0, 1] (leader = 1).
+    const leaderScore = scored[0]!.score;
     const minConfidence = options.minConfidence ?? 0;
-    return cutoff
+    return scored
+      .filter((entry) => entry.score >= leaderScore * RELATIVE_KEEP_RATIO)
       .slice(0, limit)
       .map((entry): ScoredCapabilityMatch => ({
         capabilityId: entry.capabilityId,
-        score: roundScore(entry.fusedScore),
-        matchKind: entry.legsContributed >= 2 ? 'hybrid' : 'lexical',
+        score: roundScore(leaderScore > 0 ? entry.score / leaderScore : 0),
+        matchKind: 'lexical',
         provenance: LocalDeterministicSearchAdapter.provenance,
       }))
       .filter((match) => match.score >= minConfidence);
   }
 
   /**
-   * Public lexical leg (best-first ids) for composition by the remote adapter
-   * when it substitutes its own dense leg for the deterministic one.
+   * Public lexical ranking (best-first ids) over the token index. The ONLY
+   * ranking leg: textual recall over name/description/tags corpora.
    */
   public lexicalRank(query: string, limit = 32): string[] {
     const corpus = Array.from(this.index.values());
@@ -131,17 +128,7 @@ export class LocalDeterministicSearchAdapter implements ICapabilitySearchPort {
     if (corpus.length === 0 || queryTokens.length === 0) {
       return [];
     }
-    return this.lexicalRankInternal(queryTokens, corpus).slice(0, limit);
-  }
-
-  /** Public dense leg over deterministic vectors (best-first ids). */
-  public semanticRank(query: string, limit = 32): string[] {
-    const corpus = Array.from(this.index.values());
-    const queryVector = deterministicDenseVector(tokenize(query));
-    return corpus
-      .map((entry) => ({ capabilityId: entry.capabilityId, similarity: cosineSimilarity(queryVector, entry.denseVector) }))
-      .filter((entry) => entry.similarity > 0)
-      .sort((left, right) => right.similarity - left.similarity)
+    return this.lexicalScoredEntries(queryTokens, corpus)
       .slice(0, limit)
       .map((entry) => entry.capabilityId);
   }
@@ -155,9 +142,12 @@ export class LocalDeterministicSearchAdapter implements ICapabilitySearchPort {
     return this.hashes.get(capabilityId);
   }
 
-  private lexicalRankInternal(queryTokens: string[], corpus: IndexedManifest[]): string[] {
+  private lexicalScoredEntries(
+    queryTokens: string[],
+    corpus: IndexedManifest[],
+  ): Array<{ capabilityId: string; score: number }> {
     const averageLength = this.totalDocuments > 0 ? this.totalDocumentLength / this.totalDocuments : 1;
-    const scored = corpus
+    return corpus
       .map((entry) => {
         let score = 0;
         for (const token of new Set(queryTokens)) {
@@ -172,7 +162,6 @@ export class LocalDeterministicSearchAdapter implements ICapabilitySearchPort {
       })
       .filter((entry) => entry.score > 0)
       .sort((left, right) => right.score - left.score || left.capabilityId.localeCompare(right.capabilityId));
-    return scored.map((entry) => entry.capabilityId);
   }
 
   private addToStats(entry: IndexedManifest | undefined): void {
@@ -214,44 +203,6 @@ function countTokens(tokens: readonly string[]): Map<string, number> {
     counts.set(token, (counts.get(token) ?? 0) + 1);
   }
   return counts;
-}
-
-/** Deterministic dense vector: SHA-256 bucket hashing over tokens + trigrams. */
-function deterministicDenseVector(tokens: readonly string[]): number[] {
-  const vector = new Array<number>(DENSE_DIMENSIONS).fill(0);
-  const features = [...tokens, ...charTrigrams(tokens.join(' '))];
-  for (const feature of features) {
-    const digest = createHash('sha256').update(feature).digest();
-    const bucket = ((digest[0] << DENSE_BUCKET_SHIFT) | (digest[1] & 0xff)) % DENSE_DIMENSIONS;
-    const sign = (digest[2] & 0x01) === 0 ? 1 : -1;
-    vector[bucket] += sign;
-  }
-  return normalize(vector);
-}
-
-function charTrigrams(text: string): string[] {
-  const trigrams: string[] = [];
-  for (let index = 0; index + 3 <= text.length; index += 1) {
-    trigrams.push(`#${text.slice(index, index + 3)}`);
-  }
-  return trigrams;
-}
-
-function normalize(vector: number[]): number[] {
-  let norm = 0;
-  for (const value of vector) norm += value * value;
-  norm = Math.sqrt(norm);
-  if (norm === 0) return vector;
-  return vector.map((value) => value / norm);
-}
-
-function cosineSimilarity(left: readonly number[], right: readonly number[]): number {
-  let dot = 0;
-  const length = Math.min(left.length, right.length);
-  for (let index = 0; index < length; index += 1) {
-    dot += left[index] * right[index];
-  }
-  return Math.max(0, Math.min(1, dot));
 }
 
 function roundScore(score: number): number {

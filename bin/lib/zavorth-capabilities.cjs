@@ -235,6 +235,9 @@ const CAPABILITY_DEFS = [
     strategy: 'delegated',
     summary: 'Trust Loop approval presentation (list/decide)',
   },
+  // PrismUI Visual Components & Prompt Scaffolding
+  { command: 'widget', cluster: 'coding', strategy: 'delegated', summary: 'Scaffold PrismUI HTML/CSS/JS widgets' },
+  { command: 'prompt', cluster: 'coding', strategy: 'delegated', summary: 'Generate PrismUI system prompts and template guidelines' },
 
   // Meta
   { command: 'capabilities', aliases: ['caps'], cluster: 'setup-health', strategy: 'native', summary: 'List product terminal capabilities' },
