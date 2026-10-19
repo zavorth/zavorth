@@ -12,7 +12,11 @@ import {
   CANONICAL_ROOTS,
   COMMAND_ALIASES,
 } from '../../domain/execution/infrastructure/commands/commandCatalog.js';
-import { resolveCommandIntent } from '../../domain/execution/infrastructure/commands/commandIntent.js';
+import {
+  resolveCommandIntent,
+  type CommandIntentVocabulary,
+} from '../../domain/execution/infrastructure/commands/commandIntent.js';
+import { getCommandIntentVocabulary } from '../../domain/execution/infrastructure/commands/commandIntentVocabulary.js';
 import type { UnifiedCommandDescriptor } from '../../domain/execution/infrastructure/commands/UnifiedCommandRegistry.js';
 import type {
   TerminalShellCommand,
@@ -100,16 +104,18 @@ export function buildUcrTerminalShellCommands(): TerminalShellCommand[] {
  * Fuzzy palette filter — the `/` surface of the smart TUI. Matches command
  * text, aliases, titles and natural-language intents (`conectar` surfaces
  * `/channels pair` first), tolerating typos through the intent resolver.
+ * The vocabulary defaults to the active locale's (English base + locale).
  */
 export function filterTerminalShellPalette(
   entries: readonly TerminalShellCommand[],
   query: string,
+  vocabulary: CommandIntentVocabulary = getCommandIntentVocabulary(),
 ): TerminalShellCommand[] {
   const token = String(query || '').trim().toLowerCase().replace(/^\//, '');
   if (!token) {
     return [...entries];
   }
-  const intent = resolveCommandIntent(token);
+  const intent = resolveCommandIntent(token, vocabulary);
   const scored: Array<{ entry: TerminalShellCommand; score: number }> = [];
   for (const entry of entries) {
     const command = entry.command.replace(/^\//, '').toLowerCase();

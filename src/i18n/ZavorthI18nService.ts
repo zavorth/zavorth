@@ -79,6 +79,18 @@ export class ZavorthI18nService {
     return result as T;
   }
 
+  /**
+   * Raw namespace section for map-style consumers (e.g. the command intent
+   * vocabulary carried by the `native` section). No locale is privileged:
+   * the caller decides how to layer locales.
+   */
+  public getNamespaceSection(namespace: string, locale?: string): Record<string, string> | null {
+    const tag = this.toResolutionTag(locale ? normalizeLocale(locale) : this.locale);
+    const catalog = this.localization.getCatalog(tag) as unknown as Record<string, unknown>;
+    const section = catalog[namespace];
+    return section && typeof section === 'object' ? (section as Record<string, string>) : null;
+  }
+
   has(key: string): boolean {
     const dotIndex = key.indexOf('.');
     if (dotIndex === -1) return false;
