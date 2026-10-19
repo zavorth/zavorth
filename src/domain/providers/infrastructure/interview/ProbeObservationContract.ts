@@ -84,7 +84,6 @@ export type InterviewActionType =
   | 'set_manual_models'
   | 'custom_endpoint'
   | 'declarative_wire'
-  | 'delegate_authoring'
   | 'retry'
   | 'abort';
 

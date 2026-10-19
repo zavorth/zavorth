@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-18T15:34:17.648Z",
+  "generatedAt": "2026-10-19T08:27:05.174Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -3508,14 +3508,6 @@
       "ZavorthProviderSelectionDecision",
       "ZavorthProviderSelectionIntent",
       "ZavorthProviderSelectionUxSnapshot"
-    ],
-    "src/contracts/providers/ProviderAuthoringContract.ts": [
-      "PROVIDER_AUTHORING_CONTRACT_VERSION",
-      "ProviderAuthoringBrief",
-      "ProviderAuthoringBriefZod",
-      "ProviderAuthoringIterationLog",
-      "ProviderAuthoringReceipt",
-      "ProviderAuthoringStepOutcome"
     ],
     "src/contracts/public/errors.ts": [
       "ApiResponse",
@@ -7400,6 +7392,7 @@
       "registerCompat"
     ],
     "src/domain/providers/infrastructure/plugins/index.ts": [
+      "CanonicalProviderPlugin",
       "ProviderPlugin",
       "ProviderPluginDeclaration",
       "ProviderPluginFactory",

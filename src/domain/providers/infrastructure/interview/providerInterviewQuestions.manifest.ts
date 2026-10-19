@@ -37,12 +37,6 @@ export const PROVIDER_INTERVIEW_QUESTIONS: InterviewQuestionCatalog = {
         description: 'Attempt to reach the endpoint again after starting your local server or tunnel.',
         actionType: 'retry',
       },
-      {
-        id: 'delegate_agent_reachability',
-        label: 'Ask Zavorth Agent to diagnose and configure',
-        description: 'Hand off to the agent to inspect running local services or author a custom adapter.',
-        actionType: 'delegate_authoring',
-      },
     ],
   },
 
@@ -64,12 +58,6 @@ export const PROVIDER_INTERVIEW_QUESTIONS: InterviewQuestionCatalog = {
         label: 'Accept self-signed TLS certificates for this provider',
         description: 'Enable permissive TLS validation for local development gateways.',
         actionType: 'set_config',
-      },
-      {
-        id: 'delegate_agent_tls',
-        label: 'Ask Zavorth Agent to configure TLS parameters',
-        description: 'Hand off to the agent to inspect certificates and configure secure transport.',
-        actionType: 'delegate_authoring',
       },
     ],
   },
@@ -132,12 +120,6 @@ export const PROVIDER_INTERVIEW_QUESTIONS: InterviewQuestionCatalog = {
         requiresInput: true,
         inputPrompt: 'Enter replacement API key:',
       },
-      {
-        id: 'delegate_agent_forbidden',
-        label: 'Ask Zavorth Agent to investigate API permissions',
-        description: 'Allow the agent to probe provider documentation and determine required headers.',
-        actionType: 'delegate_authoring',
-      },
     ],
   },
 
@@ -162,12 +144,6 @@ export const PROVIDER_INTERVIEW_QUESTIONS: InterviewQuestionCatalog = {
         label: 'Switch to command-line stdio process protocol',
         description: 'If this is a local binary CLI (e.g. llama.cpp, Ollama CLI), run it via stdio.',
         actionType: 'set_config',
-      },
-      {
-        id: 'delegate_agent_nonjson',
-        label: 'Ask Zavorth Agent to author custom adapter',
-        description: 'Have the agent inspect documentation and construct the correct transport adapter.',
-        actionType: 'delegate_authoring',
       },
     ],
   },
@@ -206,12 +182,6 @@ export const PROVIDER_INTERVIEW_QUESTIONS: InterviewQuestionCatalog = {
         inputPrompt: 'Enter default model ID to test chat:',
         inputPlaceholder: 'default',
       },
-      {
-        id: 'delegate_agent_models',
-        label: 'Ask Zavorth Agent to research available models',
-        description: 'Allow the agent to query the documentation or repository for supported model IDs.',
-        actionType: 'delegate_authoring',
-      },
     ],
   },
 
@@ -237,12 +207,6 @@ export const PROVIDER_INTERVIEW_QUESTIONS: InterviewQuestionCatalog = {
         requiresInput: true,
         inputPrompt: 'Enter protocol (ollama_native | anthropic_native | gemini_native):',
         inputPlaceholder: 'ollama_native',
-      },
-      {
-        id: 'delegate_agent_envelope',
-        label: 'Ask Zavorth Agent to author custom adapter (Door 3)',
-        description: 'Have the agent inspect documentation and compile a custom provider plugin.',
-        actionType: 'delegate_authoring',
       },
     ],
   },

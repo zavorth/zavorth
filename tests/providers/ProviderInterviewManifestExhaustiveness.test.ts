@@ -34,7 +34,6 @@ describe('ProviderInterviewQuestionsManifest (Exhaustiveness Guarantee)', () => 
           'set_manual_models',
           'custom_endpoint',
           'declarative_wire',
-          'delegate_authoring',
           'retry',
           'abort',
         ]).toContain(choice.actionType);

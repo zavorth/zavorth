@@ -36,13 +36,12 @@ async function main(): Promise<void> {
     console.log('=== NATURAL LANGUAGE QUESTION ===');
     console.log('title:', q.title || '(none)');
     console.log('observation:', q.observation);
-    const opts = q.options || [];
-    for (const o of opts) {
-      console.log(`  [${o.actionType}] ${o.label}`);
+    for (const choice of q.choices) {
+      console.log(`  [${choice.actionType}] ${choice.label}`);
     }
-    const delegate = opts.find((o) => o.actionType === 'delegate_authoring');
+    const authoringChoice = q.choices.find((choice) => choice.actionType === 'delegate_authoring');
     console.log('');
-    console.log('delegate_authoring option:', delegate ? `FOUND ("${delegate.label}")` : 'NOT FOUND');
+    console.log('agent-authoring option:', authoringChoice ? 'PRESENT (unexpected)' : 'RETIRED (expected)');
   }
 
   server.closeAllConnections();

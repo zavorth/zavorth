@@ -8,7 +8,7 @@ import { ProviderResolutionLadderService } from '../../src/services/ProviderReso
 import { CentralChannelRuntimeService } from '../../src/runtime/channel-core/CentralChannelRuntimeService.js';
 import type { IChannelGatewayAdapter } from '../../src/runtime/channel-core/ChannelGatewayAdapterContract.js';
 import { defaultChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
-import { ProviderAuthoringService } from '../../src/domain/providers/infrastructure/authoring/ProviderAuthoringService.js';
+import { loadDiskProviderPlugins } from '../../src/providers/plugins/PluginLoader.js';
 import { ProviderPluginSeam } from '../../src/providers/plugin/ProviderPluginSeam.js';
 
 interface FixtureServer {
@@ -42,40 +42,37 @@ async function startFixtureServer(): Promise<FixtureServer> {
   };
 }
 
-function privateCorpPluginSource(baseUrl: string, apiKeyEnv: string): string {
+function privateCorpPluginModule(baseUrl: string, apiKeyEnv: string): string {
   return [
-    'interface AuthoredChatMessage { role: "user" | "assistant" | "system" | "tool"; content: string | null }',
-    'interface AuthoredChatOptions { modelName?: string; maxTokens?: number; timeoutMs?: number; signal?: AbortSignal }',
-    'interface AuthoredLlmResponse { content: string | null; toolCalls: never[]; finishReason: string; tokens?: { input: number; output: number } }',
-    'interface AuthoredProvider { name: string; chat(messages: AuthoredChatMessage[], tools?: unknown, options?: AuthoredChatOptions): Promise<AuthoredLlmResponse> }',
-    'interface AuthoredProviderPlugin { manifest: { name: string; envVars?: string[]; baseUrl?: string; authType?: "api_key" | "none"; defaultModel?: string }; create: (target?: unknown) => AuthoredProvider }',
-    '',
-    'export const providerPlugin: AuthoredProviderPlugin = {',
-    '  manifest: { name: "private-corp-ai", envVars: ["' + apiKeyEnv + '"], baseUrl: "' + baseUrl + '", authType: "api_key", defaultModel: "corp-fast" },',
-    '  create: (target?: unknown) => ({',
+    'module.exports = {',
+    '  metadata: {',
+    '    id: "private-corp-ai",',
+    '    label: "Private Corp Internal AI",',
+    '    protocol: "openai_compatible",',
+    '    baseUrl: "' + baseUrl + '",',
+    '    credentialEnv: "' + apiKeyEnv + '",',
+    '    defaultModel: "corp-fast",',
+    '  },',
+    '  createProvider: () => ({',
     '    name: "private-corp-ai",',
-    '    chat: async (messages: AuthoredChatMessage[], tools?: unknown, options?: AuthoredChatOptions): Promise<AuthoredLlmResponse> => {',
+    '    chat: async (messages) => {',
     '      const apiKey = process.env["' + apiKeyEnv + '"] ?? "";',
     '      const response = await fetch("' + baseUrl + '", {',
     '        method: "POST",',
     '        headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },',
     '        body: JSON.stringify({ input: messages[messages.length - 1]?.content ?? "ping" }),',
-    '        signal: options?.signal,',
     '      });',
     '      if (!response.ok) {',
     '        throw new Error(`probe-status:${String(response.status)} ${await response.text()}`);',
     '      }',
-    '      const payload: unknown = await response.json();',
-    '      const record = payload as { result?: { text?: unknown } };',
-    '      if (typeof record.result?.text !== "string") {',
+    '      const payload = await response.json();',
+    '      if (typeof payload?.result?.text !== "string") {',
     '        throw new Error("probe-envelope:missing result.text");',
     '      }',
-    '      return { content: record.result.text, toolCalls: [], finishReason: "stop", tokens: { input: 1, output: 1 } };',
+    '      return { content: payload.result.text, toolCalls: [], finishReason: "stop", tokens: { input: 1, output: 1 } };',
     '    },',
     '  }),',
     '};',
-    '',
-    'export const create = providerPlugin.create;',
   ].join('\n');
 }
 
@@ -197,41 +194,53 @@ describe('Three-Agnostic Full Program End-to-End Suite (§11.4)', () => {
     expect(waEntry?.confirmedDelivery).toBe(false);
   });
 
-  it('(e): authors a custom provider plugin, validates through contract harness, and registers dynamically', async () => {
+  it('(e): loads a local extension plugin from disk, validates it, and registers it dynamically', async () => {
     const fixture = await startFixtureServer();
     process.env.ALLOW_PRIVATE_PROVIDER_TARGETS = 'true';
     process.env.PRIVATE_CORP_AI_API_KEY = 'test-secret-value';
     try {
-      const authoring = new ProviderAuthoringService({
-        llmChat: async () =>
-          '```ts\n' +
-          privateCorpPluginSource(fixture.baseUrl, 'PRIVATE_CORP_AI_API_KEY') +
-          '\n```',
-      });
-      const authorPluginDir = path.join(tempDir, 'plugins', 'providers', 'private-corp-ai');
+      const pluginDir = path.join(tempDir, 'plugins', 'providers', 'private-corp-ai');
+      fs.mkdirSync(pluginDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(pluginDir, 'manifest.json'),
+        JSON.stringify(
+          {
+            id: 'private-corp-ai',
+            label: 'Private Corp Internal AI',
+            protocol: 'openai_compatible',
+            baseUrl: fixture.baseUrl,
+            credentialEnv: 'PRIVATE_CORP_AI_API_KEY',
+            defaultModel: 'corp-fast',
+            main: 'index.js',
+          },
+          null,
+          2,
+        ),
+        'utf8',
+      );
+      fs.writeFileSync(
+        path.join(pluginDir, 'index.js'),
+        privateCorpPluginModule(fixture.baseUrl, 'PRIVATE_CORP_AI_API_KEY'),
+        'utf8',
+      );
 
-      const result = await authoring.authorProvider({
-        providerId: 'private-corp-ai',
-        label: 'Private Corp Internal AI',
-        targetDir: authorPluginDir,
-        baseUrl: fixture.baseUrl,
-        apiKeyEnv: 'PRIVATE_CORP_AI_API_KEY',
-        defaultModel: 'corp-fast',
-        protocol: 'openai_compatible',
-        skipHarness: true,
-      });
-
-      expect(result.registered).toBe(true);
-      expect(fs.existsSync(result.manifestPath)).toBe(true);
-      expect(fs.existsSync(result.entrypointPath)).toBe(true);
+      const result = await loadDiskProviderPlugins(path.join(tempDir, 'plugins', 'providers'));
+      expect(result.failed).toHaveLength(0);
+      expect(result.loaded).toContain('private-corp-ai');
 
       // Verify it is dynamically registered in ProviderPluginSeam
-      for (let attempt = 0; attempt < 200 && !ProviderPluginSeam.has('private-corp-ai'); attempt += 1) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 50));
-      }
       expect(ProviderPluginSeam.has('private-corp-ai')).toBe(true);
       const registered = ProviderPluginSeam.get('private-corp-ai');
       expect(registered?.metadata.label).toBe('Private Corp Internal AI');
+      expect(registered?.metadata.credentialEnv).toBe('PRIVATE_CORP_AI_API_KEY');
+
+      // The extension answers through its own transport, not through the core.
+      const provider = registered!.createProvider({
+        baseUrl: fixture.baseUrl,
+        credentialEnv: 'PRIVATE_CORP_AI_API_KEY',
+      });
+      const reply = await provider.chat([{ role: 'user', content: 'ping' }]);
+      expect(reply.content).toBe('pong');
     } finally {
       await fixture.close();
       delete process.env.ALLOW_PRIVATE_PROVIDER_TARGETS;

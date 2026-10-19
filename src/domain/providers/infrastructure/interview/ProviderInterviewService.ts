@@ -22,7 +22,6 @@ import { PROVIDER_INTERVIEW_QUESTIONS, getInterviewQuestionForObservation } from
 import { ProviderProbeLadderService, type ProviderProbeInput } from './ProviderProbeLadderService.js';
 import { ProviderInterviewStateStore } from './ProviderInterviewStateStore.js';
 import { DeclarativeWireSchemaCompiler } from './DeclarativeWireSchemaCompiler.js';
-import { ProviderAuthoringService } from '../authoring/ProviderAuthoringService.js';
 import { updateProviderInZavorthYaml } from '../../../../config/zavorthYaml.js';
 import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 import { ProviderFactory } from '../../../../providers/ProviderFactory.js';
@@ -58,18 +57,15 @@ export class ProviderInterviewService {
   private probeLadder: ProviderProbeLadderService;
   private stateStore: ProviderInterviewStateStore;
   private wireCompiler: DeclarativeWireSchemaCompiler;
-  private authoringService: ProviderAuthoringService;
 
   constructor(deps: {
     probeLadder?: ProviderProbeLadderService;
     stateStore?: ProviderInterviewStateStore;
     wireCompiler?: DeclarativeWireSchemaCompiler;
-    authoringService?: ProviderAuthoringService;
   } = {}) {
     this.probeLadder = deps.probeLadder || new ProviderProbeLadderService();
     this.stateStore = deps.stateStore || new ProviderInterviewStateStore();
     this.wireCompiler = deps.wireCompiler || new DeclarativeWireSchemaCompiler();
-    this.authoringService = deps.authoringService || new ProviderAuthoringService();
   }
 
   /**
@@ -285,7 +281,7 @@ export class ProviderInterviewService {
       options.projectRoot,
     );
 
-    // 3. Handle Special Execution Branches (Compiler & Authoring)
+    // 3. Handle special execution branch (declarative wire compilation)
     if (choice.actionType === 'declarative_wire' && validatedPatch.declarativeWireSchema) {
       const compileRes = await this.wireCompiler.compileAndRegister(validatedPatch.declarativeWireSchema, {
         apiKey: session.apiKey,
@@ -333,53 +329,6 @@ export class ProviderInterviewService {
           message: compileRes.message,
         };
       }
-    }
-
-    if (choice.actionType === 'delegate_authoring') {
-      session.status = 'compiling';
-      const authorRes = await this.authoringService.authorProvider({
-        providerId: session.providerId,
-        baseUrl: session.baseUrl,
-        apiKey: session.apiKey,
-        defaultModel: validatedPatch.defaultModel || 'default',
-      });
-
-      const message = authorRes.registered
-        ? `Provider authoring completed and registered via Door 3.`
-        : `Provider authoring finished but requires review.`;
-
-      session.status = authorRes.registered ? 'completed' : 'interviewing';
-      session.diagnosticLedger.push({
-        timestamp: new Date().toISOString(),
-        step: 'agent_authoring',
-        details: { entrypointPath: authorRes.entrypointPath },
-        message,
-      });
-      this.stateStore.saveSession(session);
-
-      const surface = createSurfaceResponse({
-        id: `interview-authoring-${session.providerId}`,
-        intent: 'status',
-        tone: authorRes.registered ? 'success' : 'warning',
-        title: `Zavorth Agent Authoring: ${session.providerId}`,
-        summary: message,
-        blocks: [{ kind: 'text', text: authorRes.message, tone: authorRes.registered ? 'success' : 'warning' }],
-      });
-
-      return {
-        session,
-        completed: authorRes.registered,
-        probeResult: {
-          observation: authorRes.registered ? 'okCompatible' : 'unexpectedEnvelope',
-          endpoint: session.baseUrl,
-          statusCode: authorRes.registered ? 200 : null,
-          statusText: authorRes.registered ? 'OK' : 'Pending',
-          headers: {},
-          durationMs: 0,
-        },
-        surfaceResponse: surface,
-        message,
-      };
     }
 
     // 4. Re-run mechanical probe ladder with updated config
