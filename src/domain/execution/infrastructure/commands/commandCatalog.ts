@@ -436,8 +436,6 @@ export const COMMAND_ALIASES: Readonly<Record<string, string>> = {
   nodes: 'network', satellite: 'network', node: 'network',
   // Backup
   reset: 'backup', uninstall: 'backup',
-  // Help
-  completions: 'help',
 };
 
 /** Resolve a legacy command name to its canonical root (case-insensitive). */

@@ -3190,6 +3190,15 @@ async function runDelegated(def, rest, opts) {
  * @returns {Promise<number>}
  */
 /**
+ * UCR roots cleared for production dispatch. Only roots whose handlers
+ * render catalog-derived or verified data may intercept a command here;
+ * every other root keeps its real legacy native/hybrid/delegated path
+ * until its handler carries real domain data. ZAVORTH_UCR_ALL=1 forces
+ * full UCR routing (dogfooding new handlers).
+ */
+const UCR_PRODUCTION_ROOTS = new Set(['help']);
+
+/**
  * Phase C cutover: attempt dispatch through the UnifiedCommandRegistry.
  * Returns the exit code when the UCR handles the command, or null to
  * signal the caller to fall through to the legacy native/hybrid/delegated
@@ -3215,11 +3224,18 @@ async function tryUnifiedDispatch(command, rest, opts) {
       registerCanonicalCommands((d) => unifiedCommandRegistry.register(d));
     }
     const canonical = resolveCanonical(command);
+    const env = (opts && opts.env) || process.env;
+    // Production routing: a placeholder panel must never intercept a working
+    // command or print data it did not verify. Roots outside the production
+    // set fall through to their real legacy implementations.
+    const forceAllUcr = env.ZAVORTH_UCR_ALL === '1' || env.ZAVORTH_UCR_ALL === 'true';
+    if (!forceAllUcr && !UCR_PRODUCTION_ROOTS.has(canonical)) {
+      return null;
+    }
     const descriptor = unifiedCommandRegistry.getById(canonical);
     if (!descriptor) {
       return null;
     }
-    const env = (opts && opts.env) || process.env;
     const result = await unifiedCommandRegistry.execute(canonical, {
       surface: {
         kind: 'cli',
@@ -3343,4 +3359,5 @@ module.exports = {
   executeCapability,
   resolveGatewayBaseUrl,
   tryUnifiedDispatch,
+  UCR_PRODUCTION_ROOTS,
 };
