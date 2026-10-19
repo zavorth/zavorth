@@ -544,8 +544,11 @@ function isAllowedVisionPath(candidatePath: string): boolean {
   let resolvedCandidate = '';
   try {
     resolvedCandidate = fs.realpathSync(candidatePath);
-  } catch (error: unknown) {logger.warn('[Supervisor Graph] path resolution failed', error);
-    resolvedCandidate = path.resolve(candidatePath);
+  } catch (error: unknown) {
+    logger.warn('[Supervisor Graph] path resolution failed', error);
+    // Fail-closed: an existing file whose real path cannot be resolved
+    // (permissions, symlink loops, races) is NEVER read as vision payload.
+    return false;
   }
 
   return resolveAllowedVisionRoots().some((root) => {

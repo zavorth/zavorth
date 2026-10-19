@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   parseUserEnginesConfig,
+  parseUserEnginesFile,
   readUserEnginesConfig,
   type UserEnginesIo,
 } from '../../../../src/infrastructure/execution/isolation/UserEnginesConfig.js';
@@ -84,5 +85,16 @@ describe('UserEnginesConfig (P7.c declarative engines store)', () => {
       read: () => '{"engines": [{"label": "missing everything"}]}',
     };
     expect(() => readUserEnginesConfig('broken.json', io)).toThrow();
+  });
+
+  it('parses the sandbox image override when present (P7.e)', () => {
+    const file = parseUserEnginesFile({ ...validFile, dockerImage: 'my-sandbox:9' });
+    expect(file.dockerImage).toBe('my-sandbox:9');
+    expect(file.engines.length).toBe(1); // engines intact alongside the image
+  });
+
+  it('defaults to no image override when absent — the shipped default applies (P7.e)', () => {
+    const file = parseUserEnginesFile(validFile);
+    expect(file.dockerImage).toBeNull();
   });
 });

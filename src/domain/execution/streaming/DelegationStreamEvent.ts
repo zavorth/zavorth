@@ -34,6 +34,11 @@ const delegationStreamEventBaseSchema = z
     at: isoTimestamp,
     transportKind: z.string().min(1).nullable().optional(),
     isolationKind: z.string().min(1).nullable().optional(),
+    /** The chat/session surface that owns the delegation (when attributed). */
+    sessionId: z.string().min(1).nullable().optional(),
+    /** Messaging channel attribution (when the delegation is channel-originated). */
+    channel: z.string().min(1).nullable().optional(),
+    surfaceChatId: z.string().min(1).nullable().optional(),
   })
   .strict();
 

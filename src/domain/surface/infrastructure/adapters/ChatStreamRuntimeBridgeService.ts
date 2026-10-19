@@ -13,7 +13,7 @@ export class ChatStreamRuntimeBridgeService implements AgentRunRuntimeEventBus {
     const sessionId = String(
       payload.sessionId || payload.surfaceChatId || payload.chatId || 'default_chat_session',
     ).trim();
-    const runId = String(payload.runId || '');
+    const runId = String(payload.runId || payload.executionId || '');
 
     if (type === 'agent.stream.assistant') {
       const delta = typeof payload.delta === 'string' ? payload.delta : '';
@@ -69,6 +69,21 @@ export class ChatStreamRuntimeBridgeService implements AgentRunRuntimeEventBus {
         text: `Error: ${errorMsg}`,
       });
       this.chatStreamService.publishDone(sessionId, runId);
+    } else if (type === 'delegation.started' || type === 'delegation.tick' || type === 'delegation.heartbeat' || type === 'delegation.completed' || type === 'delegation.failed') {
+      // Delegation streaming plane (P7.d): every delegation lifecycle event
+      // becomes a live tool card in the chat surface, keyed by executionId
+      // so updates land on the SAME card (in-place, never a flood).
+      const toolCall: ToolCallModel = {
+        id: String(payload.executionId || runId || `delegation-${Date.now()}`),
+        name: String(payload.capabilityId || 'delegated_capability'),
+        status: type === 'delegation.completed' ? 'success' : type === 'delegation.failed' ? 'error' : 'running',
+        durationMs: typeof payload.durationMs === 'number' ? payload.durationMs : undefined,
+        result: delegationCardDigest(type, payload),
+        error: type === 'delegation.failed'
+          ? String(payload.reason || 'Delegation failed')
+          : undefined,
+      };
+      this.chatStreamService.publishToolCall(sessionId, toolCall);
     }
   }
 
@@ -78,4 +93,36 @@ export class ChatStreamRuntimeBridgeService implements AgentRunRuntimeEventBus {
       bridge: 'agent-runtime-events-to-chat-stream',
     };
   }
+}
+
+/** One-line digest for the delegation tool card's current state (P7.d). */
+function delegationCardDigest(
+  type: string,
+  payload: Record<string, unknown>,
+): string | undefined {
+  if (type === 'delegation.started') {
+    const transport = typeof payload.transportKind === 'string' ? ` (${payload.transportKind})` : '';
+    return `Delegated to ${String(payload.agentId || 'agent')}${transport}`;
+  }
+  if (type === 'delegation.tick') {
+    const seconds = typeof payload.durationMs === 'number'
+      ? Math.round((payload.durationMs / 1000) * 10) / 10
+      : 0;
+    const rate = typeof payload.durationMs === 'number' && payload.durationMs > 0 && typeof payload.outputBytes === 'number'
+      ? `${Math.round((payload.outputBytes / payload.durationMs) * 1000)}B/s`
+      : `${String(payload.outputBytes ?? 0)}B`;
+    const tail = typeof payload.tail === 'string' && payload.tail ? ` — ${payload.tail}` : '';
+    return `Running · ${seconds}s · ${rate}${tail}`;
+  }
+  if (type === 'delegation.heartbeat') {
+    const silentMs = typeof payload.silentMs === 'number' ? payload.silentMs : 0;
+    return `Still active · silent for ${Math.round(silentMs / 100) / 10}s`;
+  }
+  if (type === 'delegation.completed') {
+    const seconds = typeof payload.durationMs === 'number'
+      ? Math.round((payload.durationMs / 1000) * 10) / 10
+      : 0;
+    return `Completed in ${seconds}s (${String(payload.outputBytes ?? 0)}B)`;
+  }
+  return undefined;
 }

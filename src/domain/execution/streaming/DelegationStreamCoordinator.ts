@@ -28,6 +28,9 @@ interface DelegationStreamState {
   readonly capabilityId: string;
   readonly transportKind: string | null;
   readonly isolationKind: string | null;
+  readonly sessionId: string | null;
+  readonly channel: string | null;
+  readonly surfaceChatId: string | null;
   readonly startedAtMs: number;
   outputBytes: number;
   lastActivityAtMs: number;
@@ -74,6 +77,11 @@ export class DelegationStreamCoordinator {
     readonly capabilityId: string;
     readonly transportKind?: string | null;
     readonly isolationKind?: string | null;
+    /** The chat/session surface that owns the delegation (when attributed). */
+    readonly sessionId?: string | null;
+    /** Messaging channel attribution (when channel-originated). */
+    readonly channel?: string | null;
+    readonly surfaceChatId?: string | null;
   }): void {
     const executionId = String(input.executionId || '').trim();
     const agentId = String(input.agentId || '').trim();
@@ -90,6 +98,9 @@ export class DelegationStreamCoordinator {
       capabilityId,
       transportKind: input.transportKind ?? null,
       isolationKind: input.isolationKind ?? null,
+      sessionId: input.sessionId ?? null,
+      channel: input.channel ?? null,
+      surfaceChatId: input.surfaceChatId ?? null,
       startedAtMs,
       outputBytes: 0,
       lastActivityAtMs: startedAtMs,
@@ -108,6 +119,9 @@ export class DelegationStreamCoordinator {
       at: new Date(startedAtMs).toISOString(),
       transportKind: state.transportKind,
       isolationKind: state.isolationKind,
+      sessionId: state.sessionId,
+      channel: state.channel,
+      surfaceChatId: state.surfaceChatId,
     };
     this.emit(event);
   }
@@ -144,6 +158,9 @@ export class DelegationStreamCoordinator {
       at: new Date(nowMs).toISOString(),
       transportKind: state.transportKind,
       isolationKind: state.isolationKind,
+      sessionId: state.sessionId,
+      channel: state.channel,
+      surfaceChatId: state.surfaceChatId,
       outputBytes: state.outputBytes,
       durationMs: Math.max(0, nowMs - state.startedAtMs),
       chunkBytes: bytes,
@@ -171,6 +188,9 @@ export class DelegationStreamCoordinator {
       at: new Date(nowMs).toISOString(),
       transportKind: state.transportKind,
       isolationKind: state.isolationKind,
+      sessionId: state.sessionId,
+      channel: state.channel,
+      surfaceChatId: state.surfaceChatId,
       outputBytes: state.outputBytes,
       durationMs: Math.max(0, nowMs - state.startedAtMs),
       exitCode: detail.exitCode ?? null,
@@ -195,6 +215,9 @@ export class DelegationStreamCoordinator {
       at: new Date(nowMs).toISOString(),
       transportKind: state.transportKind,
       isolationKind: state.isolationKind,
+      sessionId: state.sessionId,
+      channel: state.channel,
+      surfaceChatId: state.surfaceChatId,
       outputBytes: state.outputBytes,
       durationMs: Math.max(0, nowMs - state.startedAtMs),
       reason: String(reason || '').trim() || 'delegation failed',
@@ -235,6 +258,9 @@ export class DelegationStreamCoordinator {
         at: new Date(nowMs).toISOString(),
         transportKind: live.transportKind,
         isolationKind: live.isolationKind,
+        sessionId: live.sessionId,
+        channel: live.channel,
+        surfaceChatId: live.surfaceChatId,
         outputBytes: live.outputBytes,
         durationMs: Math.max(0, nowMs - live.startedAtMs),
         silentMs: Math.max(0, nowMs - live.lastActivityAtMs),

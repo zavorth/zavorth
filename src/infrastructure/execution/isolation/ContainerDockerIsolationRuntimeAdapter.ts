@@ -91,19 +91,22 @@ export class ContainerDockerIsolationRuntimeAdapter extends ChildProcessIsolatio
   }
 
   public async prepare(spec: IsolationMountSpec): Promise<IsolationHandle> {
-    if (!spec.image || !String(spec.image).trim()) {
+    // The runtime-level sandbox image (composition default) is an honest
+    // fallback for the spec image: same resolution buildSpawn applies.
+    const image = String(spec.image ?? this.image ?? '').trim();
+    if (!image) {
       throw new Error('container-docker prepare requires an explicit sandbox image; fail-closed');
     }
     const preparedAt = this.now().toISOString();
     const digest = createShaDigest(
-      `${spec.requiredKind}::${preparedAt}::${spec.image}::${spec.workspaceRoot ?? ''}`,
+      `${spec.requiredKind}::${preparedAt}::${image}::${spec.workspaceRoot ?? ''}`,
     );
     return {
       handleId: `iso-docker-${preparedAt.replace(/[:.]/g, '-')}-${digest}`,
       kind: this.kind,
       preparedAt,
       metadata: {
-        image: spec.image,
+        image,
         networkMode: spec.networkMode,
         workspaceRoot: spec.workspaceRoot ?? '',
         boundary: 'container (docker run --rm one-shot)',

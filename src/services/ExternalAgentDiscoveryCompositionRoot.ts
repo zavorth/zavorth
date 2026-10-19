@@ -47,7 +47,10 @@ import {
   ExecutionEngineRegistry,
   type EngineCapabilityFlags,
 } from '../infrastructure/execution/isolation/ExecutionEngineRegistry.js';
-import { readUserEnginesConfig } from '../infrastructure/execution/isolation/UserEnginesConfig.js';
+import {
+  readUserEnginesFile,
+  DEFAULT_SANDBOX_IMAGE,
+} from '../infrastructure/execution/isolation/UserEnginesConfig.js';
 import { AgentIsolationPreparerService } from '../infrastructure/execution/isolation/AgentIsolationPreparerService.js';
 import { DelegationStreamCoordinator } from '../domain/execution/streaming/DelegationStreamCoordinator.js';
 import { AnsiInlineExecutionRenderer } from '../infrastructure/execution/streaming/AnsiInlineExecutionRenderer.js';
@@ -343,8 +346,15 @@ function buildComposition(
   // facts), the typed SSE bridge (Workbench/PrismUI with replay), the CLI
   // ANSI in-place renderer and the messaging debouncer (rate-limit shield).
   const delegationSse = new DelegationSseBridge();
-  const delegationAnsi = runtime.ansiStream
-    ? new AnsiInlineExecutionRenderer({ write: runtime.ansiStream.write })
+  // CLI in-place renderer (P7.e plug): ON by default — the renderer itself
+  // degrades (TTY in-place; TERM=dumb/CI/piped = clean append), so every
+  // consumer of this composition gets live delegation status for free.
+  // Surfaces opt out explicitly with ansiStream: null.
+  const ansiWriter = runtime.ansiStream === undefined
+    ? { write: (text: string) => process.stdout.write(text) }
+    : runtime.ansiStream;
+  const delegationAnsi = ansiWriter
+    ? new AnsiInlineExecutionRenderer({ write: ansiWriter.write })
     : null;
   const delegationDebouncer =
     runtime.messagingRouting && runtime.messagingDispatch
@@ -403,17 +413,21 @@ function buildComposition(
   // User-declared engines register FIRST: registration order is preference
   // order, so a user engine overrides the built-in for its plane kind.
   let userEngines: readonly DeclarativeEngineDefinition[] = [];
+  let userDockerImage: string | null = null;
   try {
     const userEnginesPath =
       runtime.userEnginesConfigPath ??
       join(runtime.projectRoot ?? process.cwd(), 'data', 'runtime', 'execution-engines.json');
-    userEngines = readUserEnginesConfig(userEnginesPath);
+    const userEnginesFile = readUserEnginesFile(userEnginesPath);
+    userEngines = userEnginesFile.engines;
+    userDockerImage = userEnginesFile.dockerImage;
   } catch (error) {
     logger.warn(
       'user execution-engines config rejected; proceeding with built-in engines only',
       { error: error instanceof Error ? error.message : String(error) },
     );
     userEngines = [];
+    userDockerImage = null;
   }
   for (const def of userEngines) {
     engineRegistry.register({
@@ -449,7 +463,7 @@ function buildComposition(
     capabilities: { networking: true, memoryCap: true, ephemeralFs: true, gpu: false },
     adapter: new ContainerDockerIsolationRuntimeAdapter({
       now,
-      image: runtime.dockerImage,
+      image: runtime.dockerImage ?? userDockerImage ?? DEFAULT_SANDBOX_IMAGE,
       onStall: onIsolationStall,
       onActivity: onIsolationActivity,
     }),

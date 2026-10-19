@@ -31,6 +31,11 @@ export interface DelegationRequest {
   readonly dryRun?: boolean;
   /** Activity-driven budget (P7.b revised): idleTimeoutMs is the only automatic cut. */
   readonly budget?: ExecutionBudgetSpec;
+  /** Messaging channel attribution (P7.d): when the delegation originates
+   * from a channel, the streaming plane routes updates back to it. */
+  readonly channel?: string;
+  /** The channel chat the delegation belongs to (P7.d attribution). */
+  readonly surfaceChatId?: string;
 }
 
 export interface DelegationOutcome {
@@ -127,6 +132,9 @@ export interface DelegatingCapabilityToolRuntime {
       readonly capabilityId: string;
       readonly transportKind?: string | null;
       readonly isolationKind?: string | null;
+      readonly sessionId?: string | null;
+      readonly channel?: string | null;
+      readonly surfaceChatId?: string | null;
     }) => void;
     readonly completeDelegation: (agentId: string, detail?: { readonly exitCode?: number | null }) => boolean;
     readonly failDelegation: (agentId: string, reason: string) => boolean;
@@ -295,6 +303,9 @@ export class DelegatingCapabilityTool {
       capabilityId,
       transportKind: decision.selected,
       isolationKind,
+      sessionId: request.sessionId,
+      channel: request.channel ?? null,
+      surfaceChatId: request.surfaceChatId ?? null,
     });
 
     let receipt: Awaited<ReturnType<ZavorthExternalAgentGatewayService['invoke']>>;

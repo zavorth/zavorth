@@ -91,7 +91,7 @@ export class ChannelProgressRuntimeBridgeService implements AgentRunRuntimeEvent
     if (!isChannel(channel) || !this.enabledChannels.has(channel)) {
       return null;
     }
-    const runId = normalizeText(payload.runId);
+    const runId = normalizeText(payload.runId || payload.executionId);
     const chatId = normalizeText(payload.surfaceChatId || payload.chatId || payload.sessionId);
     if (!runId || !chatId) {
       return null;

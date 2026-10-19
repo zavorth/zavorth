@@ -15,6 +15,10 @@ import type { GatewayCompositionPort } from '../../src/services/ExternalAgentDis
 import { buildCandidateDiscoveryBatch } from '../../src/domain/discovery/CandidateDiscoveryBatch.js';
 import type { DiscoveryTriageChat } from '../../src/infrastructure/discovery/BatchDiscoveryTriageService.js';
 import type { ISemanticEnrichmentPort } from '../../src/domain/ecosystem/domain/contracts/ISemanticEnrichmentPort.js';
+import { ChatStreamRuntimeBridgeService } from '../../src/domain/surface/infrastructure/adapters/ChatStreamRuntimeBridgeService.js';
+import { ChatStreamSessionService } from '../../src/domain/surface/application/services/ChatStreamSessionService.js';
+import { ChannelProgressRuntimeBridgeService } from '../../src/services/ChannelProgressRuntimeBridgeService.js';
+import type { IsolationMountSpec } from '../../src/domain/execution/isolation/IsolationMountSpec.js';
 
 function stubTriageChat(approvedFingerprint: string): DiscoveryTriageChat & { calls: string[] } {
   const calls: string[] = [];
@@ -83,6 +87,7 @@ describe('ExternalAgentDiscoveryCompositionRoot (Frente P production wiring)', (
       projectRoot: tempDir,
       registryFile,
       gateway,
+      ansiStream: null, // tests stay silent unless a surface test opts in
       ...runtime,
     });
     openStores.push(composition.cacheStore);
@@ -486,5 +491,106 @@ describe('ExternalAgentDiscoveryCompositionRoot (Frente P production wiring)', (
     const replayed: string[] = [];
     composition.delegationSse.subscribe((entry) => replayed.push(entry.kind), 1);
     expect(replayed).toEqual(['delegation.tick', 'delegation.completed']);
+  });
+
+  it('plugs delegations into the LIVE chat surface as tool cards (P7.e)', async () => {
+    const chatStream = ChatStreamSessionService.getInstance();
+    const publishToolCall = jest.spyOn(chatStream, 'publishToolCall');
+    const composition = makeComposition({
+      runtimeBus: new ChatStreamRuntimeBridgeService(chatStream),
+    });
+
+    composition.delegationStream.startDelegation({
+      executionId: 'exec-chat-1',
+      agentId: 'agent-a',
+      capabilityId: 'external:agent-a:tool.search',
+      transportKind: 'cli',
+      isolationKind: 'process-direct',
+      sessionId: 'sess-chat-1',
+    });
+    composition.delegationStream.recordActivity('agent-a', 128, 'streaming line');
+    composition.delegationStream.completeDelegation('agent-a', { exitCode: 0 });
+    await new Promise((resolve) => setImmediate(resolve)); // bus emits are async
+
+    const cards = publishToolCall.mock.calls.filter(([, toolCall]) => toolCall.id === 'exec-chat-1');
+    expect(cards.length).toBe(3);
+    expect(cards[0][0]).toBe('sess-chat-1');
+    expect(cards[0][1].status).toBe('running');
+    expect(cards[1][1].status).toBe('running');
+    expect(cards[1][1].result).toContain('streaming line');
+    expect(cards[2][1].status).toBe('success');
+    publishToolCall.mockRestore();
+  });
+
+  it('plugs delegations into MESSAGING channels through the existing progress bridge (P7.e)', async () => {
+    const published: Array<{ channel: string; chatId: string; stage: string }> = [];
+    const composition = makeComposition({
+      runtimeBus: new ChannelProgressRuntimeBridgeService({
+        progressSurface: {
+          publish: async (event: { channel: string; chatId: string; stage: string }) => {
+            published.push({ channel: event.channel, chatId: event.chatId, stage: event.stage });
+          },
+          snapshot: () => ({ sessions: [], receipts: [] }),
+        } as never,
+        enabledChannels: ['telegram'],
+      }),
+    });
+
+    composition.delegationStream.startDelegation({
+      executionId: 'exec-ch-1',
+      agentId: 'agent-b',
+      capabilityId: 'external:agent-b:tool.deploy',
+      transportKind: 'cli',
+      isolationKind: 'process-direct',
+      channel: 'telegram',
+      surfaceChatId: 'chat-42',
+    });
+    composition.delegationStream.recordActivity('agent-b', 64, 'deploying 1/3');
+    composition.delegationStream.completeDelegation('agent-b');
+    await new Promise((resolve) => setImmediate(resolve)); // bus emits are async
+
+    expect(published.map((event) => event.stage)).toEqual(['tool_started', 'tool_progress', 'final']);
+    expect(published.every((event) => event.channel === 'telegram' && event.chatId === 'chat-42')).toBe(true);
+  });
+
+  it('ships the default sandbox image so the Docker engine works out of the box (P7.e)', async () => {
+    const composition = makeComposition();
+    const dockerAdapter = composition.engineRegistry.resolve('container-docker');
+    expect(dockerAdapter).not.toBeNull();
+    const handle = await dockerAdapter!.prepare({
+      requiredKind: 'container-docker',
+      networkMode: 'disabled',
+    } as IsolationMountSpec);
+    expect(handle.metadata?.image).toBe('zavorth-sandbox:latest');
+  });
+
+  it('the runtime sandbox image override wins over the shipped default (P7.e)', async () => {
+    resetSharedExternalAgentDiscoveryCompositionForTests(); // first-wins: start a fresh composition
+    const composition = makeComposition({ dockerImage: 'custom-sandbox:2' });
+    const handle = await composition.engineRegistry.resolve('container-docker')!.prepare({
+      requiredKind: 'container-docker',
+      networkMode: 'disabled',
+    } as IsolationMountSpec);
+    expect(handle.metadata?.image).toBe('custom-sandbox:2');
+  });
+
+  it('draws delegation status on the provided ANSI stream (P7.e plug)', () => {
+    const lines: string[] = [];
+    const composition = makeComposition({
+      ansiStream: { write: (text: string) => lines.push(text) },
+    });
+
+    composition.delegationStream.startDelegation({
+      executionId: 'exec-ansi-1',
+      agentId: 'agent-c',
+      capabilityId: 'external:agent-c:tool.build',
+      transportKind: 'cli',
+      isolationKind: 'process-direct',
+    });
+    composition.delegationStream.completeDelegation('agent-c');
+
+    const all = lines.join('');
+    expect(all).toContain('[delegation] started'); // Jest = non-TTY -> append mode
+    expect(all).toContain('[delegation] completed'); // append-mode outcome line
   });
 });

@@ -90,8 +90,11 @@ describe('extractVisionPayload (Dashboard controls - Vision In The Loop)', () =>
   });
 
   it('nao le imagens fora das raizes locais permitidas para payload visual', () => {
-    const outsideDir = path.join(path.dirname(path.dirname(path.dirname(__dirname))), 'vision-outside-test');
+    // A sibling of the OS temp dir is OUTSIDE every allowed root (cwd and
+    // os.tmpdir()), so a compliant allowlist must refuse to read it.
+    const outsideDir = path.join(os.tmpdir(), '..', `vision-outside-${process.pid}`);
     const outsidePng = path.join(outsideDir, 'capture.png');
+    fs.rmSync(outsideDir, { recursive: true, force: true });
     fs.mkdirSync(outsideDir, { recursive: true });
     fs.writeFileSync(outsidePng, fs.readFileSync(testPng));
     try {
