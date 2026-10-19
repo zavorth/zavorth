@@ -6,8 +6,8 @@ import { withProviderErrorDetails, redactProviderSecrets } from '../protocols/Pr
 import { resolveCallAuth, type ResolvedCallAuth } from '../auth/resolveCallAuth.js';
 import { getCredentialPool, type CredentialPool } from '../auth/CredentialPool.js';
 import {
-  decideImageDelivery,
   messagesContainImages,
+  planImageDelivery,
   type ImageInputMode,
 } from '../vision/ImageInputRouter.js';
 import { resolveVisionWithOptionalLive } from '../catalog/ModelCapabilitiesSource.js';
@@ -105,8 +105,8 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
     }
     const mode = this.config.imageInputMode ?? 'auto';
     const vision = await this.resolveEffectiveVision(mode);
-    const delivery = decideImageDelivery(mode, vision);
-    if (delivery === 'native') {
+    const plan = planImageDelivery(messages, mode, vision);
+    if (plan.delivery === 'native') {
       if (!vision && !this.warnedVision) {
         this.warnedVision = true;
         logger.warn(

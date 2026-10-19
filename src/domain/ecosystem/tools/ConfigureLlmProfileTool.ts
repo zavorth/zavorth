@@ -6,6 +6,11 @@ import { ProviderFactory } from '../../../providers/ProviderFactory.js';
 import { ProviderOnboardingService } from '../../../domain/providers/catalog/ProviderOnboardingService.js';
 import type { ProviderCompatibilityKind } from '../../../domain/providers/catalog/ProviderCompatibilityClassifier.js';
 import { TaskRouteService } from '../../../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
+import {
+  FABRIC_ROUTING_ENV_KEY,
+  describeFabricRouting,
+  fabricRoutingEnvValue,
+} from '../../providers/infrastructure/fabric/FabricRoutingActivation.js';
 import type { TaskRouteEffort, TaskRouteRole } from '../../../contracts/runtime/TaskRouteContract.js';
 import path from 'path';
 import { logger } from '../../../logger.js';
@@ -47,9 +52,13 @@ export class ConfigureLlmProfileTool extends BaseTool {
     properties: {
       action: {
         type: 'string',
-        enum: ['list', 'set', 'onboard', 'import', 'remove', 'set_route', 'list_routes', 'remove_route'],
+        enum: [
+          'list', 'set', 'onboard', 'import', 'remove',
+          'set_route', 'list_routes', 'remove_route',
+          'routing_status', 'routing_enable', 'routing_disable',
+        ],
         description:
-          'Action to perform. list shows options; set configures a known provider/model; onboard registers a custom compatible provider; import registers providers from a JSON/YAML/ENV file; remove unregisters an onboarded provider and cleans its env entries; set_route/list_routes/remove_route manage per-task model routes.',
+          'Action to perform. list shows options; set configures a known provider/model; onboard registers a custom compatible provider; import registers providers from a JSON/YAML/ENV file; remove unregisters an onboarded provider and cleans its env entries; set_route/list_routes/remove_route manage per-task model routes; routing_status/routing_enable/routing_disable manage the opt-in intelligent routing (disabled by default).',
       },
       providerName: {
         type: 'string',
@@ -171,8 +180,20 @@ Use "set" to save the change.`,
       return JSON.stringify(this.handleRemoveRoute(args), null, 2);
     }
 
+    if (action === 'routing_status') {
+      return JSON.stringify(this.handleRoutingStatus(), null, 2);
+    }
+
+    if (action === 'routing_enable') {
+      return JSON.stringify(this.handleRoutingToggle(true), null, 2);
+    }
+
+    if (action === 'routing_disable') {
+      return JSON.stringify(this.handleRoutingToggle(false), null, 2);
+    }
+
     throw new Error(
-      'Action is invalid. Use "list", "set", "onboard", "import", "remove", "set_route", "list_routes" or "remove_route".',
+      'Action is invalid. Use "list", "set", "onboard", "import", "remove", "set_route", "list_routes", "remove_route", "routing_status", "routing_enable" or "routing_disable".',
     );
   }
 
@@ -260,6 +281,47 @@ Use "set" to save the change.`,
       message: removed
         ? `Task route "${taskKey}" removed from scope "${scopeId}".`
         : `Task route "${taskKey}" was not present in scope "${scopeId}".`,
+    };
+  }
+
+  private resolveEnvFilePath(): string {
+    const projectRoot = path.resolve(__dirname, '../..');
+    return this.runtime.envFilePath || path.join(projectRoot, '.env');
+  }
+
+  private handleRoutingStatus(): Record<string, unknown> {
+    const descriptor = describeFabricRouting(process.env);
+    return {
+      status: 'success',
+      envKey: descriptor.key,
+      enabled: descriptor.enabled,
+      defaultState: descriptor.defaultState,
+      activation: descriptor.activation,
+      notes: descriptor.notes,
+      envFilePath: this.resolveEnvFilePath(),
+      message: descriptor.enabled
+        ? 'Intelligent Fabric routing is enabled.'
+        : 'Intelligent Fabric routing is disabled (default). Enable it with action "routing_enable".',
+    };
+  }
+
+  private handleRoutingToggle(enabled: boolean): Record<string, unknown> {
+    const envService = this.runtime.envFileService || new EnvFileService();
+    const envFilePath = this.resolveEnvFilePath();
+    const envValue = fabricRoutingEnvValue(enabled);
+    envService.upsertEntries(envFilePath, [
+      { key: FABRIC_ROUTING_ENV_KEY, value: envValue, overwrite: true },
+    ]);
+    process.env[FABRIC_ROUTING_ENV_KEY] = envValue;
+    return {
+      status: 'success',
+      routing_enabled: enabled,
+      envKey: FABRIC_ROUTING_ENV_KEY,
+      envValue,
+      envFilePath,
+      message: enabled
+        ? 'Intelligent Fabric routing enabled. Failover proposals stay advisory; the official routing engine decides execution.'
+        : 'Intelligent Fabric routing disabled. Providers stay pinned to the explicit user configuration.',
     };
   }
 
