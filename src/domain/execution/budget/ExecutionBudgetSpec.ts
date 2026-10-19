@@ -1,53 +1,49 @@
 import { z } from 'zod';
 
 /**
- * ExecutionBudgetSpec (Phase P7.b.1) — the lean, declarative budget value
- * object. One wall-clock allowance plus a mathematically capped number of
- * fixed-duration extensions: the anti-loop armor lives in the integers,
- * not in surveillance. Every bound has a global ceiling so no caller —
- * and no compromised agent — can negotiate an infinite or runaway budget.
+ * ExecutionBudgetSpec v2 (Phase P7.b revised — activity-driven zero-friction).
+ *
+ * The ONLY automatic cut is SILENCE: a delegated process that emits nothing
+ * on stdout/stderr for longer than idleTimeoutMs is a zombie and gets
+ * killed. A process that keeps producing output — or visibly burning CPU —
+ * runs until it CONCLUDES, no matter how long that takes: an overnight
+ * migration is as legitimate as a two-second status check.
+ *
+ * `maxWallClockMs` is an OPT-IN absolute guard for contexts with a hard
+ * external deadline (CI, scheduled runs); when absent, there is no total
+ * time cap. Money and token ceilings remain with the GrantKernel — caps
+ * live where they are real, never as magic minute counters.
  */
 
-/** Global wall-clock ceiling: no execution budget may exceed 30 minutes. */
-export const BUDGET_TIMEOUT_CEILING_MS = 30 * 60 * 1000;
-/** Defensive absolute cap on extensions: no budget may allow more than 16. */
-export const MAX_BUDGET_EXTENSIONS = 16;
-/** Global ceiling for a single extension grant: at most 10 minutes each. */
-export const EXTENSION_STEP_CEILING_MS = 10 * 60 * 1000;
+/** Ceiling for the stall detector: silent for 30+ minutes is dead by any standard. */
+export const BUDGET_IDLE_TIMEOUT_CEILING_MS = 30 * 60 * 1000;
+/** Ceiling for the opt-in absolute wall-clock guard: one full day. */
+export const BUDGET_MAX_WALL_CLOCK_CEILING_MS = 24 * 60 * 60 * 1000;
 
 /** Keys that indicate a prototype-pollution attempt; presence fails the parse. */
 const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
 
 export const executionBudgetSpecSchema = z
   .object({
-    /** Initial wall-clock allowance in milliseconds. */
-    timeoutMs: z
-      .number()
-      .positive()
-      .refine(
-        (value: number) => Number.isFinite(value) && value <= BUDGET_TIMEOUT_CEILING_MS,
-        `timeoutMs must be a positive finite number no greater than ${BUDGET_TIMEOUT_CEILING_MS}ms`,
-      ),
-    /** Absolute mathematical cap of granted extensions (0 = none allowed). */
-    maxExtensions: z
+    /** Kill the process after this much absolute silence on stdout/stderr. */
+    idleTimeoutMs: z
       .number()
       .int()
-      .min(0)
-      .max(MAX_BUDGET_EXTENSIONS, `maxExtensions cannot exceed ${MAX_BUDGET_EXTENSIONS}`),
-    /** Fixed duration of every granted extension in milliseconds. */
-    extensionStepMs: z
-      .number()
       .positive()
-      .refine(
-        (value: number) => Number.isFinite(value) && value <= EXTENSION_STEP_CEILING_MS,
-        `extensionStepMs must be a positive finite number no greater than ${EXTENSION_STEP_CEILING_MS}ms`,
-      ),
+      .max(BUDGET_IDLE_TIMEOUT_CEILING_MS, `idleTimeoutMs cannot exceed ${BUDGET_IDLE_TIMEOUT_CEILING_MS}ms`),
+    /** OPT-IN absolute wall-clock guard (e.g. CI). Absent = unlimited while active. */
+    maxWallClockMs: z
+      .number()
+      .int()
+      .positive()
+      .max(BUDGET_MAX_WALL_CLOCK_CEILING_MS, `maxWallClockMs cannot exceed ${BUDGET_MAX_WALL_CLOCK_CEILING_MS}ms`)
+      .optional(),
   })
   .strict();
 
 export type ExecutionBudgetSpec = z.infer<typeof executionBudgetSpecSchema>;
 
-/** Fail-closed parse: forbidden keys, unknown fields, infinite or runaway budgets all reject. */
+/** Fail-closed parse: forbidden keys, unknown fields, and runaway values all reject. */
 export function parseExecutionBudgetSpec(input: unknown): ExecutionBudgetSpec | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return null;

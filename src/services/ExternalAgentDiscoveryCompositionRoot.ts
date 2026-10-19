@@ -40,6 +40,7 @@ import { buildDelegatedCapabilityManifests } from '../domain/orchestration/capab
 import type { DelegatedCapabilityManifest } from '../domain/orchestration/capabilities/DelegatedCapabilityManifest.js';
 import { DelegatedCapabilityArsenalService } from '../domain/orchestration/capabilities/DelegatedCapabilityArsenalService.js';
 import { DelegatingCapabilityTool } from '../domain/orchestration/capabilities/DelegatingCapabilityTool.js';
+import type { BudgetEvent } from '../domain/orchestration/capabilities/DelegatingCapabilityTool.js';
 import { AgentReliabilityLedger } from '../domain/execution/health/AgentReliabilityLedger.js';
 import {
   createNoopSemanticEnrichmentPort,
@@ -88,6 +89,9 @@ export interface ExternalAgentDiscoveryComposition {
   readonly delegatingTool: DelegatingCapabilityTool;
   /** Shared lean reliability ledger (P7.a.2): tool records, arsenal exposes. */
   readonly reliabilityLedger: AgentReliabilityLedger;
+  /** Budget lifecycle events (stall_detected / cancelled) — the composition
+   * wires adapter- and tool-originated events through this seam. */
+  readonly onBudgetEvent: ((event: BudgetEvent) => void) | null;
   /** Republishes every registered agent's capabilities into the arsenal. */
   refreshDelegatedArsenal(): Promise<number>;
 }
@@ -107,6 +111,10 @@ export interface ExternalAgentDiscoveryCompositionRootRuntime {
    * never in the query path. Default is the no-op port; null disables.
    */
   readonly semanticEnrichment?: ISemanticEnrichmentPort | null;
+  /** Budget lifecycle events (stall_detected / cancelled) for the runtime bus. */
+  readonly onBudgetEvent?: (event: BudgetEvent) => void;
+  /** Composition-level stall guard (P7.b): applied when the delegation hints none. */
+  readonly idleTimeoutMs?: number;
   readonly now?: () => Date;
 }
 
@@ -281,11 +289,26 @@ function buildComposition(
   });
 
   const isolationManager = new IsolationPlaneManagerService();
-  isolationManager.register(new ProcessDirectIsolationRuntimeAdapter({ now }));
+  const onBudgetEvent = runtime.onBudgetEvent ?? null;
+  isolationManager.register(
+    new ProcessDirectIsolationRuntimeAdapter({
+      now,
+      onStall: ({ handleId, idleTimeoutMs }) => {
+        const agentId = isolationPreparer.agentIdForHandle(handleId) ?? '';
+        onBudgetEvent?.({
+          type: 'agent.budget.stall_detected',
+          executionId: handleId,
+          agentId,
+          detail: `output silent beyond the ${idleTimeoutMs}ms idle budget`,
+        });
+      },
+    }),
+  );
   const isolationPreparer = new AgentIsolationPreparerService({
     manager: isolationManager,
     listProfiles: gateway,
     allowDegradationTo: runtime.allowDegradationTo ?? null,
+    idleTimeoutMs: runtime.idleTimeoutMs,
   });
 
   const transportPolicy = new TransportSelectionPolicy();
@@ -296,6 +319,7 @@ function buildComposition(
       transportPolicy.select(transportDeclarationsFor(gateway, agentId)),
     isolation: isolationPreparer,
     reliabilityLedger,
+    emit: onBudgetEvent,
   });
 
   const semanticEnrichment =
@@ -318,6 +342,7 @@ function buildComposition(
     isolationPreparer,
     delegatingTool,
     reliabilityLedger,
+    onBudgetEvent,
     refreshDelegatedArsenal,
   };
 

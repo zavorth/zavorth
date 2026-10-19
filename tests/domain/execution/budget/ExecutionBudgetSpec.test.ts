@@ -1,60 +1,45 @@
 import {
-  BUDGET_TIMEOUT_CEILING_MS,
-  EXTENSION_STEP_CEILING_MS,
-  MAX_BUDGET_EXTENSIONS,
+  BUDGET_IDLE_TIMEOUT_CEILING_MS,
+  BUDGET_MAX_WALL_CLOCK_CEILING_MS,
   parseExecutionBudgetSpec,
 } from '../../../../src/domain/execution/budget/ExecutionBudgetSpec.js';
 
-const VALID: Record<string, unknown> = {
-  timeoutMs: 120_000,
-  maxExtensions: 2,
-  extensionStepMs: 30_000,
-};
+const VALID: Record<string, unknown> = { idleTimeoutMs: 60_000 };
 
-describe('ExecutionBudgetSpec (P7.b.1 lean budget value object)', () => {
-  it('parses a valid declarative budget', () => {
+describe('ExecutionBudgetSpec v2 (activity-driven zero-friction)', () => {
+  it('parses the lean activity-driven budget — idle only, no wall-clock cap', () => {
     const spec = parseExecutionBudgetSpec(VALID);
     expect(spec).not.toBeNull();
-    expect(spec?.timeoutMs).toBe(120_000);
-    expect(spec?.maxExtensions).toBe(2);
-    expect(spec?.extensionStepMs).toBe(30_000);
-    expect(BUDGET_TIMEOUT_CEILING_MS).toBe(30 * 60 * 1000);
-    expect(MAX_BUDGET_EXTENSIONS).toBe(16);
-    expect(EXTENSION_STEP_CEILING_MS).toBe(10 * 60 * 1000);
+    expect(spec?.idleTimeoutMs).toBe(60_000);
+    expect(spec?.maxWallClockMs).toBeUndefined();
+    expect(BUDGET_IDLE_TIMEOUT_CEILING_MS).toBe(30 * 60 * 1000);
+    expect(BUDGET_MAX_WALL_CLOCK_CEILING_MS).toBe(24 * 60 * 60 * 1000);
   });
 
-  it('rejects infinite or non-positive timeouts fail-closed', () => {
-    expect(parseExecutionBudgetSpec({ ...VALID, timeoutMs: 0 })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, timeoutMs: -1 })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, timeoutMs: Number.NaN })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, timeoutMs: Number.POSITIVE_INFINITY })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, timeoutMs: BUDGET_TIMEOUT_CEILING_MS + 1 })).toBeNull();
+  it('parses the opt-in absolute wall-clock guard for CI-like contexts', () => {
+    const spec = parseExecutionBudgetSpec({ ...VALID, maxWallClockMs: 600_000 });
+    expect(spec?.maxWallClockMs).toBe(600_000);
   });
 
-  it('rejects runaway extension counts fail-closed', () => {
-    expect(parseExecutionBudgetSpec({ ...VALID, maxExtensions: -1 })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, maxExtensions: 1.5 })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, maxExtensions: MAX_BUDGET_EXTENSIONS + 1 })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, maxExtensions: Number.POSITIVE_INFINITY })).toBeNull();
+  it('rejects runaway or non-integer idle budgets fail-closed', () => {
+    expect(parseExecutionBudgetSpec({ ...VALID, idleTimeoutMs: 0 })).toBeNull();
+    expect(parseExecutionBudgetSpec({ ...VALID, idleTimeoutMs: -1 })).toBeNull();
+    expect(parseExecutionBudgetSpec({ ...VALID, idleTimeoutMs: 1.5 })).toBeNull();
+    expect(parseExecutionBudgetSpec({ ...VALID, idleTimeoutMs: Number.NaN })).toBeNull();
+    expect(parseExecutionBudgetSpec({ ...VALID, idleTimeoutMs: Number.POSITIVE_INFINITY })).toBeNull();
+    expect(parseExecutionBudgetSpec({ ...VALID, idleTimeoutMs: BUDGET_IDLE_TIMEOUT_CEILING_MS + 1 })).toBeNull();
   });
 
-  it('rejects non-positive or oversized extension steps fail-closed', () => {
-    expect(parseExecutionBudgetSpec({ ...VALID, extensionStepMs: 0 })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, extensionStepMs: -5 })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, extensionStepMs: EXTENSION_STEP_CEILING_MS + 1 })).toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, extensionStepMs: Number.POSITIVE_INFINITY })).toBeNull();
-  });
-
-  it('accepts maxExtensions = 0 (the strictest policy) but not below it', () => {
-    expect(parseExecutionBudgetSpec({ ...VALID, maxExtensions: 0 })).not.toBeNull();
-    expect(parseExecutionBudgetSpec({ ...VALID, maxExtensions: 0.5 })).toBeNull();
+  it('rejects runaway wall-clock guards fail-closed', () => {
+    expect(parseExecutionBudgetSpec({ ...VALID, maxWallClockMs: 0 })).toBeNull();
+    expect(parseExecutionBudgetSpec({ ...VALID, maxWallClockMs: -1 })).toBeNull();
+    expect(parseExecutionBudgetSpec({ ...VALID, maxWallClockMs: BUDGET_MAX_WALL_CLOCK_CEILING_MS + 1 })).toBeNull();
+    expect(parseExecutionBudgetSpec({ ...VALID, maxWallClockMs: Number.POSITIVE_INFINITY })).toBeNull();
   });
 
   it('rejects unknown keys (strict schema) and prototype pollution', () => {
     expect(parseExecutionBudgetSpec({ ...VALID, surprise: 1 })).toBeNull();
-    const hostile: unknown = JSON.parse(
-      `{"timeoutMs":1000,"maxExtensions":1,"extensionStepMs":1000,"__proto__":{"polluted":true}}`,
-    );
+    const hostile: unknown = JSON.parse(`{"idleTimeoutMs":1000,"__proto__":{"polluted":true}}`);
     expect(parseExecutionBudgetSpec(hostile)).toBeNull();
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isolationPlaneKindSchema } from './IsolationPlaneKind.js';
+import { BUDGET_IDLE_TIMEOUT_CEILING_MS } from '../budget/ExecutionBudgetSpec.js';
 
 /**
  * Isolation mount specification (Phase P1.d) — what an isolated runtime
@@ -30,6 +31,13 @@ export const isolationMountSpecSchema = z
     subsystem: z.string().min(1).optional(),
     cpus: z.number().positive().optional(),
     memoryMb: z.number().positive().optional(),
+    /** Activity-driven stall guard (P7.b revised): kill after this much output silence. */
+    idleTimeoutMs: z
+      .number()
+      .int()
+      .positive()
+      .max(BUDGET_IDLE_TIMEOUT_CEILING_MS, `idleTimeoutMs cannot exceed ${BUDGET_IDLE_TIMEOUT_CEILING_MS}ms`)
+      .optional(),
   })
   .strict();
 

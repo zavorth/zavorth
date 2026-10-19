@@ -7,6 +7,9 @@ import { DelegatedCapabilityArsenalService as DefaultArsenal } from './Delegated
 import type { IsolationPlaneKind } from '../../execution/isolation/IsolationPlaneKind.js';
 import type { ExecutionOutcomeKind } from '../../execution/health/ExecutionOutcomeKind.js';
 import type { AgentReliabilityLedger } from '../../execution/health/AgentReliabilityLedger.js';
+import type { ExecutionBudgetSpec } from '../../execution/budget/ExecutionBudgetSpec.js';
+import type { ExecutionBudgetSupervisor } from '../../execution/kernel/ExecutionBudgetSupervisor.js';
+import { logger } from '../../../logger.js';
 
 /**
  * Transport selection port — the TransportSelectionPolicy (P1.a) decision
@@ -26,6 +29,8 @@ export interface DelegationRequest {
   readonly approvalGranted?: boolean;
   /** Explicitly false + approval => live run; anything else stays dry-run. */
   readonly dryRun?: boolean;
+  /** Activity-driven budget (P7.b revised): idleTimeoutMs is the only automatic cut. */
+  readonly budget?: ExecutionBudgetSpec;
 }
 
 export interface DelegationOutcome {
@@ -46,15 +51,26 @@ export interface IsolationPreparationOutcome {
   readonly reason: string;
 }
 
+/** Clean budget lifecycle events (P7.b revised) — no extension concept exists. */
+export interface BudgetEvent {
+  readonly type: 'agent.budget.stall_detected' | 'agent.budget.cancelled';
+  readonly executionId: string;
+  readonly agentId: string;
+  readonly detail: string;
+}
+
 /**
- * Isolation port for delegated execution (Phase P1.d fiação).
- * prepareForAgent mounts the isolation declared by the agent profile
- * BEFORE the load is dispatched; releaseForAgent disposes it afterwards
- * and never rejects. prepared=false means no live handle exists — the
- * executor does not call release.
+ * Isolation port for delegated execution (P1.d/P7.b). prepareForAgent mounts
+ * the isolation declared by the agent profile BEFORE the load is dispatched
+ * (hints carry the activity-driven stall guard); releaseForAgent disposes it
+ * afterwards and never rejects. prepared=false means no live handle exists —
+ * the executor does not call release.
  */
 export type DelegationIsolationPort = {
-  prepareForAgent: (agentId: string) => Promise<IsolationPreparationOutcome>;
+  prepareForAgent: (
+    agentId: string,
+    hints?: { readonly idleTimeoutMs?: number },
+  ) => Promise<IsolationPreparationOutcome>;
   releaseForAgent: (agentId: string) => Promise<{ released: boolean; reason: string }>;
 };
 
@@ -66,6 +82,13 @@ const DELEGATED_EXECUTION_ACTION = 'delegate_external_agent';
  * configured for the domain action.
  */
 const UNDERLYING_RUN_ACTION = 'run_command';
+
+let delegationSequence = 0;
+
+function nextDelegationExecutionId(): string {
+  delegationSequence = (delegationSequence + 1) % Number.MAX_SAFE_INTEGER;
+  return `delegation-${Date.now()}-${delegationSequence}`;
+}
 
 function failClosedTransportDecision(): { selected: null; fallbackOrder: readonly string[]; reason: string } {
   return {
@@ -85,6 +108,16 @@ export interface DelegatingCapabilityToolRuntime {
    * is recorded as an objective typed fact; unwired, behavior is the P1.c
    * original. */
   readonly reliabilityLedger?: Pick<AgentReliabilityLedger, 'recordOutcome'> | null;
+  /** Budget lifecycle events (stall_detected / cancelled) — the composition
+   * wires this to the runtime event bus. */
+  readonly emit?: ((event: BudgetEvent) => void) | null;
+  /** Activity-driven budget supervisor (P7.b revised): when wired with a
+   * request budget, every delegation opens a supervised session — the ONLY
+   * automatic stop is output silence; the user cancels through the port. */
+  readonly budgetSupervisor?: Pick<
+    ExecutionBudgetSupervisor,
+    'openSession' | 'evaluate' | 'cancel' | 'closeSession' | 'sessionOf'
+  > | null;
 }
 
 /**
@@ -107,6 +140,11 @@ export class DelegatingCapabilityTool {
   private readonly selectTransport: TransportSelectionDecisionPort;
   private readonly isolation: DelegationIsolationPort | null;
   private readonly reliabilityLedger: Pick<AgentReliabilityLedger, 'recordOutcome'> | null;
+  private readonly budgetSupervisor: Pick<
+    ExecutionBudgetSupervisor,
+    'openSession' | 'evaluate' | 'cancel' | 'closeSession' | 'sessionOf'
+  > | null;
+  private readonly emit: ((event: BudgetEvent) => void) | null;
 
   constructor(runtime: DelegatingCapabilityToolRuntime = {}) {
     this.arsenal = runtime.arsenal ?? new DefaultArsenal();
@@ -115,6 +153,8 @@ export class DelegatingCapabilityTool {
     this.selectTransport = runtime.selectTransport ?? failClosedTransportDecision;
     this.isolation = runtime.isolation ?? null;
     this.reliabilityLedger = runtime.reliabilityLedger ?? null;
+    this.budgetSupervisor = runtime.budgetSupervisor ?? null;
+    this.emit = runtime.emit ?? null;
   }
 
   public async delegate(request: DelegationRequest): Promise<DelegationOutcome> {
@@ -188,13 +228,34 @@ export class DelegatingCapabilityTool {
       };
     }
 
+    // Budget supervision (P7.b revised): opens when the caller declares an
+    // activity-driven budget; the ONLY automatic stop is output silence
+    // (enforced by the isolation adapter's stall ladder on the real streams).
+    let budgetExecutionId: string | null = null;
+    if (this.budgetSupervisor && request.budget) {
+      const generatedId = nextDelegationExecutionId();
+      budgetExecutionId = generatedId;
+      try {
+        this.budgetSupervisor.openSession({ executionId: generatedId, agentId, spec: request.budget });
+      } catch (error: unknown) {
+        logger.warn('[DelegatingCapabilityTool] budget supervision could not open; continuing unsupervised', error);
+        budgetExecutionId = null;
+      }
+    }
+
     // Isolation gate (P1.d): the declared runtime is mounted BEFORE the
     // load is dispatched; preparation failures block the delegation.
     let isolationKind: string | null = null;
     let preparedIsolation = false;
     if (this.isolation) {
-      const preparation = await this.isolation.prepareForAgent(agentId);
+      const preparation = await this.isolation.prepareForAgent(
+        agentId,
+        request.budget ? { idleTimeoutMs: request.budget.idleTimeoutMs } : undefined,
+      );
       if (!preparation.prepared) {
+        if (budgetExecutionId !== null) {
+          this.budgetSupervisor?.closeSession(budgetExecutionId);
+        }
         return {
           status: 'blocked',
           capabilityId,
@@ -229,6 +290,9 @@ export class DelegatingCapabilityTool {
     } finally {
       if (this.isolation && preparedIsolation) {
         await this.isolation.releaseForAgent(agentId);
+      }
+      if (budgetExecutionId !== null) {
+        this.budgetSupervisor?.closeSession(budgetExecutionId);
       }
     }
 
@@ -278,5 +342,53 @@ export class DelegatingCapabilityTool {
       summary: `delegation of ${outcome.capabilityId} ended ${outcome.status}: ${outcome.reason}`,
       source: 'delegating-capability-tool',
     });
+  }
+
+  private nextDelegationExecutionId(): string {
+    delegationSequence += 1;
+    return `delegation-${delegationSequence}`;
+  }
+
+  /**
+   * The user cancellation port (SIGINT, UI button, chat "pare"): marks the
+   * supervised session cancelled, emits the clean event, and releases the
+   * isolation handle so the guest process actually dies (graceful -> force).
+   */
+  public cancelDelegation(input: { readonly executionId: string; readonly reason: string }): boolean {
+    const supervisor = this.budgetSupervisor;
+    const session = supervisor?.sessionOf(input.executionId) ?? null;
+    if (!session || !supervisor) {
+      return false;
+    }
+    const cancelled = supervisor.cancel({
+      executionId: session.executionId,
+      reason: input.reason,
+    });
+    this.emitBudgetEvent({
+      type: 'agent.budget.cancelled',
+      executionId: session.executionId,
+      agentId: session.agentId,
+      detail: input.reason,
+    });
+    void this.isolation
+      ?.releaseForAgent(session.agentId)
+      .then((released) => {
+        if (!released.released) {
+          logger.warn(`[DelegatingCapabilityTool] cancellation release reported: ${released.reason}`);
+        }
+      })
+      .catch((error: unknown) => {
+        logger.warn('[DelegatingCapabilityTool] cancellation release failed', error);
+      });
+    return cancelled;
+  }
+
+  /** The composition wires adapter-originated stall events through this seam. */
+  public emitBudgetEvent(event: BudgetEvent): void {
+    try {
+      this.emit?.(event);
+    } catch (error: unknown) {
+      logger.warn('[DelegatingCapabilityTool] budget event listener failed', error);
+    }
   }
 }

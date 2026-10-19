@@ -20,7 +20,18 @@ export interface IsolatedExecutionInput {
   readonly cwd?: string | null;
   readonly env?: Readonly<Record<string, string>> | null;
   readonly stdin?: string | null;
+  /**
+   * OPTIONAL absolute wall-clock cap in ms (legacy semantics; omit for
+   * activity-driven execution).
+   */
   readonly timeoutMs?: number | null;
+  /**
+   * Activity-driven stall guard (Phase P7.b revised): kill the process
+   * after this much SILENCE on stdout/stderr — the timer resets on every
+   * output chunk, so a process that keeps producing output runs until it
+   * concludes, no matter how long that takes.
+   */
+  readonly idleTimeoutMs?: number | null;
 }
 
 /**

@@ -16,6 +16,8 @@ export interface AgentIsolationPreparerRuntime {
    * to that plane when their required one is unavailable.
    */
   readonly allowDegradationTo?: IsolationPlaneKind | null;
+  /** Composition-level stall guard (P7.b): applied when the delegation hints none. */
+  readonly idleTimeoutMs?: number;
 }
 
 interface LivePreparation {
@@ -39,15 +41,20 @@ export class AgentIsolationPreparerService {
   private readonly manager: AgentIsolationPreparerRuntime['manager'];
   private readonly listProfiles: AgentIsolationPreparerRuntime['listProfiles'];
   private readonly allowDegradationTo: IsolationPlaneKind | null;
+  private readonly idleTimeoutMs: number | null;
   private readonly live = new Map<string, LivePreparation>();
 
   constructor(runtime: AgentIsolationPreparerRuntime) {
     this.manager = runtime.manager;
     this.listProfiles = runtime.listProfiles;
     this.allowDegradationTo = runtime.allowDegradationTo ?? null;
+    this.idleTimeoutMs = runtime.idleTimeoutMs ?? null;
   }
 
-  public async prepareForAgent(agentId: string): Promise<IsolationPreparationOutcome> {
+  public async prepareForAgent(
+    agentId: string,
+    hints?: { readonly idleTimeoutMs?: number },
+  ): Promise<IsolationPreparationOutcome> {
     const id = String(agentId || '').trim();
     const existing = this.live.get(id);
     if (existing) {
@@ -95,11 +102,17 @@ export class AgentIsolationPreparerService {
     }
 
     try {
+      const idleTimeoutMs = hints?.idleTimeoutMs ?? this.idleTimeoutMs;
       const rawSpec = {
         requiredKind,
         ...(profile.root ? { workspaceRoot: profile.root } : {}),
         envAllowlist: [...(profile.envAllowlist ?? [])],
         networkMode: profile.allowRemoteNetwork === true ? 'open' : 'restricted',
+        // Only a REAL number enters the spec — null (unwired policy) must not
+        // leak into the strict schema.
+        ...(typeof idleTimeoutMs === 'number' && Number.isFinite(idleTimeoutMs)
+          ? { idleTimeoutMs }
+          : {}),
       };
       const spec = parseIsolationMountSpec(rawSpec);
       if (!spec) {
@@ -149,6 +162,16 @@ export class AgentIsolationPreparerService {
         reason: `teardown failed: ${error instanceof Error ? error.message : String(error)}`,
       };
     }
+  }
+
+  /** Resolves the agent that owns a live isolation handle (event correlation). */
+  public agentIdForHandle(handleId: string): string | null {
+    for (const [agentId, entry] of this.live) {
+      if (entry.handle.handleId === String(handleId || '').trim()) {
+        return agentId;
+      }
+    }
+    return null;
   }
 }
 

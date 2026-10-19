@@ -11,8 +11,12 @@ import {
   ISOLATION_OUTPUT_CAP_CHARS,
   type IsolatedExecutionReceipt,
 } from '../../../domain/execution/isolation/IsolatedExecutionReceipt.js';
+import {
+  createActivityEvidence,
+  recordOutputChunk,
+  type PhysicalActivityEvidence,
+} from '../../../domain/execution/budget/PhysicalActivityProbe.js';
 
-const DEFAULT_EXECUTION_TIMEOUT_MS = 60_000;
 const TIMEOUT_ESCALATION_GRACE_MS = 1_000;
 const TEARDOWN_SAFETY_NET_MS = 10_000;
 
@@ -28,14 +32,27 @@ let handleSequence = 0;
  * memoryPeakBytes are null here — they are not portably measurable for a
  * plain child process; the receipt stays honest.
  */
+export interface ProcessDirectIsolationRuntime {
+  readonly now?: () => Date;
+  /** Invoked when the activity-driven idle ladder fires (P7.b revised). */
+  readonly onStall?: (detail: {
+    readonly handleId: string;
+    readonly idleTimeoutMs: number;
+    readonly evidence?: PhysicalActivityEvidence;
+  }) => void;
+}
+
 export class ProcessDirectIsolationRuntimeAdapter implements IIsolationRuntimeAdapter {
   public readonly kind = 'process-direct' as const;
 
   private readonly now: () => Date;
+  private readonly onStall: ProcessDirectIsolationRuntime['onStall'];
   private readonly children = new Map<string, ChildProcess>();
+  private readonly evidenceByHandle = new Map<string, PhysicalActivityEvidence>();
 
-  constructor(runtime: { now?: () => Date } = {}) {
+  constructor(runtime: ProcessDirectIsolationRuntime = {}) {
     this.now = runtime.now ?? (() => new Date());
+    this.onStall = runtime.onStall;
   }
 
   public async isAvailable(): Promise<boolean> {
@@ -75,6 +92,10 @@ export class ProcessDirectIsolationRuntimeAdapter implements IIsolationRuntimeAd
       let stderrCapped = false;
       let settled = false;
       let killEscalationTimer: ReturnType<typeof setTimeout> | undefined;
+      let idleTimer: ReturnType<typeof setTimeout> | undefined;
+      const idleMs = invocation.idleTimeoutMs ?? null;
+      let evidence = createActivityEvidence();
+      this.evidenceByHandle.set(handle.handleId, evidence);
 
       const child = spawn(command, [...(invocation.args ?? [])], {
         cwd: invocation.cwd ?? undefined,
@@ -83,6 +104,33 @@ export class ProcessDirectIsolationRuntimeAdapter implements IIsolationRuntimeAd
         windowsHide: true,
       });
       this.children.set(handle.handleId, child);
+
+      // Activity-driven stall ladder (P7.b revised): the timer RESETS on
+      // every output chunk — only SILENCE escalates to the hard kill. A
+      // process that keeps producing output runs until it concludes.
+      const armIdleTimer = () => {
+        if (idleMs === null) {
+          return;
+        }
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          this.onStall?.({ handleId: handle.handleId, idleTimeoutMs: idleMs, evidence });
+          try {
+            child.kill('SIGTERM');
+          } catch {
+            finish(null, 'SIGTERM');
+            return;
+          }
+          killEscalationTimer = setTimeout(() => {
+            try {
+              child.kill('SIGKILL');
+            } catch {
+              // already gone; the close event settles the receipt
+            }
+          }, TIMEOUT_ESCALATION_GRACE_MS);
+        }, idleMs);
+      };
+      armIdleTimer();
 
       const cap = (current: string, chunk: Buffer): { text: string; capped: boolean } => {
         if (current.length >= ISOLATION_OUTPUT_CAP_CHARS) {
@@ -99,11 +147,17 @@ export class ProcessDirectIsolationRuntimeAdapter implements IIsolationRuntimeAd
         const next = cap(stdout, chunk);
         stdout = next.text;
         stdoutCapped = next.capped;
+        evidence = recordOutputChunk(evidence, chunk.length, this.now().getTime());
+        this.evidenceByHandle.set(handle.handleId, evidence);
+        armIdleTimer();
       });
       child.stderr?.on('data', (chunk: Buffer) => {
         const next = cap(stderr, chunk);
         stderr = next.text;
         stderrCapped = next.capped;
+        evidence = recordOutputChunk(evidence, chunk.length, this.now().getTime());
+        this.evidenceByHandle.set(handle.handleId, evidence);
+        armIdleTimer();
       });
 
       const finish = (exitCode: number | null, terminatedBySignal: string | null) => {
@@ -113,7 +167,9 @@ export class ProcessDirectIsolationRuntimeAdapter implements IIsolationRuntimeAd
         settled = true;
         clearTimeout(timeoutTimer);
         clearTimeout(killEscalationTimer);
+        clearTimeout(idleTimer);
         this.children.delete(handle.handleId);
+        this.evidenceByHandle.delete(handle.handleId);
         if (stdoutCapped && !stdout.endsWith('…(truncated)')) {
           stdout = `${stdout.slice(0, ISOLATION_OUTPUT_CAP_CHARS)}…(truncated)`;
         }
@@ -138,21 +194,25 @@ export class ProcessDirectIsolationRuntimeAdapter implements IIsolationRuntimeAd
         finish(null, null);
       });
 
-      const timeoutTimer = setTimeout(() => {
-        try {
-          child.kill('SIGTERM');
-        } catch {
-          finish(null, 'SIGTERM');
-          return;
-        }
-        killEscalationTimer = setTimeout(() => {
-          try {
-            child.kill('SIGKILL');
-          } catch {
-            // already gone; the close event settles the receipt
-          }
-        }, TIMEOUT_ESCALATION_GRACE_MS);
-      }, invocation.timeoutMs ?? DEFAULT_EXECUTION_TIMEOUT_MS);
+      const totalCapMs = invocation.timeoutMs ?? null;
+      const timeoutTimer =
+        totalCapMs === null
+          ? undefined
+          : setTimeout(() => {
+              try {
+                child.kill('SIGTERM');
+              } catch {
+                finish(null, 'SIGTERM');
+                return;
+              }
+              killEscalationTimer = setTimeout(() => {
+                try {
+                  child.kill('SIGKILL');
+                } catch {
+                  // already gone; the close event settles the receipt
+                }
+              }, TIMEOUT_ESCALATION_GRACE_MS);
+            }, totalCapMs);
 
       if (invocation.stdin != null) {
         try {
@@ -179,6 +239,7 @@ export class ProcessDirectIsolationRuntimeAdapter implements IIsolationRuntimeAd
         settled = true;
         clearTimeout(safetyTimer);
         this.children.delete(handle.handleId);
+        this.evidenceByHandle.delete(handle.handleId);
         resolve();
       };
       child.once('close', done);
@@ -189,5 +250,10 @@ export class ProcessDirectIsolationRuntimeAdapter implements IIsolationRuntimeAd
         done();
       }
     });
+  }
+
+  /** Read black-box physical activity evidence for a live handle (if any). */
+  public getActivityEvidence(handleId: string): PhysicalActivityEvidence | null {
+    return this.evidenceByHandle.get(String(handleId || '').trim()) ?? null;
   }
 }

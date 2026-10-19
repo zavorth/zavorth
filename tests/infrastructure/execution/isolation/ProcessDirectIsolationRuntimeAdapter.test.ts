@@ -99,4 +99,47 @@ describe('ProcessDirectIsolationRuntimeAdapter (P1.d local-first runtime)', () =
     expect(receipt.stdoutCapped.length).toBeLessThanOrEqual(ISOLATION_OUTPUT_CAP_CHARS + '…(truncated)'.length);
     expect(receipt.stdoutCapped.endsWith('…(truncated)')).toBe(true);
   });
+
+  it('keeps an active process alive under the idle guard — chunks reset the ladder', async () => {
+    const adapter = new ProcessDirectIsolationRuntimeAdapter();
+    const handle = await adapter.prepare(spec());
+
+    // The child emits a chunk every 250ms for ~1.25s and then exits cleanly;
+    // every chunk RESETS the 1s idle ladder, so it is never killed.
+    const receipt = await adapter.execute(handle, {
+      command: process.execPath,
+      args: [
+        '-e',
+        "let n=0; const t=setInterval(()=>{console.log('tick'); if(++n>=5){clearInterval(t); process.exit(0);}},250);",
+      ],
+      idleTimeoutMs: 1_000,
+    });
+
+    expect(receipt.exitCode).toBe(0);
+    expect(receipt.stdoutCapped).toContain('tick');
+    expect(receipt.terminatedBySignal).toBeNull();
+  });
+
+  it('kills a silent process at the idle threshold and reports the stall with physical evidence', async () => {
+    const stalls: Array<{ handleId: string; idleTimeoutMs: number; evidence?: unknown }> = [];
+    const adapter = new ProcessDirectIsolationRuntimeAdapter({
+      onStall: (detail) => {
+        stalls.push(detail);
+      },
+    });
+    const handle = await adapter.prepare(spec());
+
+    const receipt = await adapter.execute(handle, {
+      command: process.execPath,
+      args: ['-e', 'setTimeout(() => {}, 60000)'],
+      idleTimeoutMs: 300,
+    });
+
+    // The zombie was detected and terminated well before any natural end.
+    expect(stalls.length).toBeGreaterThanOrEqual(1);
+    expect(stalls[0]?.idleTimeoutMs).toBe(300);
+    expect(stalls[0]?.evidence).toBeDefined();
+    expect(receipt.exitCode).not.toBe(0);
+    expect(receipt.durationMs).toBeLessThan(5_000);
+  });
 });
