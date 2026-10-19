@@ -14,7 +14,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { logger } from '../../../logger.js';
-import { DynamicModelCatalogService, type ProviderDefinition } from './DynamicModelCatalogService.js';
+import { DynamicModelCatalogService, type ProviderDefinition, type ModelModalities } from './DynamicModelCatalogService.js';
 
 export const REMOTE_MODEL_CATALOG_URL = 'https://models.dev/api.json';
 const CATALOG_FRESHNESS_MS = 60 * 60 * 1000;
@@ -33,6 +33,7 @@ export type RemoteCatalogSyncOptions = {
   fetchImpl?: typeof fetch;
   force?: boolean;
   now?: () => number;
+  cachePath?: string;
 };
 
 type RemoteModelPayload = {
@@ -47,7 +48,7 @@ type RemoteModelPayload = {
   temperature?: boolean;
   release_date?: string;
   last_updated?: string;
-  modalities?: { input?: string[]; output?: string[] };
+  modalities?: ModelModalities;
   open_weights?: boolean;
   limit?: { context?: number; output?: number };
   cost?: { input?: number; output?: number; cache_read?: number; cache_write?: number };
@@ -81,6 +82,9 @@ function toProviderDefinition(id: string, payload: RemoteProviderPayload): Provi
       tool_call: raw.tool_call,
       temperature: raw.temperature,
       open_weights: raw.open_weights,
+      modalities: raw.modalities?.input !== undefined || raw.modalities?.output !== undefined
+        ? { input: raw.modalities?.input ?? [], output: raw.modalities?.output ?? [] }
+        : undefined,
       limit: raw.limit?.context !== undefined || raw.limit?.output !== undefined
         ? { context: raw.limit?.context ?? 0, output: raw.limit?.output ?? 0 }
         : undefined,
@@ -109,15 +113,17 @@ export class RemoteModelCatalogSyncService {
   private readonly url: string;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
+  private readonly cachePathOverride?: string;
 
   constructor(options: RemoteCatalogSyncOptions = {}) {
     this.url = options.url ?? process.env.ZAVORTH_MODELS_CATALOG_URL ?? REMOTE_MODEL_CATALOG_URL;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.now = options.now ?? Date.now;
+    this.cachePathOverride = options.cachePath;
   }
 
   public getCachePath(): string {
-    return path.join(os.homedir(), '.cache', 'zavorth', 'models.json');
+    return this.cachePathOverride ?? path.join(os.homedir(), '.cache', 'zavorth', 'models.json');
   }
 
   public async sync(options: RemoteCatalogSyncOptions = {}): Promise<RemoteCatalogSyncResult> {

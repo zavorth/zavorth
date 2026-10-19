@@ -24,6 +24,11 @@ export interface ModelLimit {
   output: number;
 }
 
+export interface ModelModalities {
+  input?: string[];
+  output?: string[];
+}
+
 export interface ReasoningOption {
   type: 'toggle' | 'effort';
   values?: string[];
@@ -41,6 +46,7 @@ export interface ModelDefinition {
   structured_output?: boolean;
   temperature?: boolean;
   open_weights?: boolean;
+  modalities?: ModelModalities;
   supportsImageCompression?: boolean;
   visionBilling?: VisionBillingRule;
   pageGeometry?: PageGeometry;
@@ -286,6 +292,7 @@ export class DynamicModelCatalogService {
       reasoning_options: model.reasoning_options,
       tool_call: model.tool_call,
       supportsImageCompression: model.supportsImageCompression,
+      modalities: model.modalities,
       limit: model.limit,
       cost: model.cost,
     };

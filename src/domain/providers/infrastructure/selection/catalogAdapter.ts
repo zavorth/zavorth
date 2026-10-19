@@ -1,13 +1,13 @@
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
+import type { ModelModalities } from '../../catalog/DynamicModelCatalogService.js';
 import type { CandidateModel } from './types.js';
 
-const TRANSCRIPTION_TAG_PATTERN = /whisper|nova-?2|parakeet|distil-whisper|speech-to-text|stt/i;
-const VOICE_TAG_PATTERN = /^tts-|eleven_|voice/i;
-
-function deriveModelTags(modelId: string): string[] {
+function tagsFromDeclaredModalities(model: { modalities?: ModelModalities }): string[] {
   const tags: string[] = [];
-  if (TRANSCRIPTION_TAG_PATTERN.test(modelId)) tags.push('transcription');
-  if (VOICE_TAG_PATTERN.test(modelId)) tags.push('voice');
+  const input = model.modalities?.input ?? [];
+  const output = model.modalities?.output ?? [];
+  if (input.includes('audio') && output.includes('text')) tags.push('transcription');
+  if (input.includes('text') && output.includes('audio')) tags.push('voice');
   return tags;
 }
 
@@ -31,7 +31,7 @@ export function loadCatalogCandidates(): CandidateModel[] {
           attachment: model.attachment === true,
           reasoning: model.reasoning === true,
           toolCall: model.tool_call === true,
-          tags: deriveModelTags(modelId),
+          tags: tagsFromDeclaredModalities(model),
         },
         apiKeyEnvs,
       });
