@@ -15,6 +15,7 @@ import { runZavorthCliLauncherProductCommands } from './cli/launcher/ZavorthCliL
 import { runZavorthCliLauncherCapabilityCommands } from './cli/launcher/ZavorthCliLauncherCapabilityCommands.js';
 import { runZavorthCliLauncherOpsCommands } from './cli/launcher/ZavorthCliLauncherOpsCommands.js';
 import { initCliLocale } from './i18n/cli.js';
+import { primeCliTranslations } from './domain/execution/infrastructure/commands/CliTranslationPrime.js';
 
 /**
  * Product chrome locale (ZAVORTH_LANG → LANG ladder). Only catalog lookups
@@ -22,6 +23,10 @@ import { initCliLocale } from './i18n/cli.js';
  * never routed or translated here.
  */
 initCliLocale();
+// Dynamic AI translation for the active locale's CLI copy: curated locales
+// keep repository-owned text; the rest are translated once on demand and
+// registered, degrading to the English base on any failure.
+void primeCliTranslations().catch(() => undefined);
 
 /**
  * CLI entry facade.

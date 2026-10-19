@@ -1,5 +1,5 @@
-/**
- * Unified Command Architecture — Phase B Canonical Catalog.
+﻿/**
+ * Unified Command Architecture —” Phase B Canonical Catalog.
  *
  * The 15 canonical command roots, designed from the user's perspective:
  * what does a person actually WANT to do with an agent runtime?
@@ -9,22 +9,23 @@
  * Each root is a thin dispatcher: it collects arguments, invokes the
  * domain service, and returns a pure CommandResult. The SurfaceAdapter
  * is the only thing that renders. Legacy commands resolve to canonical
- * roots via the alias map — zero breakage.
+ * roots via the alias map —” zero breakage.
  */
 
 import type { UnifiedCommandDescriptor } from './UnifiedCommandRegistry.js';
 import type { CommandResult } from './CommandResult.js';
 import type { UnifiedCommandContext } from './UnifiedCommandRegistry.js';
+import { cliCopy } from './CommandCopy.js';
 
-// ── Thin dispatchers: each handler delegates to the domain service and
-//    returns pure data. No formatting, no strings, no terminal codes. ──
+// a”€a”€ Thin dispatchers: each handler delegates to the domain service and
+//    returns pure data. No formatting, no strings, no terminal codes. a”€a”€
 
 async function dispatchChat(ctx: UnifiedCommandContext): Promise<CommandResult> {
   return {
     ok: true,
     title: 'Chat',
     blocks: [
-      { kind: 'status', state: 'standby', message: 'The interactive chat session is launched by the agent runtime.' },
+      { kind: 'status', state: 'standby', message: cliCopy('cli.panel.chatStatus', 'The interactive chat session is launched by the agent runtime.') },
       { kind: 'hint', message: 'Run `zavorth chat` to start the terminal chat surface.' },
     ],
     locale: ctx.locale,
@@ -106,7 +107,7 @@ async function dispatchMemory(ctx: UnifiedCommandContext): Promise<CommandResult
     ok: true,
     title: 'Memory',
     blocks: [
-      { kind: 'hint', message: 'Memory search and inspection are handled by the mnemos service.' },
+      { kind: 'hint', message: cliCopy('cli.panel.memoryHint', 'Memory search and inspection are handled by the mnemos service.') },
     ],
     locale: ctx.locale,
     data: { mode: 'memory', args: ctx.args },
@@ -156,7 +157,7 @@ async function dispatchTasks(ctx: UnifiedCommandContext): Promise<CommandResult>
     ok: true,
     title: 'Tasks',
     blocks: [
-      { kind: 'hint', message: 'Task boards, workflows, goals, and cron are managed here.' },
+      { kind: 'hint', message: cliCopy('cli.panel.tasksHint', 'Task boards, workflows, goals, and cron are managed here.') },
     ],
     locale: ctx.locale,
     data: { mode: 'tasks', args: ctx.args },
@@ -180,7 +181,7 @@ async function dispatchSecurity(ctx: UnifiedCommandContext): Promise<CommandResu
     ok: true,
     title: 'Security',
     blocks: [
-      { kind: 'status', state: 'standby', message: 'Secret vault and sandbox status are served by the native security paths.' },
+      { kind: 'status', state: 'standby', message: cliCopy('cli.panel.securityStatus', 'Secret vault and sandbox status are served by the native security paths.') },
       { kind: 'hint', message: 'Run `zavorth secrets` or `zavorth sandbox` for live status.' },
     ],
     locale: ctx.locale,
@@ -193,7 +194,7 @@ async function dispatchNetwork(ctx: UnifiedCommandContext): Promise<CommandResul
     ok: true,
     title: 'Network',
     blocks: [
-      { kind: 'hint', message: 'Mesh nodes, satellites, and DNS are inspected here.' },
+      { kind: 'hint', message: cliCopy('cli.panel.networkHint', 'Mesh nodes, satellites, and DNS are inspected here.') },
     ],
     locale: ctx.locale,
     data: { mode: 'network', args: ctx.args },
@@ -204,7 +205,7 @@ async function dispatchDocs(ctx: UnifiedCommandContext): Promise<CommandResult> 
   return {
     ok: true,
     title: 'Docs',
-    blocks: [{ kind: 'hint', message: 'Documentation generation is handled by the docs service.' }],
+    blocks: [{ kind: 'hint', message: cliCopy('cli.panel.docsHint', 'Documentation generation is handled by the docs service.') }],
     locale: ctx.locale,
     data: { mode: 'docs', args: ctx.args },
   };
@@ -244,7 +245,8 @@ async function dispatchHelp(ctx: UnifiedCommandContext): Promise<CommandResult> 
   const contentWidth = Math.max(40, Math.min(ctx.surface.width, 80) - 4);
   const lines: string[] = [];
   for (const [group, roots] of groups) {
-    const label = (group.charAt(0).toUpperCase() + group.slice(1)).padEnd(labelWidth);
+    const label = cliCopy(`cli.help.group.${group}`, group.charAt(0).toUpperCase() + group.slice(1))
+      .padEnd(labelWidth);
     const prefix = `${label}  `;
     const continuation = ' '.repeat(prefix.length);
     const usage = roots.map(rootUsageLabel);
@@ -290,7 +292,7 @@ async function dispatchVersion(ctx: UnifiedCommandContext): Promise<CommandResul
   };
 }
 
-// ── The 15 canonical roots ──
+// a”€a”€ The 15 canonical roots a”€a”€
 
 export const CANONICAL_ROOTS: readonly UnifiedCommandDescriptor[] = [
   {
@@ -409,7 +411,7 @@ export const CANONICAL_ROOTS: readonly UnifiedCommandDescriptor[] = [
   },
 ];
 
-// ── Alias map: legacy command → canonical root id ──
+// a”€a”€ Alias map: legacy command a†’ canonical root id a”€a”€
 
 export const COMMAND_ALIASES: Readonly<Record<string, string>> = {
   // Conversational
@@ -465,7 +467,7 @@ export function buildAutocompleteList(): Array<{ id: string; descriptionKey: str
     }
   }
   for (const [alias, canonicalId] of Object.entries(COMMAND_ALIASES)) {
-    items.push({ id: alias, descriptionKey: `alias→${canonicalId}`, isAlias: true });
+    items.push({ id: alias, descriptionKey: `aliasa†’${canonicalId}`, isAlias: true });
   }
   return items;
 }

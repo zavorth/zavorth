@@ -12,6 +12,7 @@ import {
   CANONICAL_ROOTS,
   COMMAND_ALIASES,
 } from '../../domain/execution/infrastructure/commands/commandCatalog.js';
+import { localizedDescription } from '../../domain/execution/infrastructure/commands/CommandCopy.js';
 import type { UnifiedCommandDescriptor } from '../../domain/execution/infrastructure/commands/UnifiedCommandRegistry.js';
 import type {
   TerminalShellCommand,
@@ -38,22 +39,16 @@ function humanizeCommandLabel(text: string): string {
     .join(' ');
 }
 
-function titleFromDescriptionKey(descriptionKey: string): string {
-  const tail = descriptionKey.split('.').slice(1).join(' ');
-  // Root keys end with a generic `description` segment; subcommand keys do not.
-  const withoutGeneric = tail.replace(/\bdescription\b/i, '').trim();
-  return humanizeCommandLabel(withoutGeneric || tail || descriptionKey);
-}
-
 /** Humanized title plus the argument hint: `Channels <name>`. */
 function rootUsageTitle(root: UnifiedCommandDescriptor): string {
-  const base = titleFromDescriptionKey(root.descriptionKey);
+  const base = localizedDescription(root.descriptionKey);
   return root.argsHint ? `${base} ${root.argsHint}` : base;
 }
 
 /** Subcommand palette title: `Channels Pair <name>`. */
-function subUsageTitle(title: string, argsHint?: string): string {
-  return argsHint ? `${title} ${argsHint}` : title;
+function subUsageTitle(descriptionKey: string, argsHint?: string): string {
+  const base = localizedDescription(descriptionKey);
+  return argsHint ? `${base} ${argsHint}` : base;
 }
 
 function aliasesForRoot(rootId: string): string[] {
@@ -83,7 +78,7 @@ export function buildUcrTerminalShellCommands(): TerminalShellCommand[] {
     for (const sub of root.subcommands ?? []) {
       entries.push({
         id: `ucr.${root.name}.${sub.id}`,
-        title: subUsageTitle(titleFromDescriptionKey(sub.descriptionKey), sub.argsHint),
+        title: subUsageTitle(sub.descriptionKey, sub.argsHint),
         command: `/${root.name} ${sub.id}`,
         aliases: [],
         section,
