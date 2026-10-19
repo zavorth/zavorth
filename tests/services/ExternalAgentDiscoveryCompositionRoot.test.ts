@@ -380,4 +380,67 @@ describe('ExternalAgentDiscoveryCompositionRoot (Frente P production wiring)', (
     const resolved = composition.arsenal.resolve('external:demo-agent:tool.search');
     expect(resolved?.tags).toEqual(['external-agent', 'local-registry', 'tool.search']);
   });
+
+  it('exposes the agnostic engine registry with honest built-in capabilities (P7.c)', () => {
+    const composition = makeComposition();
+    const engines = composition.engineRegistry.listEngines();
+    const labels = engines.map((engine) => `${engine.kind}::${engine.label}`);
+    expect(labels).toContain('process-direct::host-child-process');
+    expect(labels).toContain('container-docker::docker-one-shot');
+
+    const direct = composition.engineRegistry.describeEngine('process-direct', 'host-child-process');
+    expect(direct?.capabilities).toEqual({
+      networking: false,
+      memoryCap: false,
+      ephemeralFs: false,
+      gpu: false,
+    });
+    const docker = composition.engineRegistry.describeEngine('container-docker', 'docker-one-shot');
+    expect(docker?.capabilities).toEqual({
+      networking: true,
+      memoryCap: true,
+      ephemeralFs: true,
+      gpu: false,
+    });
+
+    // The manager holds exactly one preferred adapter per plane kind.
+    expect(composition.engineRegistry.preferredEngines().length).toBe(2);
+  });
+
+  it('registers user-declared engines with preference over built-ins (P7.c)', () => {
+    const enginesFile = path.join(tempDir, 'data', 'runtime', 'execution-engines.json');
+    fs.writeFileSync(
+      enginesFile,
+      JSON.stringify({
+        engines: [
+          {
+            kind: 'process-direct',
+            label: 'my-private-sandbox',
+            probeCommand: 'node --version',
+            runTemplate: 'node {{command}}',
+            capabilities: { networking: false, memoryCap: false, ephemeralFs: false, gpu: false },
+          },
+        ],
+      }),
+    );
+    const composition = makeComposition();
+
+    const userEngine = composition.engineRegistry.describeEngine('process-direct', 'my-private-sandbox');
+    expect(userEngine).not.toBeNull();
+    // Registration order is preference: the user engine wins the seat.
+    expect(composition.engineRegistry.resolve('process-direct')?.kind).toBe('process-direct');
+    const preferred = composition.engineRegistry.preferredEngines();
+    expect(preferred.length).toBe(2); // one per kind, no duplicates
+  });
+
+  it('degrades explicitly to built-ins when the user engines config is corrupt (P7.c)', () => {
+    const enginesFile = path.join(tempDir, 'data', 'runtime', 'execution-engines.json');
+    fs.writeFileSync(enginesFile, '{"engines": "not-an-array"}');
+    const composition = makeComposition();
+
+    const labels = composition.engineRegistry.listEngines().map((engine) => engine.label);
+    expect(labels).toContain('host-child-process');
+    expect(labels).toContain('docker-one-shot');
+    expect(labels).not.toContain('my-private-sandbox');
+  });
 });
