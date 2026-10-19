@@ -7,8 +7,8 @@ import { logger } from '../../../../logger.js';
 
 const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'));
 import { ProviderRegistry } from '../adapters/ProviderRegistry.js';
-import type { ProviderPlugin, ProviderPluginFactory } from './ProviderPlugin.js';
-import { ProviderPluginSeam } from '../plugin/ProviderPluginSeam.js';
+import type { ProviderPlugin as LegacyProviderPlugin, ProviderPluginFactory } from './ProviderPlugin.js';
+import { ProviderPluginSeam, type ProviderPlugin as CanonicalProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 import { PackageManifestAdapterService } from '../../../../services/package-manifests/PackageManifestAdapterService.js';
 import type { ZavorthPackageManifest } from '../../../../contracts/package/ZavorthPackageManifest.js';
 import { toProviderProtocol } from '../../../../contracts/runtime/model/index.js';
@@ -25,7 +25,30 @@ import {
 
 const loaded = new Set<string>();
 
-function registerPlugin(plugin: ProviderPlugin): void {
+type AnyProviderPlugin = LegacyProviderPlugin | CanonicalProviderPlugin;
+
+function isCanonicalProviderPlugin(plugin: AnyProviderPlugin): plugin is CanonicalProviderPlugin {
+  return 'metadata' in plugin && typeof plugin.createProvider === 'function';
+}
+
+function registerPlugin(plugin: AnyProviderPlugin): void {
+  if (isCanonicalProviderPlugin(plugin)) {
+    const id = String(plugin.metadata.id || '').trim().toLowerCase();
+    if (loaded.has(id)) {
+      return;
+    }
+    loaded.add(id);
+
+    ProviderPluginSeam.register(plugin);
+    ProviderRegistry.register({
+      name: id,
+      aliases: plugin.metadata.aliases,
+    });
+
+    logger.debug(`Provider plugin "${id}" registered through the seam.`);
+    return;
+  }
+
   if (loaded.has(plugin.manifest.name)) {
     return;
   }
@@ -40,7 +63,7 @@ function registerPlugin(plugin: ProviderPlugin): void {
   logger.debug(`Provider plugin "${plugin.manifest.name}" registered.`);
 }
 
-function registerBatch(plugins: ProviderPlugin[]): void {
+function registerBatch(plugins: AnyProviderPlugin[]): void {
   for (const plugin of plugins) {
     registerPlugin(plugin);
   }

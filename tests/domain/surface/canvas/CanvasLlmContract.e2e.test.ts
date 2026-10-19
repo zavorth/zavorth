@@ -50,8 +50,11 @@ function mockPtBrClient(): LlmChatClient {
 async function resolveClient(): Promise<{ client: LlmChatClient; real: boolean }> {
   if (process.env.OPENAI_API_KEY) {
     try {
-      const { OpenAIProvider } = await import('../../../../src/providers/OpenAIProvider.js');
-      return { client: new OpenAIProvider(), real: true };
+      const { ProviderFactory } = await import(
+        '../../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js'
+      );
+      const client = ProviderFactory.create('openai') as unknown as LlmChatClient;
+      return { client, real: true };
     } catch {
       // Key present but provider construction failed: mock fallback (G5).
     }

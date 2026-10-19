@@ -199,14 +199,14 @@ export function isLlmProviderAvailable(name: string): boolean {
   } catch {
     return false;
   }
+  if (normalized === 'aigateway') {
+    return isLlmAIGatewayAvailable();
+  }
   const plugin = getProviderPlugin(normalized);
   if (plugin) {
     // Plugins own their client and self-declare availability; the runtime
     // still owns policy and receipts.
     return plugin.isAvailable ? plugin.isAvailable() : true;
-  }
-  if (normalized === 'aigateway') {
-    return isLlmAIGatewayAvailable();
   }
   if (isProviderConfigured(normalized)) {
     return true;

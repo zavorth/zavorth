@@ -1,15 +1,13 @@
-import { GatewayProvider } from '../adapters/GatewayProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const aigatewayPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'aigateway',
-    aliases: ['ai-gateway', 'ai_gateway'],
-    description: 'AI Gateway (OpenAI-compatible proxy)',
-    authType: 'api_key',
-    envVars: ['AIGATEWAY_API_KEY', 'AIGateway_API_KEY'],
-  },
-  create: () => new GatewayProvider(),
-};
+const aigatewayPlugin = createDeclarativeProviderPlugin({
+  id: 'aigateway',
+  label: 'AI Gateway (OpenAI-compatible proxy)',
+  aliases: ['ai-gateway', 'ai_gateway'],
+  protocol: 'openai_compatible',
+  baseUrl: null,
+  credentialEnv: 'AIGATEWAY_API_KEY',
+  defaultModel: '',
+});
 
 export default aigatewayPlugin;

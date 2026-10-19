@@ -1,15 +1,15 @@
 /**
  * Every provider plugin that ships in the tree must survive the UPC
- * roundtrip losslessly: manifest -> ZavorthPackageManifest -> back. The
- * unified registry can switch its source of truth to UPC only because this
- * proof holds for all shipped plugins, not for a fixture subset.
+ * roundtrip losslessly: canonical plugin metadata -> ZavorthPackageManifest
+ * -> back. The unified registry can switch its source of truth to UPC only
+ * because this proof holds for all shipped plugins, not for a fixture subset.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { PackageManifestAdapterService } from '../../src/services/package-manifests/PackageManifestAdapterService.js';
 import { ZavorthPackageManifestValidator } from '../../src/contracts/package/ZavorthPackageManifestValidator.js';
-import type { ProviderPlugin } from '../../src/domain/providers/infrastructure/plugins/ProviderPlugin.js';
+import type { ProviderPlugin } from '../../src/domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
 
 const PLUGINS_DIR = path.resolve(__dirname, '..', '..', 'src', 'domain', 'providers', 'infrastructure', 'plugins');
 
@@ -26,7 +26,8 @@ function unwrapProviderPlugin(mod: Record<string, unknown>): ProviderPlugin {
     if (
       candidate &&
       typeof candidate === 'object' &&
-      'manifest' in (candidate as Record<string, unknown>)
+      'metadata' in (candidate as Record<string, unknown>) &&
+      'createProvider' in (candidate as Record<string, unknown>)
     ) {
       return candidate as ProviderPlugin;
     }
@@ -47,18 +48,19 @@ describe('Provider plugins UPC parity', () => {
     const imported = (await import(specifier)) as Record<string, unknown>;
     const plugin = unwrapProviderPlugin(imported);
 
-    const upc = PackageManifestAdapterService.fromProviderPluginDeclaration(plugin.manifest);
+    const declaration = PackageManifestAdapterService.providerPluginMetadataToDeclaration(plugin.metadata);
+    const upc = PackageManifestAdapterService.fromProviderPluginMetadata(plugin.metadata);
     const validation = ZavorthPackageManifestValidator.validate(upc);
     expect(validation.valid).toBe(true);
     expect(validation.manifest?.kind).toBe('provider');
 
     const back = PackageManifestAdapterService.asProviderPlugin(upc);
-    expect(back.name).toBe(plugin.manifest.name);
-    expect(back.aliases ?? []).toEqual(plugin.manifest.aliases ?? []);
-    expect(back.description).toBe(plugin.manifest.description ?? `${plugin.manifest.name} provider plugin`);
-    expect(back.envVars ?? []).toEqual(plugin.manifest.envVars ?? []);
-    expect(back.baseUrl ?? null).toBe(plugin.manifest.baseUrl ?? null);
-    expect(back.authType ?? 'none').toBe(plugin.manifest.authType ?? 'none');
-    expect(back.defaultModel ?? null).toBe(plugin.manifest.defaultModel ?? null);
+    expect(back.name).toBe(declaration.name);
+    expect(back.aliases ?? []).toEqual(declaration.aliases ?? []);
+    expect(back.description).toBe(declaration.description ?? `${declaration.name} provider plugin`);
+    expect(back.envVars ?? []).toEqual(declaration.envVars ?? []);
+    expect(back.baseUrl ?? null).toBe(declaration.baseUrl ?? null);
+    expect(back.authType ?? 'none').toBe(declaration.authType ?? 'none');
+    expect(back.defaultModel ?? null).toBe(declaration.defaultModel ?? null);
   });
 });

@@ -1,15 +1,12 @@
-import { OpenCodeProvider } from '../adapters/OpenCodeProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const opencodePlugin: ProviderPlugin = {
-  manifest: {
-    name: 'opencode',
-    description: 'OpenCode',
-    authType: 'api_key',
-    envVars: ['OPENCODE_API_KEY'],
-    baseUrl: 'https://opencode.ai/zen/v1',
-  },
-  create: () => new OpenCodeProvider(),
-};
+const opencodePlugin = createDeclarativeProviderPlugin({
+  id: 'opencode',
+  label: 'OpenCode',
+  protocol: 'openai_compatible',
+  baseUrl: 'https://opencode.ai/zen/v1',
+  credentialEnv: 'OPENCODE_API_KEY',
+  defaultModel: '',
+});
 
 export default opencodePlugin;

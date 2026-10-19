@@ -1,21 +1,13 @@
-import { GatewayProvider } from '../adapters/GatewayProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const nousPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'nous',
-    aliases: ['nous-research', 'nous_research'],
-    description: 'Nous Research',
-    authType: 'api_key',
-    envVars: ['NOUS_API_KEY'],
-    baseUrl: 'https://api.nousresearch.com/v1',
-  },
-  create: (target) => new GatewayProvider({
-    name: 'nous',
-    baseURL: target.baseUrl || 'https://api.nousresearch.com/v1',
-    apiKey: target.apiKey || 'nous-api-key',
-    modelName: target.modelName,
-  }),
-};
+const nousPlugin = createDeclarativeProviderPlugin({
+  id: 'nous',
+  label: 'Nous Research',
+  aliases: ['nous-research', 'nous_research'],
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.nousresearch.com/v1',
+  credentialEnv: 'NOUS_API_KEY',
+  defaultModel: '',
+});
 
 export default nousPlugin;

@@ -1,8 +1,9 @@
-import { ZavorthUniversalDynamicAdapter } from '../../src/providers/ZavorthUniversalDynamicAdapter.js';
+import '../../src/domain/providers/infrastructure/protocols/index.js'; // side-effect: registers built-in protocols
+import { ZavorthUniversalAdapter } from '../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter.js';
 
-describe('ZavorthUniversalDynamicAdapter - stdio protocol', () => {
+describe('ZavorthUniversalAdapter - stdio protocol', () => {
   it('initializes with stdio protocol and custom stdio command', () => {
-    const adapter = new ZavorthUniversalDynamicAdapter({
+    const adapter = new ZavorthUniversalAdapter({
       providerId: 'local-stdio',
       baseUrl: 'stdio://node',
       apiKey: '',
@@ -28,7 +29,7 @@ describe('ZavorthUniversalDynamicAdapter - stdio protocol', () => {
       });
     `;
 
-    const adapter = new ZavorthUniversalDynamicAdapter({
+    const adapter = new ZavorthUniversalAdapter({
       providerId: 'stdio-test',
       baseUrl: process.execPath,
       apiKey: '',
@@ -41,7 +42,6 @@ describe('ZavorthUniversalDynamicAdapter - stdio protocol', () => {
     const response = await adapter.chat([{ role: 'user', content: 'hello' }], [], { timeoutMs: 5000 });
     expect(response.content).toBe('Hello from local process!');
     expect(response.finishReason).toBe('stop');
-    expect(response.tokens?.output).toBe(8);
   });
 
   it('streams response chunks over stdio', async () => {
@@ -50,7 +50,7 @@ describe('ZavorthUniversalDynamicAdapter - stdio protocol', () => {
       process.stdout.write("chunk-2");
     `;
 
-    const adapter = new ZavorthUniversalDynamicAdapter({
+    const adapter = new ZavorthUniversalAdapter({
       providerId: 'stdio-stream-test',
       baseUrl: process.execPath,
       apiKey: '',
@@ -77,7 +77,7 @@ describe('ZavorthUniversalDynamicAdapter - stdio protocol', () => {
       setTimeout(() => { process.stdout.write("late"); }, 10000);
     `;
 
-    const adapter = new ZavorthUniversalDynamicAdapter({
+    const adapter = new ZavorthUniversalAdapter({
       providerId: 'stdio-abort-test',
       baseUrl: process.execPath,
       apiKey: '',

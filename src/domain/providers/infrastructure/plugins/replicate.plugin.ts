@@ -1,15 +1,15 @@
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 
 const replicatePlugin: ProviderPlugin = {
-  manifest: {
-    name: 'replicate',
-    description: 'Replicate',
-    authType: 'api_key',
-    envVars: ['REPLICATE_API_TOKEN'],
+  metadata: {
+    id: 'replicate',
+    label: 'Replicate',
+    protocol: 'openai_compatible',
     baseUrl: 'https://api.replicate.com/v1',
+    credentialEnv: 'REPLICATE_API_TOKEN',
     defaultModel: 'meta/llama-3.1-405b-instruct',
   },
-  create: () => {
+  createProvider: () => {
     throw new Error(
       'Replicate provider not yet implemented. Use zavorth_replicate tool directly.'
     );

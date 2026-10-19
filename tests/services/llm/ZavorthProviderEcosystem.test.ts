@@ -3,7 +3,7 @@ import {
   ZavorthProviderFuzzyResolver,
   decideFuzzyResolution,
 } from '../../../src/domain/providers/catalog/ZavorthProviderFuzzyResolver';
-import { ZavorthUniversalDynamicAdapter } from '../../../src/providers/ZavorthUniversalDynamicAdapter';
+import { ZavorthUniversalAdapter } from '../../../src/providers/ZavorthUniversalAdapter';
 import { ProviderFactory } from '../../../src/providers/ProviderFactory';
 
 describe('Universal Provider Ecosystem & Fuzzy Resolver Suite', () => {
@@ -12,7 +12,7 @@ describe('Universal Provider Ecosystem & Fuzzy Resolver Suite', () => {
   describe('UniversalProviderCatalog', () => {
     it('reports the real catalog size and covers the declared provider categories', () => {
       expect(UNIVERSAL_PROVIDER_CATALOG).toBeDefined();
-      expect(UNIVERSAL_PROVIDER_CATALOG).toHaveLength(73);
+      expect(UNIVERSAL_PROVIDER_CATALOG).toHaveLength(77);
 
       const categories = UNIVERSAL_PROVIDER_CATALOG.map((p) => p.category);
       expect(categories).toContain('cloud');
@@ -145,9 +145,9 @@ describe('Universal Provider Ecosystem & Fuzzy Resolver Suite', () => {
     });
   });
 
-  describe('ZavorthUniversalDynamicAdapter', () => {
+  describe('ZavorthUniversalAdapter', () => {
     it('instantiates custom unlisted provider configurations dynamically', () => {
-      const customAdapter = new ZavorthUniversalDynamicAdapter({
+      const customAdapter = new ZavorthUniversalAdapter({
         providerId: 'custom_mesh_ai',
         baseUrl: 'https://api.custommesh.ai/v1',
         apiKey: 'sk-test-key-12345',
@@ -159,7 +159,7 @@ describe('Universal Provider Ecosystem & Fuzzy Resolver Suite', () => {
     });
 
     it('handles gemini_native protocol dynamically', () => {
-      const customAdapter = new ZavorthUniversalDynamicAdapter({
+      const customAdapter = new ZavorthUniversalAdapter({
         providerId: 'custom_gemini',
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
         apiKey: 'AIzaSyFakeKey',
@@ -170,7 +170,7 @@ describe('Universal Provider Ecosystem & Fuzzy Resolver Suite', () => {
     });
 
     it('handles claude_native protocol dynamically', () => {
-      const customAdapter = new ZavorthUniversalDynamicAdapter({
+      const customAdapter = new ZavorthUniversalAdapter({
         providerId: 'custom_claude',
         baseUrl: 'https://api.anthropic.com/v1',
         apiKey: 'sk-ant-fake-key',
@@ -181,7 +181,7 @@ describe('Universal Provider Ecosystem & Fuzzy Resolver Suite', () => {
     });
 
     it('handles ollama_native protocol dynamically', () => {
-      const customAdapter = new ZavorthUniversalDynamicAdapter({
+      const customAdapter = new ZavorthUniversalAdapter({
         providerId: 'custom_ollama',
         baseUrl: 'http://localhost:11434/v1',
         apiKey: 'ollama',

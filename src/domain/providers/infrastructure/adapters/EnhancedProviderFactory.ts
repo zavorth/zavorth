@@ -7,7 +7,7 @@ import type { TransportAdapter } from '../transports/TransportAdapter.js';
 import type { CompatLayer } from '../compat/types.js';
 import type { ThinkingAdapter, ThinkingLevelConfig } from '../thinking/types.js';
 import type { AuthProvider, ResolvedCredentials } from '../auth/types.js';
-import { wrapLlmProviderWithEgressGuard } from '../../../../security/LlmEgressGuard.js';
+import { decorateLlmProvider } from './decorateLlmProvider.js';
 
 export interface EnhancedProviderInfo {
   name: string;
@@ -180,10 +180,10 @@ export class EnhancedProviderFactory {
         resolved.defaultHeaders,
       );
 
-      const guarded = wrapLlmProviderWithEgressGuard(provider);
-      EnhancedProviderFactory.cache.set(cacheKey, guarded);
+      const decorated = decorateLlmProvider(provider, { providerType: resolved.name });
+      EnhancedProviderFactory.cache.set(cacheKey, decorated);
       logger.info(`Enhanced provider "${resolved.name}" created via bootstrap.`);
-      return guarded;
+      return decorated;
     }
 
     logger.info(`Falling back to ProviderFactory for "${normalizedName}".`);

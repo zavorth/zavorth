@@ -1,16 +1,12 @@
-import { CerebrasProvider } from '../adapters/CerebrasProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const cerebrasPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'cerebras',
-    description: 'Cerebras',
-    authType: 'api_key',
-    envVars: ['CEREBRAS_API_KEY'],
-    baseUrl: 'https://api.cerebras.ai/v1',
-    defaultModel: 'llama-3.3-70b',
-  },
-  create: () => new CerebrasProvider(),
-};
+const cerebrasPlugin = createDeclarativeProviderPlugin({
+  id: 'cerebras',
+  label: 'Cerebras',
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.cerebras.ai/v1',
+  credentialEnv: 'CEREBRAS_API_KEY',
+  defaultModel: 'llama-3.3-70b',
+});
 
 export default cerebrasPlugin;

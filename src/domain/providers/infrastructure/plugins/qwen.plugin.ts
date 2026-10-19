@@ -1,15 +1,13 @@
-import { QwenProvider } from '../adapters/QwenProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const qwenPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'qwen',
-    aliases: ['puter'],
-    description: 'Qwen (Alibaba)',
-    authType: 'api_key',
-    envVars: ['QWEN_API_KEY', 'ALIBABA_API_KEY'],
-  },
-  create: () => new QwenProvider(),
-};
+const qwenPlugin = createDeclarativeProviderPlugin({
+  id: 'qwen',
+  label: 'Qwen (Alibaba)',
+  aliases: ['puter'],
+  protocol: 'openai_compatible',
+  baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+  credentialEnv: 'QWEN_API_KEY',
+  defaultModel: '',
+});
 
 export default qwenPlugin;

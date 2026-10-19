@@ -1,16 +1,12 @@
-import { GroqProvider } from '../adapters/GroqProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const groqPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'groq',
-    description: 'Groq',
-    authType: 'api_key',
-    envVars: ['GROQ_API_KEY'],
-    baseUrl: 'https://api.groq.com/openai/v1',
-    defaultModel: 'llama-3.3-70b-versatile',
-  },
-  create: () => new GroqProvider(),
-};
+const groqPlugin = createDeclarativeProviderPlugin({
+  id: 'groq',
+  label: 'Groq',
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.groq.com/openai/v1',
+  credentialEnv: 'GROQ_API_KEY',
+  defaultModel: 'llama-3.3-70b-versatile',
+});
 
 export default groqPlugin;

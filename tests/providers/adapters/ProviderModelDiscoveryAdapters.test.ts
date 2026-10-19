@@ -7,7 +7,9 @@ import {
   ProviderModelDiscoveryRegistry,
   modelHasAnyToken,
 } from '../../../src/providers/adapters/ProviderModelDiscoveryAdapters.js';
-import * as safeFetchModule from '../../../src/security/SafeFetchService.js';
+// Import the defining domain module, not the src/security re-export shim: the shim's
+// `export *` getters are non-configurable, so jest.spyOn can only patch the original binding.
+import * as safeFetchModule from '../../../src/domain/security/SafeFetchService.js';
 
 describe('ProviderModelDiscoveryAdapters', () => {
   const originalEnv = { ...process.env };

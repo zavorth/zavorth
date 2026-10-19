@@ -1,15 +1,12 @@
-import { DeepSeekProvider } from '../adapters/DeepSeekProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const deepseekPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'deepseek',
-    description: 'DeepSeek',
-    authType: 'api_key',
-    envVars: ['DEEPSEEK_API_KEY'],
-    defaultModel: 'deepseek-chat',
-  },
-  create: () => new DeepSeekProvider(),
-};
+const deepseekPlugin = createDeclarativeProviderPlugin({
+  id: 'deepseek',
+  label: 'DeepSeek',
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.deepseek.com/v1',
+  credentialEnv: 'DEEPSEEK_API_KEY',
+  defaultModel: 'deepseek-chat',
+});
 
 export default deepseekPlugin;

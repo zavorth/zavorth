@@ -1,21 +1,13 @@
-import { GatewayProvider } from '../adapters/GatewayProvider.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import { createDeclarativeProviderPlugin } from '../plugin/DeclarativeProviderPlugin.js';
 
-const novitaPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'novita',
-    aliases: ['novita-ai', 'novita_ai'],
-    description: 'Novita AI',
-    authType: 'api_key',
-    envVars: ['NOVITA_API_KEY'],
-    baseUrl: 'https://api.novita.ai/v3/openai',
-  },
-  create: (target) => new GatewayProvider({
-    name: 'novita',
-    baseURL: target.baseUrl || 'https://api.novita.ai/v3/openai',
-    apiKey: target.apiKey || 'novita-api-key',
-    modelName: target.modelName,
-  }),
-};
+const novitaPlugin = createDeclarativeProviderPlugin({
+  id: 'novita',
+  label: 'Novita AI',
+  aliases: ['novita-ai', 'novita_ai'],
+  protocol: 'openai_compatible',
+  baseUrl: 'https://api.novita.ai/v3/openai',
+  credentialEnv: 'NOVITA_API_KEY',
+  defaultModel: '',
+});
 
 export default novitaPlugin;

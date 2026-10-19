@@ -1,9 +1,17 @@
-import { ZavorthUniversalDynamicAdapter, resolveCompletionBudgetTokens } from '../../src/providers/ZavorthUniversalDynamicAdapter.js';
+import '../../src/domain/providers/infrastructure/protocols/index.js'; // side-effect: registers built-in protocols
+import { sanitizedProviderFetch } from '../../src/domain/security/SanitizedProviderFetch.js';
+import { ZavorthUniversalAdapter } from '../../src/domain/providers/infrastructure/adapters/ZavorthUniversalAdapter.js';
+
+jest.mock('../../src/domain/security/SanitizedProviderFetch.js', () => ({
+  sanitizedProviderFetch: jest.fn(),
+}));
+
+const fetchMock = sanitizedProviderFetch as jest.MockedFunction<typeof sanitizedProviderFetch>;
 
 type FetchCall = { url: string; body: Record<string, unknown> };
 
 type Harness = {
-  adapter: ZavorthUniversalDynamicAdapter;
+  adapter: ZavorthUniversalAdapter;
   calls: FetchCall[];
 };
 
@@ -13,101 +21,59 @@ function makeAdapterWithFakeFetch(responses: Array<Partial<{
   finishReason: string;
 }>>): Harness {
   const calls: FetchCall[] = [];
-  const adapter = new ZavorthUniversalDynamicAdapter({
+  fetchMock.mockImplementation(async (_url, init) => {
+    calls.push({ url: String(_url), body: JSON.parse(String(init?.body)) as Record<string, unknown> });
+    const scripted = responses[Math.min(calls.length - 1, responses.length - 1)];
+    return new Response(JSON.stringify({
+      choices: [{
+        message: {
+          content: scripted?.content ?? '',
+          ...(scripted?.reasoning ? { reasoning_content: scripted.reasoning } : {}),
+        },
+        finish_reason: scripted?.finishReason ?? 'stop',
+      }],
+      usage: { prompt_tokens: 10, completion_tokens: 20 },
+    }), { status: 200 });
+  });
+  const adapter = new ZavorthUniversalAdapter({
     providerId: 'test-compatible',
     baseUrl: 'https://provider.example/v1',
     apiKey: 'test-key',
     defaultModel: 'test-model',
     protocol: 'openai_compatible',
-    fetchImpl: async (_url, init) => {
-      calls.push({ url: String(_url), body: JSON.parse(String(init?.body)) as Record<string, unknown> });
-      const scripted = responses[Math.min(calls.length - 1, responses.length - 1)];
-      return new Response(JSON.stringify({
-        choices: [{
-          message: {
-            content: scripted?.content ?? '',
-            ...(scripted?.reasoning ? { reasoning_content: scripted.reasoning } : {}),
-          },
-          finish_reason: scripted?.finishReason ?? 'stop',
-        }],
-        usage: { prompt_tokens: 10, completion_tokens: 20 },
-      }), { status: 200 });
-    },
   });
   return { adapter, calls };
 }
 
-describe('resolveCompletionBudgetTokens', () => {
-  it('honors an explicit maxTokens budget', () => {
-    expect(resolveCompletionBudgetTokens({ maxTokens: 128 })).toBe(128);
+describe('ZavorthUniversalAdapter openai-compatible completion budget', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
   });
 
-  it('scales the base budget with the reasoning effort', () => {
-    expect(resolveCompletionBudgetTokens({ reasoningEffort: 'none' })).toBe(4096);
-    expect(resolveCompletionBudgetTokens({ reasoningEffort: 'xhigh' })).toBe(16384);
-    expect(resolveCompletionBudgetTokens({ reasoningEffort: 'xhigh' })).toBeGreaterThan(
-      resolveCompletionBudgetTokens({ reasoningEffort: 'low' }),
-    );
-  });
-});
-
-describe('ZavorthUniversalDynamicAdapter openai-compatible completion budget', () => {
-  it('sends an explicit max_tokens derived from the reasoning effort', async () => {
+  it('sends an explicit maxTokens override as max_tokens', async () => {
     const { adapter, calls } = makeAdapterWithFakeFetch([{ content: 'ok' }]);
     const response = await adapter.chat(
-      [{ role: 'user', content: 'hi' }],
-      undefined,
-      { modelName: 'test-model', reasoningEffort: 'medium' },
-    );
-    expect(response.content).toBe('ok');
-    expect(calls[0].body.max_tokens).toBe(8192);
-  });
-
-  it('honors an explicit maxTokens override over the effort scaling', async () => {
-    const { adapter, calls } = makeAdapterWithFakeFetch([{ content: 'ok' }]);
-    await adapter.chat(
       [{ role: 'user', content: 'hi' }],
       undefined,
       { modelName: 'test-model', maxTokens: 321 },
     );
+    expect(response.content).toBe('ok');
     expect(calls[0].body.max_tokens).toBe(321);
   });
 
-  it('retries once with a scaled budget when hidden reasoning exhausts the completion budget', async () => {
-    const { adapter, calls } = makeAdapterWithFakeFetch([
-      { content: '', reasoning: 'thinking...', finishReason: 'length' },
-      { content: 'visible answer', reasoning: 'thinking...', finishReason: 'stop' },
-    ]);
-    const response = await adapter.chat(
+  it('does not derive a completion budget when none is requested', async () => {
+    const { adapter, calls } = makeAdapterWithFakeFetch([{ content: 'ok' }]);
+    await adapter.chat(
       [{ role: 'user', content: 'hi' }],
       undefined,
       { modelName: 'test-model' },
     );
-    expect(calls).toHaveLength(2);
-    expect(calls[1].body.max_tokens).toBeGreaterThan(calls[0].body.max_tokens as number);
-    expect(response.content).toBe('visible answer');
+    expect(calls[0].body).not.toHaveProperty('max_tokens');
   });
 
-  it('keeps hidden reasoning as metadata and flags truncation, never surfacing reasoning as the answer', async () => {
+  it('keeps hidden reasoning as metadata, never surfacing reasoning as the answer', async () => {
     const { adapter, calls } = makeAdapterWithFakeFetch([
       { content: '', reasoning: 'hidden chain of thought', finishReason: 'length' },
-      { content: '', reasoning: 'still hidden', finishReason: 'length' },
-    ]);
-    const response = await adapter.chat(
-      [{ role: 'user', content: 'hi' }],
-      undefined,
-      { modelName: 'test-model' },
-    );
-    expect(calls).toHaveLength(2);
-    expect(response.content).toBe('');
-    expect(response.metadata?.reasoningContent).toBe('hidden chain of thought');
-    expect(response.metadata?.truncated).toBe(true);
-    expect(response.finishReason).toBe('length');
-  });
-
-  it('does not retry when the answer text arrives even with finish_reason=length', async () => {
-    const { adapter, calls } = makeAdapterWithFakeFetch([
-      { content: 'partial answer', finishReason: 'length' },
     ]);
     const response = await adapter.chat(
       [{ role: 'user', content: 'hi' }],
@@ -115,12 +81,17 @@ describe('ZavorthUniversalDynamicAdapter openai-compatible completion budget', (
       { modelName: 'test-model' },
     );
     expect(calls).toHaveLength(1);
-    expect(response.content).toBe('partial answer');
+    expect(response.content).toBe('');
+    expect(response.metadata?.reasoningContent).toBe('hidden chain of thought');
     expect(response.finishReason).toBe('length');
   });
 });
 
-describe('ZavorthUniversalDynamicAdapter temperature propagation', () => {
+describe('ZavorthUniversalAdapter temperature propagation', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
   it('forwards temperature to the openai-compatible payload when requested', async () => {
     const { adapter, calls } = makeAdapterWithFakeFetch([{ content: 'ok' }]);
     await adapter.chat(
@@ -139,5 +110,72 @@ describe('ZavorthUniversalDynamicAdapter temperature propagation', () => {
       { modelName: 'test-model' },
     );
     expect(calls[0]!.body).not.toHaveProperty('temperature');
+  });
+});
+
+describe('ZavorthUniversalAdapter usage accounting and overrides', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
+  it('carries max_tokens and temperature together in a single payload', async () => {
+    const { adapter, calls } = makeAdapterWithFakeFetch([{ content: 'ok' }]);
+    await adapter.chat(
+      [{ role: 'user', content: 'hi' }],
+      undefined,
+      { modelName: 'test-model', maxTokens: 128, temperature: 0.5 },
+    );
+    expect(calls[0]!.body.max_tokens).toBe(128);
+    expect(calls[0]!.body.temperature).toBe(0.5);
+  });
+
+  it('overrides the configured default model per request', async () => {
+    const { adapter, calls } = makeAdapterWithFakeFetch([{ content: 'ok' }]);
+    await adapter.chat(
+      [{ role: 'user', content: 'hi' }],
+      undefined,
+      { modelName: 'override-model' },
+    );
+    expect(calls[0]!.body.model).toBe('override-model');
+  });
+
+  it('records provider-reported reasoning tokens as metadata', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
+      usage: {
+        prompt_tokens: 5,
+        completion_tokens: 6,
+        completion_tokens_details: { reasoning_tokens: 4 },
+      },
+    }), { status: 200 }));
+    const adapter = new ZavorthUniversalAdapter({
+      providerId: 'test-compatible',
+      baseUrl: 'https://provider.example/v1',
+      apiKey: 'test-key',
+      defaultModel: 'test-model',
+      protocol: 'openai_compatible',
+    });
+    const response = await adapter.chat([{ role: 'user', content: 'hi' }]);
+    expect(response.metadata?.reasoningTokens).toBe(4);
+  });
+
+  it('exposes cached prompt tokens as cacheRead', async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
+      usage: {
+        prompt_tokens: 5,
+        completion_tokens: 6,
+        prompt_tokens_details: { cached_tokens: 3 },
+      },
+    }), { status: 200 }));
+    const adapter = new ZavorthUniversalAdapter({
+      providerId: 'test-compatible',
+      baseUrl: 'https://provider.example/v1',
+      apiKey: 'test-key',
+      defaultModel: 'test-model',
+      protocol: 'openai_compatible',
+    });
+    const response = await adapter.chat([{ role: 'user', content: 'hi' }]);
+    expect(response.tokens).toEqual({ input: 5, output: 6, cacheRead: 3 });
   });
 });

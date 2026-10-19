@@ -1,18 +1,21 @@
 import { GoogleGenAiProviderAdapter } from '../../../../adapters/providers/GoogleGenAiProviderAdapter.js';
-import type { ProviderPlugin } from './ProviderPlugin.js';
+import type { ProviderPlugin } from '../plugin/ProviderPluginSeam.js';
+import { isProviderConfigured } from '../../catalog/UniversalProviderCatalog.js';
 
 const googleGenaiPlugin: ProviderPlugin = {
-  manifest: {
-    name: 'google-genai',
+  metadata: {
+    id: 'google-genai',
+    label: 'Google GenAI SDK',
     aliases: ['genai', 'google_genai', 'google-ai'],
-    description: 'Google GenAI SDK',
-    authType: 'api_key',
-    envVars: ['GOOGLE_GENAI_API_KEY', 'GEMINI_API_KEY'],
+    protocol: 'gemini_native',
+    baseUrl: null,
+    credentialEnv: 'GOOGLE_GENAI_API_KEY',
     defaultModel: 'gemini-2.5-flash',
   },
-  create: (target) => new GoogleGenAiProviderAdapter({
-    apiKey: target.apiKey,
-    modelName: target.modelName,
+  isAvailable: () => isProviderConfigured('google-genai'),
+  createProvider: (ctx) => new GoogleGenAiProviderAdapter({
+    apiKey: (ctx.credentialEnv ? process.env[ctx.credentialEnv] : '') || process.env.GEMINI_API_KEY || '',
+    modelName: ctx.modelName ?? undefined,
   }),
 };
 

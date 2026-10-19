@@ -18,6 +18,7 @@
  */
 
 import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js';
+import { providerCatalogRegistry } from '../../catalog/ProviderCatalogRegistry.js';
 import type { ProviderProtocol, ToolCallingMode } from '../../../../contracts/runtime/model/index.js';
 import { ProviderFactory } from '../adapters/ProviderFactory.js';
 
@@ -36,6 +37,8 @@ export type ProviderPluginMetadata = {
   /** Unique provider id (lowercase, used on every route/receipt). */
   id: string;
   label: string;
+  /** Alternate ids surfaced to the introspection registry. */
+  aliases?: string[];
   /** Wire protocol the plugin's client speaks. */
   protocol: ProviderProtocol;
   /** http(s) endpoint for route resolution; null for URL-less bespoke clients. */
@@ -58,6 +61,8 @@ export type ProviderPluginContext = {
   baseUrl: string | null;
   /** Env-var NAME — the plugin resolves the value itself, never the runtime. */
   credentialEnv: string | null;
+  /** Model requested for the route (non-secret); plugins may ignore it. */
+  modelName?: string | null;
 };
 
 export type ProviderPlugin = {
@@ -85,16 +90,20 @@ class ProviderPluginRegistry {
     this.plugins.set(id, plugin);
     // Catalog registration (via the factory so the fuzzy resolver reindexes and
     // provider caches reset) lets provider-name normalization and registry
-    // lookups resolve plugin ids exactly like built-ins. Protocol is clamped by
-    // the catalog vocabulary; the route resolver prefers the plugin's own
-    // protocol from this seam's metadata.
-    ProviderFactory.registerEphemeralCustomProvider({
-      id,
-      name: plugin.metadata.label || id,
-      baseUrl: plugin.metadata.baseUrl || '',
-      apiKeyEnv: plugin.metadata.credentialEnv || '',
-      defaultModel: plugin.metadata.defaultModel,
-    });
+    // lookups resolve plugin ids exactly like built-ins. Curated catalog
+    // entries win: an ephemeral registration would downgrade them to custom
+    // and shadow their runtime metadata; the route resolver still prefers the
+    // plugin's own protocol from this seam's metadata.
+    const catalogEntry = providerCatalogRegistry.get(id);
+    if (!catalogEntry || catalogEntry.custom) {
+      ProviderFactory.registerEphemeralCustomProvider({
+        id,
+        name: plugin.metadata.label || id,
+        baseUrl: plugin.metadata.baseUrl || '',
+        apiKeyEnv: plugin.metadata.credentialEnv || '',
+        defaultModel: plugin.metadata.defaultModel,
+      });
+    }
   }
 
   public get(id: string): ProviderPlugin | null {
@@ -112,13 +121,20 @@ class ProviderPluginRegistry {
   public unregister(id: string): boolean {
     const normalized = String(id || '').trim().toLowerCase();
     const removed = this.plugins.delete(normalized);
-    ProviderFactory.unregisterCustomProvider(normalized);
+    const entry = providerCatalogRegistry.get(normalized);
+    if (entry?.custom) {
+      ProviderFactory.unregisterCustomProvider(normalized);
+    }
     return removed;
   }
 
   public clear(): void {
     for (const plugin of this.plugins.values()) {
-      ProviderFactory.unregisterCustomProvider(plugin.metadata.id);
+      const id = String(plugin.metadata.id || '').trim().toLowerCase();
+      const entry = providerCatalogRegistry.get(id);
+      if (entry?.custom) {
+        ProviderFactory.unregisterCustomProvider(id);
+      }
     }
     this.plugins.clear();
   }
