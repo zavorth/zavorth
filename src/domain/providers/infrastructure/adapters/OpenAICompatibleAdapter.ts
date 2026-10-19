@@ -8,6 +8,9 @@ import type {
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { sanitizedProviderFetch } from '../../../../security/SanitizedProviderFetch.js';
 import { fetchWithTimeout, readJsonPayloads } from '../protocols/utils/http.js';
+import { extractNativeToolCalls } from '../protocols/utils/toolCallParsing.js';
+import { streamOpenAICompatibleCompletion } from './OpenAICompatibleStreaming.js';
+import type { OpenAICompatibleStreamChunk } from './OpenAICompatibleStreaming.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails } from '../protocols/ProviderFailure.js';
 import type { TokenUsage } from '../protocols/ProviderCost.js';
@@ -53,53 +56,25 @@ interface OpenAIChatRequest {
   [key: string]: unknown;
 }
 
+/** Raw wire tool call as emitted by OpenAI-style chat-completions responses. */
+interface OpenAIWireToolCall {
+  id?: string;
+  type?: string;
+  function?: { name?: string; arguments?: unknown };
+}
+
 interface OpenAIChoice {
-  message?: { content?: string; reasoning_content?: string };
-  delta?: { content?: string; reasoning_content?: string };
+  message?: {
+    content?: string;
+    reasoning_content?: string;
+    tool_calls?: OpenAIWireToolCall[];
+  };
   finish_reason?: string | null;
 }
 
 interface OpenAIChatResponse {
   choices?: OpenAIChoice[];
   usage?: OpenAiUsage;
-}
-
-/**
- * Maps OpenAI-compatible stream payloads to LlmStreamEvents.
- *
- * Providers may attach the last content delta and the terminal finish_reason
- * to the same payload; both are preserved so messages are never silently cut
- * mid-token (which used to strip emulated tool calls of their closing tag).
- */
-export async function* mapChatCompletionStream(
-  payloads: AsyncIterable<unknown>
-): AsyncIterable<LlmStreamEvent> {
-  yield { type: 'start', accumulated: '', done: false };
-  let accumulated = '';
-  let finishReason = 'stop';
-  for await (const payload of payloads) {
-    const data = payload as OpenAIChatResponse;
-    const choice = data.choices?.[0];
-    if (choice?.finish_reason) {
-      finishReason = choice.finish_reason;
-    }
-    const delta = choice?.delta?.content ?? '';
-    if (delta) {
-      accumulated += delta;
-      yield { type: 'delta', delta, accumulated, done: false };
-    }
-  }
-  yield {
-    type: 'done',
-    accumulated,
-    done: true,
-    response: {
-      content: accumulated || null,
-      toolCalls: [],
-      finishReason,
-      tokens: { input: 0, output: 0 }
-    }
-  };
 }
 
 export class OpenAICompatibleAdapter implements ProtocolAdapter {
@@ -193,7 +168,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
     return {
       content: choice?.message?.content ?? '',
       finishReason: choice?.finish_reason ?? 'stop',
-      toolCalls: [],
+      toolCalls: extractNativeToolCalls(choice?.message?.tool_calls),
       tokens: parseOpenAiUsage(data.usage),
       metadata: {
         ...(choice?.message?.reasoning_content
@@ -275,7 +250,9 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
           response.headers.get('Retry-After'),
         );
       }
-      yield* mapChatCompletionStream(readJsonPayloads(response.body, { linePrefix: 'data:' }));
+      yield* streamOpenAICompatibleCompletion(
+        readJsonPayloads(response.body, { linePrefix: 'data:' }) as AsyncIterable<OpenAICompatibleStreamChunk>
+      );
     } finally {
       done();
     }

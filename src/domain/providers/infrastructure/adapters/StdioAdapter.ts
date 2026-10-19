@@ -4,8 +4,10 @@ import type {
   LlmResponse,
   LlmStreamEvent,
   ProviderChatOptions,
+  ToolCall,
   ToolDefinition
 } from '../../domain/ports/ILanguageModelProvider.js';
+import { extractNativeToolCalls } from '../protocols/utils/toolCallParsing.js';
 import { spawn } from 'node:child_process';
 
 interface StdioPayload {
@@ -19,9 +21,46 @@ interface StdioPayload {
 
 interface StdioParsed {
   content?: string;
-  choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
+  choices?: Array<{ message?: { content?: string; tool_calls?: unknown }; finish_reason?: string }>;
+  message?: { content?: string; tool_calls?: unknown };
+  tool_calls?: unknown;
   response?: string;
   usage?: { prompt_tokens?: number; input?: number; completion_tokens?: number; output?: number };
+}
+
+/**
+ * Parses a stdio bridge stdout payload into the canonical response shape.
+ * Content forms mirror the original parser; native tool calls are extracted
+ * from the OpenAI-style, Ollama-style or top-level `tool_calls` fields.
+ */
+export function parseStdioResponse(stdout: string): { content: string; finishReason: string; toolCalls: ToolCall[] } {
+  const trimmed = stdout.trim();
+  if (!trimmed) {
+    return { content: '', finishReason: 'stop', toolCalls: [] };
+  }
+  let parsed: StdioParsed;
+  try {
+    parsed = JSON.parse(trimmed) as StdioParsed;
+  } catch {
+    return { content: trimmed, finishReason: 'stop', toolCalls: [] };
+  }
+  const toolCalls = extractNativeToolCalls(
+    parsed.choices?.[0]?.message?.tool_calls ?? parsed.message?.tool_calls ?? parsed.tool_calls
+  );
+  if (typeof parsed.content === 'string') {
+    return { content: parsed.content, finishReason: 'stop', toolCalls };
+  }
+  if (parsed.choices?.[0]?.message?.content) {
+    return {
+      content: parsed.choices[0].message.content,
+      finishReason: parsed.choices[0].finish_reason || 'stop',
+      toolCalls
+    };
+  }
+  if (typeof parsed.response === 'string') {
+    return { content: parsed.response, finishReason: 'stop', toolCalls };
+  }
+  return { content: trimmed, finishReason: 'stop', toolCalls };
 }
 
 export class StdioAdapter implements ProtocolAdapter {
@@ -56,31 +95,6 @@ export class StdioAdapter implements ProtocolAdapter {
       Object.assign(payload, config.extra);
     }
     return JSON.stringify(payload);
-  }
-
-  private parseStdout(stdout: string): { content: string; finishReason: string } {
-    const trimmed = stdout.trim();
-    if (!trimmed) {
-      return { content: '', finishReason: 'stop' };
-    }
-    try {
-      const parsed = JSON.parse(trimmed) as StdioParsed;
-      if (typeof parsed.content === 'string') {
-        return { content: parsed.content, finishReason: 'stop' };
-      }
-      if (parsed.choices?.[0]?.message?.content) {
-        return {
-          content: parsed.choices[0].message.content,
-          finishReason: parsed.choices[0].finish_reason || 'stop'
-        };
-      }
-      if (typeof parsed.response === 'string') {
-        return { content: parsed.response, finishReason: 'stop' };
-      }
-    } catch {
-      return { content: trimmed, finishReason: 'stop' };
-    }
-    return { content: trimmed, finishReason: 'stop' };
   }
 
   async chat(
@@ -153,11 +167,11 @@ export class StdioAdapter implements ProtocolAdapter {
           reject(new Error(`stdio process exited with code ${code}: ${stderr.trim() || 'Unknown error'}`));
           return;
         }
-        const parsed = this.parseStdout(stdout);
+        const parsed = parseStdioResponse(stdout);
         resolve({
           content: parsed.content || null,
           finishReason: parsed.finishReason,
-          toolCalls: [],
+          toolCalls: parsed.toolCalls,
           tokens: { input: 0, output: 0 },
           metadata: { providerNativeTokenStreaming: false, stdioCommand: command }
         });
@@ -205,14 +219,32 @@ export class StdioAdapter implements ProtocolAdapter {
       }
     }
     clearTimeout(timer);
+    const parsed = parseStdioResponse(accumulated);
+    for (let index = 0; index < parsed.toolCalls.length; index += 1) {
+      const call = parsed.toolCalls[index];
+      if (!call) {
+        continue;
+      }
+      yield {
+        type: 'tool_call_delta',
+        toolCallDelta: {
+          index,
+          id: call.id,
+          name: call.name,
+          arguments: JSON.stringify(call.arguments)
+        },
+        accumulated,
+        done: false
+      };
+    }
     yield {
       type: 'done',
       accumulated,
       done: true,
       response: {
         content: accumulated || null,
-        toolCalls: [],
-        finishReason: 'stop',
+        toolCalls: parsed.toolCalls,
+        finishReason: parsed.finishReason,
         tokens: { input: 0, output: 0 },
         metadata: { providerNativeTokenStreaming: true, stdioCommand: command }
       }

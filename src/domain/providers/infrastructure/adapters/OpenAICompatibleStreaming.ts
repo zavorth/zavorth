@@ -1,5 +1,5 @@
 import type { LlmResponse, LlmStreamEvent, ToolCall } from '../../domain/ports/ILanguageModelProvider.js';
-import { logger } from '../../../../logger.js';type OpenAICompatibleStreamChunk = {
+import { logger } from '../../../../logger.js';export type OpenAICompatibleStreamChunk = {
   choices?: Array<{
     delta?: {
       content?: unknown;
