@@ -43,6 +43,7 @@ import {
   type PrismRuntimeStateBusDispatcher,
 } from '../domain/surface/application/services/PrismStateService.js';
 import { GenerativeUIReliabilityService } from '../domain/surface/application/services/GenerativeUIReliabilityService.js';
+import { UniversalDocumentExtractionAdapter } from '../adapters/documents/UniversalDocumentExtractionAdapter.js';
 import { ZavorthRuntimeStateBusService } from '../services/ZavorthRuntimeStateBusService.js';
 import type {
   AgentRunRuntimeEventBus,
@@ -142,6 +143,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   ServiceRegistry.registerOnce(ServiceTokens.IdleCompactionService, () => IdleCompactionService.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.NestedSessionReporter, () => NestedSessionReporter.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.GenerativeUIReliabilityService, () => GenerativeUIReliabilityService.getInstance());
+  ServiceRegistry.registerOnce(ServiceTokens.UniversalDocumentExtractor, () => new UniversalDocumentExtractionAdapter());
   ServiceRegistry.registerOnce(ServiceTokens.PrismTemplateCatalog, () => PrismTemplateCatalog.getInstance());
   ServiceRegistry.registerOnce(ServiceTokens.PrismStateService, (resolver) => {
     const eventBus = resolver.has(ServiceTokens.AgentRunRuntimeEventBus)

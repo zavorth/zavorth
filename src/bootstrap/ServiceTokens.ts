@@ -381,6 +381,10 @@ export const ServiceTokens = {
     id: Symbol.for('zavorth.EngineRegistry'),
     description: 'Universal engine registry for preview and execution runtimes',
   } as ServiceToken<import('../services/design/EngineRegistryService.js').EngineRegistryService>,
+  UniversalDocumentExtractor: {
+    id: Symbol.for('zavorth.UniversalDocumentExtractor'),
+    description: 'Universal document extraction adapter for OpenXML, PDF, and text ingestion',
+  } as ServiceToken<import('../adapters/documents/UniversalDocumentExtractionAdapter.js').UniversalDocumentExtractionAdapter>,
 } as const;
 
 const dynamicTokens = new Map<string, ServiceToken<unknown>>();
