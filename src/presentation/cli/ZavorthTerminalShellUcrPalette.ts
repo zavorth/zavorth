@@ -12,11 +12,6 @@ import {
   CANONICAL_ROOTS,
   COMMAND_ALIASES,
 } from '../../domain/execution/infrastructure/commands/commandCatalog.js';
-import {
-  resolveCommandIntent,
-  type CommandIntentVocabulary,
-} from '../../domain/execution/infrastructure/commands/commandIntent.js';
-import { getCommandIntentVocabulary } from '../../domain/execution/infrastructure/commands/commandIntentVocabulary.js';
 import type { UnifiedCommandDescriptor } from '../../domain/execution/infrastructure/commands/UnifiedCommandRegistry.js';
 import type {
   TerminalShellCommand,
@@ -102,47 +97,23 @@ export function buildUcrTerminalShellCommands(): TerminalShellCommand[] {
 
 /**
  * Fuzzy palette filter — the `/` surface of the smart TUI. Matches command
- * text, aliases, titles and natural-language intents (`conectar` surfaces
- * `/channels pair` first), tolerating typos through the intent resolver.
- * The vocabulary defaults to the active locale's (English base + locale).
+ * text, aliases and titles (no natural-language layer: unknown intents fall
+ * through to the governed agent loop, which owns LLM understanding).
  */
 export function filterTerminalShellPalette(
   entries: readonly TerminalShellCommand[],
   query: string,
-  vocabulary: CommandIntentVocabulary = getCommandIntentVocabulary(),
 ): TerminalShellCommand[] {
   const token = String(query || '').trim().toLowerCase().replace(/^\//, '');
   if (!token) {
     return [...entries];
   }
-  const intent = resolveCommandIntent(token, vocabulary);
-  const scored: Array<{ entry: TerminalShellCommand; score: number }> = [];
-  for (const entry of entries) {
+  return entries.filter((entry) => {
     const command = entry.command.replace(/^\//, '').toLowerCase();
     const title = entry.title.toLowerCase();
-    const aliasHit = entry.aliases.some((alias) =>
-      alias.replace(/^\//, '').toLowerCase().startsWith(token));
-    let score = Number.POSITIVE_INFINITY;
-    if (command === token) {
-      score = 0;
-    } else if (command.startsWith(`${token} `)) {
-      score = 1;
-    } else if (intent?.subcommand && command === `${intent.canonical} ${intent.subcommand}`) {
-      score = 1;
-    } else if (command.startsWith(token)) {
-      score = 2;
-    } else if (aliasHit) {
-      score = 3;
-    } else if (title.includes(token)) {
-      score = 4;
-    } else if (intent && command.split(' ')[0] === intent.canonical) {
-      score = 5;
-    }
-    if (score < Number.POSITIVE_INFINITY) {
-      scored.push({ entry, score });
-    }
-  }
-  return scored
-    .sort((a, b) => a.score - b.score || a.entry.command.localeCompare(b.entry.command))
-    .map((item) => item.entry);
+    return command.startsWith(token)
+      || command.startsWith(`${token} `)
+      || entry.aliases.some((alias) => alias.replace(/^\//, '').toLowerCase().startsWith(token))
+      || title.includes(token);
+  });
 }

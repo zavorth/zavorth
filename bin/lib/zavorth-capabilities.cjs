@@ -3202,38 +3202,6 @@ async function runDelegated(def, rest, opts) {
 const UCR_PRODUCTION_ROOTS = new Set(['help']);
 
 /**
- * Zero-effort routing: natural language and typos normalize to canonical
- * commands before entry resolution. `conectar whatsapp` becomes
- * `channels whatsapp pair`; `chanelss` becomes `channels`. Exact and alias
- * inputs pass through untouched (their own paths already know them).
- * Fails soft: no resolver or a throw returns the original argv.
- * @param {string[]} argv
- * @param {(token: string) => ({ canonical: string, subcommand?: string, source?: string } | null)} [resolveIntent]
- * @returns {string[]}
- */
-function routingArgsWithIntent(argv, resolveIntent) {
-  if (typeof resolveIntent !== 'function' || !Array.isArray(argv) || argv.length === 0) {
-    return argv;
-  }
-  let intent;
-  try {
-    intent = resolveIntent(String(argv[0] || '').trim().toLowerCase());
-  } catch {
-    return argv;
-  }
-  if (!intent || !intent.canonical) {
-    return argv;
-  }
-  if (intent.source !== 'natural' && intent.source !== 'fuzzy') {
-    return argv;
-  }
-  const rest = argv.slice(1);
-  return intent.subcommand
-    ? [intent.canonical, ...rest, intent.subcommand]
-    : [intent.canonical, ...rest];
-}
-
-/**
  * Phase C cutover: attempt dispatch through the UnifiedCommandRegistry.
  * Returns the exit code when the UCR handles the command, or null to
  * signal the caller to fall through to the legacy native/hybrid/delegated
@@ -3395,5 +3363,4 @@ module.exports = {
   resolveGatewayBaseUrl,
   tryUnifiedDispatch,
   UCR_PRODUCTION_ROOTS,
-  routingArgsWithIntent,
 };

@@ -326,13 +326,5 @@ export const en: LocalizationCatalog = {
     notSet: 'not set',
     channelManifests: 'Capability manifests (channel-tagged):',
     noChannelManifests: 'No channel-tagged capability manifests found.',
-    // Zero-effort command intents (word -> root [subcommand]). English is the
-    // base; every locale carries its own words here, treated equally.
-    'command.intent.connect': 'channels pair',
-    'command.intent.talk': 'chat',
-    'command.intent.remember': 'memory',
-    'command.intent.diagnose': 'doctor',
-    'command.intent.check': 'doctor',
-    'command.intent.configure': 'config',
   },
 };

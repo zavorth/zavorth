@@ -30,23 +30,7 @@ export const pt: LocalizationCatalog = {
     commands: 'Comandos:',
     moreCount: '+{count} mais',
     more: 'Mais: zavorth capabilities',
-    panelHelp: 'Ajuda do Zavorth',
-    // Zero-effort command intents (word -> root [subcommand]). Portuguese words
-    // live here as locale data; the English base comes from the en catalog.
-    'command.intent.conectar': 'channels pair',
-    'command.intent.parear': 'channels pair',
-    'command.intent.conversar': 'chat',
-    'command.intent.falar': 'chat',
-    'command.intent.perguntar': 'chat',
-    'command.intent.memoria': 'memory',
-    'command.intent.lembrar': 'memory',
-    'command.intent.diagnosticar': 'doctor',
-    'command.intent.checar': 'doctor',
-    'command.intent.verificar': 'doctor',
-    'command.intent.configurar': 'config',
-    'command.intent.seguranca': 'security',
-    'command.intent.ajuda': 'help',
-    'command.intent.versao': 'version'
+    panelHelp: 'Ajuda do Zavorth'
   },
   common: {
     save: 'Salvar',

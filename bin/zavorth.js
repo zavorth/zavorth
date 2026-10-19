@@ -23,7 +23,6 @@ const {
   executeCapability,
   printProductHelp,
   printProductVersion,
-  routingArgsWithIntent,
   tryUnifiedDispatch,
 } = require('./lib/zavorth-capabilities.cjs');
 
@@ -72,12 +71,8 @@ if (firstContact === 'version') {
     kind: 'home',
   });
 } else {
-  // Zero-effort entry: natural language and prefixes normalize to canonical
-  // commands through the offline native-i18n table (env ladder + English base).
-  const { resolveNativeIntent } = require('./lib/native-i18n.cjs');
-  const routingArgs = routingArgsWithIntent(userArgs, resolveNativeIntent);
   const { resolveEntryMode } = require('./lib/resolve-zavorth-entry.cjs');
-  const resolved = resolveEntryMode(routingArgs, process.env);
+  const resolved = resolveEntryMode(userArgs, process.env);
 
   if (resolved.mode === 'agent' || resolved.mode === 'legacy') {
     const { launchAgentRuntime } = require('./lib/launch-agent-runtime.cjs');
