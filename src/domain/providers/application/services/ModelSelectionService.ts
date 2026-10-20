@@ -42,6 +42,12 @@ export interface ResolvedProviderRuntime {
   capabilities: ProviderCapability[];
   configured: boolean;
   runtimeReady: boolean;
+  /**
+   * Vault reference of the provider credential. The runtime client resolves
+   * the plaintext key through this reference — the provider id is NOT a
+   * secret reference.
+   */
+  secretRef?: string;
 }
 
 export class ModelSelectionService {
@@ -155,7 +161,8 @@ export class ModelSelectionService {
       baseUrl: provider.baseUrl,
       capabilities: supportedCaps,
       configured,
-      runtimeReady
+      runtimeReady,
+      ...(provider.secretRef ? { secretRef: provider.secretRef } : {}),
     };
   }
 }

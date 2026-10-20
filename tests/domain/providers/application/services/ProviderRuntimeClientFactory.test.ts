@@ -44,8 +44,31 @@ describe('ProviderRuntimeClientFactory', () => {
     baseUrl: 'https://api.zavorth.test/v1',
     capabilities: ['chat'],
     configured: true,
-    runtimeReady: true
+    runtimeReady: true,
+    secretRef: 'ref-p-1'
   };
+
+  it('resolves the credential through the secret reference, never the provider id', async () => {
+    const getSecret = LocalEncryptedProviderSecretStore.getInstance().getSecret as unknown as jest.Mock;
+    getSecret.mockClear();
+
+    const factory = ProviderRuntimeClientFactory.getInstance();
+    await factory.createInvoker(mockResolved);
+
+    expect(getSecret).toHaveBeenCalledWith('ref-p-1');
+    expect(getSecret).not.toHaveBeenCalledWith('p-1');
+  });
+
+  it('fails closed with missing_key when no secret reference is available', async () => {
+    const getSecret = LocalEncryptedProviderSecretStore.getInstance().getSecret as unknown as jest.Mock;
+    getSecret.mockClear();
+
+    const factory = ProviderRuntimeClientFactory.getInstance();
+    const invoker = await factory.createInvoker({ ...mockResolved, secretRef: undefined });
+
+    expect(getSecret).not.toHaveBeenCalled();
+    await expect(invoker.invoke({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow('missing_key');
+  });
 
   it('creates an invoker that works and holds the secret internally', async () => {
     const factory = ProviderRuntimeClientFactory.getInstance();

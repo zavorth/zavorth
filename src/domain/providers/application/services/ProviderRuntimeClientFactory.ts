@@ -59,10 +59,12 @@ export class ProviderRuntimeClientFactory {
   public async createInvoker(resolved: ResolvedProviderRuntime): Promise<ProviderRuntimeInvoker> {
     let rawKey: string | null = null;
 
-    // Safely resolve the secret inside the backend boundary
-    if (resolved.providerId) {
+    // Resolve the secret inside the backend boundary. The vault is keyed by
+    // the secret reference — the provider id is NOT a secret reference, so
+    // passing it here would silently resolve to "no credential".
+    if (resolved.secretRef) {
       const store = loadLocalEncryptedProviderSecretStore().getInstance();
-      rawKey = await store.getSecret(resolved.providerId);
+      rawKey = await store.getSecret(resolved.secretRef);
     }
 
     // Return an opaque invoker that keeps the key safely in its closure

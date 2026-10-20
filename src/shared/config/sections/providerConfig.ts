@@ -171,10 +171,13 @@ export function collectProviderKeyPool(
   return pool;
 }
 
-export function getProviderSettings(
-  providerId: string,
-  env: NodeJS.ProcessEnv = process.env,
-): ProviderSettings {
+/**
+ * Env-only provider settings. Used for boot-time snapshots (the deprecated
+ * accessors) where vault resolution must NOT happen: the config root is still
+ * being constructed, and the secret store reads `config` — resolving there
+ * would close a require cycle.
+ */
+function readEnvProviderSettings(providerId: string, env: NodeJS.ProcessEnv): ProviderSettings {
   const normalized = providerId.trim().toLowerCase();
   const prefix = normalized.toUpperCase();
   const rawKey = env[`${prefix}_API_KEY`] || env[PRIMARY_KEY_ENV_FALLBACKS[prefix] || ''];
@@ -188,6 +191,50 @@ export function getProviderSettings(
     extra: {},
     secretRef: undefined,
     keyPoolRefs: [],
+  };
+}
+
+/**
+ * Reads the persisted (vault-reference) settings of a provider from
+ * zavorth.yml. Returns null when the file carries no entry for that provider.
+ *
+ * A plaintext-credential file is reported loudly and treated as "no persisted
+ * settings": the plaintext key can never be read (the persisted schema rejects
+ * it), so the provider simply falls back to ambient env credentials.
+ */
+function readPersistedProviderSettings(providerId: string): PersistedProviderSettings | null {
+  try {
+    const yamlConfig = loadZavorthYaml();
+    const settings = yamlConfig.providers?.settings as Record<string, PersistedProviderSettings> | undefined;
+    return settings?.[providerId.trim().toLowerCase()] ?? null;
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[providerConfig] Persisted provider settings unavailable for '${providerId}': ${message}`);
+    return null;
+  }
+}
+
+export function getProviderSettings(
+  providerId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): ProviderSettings {
+  const envSettings = readEnvProviderSettings(providerId, env);
+  const normalized = providerId.trim().toLowerCase();
+
+  // Phase 3: a persisted vault reference is an explicit operator act and
+  // outranks ambient env credentials, mirroring the old "YAML apiKey beats
+  // env" precedence.
+  const persisted = readPersistedProviderSettings(normalized);
+  const vaultApiKey = resolveProviderSecretRefSync(persisted?.secretRef);
+  const vaultKeyPool = resolveProviderSecretRefsSync(persisted?.keyPoolRefs);
+
+  return {
+    apiKey: vaultApiKey || envSettings.apiKey,
+    keyPool: vaultKeyPool.length > 0 ? vaultKeyPool : envSettings.keyPool,
+    baseUrl: persisted?.baseUrl || envSettings.baseUrl,
+    extra: persisted?.extra || {},
+    secretRef: persisted?.secretRef,
+    keyPoolRefs: persisted?.keyPoolRefs || [],
   };
 }
 
@@ -337,9 +384,13 @@ export function buildProviderConfig(projectRoot?: string) {
     };
   };
 
-  /** Resolve settings for a provider derived from its primary credential env name. */
+  /**
+   * Resolve settings for a provider derived from its primary credential env name.
+   * Boot-time snapshot: env only, no vault resolution (the config root is still
+   * under construction here).
+   */
   const settingsForEnvKey = (envKey: string): ProviderSettings =>
-    getProviderSettings(envKey.replace(/_API_KEY$/u, '').toLowerCase());
+    readEnvProviderSettings(envKey.replace(/_API_KEY$/u, '').toLowerCase(), process.env);
 
 
   const hasEnvEchoOverride =
@@ -442,7 +493,7 @@ export function buildProviderConfig(projectRoot?: string) {
     /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
     openaiApiKeys: settingsForEnvKey('OPENAI_API_KEY').keyPool,
     minimaxApiKey: getEnv('MINIMAX_API_KEY'),
-    AIGatewayApiKey: getProviderSettings('aigateway').apiKey || '',
+    AIGatewayApiKey: readEnvProviderSettings('aigateway', process.env).apiKey || '',
     puterAuthToken: getEnv('PUTER_AUTH_TOKEN', getEnv('QWEN_PUTER_AUTH_TOKEN')),
     groqApiKey: settingsForEnvKey('GROQ_API_KEY').apiKey || '',
     xaiApiKey: getEnv('XAI_API_KEY'),
