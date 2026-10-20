@@ -1,5 +1,4 @@
-import type { Context } from 'grammy';
-import type { SurfaceDecisionReceipt } from '../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionContract.js';
+import type { SurfaceDecisionReceipt } from '../SurfaceDecisionContract.js';
 import {
   createCaptureReplyIO,
   type CaptureReplyIO,
@@ -7,16 +6,33 @@ import {
   type SurfaceDecisionPort,
   type SurfaceDecisionPortDecideInput,
   type SurfaceDecisionPortDecideRawInput,
-} from '../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionPort.js';
+} from '../SurfaceDecisionPort.js';
 
-function assertEngineContext(context: unknown): asserts context is Context {
+/**
+ * Structural reply-capable context: the minimal shape the universal decision
+ * port needs from any transport context. Channel-agnostic by design — no
+ * transport library type is imported here (P8/S0 moved this port out of the
+ * telegram territory into the shared governance plane).
+ */
+export interface EchoReplyCapableContext {
+  reply: (text: string) => unknown;
+  from?: { id?: string | number } | undefined;
+  chat?: { id?: string | number | null } | undefined;
+}
+
+function assertReplyCapableContext(context: unknown): asserts context is EchoReplyCapableContext {
   if (!context || typeof (context as Record<string, unknown>).reply !== 'function') {
     throw new Error('Invalid engine context: missing reply()');
   }
 }
 
 export type ToolRuntimeDecisionEngine = {
-  handleEchoCommand: (ctx: Context, args: string) => Promise<void>;
+  /**
+   * The engine owns its transport context type (the telegram Echo engine
+   * speaks its native context); the port hands through whatever context it
+   * received and only guarantees the structural reply contract above.
+   */
+  handleEchoCommand: (ctx: unknown, args: string) => Promise<void>;
 };
 
 export type ToolRuntimeDecisionPortOptions = {
@@ -44,15 +60,15 @@ const UNTEXTED_RECEIPT: SurfaceDecisionReceipt = {
 };
 
 /**
- * Adapts the Telegram Echo (external tool-runtime) approval engine to the
- * universal decision port. The engine merges approve/reject/list into one
- * command entry (handleEchoCommand) and speaks grammy Context through
- * replyWithTelegramSurfaceResponse; headless resolutions hand it a capturing
- * io so the receipt text comes back instead of being sent, while a bound
- * transport context is passed verbatim so native replies and keyboards keep
- * happening. The engine only distinguishes approve vs reject (boolean), so
- * 'deny' maps to reject and once/session/always map to a plain approve with
- * no scope suffix — appending one would corrupt the reference parsing.
+ * Adapts the Echo (external tool-runtime) approval engine to the universal
+ * decision port. The engine merges approve/reject/list into one command
+ * entry (handleEchoCommand) and replies through a transport context;
+ * headless resolutions hand it a capturing io so the receipt text comes back
+ * instead of being sent, while a bound transport context is passed verbatim
+ * so native replies and keyboards keep happening. The engine only
+ * distinguishes approve vs reject (boolean), so 'deny' maps to reject and
+ * once/session/always map to a plain approve with no scope suffix — appending
+ * one would corrupt the reference parsing.
  */
 export class ToolRuntimeDecisionPort implements SurfaceDecisionPort {
   private readonly engine: ToolRuntimeDecisionEngine;
@@ -113,15 +129,15 @@ export class ToolRuntimeDecisionPort implements SurfaceDecisionPort {
     };
   }
 
-  private asEngineContext(context: unknown): Context {
-    assertEngineContext(context);
+  private asEngineContext(context: unknown): EchoReplyCapableContext {
+    assertReplyCapableContext(context);
     return context;
   }
 
   private buildLegacyContext(
     input: { actorId: string | null; chatId?: string | null },
     capture: CaptureReplyIO,
-  ): Context {
+  ): EchoReplyCapableContext {
     return this.asEngineContext({
       reply: (text: string) => capture.reply(text),
       from: input.actorId ? { id: input.actorId } : undefined,

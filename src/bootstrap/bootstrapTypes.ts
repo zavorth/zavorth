@@ -69,18 +69,10 @@ export interface BootstrapRuntimeServices {
  * Agnostic surface gateway map: keyed by channel id, typed by structural
  * contracts. Concrete channel classes are never imported here, which keeps
  * deleting any transport folder compile-safe across the repository.
+ * P8/S0: the key type is a plain string — the bootstrap layer does not
+ * enumerate channel names.
  */
-export type SurfaceGatewayKey =
-  | 'telegram'
-  | 'discord'
-  | 'whatsapp'
-  | 'instagram'
-  | 'slack'
-  | 'signal'
-  | 'imessage'
-  | 'teams'
-  | 'email'
-  | (string & {});
+export type SurfaceGatewayKey = string;
 
 export type SurfaceGatewayMap = { [gatewayKey: string]: IBotGateway | ISurfaceGateway };
 

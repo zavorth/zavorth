@@ -1,0 +1,68 @@
+import { logger } from '../logger.js';
+import { loadChannelGatewayModules } from '../domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
+import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
+import { readChannelPluginCatalogRaw } from '../domain/channels/infrastructure/gateway/channelPluginCatalogFile.js';
+import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
+import type {
+  BootstrapFoundation,
+  BootstrapSupervisor,
+} from './bootstrapTypes.js';
+
+/**
+ * Compose the primary control-surface gateway (Phase P8/S0 — generic boot).
+ *
+ * This bootstrap names ZERO channels. The declarative catalog
+ * (config/channel-plugin-catalog.json) is the single activation source: it
+ * declares which plugins are enabled and which one owns the primary control
+ * surface. The unified registry resolves the primary plugin and this file
+ * constructs its surface gateway polymorphically — the same path any channel
+ * takes, with no privilege for any of them.
+ *
+ * Fail-closed: a missing/invalid catalog, a catalog drift, or a primary
+ * plugin without a surface factory aborts the boot with a precise error
+ * instead of guessing.
+ */
+export async function startZavorthControlSurface(
+  foundation: BootstrapFoundation,
+  supervisor: BootstrapSupervisor,
+): Promise<IBotGateway> {
+  await loadChannelGatewayModules();
+
+  const registry = getChannelPluginRegistry();
+  registry.adoptLegacyChannelGatewayModules();
+  const undeclared = registry.listUndeclaredPluginIds();
+  if (undeclared.length > 0) {
+    logger.warn(
+      `[BOOT] channel plugin catalog does not declare: ${undeclared.join(', ')} — these plugins stay disabled until declared.`,
+    );
+  }
+  registry.loadChannelPluginCatalog(readChannelPluginCatalogRaw());
+
+  const primary = registry.resolvePrimarySurfacePlugin();
+  if (!primary) {
+    throw new Error(
+      'No primary channel plugin resolved: the declarative catalog must enable exactly one plugin with primary: true.',
+    );
+  }
+  if (typeof primary.module.createSurfaceGateway !== 'function') {
+    throw new Error(
+      `The primary channel plugin "${primary.id}" does not declare a surface gateway factory; the control surface cannot boot.`,
+    );
+  }
+  const botGateway = primary.module.createSurfaceGateway({ foundation, supervisor }) as IBotGateway;
+
+  supervisor.updateProgress('web-surface');
+  logger.info(`[BOOT] web-surface (primary channel plugin: ${primary.id})`);
+
+  setTimeout(() => {
+    void foundation.configVersioningService.snapshot('bootstrap').catch((error: unknown) => {
+      foundation.logRepo.log('warn', 'ConfigVersioning', `Failed to register bootstrap snapshot: ${describeError(error)}`);
+    });
+  }, 1_000).unref();
+
+  return botGateway;
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

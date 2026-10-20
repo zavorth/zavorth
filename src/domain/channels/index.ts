@@ -23,6 +23,11 @@ export {
   normalizeChannelId,
 } from '../../channels/normalizeChannelId.js';
 export * from '../../channels/plugins/defineChannel.js';
+// Channel plugin system (P8/S0): contract, catalog, factory.
+export * from './application/plugins/ChannelPluginManifest.js';
+export * from './application/plugins/ChannelPluginContract.js';
+export * from './application/plugins/ChannelPluginCatalogContract.js';
+export * from './application/plugins/defineChannelPlugin.js';
 export * from './domain/ChannelFeatureProfile.js';
 export * from './application/capabilities/ChannelCapabilityEvidenceStore.js';
 export * from './application/capabilities/SurfaceCapabilityGate.js';

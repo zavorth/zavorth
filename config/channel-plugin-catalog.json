@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "id": "telegram",
+      "enabled": true,
+      "primary": true,
+      "credentials": {
+        "botToken": "TELEGRAM_BOT_TOKEN"
+      }
+    },
+    {
+      "id": "discord",
+      "enabled": true,
+      "primary": false,
+      "credentials": {
+        "botToken": "DISCORD_TOKEN"
+      }
+    },
+    {
+      "id": "whatsapp",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "instagram",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "slack",
+      "enabled": true,
+      "primary": false,
+      "credentials": {
+        "botToken": "SLACK_BOT_TOKEN"
+      }
+    },
+    {
+      "id": "signal",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "imessage",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "teams",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "email",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "matrix",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "line",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "google-chat",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "feishu",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "irc",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "qq",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "zalo",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "wecom",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "weixin",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "yuanbao",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "sms",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "home-assistant",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "voice-call",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "google-meet",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "twitch",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "nextcloud-talk",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "mattermost",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "synology-chat",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "clickclack",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    },
+    {
+      "id": "nostr",
+      "enabled": true,
+      "primary": false,
+      "credentials": {}
+    }
+  ]
+}
