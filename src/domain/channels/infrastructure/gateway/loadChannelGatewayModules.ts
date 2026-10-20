@@ -1,7 +1,7 @@
 /**
  * Scan-based dynamic loader for channel gateway modules (plugin-first).
  *
- * Walks the transports directory, imports every per-channel register module
+ * Walks the channel plugin directory, imports every per-channel register module
  * (transports/<name>/registerChannelGateway.{ts,js}) and the simple-family
  * aggregator (transports/simple/registerChannelGateways.{ts,js}).
  *
@@ -19,7 +19,7 @@ import { logger } from '../../../../logger.js';
 
 // This module builds to CommonJS; __dirname is available at runtime.
 const GATEWAY_DIR: string = __dirname;
-const TRANSPORTS_DIR = join(GATEWAY_DIR, '..', 'transports');
+const PLUGINS_DIR = join(GATEWAY_DIR, '..', 'plugins');
 
 const REGISTER_FILENAMES = [
   'registerChannelGateway',
@@ -46,15 +46,15 @@ export async function loadChannelGatewayModules(options: { force?: boolean } = {
   let failed = 0;
   let entries: Array<{ isDirectory(): boolean; name: string }> = [];
   try {
-    entries = readdirSync(TRANSPORTS_DIR, { withFileTypes: true }) as unknown as Array<{ isDirectory(): boolean; name: string }>;
+    entries = readdirSync(PLUGINS_DIR, { withFileTypes: true }) as unknown as Array<{ isDirectory(): boolean; name: string }>;
   } catch (error: unknown) {
-    logger.warn('[ChannelGatewayModules] transports directory unreadable; no channel modules loaded.', error);
+    logger.warn('[ChannelGatewayModules] plugins directory unreadable; no channel modules loaded.', error);
     return;
   }
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
     scanned += 1;
-    const moduleFile = resolveRegisterModule(join(TRANSPORTS_DIR, entry.name));
+    const moduleFile = resolveRegisterModule(join(PLUGINS_DIR, entry.name));
     if (!moduleFile) continue;
     try {
       await import(pathToFileURL(moduleFile).href);
@@ -68,7 +68,7 @@ export async function loadChannelGatewayModules(options: { force?: boolean } = {
     }
   }
   logger.info(
-    `[ChannelGatewayModules] scan complete: ${scanned} transport folders, ${loaded} modules loaded, ${failed} failed (isolated).`,
+    `[ChannelGatewayModules] scan complete: ${scanned} channel plugin folders, ${loaded} modules loaded, ${failed} failed (isolated).`,
   );
 }
 

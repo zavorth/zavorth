@@ -27,7 +27,7 @@ import { MattermostGateway } from '../../../../gateways/channels/simple/Mattermo
 import { SynologyChatGateway } from '../../../../gateways/channels/simple/SynologyChatGateway.js';
 import { ClickClackGateway } from '../../../../gateways/channels/simple/ClickClackGateway.js';
 import { NostrGateway } from '../../../../gateways/channels/simple/NostrGateway.js';
-import { TelegramGateway } from '../../../../domain/channels/infrastructure/transports/telegram/TelegramGateway.js';
+import { TelegramGateway } from '../../../../domain/channels/infrastructure/plugins/telegram/TelegramGateway.js';
 import { DiscordGateway } from '../transports/discord/DiscordGateway.js';
 import { SlackGateway } from '../transports/slack/SlackGateway.js';
 import { WhatsAppGateway } from '../transports/whatsapp/WhatsAppGateway.js';

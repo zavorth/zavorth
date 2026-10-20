@@ -5,8 +5,8 @@ export * from './infrastructure/ChannelMeshServiceAdapter';
 export * from './presentation/ChannelsDomainPresenter';
 
 // Consolidated from src/channels/index.ts (M3)
-export * from './infrastructure/transports/slack/SlackChannelAdapter.js';
-export * from './infrastructure/transports/whatsapp/WhatsAppChannelAdapter.js';
+export * from './infrastructure/plugins/slack/SlackChannelAdapter.js';
+export * from './infrastructure/plugins/whatsapp/WhatsAppChannelAdapter.js';
 export * from '../../gateways/channels/signal/SignalChannelAdapter.js';
 export * from '../../gateways/channels/imessage/IMessageMacBridgeAdapter.js';
 export * from '../../gateways/channels/teams/TeamsChannelAdapter.js';
@@ -45,7 +45,7 @@ export * from './infrastructure/security/ChannelPiiRedactionService.js';
 export * from './application/mesh/ZavorthFederatedMeshControlPlaneService.js';
 export * from './infrastructure/mesh/RemoteMeshNotebookScopedMcpServerService.js';
 export * from './infrastructure/mesh/RemoteMeshNotebookScopedMcpToolCatalog.js';
-export * from './infrastructure/transports/index.js';
+export * from './infrastructure/plugins/index.js';
 export * from './infrastructure/gateway/ChannelGatewayBridge.js';
 export * from './infrastructure/gateway/ChannelGatewayFactory.js';
 export * from './infrastructure/gateway/ChannelGatewayRegistry.js';

@@ -326,7 +326,7 @@ export function buildTelegramGatewaySurfaceDescriptor(): GatewaySurfaceDescripto
       commandShortcutAllowed: true,
       llmDirectEntryAllowed: false,
       sourceFiles: [
-        'src/domain/channels/infrastructure/transports/telegram/bot-gateway/support/BotGatewayMessageProcessing.ts',
+        'src/domain/channels/infrastructure/plugins/telegram/bot-gateway/support/BotGatewayMessageProcessing.ts',
       ],
     },
     degradedMode: {

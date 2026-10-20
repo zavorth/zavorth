@@ -1,5 +1,5 @@
 import { RuntimeAccessReadinessService, type RuntimeAccessReadinessReport } from './RuntimeAccessReadinessService.js';
-import { DiscordGatewayRepairFlowService } from '../../../../domain/channels/infrastructure/transports/DiscordGatewayRepairFlowService.js';
+import { DiscordGatewayRepairFlowService } from '../../../../domain/channels/infrastructure/plugins/DiscordGatewayRepairFlowService.js';
 import { GatewayHealthRenewalService } from '../../../../domain/channels/infrastructure/runtime-access/GatewayHealthRenewalService.js';
 import { config } from '../../../../config/index.js';
 import { buildZavorthProductModeSnapshot } from '../../../../services/ProductModeService.js';

@@ -20,7 +20,7 @@ import type {
 import {
   replyWorkflowOperationalSurfaceResponse,
   replyWorkflowStageSurfaceResponse,
-} from '../../../../../../src/domain/channels/infrastructure/transports/telegram/TelegramWorkflowSurfaceResponses.js';
+} from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramWorkflowSurfaceResponses.js';
 
 import { asErrorLike } from '../../../../../../src/utils/errorLike';
 
