@@ -5,7 +5,7 @@
 
 import type { ReactElement } from 'react';
 import { CanvasDesignTokens } from '../tokens.js';
-import type { CanvasFlowNode, CanvasFlowNode as FlowModel } from '../../domain/CanvasNodeSchemas.js';
+import type { CanvasFlowNode, CanvasFlowNode as FlowModel } from '../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 const STATUS_STYLE: Record<
   NonNullable<FlowModel['steps'][number]['status']>,

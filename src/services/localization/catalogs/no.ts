@@ -6,36 +6,6 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const no: LocalizationCatalog = overlayOnEnglish({
-  "native": {
-    "panelChannels": "Zavorth-kanaler",
-    "envReadiness": "Miljøberedskap (tokens til stede, verdier skjult):",
-    "nextSteps": "Neste:",
-    "tokenEnvSet": "token-miljø satt",
-    "notSet": "ikke satt",
-    "channelManifests": "Kapabilitetsmanifester (kanal-tagg):",
-    "noChannelManifests": "Ingen kanal-tagg kapabilitetsmanifester funnet.",
-    "tagline": "Lokal-først styrt AI-agent-runtime",
-    "usage": "Bruk:",
-    "usageHome": "produktforside (frakoblet)",
-    "usageCapability": "kjør en funksjon",
-    "usageCode": "åpne Code TUI",
-    "usageHelp": "denne skjermen",
-    "usageVersion": "skriv ut versjon",
-    "quickStart": "Rask start:",
-    "qsDoctor": "diagnostiser terminalberedskap",
-    "qsSetup": "konfigurer leverandører og tillit",
-    "qsStart": "start den styrte runtime",
-    "qsProviders": "leverandørstatus",
-    "qsHome": "kort status og neste steg",
-    "qsCapabilities": "fullstendig kommandoliste",
-    "codeTui": "Code TUI:",
-    "codeShell": "kodeskall (interaktiv)",
-    "codeVersion": "Code TUI-versjon",
-    "commands": "Kommandoer:",
-    "moreCount": "+{count} flere",
-    "more": "Mer: zavorth capabilities",
-    "panelHelp": "Zavorth-hjelp"
-  },
   "common": {
     "save": "Lagre",
     "saving": "Lagrer...",
@@ -357,7 +327,8 @@ export const no: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Godkjenn permanent"
         },
         "reject": "✗ Avvis"
-      }
+      },
+      "queueTitle": "Venter på godkjeninger ({count})"
     },
     "selfmod": {
       "apply": {
@@ -378,92 +349,149 @@ export const no: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Dyp validering blokkerte endringen for {path}.",
         "inform_goal": "Beskriv målet du vil at selfmod skal oppnå.",
         "no_safe_files": "Ingen trygge filer å endre ble funnet for dette målet.",
-        "no_registry": "Forhåndsvisning registrert. Denne kjøretiden har ikke noe sentralt godkjenningsregister, så det er ingenting å bestemme her."
+        "no_registry": "Forhåndsvisning registrert. Denne kjøretiden har ingen sentral godkjenningsregister, så det er ingenting å avgjøre her."
       }
     }
   },
+  "native": {
+    "tagline": "Først og fremst lokalt styrt AI-agentkjøretid",
+    "usage": "Bruk:",
+    "usageHome": "produktstartside (frakoblet)",
+    "usageCapability": "kjør en funksjon",
+    "usageCode": "åpne Code TUI",
+    "usageHelp": "denne skjermen",
+    "usageVersion": "skriv ut versjon",
+    "quickStart": "Hurtigstart:",
+    "qsDoctor": "diagnostiser terminalberedskap",
+    "qsSetup": "konfigurer leverandører & tillit",
+    "qsStart": "start den styrte runtime",
+    "qsProviders": "leverandørstatus",
+    "qsHome": "kort status & neste steg",
+    "qsCapabilities": "fullstendig kommandoliste",
+    "codeShell": "kodingsskal (interaktivt)",
+    "codeVersion": "Kode TUI-versjon",
+    "commands": "Kommandoer:",
+    "moreCount": "+{count} mer",
+    "more": "Mer: zavorth-funksjoner",
+    "panelHelp": "Zavorth-hjelp",
+    "panelChannels": "Zavorth-kanaler",
+    "envReadiness": "Miljøklarhet (tokens til stede, verdier skjult):",
+    "nextSteps": "Neste:",
+    "tokenEnvSet": "token-miljø satt",
+    "notSet": "ikke konfigurert",
+    "channelManifests": "Funksjonsmanifest (channel-tagged):",
+    "noChannelManifests": "Ingen channel-tagged-funksjonsmanifest funnet.",
+    "codeTui": "Kode TUI:"
+  },
   "command": {
-    "backup": {
-      "description": "Sikkerhetskopi",
-      "reset": "Tilbakestill tilstand"
-    },
-    "channels": {
-      "description": "Tilkoblede kanaler",
-      "doctor": "Kanaldiagnostikk",
-      "gateway": "Kanalgateway",
-      "message": "Send kanalmelding",
-      "pair": "Par kanal",
-      "status": "Kanalstatus",
-      "webhooks": "Kanal-webhooks"
+    "home": {
+      "description": "Kort status og neste steg"
     },
     "chat": {
       "description": "Chat med agenten"
     },
-    "config": {
-      "description": "Konfigurasjon",
-      "locale": "Språkinnstillinger",
-      "rules": "Regler",
-      "setup": "Guidet oppsett",
-      "skin": "Utseende"
-    },
-    "daemon": {
-      "deploy": "Rull ut daemon",
-      "description": "Daemon-livssyklus",
-      "start": "Start daemon",
-      "status": "Daemonstatus",
-      "stop": "Stopp daemon"
-    },
-    "docs": {
-      "description": "Dokumentasjon"
-    },
-    "doctor": {
-      "description": "Systemdiagnostikk",
-      "dns": "DNS-kontroll",
-      "explain": "Forklar en kontroll",
-      "proxy": "Proxy-kontroll"
-    },
-    "help": {
-      "description": "Kommando-hjelp"
-    },
-    "home": {
-      "description": "Kort status og neste steg"
-    },
-    "install": {
-      "browse": "Bla gjennom tillegg",
-      "description": "Installer tillegg",
-      "packages": "Administrer pakker",
-      "plugins": "Administrer plugins",
-      "skills": "Administrer ferdigheter"
+    "channels": {
+      "description": "Tilkoblede kanaler",
+      "pair": "Par kanal",
+      "status": "Kanalstatus",
+      "doctor": "Kanaldiagnostikk",
+      "message": "Send kanalmelding",
+      "webhooks": "Kanal-webhooks",
+      "gateway": "Kanalgateway"
     },
     "memory": {
       "description": "Minneplan",
       "search": "Søk i minne"
+    },
+    "install": {
+      "description": "Installer tillegg",
+      "plugins": "Administrer plugins",
+      "skills": "Administrer ferdigheter",
+      "packages": "Administrer pakker",
+      "browse": "Bla gjennom tillegg"
+    },
+    "daemon": {
+      "description": "Daemon-livssyklus",
+      "start": "Start daemon",
+      "stop": "Stopp daemon",
+      "status": "Daemonstatus",
+      "deploy": "Rull ut daemon"
+    },
+    "doctor": {
+      "description": "Systemdiagnostikk",
+      "explain": "Forklar en kontroll",
+      "dns": "DNS-kontroll",
+      "proxy": "Proxy-kontroll"
+    },
+    "tasks": {
+      "description": "Oppgaver og automatisering",
+      "board": "Oppgavetavle",
+      "workflows": "Arbeidsflyter",
+      "goals": "Mål",
+      "cron": "Planlagte oppgaver",
+      "swarm": "Parallelt arbeid"
+    },
+    "config": {
+      "description": "Konfigurasjon",
+      "setup": "Guidet oppsett",
+      "locale": "Språkinnstillinger",
+      "skin": "Utseende",
+      "rules": "Regler"
+    },
+    "security": {
+      "description": "Sikkerhet",
+      "secrets": "Hemmeligheter",
+      "sandbox": "Sandkasse",
+      "pairing": "Paring",
+      "qr": "QR-koder"
     },
     "network": {
       "description": "Nettverk",
       "nodes": "Mesh-noder",
       "satellite": "Satellitt"
     },
-    "security": {
-      "description": "Sikkerhet",
-      "pairing": "Paring",
-      "qr": "QR-koder",
-      "sandbox": "Sandkasse",
-      "secrets": "Hemmeligheter"
+    "docs": {
+      "description": "Dokumentasjon"
     },
-    "tasks": {
-      "board": "Oppgavetavle",
-      "cron": "Planlagte oppgaver",
-      "description": "Oppgaver og automatisering",
-      "goals": "Mål",
-      "swarm": "Parallelt arbeid",
-      "workflows": "Arbeidsflyter"
+    "backup": {
+      "description": "Sikkerhetskopi",
+      "reset": "Tilbakestill tilstand"
+    },
+    "help": {
+      "description": "Kommando-hjelp"
     },
     "version": {
       "description": "Produktversjon"
     }
   },
   "cli": {
+    "help": {
+      "group": {
+        "core": "Generelt",
+        "channels": "Kanaler",
+        "runtime": "Kjøring",
+        "operations": "Drift",
+        "config": "Konfigurasjon",
+        "security": "Sikkerhet"
+      }
+    },
+    "shell": {
+      "placeholder": "Spør Zavorth",
+      "multilineHint": "Shift+Enter for ny linje",
+      "dailyHint": "Enter sender. Shift+Enter legger til linje. / åpner kommandoer. v bytter stemme.",
+      "opsHint": "Tab bytter seksjon. a godkjenner. r avviser. d utsetter. Ctrl+C avbryter trygt.",
+      "section": {
+        "approvals": "Godkjenninger",
+        "diffs": "Diff",
+        "tasks": "Oppgaver",
+        "memory": "Minne",
+        "providers": "Leverandører",
+        "channels": "Kanaler",
+        "voice": "Stemme",
+        "sandbox": "Sandkasse",
+        "logs": "Logger"
+      }
+    },
     "command": {
       "zavorth": {
         "action": {
@@ -498,57 +526,27 @@ export const no: LocalizationCatalog = overlayOnEnglish({
         }
       }
     },
-    "help": {
-      "group": {
-        "channels": "Kanaler",
-        "config": "Konfigurasjon",
-        "core": "Generelt",
-        "operations": "Drift",
-        "plugins": "Plugins",
-        "runtime": "Kjøring",
-        "security": "Sikkerhet",
-        "system": "System"
-      }
-    },
     "panel": {
-      "backupHint": "Kjør `zavorth backup create` for å lage en sikkerhetskopi.",
-      "channelsHint": "Kjør `zavorth channels <name> pair` for å pare en kanal.",
-      "channelsStatus": "Kanaloversikten leveres via den innebygde `zavorth channels`-stien.",
-      "chatHint": "Kjør `zavorth chat` for å starte terminalchatten.",
       "chatStatus": "Den interaktive chatten startes av agentkjøringen.",
-      "configHint": "Kjør `zavorth config setup` for den guidede veiviseren.",
-      "daemonHint": "Kjør `zavorth daemon start` for å starte 24/7-kjøringen.",
-      "daemonStatus": "Daemon-livssyklusen leveres via den innebygde `zavorth daemon`-stien.",
-      "docsHint": "Dokumentasjonsgenerering håndteres av docs-tjenesten.",
-      "doctorHint": "Kjør `zavorth doctor` for helse-, nettverks- og databasekontroller.",
-      "doctorStatus": "Full systemdiagnostikk leveres via den innebygde `zavorth doctor`-stien.",
-      "helpHint": "Kjør `zavorth <command>` eller trykk på / i chatten.",
-      "installHint": "Kjør `zavorth install plugins` eller `zavorth install skills` for å administrere tillegg.",
+      "chatHint": "Kjør `zavorth chat` for å starte terminalchatten.",
+      "channelsStatus": "Kanaloversikten leveres via den innebygde `zavorth channels`-stien.",
+      "channelsHint": "Kjør `zavorth channels <name> pair` for å pare en kanal.",
       "memoryHint": "Minnesøking og -inspeksjon håndteres av mnemos-tjenesten.",
-      "networkHint": "Mesh-noder, satellitter og DNS inspiseres her.",
-      "securityHint": "Kjør `zavorth secrets` eller `zavorth sandbox` for direkte status.",
-      "securityStatus": "Status for hvelv og sandkasse leveres via de innebygde sikkerhetsstiene.",
+      "installHint": "Kjør `zavorth install plugins` eller `zavorth install skills` for å administrere tillegg.",
+      "daemonStatus": "Daemon-livssyklusen leveres via den innebygde `zavorth daemon`-stien.",
+      "daemonHint": "Kjør `zavorth daemon start` for å starte 24/7-kjøringen.",
+      "doctorStatus": "Full systemdiagnostikk leveres via den innebygde `zavorth doctor`-stien.",
+      "doctorHint": "Kjør `zavorth doctor` for helse-, nettverks- og databasekontroller.",
       "tasksHint": "Oppgavetavler, arbeidsflyter, mål og cron administreres her.",
-      "versionHint": "Kjør `zavorth doctor` for full systemdiagnostikk.",
-      "versionStatus": "Produktversjonen rapporteres via den innebygde `zavorth --version`-stien."
-    },
-    "shell": {
-      "dailyHint": "Enter sender. Shift+Enter legger til linje. / åpner kommandoer. v bytter stemme.",
-      "multilineHint": "Shift+Enter for ny linje",
-      "opsHint": "Tab bytter seksjon. a godkjenner. r avviser. d utsetter. Ctrl+C avbryter trygt.",
-      "placeholder": "Spør Zavorth",
-      "section": {
-        "approvals": "Godkjenninger",
-        "channels": "Kanaler",
-        "chat": "Chat",
-        "diffs": "Diff",
-        "logs": "Logger",
-        "memory": "Minne",
-        "providers": "Leverandører",
-        "sandbox": "Sandkasse",
-        "tasks": "Oppgaver",
-        "voice": "Stemme"
-      }
+      "configHint": "Kjør `zavorth config setup` for den guidede veiviseren.",
+      "securityStatus": "Status for hvelv og sandkasse leveres via de innebygde sikkerhetsstiene.",
+      "securityHint": "Kjør `zavorth secrets` eller `zavorth sandbox` for direkte status.",
+      "networkHint": "Mesh-noder, satellitter og DNS inspiseres her.",
+      "docsHint": "Dokumentasjonsgenerering håndteres av docs-tjenesten.",
+      "backupHint": "Kjør `zavorth backup create` for å lage en sikkerhetskopi.",
+      "helpHint": "Kjør `zavorth <command>` eller trykk på / i chatten.",
+      "versionStatus": "Produktversjonen rapporteres via den innebygde `zavorth --version`-stien.",
+      "versionHint": "Kjør `zavorth doctor` for full systemdiagnostikk."
     }
   }
 });

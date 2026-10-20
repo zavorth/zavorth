@@ -60,6 +60,7 @@ export class TelegramExecutionController {
     });
     this.directExecutionService = new TelegramExecutionDirectService({
       auditLogger: this.deps.auditLogger,
+      executionGateway: this.deps.executionGateway,
       storeExecutionResult: (task, result) => this.storeExecutionResult(task, result),
       formatExecutionOutput: (label, workspace, result) =>
         this.formatExecutionOutput(label, workspace, result),

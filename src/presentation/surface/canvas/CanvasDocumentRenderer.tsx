@@ -5,7 +5,7 @@
  */
 
 import type { ReactElement } from 'react';
-import type { CanvasDocument, CanvasNode } from '../domain/CanvasNodeSchemas.js';
+import type { CanvasDocument, CanvasNode } from '../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 import { CanvasDesignTokens } from './tokens.js';
 import { CanvasErrorBoundary } from './CanvasErrorBoundary.js';
 import { CardNodeView } from './nodes/CardNodeView.js';

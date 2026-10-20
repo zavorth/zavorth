@@ -16,7 +16,7 @@
  * hook catches them and maps them onto the error state).
  */
 
-import type { CanvasDocument } from '../../domain/CanvasNodeSchemas.js';
+import type { CanvasDocument } from '../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 /** Events emitted by the /api/web/canvas/workspace 'generate-stream' action. */
 export type CanvasGenerationStreamEvent =

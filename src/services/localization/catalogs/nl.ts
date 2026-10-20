@@ -6,36 +6,6 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const nl: LocalizationCatalog = overlayOnEnglish({
-  "native": {
-    "panelChannels": "Zavorth-kanalen",
-    "envReadiness": "Omgevingsgereedheid (tokens aanwezig, waarden verborgen):",
-    "nextSteps": "Volgende stappen:",
-    "tokenEnvSet": "token-omgeving ingesteld",
-    "notSet": "niet ingesteld",
-    "channelManifests": "Mogelijkheidsmanifesten (kanaal-getagd):",
-    "noChannelManifests": "Geen kanaal-getagde mogelijkheidsmanifesten gevonden.",
-    "tagline": "Lokaal-eerst beheerde AI-agentruntime",
-    "usage": "Gebruik:",
-    "usageHome": "productstartpagina (offline)",
-    "usageCapability": "voer een mogelijkheid uit",
-    "usageCode": "open Code TUI",
-    "usageHelp": "dit scherm",
-    "usageVersion": "versie weergeven",
-    "quickStart": "Snel aan de slag:",
-    "qsDoctor": "terminalgereedheid diagnosticeren",
-    "qsSetup": "providers en vertrouwen configureren",
-    "qsStart": "de beheerde runtime starten",
-    "qsProviders": "providerstatus",
-    "qsHome": "korte status en volgende stap",
-    "qsCapabilities": "volledige opdrachtenlijst",
-    "codeTui": "Code TUI:",
-    "codeShell": "coderings-shell (interactief)",
-    "codeVersion": "Code TUI-versie",
-    "commands": "Opdrachten:",
-    "moreCount": "+{count} meer",
-    "more": "Meer: zavorth capabilities",
-    "panelHelp": "Zavorth-hulp"
-  },
   "common": {
     "save": "Opslaan",
     "saving": "Opslaan...",
@@ -352,7 +322,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Permanent goedkeuren"
         },
         "reject": "✗ Afwijzen"
-      }
+      },
+      "queueTitle": "In afwachting van goedkeuring ({count})"
     },
     "selfmod": {
       "apply": {
@@ -373,92 +344,142 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Diepe validatie heeft de wijziging voor {path} geblokkeerd.",
         "inform_goal": "Beschrijf het doel dat je wilt bereiken met de selfmod.",
         "no_safe_files": "Er zijn geen veilige bestanden om te wijzigen gevonden voor dit doel.",
-        "no_registry": "Voorbeeld opgenomen. Deze runtime heeft geen centraal goedkeuringsregister, dus er is hier niets te beslissen."
+        "no_registry": "Voorbeeld vastgelegd. Deze runtime heeft geen centraal goedkeuringsregister, dus hier is niets te beslissen."
       }
     }
   },
+  "native": {
+    "tagline": "Lokaal beheerde AI-agentruntime",
+    "usage": "Gebruik:",
+    "usageHome": "productstartpagina (offline)",
+    "usageCapability": "voer een mogelijkheid uit",
+    "usageHelp": "dit scherm",
+    "usageVersion": "versie afdrukken",
+    "quickStart": "Snel starten:",
+    "qsDoctor": "terminalgereedheid diagnosticeren",
+    "qsSetup": "providers & vertrouwen configureren",
+    "qsStart": "de beheerde runtime starten",
+    "qsProviders": "providerstatus",
+    "qsHome": "korte status & volgende stap",
+    "qsCapabilities": "volledige opdrachtenlijst",
+    "codeShell": "codingschil (interactief)",
+    "codeVersion": "Code TUI-versie",
+    "commands": "Commando's:",
+    "moreCount": "+{count} meer",
+    "more": "Meer: zavorth-mogelijkheden",
+    "panelHelp": "Zavorth-help",
+    "panelChannels": "Zavorth-kanaalen",
+    "envReadiness": "Omgevingsklaarheid (tokens aanwezig, waarden verborgen):",
+    "nextSteps": "Volgende:",
+    "tokenEnvSet": "token-omgeving ingesteld",
+    "notSet": "niet ingesteld",
+    "channelManifests": "Mogelijkheidsmanifesten (channel-tagged):",
+    "noChannelManifests": "Geen channel-tagged-mogelijkheidsmanifesten gevonden."
+  },
   "command": {
-    "backup": {
-      "description": "Back-up",
-      "reset": "Status terugzetten"
-    },
-    "channels": {
-      "description": "Verbonden kanalen",
-      "doctor": "Kanaaldiagnose",
-      "gateway": "Kanaalgateway",
-      "message": "Kanaalbericht versturen",
-      "pair": "Kanaal koppelen",
-      "status": "Kanaalstatus",
-      "webhooks": "Kanaal-webhooks"
+    "home": {
+      "description": "Korte status en volgende stap"
     },
     "chat": {
       "description": "Chat met de agent"
     },
-    "config": {
-      "description": "Configuratie",
-      "locale": "Taalinstellingen",
-      "rules": "Regels",
-      "setup": "Begeleide installatie",
-      "skin": "Uiterlijk"
-    },
-    "daemon": {
-      "deploy": "Daemon uitrollen",
-      "description": "Daemon-levenscyclus",
-      "start": "Daemon starten",
-      "status": "Daemonstatus",
-      "stop": "Daemon stoppen"
-    },
-    "docs": {
-      "description": "Documentatie"
-    },
-    "doctor": {
-      "description": "Systeemdiagnose",
-      "dns": "DNS-controle",
-      "explain": "Controle uitleggen",
-      "proxy": "Proxycontrole"
-    },
-    "help": {
-      "description": "Commandohulp"
-    },
-    "home": {
-      "description": "Korte status en volgende stap"
-    },
-    "install": {
-      "browse": "Add-ons bladeren",
-      "description": "Add-ons installeren",
-      "packages": "Pakketten beheren",
-      "plugins": "Plugins beheren",
-      "skills": "Skills beheren"
+    "channels": {
+      "description": "Verbonden kanalen",
+      "pair": "Kanaal koppelen",
+      "status": "Kanaalstatus",
+      "doctor": "Kanaaldiagnose",
+      "message": "Kanaalbericht versturen",
+      "webhooks": "Kanaal-webhooks",
+      "gateway": "Kanaalgateway"
     },
     "memory": {
       "description": "Geheugenlaag",
       "search": "Geheugen doorzoeken"
+    },
+    "install": {
+      "description": "Add-ons installeren",
+      "plugins": "Plugins beheren",
+      "skills": "Skills beheren",
+      "packages": "Pakketten beheren",
+      "browse": "Add-ons bladeren"
+    },
+    "daemon": {
+      "description": "Daemon-levenscyclus",
+      "start": "Daemon starten",
+      "stop": "Daemon stoppen",
+      "status": "Daemonstatus",
+      "deploy": "Daemon uitrollen"
+    },
+    "doctor": {
+      "description": "Systeemdiagnose",
+      "explain": "Controle uitleggen",
+      "dns": "DNS-controle",
+      "proxy": "Proxycontrole"
+    },
+    "tasks": {
+      "description": "Taken en automatisering",
+      "board": "Takenbord",
+      "goals": "Doelen",
+      "cron": "Geplande taken",
+      "swarm": "Parallel werk"
+    },
+    "config": {
+      "description": "Configuratie",
+      "setup": "Begeleide installatie",
+      "locale": "Taalinstellingen",
+      "skin": "Uiterlijk",
+      "rules": "Regels"
+    },
+    "security": {
+      "description": "Beveiliging",
+      "secrets": "Geheimen",
+      "pairing": "Koppeling",
+      "qr": "QR-codes"
     },
     "network": {
       "description": "Netwerk",
       "nodes": "Mesh-knooppunten",
       "satellite": "Satelliet"
     },
-    "security": {
-      "description": "Beveiliging",
-      "pairing": "Koppeling",
-      "qr": "QR-codes",
-      "sandbox": "Sandbox",
-      "secrets": "Geheimen"
+    "docs": {
+      "description": "Documentatie"
     },
-    "tasks": {
-      "board": "Takenbord",
-      "cron": "Geplande taken",
-      "description": "Taken en automatisering",
-      "goals": "Doelen",
-      "swarm": "Parallel werk",
-      "workflows": "Workflows"
+    "backup": {
+      "description": "Back-up",
+      "reset": "Status terugzetten"
+    },
+    "help": {
+      "description": "Commandohulp"
     },
     "version": {
       "description": "Productversie"
     }
   },
   "cli": {
+    "help": {
+      "group": {
+        "core": "Algemeen",
+        "channels": "Kanalen",
+        "system": "Systeem",
+        "operations": "Beheer",
+        "config": "Configuratie",
+        "security": "Beveiliging"
+      }
+    },
+    "shell": {
+      "placeholder": "Vraag het Zavorth",
+      "multilineHint": "Shift+Enter voor nieuwe regel",
+      "dailyHint": "Enter verzendt. Shift+Enter voegt een regel toe. / opent commandos. v schakelt spraak.",
+      "opsHint": "Tab wisselt secties. a keurt goed. r wijst af. d stelt uit. Ctrl+C onderbreekt veilig.",
+      "section": {
+        "approvals": "Goedkeuringen",
+        "tasks": "Taken",
+        "memory": "Geheugen",
+        "channels": "Kanalen",
+        "voice": "Spraak",
+        "logs": "Logboeken"
+      }
+    },
     "command": {
       "zavorth": {
         "action": {
@@ -493,57 +514,27 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
         }
       }
     },
-    "help": {
-      "group": {
-        "channels": "Kanalen",
-        "config": "Configuratie",
-        "core": "Algemeen",
-        "operations": "Beheer",
-        "plugins": "Plugins",
-        "runtime": "Runtime",
-        "security": "Beveiliging",
-        "system": "Systeem"
-      }
-    },
     "panel": {
-      "backupHint": "Voer `zavorth backup create` uit om een back-up te maken.",
-      "channelsHint": "Voer `zavorth channels <name> pair` uit om een kanaal te koppelen.",
-      "channelsStatus": "De kanaalinventaris wordt geleverd via het native `zavorth channels`-pad.",
-      "chatHint": "Voer `zavorth chat` uit om het terminal-chatoppervlak te starten.",
       "chatStatus": "De interactieve chatsessie wordt gestart door de agent-runtime.",
-      "configHint": "Voer `zavorth config setup` uit voor de begeleide wizard.",
-      "daemonHint": "Voer `zavorth daemon start` uit om de 24/7-runtime te starten.",
-      "daemonStatus": "De daemon-levenscyclus wordt geleverd via het native `zavorth daemon`-pad.",
-      "docsHint": "Documentatiegeneratie wordt uitgevoerd door de docs-service.",
-      "doctorHint": "Voer `zavorth doctor` uit voor gezondheids-, netwerk- en databasecontroles.",
-      "doctorStatus": "De volledige systeemdiagnose wordt geleverd via het native `zavorth doctor`-pad.",
-      "helpHint": "Voer `zavorth <command>` uit of druk op / in de chat.",
-      "installHint": "Voer `zavorth install plugins` of `zavorth install skills` uit om add-ons te beheren.",
+      "chatHint": "Voer `zavorth chat` uit om het terminal-chatoppervlak te starten.",
+      "channelsStatus": "De kanaalinventaris wordt geleverd via het native `zavorth channels`-pad.",
+      "channelsHint": "Voer `zavorth channels <name> pair` uit om een kanaal te koppelen.",
       "memoryHint": "Geheugen doorzoeken en inspecteren wordt uitgevoerd door de mnemos-service.",
-      "networkHint": "Mesh-knooppunten, satellieten en DNS worden hier geïnspecteerd.",
-      "securityHint": "Voer `zavorth secrets` of `zavorth sandbox` uit voor live status.",
-      "securityStatus": "De status van kluis en sandbox wordt geleverd via de native beveiligingspaden.",
+      "installHint": "Voer `zavorth install plugins` of `zavorth install skills` uit om add-ons te beheren.",
+      "daemonStatus": "De daemon-levenscyclus wordt geleverd via het native `zavorth daemon`-pad.",
+      "daemonHint": "Voer `zavorth daemon start` uit om de 24/7-runtime te starten.",
+      "doctorStatus": "De volledige systeemdiagnose wordt geleverd via het native `zavorth doctor`-pad.",
+      "doctorHint": "Voer `zavorth doctor` uit voor gezondheids-, netwerk- en databasecontroles.",
       "tasksHint": "Takenborden, workflows, doelen en cron worden hier beheerd.",
-      "versionHint": "Voer `zavorth doctor` uit voor de volledige systeemdiagnose.",
-      "versionStatus": "De productversie wordt gerapporteerd via het native `zavorth --version`-pad."
-    },
-    "shell": {
-      "dailyHint": "Enter verzendt. Shift+Enter voegt een regel toe. / opent commandos. v schakelt spraak.",
-      "multilineHint": "Shift+Enter voor nieuwe regel",
-      "opsHint": "Tab wisselt secties. a keurt goed. r wijst af. d stelt uit. Ctrl+C onderbreekt veilig.",
-      "placeholder": "Vraag het Zavorth",
-      "section": {
-        "approvals": "Goedkeuringen",
-        "channels": "Kanalen",
-        "chat": "Chat",
-        "diffs": "Diffs",
-        "logs": "Logboeken",
-        "memory": "Geheugen",
-        "providers": "Providers",
-        "sandbox": "Sandbox",
-        "tasks": "Taken",
-        "voice": "Spraak"
-      }
+      "configHint": "Voer `zavorth config setup` uit voor de begeleide wizard.",
+      "securityStatus": "De status van kluis en sandbox wordt geleverd via de native beveiligingspaden.",
+      "securityHint": "Voer `zavorth secrets` of `zavorth sandbox` uit voor live status.",
+      "networkHint": "Mesh-knooppunten, satellieten en DNS worden hier geïnspecteerd.",
+      "docsHint": "Documentatiegeneratie wordt uitgevoerd door de docs-service.",
+      "backupHint": "Voer `zavorth backup create` uit om een back-up te maken.",
+      "helpHint": "Voer `zavorth <command>` uit of druk op / in de chat.",
+      "versionStatus": "De productversie wordt gerapporteerd via het native `zavorth --version`-pad.",
+      "versionHint": "Voer `zavorth doctor` uit voor de volledige systeemdiagnose."
     }
   }
 });

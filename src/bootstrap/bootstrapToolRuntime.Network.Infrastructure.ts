@@ -18,5 +18,10 @@ export function registerNetworkInfrastructureTools(toolRegistry: ToolRegistry): 
   toolRegistry.register(new ZavorthCloudStorageTool());
   toolRegistry.register(new ZavorthNotificationTool());
   toolRegistry.register(new ZavorthApiBuilderTool());
-  toolRegistry.register(new ZavorthTerminalBackendsTool());
+  // P0: terminal_backends stays disabled until its duplicated execution path
+  // and security classification are fully replaced by the gateway funnels.
+  // The legacy tool remains available only behind an explicit opt-in.
+  if (process.env.ZAVORTH_ENABLE_LEGACY_TERMINAL_BACKENDS === 'true') {
+    toolRegistry.register(new ZavorthTerminalBackendsTool());
+  }
 }

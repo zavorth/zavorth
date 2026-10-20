@@ -17,13 +17,13 @@ import {
   CanvasRuntimeUxOverlay,
   CanvasStealthErrorToast,
   CanvasInteractiveConsoleDrawer,
-} from '../../../../../src/domain/surface/canvas/presentation/components/CanvasRuntimeUxOverlay.js';
-import type { CanvasRuntimeController } from '../../../../../src/domain/surface/canvas/presentation/hooks/useCanvasRuntimeController.js';
+} from '../../../../../src/presentation/surface/canvas/components/CanvasRuntimeUxOverlay.js';
+import type { CanvasRuntimeController } from '../../../../../src/presentation/surface/canvas/hooks/useCanvasRuntimeController.js';
 import type {
   CanvasConsoleEntry,
   CanvasRuntimeError,
 } from '../../../../../src/domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
-import { resolveCanvasLocaleFromCatalog } from '../../../../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+import { resolveCanvasLocaleFromCatalog } from '../../../../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
 
 const EN = resolveCanvasLocaleFromCatalog('en');
 const PT_BR = resolveCanvasLocaleFromCatalog('pt-BR');

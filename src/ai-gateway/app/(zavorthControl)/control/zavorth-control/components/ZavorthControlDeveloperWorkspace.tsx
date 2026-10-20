@@ -74,8 +74,17 @@ export * from './components/mermaid-renderer.js';
   },
 ];
 
+interface IntermediateTreeNode {
+  __id: string;
+  __name: string;
+  __path: string;
+  __isDirectory: boolean;
+  __file?: DeveloperWorkspaceFile;
+  __children: Record<string, IntermediateTreeNode>;
+}
+
 function buildTreeFromFiles(files: DeveloperWorkspaceFile[]): FileTreeNode[] {
-  const root: Record<string, any> = {};
+  const root: Record<string, IntermediateTreeNode> = {};
 
   for (const file of files) {
     const parts = file.path.split('/');
@@ -101,7 +110,7 @@ function buildTreeFromFiles(files: DeveloperWorkspaceFile[]): FileTreeNode[] {
     }
   }
 
-  function convert(nodeObj: Record<string, any>): FileTreeNode[] {
+  function convert(nodeObj: Record<string, IntermediateTreeNode>): FileTreeNode[] {
     return Object.values(nodeObj).map((val) => ({
       id: val.__id,
       name: val.__name,

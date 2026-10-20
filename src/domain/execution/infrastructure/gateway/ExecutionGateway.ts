@@ -39,11 +39,17 @@ import {
 } from './execution-gateway/ExecutionGatewayLifecycle.js';
 import { buildExecutionGatewayRequest } from './execution-gateway/ExecutionGatewayRequestSupport.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
+import { ModeGuard, ModeGuardError } from '../../../security/ModeGuard.js';
+import {
+  ZavorthProcessKillswitch,
+  type IProcessKillswitch,
+} from '../killswitch/ZavorthProcessKillswitch.js';
 
 type ExecutionGatewayRuntime = {
   defaultWorkspace?: string | null;
   hookPipelineService?: Pick<ToolHookPipelineService, 'run'>;
   middlewareChain?: MiddlewareChainPort;
+  killswitch?: Pick<IProcessKillswitch, 'emergencyStopAll'>;
 };
 
 export interface GatewayDecision {
@@ -65,6 +71,8 @@ export interface GatewayDecision {
 export class ExecutionGateway {
   private policyEngine: PolicyEngine;
   private modeManager: ModeManager;
+  private modeGuard: ModeGuard;
+  private killswitch: Pick<IProcessKillswitch, 'emergencyStopAll'>;
   private logRepo: LogRepository;
   private executors: Map<string, IExecutor>;
   private healer: SelfHealingService | null = null;
@@ -89,6 +97,8 @@ export class ExecutionGateway {
       initialMode || OperationalMode.WORKSPACE,
       persistenceFile,
     );
+    this.modeGuard = new ModeGuard(this.modeManager);
+    this.killswitch = runtime.killswitch || ZavorthProcessKillswitch.getInstance();
     this.logRepo = logRepo;
     this.executors = new Map();
     this.executorRecovery = new ExecutorRecoveryService();
@@ -245,6 +255,18 @@ export class ExecutionGateway {
     return this.modeManager;
   }
 
+  public getModeGuard(): ModeGuard {
+    return this.modeGuard;
+  }
+
+  /**
+   * Operator emergency stop. The gateway is the single place every mutable
+   * execution funnels through, so it owns the killswitch handle as well.
+   */
+  public async emergencyStopAll(): Promise<{ totalTerminated: number; errors: string[] }> {
+    return this.killswitch.emergencyStopAll();
+  }
+
   public getPolicyEngine(): PolicyEngine {
     return this.policyEngine;
   }
@@ -349,8 +371,23 @@ export class ExecutionGateway {
 
   private getModeBlockReason(plan: Plan): string | null {
     for (const step of plan.steps) {
-      if (!this.modeManager.isSufficientFor(step.type)) {
-        return `Insufficient operational mode. Current mode: ${this.modeManager.getMode()}, required for '${step.type}': ${ModeManager.minimumModeFor(step.type)}`;
+      if (step.command) {
+        const commandBlockReason = this.modeGuard.getCommandBlockReason(step.command);
+        if (commandBlockReason) {
+          return commandBlockReason;
+        }
+      }
+
+      if (step.tool) {
+        const toolBlockReason = this.modeGuard.getToolBlockReason(step.tool, step.args);
+        if (toolBlockReason) {
+          return toolBlockReason;
+        }
+      }
+
+      const operationBlockReason = this.modeGuard.getOperationBlockReason(step.type);
+      if (operationBlockReason) {
+        return operationBlockReason;
       }
     }
     return null;
@@ -509,7 +546,12 @@ export class ExecutionGateway {
         plan.workspace_recommendation || task.workspace || '',
         this.defaultWorkspace,
       );
-      const reason = `Execution error: ${err.message}`;
+      if (error instanceof ModeGuardError) {
+        decision.mode_sufficient = false;
+      }
+      const reason = error instanceof ModeGuardError
+        ? `Execution blocked by operational mode: ${err.message}`
+        : `Execution error: ${err.message}`;
       this.logRepo.log('error', 'ExecutionGateway', reason);
       await runExecutionGatewayRuntimeFailureHook(this.hookPipeline, workspace, {
         traceId,
@@ -546,10 +588,15 @@ export class ExecutionGateway {
     request: ExecutionRequest,
     executorName: string,
   ): Promise<ExecutionResult> {
+    // Revalidate at the last responsible moment. A mode transition while the
+    // plan was queued must never be bypassed by the executor or by a retry.
+    this.modeGuard.assertRequestAllowed(request);
+
     let result = await executor.execute(request);
     const recoveryAttempt = this.executorRecovery.buildRecoveryAttempt(executorName, request, result);
     if (recoveryAttempt) {
       this.logRepo.log('warn', 'ExecutionGateway', `[ExecutorRecovery] ${recoveryAttempt.note}`);
+      this.modeGuard.assertRequestAllowed(recoveryAttempt.request);
       const retryResult = await executor.execute(recoveryAttempt.request);
       retryResult.actions_executed = [
         ...(result.actions_executed || []),
@@ -604,12 +651,14 @@ export class ExecutionGateway {
         objective: 'Apply self-correction patch',
         instructions: [fixCommand],
       };
+      this.modeGuard.assertRequestAllowed(patchRequest);
 
       const patchResult = await executor.execute(patchRequest);
       result.actions_executed.push(`[SELF-HEALING] Quick correction attempt: ${fixCommand}`);
 
       if (patchResult.success) {
         this.logRepo.log('info', 'ExecutionGateway', 'Patch applied successfully, re-running original command...');
+        this.modeGuard.assertRequestAllowed(request);
         const retryResult = await executor.execute(request);
         retryResult.actions_executed = [...result.actions_executed, ...retryResult.actions_executed];
         result = retryResult;

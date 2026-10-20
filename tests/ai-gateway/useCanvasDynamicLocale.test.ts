@@ -26,7 +26,7 @@ import {
 import {
   CANVAS_LOCALE_CATALOG,
   resolveCanvasLocaleFromCatalog,
-} from '../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+} from '../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
 
 describe('shouldResolveDynamically — static catalog skip-list (no network)', () => {
   it('never hits the network for locales inside the static catalog', () => {

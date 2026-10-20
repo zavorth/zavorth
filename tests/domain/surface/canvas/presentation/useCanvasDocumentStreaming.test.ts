@@ -18,11 +18,11 @@ import {
   type CanvasGenerationStreamHandlers,
   type CanvasGenerationStreamResponseLike,
   type CanvasGenerationStreamReaderLike,
-} from '../../../../../src/domain/surface/canvas/presentation/hooks/CanvasGenerationStreamConsumer.js';
+} from '../../../../../src/presentation/surface/canvas/hooks/CanvasGenerationStreamConsumer.js';
 import {
   useCanvasDocument,
   type UseCanvasDocumentResult,
-} from '../../../../../src/domain/surface/canvas/presentation/hooks/useCanvasDocument.js';
+} from '../../../../../src/presentation/surface/canvas/hooks/useCanvasDocument.js';
 
 const encoder = new TextEncoder();
 

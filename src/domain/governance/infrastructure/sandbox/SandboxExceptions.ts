@@ -25,6 +25,43 @@ export class SandboxPortExhaustionException extends ZavorthPublicError {
   }
 }
 
+/**
+ * Raised when the isolation level required by policy cannot be provided.
+ *
+ * This is intentionally not a fallback signal. Callers must fail closed and
+ * surface the missing sandbox rather than silently running weaker isolation.
+ */
+export class SandboxUnavailableException extends ZavorthPublicError {
+  public readonly requestedLevel: string;
+  public readonly attemptedLevels: string[];
+
+  public constructor(input: {
+    requestedLevel: string;
+    attemptedLevels: string[];
+    detail?: string;
+  }) {
+    const attempted = input.attemptedLevels.length > 0
+      ? input.attemptedLevels.join(', ')
+      : 'none';
+    super(
+      503,
+      'SANDBOX_UNAVAILABLE',
+      input.detail
+        || `Required sandbox isolation '${input.requestedLevel}' is unavailable (attempted: ${attempted}).`,
+      [
+        {
+          code: 'SANDBOX_UNAVAILABLE',
+          message: `No runtime satisfied isolation '${input.requestedLevel}'.`,
+          target: input.requestedLevel,
+        },
+      ],
+    );
+    this.name = 'SandboxUnavailableException';
+    this.requestedLevel = input.requestedLevel;
+    this.attemptedLevels = [...input.attemptedLevels];
+  }
+}
+
 export class SandboxPolicyViolationException extends ZavorthPublicError {
   public readonly violationReason: string;
 

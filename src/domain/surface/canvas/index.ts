@@ -142,8 +142,8 @@ export {
 export type {
   ICanvasSandboxRunPort,
 } from './infrastructure/preview/adapters/SandboxRunnerPreviewAdapter.js';
-export { CodeSyncGate } from './presentation/hooks/CodeSyncGate.js';
-export type { CodeSyncGateOptions } from './presentation/hooks/CodeSyncGate.js';
+export { CodeSyncGate } from '../../../presentation/surface/canvas/hooks/CodeSyncGate.js';
+export type { CodeSyncGateOptions } from '../../../presentation/surface/canvas/hooks/CodeSyncGate.js';
 
 // Streaming generation (D3)
 export {

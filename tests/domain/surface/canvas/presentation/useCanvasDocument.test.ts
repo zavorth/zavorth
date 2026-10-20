@@ -15,8 +15,8 @@ import { CanvasPromptGenerationService } from '../../../../../src/domain/surface
 import {
   useCanvasDocument,
   inspectCanvasHealth,
-} from '../../../../../src/domain/surface/canvas/presentation/hooks/useCanvasDocument.js';
-import type { UseCanvasDocumentResult } from '../../../../../src/domain/surface/canvas/presentation/hooks/useCanvasDocument.js';
+} from '../../../../../src/presentation/surface/canvas/hooks/useCanvasDocument.js';
+import type { UseCanvasDocumentResult } from '../../../../../src/presentation/surface/canvas/hooks/useCanvasDocument.js';
 import type {
   CanvasGenerationRequest,
   ICanvasGenerationProviderPort,

@@ -8,6 +8,7 @@ import { MemoryRuntimeService } from '../domain/memory/infrastructure/persistenc
 import { SandboxExecutionService } from './SandboxExecutionService.js';
 import { TelemetryRuntimeService } from '../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { ToolRuntimeService } from './tools/ToolRuntimeService.js';
+import type { ModeGuard } from '../domain/security/ModeGuard.js';
 
 type RuntimeCompositionOptions = {
   toolRegistry?: ToolRegistry;
@@ -57,6 +58,14 @@ export class RuntimeCompositionService {
     }
 
     return this.toolRuntime;
+  }
+
+  /**
+   * Share the gateway-owned operational-mode authority with the tool executor
+   * after both are constructed. This prevents a second, divergent ModeManager.
+   */
+  public setModeGuard(modeGuard: ModeGuard): void {
+    this.options.toolExecutor?.setModeGuard(modeGuard);
   }
 
   public getMemoryRuntime(): MemoryRuntimeService {

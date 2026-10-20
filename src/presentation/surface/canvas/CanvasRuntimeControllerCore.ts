@@ -24,19 +24,19 @@ import type {
   CanvasRuntimeTelemetryEntry,
   CanvasConsoleEntry,
   CanvasRuntimeError,
-} from '../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+} from '../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 import {
   requestRuntimeAutoHeal,
   type RuntimeAutoHealInput,
   type AutoHealResult,
-} from '../application/services/RuntimeAutoHealService.js';
-import type { ICanvasGenerationProviderPort } from '../domain/ICanvasGenerationProviderPort.js';
-import type { CanvasDocument } from '../domain/CanvasNodeSchemas.js';
+} from '../../../domain/surface/canvas/application/services/RuntimeAutoHealService.js';
+import type { ICanvasGenerationProviderPort } from '../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
+import type { CanvasDocument } from '../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 import type { CanvasLocaleStrings } from './localeStrings.js';
 import type {
   CanvasEditorCodeHealInput,
   CanvasEditorCodeHealResult,
-} from '../application/services/CanvasEditorCodeHealService.js';
+} from '../../../domain/surface/canvas/application/services/CanvasEditorCodeHealService.js';
 
 /**
  * Structural handle over the telemetry bridge consumed by the controller.

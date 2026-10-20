@@ -3,12 +3,18 @@ import path from 'node:path';
 import { LocalExecutor } from '../../src/execution/LocalExecutor';
 import { buildExecutionGatewayRequest } from '../../src/execution/execution-gateway/ExecutionGatewayRequestSupport';
 import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
+import { ModeGuard } from '../../src/domain/security/ModeGuard';
+import { ModeManager, OperationalMode } from '../../src/domain/security/OperationalMode';
 type AnyAsPartial = {
   <T>(input: unknown): T;
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 const workspace = __dirname.replace(/\\/g, '/');
+
+function buildModeGuard(): ModeGuard {
+  return new ModeGuard(new ModeManager(OperationalMode.BUILD));
+}
 
 describe('LocalExecutor steering abort', () => {
   function buildRequest(command: string, overrides: Partial<ExecutionRequest> = {}): ExecutionRequest {
@@ -39,6 +45,7 @@ describe('LocalExecutor steering abort', () => {
     try {
       fs.writeFileSync(watchedFile, 'console.log("watching");\n', 'utf8');
       const executor = new LocalExecutor({
+        modeGuard: buildModeGuard(),
         sandboxExecution: asPartial({
           resolveSandboxTier: () => null,
           shouldSandbox: () => false,
@@ -68,6 +75,7 @@ describe('LocalExecutor steering abort', () => {
   it('refuses to start when already aborted', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => null,
         shouldSandbox: () => false,

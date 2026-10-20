@@ -1,6 +1,12 @@
 import { LocalExecutor } from '../../src/execution/LocalExecutor';
 import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
 import { isOperatorContinuityEnvelope } from '../../src/runtime/operator/OperatorContinuityEnvelope';
+import { ModeGuard } from '../../src/domain/security/ModeGuard';
+import { ModeManager, OperationalMode } from '../../src/domain/security/OperationalMode';
+
+function buildModeGuard(mode: OperationalMode = OperationalMode.BUILD): ModeGuard {
+  return new ModeGuard(new ModeManager(mode));
+}
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -37,6 +43,7 @@ describe('LocalExecutor', () => {
   it('blocks direct host diagnostic fallback by default when docker is unavailable', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -60,7 +67,8 @@ describe('LocalExecutor', () => {
 
   it('seals dry-run as observation through operator continuity without host execution', async () => {
     const shellRunner = jest.fn();
-    const executor = new LocalExecutor({ shellRunner });
+    const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(), shellRunner });
 
     const result = await executor.execute(buildRequest('git status', { dry_run: true }));
 
@@ -78,6 +86,7 @@ describe('LocalExecutor', () => {
   it('blocks dangerous patterns at continuity decide before host runners run', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => null,
         shouldSandbox: () => false,
@@ -104,6 +113,7 @@ describe('LocalExecutor', () => {
       stderr: '',
     });
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -144,6 +154,7 @@ describe('LocalExecutor', () => {
   it('fails fast with a clear sandbox error for commands that cannot bypass docker', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -164,6 +175,7 @@ describe('LocalExecutor', () => {
   it('blocks shell composition before any host fallback runner is called', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -187,6 +199,7 @@ describe('LocalExecutor', () => {
   ])('blocks non-diagnostic host fallback command: %s', async (command) => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -205,6 +218,7 @@ describe('LocalExecutor', () => {
   it('fails fast if microvm is required but entirely unavailable', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'microvm', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -225,6 +239,7 @@ describe('LocalExecutor', () => {
   it('fails fast if microvm is required even when docker is available', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'microvm', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -250,6 +265,7 @@ describe('LocalExecutor', () => {
       exitCode: 0,
     });
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'microvm', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -275,6 +291,7 @@ describe('LocalExecutor', () => {
       stderr: '',
     });
     const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -303,6 +320,40 @@ describe('LocalExecutor', () => {
       30000,
       'docker run --rm bash:latest sh -lc "echo hello world"',
     );
+    expect(shellRunner).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    OperationalMode.READ_ONLY,
+    OperationalMode.WORKSPACE,
+  ])('fails closed for shell execution in %s mode', async (mode) => {
+    const shellRunner = jest.fn();
+    const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(mode),
+      shellRunner,
+    });
+
+    const result = await executor.execute(buildRequest('git status'));
+
+    expect(result.success).toBe(false);
+    expect(result.error_code).toBe('MODE_INSUFFICIENT');
+    expect(shellRunner).not.toHaveBeenCalled();
+    const envelope = executor.getLastContinuityEnvelope();
+    expect(envelope?.decision?.allowed).toBe(false);
+    expect(envelope?.decision?.rule).toBe('MODE_INSUFFICIENT');
+  });
+
+  it('keeps dry-run observation available in READ_ONLY mode', async () => {
+    const shellRunner = jest.fn();
+    const executor = new LocalExecutor({
+      modeGuard: buildModeGuard(OperationalMode.READ_ONLY),
+      shellRunner,
+    });
+
+    const result = await executor.execute(buildRequest('git status', { dry_run: true }));
+
+    expect(result.success).toBe(true);
+    expect(result.metadata?.dry_run).toBe(true);
     expect(shellRunner).not.toHaveBeenCalled();
   });
 });

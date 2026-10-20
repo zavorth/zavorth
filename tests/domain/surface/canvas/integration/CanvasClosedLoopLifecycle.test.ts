@@ -17,7 +17,7 @@ import type {
   ICanvasGenerationProviderPort,
 } from '../../../../../src/domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 import type { CanvasDocument } from '../../../../../src/domain/surface/canvas/domain/CanvasNodeSchemas.js';
-import { inspectCanvasHealth } from '../../../../../src/domain/surface/canvas/presentation/hooks/useCanvasDocument.js';
+import { inspectCanvasHealth } from '../../../../../src/presentation/surface/canvas/hooks/useCanvasDocument.js';
 
 /** The broken node that the LLM generates on the first attempt. */
 const BROKEN_NODE = { id: 'bad-metric', type: 'alien', chaos: true };

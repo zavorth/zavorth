@@ -22,6 +22,11 @@ import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { SandboxExecutionService } from '../../../../services/SandboxExecutionService.js';
 import { linkAbortToKill } from '../../../../core/CommandSpawn.js';
 import { asErrorLike } from '../../../../utils/errorLike';
+import { ModeGuard } from '../../../security/ModeGuard.js';
+import {
+  ZavorthProcessKillswitch,
+  type IProcessKillswitch,
+} from '../killswitch/ZavorthProcessKillswitch.js';
 
 type ShellRunner = (
   executionCommand: string,
@@ -51,6 +56,11 @@ type LocalExecutorOptions = {
   shellRunner?: ShellRunner;
   commandRunner?: StructuredCommandRunner;
   continuityKernel?: OperatorContinuityKernel;
+  modeGuard?: ModeGuard;
+  killswitch?: Pick<
+    IProcessKillswitch,
+    'registerProcess' | 'unregisterProcess' | 'terminateProcessTree'
+  >;
 };
 
 export class LocalExecutor implements IExecutor {
@@ -59,6 +69,11 @@ export class LocalExecutor implements IExecutor {
   private readonly shellRunner: ShellRunner;
   private readonly commandRunner: StructuredCommandRunner;
   private readonly continuityKernel: OperatorContinuityKernel;
+  private readonly modeGuard: ModeGuard;
+  private readonly killswitch: Pick<
+    IProcessKillswitch,
+    'registerProcess' | 'unregisterProcess' | 'terminateProcessTree'
+  >;
   private lastContinuityEnvelope: OperatorContinuityEnvelope | null = null;
 
   constructor(options: LocalExecutorOptions = {}) {
@@ -66,6 +81,10 @@ export class LocalExecutor implements IExecutor {
     this.shellRunner = options.shellRunner || this.runShellCommand.bind(this);
     this.commandRunner = options.commandRunner || this.runStructuredCommand.bind(this);
     this.continuityKernel = options.continuityKernel || new OperatorContinuityKernel();
+    // Fail closed: without an injected, gateway-owned guard the executor starts
+    // in WORKSPACE. Dry runs still work; host shells do not.
+    this.modeGuard = options.modeGuard || new ModeGuard();
+    this.killswitch = options.killswitch || ZavorthProcessKillswitch.getInstance();
   }
 
   public getLastContinuityEnvelope(): OperatorContinuityEnvelope | null {
@@ -198,6 +217,24 @@ export class LocalExecutor implements IExecutor {
   }
 
   private decideLocalExecutionPolicy(request: ExecutionRequest): OperatorContinuityDecision {
+    const modeBlockReason = this.modeGuard.getRequestBlockReason(request);
+    if (modeBlockReason) {
+      return decisionFromBroker(decideSecurityPolicy({
+        surface: 'tool',
+        operation: 'local.execute',
+        target: String(request.instructions[0] || request.objective || 'local').slice(0, 120),
+        workspace: request.workspace,
+        blocked: true,
+        risk: 'forbidden',
+        rule: 'MODE_INSUFFICIENT',
+        reasons: [modeBlockReason],
+        metadata: {
+          sourceSurface: 'local-executor',
+          taskId: request.task_id,
+        },
+      }));
+    }
+
     for (const cmd of request.instructions) {
       const safety = DangerousCommandBlocker.explain(cmd);
       if (!safety.safe && safety.reason === 'dangerous-pattern') {
@@ -286,6 +323,10 @@ export class LocalExecutor implements IExecutor {
         result.finished_at = new Date().toISOString();
         return result;
       }
+
+      // Revalidate immediately before any host process is created. The mode may
+      // have changed between the continuity decision and the execution body.
+      this.modeGuard.assertRequestAllowed(request);
 
       const resolvedCwd = WorkspaceResolver.validate(request.workspace);
       const sandboxTier = this.sandboxExecution.resolveSandboxTier(request);
@@ -496,6 +537,44 @@ export class LocalExecutor implements IExecutor {
     );
   }
 
+  private registerChildProcess(pid: number | undefined, command: string): number | null {
+    if (!pid || pid <= 0) {
+      return null;
+    }
+    try {
+      this.killswitch.registerProcess(pid, command.slice(0, 240));
+      return pid;
+    } catch {
+      // A protected/reused pid must never be tracked; the child still runs
+      // under the executor's normal abort/timeout handling.
+      return null;
+    }
+  }
+
+  private unregisterChildProcess(pid: number | null): void {
+    if (!pid) {
+      return;
+    }
+    try {
+      this.killswitch.unregisterProcess(pid);
+    } catch {
+      // best-effort bookkeeping
+    }
+  }
+
+  private terminateRegisteredChild(pid: number | null): void {
+    if (!pid) {
+      return;
+    }
+    void this.killswitch.terminateProcessTree(pid, {
+      gracefulTimeoutMs: 0,
+      strategy: 'forceful',
+    }).catch(() => {
+      // The local signal/taskkill fallback already ran; this path is defense
+      // in depth for descendants.
+    });
+  }
+
   private runShellCommand(
     executionCommand: string,
     cwd: string,
@@ -512,6 +591,7 @@ export class LocalExecutor implements IExecutor {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       });
+      const registeredPid = this.registerChildProcess(child.pid, originalCommand);
       const unlinkAbort = linkAbortToKill(child, signal);
 
       let stdout = '';
@@ -533,16 +613,19 @@ export class LocalExecutor implements IExecutor {
           }
         } catch (error: unknown) {// ignore timeout kill errors
         }
+        this.terminateRegisteredChild(registeredPid);
         reject(new Error(`Command timed out after ${timeoutMs}ms: ${originalCommand}`));
       }, timeoutMs);
 
       const onAbort = (): void => {
+        this.terminateRegisteredChild(registeredPid);
         cleanup();
         reject(abortedError());
       };
       const cleanup = (): void => {
         clearTimeout(timer);
         unlinkAbort();
+        this.unregisterChildProcess(registeredPid);
         signal?.removeEventListener('abort', onAbort);
       };
       if (signal) {
@@ -591,6 +674,7 @@ export class LocalExecutor implements IExecutor {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       });
+      const registeredPid = this.registerChildProcess(child.pid, displayCommand);
       const unlinkAbort = linkAbortToKill(child, signal);
 
       let stdout = '';
@@ -612,16 +696,19 @@ export class LocalExecutor implements IExecutor {
           }
         } catch (error: unknown) {// ignore timeout kill errors
         }
+        this.terminateRegisteredChild(registeredPid);
         reject(new Error(`Command timed out after ${timeoutMs}ms: ${displayCommand}`));
       }, timeoutMs);
 
       const onAbort = (): void => {
+        this.terminateRegisteredChild(registeredPid);
         cleanup();
         reject(abortedError());
       };
       const cleanup = (): void => {
         clearTimeout(timer);
         unlinkAbort();
+        this.unregisterChildProcess(registeredPid);
         signal?.removeEventListener('abort', onAbort);
       };
       if (signal) {

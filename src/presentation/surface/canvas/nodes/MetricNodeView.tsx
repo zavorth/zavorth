@@ -5,7 +5,7 @@
 
 import type { ReactElement } from 'react';
 import { CanvasDesignTokens } from '../tokens.js';
-import type { CanvasMetricNode } from '../../domain/CanvasNodeSchemas.js';
+import type { CanvasMetricNode } from '../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 const TREND_GLYPH: Record<NonNullable<CanvasMetricNode['trend']>, string> = {
   up: '↑',

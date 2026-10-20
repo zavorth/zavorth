@@ -27,8 +27,8 @@ import { join } from 'node:path';
 import {
   CANVAS_LOCALE_CATALOG,
   resolveCanvasLocaleFromCatalog,
-} from '../../presentation/canvasLocaleCatalog.js';
-import type { CanvasLocaleStrings } from '../../presentation/localeStrings.js';
+} from '../../../../../presentation/surface/canvas/canvasLocaleCatalog.js';
+import type { CanvasLocaleStrings } from '../../../../../presentation/surface/canvas/localeStrings.js';
 
 /** EN canonical strings — the single source every translation is derived from. */
 const EN_CANONICAL = resolveCanvasLocaleFromCatalog('en');

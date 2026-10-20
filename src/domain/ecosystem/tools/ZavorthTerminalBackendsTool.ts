@@ -170,7 +170,8 @@ export class ZavorthTerminalBackendsTool extends BaseTool {
       case 'execute': {
         if (!backend) return 'Error: "backend" is required for execute action.';
         if (!command) return 'Error: "command" is required for execute action.';
-        this.executeOnBackend(backend, command, { timeout_ms, working_directory, ...options });
+        // executeAsString delegates to executeOnBackend exactly once. Calling
+        // both here used to run every command twice.
         return this.executeAsString(backend, command, { timeout_ms, working_directory });
       }
       case 'log':

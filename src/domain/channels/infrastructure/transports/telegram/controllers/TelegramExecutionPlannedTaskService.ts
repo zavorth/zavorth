@@ -1,7 +1,8 @@
+import { v4 as uuidv4 } from 'uuid';
+import type { Plan } from '../../../../../../contracts/PlanContract.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
-import { LocalExecutor } from '../../../../../../execution/LocalExecutor.js';
 import type { ToolRuntimeService } from '../../../../../../services/tools/ToolRuntimeService.js';
 import { logger } from '../../../../../../logger.js';
 
@@ -99,11 +100,24 @@ export class TelegramExecutionPlannedTaskService {
       }
     }
 
-    const localExecutor = new LocalExecutor();
     const workspace = task.workspace || 'core';
-    const result = await localExecutor.executeDirect(task, allowedCommands, workspace, false);
-    this.deps.storeExecutionResult(task, result);
-    const shellOutput = this.deps.formatExecutionOutput('Local plan', workspace, result);
+    const decision = await this.deps.executionGateway.submit(
+      task,
+      this.buildPlannedShellPlan(task, allowedCommands, workspace),
+      false,
+    );
+
+    if (!decision.allowed || !decision.execution_result) {
+      return {
+        output: [toolResults.trim(), `ExecutionGateway blocked the planned shell steps.\nReason: ${decision.reason}`]
+          .filter(Boolean)
+          .join('\n\n'),
+        success: false,
+      };
+    }
+
+    this.deps.storeExecutionResult(task, decision.execution_result);
+    const shellOutput = this.deps.formatExecutionOutput('Local plan', workspace, decision.execution_result);
 
     const blockWarning =
       blockedCommands.length > 0
@@ -112,7 +126,36 @@ export class TelegramExecutionPlannedTaskService {
 
     return {
       output: [toolResults.trim(), shellOutput].filter(Boolean).join('\n\n') + blockWarning,
-      success: result.success,
+      success: decision.execution_result.success,
+    };
+  }
+
+  private buildPlannedShellPlan(task: Task, commands: string[], workspace: string): Plan {
+    return {
+      plan_id: `planned-shell-${task.task_id}-${uuidv4()}`,
+      task_id: task.task_id,
+      objective: 'Execute approved planned shell steps.',
+      context: 'Telegram planned shell steps routed through ExecutionGateway.',
+      assumptions: [],
+      executor_recommendation: 'local',
+      workspace_recommendation: workspace,
+      risk_level: Number(task.risk_level) || 1,
+      requires_approval: task.requires_approval && task.approval_status !== 'approved',
+      steps: commands.map((command, index) => ({
+        step_id: `planned-shell-${index + 1}`,
+        type: 'exec',
+        description: command,
+        tool: null,
+        args: null,
+        command,
+        file_targets: [],
+        expected_output: null,
+        sensitive: false,
+      })),
+      validation_steps: [],
+      success_condition: 'All planned shell steps exit successfully.',
+      rollback_condition: null,
+      notes: ['Routed through ExecutionGateway; no direct LocalExecutor bypass.'],
     };
   }
 

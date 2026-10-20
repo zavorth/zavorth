@@ -406,6 +406,7 @@ export class DockerSandboxRuntime implements ISandboxRuntime {
     }
 
     const image = await this.ensureImageReady(request.language);
+    const containerName = `zavorth-sandbox-${uuidv4().replace(/-/g, '').slice(0, 24)}`;
     const tempDir = path.join(this.tempBasePath, `ctr_${uuidv4().slice(0, 8)}`);
     fs.mkdirSync(tempDir, { recursive: true });
 
@@ -415,6 +416,8 @@ export class DockerSandboxRuntime implements ISandboxRuntime {
     const dockerArgs = [
       'run',
       '--rm',
+      '--name',
+      containerName,
       ...this.buildHardenedArgs(),
       '-v',
       `${hostMount}:${containerWorkspace}`,
@@ -440,11 +443,28 @@ export class DockerSandboxRuntime implements ISandboxRuntime {
         runtime: 'DockerSandboxRuntime',
       };
     } finally {
+      // --rm is best effort and does not run when the docker CLI child is
+      // killed on timeout. Remove by deterministic name as the authority.
+      this.removeContainer(containerName);
       try {
         fs.rmSync(tempDir, { recursive: true, force: true });
       } catch (error: unknown) {// ignore cleanup failures for ephemeral docker sandboxes
       logger.warn('[Docker Sandbox Runtime] process execution failed', error);
     }
+    }
+  }
+
+  private removeContainer(containerName: string): void {
+    try {
+      this.runDockerSync(
+        ['rm', '-f', containerName],
+        config.dockerSandboxProbeTimeoutMs,
+      );
+    } catch (error: unknown) {
+      logger.debug('[DockerSandboxRuntime] deterministic container cleanup failed', {
+        containerName,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 

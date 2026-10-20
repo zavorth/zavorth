@@ -6,7 +6,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 import { CanvasDesignTokens } from '../tokens.js';
-import type { CanvasContainerNode } from '../../domain/CanvasNodeSchemas.js';
+import type { CanvasContainerNode } from '../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 export type ContainerLayout = CanvasContainerNode['layout'];
 

@@ -29,7 +29,7 @@ import {
   type CanvasGenerationRequest,
   type CanvasLocaleResolutionSource,
 } from "../../../../../../domain/surface/canvas/index.js";
-import { resolveCanvasLocaleFromCatalog } from "../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js";
+import { resolveCanvasLocaleFromCatalog } from "../../../../../../presentation/surface/canvas/canvasLocaleCatalog.js";
 import type {
   CanvasGenerationStreamEvent,
   ICanvasGenerationStreamPort,

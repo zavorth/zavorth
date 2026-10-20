@@ -19,11 +19,11 @@ import { useEffect, useState } from 'react';
 import type * as React from 'react';
 import { ZavorthControlCodeBlock } from '../ZavorthControlCodeBlock.js';
 import { ZavorthControlTerminal } from '../ZavorthControlTerminal.js';
-import { CanvasRuntimeUxOverlay } from '../../../../../../../domain/surface/canvas/presentation/components/CanvasRuntimeUxOverlay.js';
+import { CanvasRuntimeUxOverlay } from '../../../../../../../presentation/surface/canvas/components/CanvasRuntimeUxOverlay.js';
 import type { CanvasPreviewRegistry } from '../../../../../../../domain/surface/canvas/infrastructure/preview/CanvasPreviewRegistry.js';
 import type { CanvasPreviewArtifact, CanvasPreviewRenderResult } from '../../../../../../../domain/surface/canvas/infrastructure/preview/ICanvasPreviewAdapter.js';
-import type { useCanvasRuntimeController } from '../../../../../../../domain/surface/canvas/presentation/hooks/useCanvasRuntimeController.js';
-import type { resolveCanvasLocaleFromCatalog } from '../../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+import type { useCanvasRuntimeController } from '../../../../../../../presentation/surface/canvas/hooks/useCanvasRuntimeController.js';
+import type { resolveCanvasLocaleFromCatalog } from '../../../../../../../presentation/surface/canvas/canvasLocaleCatalog.js';
 import type {
   CanvasActiveDocument,
   CanvasPreviewStatus,

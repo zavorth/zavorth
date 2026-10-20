@@ -15,8 +15,8 @@ import type {
   CanvasRuntimeControllerOptions,
   CanvasRuntimeControllerState,
 } from '../CanvasRuntimeControllerCore.js';
-import type { AutoHealResult } from '../../application/services/RuntimeAutoHealService.js';
-import type { CanvasRuntimeError } from '../../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+import type { AutoHealResult } from '../../../../domain/surface/canvas/application/services/RuntimeAutoHealService.js';
+import type { CanvasRuntimeError } from '../../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 
 export interface CanvasRuntimeController extends CanvasRuntimeControllerState {
   readonly toggleConsole: () => void;

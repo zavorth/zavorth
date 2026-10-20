@@ -6,36 +6,6 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ga: LocalizationCatalog = overlayOnEnglish({
-  "native": {
-    "panelChannels": "Cainéil Zavorth",
-    "envReadiness": "Réidhteacht na timpeallachta (tóicíní i láthair, luachanna folaithe):",
-    "nextSteps": "Ar aghaidh:",
-    "tokenEnvSet": "tóicín timpeallachta socraithe",
-    "notSet": "gan socrú",
-    "channelManifests": "Manifiistí cumas (le clib cainéil):",
-    "noChannelManifests": "Níor aimsíodh manifiistí cumas le clib cainéil.",
-    "tagline": "Amshul bainisteoireachta AI go háitiúil ar dtús",
-    "usage": "Úsáid:",
-    "usageHome": "baile an táirge (as líne)",
-    "usageCapability": "rith cumas",
-    "usageCode": "oscail Code TUI",
-    "usageHelp": "an scáileán seo",
-    "usageVersion": "priontáil leagan",
-    "quickStart": "Tosach tapa:",
-    "qsDoctor": "dátheangail réidhteacht na teirminéile",
-    "qsSetup": "cumraigh soláthraithe agus muinín",
-    "qsStart": "tosaigh an t-amshul bainisteoireachta",
-    "qsProviders": "stádas an tsoláthraithe",
-    "qsHome": "stádas gairid agus an chéad chéim eile",
-    "qsCapabilities": "liosta iomlán na n-orduithe",
-    "codeTui": "Code TUI:",
-    "codeShell": "blaosc chódaithe (idirghníomhach)",
-    "codeVersion": "leagan Code TUI",
-    "commands": "Orduithe:",
-    "moreCount": "+{count} eile",
-    "more": "Tuilleadh: zavorth capabilities",
-    "panelHelp": "Cabhair Zavorth"
-  },
   "common": {
     "save": "Sábháil",
     "saving": "Á shábháil...",
@@ -365,7 +335,8 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Faomh go buan"
         },
         "reject": "✗ Diúltaigh"
-      }
+      },
+      "queueTitle": "Ceaduithe ar feitheamh ({count})"
     },
     "selfmod": {
       "apply": {
@@ -386,92 +357,151 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Chuir bailíochtú domhain bac ar an athrú do {path}.",
         "inform_goal": "Déan cur síos ar an sprioc atá uait don fhéin-mhodhnú.",
         "no_safe_files": "Níor aimsíodh aon chomhaid shábháilte le modhnú don sprioc seo.",
-        "no_registry": "Taifeadadh an réamhamharc. Níl aon chlár ceadúnais lárnach ag an amshul seo, mar sin níl aon ní le cinneadh anseo."
+        "no_registry": "Cláraíodh an réamhamhairc. Níl aon clár áitiúil ceadaithe ag an rtim seo, mar sin níl aon rud le cinneadh anseo."
       }
     }
   },
+  "native": {
+    "tagline": "Réaltacht riarthaithe gníomhaire AI áitiúil ar dtús",
+    "usage": "Úsáid:",
+    "usageHome": "baile táirge (as líne)",
+    "usageCapability": "rith cumas",
+    "usageCode": "oscail Code TUI",
+    "usageHelp": "an scáileán seo",
+    "usageVersion": "an leagan a chlóigh",
+    "quickStart": "Tús tapa:",
+    "qsDoctor": "dátheangail réidhteacht na teirminéile",
+    "qsSetup": "cumraigh soláthraithe & ionad",
+    "qsStart": "tosaigh an t-amshul bainisteoireachta",
+    "qsProviders": "státas soláthraí",
+    "qsHome": "státas gearr & céim eile",
+    "qsCapabilities": "liosta iomlán na n-orduithe",
+    "codeShell": "sciathán ídirghníomhach (idirghníomhach)",
+    "codeVersion": "leagan Code TUI",
+    "commands": "Orduithe:",
+    "moreCount": "+{count} tuilleadh",
+    "more": "Tuilleadh: zavorth cumais",
+    "panelHelp": "Zavorth cabhair",
+    "panelChannels": "Zavorth cainéil",
+    "envReadiness": "Réimse réidhthachta (comharthaí i láthair, luachanna folaithe):",
+    "nextSteps": "Ar aghaidh:",
+    "tokenEnvSet": "tóicín timpeallachta socraithe",
+    "notSet": "gan socruithe",
+    "channelManifests": "Faisnéisí cumais (channel-tagged):",
+    "noChannelManifests": "Gan faisnéisí cumais channel-tagged a aimsiú."
+  },
   "command": {
-    "backup": {
-      "description": "Cúltaca",
-      "reset": "Athshocraigh stádas"
-    },
-    "channels": {
-      "description": "Bealaí nasctha",
-      "doctor": "Diagnóisc bhealaí",
-      "gateway": "Geata bealaí",
-      "message": "Seol teachtaireacht bhealaí",
-      "pair": "Péireáil bealaí",
-      "status": "Stádas bealaí",
-      "webhooks": "Bealaí-webhooks"
+    "home": {
+      "description": "Stádas gearr agus an chéad chéim eile"
     },
     "chat": {
       "description": "Comhrá leis an ngníomhaire"
     },
-    "config": {
-      "description": "Cumraíocht",
-      "locale": "Socruithe teanga",
-      "rules": "Rialacha",
-      "setup": "Socrú treorach",
-      "skin": "Dealramh"
-    },
-    "daemon": {
-      "deploy": "Imscar daemon",
-      "description": "Saolré daemon",
-      "start": "Tosaigh daemon",
-      "status": "Stádas daemon",
-      "stop": "Stop daemon"
-    },
-    "docs": {
-      "description": "Doiciméadú"
-    },
-    "doctor": {
-      "description": "Diagnóisc chórais",
-      "dns": "Seiceáil DNS",
-      "explain": "Mínigh seiceáil",
-      "proxy": "Seiceáil seachfhreastalaí"
-    },
-    "help": {
-      "description": "Cabhair orduithe"
-    },
-    "home": {
-      "description": "Stádas gearr agus an chéad chéim eile"
-    },
-    "install": {
-      "browse": "Brabhsáil breiseáin",
-      "description": "Suiteáil breiseáin",
-      "packages": "Bainistigh pacáistí",
-      "plugins": "Bainistigh breiseáin",
-      "skills": "Bainistigh scileanna"
+    "channels": {
+      "description": "Bealaí nasctha",
+      "pair": "Péireáil bealaí",
+      "status": "Stádas bealaí",
+      "doctor": "Diagnóisc bhealaí",
+      "message": "Seol teachtaireacht bhealaí",
+      "webhooks": "Bealaí-webhooks",
+      "gateway": "Geata bealaí"
     },
     "memory": {
       "description": "Sraith chuimhne",
       "search": "Cuardaigh sa chuimhne"
+    },
+    "install": {
+      "description": "Suiteáil breiseáin",
+      "plugins": "Bainistigh breiseáin",
+      "skills": "Bainistigh scileanna",
+      "packages": "Bainistigh pacáistí",
+      "browse": "Brabhsáil breiseáin"
+    },
+    "daemon": {
+      "description": "Saolré daemon",
+      "start": "Tosaigh daemon",
+      "stop": "Stop daemon",
+      "status": "Stádas daemon",
+      "deploy": "Imscar daemon"
+    },
+    "doctor": {
+      "description": "Diagnóisc chórais",
+      "explain": "Mínigh seiceáil",
+      "dns": "Seiceáil DNS",
+      "proxy": "Seiceáil seachfhreastalaí"
+    },
+    "tasks": {
+      "description": "Tascanna agus uathoibriú",
+      "board": "Clár tascanna",
+      "workflows": "Réimsí oibre",
+      "goals": "Spriocanna",
+      "cron": "Tascanna sceidealta",
+      "swarm": "Obair chomhthreomhar"
+    },
+    "config": {
+      "description": "Cumraíocht",
+      "setup": "Socrú treorach",
+      "locale": "Socruithe teanga",
+      "skin": "Dealramh",
+      "rules": "Rialacha"
+    },
+    "security": {
+      "description": "Slándáil",
+      "secrets": "Rúin",
+      "sandbox": "Bosca gainimh",
+      "pairing": "Péireáil",
+      "qr": "Cóid QR"
     },
     "network": {
       "description": "Líonra",
       "nodes": "Nóid mogha",
       "satellite": "Satailít"
     },
-    "security": {
-      "description": "Slándáil",
-      "pairing": "Péireáil",
-      "qr": "Cóid QR",
-      "sandbox": "Bosca gainimh",
-      "secrets": "Rúin"
+    "docs": {
+      "description": "Doiciméadú"
     },
-    "tasks": {
-      "board": "Clár tascanna",
-      "cron": "Tascanna sceidealta",
-      "description": "Tascanna agus uathoibriú",
-      "goals": "Spriocanna",
-      "swarm": "Obair chomhthreomhar",
-      "workflows": "Réimsí oibre"
+    "backup": {
+      "description": "Cúltaca",
+      "reset": "Athshocraigh stádas"
+    },
+    "help": {
+      "description": "Cabhair orduithe"
     },
     "version": {
       "description": "Leagan táirge"
     }
   },
   "cli": {
+    "help": {
+      "group": {
+        "core": "Bunúsach",
+        "channels": "Bealaí",
+        "runtime": "Rith-am",
+        "plugins": "Breiseáin",
+        "system": "Córas",
+        "operations": "Oibríochtaí",
+        "config": "Cumraíocht",
+        "security": "Slándáil"
+      }
+    },
+    "shell": {
+      "placeholder": "Fiafraigh Zavorth",
+      "multilineHint": "Shift+Enter le haghaidh líne nua",
+      "dailyHint": "Seolann Enter. Cuireann Shift+Enter líne leis. Osclaíonn / orduithe. Scoránaíonn v an ghuth.",
+      "opsHint": "Athraíonn Tab rannóga. A fhaomhnaíonn. R dhiúltaíonn. D moilleoidh. Cuireann Ctrl+C isteach go sábháilte.",
+      "section": {
+        "chat": "Comhrá",
+        "approvals": "Faomhadh",
+        "diffs": "Difríochtaí",
+        "tasks": "Tascanna",
+        "memory": "Cuimhne",
+        "providers": "Soláthraithe",
+        "channels": "Bealaí",
+        "voice": "Guth",
+        "sandbox": "Bosca gainimh",
+        "logs": "Logaí"
+      }
+    },
     "command": {
       "zavorth": {
         "action": {
@@ -506,57 +536,27 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
         }
       }
     },
-    "help": {
-      "group": {
-        "channels": "Bealaí",
-        "config": "Cumraíocht",
-        "core": "Bunúsach",
-        "operations": "Oibríochtaí",
-        "plugins": "Breiseáin",
-        "runtime": "Rith-am",
-        "security": "Slándáil",
-        "system": "Córas"
-      }
-    },
     "panel": {
-      "backupHint": "Rith `zavorth backup create` chun léarscáil a chruthú.",
-      "channelsHint": "Rith `zavorth channels <name> pair` chun bealaí a phéireáil.",
-      "channelsStatus": "Déantar fardalán na mbealaí a sholáthar trí an mbealach dúchasach `zavorth channels`.",
-      "chatHint": "Rith `zavorth chat` chun comhrá teirminéal a thosú.",
       "chatStatus": "Tosaíonn an t-am comhrá idirghníomhach ag rith-am an ghníomhaire.",
-      "configHint": "Rith `zavorth config setup` don treoraí treorach.",
-      "daemonHint": "Rith `zavorth daemon start` chun rith-am 24/7 a thosú.",
-      "daemonStatus": "Déantar saolré an daemon a sholáthar trí an mbealach dúchasach `zavorth daemon`.",
-      "docsHint": "Déantar giniúint doiciméadú ag an tseirbhís docs.",
-      "doctorHint": "Rith `zavorth doctor` le haghaidh seiceálacha sláinte, líonra agus bunachair sonraí.",
-      "doctorStatus": "Déantar diagnóisc iomlán an chórais a sholáthar trí an mbealach dúchasach `zavorth doctor`.",
-      "helpHint": "Rith `zavorth <command>` nó brúigh / sa chomhrá.",
-      "installHint": "Rith `zavorth install plugins` nó `zavorth install skills` chun breiseáin a bhainistiú.",
+      "chatHint": "Rith `zavorth chat` chun comhrá teirminéal a thosú.",
+      "channelsStatus": "Déantar fardalán na mbealaí a sholáthar trí an mbealach dúchasach `zavorth channels`.",
+      "channelsHint": "Rith `zavorth channels <name> pair` chun bealaí a phéireáil.",
       "memoryHint": "Déantar cuardach agus cigireacht na cuimhne ag an tseirbhís mnemos.",
-      "networkHint": "Déantar nóid mogha, satailítí agus DNS a chigireacht anseo.",
-      "securityHint": "Rith `zavorth secrets` nó `zavorth sandbox` le stádas beo.",
-      "securityStatus": "Déantar stádas an taisce agus an bhosca gainimh a sholáthar trí bealaí slándála dúchasacha.",
+      "installHint": "Rith `zavorth install plugins` nó `zavorth install skills` chun breiseáin a bhainistiú.",
+      "daemonStatus": "Déantar saolré an daemon a sholáthar trí an mbealach dúchasach `zavorth daemon`.",
+      "daemonHint": "Rith `zavorth daemon start` chun rith-am 24/7 a thosú.",
+      "doctorStatus": "Déantar diagnóisc iomlán an chórais a sholáthar trí an mbealach dúchasach `zavorth doctor`.",
+      "doctorHint": "Rith `zavorth doctor` le haghaidh seiceálacha sláinte, líonra agus bunachair sonraí.",
       "tasksHint": "Bainistítear cláracha tascanna, réimsí oibre, spriocanna agus cron anseo.",
-      "versionHint": "Rith `zavorth doctor` le diagnóisc iomlán an chórais.",
-      "versionStatus": "Tuairiscítear leagan an táirge trí an mbealach dúchasach `zavorth --version`."
-    },
-    "shell": {
-      "dailyHint": "Seolann Enter. Cuireann Shift+Enter líne leis. Osclaíonn / orduithe. Scoránaíonn v an ghuth.",
-      "multilineHint": "Shift+Enter le haghaidh líne nua",
-      "opsHint": "Athraíonn Tab rannóga. A fhaomhnaíonn. R dhiúltaíonn. D moilleoidh. Cuireann Ctrl+C isteach go sábháilte.",
-      "placeholder": "Fiafraigh Zavorth",
-      "section": {
-        "approvals": "Faomhadh",
-        "channels": "Bealaí",
-        "chat": "Comhrá",
-        "diffs": "Difríochtaí",
-        "logs": "Logaí",
-        "memory": "Cuimhne",
-        "providers": "Soláthraithe",
-        "sandbox": "Bosca gainimh",
-        "tasks": "Tascanna",
-        "voice": "Guth"
-      }
+      "configHint": "Rith `zavorth config setup` don treoraí treorach.",
+      "securityStatus": "Déantar stádas an taisce agus an bhosca gainimh a sholáthar trí bealaí slándála dúchasacha.",
+      "securityHint": "Rith `zavorth secrets` nó `zavorth sandbox` le stádas beo.",
+      "networkHint": "Déantar nóid mogha, satailítí agus DNS a chigireacht anseo.",
+      "docsHint": "Déantar giniúint doiciméadú ag an tseirbhís docs.",
+      "backupHint": "Rith `zavorth backup create` chun léarscáil a chruthú.",
+      "helpHint": "Rith `zavorth <command>` nó brúigh / sa chomhrá.",
+      "versionStatus": "Tuairiscítear leagan an táirge trí an mbealach dúchasach `zavorth --version`.",
+      "versionHint": "Rith `zavorth doctor` le diagnóisc iomlán an chórais."
     }
   }
 });

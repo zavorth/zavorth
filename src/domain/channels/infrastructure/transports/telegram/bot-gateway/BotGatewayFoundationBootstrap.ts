@@ -157,8 +157,10 @@ export function initializeBotGatewayFoundation(
     gateway.telemetryRuntime,
   );
   gateway.executionGateway.setHostIdentityService(gateway.hostIdentityService);
-  gateway.executionGateway.registerExecutor('local', new LocalExecutor());
-  gateway.executionGateway.registerExecutor('local_executor', new LocalExecutor());
+  const executionModeGuard = gateway.executionGateway.getModeGuard();
+  gateway.runtimeComposition.setModeGuard(executionModeGuard);
+  gateway.executionGateway.registerExecutor('local', new LocalExecutor({ modeGuard: executionModeGuard }));
+  gateway.executionGateway.registerExecutor('local_executor', new LocalExecutor({ modeGuard: executionModeGuard }));
   gateway.executionGateway.registerExecutor('codex', new CodexExecutor());
   const externalExecutor = new ExternalExecutor();
   gateway.executionGateway.registerExecutor(EXTERNAL_EXECUTOR_ID, externalExecutor);

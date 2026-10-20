@@ -183,6 +183,8 @@ export type UniversalAgentRun = {
   status: UniversalAgentRunStatus;
   createdAt: string;
   updatedAt: string;
+  /** Monotonic optimistic-concurrency version for approval CAS. */
+  version?: number;
   summary: string;
   events: UniversalAgentEvent[];
   toolExposure: UniversalToolExposureProfile;

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { CANVAS_LOCALE_CATALOG } from '../../../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+import { CANVAS_LOCALE_CATALOG } from '../../../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
 
 describe('SPEC-001 Phase 2: PDF.js Visual Canvas Viewer, Mermaid Renderer & Rich Glass Tables', () => {
   describe('i18n Catalog & Dictionary Integrity', () => {

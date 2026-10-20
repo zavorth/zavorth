@@ -6,36 +6,6 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const vi: LocalizationCatalog = overlayOnEnglish({
-  "native": {
-    "panelChannels": "Kênh Zavorth",
-    "envReadiness": "Sẵn sàng môi trường (tokens hiện diện, giá trị ẩn):",
-    "nextSteps": "Bước tiếp theo:",
-    "tokenEnvSet": "token môi trường đã đặt",
-    "notSet": "chưa đặt",
-    "channelManifests": "Manifest năng lực (gắn thẻ kênh):",
-    "noChannelManifests": "Không tìm thấy manifest năng lực nào gắn thẻ kênh.",
-    "tagline": "Runtime tác nhân AI được quản lý, ưu tiên cục bộ",
-    "usage": "Cách dùng:",
-    "usageHome": "trang chủ sản phẩm (ngoại tuyến)",
-    "usageCapability": "chạy một năng lực",
-    "usageCode": "mở Code TUI",
-    "usageHelp": "màn hình này",
-    "usageVersion": "in phiên bản",
-    "quickStart": "Khởi động nhanh:",
-    "qsDoctor": "chẩn đoán mức sẵn sàng của terminal",
-    "qsSetup": "cấu hình nhà cung cấp và mức tin cậy",
-    "qsStart": "khởi động runtime được quản lý",
-    "qsProviders": "trạng thái nhà cung cấp",
-    "qsHome": "trạng thái ngắn và bước tiếp theo",
-    "qsCapabilities": "danh sách lệnh đầy đủ",
-    "codeTui": "Code TUI:",
-    "codeShell": "shell lập trình (tương tác)",
-    "codeVersion": "phiên bản Code TUI",
-    "commands": "Lệnh:",
-    "moreCount": "+{count} nữa",
-    "more": "Thêm: zavorth capabilities",
-    "panelHelp": "Trợ giúp Zavorth"
-  },
   "common": {
     "save": "Lưu",
     "saving": "Đang lưu...",
@@ -366,7 +336,8 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Phê duyệt vĩnh viễn"
         },
         "reject": "✗ Từ chối"
-      }
+      },
+      "queueTitle": "Đang chờ phê duyệt ({count})"
     },
     "selfmod": {
       "apply": {
@@ -387,92 +358,151 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Xác thực sâu đã chặn thay đổi đối với {path}.",
         "inform_goal": "Hãy mô tả mục tiêu bạn muốn selfmod đạt được.",
         "no_safe_files": "Không tìm thấy tệp an toàn nào để sửa đổi cho mục tiêu này.",
-        "no_registry": "Đã ghi lại bản xem trước. Runtime này không có sổ phê duyệt tập trung, nên không có gì để quyết định ở đây."
+        "no_registry": "Đã ghi nhận bản xem trước. Runtime này không có cơ chế đăng ký phê duyệt trung tâm, nên không có gì cần quyết định tại đây."
       }
     }
   },
+  "native": {
+    "tagline": "Runtime agent AI governed local-first",
+    "usage": "Sử dụng:",
+    "usageHome": "trang chủ sản phẩm (ngoại tuyến)",
+    "usageCapability": "chạy một năng lực",
+    "usageCode": "mở Code TUI",
+    "usageHelp": "màn hình này",
+    "usageVersion": "in phiên bản",
+    "quickStart": "Khởi động nhanh:",
+    "qsDoctor": "chẩn đoán mức sẵn sàng của terminal",
+    "qsSetup": "định cấu hình nhà cung cấp & tin cậy",
+    "qsStart": "khởi động runtime được quản lý",
+    "qsProviders": "trạng thái nhà cung cấp",
+    "qsHome": "trạng thái ngắn & bước tiếp theo",
+    "qsCapabilities": "danh sách lệnh đầy đủ",
+    "codeShell": "vỏ lập trình (tương tác)",
+    "codeVersion": "Phiên bản mã TUI",
+    "commands": "Lệnh:",
+    "moreCount": "+{count} thêm",
+    "more": "Thêm: Khả năng zavorth",
+    "panelHelp": "Trợ giúp Zavorth",
+    "panelChannels": "Kênh Zavorth",
+    "envReadiness": "Sẵn sàng môi trường (tokens có mặt, giá trị ẩn):",
+    "nextSteps": "Bước tiếp theo:",
+    "tokenEnvSet": "token môi trường đã đặt",
+    "notSet": "chưa thiết lập",
+    "channelManifests": "Tài liệu khả năng (channel-tagged):",
+    "noChannelManifests": "Không tìm thấy tài liệu khả năng channel-tagged.",
+    "codeTui": "Mã TUI:"
+  },
   "command": {
-    "backup": {
-      "description": "Bản sao lưu",
-      "reset": "Đặt lại trạng thái"
-    },
-    "channels": {
-      "description": "Kênh đã kết nối",
-      "doctor": "Chẩn đoán kênh",
-      "gateway": "Cổng kênh",
-      "message": "Gửi tin nhắn kênh",
-      "pair": "Ghép kênh",
-      "status": "Trạng thái kênh",
-      "webhooks": "Webhook kênh"
+    "home": {
+      "description": "Trạng thái ngắn và bước tiếp theo"
     },
     "chat": {
       "description": "Trò chuyện với tác nhân"
     },
-    "config": {
-      "description": "Cấu hình",
-      "locale": "Cài đặt ngôn ngữ",
-      "rules": "Quy tắc",
-      "setup": "Thiết lập có hướng dẫn",
-      "skin": "Hiển thị"
-    },
-    "daemon": {
-      "deploy": "Triển khai daemon",
-      "description": "Vòng đời daemon",
-      "start": "Bắt đầu daemon",
-      "status": "Trạng thái daemon",
-      "stop": "Dừng daemon"
-    },
-    "docs": {
-      "description": "Tài liệu"
-    },
-    "doctor": {
-      "description": "Chẩn đoán hệ thống",
-      "dns": "Kiểm tra DNS",
-      "explain": "Giải thích kiểm tra",
-      "proxy": "Kiểm tra proxy"
-    },
-    "help": {
-      "description": "Trợ giúp lệnh"
-    },
-    "home": {
-      "description": "Trạng thái ngắn và bước tiếp theo"
-    },
-    "install": {
-      "browse": "Duyệt tiện ích",
-      "description": "Cài đặt tiện ích",
-      "packages": "Quản lý gói",
-      "plugins": "Quản lý plugin",
-      "skills": "Quản lý kỹ năng"
+    "channels": {
+      "description": "Kênh đã kết nối",
+      "pair": "Ghép kênh",
+      "status": "Trạng thái kênh",
+      "doctor": "Chẩn đoán kênh",
+      "message": "Gửi tin nhắn kênh",
+      "webhooks": "Webhook kênh",
+      "gateway": "Cổng kênh"
     },
     "memory": {
       "description": "Lớp bộ nhớ",
       "search": "Tìm trong bộ nhớ"
+    },
+    "install": {
+      "description": "Cài đặt tiện ích",
+      "plugins": "Quản lý plugin",
+      "skills": "Quản lý kỹ năng",
+      "packages": "Quản lý gói",
+      "browse": "Duyệt tiện ích"
+    },
+    "daemon": {
+      "description": "Vòng đời daemon",
+      "start": "Bắt đầu daemon",
+      "stop": "Dừng daemon",
+      "status": "Trạng thái daemon",
+      "deploy": "Triển khai daemon"
+    },
+    "doctor": {
+      "description": "Chẩn đoán hệ thống",
+      "explain": "Giải thích kiểm tra",
+      "dns": "Kiểm tra DNS",
+      "proxy": "Kiểm tra proxy"
+    },
+    "tasks": {
+      "description": "Nhiệm vụ và tự động hóa",
+      "board": "Bảng nhiệm vụ",
+      "workflows": "Luồng công việc",
+      "goals": "Mục tiêu",
+      "cron": "Nhiệm vụ định thời",
+      "swarm": "Làm việc song song"
+    },
+    "config": {
+      "description": "Cấu hình",
+      "setup": "Thiết lập có hướng dẫn",
+      "locale": "Cài đặt ngôn ngữ",
+      "skin": "Hiển thị",
+      "rules": "Quy tắc"
+    },
+    "security": {
+      "description": "Bảo mật",
+      "secrets": "Bí mật",
+      "sandbox": "Hộp cát",
+      "pairing": "Ghép đôi",
+      "qr": "Mã QR"
     },
     "network": {
       "description": "Mạng",
       "nodes": "Nút lưới",
       "satellite": "Vệ tinh"
     },
-    "security": {
-      "description": "Bảo mật",
-      "pairing": "Ghép đôi",
-      "qr": "Mã QR",
-      "sandbox": "Hộp cát",
-      "secrets": "Bí mật"
+    "docs": {
+      "description": "Tài liệu"
     },
-    "tasks": {
-      "board": "Bảng nhiệm vụ",
-      "cron": "Nhiệm vụ định thời",
-      "description": "Nhiệm vụ và tự động hóa",
-      "goals": "Mục tiêu",
-      "swarm": "Làm việc song song",
-      "workflows": "Luồng công việc"
+    "backup": {
+      "description": "Bản sao lưu",
+      "reset": "Đặt lại trạng thái"
+    },
+    "help": {
+      "description": "Trợ giúp lệnh"
     },
     "version": {
       "description": "Phiên bản sản phẩm"
     }
   },
   "cli": {
+    "help": {
+      "group": {
+        "core": "Cơ bản",
+        "channels": "Kênh",
+        "runtime": "Thực thi",
+        "plugins": "Plugin",
+        "system": "Hệ thống",
+        "operations": "Vận hành",
+        "config": "Cấu hình",
+        "security": "Bảo mật"
+      }
+    },
+    "shell": {
+      "placeholder": "Hỏi Zavorth",
+      "multilineHint": "Shift+Enter để thêm dòng mới",
+      "dailyHint": "Enter gửi. Shift+Enter thêm dòng. / mở lệnh. v chuyển giọng nói.",
+      "opsHint": "Tab chuyển khu vực. a phê duyệt. r từ chối. d hoãn. Ctrl+C dừng an toàn.",
+      "section": {
+        "approvals": "Phê duyệt",
+        "diffs": "Khác biệt",
+        "tasks": "Nhiệm vụ",
+        "memory": "Bộ nhớ",
+        "providers": "Nhà cung cấp",
+        "channels": "Kênh",
+        "voice": "Giọng nói",
+        "sandbox": "Hộp cát",
+        "logs": "Nhật ký"
+      }
+    },
     "command": {
       "zavorth": {
         "action": {
@@ -507,57 +537,27 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
         }
       }
     },
-    "help": {
-      "group": {
-        "channels": "Kênh",
-        "config": "Cấu hình",
-        "core": "Cơ bản",
-        "operations": "Vận hành",
-        "plugins": "Plugin",
-        "runtime": "Thực thi",
-        "security": "Bảo mật",
-        "system": "Hệ thống"
-      }
-    },
     "panel": {
-      "backupHint": "Chạy `zavorth backup create` để tạo bản sao lưu.",
-      "channelsHint": "Chạy `zavorth channels <name> pair` để ghép một kênh.",
-      "channelsStatus": "Danh mục kênh được cung cấp bởi đường dẫn gốc `zavorth channels`.",
-      "chatHint": "Chạy `zavorth chat` để khởi động giao diện chat terminal.",
       "chatStatus": "Phiên chat tương tác được khởi động bởi runtime tác nhân.",
-      "configHint": "Chạy `zavorth config setup` để mở trình hướng dẫn.",
-      "daemonHint": "Chạy `zavorth daemon start` để khởi động runtime 24/7.",
-      "daemonStatus": "Vòng đời daemon được cung cấp bởi đường dẫn gốc `zavorth daemon`.",
-      "docsHint": "Việc tạo tài liệu do dịch vụ docs đảm nhiệm.",
-      "doctorHint": "Chạy `zavorth doctor` để kiểm tra sức khỏe, mạng và cơ sở dữ liệu.",
-      "doctorStatus": "Chẩn đoán hệ thống đầy đủ được cung cấp bởi đường dẫn gốc `zavorth doctor`.",
-      "helpHint": "Chạy `zavorth <command>` hoặc nhấn / trong chat.",
-      "installHint": "Chạy `zavorth install plugins` hoặc `zavorth install skills` để quản lý tiện ích.",
+      "chatHint": "Chạy `zavorth chat` để khởi động giao diện chat terminal.",
+      "channelsStatus": "Danh mục kênh được cung cấp bởi đường dẫn gốc `zavorth channels`.",
+      "channelsHint": "Chạy `zavorth channels <name> pair` để ghép một kênh.",
       "memoryHint": "Tìm kiếm và kiểm tra bộ nhớ do dịch vụ mnemos đảm nhiệm.",
-      "networkHint": "Các nút lưới, vệ tinh và DNS được kiểm tra tại đây.",
-      "securityHint": "Chạy `zavorth secrets` hoặc `zavorth sandbox` để xem trạng thái trực tiếp.",
-      "securityStatus": "Trạng thái két và hộp cát được cung cấp bởi các đường dẫn bảo mật gốc.",
+      "installHint": "Chạy `zavorth install plugins` hoặc `zavorth install skills` để quản lý tiện ích.",
+      "daemonStatus": "Vòng đời daemon được cung cấp bởi đường dẫn gốc `zavorth daemon`.",
+      "daemonHint": "Chạy `zavorth daemon start` để khởi động runtime 24/7.",
+      "doctorStatus": "Chẩn đoán hệ thống đầy đủ được cung cấp bởi đường dẫn gốc `zavorth doctor`.",
+      "doctorHint": "Chạy `zavorth doctor` để kiểm tra sức khỏe, mạng và cơ sở dữ liệu.",
       "tasksHint": "Bảng nhiệm vụ, luồng công việc, mục tiêu và cron được quản lý tại đây.",
-      "versionHint": "Chạy `zavorth doctor` để chẩn đoán hệ thống đầy đủ.",
-      "versionStatus": "Phiên bản sản phẩm được báo cáo bởi đường dẫn gốc `zavorth --version`."
-    },
-    "shell": {
-      "dailyHint": "Enter gửi. Shift+Enter thêm dòng. / mở lệnh. v chuyển giọng nói.",
-      "multilineHint": "Shift+Enter để thêm dòng mới",
-      "opsHint": "Tab chuyển khu vực. a phê duyệt. r từ chối. d hoãn. Ctrl+C dừng an toàn.",
-      "placeholder": "Hỏi Zavorth",
-      "section": {
-        "approvals": "Phê duyệt",
-        "channels": "Kênh",
-        "chat": "Chat",
-        "diffs": "Khác biệt",
-        "logs": "Nhật ký",
-        "memory": "Bộ nhớ",
-        "providers": "Nhà cung cấp",
-        "sandbox": "Hộp cát",
-        "tasks": "Nhiệm vụ",
-        "voice": "Giọng nói"
-      }
+      "configHint": "Chạy `zavorth config setup` để mở trình hướng dẫn.",
+      "securityStatus": "Trạng thái két và hộp cát được cung cấp bởi các đường dẫn bảo mật gốc.",
+      "securityHint": "Chạy `zavorth secrets` hoặc `zavorth sandbox` để xem trạng thái trực tiếp.",
+      "networkHint": "Các nút lưới, vệ tinh và DNS được kiểm tra tại đây.",
+      "docsHint": "Việc tạo tài liệu do dịch vụ docs đảm nhiệm.",
+      "backupHint": "Chạy `zavorth backup create` để tạo bản sao lưu.",
+      "helpHint": "Chạy `zavorth <command>` hoặc nhấn / trong chat.",
+      "versionStatus": "Phiên bản sản phẩm được báo cáo bởi đường dẫn gốc `zavorth --version`.",
+      "versionHint": "Chạy `zavorth doctor` để chẩn đoán hệ thống đầy đủ."
     }
   }
 });

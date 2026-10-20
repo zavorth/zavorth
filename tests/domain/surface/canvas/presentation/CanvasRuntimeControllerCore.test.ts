@@ -5,19 +5,19 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { CanvasRuntimeControllerCore } from '../../../../../src/domain/surface/canvas/presentation/CanvasRuntimeControllerCore.js';
+import { CanvasRuntimeControllerCore } from '../../../../../src/presentation/surface/canvas/CanvasRuntimeControllerCore.js';
 import type {
   CanvasRuntimeTelemetryEntry,
   CanvasRuntimeError,
   CanvasConsoleEntry,
 } from '../../../../../src/domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
-import type { CanvasRuntimeBridgeHandle } from '../../../../../src/domain/surface/canvas/presentation/CanvasRuntimeControllerCore.js';
+import type { CanvasRuntimeBridgeHandle } from '../../../../../src/presentation/surface/canvas/CanvasRuntimeControllerCore.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../src/domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 import type {
   CanvasEditorCodeHealInput,
   CanvasEditorCodeHealResult,
 } from '../../../../../src/domain/surface/canvas/application/services/CanvasEditorCodeHealService.js';
-import { resolveCanvasLocaleFromCatalog } from '../../../../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+import { resolveCanvasLocaleFromCatalog } from '../../../../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
 
 const healedDocumentPayload = {
   schemaVersion: '1.0.0',

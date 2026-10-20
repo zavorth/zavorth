@@ -238,7 +238,9 @@ export class SandboxExecutionService {
       language: input.language,
       timeoutMs: input.timeoutMs,
       env: input.env,
-    }, input.preferredLevel || 'auto');
+    }, input.preferredLevel || 'auto', {
+      allowTrustedLocalJail: input.allowTrustedLocalJail === true,
+    });
   }
 
   private profileToPreferredLevel(

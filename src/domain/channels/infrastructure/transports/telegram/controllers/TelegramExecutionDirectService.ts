@@ -1,9 +1,11 @@
+import { v4 as uuidv4 } from 'uuid';
 import { config } from '../../../../../../config/index.js';
 import { ExecutionRequest } from '../../../../../../contracts/ExecutionContract.js';
+import type { Plan } from '../../../../../../contracts/PlanContract.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
+import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import { ZavorthBridgeCliAdapter } from '../../../../../../agents/ZavorthBridgeCliAdapter.js';
 import { CodexCliAdapter } from '../../../../../../agents/CodexCliAdapter.js';
-import { LocalExecutor } from '../../../../../../execution/LocalExecutor.js';
 import { ExternalExecutor } from '../../../../../../execution/ExternalExecutor.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { logger } from '../../../../../../logger.js';
@@ -25,6 +27,7 @@ type PolicyEngineLike = {
 
 export type TelegramExecutionDirectServiceDeps = {
   auditLogger: AuditLogger;
+  executionGateway: ExecutionGateway;
   storeExecutionResult: StoreExecutionResultFn;
   formatExecutionOutput: FormatExecutionOutputFn;
 };
@@ -142,20 +145,63 @@ export class TelegramExecutionDirectService {
       };
     }
 
-    const localExecutor = new LocalExecutor();
-    const result = await localExecutor.executeDirect(task, [command], workspace, isDryRun);
+    const decision = await this.deps.executionGateway.submit(
+      task,
+      this.buildDirectShellPlan(task, command, workspace),
+      isDryRun,
+    );
 
     if (isDryRun) {
       return {
-        output: `Simulation completed.\nWorkspace: ${workspace}\nCommand: ${command}`,
-        success: true,
+        output: decision.allowed
+          ? `Simulation completed.\nWorkspace: ${workspace}\nCommand: ${command}`
+          : `ExecutionGateway blocked the simulation.\nReason: ${decision.reason}`,
+        success: decision.allowed,
       };
     }
 
-    this.deps.storeExecutionResult(task, result);
+    if (!decision.allowed || !decision.execution_result) {
+      return {
+        output: `ExecutionGateway blocked execution.\nReason: ${decision.reason}`,
+        success: false,
+      };
+    }
+
+    this.deps.storeExecutionResult(task, decision.execution_result);
     return {
-      output: this.deps.formatExecutionOutput('Local shell', workspace, result),
-      success: result.success,
+      output: this.deps.formatExecutionOutput('Local shell', workspace, decision.execution_result),
+      success: decision.execution_result.success,
+    };
+  }
+
+  private buildDirectShellPlan(task: Task, command: string, workspace: string): Plan {
+    return {
+      plan_id: `direct-shell-${task.task_id}-${uuidv4()}`,
+      task_id: task.task_id,
+      objective: command,
+      context: 'Direct Telegram shell request routed through ExecutionGateway.',
+      assumptions: [],
+      executor_recommendation: 'local',
+      workspace_recommendation: workspace,
+      risk_level: Number(task.risk_level) || 1,
+      requires_approval: task.requires_approval && task.approval_status !== 'approved',
+      steps: [
+        {
+          step_id: 'direct-shell-1',
+          type: 'exec',
+          description: command,
+          tool: null,
+          args: null,
+          command,
+          file_targets: [],
+          expected_output: null,
+          sensitive: false,
+        },
+      ],
+      validation_steps: [],
+      success_condition: 'Command exits successfully.',
+      rollback_condition: null,
+      notes: ['Routed through ExecutionGateway; no direct LocalExecutor bypass.'],
     };
   }
 }

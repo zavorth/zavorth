@@ -6,36 +6,6 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ru: LocalizationCatalog = overlayOnEnglish({
-  "native": {
-    "panelChannels": "Каналы Zavorth",
-    "envReadiness": "Готовность окружения (токены присутствуют, значения скрыты):",
-    "nextSteps": "Дальнейшие шаги:",
-    "tokenEnvSet": "токен окружения задан",
-    "notSet": "не задан",
-    "channelManifests": "Манифесты возможностей (с тегом канала):",
-    "noChannelManifests": "Манифесты возможностей с тегом канала не найдены.",
-    "tagline": "Локально-ориентированная управляемая среда ИИ-агента",
-    "usage": "Использование:",
-    "usageHome": "главная страница продукта (офлайн)",
-    "usageCapability": "запустить возможность",
-    "usageCode": "открыть Code TUI",
-    "usageHelp": "этот экран",
-    "usageVersion": "вывести версию",
-    "quickStart": "Быстрый старт:",
-    "qsDoctor": "диагностика готовности терминала",
-    "qsSetup": "настроить провайдеров и доверие",
-    "qsStart": "запустить управляемую среду",
-    "qsProviders": "статус провайдера",
-    "qsHome": "краткий статус и следующий шаг",
-    "qsCapabilities": "полный список команд",
-    "codeTui": "Code TUI:",
-    "codeShell": "оболочка для кодинга (интерактивная)",
-    "codeVersion": "версия Code TUI",
-    "commands": "Команды:",
-    "moreCount": "+{count} ещё",
-    "more": "Ещё: zavorth capabilities",
-    "panelHelp": "Справка Zavorth"
-  },
   "common": {
     "save": "Сохранить",
     "saving": "Сохранение...",
@@ -367,7 +337,8 @@ export const ru: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Одобрить навсегда"
         },
         "reject": "✗ Отклонить"
-      }
+      },
+      "queueTitle": "Ожидают подтверждения ({count})"
     },
     "selfmod": {
       "apply": {
@@ -388,92 +359,152 @@ export const ru: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Глубокая проверка заблокировала изменение для {path}.",
         "inform_goal": "Опишите цель, которую должен достичь selfmod.",
         "no_safe_files": "Для этой цели не найдено безопасных файлов для изменения.",
-        "no_registry": "Предпросмотр записан. В этой среде исполнения нет центрального реестра согласований, поэтому здесь нечего утверждать."
+        "no_registry": "Превью сохранено. Этот runtime не имеет центрального реестра подтверждений, поэтому здесь нечего решать."
       }
     }
   },
+  "native": {
+    "tagline": "Средa выполнения ИИ-агентов с приоритетом локального управления",
+    "usage": "Использование:",
+    "usageHome": "домашняя страница продукта (оффлайн)",
+    "usageCapability": "запустить возможность",
+    "usageCode": "открыть Code TUI",
+    "usageHelp": "этот экран",
+    "usageVersion": "вывести версию",
+    "quickStart": "Быстрый старт:",
+    "qsDoctor": "диагностика готовности терминала",
+    "qsSetup": "настройка провайдеров и доверия",
+    "qsStart": "запустить управляемую среду",
+    "qsProviders": "статус провайдеров",
+    "qsHome": "краткий статус и следующий шаг",
+    "qsCapabilities": "полный список команд",
+    "codeShell": "редактор кода (интерактивный)",
+    "codeVersion": "версия TUI",
+    "commands": "Команды:",
+    "moreCount": "+{count} ещё",
+    "more": "Дополнительно: возможности zavorth",
+    "panelHelp": "Zavorth справка",
+    "panelChannels": "Zavorth каналы",
+    "envReadiness": "Готовность среды (токены присутствуют, значения скрыты):",
+    "nextSteps": "Далее:",
+    "tokenEnvSet": "токен окружения задан",
+    "notSet": "не задано",
+    "channelManifests": "Манифесты возможностей (channel-tagged):",
+    "noChannelManifests": "Манифесты возможностей channel-tagged не найдены.",
+    "codeTui": "Код TUI:"
+  },
   "command": {
-    "backup": {
-      "description": "Резервная копия",
-      "reset": "Сбросить состояние"
-    },
-    "channels": {
-      "description": "Подключённые каналы",
-      "doctor": "Диагностика каналов",
-      "gateway": "Шлюз канала",
-      "message": "Отправить сообщение в канал",
-      "pair": "Связать канал",
-      "status": "Статус каналов",
-      "webhooks": "Вебхуки канала"
+    "home": {
+      "description": "Краткий статус и следующий шаг"
     },
     "chat": {
       "description": "Чат с агентом"
     },
-    "config": {
-      "description": "Конфигурация",
-      "locale": "Языковые настройки",
-      "rules": "Правила",
-      "setup": "Мастер настройки",
-      "skin": "Внешний вид"
-    },
-    "daemon": {
-      "deploy": "Развернуть демон",
-      "description": "Жизненный цикл демона",
-      "start": "Запустить демон",
-      "status": "Статус демона",
-      "stop": "Остановить демон"
-    },
-    "docs": {
-      "description": "Документация"
-    },
-    "doctor": {
-      "description": "Диагностика системы",
-      "dns": "Проверка DNS",
-      "explain": "Объяснить проверку",
-      "proxy": "Проверка прокси"
-    },
-    "help": {
-      "description": "Справка по командам"
-    },
-    "home": {
-      "description": "Краткий статус и следующий шаг"
-    },
-    "install": {
-      "browse": "Обзор дополнений",
-      "description": "Установить дополнения",
-      "packages": "Управление пакетами",
-      "plugins": "Управление плагинами",
-      "skills": "Управление навыками"
+    "channels": {
+      "description": "Подключённые каналы",
+      "pair": "Связать канал",
+      "status": "Статус каналов",
+      "doctor": "Диагностика каналов",
+      "message": "Отправить сообщение в канал",
+      "webhooks": "Вебхуки канала",
+      "gateway": "Шлюз канала"
     },
     "memory": {
       "description": "Слой памяти",
       "search": "Поиск в памяти"
+    },
+    "install": {
+      "description": "Установить дополнения",
+      "plugins": "Управление плагинами",
+      "skills": "Управление навыками",
+      "packages": "Управление пакетами",
+      "browse": "Обзор дополнений"
+    },
+    "daemon": {
+      "description": "Жизненный цикл демона",
+      "start": "Запустить демон",
+      "stop": "Остановить демон",
+      "status": "Статус демона",
+      "deploy": "Развернуть демон"
+    },
+    "doctor": {
+      "description": "Диагностика системы",
+      "explain": "Объяснить проверку",
+      "dns": "Проверка DNS",
+      "proxy": "Проверка прокси"
+    },
+    "tasks": {
+      "description": "Задачи и автоматизация",
+      "board": "Доска задач",
+      "workflows": "Рабочие процессы",
+      "goals": "Цели",
+      "cron": "Запланированные задачи",
+      "swarm": "Параллельная работа"
+    },
+    "config": {
+      "description": "Конфигурация",
+      "setup": "Мастер настройки",
+      "locale": "Языковые настройки",
+      "skin": "Внешний вид",
+      "rules": "Правила"
+    },
+    "security": {
+      "description": "Безопасность",
+      "secrets": "Секреты",
+      "sandbox": "Песочница",
+      "pairing": "Сопряжение",
+      "qr": "QR-коды"
     },
     "network": {
       "description": "Сеть",
       "nodes": "Узлы сети",
       "satellite": "Спутник"
     },
-    "security": {
-      "description": "Безопасность",
-      "pairing": "Сопряжение",
-      "qr": "QR-коды",
-      "sandbox": "Песочница",
-      "secrets": "Секреты"
+    "docs": {
+      "description": "Документация"
     },
-    "tasks": {
-      "board": "Доска задач",
-      "cron": "Запланированные задачи",
-      "description": "Задачи и автоматизация",
-      "goals": "Цели",
-      "swarm": "Параллельная работа",
-      "workflows": "Рабочие процессы"
+    "backup": {
+      "description": "Резервная копия",
+      "reset": "Сбросить состояние"
+    },
+    "help": {
+      "description": "Справка по командам"
     },
     "version": {
       "description": "Версия продукта"
     }
   },
   "cli": {
+    "help": {
+      "group": {
+        "core": "Основные",
+        "channels": "Каналы",
+        "runtime": "Выполнение",
+        "plugins": "Плагины",
+        "system": "Система",
+        "operations": "Операции",
+        "config": "Конфигурация",
+        "security": "Безопасность"
+      }
+    },
+    "shell": {
+      "placeholder": "Спросите Zavorth",
+      "multilineHint": "Shift+Enter для новой строки",
+      "dailyHint": "Enter отправляет. Shift+Enter добавляет строку. / открывает команды. v переключает голос.",
+      "opsHint": "Tab переключает разделы. a одобряет. r отклоняет. d откладывает. Ctrl+C безопасно прерывает.",
+      "section": {
+        "chat": "Чат",
+        "approvals": "Одобрения",
+        "diffs": "Изменения",
+        "tasks": "Задачи",
+        "memory": "Память",
+        "providers": "Провайдеры",
+        "channels": "Каналы",
+        "voice": "Голос",
+        "sandbox": "Песочница",
+        "logs": "Журналы"
+      }
+    },
     "command": {
       "zavorth": {
         "action": {
@@ -508,57 +539,27 @@ export const ru: LocalizationCatalog = overlayOnEnglish({
         }
       }
     },
-    "help": {
-      "group": {
-        "channels": "Каналы",
-        "config": "Конфигурация",
-        "core": "Основные",
-        "operations": "Операции",
-        "plugins": "Плагины",
-        "runtime": "Выполнение",
-        "security": "Безопасность",
-        "system": "Система"
-      }
-    },
     "panel": {
-      "backupHint": "Выполните `zavorth backup create`, чтобы создать снимок.",
-      "channelsHint": "Выполните `zavorth channels <name> pair`, чтобы связать канал.",
-      "channelsStatus": "Список каналов предоставляется собственным путём `zavorth channels`.",
-      "chatHint": "Выполните `zavorth chat`, чтобы запустить терминальный чат.",
       "chatStatus": "Интерактивный сеанс чата запускается средой агента.",
-      "configHint": "Выполните `zavorth config setup` для мастера настройки.",
-      "daemonHint": "Выполните `zavorth daemon start`, чтобы запустить режим 24/7.",
-      "daemonStatus": "Жизненный цикл демона предоставляется собственным путём `zavorth daemon`.",
-      "docsHint": "Генерация документации выполняется службой docs.",
-      "doctorHint": "Выполните `zavorth doctor` для проверок здоровья, сети и базы данных.",
-      "doctorStatus": "Полная диагностика системы предоставляется собственным путём `zavorth doctor`.",
-      "helpHint": "Выполните `zavorth <command>` или нажмите / в чате.",
-      "installHint": "Выполните `zavorth install plugins` или `zavorth install skills` для управления дополнениями.",
+      "chatHint": "Выполните `zavorth chat`, чтобы запустить терминальный чат.",
+      "channelsStatus": "Список каналов предоставляется собственным путём `zavorth channels`.",
+      "channelsHint": "Выполните `zavorth channels <name> pair`, чтобы связать канал.",
       "memoryHint": "Поиск и осмотр памяти выполняются службой mnemos.",
-      "networkHint": "Узлы сети, спутники и DNS проверяются здесь.",
-      "securityHint": "Выполните `zavorth secrets` или `zavorth sandbox` для текущего статуса.",
-      "securityStatus": "Статус хранилища и песочницы предоставляется собственными путями безопасности.",
+      "installHint": "Выполните `zavorth install plugins` или `zavorth install skills` для управления дополнениями.",
+      "daemonStatus": "Жизненный цикл демона предоставляется собственным путём `zavorth daemon`.",
+      "daemonHint": "Выполните `zavorth daemon start`, чтобы запустить режим 24/7.",
+      "doctorStatus": "Полная диагностика системы предоставляется собственным путём `zavorth doctor`.",
+      "doctorHint": "Выполните `zavorth doctor` для проверок здоровья, сети и базы данных.",
       "tasksHint": "Доски задач, рабочие процессы, цели и cron управляются здесь.",
-      "versionHint": "Выполните `zavorth doctor` для полной диагностики системы.",
-      "versionStatus": "Версия продукта сообщается собственным путём `zavorth --version`."
-    },
-    "shell": {
-      "dailyHint": "Enter отправляет. Shift+Enter добавляет строку. / открывает команды. v переключает голос.",
-      "multilineHint": "Shift+Enter для новой строки",
-      "opsHint": "Tab переключает разделы. a одобряет. r отклоняет. d откладывает. Ctrl+C безопасно прерывает.",
-      "placeholder": "Спросите Zavorth",
-      "section": {
-        "approvals": "Одобрения",
-        "channels": "Каналы",
-        "chat": "Чат",
-        "diffs": "Изменения",
-        "logs": "Журналы",
-        "memory": "Память",
-        "providers": "Провайдеры",
-        "sandbox": "Песочница",
-        "tasks": "Задачи",
-        "voice": "Голос"
-      }
+      "configHint": "Выполните `zavorth config setup` для мастера настройки.",
+      "securityStatus": "Статус хранилища и песочницы предоставляется собственными путями безопасности.",
+      "securityHint": "Выполните `zavorth secrets` или `zavorth sandbox` для текущего статуса.",
+      "networkHint": "Узлы сети, спутники и DNS проверяются здесь.",
+      "docsHint": "Генерация документации выполняется службой docs.",
+      "backupHint": "Выполните `zavorth backup create`, чтобы создать снимок.",
+      "helpHint": "Выполните `zavorth <command>` или нажмите / в чате.",
+      "versionStatus": "Версия продукта сообщается собственным путём `zavorth --version`.",
+      "versionHint": "Выполните `zavorth doctor` для полной диагностики системы."
     }
   }
 });

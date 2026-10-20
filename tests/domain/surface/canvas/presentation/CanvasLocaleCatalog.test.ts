@@ -4,8 +4,8 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { CANVAS_LOCALE_CATALOG, resolveCanvasLocaleFromCatalog } from '../../../../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
-import type { CanvasLocaleStrings } from '../../../../../src/domain/surface/canvas/presentation/localeStrings.js';
+import { CANVAS_LOCALE_CATALOG, resolveCanvasLocaleFromCatalog } from '../../../../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
+import type { CanvasLocaleStrings } from '../../../../../src/presentation/surface/canvas/localeStrings.js';
 
 describe('CanvasLocaleCatalog - per-language resolution', () => {
   it('resolves pt-BR with Portuguese strings', () => {

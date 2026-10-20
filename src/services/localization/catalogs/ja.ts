@@ -6,36 +6,6 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const ja: LocalizationCatalog = overlayOnEnglish({
-  "native": {
-    "panelChannels": "Zavorthチャンネル",
-    "envReadiness": "環境の準備状況(トークンは存在、値は非表示):",
-    "nextSteps": "次のステップ:",
-    "tokenEnvSet": "トークン環境設定済み",
-    "notSet": "未設定",
-    "channelManifests": "ケイパビリティマニフェスト(チャンネルタグ付き):",
-    "noChannelManifests": "チャンネルタグ付きケイパビリティマニフェストが見つかりません。",
-    "tagline": "ローカルファーストのガバンドAIエージェントランタイム",
-    "usage": "使用方法:",
-    "usageHome": "製品ホーム(オフライン)",
-    "usageCapability": "ケイパビリティを実行",
-    "usageCode": "Code TUIを開く",
-    "usageHelp": "この画面",
-    "usageVersion": "バージョンを表示",
-    "quickStart": "クイックスタート:",
-    "qsDoctor": "ターミナルの準備状況を診断",
-    "qsSetup": "プロバイダーと信頼を設定",
-    "qsStart": "ガバンドランタイムを開始",
-    "qsProviders": "プロバイダー状態",
-    "qsHome": "短縮ステータスと次のステップ",
-    "qsCapabilities": "コマンド全一覧",
-    "codeTui": "Code TUI:",
-    "codeShell": "コーディングシェル(対話式)",
-    "codeVersion": "Code TUIバージョン",
-    "commands": "コマンド:",
-    "moreCount": "+{count}件",
-    "more": "詳細: zavorth capabilities",
-    "panelHelp": "Zavorthヘルプ"
-  },
   "common": {
     "save": "保存",
     "saving": "保存中...",
@@ -367,7 +337,8 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ 永続的に承認"
         },
         "reject": "✗ 拒否"
-      }
+      },
+      "queueTitle": "承認保留中 ({count})"
     },
     "selfmod": {
       "apply": {
@@ -388,92 +359,152 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "ディープ検証により {path} への変更がブロックされました。",
         "inform_goal": "selfmod で達成したい目標を説明してください。",
         "no_safe_files": "この目標に対して安全に変更できるファイルが見つかりませんでした。",
-        "no_registry": "プレビューを記録しました。このランタイムには承認の中央レジストリがないため、ここで判断すべきことはありません。"
+        "no_registry": "プレビューが記録されました。このランタイムには中央承認レジストリがないため、ここでは決定するものは何もありません。"
       }
     }
   },
+  "native": {
+    "tagline": "ローカルファースト管理AIエージェントランタイム",
+    "usage": "使用方法:",
+    "usageHome": "プロダクトホーム（オフライン）",
+    "usageCapability": "ケイパビリティを実行",
+    "usageCode": "Code TUIを開く",
+    "usageHelp": "この画面",
+    "usageVersion": "バージョンを表示",
+    "quickStart": "クイックスタート:",
+    "qsDoctor": "ターミナルの準備状況を診断",
+    "qsSetup": "プロバイダーと信頼を設定",
+    "qsStart": "ガバンドランタイムを開始",
+    "qsProviders": "プロバイダー状態",
+    "qsHome": "簡易ステータスと次のステップ",
+    "qsCapabilities": "コマンド全一覧",
+    "codeShell": "コーディングシェル（インタラクティブ）",
+    "codeVersion": "コード TUI バージョン",
+    "commands": "コマンド:",
+    "moreCount": "+{count} さらに",
+    "more": "詳細: zavorth 機能",
+    "panelHelp": "Zavorth ヘルプ",
+    "panelChannels": "Zavorth チャンネル",
+    "envReadiness": "環境準備状況（トークンは存在、値は非表示）:",
+    "nextSteps": "次のステップ:",
+    "tokenEnvSet": "トークン環境設定済み",
+    "notSet": "未設定",
+    "channelManifests": "機能マニフェスト (channel-tagged):",
+    "noChannelManifests": "channel-tagged 機能マニフェストは見つかりませんでした。",
+    "codeTui": "コード TUI:"
+  },
   "command": {
-    "backup": {
-      "description": "バックアップ",
-      "reset": "状態をリセット"
-    },
-    "channels": {
-      "description": "接続済みチャンネル",
-      "doctor": "チャンネル診断",
-      "gateway": "チャンネルゲートウェイ",
-      "message": "チャンネルメッセージを送信",
-      "pair": "チャンネルをペアリング",
-      "status": "チャンネル状態",
-      "webhooks": "チャンネルWebhook"
+    "home": {
+      "description": "簡易ステータスと次のステップ"
     },
     "chat": {
       "description": "エージェントとチャット"
     },
-    "config": {
-      "description": "設定",
-      "locale": "言語設定",
-      "rules": "ルール",
-      "setup": "ガイド付きセットアップ",
-      "skin": "外観"
-    },
-    "daemon": {
-      "deploy": "デーモンをデプロイ",
-      "description": "デーモンライフサイクル",
-      "start": "デーモンを起動",
-      "status": "デーモン状態",
-      "stop": "デーモンを停止"
-    },
-    "docs": {
-      "description": "ドキュメント"
-    },
-    "doctor": {
-      "description": "システム診断",
-      "dns": "DNSチェック",
-      "explain": "チェックの説明",
-      "proxy": "プロキシチェック"
-    },
-    "help": {
-      "description": "コマンドヘルプ"
-    },
-    "home": {
-      "description": "簡易ステータスと次のステップ"
-    },
-    "install": {
-      "browse": "アドオンを閲覧",
-      "description": "アドオンをインストール",
-      "packages": "パッケージを管理",
-      "plugins": "プラグインを管理",
-      "skills": "スキルを管理"
+    "channels": {
+      "description": "接続済みチャンネル",
+      "pair": "チャンネルをペアリング",
+      "status": "チャンネル状態",
+      "doctor": "チャンネル診断",
+      "message": "チャンネルメッセージを送信",
+      "webhooks": "チャンネルWebhook",
+      "gateway": "チャンネルゲートウェイ"
     },
     "memory": {
       "description": "メモリ層",
       "search": "メモリを検索"
+    },
+    "install": {
+      "description": "アドオンをインストール",
+      "plugins": "プラグインを管理",
+      "skills": "スキルを管理",
+      "packages": "パッケージを管理",
+      "browse": "アドオンを閲覧"
+    },
+    "daemon": {
+      "description": "デーモンライフサイクル",
+      "start": "デーモンを起動",
+      "stop": "デーモンを停止",
+      "status": "デーモン状態",
+      "deploy": "デーモンをデプロイ"
+    },
+    "doctor": {
+      "description": "システム診断",
+      "explain": "チェックの説明",
+      "dns": "DNSチェック",
+      "proxy": "プロキシチェック"
+    },
+    "tasks": {
+      "description": "タスクと自動化",
+      "board": "タスクボード",
+      "workflows": "ワークフロー",
+      "goals": "目標",
+      "cron": "スケジュールされたタスク",
+      "swarm": "並列作業"
+    },
+    "config": {
+      "description": "設定",
+      "setup": "ガイド付きセットアップ",
+      "locale": "言語設定",
+      "skin": "外観",
+      "rules": "ルール"
+    },
+    "security": {
+      "description": "セキュリティ",
+      "secrets": "シークレット",
+      "sandbox": "サンドボックス",
+      "pairing": "ペアリング",
+      "qr": "QRコード"
     },
     "network": {
       "description": "ネットワーク",
       "nodes": "メッシュノード",
       "satellite": "衛星"
     },
-    "security": {
-      "description": "セキュリティ",
-      "pairing": "ペアリング",
-      "qr": "QRコード",
-      "sandbox": "サンドボックス",
-      "secrets": "シークレット"
+    "docs": {
+      "description": "ドキュメント"
     },
-    "tasks": {
-      "board": "タスクボード",
-      "cron": "スケジュールされたタスク",
-      "description": "タスクと自動化",
-      "goals": "目標",
-      "swarm": "並列作業",
-      "workflows": "ワークフロー"
+    "backup": {
+      "description": "バックアップ",
+      "reset": "状態をリセット"
+    },
+    "help": {
+      "description": "コマンドヘルプ"
     },
     "version": {
       "description": "製品バージョン"
     }
   },
   "cli": {
+    "help": {
+      "group": {
+        "core": "基本",
+        "channels": "チャンネル",
+        "runtime": "実行",
+        "plugins": "プラグイン",
+        "system": "システム",
+        "operations": "運用",
+        "config": "設定",
+        "security": "セキュリティ"
+      }
+    },
+    "shell": {
+      "placeholder": "Zavorthに質問",
+      "multilineHint": "Shift+Enterで新しい行",
+      "dailyHint": "Enterで送信。Shift+Enterで改行。/でコマンドを開きます。vで音声を切り替え。",
+      "opsHint": "Tabでセクション切替。aは承認、rは拒否、dは保留、Ctrl+Cは安全に割り込みます。",
+      "section": {
+        "chat": "チャット",
+        "approvals": "承認",
+        "diffs": "差分",
+        "tasks": "タスク",
+        "memory": "メモリ",
+        "providers": "プロバイダ",
+        "channels": "チャンネル",
+        "voice": "音声",
+        "sandbox": "サンドボックス",
+        "logs": "ログ"
+      }
+    },
     "command": {
       "zavorth": {
         "action": {
@@ -508,57 +539,27 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
         }
       }
     },
-    "help": {
-      "group": {
-        "channels": "チャンネル",
-        "config": "設定",
-        "core": "基本",
-        "operations": "運用",
-        "plugins": "プラグイン",
-        "runtime": "実行",
-        "security": "セキュリティ",
-        "system": "システム"
-      }
-    },
     "panel": {
-      "backupHint": "`zavorth backup create` を実行してスナップショットを作成します。",
-      "channelsHint": "`zavorth channels <name> pair` を実行してチャンネルをペアリングします。",
-      "channelsStatus": "チャンネル一覧はネイティブの `zavorth channels` パスから提供されます。",
-      "chatHint": "`zavorth chat` を実行してターミナルチャットを開始します。",
       "chatStatus": "インタラクティブチャットセッションはエージェントランタイムによって起動されます。",
-      "configHint": "`zavorth config setup` を実行してガイド付きウィザードを開きます。",
-      "daemonHint": "`zavorth daemon start` を実行して24/7ランタイムを起動します。",
-      "daemonStatus": "デーモンライフサイクルはネイティブの `zavorth daemon` パスから提供されます。",
-      "docsHint": "ドキュメントの生成はdocsサービスが行います。",
-      "doctorHint": "`zavorth doctor` を実行してヘルス、ネットワーク、データベースをチェックします。",
-      "doctorStatus": "システム全体の診断はネイティブの `zavorth doctor` パスから提供されます。",
-      "helpHint": "`zavorth <command>` を実行するか、チャット内で / を押します。",
-      "installHint": "`zavorth install plugins` または `zavorth install skills` を実行してアドオンを管理します。",
+      "chatHint": "`zavorth chat` を実行してターミナルチャットを開始します。",
+      "channelsStatus": "チャンネル一覧はネイティブの `zavorth channels` パスから提供されます。",
+      "channelsHint": "`zavorth channels <name> pair` を実行してチャンネルをペアリングします。",
       "memoryHint": "メモリの検索と検査はmnemosサービスが行います。",
-      "networkHint": "メッシュノード、衛星、DNSはここで検査されます。",
-      "securityHint": "`zavorth secrets` または `zavorth sandbox` を実行してライブ状態を確認します。",
-      "securityStatus": "ヴォールトとサンドボックスの状態はネイティブのセキュリティパスから提供されます。",
+      "installHint": "`zavorth install plugins` または `zavorth install skills` を実行してアドオンを管理します。",
+      "daemonStatus": "デーモンライフサイクルはネイティブの `zavorth daemon` パスから提供されます。",
+      "daemonHint": "`zavorth daemon start` を実行して24/7ランタイムを起動します。",
+      "doctorStatus": "システム全体の診断はネイティブの `zavorth doctor` パスから提供されます。",
+      "doctorHint": "`zavorth doctor` を実行してヘルス、ネットワーク、データベースをチェックします。",
       "tasksHint": "タスクボード、ワークフロー、目標、cronはここで管理されます。",
-      "versionHint": "`zavorth doctor` を実行してシステム全体の診断を受けます。",
-      "versionStatus": "製品バージョンはネイティブの `zavorth --version` パスから報告されます。"
-    },
-    "shell": {
-      "dailyHint": "Enterで送信。Shift+Enterで改行。/でコマンドを開きます。vで音声を切り替え。",
-      "multilineHint": "Shift+Enterで新しい行",
-      "opsHint": "Tabでセクション切替。aは承認、rは拒否、dは保留、Ctrl+Cは安全に割り込みます。",
-      "placeholder": "Zavorthに質問",
-      "section": {
-        "approvals": "承認",
-        "channels": "チャンネル",
-        "chat": "チャット",
-        "diffs": "差分",
-        "logs": "ログ",
-        "memory": "メモリ",
-        "providers": "プロバイダ",
-        "sandbox": "サンドボックス",
-        "tasks": "タスク",
-        "voice": "音声"
-      }
+      "configHint": "`zavorth config setup` を実行してガイド付きウィザードを開きます。",
+      "securityStatus": "ヴォールトとサンドボックスの状態はネイティブのセキュリティパスから提供されます。",
+      "securityHint": "`zavorth secrets` または `zavorth sandbox` を実行してライブ状態を確認します。",
+      "networkHint": "メッシュノード、衛星、DNSはここで検査されます。",
+      "docsHint": "ドキュメントの生成はdocsサービスが行います。",
+      "backupHint": "`zavorth backup create` を実行してスナップショットを作成します。",
+      "helpHint": "`zavorth <command>` を実行するか、チャット内で / を押します。",
+      "versionStatus": "製品バージョンはネイティブの `zavorth --version` パスから報告されます。",
+      "versionHint": "`zavorth doctor` を実行してシステム全体の診断を受けます。"
     }
   }
 });

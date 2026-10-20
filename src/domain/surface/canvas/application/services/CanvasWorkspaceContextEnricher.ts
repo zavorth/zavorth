@@ -10,7 +10,7 @@
  */
 
 import type { CanvasDocument, CanvasNode } from '../../domain/CanvasNodeSchemas.js';
-import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../presentation/nodes/diagnostic.js';
+import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../../../../presentation/surface/canvas/nodes/diagnostic.js';
 
 export interface CanvasWorkspaceContextInput {
   /** The current canvas document (or a bare node list) when editing incrementally. */

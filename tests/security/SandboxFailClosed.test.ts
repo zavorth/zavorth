@@ -17,22 +17,27 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('sandbox fail-closed execution', () => {
-  it('cascades to fallback runtimes when the preferred microvm runtime is unavailable', async () => {
+  it('fails closed when the preferred microvm runtime is unavailable', async () => {
     const microvm = fakeRuntime('microvm', false);
     const container = fakeRuntime('container', true);
     const wasm = fakeRuntime('wasm', true);
     const localJail = fakeRuntime('local-jail', true);
     const engine = buildEngine({ microvm, container, wasm, localJail });
 
-    // Engine cascades: microvm unavailable -> tries container -> succeeds
-    const result = await engine.executeSecurely(request(), 'microvm');
-    expect(result.securityLevel).toBe('container');
+    // Fail closed: microvm unavailable -> no weaker isolation may run.
+    await expect(engine.executeSecurely(request(), 'microvm')).rejects.toMatchObject({
+      name: 'SandboxUnavailableException',
+      code: 'SANDBOX_UNAVAILABLE',
+      requestedLevel: 'microvm',
+    });
 
     expect(microvm.execute).not.toHaveBeenCalled();
-    expect(container.execute).toHaveBeenCalledTimes(1);
+    expect(container.execute).not.toHaveBeenCalled();
+    expect(wasm.execute).not.toHaveBeenCalled();
+    expect(localJail.execute).not.toHaveBeenCalled();
   });
 
-  it('cascades through all fallbacks when a runtime fails during execution', async () => {
+  it('fails closed when the required container runtime fails during execution', async () => {
     const executionFailure = new Error('container runtime failed after start');
     const container = fakeRuntime('container', true, executionFailure);
     const microvm = fakeRuntime('microvm', true);
@@ -40,13 +45,57 @@ describe('sandbox fail-closed execution', () => {
     const localJail = fakeRuntime('local-jail', true);
     const engine = buildEngine({ microvm, container, wasm, localJail });
 
-    // Engine cascades: container fails -> tries wasm -> succeeds
-    const result = await engine.executeSecurely(request(), 'container');
-    expect(result.securityLevel).toBe('wasm');
+    // Fail closed: container execution failure -> wasm/local-jail must never run.
+    await expect(engine.executeSecurely(request(), 'container')).rejects.toMatchObject({
+      name: 'SandboxUnavailableException',
+      code: 'SANDBOX_UNAVAILABLE',
+      requestedLevel: 'container',
+      attemptedLevels: ['container'],
+    });
 
     expect(container.execute).toHaveBeenCalledTimes(1);
-    expect(wasm.execute).toHaveBeenCalledTimes(1);
+    expect(wasm.execute).not.toHaveBeenCalled();
     expect(localJail.execute).not.toHaveBeenCalled();
+  });
+
+  it('downgrades microvm to container only with explicit isolation-fallback authorization', async () => {
+    const previousFallback = process.env.ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK;
+    try {
+      const microvm = fakeRuntime('microvm', false);
+      const container = fakeRuntime('container', true);
+      const wasm = fakeRuntime('wasm', true);
+      const localJail = fakeRuntime('local-jail', true);
+
+      // Without authorization: no downgrade at all.
+      delete process.env.ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK;
+      const engine = buildEngine({ microvm, container, wasm, localJail });
+      await expect(engine.executeSecurely(request(), 'microvm')).rejects.toMatchObject({
+        code: 'SANDBOX_UNAVAILABLE',
+      });
+      expect(container.execute).not.toHaveBeenCalled();
+
+      // With explicit authorization: microvm -> container is the only allowed fallback.
+      process.env.ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK = 'true';
+      const microvm2 = fakeRuntime('microvm', false);
+      const container2 = fakeRuntime('container', true);
+      const wasm2 = fakeRuntime('wasm', true);
+      const localJail2 = fakeRuntime('local-jail', true);
+      const engine2 = buildEngine({ microvm: microvm2, container: container2, wasm: wasm2, localJail: localJail2 });
+
+      const result = await engine2.executeSecurely(request(), 'microvm');
+      expect(result.securityLevel).toBe('container');
+
+      expect(microvm2.execute).not.toHaveBeenCalled();
+      expect(container2.execute).toHaveBeenCalledTimes(1);
+      expect(wasm2.execute).not.toHaveBeenCalled();
+      expect(localJail2.execute).not.toHaveBeenCalled();
+    } finally {
+      if (previousFallback === undefined) {
+        delete process.env.ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK;
+      } else {
+        process.env.ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK = previousFallback;
+      }
+    }
   });
 
   it('propagates governed local-jail authorization through SandboxExecutionService', async () => {

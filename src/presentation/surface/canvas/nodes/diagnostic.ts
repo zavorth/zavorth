@@ -4,7 +4,7 @@
  * renderer (single source of truth for the diagnostic variant).
  */
 
-import type { CanvasDocument, CanvasNode } from '../../domain/CanvasNodeSchemas.js';
+import type { CanvasDocument, CanvasNode } from '../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 export const DIAGNOSTIC_CARD_TITLE_PREFIX = 'Unsupported node discarded';
 

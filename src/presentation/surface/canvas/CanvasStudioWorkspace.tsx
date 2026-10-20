@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import type { ICanvasGenerationProviderPort } from '../domain/ICanvasGenerationProviderPort.js';
+import type { ICanvasGenerationProviderPort } from '../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 import { CanvasDesignTokens } from './tokens.js';
 import { CanvasDocumentRenderer } from './CanvasDocumentRenderer.js';
 import { useCanvasDocument, type CanvasDocumentStatus } from './hooks/useCanvasDocument.js';
@@ -18,12 +18,12 @@ import type { CanvasLocaleStrings } from './localeStrings.js';
 import { useCanvasRuntimeController } from './hooks/useCanvasRuntimeController.js';
 import { CanvasRuntimeUxOverlay } from './components/CanvasRuntimeUxOverlay.js';
 import type { CanvasRuntimeController } from './hooks/useCanvasRuntimeController.js';
-import type { CanvasRuntimeTelemetryBridge } from '../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
-import type { CanvasRuntimeError } from '../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+import type { CanvasRuntimeTelemetryBridge } from '../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+import type { CanvasRuntimeError } from '../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 import { findDiagnosticCard } from './nodes/diagnostic.js';
 import type {
   CanvasPromptGenerationServiceOptions,
-} from '../application/services/CanvasPromptGenerationService.js';
+} from '../../../domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
 
 export interface CanvasStudioWorkspaceProps {
   serviceOptions: CanvasPromptGenerationServiceOptions;

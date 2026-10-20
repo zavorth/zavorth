@@ -20,11 +20,11 @@ import {
   ZavorthMalleableElementEditor,
   type CanvasTransformMatrix,
   type SelectedNodeTarget,
-} from '../../../../../../domain/surface/presentation/components/ZavorthMalleableElementEditor.js';
+} from '../../../../../../presentation/surface/editor/ZavorthMalleableElementEditor.js';
 // Direct module imports (barrel-avoidance): the domain barrel re-exports
 // server-only services (CanvasDynamicLocaleService -> node:fs), which would
 // contaminate this client bundle.
-import { CodeSyncGate } from '../../../../../../domain/surface/canvas/presentation/hooks/CodeSyncGate.js';
+import { CodeSyncGate } from '../../../../../../presentation/surface/canvas/hooks/CodeSyncGate.js';
 import { CanvasPreviewRegistry } from '../../../../../../domain/surface/canvas/infrastructure/preview/CanvasPreviewRegistry.js';
 import {
   createCanvasRuntimeBridgeScript,
@@ -38,7 +38,7 @@ import type {
 import { getCanvasPreviewRegistry } from '../../../../../../services/canvas/CanvasPreviewRegistryService.js';
 import {
   useCanvasRuntimeController,
-} from '../../../../../../domain/surface/canvas/presentation/hooks/useCanvasRuntimeController.js';
+} from '../../../../../../presentation/surface/canvas/hooks/useCanvasRuntimeController.js';
 import { HttpCanvasCodeRepairAdapter } from './CanvasCodeHealHttpAdapter.js';
 import {
   requestEditorCodeHeal,
@@ -47,10 +47,10 @@ import {
 } from '../../../../../../domain/surface/canvas/application/services/CanvasEditorCodeHealService.js';
 import {
   resolveCanvasLocaleFromCatalog,
-} from '../../../../../../domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+} from '../../../../../../presentation/surface/canvas/canvasLocaleCatalog.js';
 import {
   CanvasRuntimeUxOverlay,
-} from '../../../../../../domain/surface/canvas/presentation/components/CanvasRuntimeUxOverlay.js';
+} from '../../../../../../presentation/surface/canvas/components/CanvasRuntimeUxOverlay.js';
 import { FileIcon } from './widgets/canvasStudioIcons.js';
 import { STUDIO_TRANSLATIONS_EN } from './widgets/canvasStudioI18n.js';
 import {

@@ -20,7 +20,7 @@ import type { CanvasRuntimeController } from '../hooks/useCanvasRuntimeControlle
 import type {
   CanvasConsoleEntry,
   CanvasRuntimeError,
-} from '../../infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
+} from '../../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 import type { CanvasLocaleStrings } from '../localeStrings.js';
 
 export interface CanvasRuntimeUxOverlayProps {

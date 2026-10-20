@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { findDiagnosticCard, DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../../../../src/domain/surface/canvas/presentation/nodes/diagnostic.js';
+import { findDiagnosticCard, DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../../../../src/presentation/surface/canvas/nodes/diagnostic.js';
 import type { CanvasDocument } from '../../../../../src/domain/surface/canvas/index.js';
 
 const DOCUMENT: CanvasDocument = {

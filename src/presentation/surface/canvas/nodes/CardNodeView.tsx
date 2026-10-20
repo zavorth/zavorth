@@ -9,7 +9,7 @@
 import type { ReactElement } from 'react';
 import { CanvasDesignTokens } from '../tokens.js';
 import { DIAGNOSTIC_CARD_TITLE_PREFIX } from './diagnostic.js';
-import type { CanvasCardNode } from '../../domain/CanvasNodeSchemas.js';
+import type { CanvasCardNode } from '../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 export function CardNodeView(props: {
   node: CanvasCardNode;

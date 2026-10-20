@@ -8,10 +8,10 @@
 import { describe, expect, it } from '@jest/globals';
 import { renderStatic } from './renderHelper.js';
 import { createElement, type ReactNode } from 'react';
-import { CanvasDocumentRenderer } from '../../../../../src/domain/surface/canvas/presentation/CanvasDocumentRenderer.js';
-import { CanvasErrorBoundary } from '../../../../../src/domain/surface/canvas/presentation/CanvasErrorBoundary.js';
-import { CanvasDesignTokens } from '../../../../../src/domain/surface/canvas/presentation/tokens.js';
-import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../../../../src/domain/surface/canvas/presentation/nodes/diagnostic.js';
+import { CanvasDocumentRenderer } from '../../../../../src/presentation/surface/canvas/CanvasDocumentRenderer.js';
+import { CanvasErrorBoundary } from '../../../../../src/presentation/surface/canvas/CanvasErrorBoundary.js';
+import { CanvasDesignTokens } from '../../../../../src/presentation/surface/canvas/tokens.js';
+import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../../../../../src/presentation/surface/canvas/nodes/diagnostic.js';
 import type { CanvasDocument } from '../../../../../src/domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 const fullDocument: CanvasDocument = {

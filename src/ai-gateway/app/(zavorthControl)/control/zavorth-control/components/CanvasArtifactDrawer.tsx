@@ -10,7 +10,7 @@
  */
 
 import React from 'react';
-import { CanvasDocumentRenderer } from '../../../../../../domain/surface/canvas/presentation/CanvasDocumentRenderer.js';
+import { CanvasDocumentRenderer } from '../../../../../../presentation/surface/canvas/CanvasDocumentRenderer.js';
 import type { CanvasDocument } from '../../../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 export interface CanvasArtifact {

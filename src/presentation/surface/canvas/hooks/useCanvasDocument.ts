@@ -20,14 +20,14 @@
  */
 
 import { useCallback, useMemo, useState } from 'react';
-import type { CanvasDocument, CanvasNode } from '../../domain/CanvasNodeSchemas.js';
+import type { CanvasDocument, CanvasNode } from '../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 import { DIAGNOSTIC_CARD_TITLE_PREFIX } from '../nodes/diagnostic.js';
-import { CanvasPromptGenerationService } from '../../application/services/CanvasPromptGenerationService.js';
+import { CanvasPromptGenerationService } from '../../../../domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
 import type {
   CanvasPromptGenerationServiceOptions,
   CanvasGenerationOutcome,
-} from '../../application/services/CanvasPromptGenerationService.js';
-import { CanvasProgressiveDocumentAssembler } from '../../application/services/CanvasStreamingGenerationService.js';
+} from '../../../../domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
+import { CanvasProgressiveDocumentAssembler } from '../../../../domain/surface/canvas/application/services/CanvasStreamingGenerationService.js';
 import { consumeCanvasGenerationStream } from './CanvasGenerationStreamConsumer.js';
 
 export type CanvasDocumentStatus = 'idle' | 'generating' | 'ready' | 'error';

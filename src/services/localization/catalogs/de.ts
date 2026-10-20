@@ -6,36 +6,6 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const de: LocalizationCatalog = overlayOnEnglish({
-  "native": {
-    "panelChannels": "Zavorth-Kanäle",
-    "envReadiness": "Umgebungsbereitschaft (Tokens vorhanden, Werte verborgen):",
-    "nextSteps": "Nächste Schritte:",
-    "tokenEnvSet": "Token-Umgebung gesetzt",
-    "notSet": "nicht gesetzt",
-    "channelManifests": "Fähigkeitsmanifeste (kanal-getaggt):",
-    "noChannelManifests": "Keine kanal-getaggten Fähigkeitsmanifeste gefunden.",
-    "tagline": "Lokal-first geführte KI-Agenten-Runtime",
-    "usage": "Verwendung:",
-    "usageHome": "Produkt-Startseite (offline)",
-    "usageCapability": "Fähigkeit ausführen",
-    "usageCode": "Code TUI öffnen",
-    "usageHelp": "dieser Bildschirm",
-    "usageVersion": "Version ausgeben",
-    "quickStart": "Schnellstart:",
-    "qsDoctor": "Terminal-Bereitschaft diagnostizieren",
-    "qsSetup": "Anbieter und Vertrauen konfigurieren",
-    "qsStart": "die geführte Runtime starten",
-    "qsProviders": "Anbieterstatus",
-    "qsHome": "Kurzstatus und nächster Schritt",
-    "qsCapabilities": "vollständige Befehlsliste",
-    "codeTui": "Code TUI:",
-    "codeShell": "Coding-Shell (interaktiv)",
-    "codeVersion": "Code-TUI-Version",
-    "commands": "Befehle:",
-    "moreCount": "+{count} weitere",
-    "more": "Mehr: zavorth capabilities",
-    "panelHelp": "Zavorth-Hilfe"
-  },
   "common": {
     "save": "Speichern",
     "saving": "Speichern...",
@@ -359,7 +329,8 @@ export const de: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Dauerhaft genehmigen"
         },
         "reject": "✗ Ablehnen"
-      }
+      },
+      "queueTitle": "Ausstehende Genehmigungen ({count})"
     },
     "selfmod": {
       "apply": {
@@ -380,92 +351,144 @@ export const de: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Die tiefgehende Validierung hat die Änderung für {path} blockiert.",
         "inform_goal": "Beschreiben Sie das Ziel, das die Selbstmodifikation erreichen soll.",
         "no_safe_files": "Für dieses Ziel wurden keine sicheren zu ändernden Dateien gefunden.",
-        "no_registry": "Vorschau aufgezeichnet. Diese Laufzeitumgebung hat keine zentrale Genehmigungsregistry, daher gibt es hier nichts zu entscheiden."
+        "no_registry": "Vorschau aufgezeichnet. Diese Runtime hat kein zentrales Genehmigungsregister, also gibt es hier nichts zu entscheiden."
       }
     }
   },
+  "native": {
+    "tagline": "KI-Agent-Laufzeit mit lokaler Steuerung",
+    "usage": "Verwendung:",
+    "usageHome": "Produktstartseite (offline)",
+    "usageCapability": "Fähigkeit ausführen",
+    "usageCode": "Code TUI öffnen",
+    "usageHelp": "diese Anzeige",
+    "usageVersion": "Version anzeigen",
+    "quickStart": "Schnellstart:",
+    "qsDoctor": "Terminal-Bereitschaft diagnostizieren",
+    "qsSetup": "Provider einrichten & vertrauen",
+    "qsStart": "die geführte Runtime starten",
+    "qsProviders": "Provider-Status",
+    "qsHome": "Kurzübersicht & nächster Schritt",
+    "qsCapabilities": "vollständige Befehlsliste",
+    "codeShell": "Coding-Shell (interaktiv)",
+    "codeVersion": "Code TUI-Version",
+    "commands": "Befehle:",
+    "moreCount": "+{count} mehr",
+    "more": "Mehr: zavorth-Funktionen",
+    "panelHelp": "Zavorth-Hilfe",
+    "panelChannels": "Zavorth-Kanäle",
+    "envReadiness": "Umfeld-Bereitschaft (Tokens vorhanden, Werte ausgeblendet):",
+    "nextSteps": "Weiter:",
+    "tokenEnvSet": "Token-Umgebung gesetzt",
+    "notSet": "nicht festgelegt",
+    "channelManifests": "Funktionsmanifeste (channel-tagged):",
+    "noChannelManifests": "Keine channel-tagged-Funktionsmanifeste gefunden."
+  },
   "command": {
-    "backup": {
-      "description": "Sicherung",
-      "reset": "Zurücksetzen"
-    },
-    "channels": {
-      "description": "Verbundene Kanäle",
-      "doctor": "Kanal-Diagnose",
-      "gateway": "Kanal-Gateway",
-      "message": "Kanalnachricht senden",
-      "pair": "Kanal koppeln",
-      "status": "Kanalstatus",
-      "webhooks": "Kanal-Webhooks"
+    "home": {
+      "description": "Kurzstatus und nächster Schritt"
     },
     "chat": {
       "description": "Mit dem Agent chatten"
     },
-    "config": {
-      "description": "Konfiguration",
-      "locale": "Spracheinstellungen",
-      "rules": "Regeln",
-      "setup": "Geführte Einrichtung",
-      "skin": "Erscheinungsbild"
-    },
-    "daemon": {
-      "deploy": "Daemon bereitstellen",
-      "description": "Daemon-Lebenszyklus",
-      "start": "Daemon starten",
-      "status": "Daemon-Status",
-      "stop": "Daemon stoppen"
-    },
-    "docs": {
-      "description": "Dokumentation"
-    },
-    "doctor": {
-      "description": "Systemdiagnose",
-      "dns": "DNS-Prüfung",
-      "explain": "Prüfung erklären",
-      "proxy": "Proxy-Prüfung"
-    },
-    "help": {
-      "description": "Befehlsübersicht"
-    },
-    "home": {
-      "description": "Kurzstatus und nächster Schritt"
-    },
-    "install": {
-      "browse": "Add-ons durchsuchen",
-      "description": "Add-ons installieren",
-      "packages": "Pakete verwalten",
-      "plugins": "Plugins verwalten",
-      "skills": "Skills verwalten"
+    "channels": {
+      "description": "Verbundene Kanäle",
+      "pair": "Kanal koppeln",
+      "status": "Kanalstatus",
+      "doctor": "Kanal-Diagnose",
+      "message": "Kanalnachricht senden",
+      "webhooks": "Kanal-Webhooks",
+      "gateway": "Kanal-Gateway"
     },
     "memory": {
       "description": "Speicherebene",
       "search": "Speicher durchsuchen"
+    },
+    "install": {
+      "description": "Add-ons installieren",
+      "plugins": "Plugins verwalten",
+      "skills": "Skills verwalten",
+      "packages": "Pakete verwalten",
+      "browse": "Add-ons durchsuchen"
+    },
+    "daemon": {
+      "description": "Daemon-Lebenszyklus",
+      "start": "Daemon starten",
+      "stop": "Daemon stoppen",
+      "status": "Daemon-Status",
+      "deploy": "Daemon bereitstellen"
+    },
+    "doctor": {
+      "description": "Systemdiagnose",
+      "explain": "Prüfung erklären",
+      "dns": "DNS-Prüfung",
+      "proxy": "Proxy-Prüfung"
+    },
+    "tasks": {
+      "description": "Aufgaben und Automatisierung",
+      "board": "Aufgabenboard",
+      "goals": "Ziele",
+      "cron": "Geplante Aufgaben",
+      "swarm": "Parallele Arbeit"
+    },
+    "config": {
+      "description": "Konfiguration",
+      "setup": "Geführte Einrichtung",
+      "locale": "Spracheinstellungen",
+      "skin": "Erscheinungsbild",
+      "rules": "Regeln"
+    },
+    "security": {
+      "description": "Sicherheit",
+      "secrets": "Geheimnisse",
+      "pairing": "Kopplung",
+      "qr": "QR-Codes"
     },
     "network": {
       "description": "Netzwerk",
       "nodes": "Mesh-Knoten",
       "satellite": "Satellit"
     },
-    "security": {
-      "description": "Sicherheit",
-      "pairing": "Kopplung",
-      "qr": "QR-Codes",
-      "sandbox": "Sandbox",
-      "secrets": "Geheimnisse"
+    "docs": {
+      "description": "Dokumentation"
     },
-    "tasks": {
-      "board": "Aufgabenboard",
-      "cron": "Geplante Aufgaben",
-      "description": "Aufgaben und Automatisierung",
-      "goals": "Ziele",
-      "swarm": "Parallele Arbeit",
-      "workflows": "Workflows"
+    "backup": {
+      "description": "Sicherung",
+      "reset": "Zurücksetzen"
+    },
+    "help": {
+      "description": "Befehlsübersicht"
     },
     "version": {
       "description": "Produktversion"
     }
   },
   "cli": {
+    "help": {
+      "group": {
+        "core": "Allgemein",
+        "channels": "Kanäle",
+        "runtime": "Laufzeit",
+        "operations": "Betrieb",
+        "config": "Konfiguration",
+        "security": "Sicherheit"
+      }
+    },
+    "shell": {
+      "placeholder": "Frag Zavorth",
+      "multilineHint": "Shift+Enter für neue Zeile",
+      "dailyHint": "Enter sendet. Shift+Enter fügt eine Zeile hinzu. / öffnet Befehle. v schaltet die Sprache um.",
+      "opsHint": "Tab wechselt Bereiche. a genehmigt. r lehnt ab. d verschiebt. Strg+C unterbricht sicher.",
+      "section": {
+        "approvals": "Freigaben",
+        "tasks": "Aufgaben",
+        "memory": "Speicher",
+        "providers": "Anbieter",
+        "channels": "Kanäle",
+        "voice": "Sprache",
+        "logs": "Protokolle"
+      }
+    },
     "command": {
       "zavorth": {
         "action": {
@@ -500,57 +523,27 @@ export const de: LocalizationCatalog = overlayOnEnglish({
         }
       }
     },
-    "help": {
-      "group": {
-        "channels": "Kanäle",
-        "config": "Konfiguration",
-        "core": "Allgemein",
-        "operations": "Betrieb",
-        "plugins": "Plugins",
-        "runtime": "Laufzeit",
-        "security": "Sicherheit",
-        "system": "System"
-      }
-    },
     "panel": {
-      "backupHint": "Führe `zavorth backup create` aus, um eine Sicherung zu erstellen.",
-      "channelsHint": "Führe `zavorth channels <name> pair` aus, um einen Kanal zu koppeln.",
-      "channelsStatus": "Die Kanalübersicht wird über den nativen `zavorth channels`-Pfad bereitgestellt.",
-      "chatHint": "Führe `zavorth chat` aus, um die Terminal-Chat-Oberfläche zu starten.",
       "chatStatus": "Die interaktive Chat-Sitzung wird vom Agent-Laufzeit gestartet.",
-      "configHint": "Führe `zavorth config setup` für den geführten Assistenten aus.",
-      "daemonHint": "Führe `zavorth daemon start` aus, um die 24/7-Laufzeit zu starten.",
-      "daemonStatus": "Der Daemon-Lebenszyklus wird über den nativen `zavorth daemon`-Pfad bereitgestellt.",
-      "docsHint": "Die Dokumentationserstellung übernimmt der Docs-Dienst.",
-      "doctorHint": "Führe `zavorth doctor` für Integritäts-, Netzwerk- und Datenbankprüfungen aus.",
-      "doctorStatus": "Die vollständige Systemdiagnose wird über den nativen `zavorth doctor`-Pfad bereitgestellt.",
-      "helpHint": "Führe `zavorth <command>` aus oder drücke / im Chat.",
-      "installHint": "Führe `zavorth install plugins` oder `zavorth install skills` aus, um Add-ons zu verwalten.",
+      "chatHint": "Führe `zavorth chat` aus, um die Terminal-Chat-Oberfläche zu starten.",
+      "channelsStatus": "Die Kanalübersicht wird über den nativen `zavorth channels`-Pfad bereitgestellt.",
+      "channelsHint": "Führe `zavorth channels <name> pair` aus, um einen Kanal zu koppeln.",
       "memoryHint": "Speichersuche und -inspektion übernimmt der Mnemos-Dienst.",
-      "networkHint": "Mesh-Knoten, Satelliten und DNS werden hier inspiziert.",
-      "securityHint": "Führe `zavorth secrets` oder `zavorth sandbox` für den Live-Status aus.",
-      "securityStatus": "Der Status von Tresor und Sandbox wird über die nativen Sicherheitspfade bereitgestellt.",
+      "installHint": "Führe `zavorth install plugins` oder `zavorth install skills` aus, um Add-ons zu verwalten.",
+      "daemonStatus": "Der Daemon-Lebenszyklus wird über den nativen `zavorth daemon`-Pfad bereitgestellt.",
+      "daemonHint": "Führe `zavorth daemon start` aus, um die 24/7-Laufzeit zu starten.",
+      "doctorStatus": "Die vollständige Systemdiagnose wird über den nativen `zavorth doctor`-Pfad bereitgestellt.",
+      "doctorHint": "Führe `zavorth doctor` für Integritäts-, Netzwerk- und Datenbankprüfungen aus.",
       "tasksHint": "Aufgabenboards, Workflows, Ziele und Cron werden hier verwaltet.",
-      "versionHint": "Führe `zavorth doctor` für die vollständige Systemdiagnose aus.",
-      "versionStatus": "Die Produktversion wird über den nativen `zavorth --version`-Pfad ausgegeben."
-    },
-    "shell": {
-      "dailyHint": "Enter sendet. Shift+Enter fügt eine Zeile hinzu. / öffnet Befehle. v schaltet die Sprache um.",
-      "multilineHint": "Shift+Enter für neue Zeile",
-      "opsHint": "Tab wechselt Bereiche. a genehmigt. r lehnt ab. d verschiebt. Strg+C unterbricht sicher.",
-      "placeholder": "Frag Zavorth",
-      "section": {
-        "approvals": "Freigaben",
-        "channels": "Kanäle",
-        "chat": "Chat",
-        "diffs": "Diffs",
-        "logs": "Protokolle",
-        "memory": "Speicher",
-        "providers": "Anbieter",
-        "sandbox": "Sandbox",
-        "tasks": "Aufgaben",
-        "voice": "Sprache"
-      }
+      "configHint": "Führe `zavorth config setup` für den geführten Assistenten aus.",
+      "securityStatus": "Der Status von Tresor und Sandbox wird über die nativen Sicherheitspfade bereitgestellt.",
+      "securityHint": "Führe `zavorth secrets` oder `zavorth sandbox` für den Live-Status aus.",
+      "networkHint": "Mesh-Knoten, Satelliten und DNS werden hier inspiziert.",
+      "docsHint": "Die Dokumentationserstellung übernimmt der Docs-Dienst.",
+      "backupHint": "Führe `zavorth backup create` aus, um eine Sicherung zu erstellen.",
+      "helpHint": "Führe `zavorth <command>` aus oder drücke / im Chat.",
+      "versionStatus": "Die Produktversion wird über den nativen `zavorth --version`-Pfad ausgegeben.",
+      "versionHint": "Führe `zavorth doctor` für die vollständige Systemdiagnose aus."
     }
   }
 });

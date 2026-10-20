@@ -8,10 +8,10 @@
 import { describe, expect, it } from '@jest/globals';
 import { renderStatic } from './renderHelper.js';
 import { createElement } from 'react';
-import { CanvasStudioWorkspace } from '../../../../../src/domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
+import { CanvasStudioWorkspace } from '../../../../../src/presentation/surface/canvas/CanvasStudioWorkspace.js';
 import { CanvasPromptGenerationService } from '../../../../../src/domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../src/domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
-import { resolveCanvasLocaleFromCatalog } from '../../../../../src/domain/surface/canvas/presentation/canvasLocaleCatalog.js';
+import { resolveCanvasLocaleFromCatalog } from '../../../../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
 
 const TEST_LOCALE = resolveCanvasLocaleFromCatalog('en');
 

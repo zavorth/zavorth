@@ -6,36 +6,6 @@ import type { LocalizationCatalog } from '../localeContracts.js';
 import { overlayOnEnglish } from './catalogOverlay.js';
 
 export const bg: LocalizationCatalog = overlayOnEnglish({
-  "native": {
-    "panelChannels": "Канали на Zavorth",
-    "envReadiness": "Готовност на средата (токени налице, стойностите скрити):",
-    "nextSteps": "Следващи стъпки:",
-    "tokenEnvSet": "токен зададен",
-    "notSet": "не е зададен",
-    "channelManifests": "Манифести на възможности (с етикет на канал):",
-    "noChannelManifests": "Не са намерени манифести с етикет на канал.",
-    "tagline": "Локално ориентирана управлявана среда за AI агент",
-    "usage": "Използване:",
-    "usageHome": "начална страница (офлайн)",
-    "usageCapability": "изпълнение на възможност",
-    "usageCode": "отваряне на Code TUI",
-    "usageHelp": "този екран",
-    "usageVersion": "показване на версията",
-    "quickStart": "Бързо начало:",
-    "qsDoctor": "диагностика на готовността на терминала",
-    "qsSetup": "настройка на доставчици и доверие",
-    "qsStart": "стартиране на управляваната среда",
-    "qsProviders": "състояние на доставчика",
-    "qsHome": "кратко състояние и следваща стъпка",
-    "qsCapabilities": "пълен списък с команди",
-    "codeTui": "Code TUI:",
-    "codeShell": "кодова обвивка (интерактивна)",
-    "codeVersion": "версия на Code TUI",
-    "commands": "Команди:",
-    "moreCount": "+{count} още",
-    "more": "Още: zavorth capabilities",
-    "panelHelp": "Помощ за Zavorth"
-  },
   "common": {
     "save": "Запази",
     "saving": "Запазване...",
@@ -367,7 +337,8 @@ export const bg: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Одобри за постоянно"
         },
         "reject": "✗ Отхвърли"
-      }
+      },
+      "queueTitle": "Чакащи одобрения ({count})"
     },
     "selfmod": {
       "apply": {
@@ -388,92 +359,152 @@ export const bg: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "Дълбоката валидация блокира промяната за {path}.",
         "inform_goal": "Опишете целта, която искате selfmod да постигне.",
         "no_safe_files": "Не бяха намерени безопасни файлове за промяна за тази цел.",
-        "no_registry": "Прегледът е записан. Тази среда няма централен регистър за одобрения, така че тук няма какво да се решава."
+        "no_registry": "Визуализацията е записана. Този runtime няма централен реестър за одобрение, така че няма нищо за решаване тук."
       }
     }
   },
+  "native": {
+    "tagline": "Локално-първи управляван AI агент рантайм",
+    "usage": "Употреба:",
+    "usageHome": "начална страница на продукта (офлайн)",
+    "usageCapability": "изпълнение на възможност",
+    "usageCode": "отваряне на Code TUI",
+    "usageHelp": "този екран",
+    "usageVersion": "печат на версия",
+    "quickStart": "Бързо начало:",
+    "qsDoctor": "диагностика на готовността на терминала",
+    "qsSetup": "конфигуриране на доставчици и доверие",
+    "qsStart": "стартиране на управляваната среда",
+    "qsProviders": "статус на доставчика",
+    "qsHome": "къс статус и следваща стъпка",
+    "qsCapabilities": "пълен списък с команди",
+    "codeShell": "кодиращ шел (интерактивен)",
+    "codeVersion": "Версия на код TUI",
+    "commands": "Команди:",
+    "moreCount": "+{count} още",
+    "more": "Още: zavorth възможности",
+    "panelHelp": "Zavorth помощ",
+    "panelChannels": "Zavorth канали",
+    "envReadiness": "Готовност на среда (токени налични, стойности скрити):",
+    "nextSteps": "Следващо:",
+    "tokenEnvSet": "токен зададен",
+    "notSet": "не е зададено",
+    "channelManifests": "Манифести на възможностите (channel-tagged):",
+    "noChannelManifests": "Не са намерени манифести на възможностите channel-tagged.",
+    "codeTui": "Код TUI:"
+  },
   "command": {
-    "backup": {
-      "description": "Архив",
-      "reset": "Нулиране на състоянието"
-    },
-    "channels": {
-      "description": "Свързани канали",
-      "doctor": "Диагностика на канали",
-      "gateway": "Канална врата",
-      "message": "Изпращане на съобщение в канал",
-      "pair": "Сдвояване на канал",
-      "status": "Състояние на каналите",
-      "webhooks": "Канални уебкуки"
+    "home": {
+      "description": "Кратко състояние и следваща стъпка"
     },
     "chat": {
       "description": "Разговор с агента"
     },
-    "config": {
-      "description": "Конфигурация",
-      "locale": "Езикови настройки",
-      "rules": "Правила",
-      "setup": "Направлявана настройка",
-      "skin": "Външен вид"
-    },
-    "daemon": {
-      "deploy": "Внедряване на демона",
-      "description": "Жизнен цикъл на демона",
-      "start": "Стартиране на демона",
-      "status": "Състояние на демона",
-      "stop": "Спиране на демона"
-    },
-    "docs": {
-      "description": "Документация"
-    },
-    "doctor": {
-      "description": "Диагностика на системата",
-      "dns": "DNS проверка",
-      "explain": "Обяснение на проверка",
-      "proxy": "Проверка на прокси"
-    },
-    "help": {
-      "description": "Помощ за командите"
-    },
-    "home": {
-      "description": "Кратко състояние и следваща стъпка"
-    },
-    "install": {
-      "browse": "Разглеждане на добавки",
-      "description": "Инсталиране на добавки",
-      "packages": "Управление на пакети",
-      "plugins": "Управление на приставки",
-      "skills": "Управление на умения"
+    "channels": {
+      "description": "Свързани канали",
+      "pair": "Сдвояване на канал",
+      "status": "Състояние на каналите",
+      "doctor": "Диагностика на канали",
+      "message": "Изпращане на съобщение в канал",
+      "webhooks": "Канални уебкуки",
+      "gateway": "Канална врата"
     },
     "memory": {
       "description": "Слой на паметта",
       "search": "Търсене в паметта"
+    },
+    "install": {
+      "description": "Инсталиране на добавки",
+      "plugins": "Управление на приставки",
+      "skills": "Управление на умения",
+      "packages": "Управление на пакети",
+      "browse": "Разглеждане на добавки"
+    },
+    "daemon": {
+      "description": "Жизнен цикъл на демона",
+      "start": "Стартиране на демона",
+      "stop": "Спиране на демона",
+      "status": "Състояние на демона",
+      "deploy": "Внедряване на демона"
+    },
+    "doctor": {
+      "description": "Диагностика на системата",
+      "explain": "Обяснение на проверка",
+      "dns": "DNS проверка",
+      "proxy": "Проверка на прокси"
+    },
+    "tasks": {
+      "description": "Задачи и автоматизация",
+      "board": "Табло със задачи",
+      "workflows": "Работни потоци",
+      "goals": "Цели",
+      "cron": "Планирани задачи",
+      "swarm": "Паралелна работа"
+    },
+    "config": {
+      "description": "Конфигурация",
+      "setup": "Направлявана настройка",
+      "locale": "Езикови настройки",
+      "skin": "Външен вид",
+      "rules": "Правила"
+    },
+    "security": {
+      "description": "Сигурност",
+      "secrets": "Тайни",
+      "sandbox": "Пясъчник",
+      "pairing": "Сдвояване",
+      "qr": "QR кодове"
     },
     "network": {
       "description": "Мрежа",
       "nodes": "Мрежови възли",
       "satellite": "Сателит"
     },
-    "security": {
-      "description": "Сигурност",
-      "pairing": "Сдвояване",
-      "qr": "QR кодове",
-      "sandbox": "Пясъчник",
-      "secrets": "Тайни"
+    "docs": {
+      "description": "Документация"
     },
-    "tasks": {
-      "board": "Табло със задачи",
-      "cron": "Планирани задачи",
-      "description": "Задачи и автоматизация",
-      "goals": "Цели",
-      "swarm": "Паралелна работа",
-      "workflows": "Работни потоци"
+    "backup": {
+      "description": "Архив",
+      "reset": "Нулиране на състоянието"
+    },
+    "help": {
+      "description": "Помощ за командите"
     },
     "version": {
       "description": "Версия на продукта"
     }
   },
   "cli": {
+    "help": {
+      "group": {
+        "core": "Основни",
+        "channels": "Канали",
+        "runtime": "Изпълнение",
+        "plugins": "Приставки",
+        "system": "Система",
+        "operations": "Операции",
+        "config": "Конфигурация",
+        "security": "Сигурност"
+      }
+    },
+    "shell": {
+      "placeholder": "Питайте Zavorth",
+      "multilineHint": "Shift+Enter за нов ред",
+      "dailyHint": "Enter изпраща. Shift+Enter добавя ред. / отваря командите. v превключва гласа.",
+      "opsHint": "Tab сменя секциите. a одобрява. r отхвърля. d отлага. Ctrl+C прекъсва безопасно.",
+      "section": {
+        "chat": "Разговор",
+        "approvals": "Одобрения",
+        "diffs": "Различия",
+        "tasks": "Задачи",
+        "memory": "Памет",
+        "providers": "Доставчици",
+        "channels": "Канали",
+        "voice": "Глас",
+        "sandbox": "Пясъчник",
+        "logs": "Дневници"
+      }
+    },
     "command": {
       "zavorth": {
         "action": {
@@ -508,57 +539,27 @@ export const bg: LocalizationCatalog = overlayOnEnglish({
         }
       }
     },
-    "help": {
-      "group": {
-        "channels": "Канали",
-        "config": "Конфигурация",
-        "core": "Основни",
-        "operations": "Операции",
-        "plugins": "Приставки",
-        "runtime": "Изпълнение",
-        "security": "Сигурност",
-        "system": "Система"
-      }
-    },
     "panel": {
-      "backupHint": "Изпълнете `zavorth backup create`, за да създадете снимка.",
-      "channelsHint": "Изпълнете `zavorth channels <name> pair`, за да сдвоите канал.",
-      "channelsStatus": "Списъкът с канали се предоставя от вградения път `zavorth channels`.",
-      "chatHint": "Изпълнете `zavorth chat`, за да стартирате терминалния разговор.",
       "chatStatus": "Интерактивният разговор се стартира от средата на агента.",
-      "configHint": "Изпълнете `zavorth config setup` за направляваната настройка.",
-      "daemonHint": "Изпълнете `zavorth daemon start`, за да стартирате 24/7 среда.",
-      "daemonStatus": "Жизненият цикъл на демона се предоставя от вградения път `zavorth daemon`.",
-      "docsHint": "Генерирането на документация се извършва от услугата docs.",
-      "doctorHint": "Изпълнете `zavorth doctor` за проверки на здравето, мрежата и базата данни.",
-      "doctorStatus": "Пълната диагностика на системата се предоставя от вградения път `zavorth doctor`.",
-      "helpHint": "Изпълнете `zavorth <command>` или натиснете / в разговора.",
-      "installHint": "Изпълнете `zavorth install plugins` или `zavorth install skills` за управление на добавки.",
+      "chatHint": "Изпълнете `zavorth chat`, за да стартирате терминалния разговор.",
+      "channelsStatus": "Списъкът с канали се предоставя от вградения път `zavorth channels`.",
+      "channelsHint": "Изпълнете `zavorth channels <name> pair`, за да сдвоите канал.",
       "memoryHint": "Търсенето и прегледът на паметта се извършват от услугата mnemos.",
-      "networkHint": "Мрежови възли, сателити и DNS се проверяват тук.",
-      "securityHint": "Изпълнете `zavorth secrets` или `zavorth sandbox` за текущо състояние.",
-      "securityStatus": "Състоянието на трезора и пясъчника се предоставя от вградените пътища за сигурност.",
+      "installHint": "Изпълнете `zavorth install plugins` или `zavorth install skills` за управление на добавки.",
+      "daemonStatus": "Жизненият цикъл на демона се предоставя от вградения път `zavorth daemon`.",
+      "daemonHint": "Изпълнете `zavorth daemon start`, за да стартирате 24/7 среда.",
+      "doctorStatus": "Пълната диагностика на системата се предоставя от вградения път `zavorth doctor`.",
+      "doctorHint": "Изпълнете `zavorth doctor` за проверки на здравето, мрежата и базата данни.",
       "tasksHint": "Таблите със задачи, работните потоци, целите и cron се управляват тук.",
-      "versionHint": "Изпълнете `zavorth doctor` за пълна диагностика на системата.",
-      "versionStatus": "Версията на продукта се съобщава от вградения път `zavorth --version`."
-    },
-    "shell": {
-      "dailyHint": "Enter изпраща. Shift+Enter добавя ред. / отваря командите. v превключва гласа.",
-      "multilineHint": "Shift+Enter за нов ред",
-      "opsHint": "Tab сменя секциите. a одобрява. r отхвърля. d отлага. Ctrl+C прекъсва безопасно.",
-      "placeholder": "Питайте Zavorth",
-      "section": {
-        "approvals": "Одобрения",
-        "channels": "Канали",
-        "chat": "Разговор",
-        "diffs": "Различия",
-        "logs": "Дневници",
-        "memory": "Памет",
-        "providers": "Доставчици",
-        "sandbox": "Пясъчник",
-        "tasks": "Задачи",
-        "voice": "Глас"
-      }
+      "configHint": "Изпълнете `zavorth config setup` за направляваната настройка.",
+      "securityStatus": "Състоянието на трезора и пясъчника се предоставя от вградените пътища за сигурност.",
+      "securityHint": "Изпълнете `zavorth secrets` или `zavorth sandbox` за текущо състояние.",
+      "networkHint": "Мрежови възли, сателити и DNS се проверяват тук.",
+      "docsHint": "Генерирането на документация се извършва от услугата docs.",
+      "backupHint": "Изпълнете `zavorth backup create`, за да създадете снимка.",
+      "helpHint": "Изпълнете `zavorth <command>` или натиснете / в разговора.",
+      "versionStatus": "Версията на продукта се съобщава от вградения път `zavorth --version`.",
+      "versionHint": "Изпълнете `zavorth doctor` за пълна диагностика на системата."
     }
   }
 });

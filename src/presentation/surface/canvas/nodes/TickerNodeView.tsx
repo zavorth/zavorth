@@ -4,7 +4,7 @@
 
 import type { ReactElement } from 'react';
 import { CanvasDesignTokens } from '../tokens.js';
-import type { CanvasTickerNode } from '../../domain/CanvasNodeSchemas.js';
+import type { CanvasTickerNode } from '../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 
 export function TickerNodeView(props: { node: CanvasTickerNode }): ReactElement {
   const { node } = props;
