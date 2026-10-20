@@ -106,9 +106,6 @@ export type TelegramCommandRoutingServiceDeps = {
   executionController: {
     handleUndo: (ctx: Context, args: string) => Promise<void>;
   };
-  selfModificationController: {
-    handleCommand: (ctx: Context, args: string) => Promise<void>;
-  };
   zavorthBridgeController: {
     handleWindowAction: (ctx: Context, action: ZavorthBridgeWindowAction, args?: string) => Promise<void>;
     handleBridgeStatus: (ctx: Context) => Promise<void>;

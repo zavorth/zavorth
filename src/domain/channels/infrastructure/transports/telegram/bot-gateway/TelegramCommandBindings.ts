@@ -89,7 +89,6 @@ export const TELEGRAM_PRIVATE_BINDINGS: TelegramCommandBinding[] = [
   { command: '/research', kinds: ['private-only'], description: 'Start a research run', execute: async (d, ctx, args) => { await d.researchController.handleResearch(ctx, args); return true; } },
   { command: '/deepresearch', kinds: ['private-only'], description: 'Deep research run', execute: async (d, ctx, args) => { await d.researchController.handleDeepResearch(ctx, args); return true; } },
   { command: '/undo', kinds: ['private-only'], description: 'Undo last execution', execute: async (d, ctx, args) => { await d.executionController.handleUndo(ctx, args); return true; } },
-  { command: '/selfmod', kinds: ['private-only'], description: 'Self-modification flow', execute: async (d, ctx, args) => { await d.selfModificationController.handleCommand(ctx, args); return true; } },
   { command: '/agentonboarding', kinds: ['private-only', 'safe-group'], description: 'External agent onboarding', execute: async (d, ctx, args) => requireOpsHandler(d.opsController.handleExternalAgentOnboarding, ctx, args) },
   { command: '/agentimport', kinds: ['private-only', 'safe-group'], description: 'Import an agent migration pack', execute: async (d, ctx, args) => requireOpsHandler(d.opsController.handleExternalAgentMigrationPack, ctx, args) },
   { command: '/agentmigration', kinds: ['private-only', 'safe-group'], description: 'Create an agent migration pack', execute: async (d, ctx, args) => requireOpsHandler(d.opsController.handleExternalAgentMigrationPack, ctx, args) },

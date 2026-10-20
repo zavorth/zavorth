@@ -131,9 +131,6 @@ function createGatewayHarness() {
   gateway.executionController = {
     handleUndo: jest.fn(),
   };
-  gateway.selfModificationController = {
-    handleCommand: jest.fn(),
-  };
   gateway.fileDeliveryController = {
     shouldHandleFreeForm: jest.fn().mockReturnValue(false),
     handleFreeForm: jest.fn(),
@@ -151,7 +148,6 @@ function createGatewayHarness() {
     researchController: gateway.researchController,
     knowledgeController: gateway.knowledgeController,
     executionController: gateway.executionController,
-    selfModificationController: gateway.selfModificationController,
     zavorthBridgeController: gateway.zavorthBridgeController,
     fileDeliveryController: gateway.fileDeliveryController,
   });

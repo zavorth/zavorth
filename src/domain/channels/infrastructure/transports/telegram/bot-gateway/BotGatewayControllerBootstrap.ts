@@ -7,7 +7,6 @@ import { MemoryService } from '../../../../../../domain/memory/infrastructure/pe
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import { JulesQueueWorker } from '../../../../../../orchestrator/JulesQueueWorker.js';
 import { ResearchQueueWorker } from '../../../../../../orchestrator/ResearchQueueWorker.js';
-import { SelfModificationCommandService } from '../../../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { GroupModerationService } from '../../../../../../domain/channels/infrastructure/telegram/moderation/GroupModerationService.js';
 import { TelegramMenuController } from '../controllers/TelegramMenuController.js';
 import { TelegramOpsController } from '../controllers/TelegramOpsController.js';
@@ -30,7 +29,6 @@ import { TelegramProviderController } from '../controllers/TelegramProviderContr
 import { TelegramResearchController } from '../controllers/TelegramResearchController.js';
 import { TelegramPipelineController } from '../controllers/TelegramPipelineController.js';
 import { TelegramCapabilityController } from '../controllers/TelegramCapabilityController.js';
-import { TelegramSelfModificationController } from '../controllers/TelegramSelfModificationController.js';
 import { TelegramFileDeliveryController } from '../controllers/TelegramFileDeliveryController.js';
 import { TelegramSkillCatalogController } from '../controllers/TelegramSkillCatalogController.js';
 import {
@@ -142,7 +140,6 @@ type BotGatewayControllerTarget = {
   executionController: TelegramExecutionController;
   chainController: TelegramChainController;
   pipelineController: TelegramPipelineController;
-  selfModificationController: TelegramSelfModificationController;
   fileDeliveryController: TelegramFileDeliveryController;
   capabilityController: TelegramCapabilityController;
   hubController: TelegramHubController;
@@ -376,16 +373,6 @@ export function initializeBotGatewayControllers(
       ),
     getDefaultWorkspace,
   );
-  gateway.selfModificationController = new TelegramSelfModificationController({
-    taskManager,
-    executionGateway: gateway.executionGateway,
-    auditLogger: gateway.auditLogger,
-    persistTask: (task) => persistTask(taskManager, task),
-    selfModificationService: resolveOrRegister(
-      ServiceTokens.SelfModificationCommandService,
-      () => new SelfModificationCommandService({ permissionService: gateway.permissionService }),
-    ),
-  });
   gateway.fileDeliveryController = new TelegramFileDeliveryController(
     new FileDeliveryService(),
     {

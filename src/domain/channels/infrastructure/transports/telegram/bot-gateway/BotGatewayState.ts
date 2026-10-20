@@ -55,7 +55,6 @@ import type { TelegramProviderController } from '../controllers/TelegramProvider
 import type { TelegramResearchController } from '../controllers/TelegramResearchController.js';
 import type { TelegramPipelineController } from '../controllers/TelegramPipelineController.js';
 import type { TelegramCapabilityController } from '../controllers/TelegramCapabilityController.js';
-import type { TelegramSelfModificationController } from '../controllers/TelegramSelfModificationController.js';
 import type { TelegramFileDeliveryController } from '../controllers/TelegramFileDeliveryController.js';
 import type { TelegramSkillCatalogController } from '../controllers/TelegramSkillCatalogController.js';
 import type { SupervisedRuntimeNotificationService } from '../../../../../../services/SupervisedRuntimeNotificationService.js';
@@ -133,7 +132,6 @@ export abstract class BotGatewayState {
   protected warnService!: WarnService;
   protected groupModerationService!: GroupModerationService;
   protected groupStatsService!: GroupStatsService;
-  protected selfModificationController!: TelegramSelfModificationController;
   protected fileDeliveryController!: TelegramFileDeliveryController;
   protected swarmController!: import('../controllers/TelegramSwarmController.js').TelegramSwarmController;
   protected hostIdentityService!: HostIdentityService;

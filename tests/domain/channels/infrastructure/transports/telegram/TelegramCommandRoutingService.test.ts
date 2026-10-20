@@ -112,9 +112,6 @@ describe('TelegramCommandRoutingService', () => {
       executionController: {
         handleUndo: jest.fn().mockResolvedValue(undefined),
       },
-      selfModificationController: {
-        handleCommand: jest.fn().mockResolvedValue(undefined),
-      },
       zavorthBridgeController: {
         handleWindowAction: jest.fn().mockResolvedValue(undefined),
         handleBridgeStatus: jest.fn().mockResolvedValue(undefined),

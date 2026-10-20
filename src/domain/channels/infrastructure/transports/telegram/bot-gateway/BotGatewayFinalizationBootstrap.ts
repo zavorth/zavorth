@@ -31,7 +31,6 @@ import type { TelegramGroupAdminController } from '../controllers/TelegramGroupA
 import type { TelegramResearchController } from '../controllers/TelegramResearchController.js';
 import type { TelegramKnowledgeController } from '../controllers/TelegramKnowledgeController.js';
 import type { TelegramExecutionController } from '../controllers/TelegramExecutionController.js';
-import type { TelegramSelfModificationController } from '../controllers/TelegramSelfModificationController.js';
 import type { TelegramZavorthBridgeController } from '../controllers/TelegramZavorthBridgeController.js';
 import type { TelegramFileDeliveryController } from '../controllers/TelegramFileDeliveryController.js';
 import type { TelegramSwarmController } from '../controllers/TelegramSwarmController.js';
@@ -66,7 +65,6 @@ type BotGatewayFinalizationTarget = {
   researchController: TelegramResearchController;
   knowledgeController: TelegramKnowledgeController;
   executionController: TelegramExecutionController;
-  selfModificationController: TelegramSelfModificationController;
   zavorthBridgeController: TelegramZavorthBridgeController;
   fileDeliveryController: TelegramFileDeliveryController;
   swarmController: TelegramSwarmController;
@@ -170,7 +168,6 @@ export function finalizeBotGatewayBootstrap(
     researchController: gw.researchController,
     knowledgeController: gw.knowledgeController,
     executionController: gw.executionController,
-    selfModificationController: gw.selfModificationController,
     zavorthBridgeController: gw.zavorthBridgeController,
     fileDeliveryController: gw.fileDeliveryController,
     swarmController: gw.swarmController,
