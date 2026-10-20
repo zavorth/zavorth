@@ -6,6 +6,12 @@ import { parseTelegramCommand } from './BotGatewayHelpers.js';
 import { TelegramChannelContractService } from './TelegramChannelContractService.js';
 import { DndService } from '../../../../../services/DndService.js';
 import { HostIdentityService } from '../../../../../services/HostIdentityService.js';
+import { classifyFailurePresentation } from '../../../../../domain/surface/application/failure-presentation/classifyFailurePresentation.js';
+import {
+  composeFailurePresentation,
+  composeResetsAtLine,
+  failurePresentationLabel,
+} from '../../../../../domain/surface/application/failure-presentation/FailurePresentationService.js';
 
 interface TelegramPayloadWithMarkup {
   reply_markup?: InlineKeyboardMarkup | InlineKeyboard;
@@ -261,9 +267,32 @@ export class TelegramGatewayHandlerRegistrar {
       await this.dependencies.groupEventController.trackMessage(ctx);
     });
 
-    this.dependencies.bot.catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error);
-      this.dependencies.logRepo.log('error', 'BotGateway', `Unhandled Telegram error: ${message}`);
+    this.dependencies.bot.catch((error: unknown, ctx?: Context) => {
+      // Phase U4: never expose err.message to the chat — classify into the
+      // unified failure-presentation descriptor and compose localized copy.
+      const presentation = classifyFailurePresentation({ error });
+      const composed = composeFailurePresentation(presentation);
+      const resetsAtLine = composeResetsAtLine(presentation);
+      const lines = [
+        `${failurePresentationLabel('whatHappened')}: ${composed.whatHappened}`,
+        `${failurePresentationLabel('likelyCause')}: ${composed.likelyCause}`,
+        `${failurePresentationLabel('nextStep')}: ${composed.nextStep}`,
+        ...(composed.tryCommands.length > 0
+          ? [`${failurePresentationLabel('try')}: ${composed.tryCommands.join(' | ')}`]
+          : []),
+        ...(resetsAtLine ? [resetsAtLine] : []),
+        presentation.reference ? [`Reference: ${presentation.reference}`] : [],
+      ];
+      // LogRepo keeps the diagnostic signal but never the raw message (LEI ZERO).
+      this.dependencies.logRepo.log(
+        'error',
+        'BotGateway',
+        `Unhandled Telegram error: class=${presentation.taxon.class} code=${presentation.taxon.code} reference=${presentation.reference ?? '-'} severity=${presentation.severity}`,
+      );
+      // Only reply when we know the chat — update-less errors must not crash.
+      if (ctx?.chat) {
+        void ctx.reply(lines.join('\n'));
+      }
     });
 
     this.dependencies.bot.on('callback_query:data', async (ctx) => {
@@ -277,11 +306,12 @@ export class TelegramGatewayHandlerRegistrar {
       try {
         await this.dependencies.permissionReactionHandler.handleMessageReaction(ctx);
       } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
+        // Phase U4: never expose err.message in the log either.
+        const presentation = classifyFailurePresentation({ error });
         this.dependencies.logRepo.log(
           'error',
           'BotGateway',
-          `message_reaction handler failed: ${message}`,
+          `message_reaction handler failed: class=${presentation.taxon.class} code=${presentation.taxon.code} reference=${presentation.reference ?? '-'} severity=${presentation.severity}`,
         );
       }
     });
