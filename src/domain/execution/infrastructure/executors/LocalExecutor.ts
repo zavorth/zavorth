@@ -217,24 +217,6 @@ export class LocalExecutor implements IExecutor {
   }
 
   private decideLocalExecutionPolicy(request: ExecutionRequest): OperatorContinuityDecision {
-    const modeBlockReason = this.modeGuard.getRequestBlockReason(request);
-    if (modeBlockReason) {
-      return decisionFromBroker(decideSecurityPolicy({
-        surface: 'tool',
-        operation: 'local.execute',
-        target: String(request.instructions[0] || request.objective || 'local').slice(0, 120),
-        workspace: request.workspace,
-        blocked: true,
-        risk: 'forbidden',
-        rule: 'MODE_INSUFFICIENT',
-        reasons: [modeBlockReason],
-        metadata: {
-          sourceSurface: 'local-executor',
-          taskId: request.task_id,
-        },
-      }));
-    }
-
     for (const cmd of request.instructions) {
       const safety = DangerousCommandBlocker.explain(cmd);
       if (!safety.safe && safety.reason === 'dangerous-pattern') {
@@ -256,6 +238,24 @@ export class LocalExecutor implements IExecutor {
           },
         }));
       }
+    }
+
+    const modeBlockReason = this.modeGuard.getRequestBlockReason(request);
+    if (modeBlockReason) {
+      return decisionFromBroker(decideSecurityPolicy({
+        surface: 'tool',
+        operation: 'local.execute',
+        target: String(request.instructions[0] || request.objective || 'local').slice(0, 120),
+        workspace: request.workspace,
+        blocked: true,
+        risk: 'forbidden',
+        rule: 'MODE_INSUFFICIENT',
+        reasons: [modeBlockReason],
+        metadata: {
+          sourceSurface: 'local-executor',
+          taskId: request.task_id,
+        },
+      }));
     }
 
     return decisionFromBroker(decideSecurityPolicy({
