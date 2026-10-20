@@ -13,6 +13,149 @@ export const legacy_id: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: 'penyedia',
+      labels: {
+        whatHappened: 'Apa yang terjadi',
+        likelyCause: 'Penyebab yang mungkin',
+        nextStep: 'Langkah berikutnya',
+        try: 'Coba',
+        details: 'Detail',
+        resetsAt: 'Batas dikembalikan ke {resetsAt} (dalam {until})',
+      },
+      aborted: {
+        default: {
+          whatHappened: 'Permintaan dihentikan sebelum selesai.',
+          likelyCause: 'Tindakan dibatalkan, atau koneksi terputus saat berjalan.',
+          nextStep: 'Kirim permintaan lagi ketika Anda ingin melanjutkan.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} menolak kredensial yang dikirim Zavorth.',
+          likelyCause: 'Kunci yang disimpan salah, kadaluarsa, atau hilang.',
+          nextStep: 'Jalankan {command} untuk memeriksa kredensial, lalu simpan kunci yang valid.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} tidak mengizinkan akun ini untuk melakukan tindakan.',
+          likelyCause: 'Kredensial valid, tetapi akun tidak memiliki izin untuk sumber daya atau model ini.',
+          nextStep: 'Jalankan {command} untuk meninjau kredensial dan paket aktif, lalu pilih opsi yang diizinkan.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} tidak menerima permintaan sebagaimana ditulis.',
+          likelyCause: 'Sebagian dari pesan tidak sesuai dengan apa yang diharapkan layanan.',
+          nextStep: 'Ubah pesan agar sesuai dengan format yang diharapkan, lalu kirim lagi.',
+        },
+        content_policy: {
+          whatHappened: '{provider} memblokir permintaan karena kebijakan kontennya.',
+          likelyCause: 'Pesan membahas topik yang ditolak layanan untuk diproses.',
+          nextStep: 'Tulis ulang permintaan untuk menghindari topik yang diblokir, lalu kirim lagi.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} merespons dengan jawaban yang tidak dapat dibaca Zavorth.',
+          likelyCause: 'Jawaban tiba tidak lengkap atau dalam bentuk yang tidak diharapkan.',
+          nextStep: 'Kirim permintaan lagi; jika berulang, beralih ke model lain.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: 'Permintaan ke {provider} tidak selesai.',
+          likelyCause: 'Koneksi gagal, terputus, atau terlalu lama untuk menanggapi.',
+          nextStep: 'Periksa koneksi dan kirim permintaan lagi.',
+        },
+        timeout: {
+          whatHappened: 'Permintaan ke {provider} terlalu lama dan dihentikan.',
+          likelyCause: 'Layanan atau koneksi tidak merespons dalam waktu yang diharapkan.',
+          nextStep: 'Kirim permintaan lagi; jika terus timeout, periksa jaringan.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} tidak memiliki model yang diminta oleh tindakan ini.',
+          likelyCause: 'Nama model yang disimpan salah, tidak lagi tersedia, atau tidak tersedia untuk akun ini.',
+          nextStep: 'Jalankan {command} untuk memilih model yang ditawarkan {provider}.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'Masalah konfigurasi atau lingkungan lokal menghentikan perintah.',
+          likelyCause: 'Zavorth tidak dapat mengidentifikasi kondisi lokal.',
+          nextStep: 'Jalankan {command} untuk mendiagnosis pengaturan lokal.',
+        },
+        invalid_workspace: {
+          whatHappened: 'Ruang kerja saat ini tidak valid untuk perintah ini.',
+          likelyCause: 'Zavorth tidak dapat menyelesaikan akar proyek yang diharapkan.',
+          nextStep: 'Jalankan {command} dari ruang kerja yang ingin Anda gunakan untuk Zavorth.',
+        },
+        missing_config: {
+          whatHappened: 'File konfigurasi lokal atau pengaturan yang diperlukan hilang.',
+          likelyCause: 'Ruang kerja ini belum menyelesaikan penyiapan.',
+          nextStep: 'Jalankan {command} untuk menyelesaikan konfigurasi yang hilang.',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'Perintah ini memerlukan terminal interaktif.',
+          likelyCause: 'Proses berjalan tanpa prompt, atau otomatisasi telah menonaktifkannya.',
+          nextStep: 'Buka terminal interaktif, atau jalankan {command} untuk memeriksa apa yang diperlukan perintah ini.',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth membutuhkan persetujuan sebelum melanjutkan.',
+          likelyCause: 'Tindakan yang diminta dapat mempengaruhi file, alat, atau kondisi lokal.',
+          nextStep: 'Jalankan {command} untuk meninjau izin yang diperlukan tindakan ini.',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth memblokir tindakan karena kebijakan.',
+          likelyCause: 'Postur keamanan saat ini tidak mengizinkan tindakan ini tanpa jalur yang lebih aman.',
+          nextStep: 'Jalankan {command} untuk melihat kebijakan apa yang memblokir eksekusi.',
+        },
+        provider_not_configured: {
+          whatHappened: 'Tidak ada penyedia atau model yang dapat digunakan yang dikonfigurasi untuk tindakan ini.',
+          likelyCause: 'Penyiapan telah menangguhkan pilihan penyedia, atau kunci tidak pernah disimpan.',
+          nextStep: 'Jalankan {command} untuk memilih penyedia dan menyimpan kunci.',
+        },
+        runtime_not_running: {
+          whatHappened: 'Runtime lokal tidak tersedia saat ini.',
+          likelyCause: 'Proses host atau pendengar lokal belum dimulai.',
+          nextStep: 'Jalankan {command} untuk memeriksa status runtime.',
+        },
+        unexpected: {
+          whatHappened: 'Masalah lokal yang tidak terduga menghentikan perintah.',
+          likelyCause: 'Zavorth mencapai jalur kode yang memerlukan diagnosis bukan tebakan.',
+          nextStep: 'Jalankan {command} untuk mendiagnosis pengaturan lokal, lalu coba lagi.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} tidak dapat melayani permintaan saat ini.',
+          likelyCause: 'Layanan overloaded atau sementara tidak tersedia.',
+          nextStep: 'Jalankan {command} untuk beralih ke penyedia lain, atau tunggu dan kirim permintaan lagi.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} membatasi seberapa cepat permintaan tiba.',
+          likelyCause: 'Terlalu banyak permintaan dikirim dalam jendela waktu singkat.',
+          nextStep: 'Tunggu sebentar dan kirim permintaan lagi.',
+        },
+        quota_exhausted: {
+          whatHappened: 'Kuota penagihan {provider} telah habis.',
+          likelyCause: 'Paket akun tidak memiliki saldo atau kuota yang tersisa untuk permintaan ini.',
+          nextStep: 'Jalankan {command} untuk beralih ke penyedia lain, atau isi ulang paket akun.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Tindakan berhenti dengan masalah yang tidak dapat diidentifikasi Zavorth.',
+          likelyCause: 'Kegagalan belum cocok dengan pola yang diketahui.',
+          nextStep: 'Jalankan {command} untuk mendiagnosis pengaturan lokal, lalu coba lagi.',
+        },
+      },
+    },
   },
   onboarding: {
   },

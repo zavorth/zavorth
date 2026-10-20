@@ -10,6 +10,149 @@ export const legacy_ar: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: 'المزود',
+      labels: {
+        whatHappened: 'ما الذي حدث',
+        likelyCause: 'السبب المحتمل',
+        nextStep: 'الخطوة التالية',
+        try: 'جرب',
+        details: 'تفاصيل',
+        resetsAt: 'يتم إعادة تعيين الحد في {resetsAt} (خلال {until})',
+      },
+      aborted: {
+        default: {
+          whatHappened: 'تم إيقاف الطلب قبل اكتماله.',
+          likelyCause: 'تم إلغاء الإجراء، أو انقطع الاتصال أثناء التنفيذ.',
+          nextStep: 'أعد إرسال الطلب عندما تكون مستعدًا للمتابعة.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} رفض بيانات اعتماد Zavorth المرسلة.',
+          likelyCause: 'المفتاح المحفوظ غير صحيح، أو منتهي الصلاحية، أو مفقود.',
+          nextStep: 'شغل {command} للتحقق من بيانات الاعتماد، ثم احفظ مفتاحًا صالحًا.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} لم يسمح لهذا الحساب بتنفيذ الإجراء.',
+          likelyCause: 'بيانات الاعتماد صالحة، لكن الحساب ليس لديه إذن لهذا المورد أو النموذج.',
+          nextStep: 'شغل {command} لمراجعة بيانات الاعتماد والخطة النشطة، ثم اختر خيارًا مسموحًا به.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} لم يقبل الطلب كما هو مكتوب.',
+          likelyCause: 'جزء من الرسالة لا يطابق ما يتوقعه الخدمة.',
+          nextStep: 'غيّر الرسالة لتناسب الشكل المتوقع، ثم أرسلها مرة أخرى.',
+        },
+        content_policy: {
+          whatHappened: '{provider} حظر الطلب بسبب قواعد المحتوى.',
+          likelyCause: 'الرسالة تتناول موضوعًا يرفض الخدمة معالجته.',
+          nextStep: 'أعد كتابة الطلب لتجنب الموضوع المحظور، ثم أرسله مرة أخرى.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} رد برد لا تستطيع Zavorth قراءته.',
+          likelyCause: 'وصلت الرد ناقصًا أو بشكل غير متوقع.',
+          nextStep: 'أعد إرسال الطلب؛ إذا تكرر، انتقل إلى نموذج آخر.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: 'الطلب إلى {provider} لم يكتمل.',
+          likelyCause: 'فشل الاتصال، أو انقطع، أو استغرق وقتًا طويلاً للإجابة.',
+          nextStep: 'تحقق من الاتصال وأعد إرسال الطلب.',
+        },
+        timeout: {
+          whatHappened: 'الطلب إلى {provider} استغرق وقتًا طويلاً وتموقفه.',
+          likelyCause: 'الخدمة أو الاتصال لم يجب في الوقت المتوقع.',
+          nextStep: 'أعد إرسال الطلب؛ إذا استمر الوقت المستغرق، تحقق من الشبكة.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} ليس لديه النموذج الذي طلبته هذه الإجراءات.',
+          likelyCause: 'اسم النموذج المحفوظ غير صحيح، أو متقاعد، أو غير متاح لهذا الحساب.',
+          nextStep: 'شغل {command} لاختيار نموذج يقدمه {provider}.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'مشكلة محلية في التكوين أو البيئة أوقفت الأمر.',
+          likelyCause: 'لم يتمكن Zavorth من تحديد الحالة المحلية.',
+          nextStep: 'شغل {command} لتشخيص الإعداد المحلي.',
+        },
+        invalid_workspace: {
+          whatHappened: 'مساحة العمل الحالية غير صالحة لهذا الأمر.',
+          likelyCause: 'لم يتمكن Zavorth من حل جذر المشروع المتوقع.',
+          nextStep: 'شغل {command} من مساحة العمل التي تريد أن يستخدمها Zavorth.',
+        },
+        missing_config: {
+          whatHappened: 'ملف تكوين محلي مطلوب أو إعداد مفقود.',
+          likelyCause: 'هذه مساحة العمل لم تكتمل الإعداد بعد.',
+          nextStep: 'شغل {command} لإكمال الإعداد المفقود.',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'هذا الأمر يتطلب محطة تفاعلية.',
+          likelyCause: 'العملية تعمل دون موجه، أو أدى التشغيل الآلي إلى تعطيله.',
+          nextStep: 'افتح محطة تفاعلية، أو شغل {command} للتحقق مما يحتاجه هذا الأمر.',
+        },
+        permission_required: {
+          whatHappened: 'تحتاج Zavorth إلى موافقة قبل المتابعة.',
+          likelyCause: 'الإجراء المطلوب قد يؤثر على الملفات أو الأدوات أو الحالة المحلية.',
+          nextStep: 'شغل {command} لمراجعة إذن يحتاجه هذا الإجراء.',
+        },
+        policy_blocked: {
+          whatHappened: 'حظرت Zavorth الإجراء بموجب السياسة.',
+          likelyCause: 'الوضع الأمني الحالي لا يسمح بهذا الإجراء دون طريق أكثر أمانًا.',
+          nextStep: 'شغل {command} لمعرفة السياسة التي تمنع التنفيذ.',
+        },
+        provider_not_configured: {
+          whatHappened: 'لا يوجد مزود أو نموذج قابل للاستخدام مضمن لهذا الإجراء.',
+          likelyCause: 'ألغت الإعداد اختيار المزود، أو لم يتم حفظ المفتاح أبدًا.',
+          nextStep: 'شغل {command} لاختيار مزود وحفظ مفتاحه.',
+        },
+        runtime_not_running: {
+          whatHappened: 'وقت التشغيل المحلي غير متاح الآن.',
+          likelyCause: 'عمليات المضيف أو المستمع المحلي لم تبدأ بعد.',
+          nextStep: 'شغل {command} للتحقق من حالة وقت التشغيل.',
+        },
+        unexpected: {
+          whatHappened: 'مشكلة محلية غير متوقعة أوقفت الأمر.',
+          likelyCause: 'وصل Zavorth إلى مسار كود يحتاج إلى تشخيص بدلاً من التخمين.',
+          nextStep: 'شغل {command} لتشخيص الإعداد المحلي، ثم حاول مرة أخرى.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} لا يمكنه خدمة الطلب الآن.',
+          likelyCause: 'ال servicio مزدحم أو غير متاح مؤقتًا.',
+          nextStep: 'شغل {command} للتبديل إلى مزود آخر، أو انتظر وأعد إرسال الطلب.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} يحد من سرعة وصول الطلبات.',
+          likelyCause: 'تم إرسال عدد كبير جدًا من الطلبات في نافذة زمنية قصيرة.',
+          nextStep: 'انتظر لحظة وأعد إرسال الطلب.',
+        },
+        quota_exhausted: {
+          whatHappened: 'حصص الفوترة لـ {provider} نفدت.',
+          likelyCause: 'خطة الحساب ليس لديها رصيد أو حصة لهذا الطلب.',
+          nextStep: 'شغل {command} للتبديل إلى مزود آخر، أو أعد شحن خطة الحساب.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'توقفت الإجراء مع مشكلة لم تتمكن Zavorth من تحديدها.',
+          likelyCause: 'لا يتطابق الفشل حتى الآن مع أي نمط معروف.',
+          nextStep: 'شغل {command} لتشخيص الإعداد المحلي، ثم حاول مرة أخرى.',
+        },
+      },
+    },
   },
   onboarding: {
   },

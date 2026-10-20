@@ -13,6 +13,149 @@ export const legacy_vi: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: 'nhà cung cấp',
+      labels: {
+        whatHappened: 'Đã xảy ra gì',
+        likelyCause: 'Nguyên nhân có thể',
+        nextStep: 'Bước tiếp theo',
+        try: 'Thử',
+        details: 'Chi tiết',
+        resetsAt: 'Giới hạn được đặt lại vào {resetsAt} (còn {until})',
+      },
+      aborted: {
+        default: {
+          whatHappened: 'Yêu cầu bị dừng trước khi hoàn tất.',
+          likelyCause: 'Hành động bị hủy hoặc kết nối bị gián đoạn khi thực thi.',
+          nextStep: 'Gửi lại yêu cầu khi bạn muốn tiếp tục.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} từ chối thông tin xác thực Zavorth gửi.',
+          likelyCause: 'Khóa đã lưu sai, hết hạn hoặc thiếu.',
+          nextStep: 'Chạy {command} để kiểm tra thông tin xác thực, sau đó lưu khóa hợp lệ.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} không cho phép tài khoản này thực hiện hành động.',
+          likelyCause: 'Thông tin xác thực hợp lệ nhưng tài khoản không có quyền đối với tài nguyên hoặc mô hình này.',
+          nextStep: 'Chạy {command} để xem xét thông tin xác thực và gói đang dùng, sau đó chọn tùy chọn được phép.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} không chấp nhận yêu cầu như đã viết.',
+          likelyCause: 'Một phần tin nhắn không khớp với dịch vụ mong đợi.',
+          nextStep: 'Thay đổi tin nhắn để phù hợp định dạng mong đợi, sau đó gửi lại.',
+        },
+        content_policy: {
+          whatHappened: '{provider} chặn yêu cầu do quy tắc nội dung.',
+          likelyCause: 'Tin nhắn đề cập chủ đề dịch vụ từ chối xử lý.',
+          nextStep: 'Viết lại yêu cầu để tránh chủ đề bị chặn, sau đó gửi lại.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} phản hồi tin nhắn Zavorth không đọc được.',
+          likelyCause: 'Phản hồi đến không hoàn chỉnh hoặc ở định dạng không mong đợi.',
+          nextStep: 'Gửi lại yêu cầu; nếu lặp lại, chuyển sang mô hình khác.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: 'Yêu cầu đến {provider} không hoàn tất.',
+          likelyCause: 'Kết nối thất bại, bị gián đoạn hoặc quá lâu để trả lời.',
+          nextStep: 'Kiểm tra kết nối và gửi lại yêu cầu.',
+        },
+        timeout: {
+          whatHappened: 'Yêu cầu đến {provider} quá lâu và bị dừng.',
+          likelyCause: 'Dịch vụ hoặc kết nối không trả lời trong thời gian mong đợi.',
+          nextStep: 'Gửi lại yêu cầu; nếu hết thời gian tiếp tục, kiểm tra mạng.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} không có mô hình yêu cầu này.',
+          likelyCause: 'Tên mô hình đã lưu sai, đã ngừng cung cấp hoặc không khả dụng cho tài khoản này.',
+          nextStep: 'Chạy {command} để chọn mô hình mà {provider} cung cấp.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'Vấn đề cấu hình hoặc môi trường cục bộ đã dừng lệnh.',
+          likelyCause: 'Zavorth không xác định được điều kiện cục bộ.',
+          nextStep: 'Chạy {command} để chẩn đoán thiết lập cục bộ.',
+        },
+        invalid_workspace: {
+          whatHappened: 'Không gian làm việc hiện tại không hợp lệ cho lệnh này.',
+          likelyCause: 'Zavorth không giải quyết được gốc dự án dự kiến.',
+          nextStep: 'Chạy {command} từ không gian làm việc bạn muốn Zavorth sử dụng.',
+        },
+        missing_config: {
+          whatHappened: 'Tệp cấu hình cục bộ hoặc thiết lập cần thiết bị thiếu.',
+          likelyCause: 'Không gian làm việc này chưa hoàn tất thiết lập.',
+          nextStep: 'Chạy {command} để hoàn tất cấu hình bị thiếu.',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'Lệnh này cần terminal tương tác.',
+          likelyCause: 'Trình xử lý chạy không có nhắc hoặc tự động hóa đã tắt.',
+          nextStep: 'Mở terminal tương tác hoặc chạy {command} để xem lệnh này cần gì.',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth cần sự phê duyệt trước khi tiếp tục.',
+          likelyCause: 'Hành động yêu cầu có thể ảnh hưởng đến tệp, công cụ hoặc trạng thái cục bộ.',
+          nextStep: 'Chạy {command} để xem xét quyền cần thiết cho hành động này.',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth chặn hành động theo chính sách.',
+          likelyCause: 'Tư duy bảo mật hiện tại không cho phép hành động này mà không có con đường an toàn hơn.',
+          nextStep: 'Chạy {command} để xem chính sách nào đang chặn thực thi.',
+        },
+        provider_not_configured: {
+          whatHappened: 'Không có nhà cung cấp hoặc mô hình nào được định cấu hình cho hành động này.',
+          likelyCause: 'Thiết lập đã hoãn lựa chọn nhà cung cấp hoặc khóa chưa được lưu.',
+          nextStep: 'Chạy {command} để chọn nhà cung cấp và lưu khóa.',
+        },
+        runtime_not_running: {
+          whatHappened: 'Runtime cục bộ hiện không có sẵn.',
+          likelyCause: 'Trình chạy máy chủ hoặc trình lắng nghe cục bộ chưa bắt đầu.',
+          nextStep: 'Chạy {command} để kiểm tra trạng thái runtime.',
+        },
+        unexpected: {
+          whatHappened: 'Vấn đề cục bộ không mong muốn đã dừng lệnh.',
+          likelyCause: 'Zavorth gặp đường dẫn mã cần chẩn đoán thay vì đoán.',
+          nextStep: 'Chạy {command} để chẩn đoán thiết lập cục bộ, sau đó thử lại.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} không thể phục vụ yêu cầu lúc này.',
+          likelyCause: 'Dịch vụ quá tải hoặc tạm thời ngừng hoạt động.',
+          nextStep: 'Chạy {command} để chuyển sang nhà cung cấp khác hoặc đợi và gửi lại yêu cầu.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} đang giới hạn tốc độ yêu cầu đến.',
+          likelyCause: 'Quá nhiều yêu cầu được gửi trong khung thời gian ngắn.',
+          nextStep: 'Đợi một chút và gửi lại yêu cầu.',
+        },
+        quota_exhausted: {
+          whatHappened: 'Hạn ngạch thanh toán của {provider} đã hết.',
+          likelyCause: 'Gói tài khoản không còn số dư hoặc hạn ngạch cho yêu cầu này.',
+          nextStep: 'Chạy {command} để chuyển sang nhà cung cấp khác hoặc nạp tiền gói tài khoản.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Hành động dừng với vấn đề Zavorth không xác định được.',
+          likelyCause: 'Thất bại chưa khớp với bất kỳ mẫu nào đã biết.',
+          nextStep: 'Chạy {command} để chẩn đoán thiết lập cục bộ, sau đó thử lại.',
+        },
+      },
+    },
   },
   onboarding: {
   },

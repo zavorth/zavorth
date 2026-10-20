@@ -13,6 +13,149 @@ export const legacy_pl: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: 'dostawca',
+      labels: {
+        whatHappened: 'Co się stało',
+        likelyCause: 'Prawdopodobna przyczyna',
+        nextStep: 'Następny krok',
+        try: 'Spróbuj',
+        details: 'Szczegóły',
+        resetsAt: 'Limit zostanie zresetowany o {resetsAt} (za {until})',
+      },
+      aborted: {
+        default: {
+          whatHappened: 'Żądanie zostało przerwane przed zakończeniem.',
+          likelyCause: 'Akcja została anulowana, lub połączenie zostało utracone podczas wykonywania.',
+          nextStep: 'Wyślij żądanie ponownie, gdy będziesz chciał kontynuować.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} odrzucił poświadczenia wysłane przez Zavorth.',
+          likelyCause: 'Zapisany klucz jest nieprawidłowy, wygasł lub brakuje.',
+          nextStep: 'Uruchom {command}, aby sprawdzić poświadczenia, a następnie zapisz prawidłowy klucz.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} nie zezwolił temu kontu na wykonanie tej akcji.',
+          likelyCause: 'Poświadczenia są ważne, ale konto nie ma uprawnień do tego zasobu lub modelu.',
+          nextStep: 'Uruchom {command}, aby sprawdzić poświadczenia i aktywny plan, a następnie wybierz dozwoloną opcję.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} nie zaakceptował żądania w tej formie.',
+          likelyCause: 'Część wiadomości nie odpowiada temu, czego oczekuje usługa.',
+          nextStep: 'Zmień wiadomość, aby pasowała do oczekiwanego formatu, a następnie wyślij ją ponownie.',
+        },
+        content_policy: {
+          whatHappened: '{provider} zablokował żądanie ze względu na reguły treści.',
+          likelyCause: 'Wiadomość dotyczy tematu, którego usługa odmawia przetworzenia.',
+          nextStep: 'Przepisz żądanie, aby uniknąć zablokowanego tematu, a następnie wyślij je ponownie.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} odpowiedział wiadomością, której Zavorth nie mógł przeczytać.',
+          likelyCause: 'Odpowiedź dotarła niekompletna lub w nieoczekiwanej formie.',
+          nextStep: 'Wyślij żądanie ponownie; jeśli się powtórzy, przejdź na inny model.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: 'Żądanie do {provider} nie zostało zakończone.',
+          likelyCause: 'Połączenie nie powiodło się, zostało przerwane lub trwało zbyt długo.',
+          nextStep: 'Sprawdź połączenie i wyślij żądanie ponownie.',
+        },
+        timeout: {
+          whatHappened: 'Żądanie do {provider} trwało zbyt długo i zostało zatrzymane.',
+          likelyCause: 'Usługa lub połączenie nie odpowiedziało w oczekiwanym czasie.',
+          nextStep: 'Wyślij żądanie ponownie; jeśli 계속 przekracza limit czasu, sprawdź sieć.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} nie ma modelu, o który prosiła ta akcja.',
+          likelyCause: 'Zapisana nazwa modelu jest nieprawidłowa, wycofana lub niedostępna dla tego konta.',
+          nextStep: 'Uruchom {command}, aby wybrać model, który oferuje {provider}.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'Problem z lokalną konfiguracją lub środowiskiem zatrzymał polecenie.',
+          likelyCause: 'Zavorth nie mógł zidentyfikować lokalnego stanu.',
+          nextStep: 'Uruchom {command}, aby zdiagnozować lokalną konfigurację.',
+        },
+        invalid_workspace: {
+          whatHappened: 'Bieżący obszar roboczy jest nieprawidłowy dla tego polecenia.',
+          likelyCause: 'Zavorth nie mógł rozstrzygnąć oczekiwanej korzenia projektu.',
+          nextStep: 'Uruchom {command} z obszaru roboczego, którego chcesz użyć dla Zavorth.',
+        },
+        missing_config: {
+          whatHappened: 'Wymagany lokalny plik konfiguracyjny lub ustawienie jest nieobecny.',
+          likelyCause: 'Ten obszar roboczy nie ukończył jeszcze konfiguracji.',
+          nextStep: 'Uruchom {command}, aby dokończyć brakującą konfigurację.',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'To polecenie wymaga interaktywnego terminala.',
+          likelyCause: 'Proces działa bez monitu, lub automatyzacja go wyłączyła.',
+          nextStep: 'Otwórz interaktywny terminal, lub uruchom {command}, aby sprawdzić, czego to polecenie potrzebuje.',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth potrzebuje zgody przed kontynuowaniem.',
+          likelyCause: 'Żądana akcja może wpłynąć na pliki, narzędzia lub lokalny stan.',
+          nextStep: 'Uruchom {command}, aby sprawdzić, jakie uprawnienie wymaga ta akcja.',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth zablokował akcję ze względu na politykę.',
+          likelyCause: 'Bieżąca postura bezpieczeństwa nie zezwala na tę akcję bez bezpieczniejszej ścieżki.',
+          nextStep: 'Uruchom {command}, aby zobaczyć, jaka polityka blokuje wykonanie.',
+        },
+        provider_not_configured: {
+          whatHappened: 'Żaden użyteczny dostawca ani model nie jest skonfigurowany dla tej akcji.',
+          likelyCause: 'Konfiguracja odłożyła wybór dostawcy, lub klucz nigdy nie został zapisany.',
+          nextStep: 'Uruchom {command}, aby wybrać dostawcę i zapisać jego klucz.',
+        },
+        runtime_not_running: {
+          whatHappened: 'Lokalny czas wykonania jest obecnie niedostępny.',
+          likelyCause: 'Proces hosta lub lokalny nasłuchiwacz nie został jeszcze uruchomiony.',
+          nextStep: 'Uruchom {command}, aby sprawdzić status czasu wykonania.',
+        },
+        unexpected: {
+          whatHappened: 'Nieoczekiwany lokalny problem zatrzymał polecenie.',
+          likelyCause: 'Zavorth natrafił na ścieżkę kodu, która wymaga diagnozy zamiast zgadywania.',
+          nextStep: 'Uruchom {command}, aby zdiagnozować lokalną konfigurację, a następnie spróbuj ponownie.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} nie może obsłużyć żądania w tej chwili.',
+          likelyCause: 'Usługa jest przeciążona lub tymczasowo niedostępna.',
+          nextStep: 'Uruchom {command}, aby przejść na innego dostawcę, lub poczekaj i wyślij żądanie ponownie.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} ogranicza, jak szybko żądania przychodzą.',
+          likelyCause: 'W krótkim oknie czasu wysłano zbyt wiele żądań.',
+          nextStep: 'Poczekaj chwilę i wyślij żądanie ponownie.',
+        },
+        quota_exhausted: {
+          whatHappened: 'Limit rozliczeniowy {provider} został wyczerpany.',
+          likelyCause: 'Plan konta nie ma już salda ani limitu na to żądanie.',
+          nextStep: 'Uruchom {command}, aby przejść na innego dostawcę, lub doładuj plan konta.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Akcja została zatrzymana z problemem, którego Zavorth nie mógł zidentyfikować.',
+          likelyCause: 'Błąd nie pasuje jeszcze do żadnego znanego wzorca.',
+          nextStep: 'Uruchom {command}, aby zdiagnozować lokalną konfigurację, a następnie spróbuj ponownie.',
+        },
+      },
+    },
   },
   onboarding: {
   },

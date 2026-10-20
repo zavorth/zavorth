@@ -10,6 +10,149 @@ export const legacy_ja: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: 'プロバイダー',
+      labels: {
+        whatHappened: '何が起きたか',
+        likelyCause: '考えられる原因',
+        nextStep: '次のステップ',
+        try: 'お試しください',
+        details: '詳細',
+        resetsAt: '制限は {resetsAt} にリセットされます（{until} 後）',
+      },
+      aborted: {
+        default: {
+          whatHappened: 'リクエストは完了前に停止されました。',
+          likelyCause: 'アクションがキャンセルされるか、実行中に接続が切断されました。',
+          nextStep: '続行したいときに、リクエストを再度送信してください。',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} が Zavorth が送信した認証情報を拒否しました。',
+          likelyCause: '保存されたキーが間違っているか、期限切れか、不足しています。',
+          nextStep: '{command} を実行して認証情報を確認し、有効なキーを保存してください。',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} はこのアカウントがアクションを実行することを許可しませんでした。',
+          likelyCause: '認証情報は有効ですが、アカウントにこのリソースまたはモデルの権限がありません。',
+          nextStep: '{command} を実行して認証情報とアクティブプランを確認し、許可されたオプションを選択してください。',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} がリクエストを書かれたまま受け付けませんでした。',
+          likelyCause: 'メッセージの一部がサービスが期待するものと一致しません。',
+          nextStep: 'メッセージを予想される形式に変更してから、再度送信してください。',
+        },
+        content_policy: {
+          whatHappened: '{provider} がコンテンツ規則によりリクエストをブロックしました。',
+          likelyCause: 'メッセージはサービスが処理を拒否するトピックに関しています。',
+          nextStep: 'ブロックされたトピックを避けるようにリクエストを書き直し、再度送信してください。',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} が Zavorth が読めない応答を返しました。',
+          likelyCause: '応答が不完全であるか、予期しない形式で到着しました。',
+          nextStep: 'リクエストを再度送信してください。繰り返される場合は、別のモデルに切り替えてください。',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: '{provider} へのリクエストが完了しませんでした。',
+          likelyCause: '接続が失敗し、中断されるか、応答に時間がかかりすぎました。',
+          nextStep: '接続を確認して、リクエストを再度送信してください。',
+        },
+        timeout: {
+          whatHappened: '{provider} へのリクエストは時間がかかりすぎて停止されました。',
+          likelyCause: 'サービスまたは接続が予想される時間内に応答しませんでした。',
+          nextStep: 'リクエストを再度送信してください。タイムアウトが続く場合は、ネットワークを確認してください。',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} にはこのアクションが要求したモデルがありません。',
+          likelyCause: '保存されたモデル名が間違っているか、廃止されているか、このアカウントでは利用できません。',
+          nextStep: '{command} を実行して、{provider} が提供するモデルを選択してください。',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'ローカル設定または環境の問題によりコマンドが停止しました。',
+          likelyCause: 'Zavorth がローカル条件を特定できませんでした。',
+          nextStep: '{command} を実行してローカル設定を診断してください。',
+        },
+        invalid_workspace: {
+          whatHappened: '現在のワークスペースはこのコマンドに有効ではありません。',
+          likelyCause: 'Zavorth が予想されるプロジェクトルートを解決できませんでした。',
+          nextStep: 'Zavorth を使用したいワークスペースから {command} を実行してください。',
+        },
+        missing_config: {
+          whatHappened: '必要なローカル設定ファイルまたは設定が不足しています。',
+          likelyCause: 'このワークスペースではセットアップがまだ完了していません。',
+          nextStep: '{command} を実行して不足している設定を完了してください。',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'このコマンドにはインタラクティブターミナルが必要です。',
+          likelyCause: 'プロンプトなしでプロセスが実行されているか、オートメーションが無効にしました。',
+          nextStep: 'インタラクティブターミナルを開くか、{command} を実行してこのコマンドに何が必要か確認してください。',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth は続行する前に承認が必要です。',
+          likelyCause: '要求されたアクションはファイル、ツール、またはローカル状態に影響を与える可能性があります。',
+          nextStep: '{command} を実行して、このアクションに必要な権限を確認してください。',
+        },
+        policy_blocked: {
+        whatHappened: 'Zavorth がポリシーによりアクションをブロックしました。',
+        likelyCause: '現在のセキュリティ姿勢では、より安全なパスなしにこのアクションは許可されません。',
+        nextStep: '{command} を実行して、どのポリシーが実行をブロックしているか確認してください。',
+      },
+      provider_not_configured: {
+        whatHappened: 'このアクションに使用可能なプロバイダーまたはモデルが設定されていません。',
+        likelyCause: 'セットアップでプロバイダーの選択が延期されたか、キーが保存されていません。',
+        nextStep: '{command} を実行してプロバイダーを選択し、そのキーを保存してください。',
+      },
+      runtime_not_running: {
+        whatHappened: 'ローカルランタイムは現在利用できません。',
+        likelyCause: 'ホストプロセスまたはローカルリスナーはまだ開始されていません。',
+        nextStep: '{command} を実行してランタイムの状態を確認してください。',
+      },
+      unexpected: {
+        whatHappened: '予期しないローカルの問題によりコマンドが停止しました。',
+        likelyCause: 'Zavorth は推測ではなく診断が必要なコードパスに到達しました。',
+        nextStep: '{command} を実行してローカル設定を診断し、もう一度お試しください。',
+      },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} は現在リクエストに対応できません。',
+          likelyCause: 'サービスは過負荷か、一時的にダウンしています。',
+          nextStep: '{command} を実行して別のプロバイダーに切り替えるか、待ってからリクエストを再度送信してください。',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} がリクエストの到着速度を制限しています。',
+          likelyCause: '短時間に多くのリクエストが送信されました。',
+          nextStep: 'しばらく待ってから、リクエストを再度送信してください。',
+        },
+        quota_exhausted: {
+          whatHappened: '{provider} の請求クォータが使い果たされました。',
+          likelyCause: 'アカウントプランにはこのリクエストに残高またはクォータがありません。',
+          nextStep: '{command} を実行して別のプロバイダーに切り替えるか、アカウントプランをチャージしてください。',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'アクションは Zavorth が特定できない問題で停止しました。',
+          likelyCause: '障害はまだ既知のパターンと一致しません。',
+          nextStep: '{command} を実行してローカル設定を診断し、もう一度お試しください。',
+        },
+      },
+    },
   },
   onboarding: {
   },

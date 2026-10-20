@@ -13,6 +13,149 @@ export const legacy_fa: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: 'ارائه‌دهنده',
+      labels: {
+        whatHappened: 'چه چیزی رخ داد',
+        likelyCause: 'دلیل محتمل',
+        nextStep: 'مرحله بعدی',
+        try: 'امتحان کنید',
+        details: 'جزئیات',
+        resetsAt: 'محدودیت در {resetsAt} بازنشانی می‌شود (در {until})',
+      },
+      aborted: {
+        default: {
+          whatHappened: 'درخواست قبل از تکمیل متوقف شد.',
+          likelyCause: 'عملیات لغو شد، یا اتصال در هنگام اجرا قطع شد.',
+          nextStep: 'وقتی می‌خواهید ادامه دهید، درخواست را دوباره بفرستید.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} اعتبار Zavorth را رد کرد.',
+          likelyCause: 'کلیذ ذخیره شده اشتباه، منقضی شده یا غایب است.',
+          nextStep: '{command} را برای بررسی اعتبار اجرا کنید، سپس یک کلید معتبر ذخیره کنید.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} این حساب را مجاز به انجام این عملیات نکرد.',
+          likelyCause: 'اعتبار معتبر است، اما این حساب مجاز به این منبع یا مدل نیست.',
+          nextStep: '{command} را برای بررسی اعتبار و برنامه فعال اجرا کنید، سپس یک گزینه مجاز انتخاب کنید.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} درخواست به همان شکل نوشته شده را پذیرفت.',
+          likelyCause: 'یک بخش از پیام با آنچه سرویس انتظار دارد همまさنی نیست.',
+          nextStep: 'پیام را به فرمت انتظار رفته تغییر دهید، سپس دوباره بفرستید.',
+        },
+        content_policy: {
+          whatHappened: '{provider} درخواست را به دلیل قوانین محتوا مسدود کرد.',
+          likelyCause: 'پیام موردی است که سرویس inhaled می‌کند.',
+          nextStep: 'درخواست را دوباره بنویسید تا موضوع مسدود شده را tránh کنید، سپس دوباره بفرستید.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} پاسخی داد که Zavorth نتوانست بخواند.',
+          likelyCause: 'پاسخ ناقص یا در قالب غیرمنتظره رسید.',
+          nextStep: 'درخواست را دوباره بفرستید؛ اگر تکرار شد، به مدل دیگر بروید.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: 'درخواست به {provider} تکمیل نشد.',
+          likelyCause: 'اتصال شکست خورد، قطع شد یا خیلی طول کشید تا پاسخ دهد.',
+          nextStep: 'اتصال را بررسی کنید و درخواست را دوباره بفرستید.',
+        },
+        timeout: {
+          whatHappened: 'درخواست به {provider} خیلی طول کشید و متوقف شد.',
+          likelyCause: 'سرویس یا اتصال در زمان انتظار پاسخ نداد.',
+          nextStep: 'درخواست را دوباره بفرستید؛ اگر دچار تایم‌اوت شدید، شبکه را بررسی کنید.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} مدل مورد نیاز این عملیات را ندارد.',
+          likelyCause: 'نام مدل ذخیره شده اشتباه است، منسوخ شده است یا برای این حساب در دسترس نیست.',
+          nextStep: '{command} را اجرا کنید تا مدل ارائه شده توسط {provider} را انتخاب کنید.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'یک مشکل پیکربندی یا محیط محلی دستور را متوقف کرد.',
+          likelyCause: 'Zavorth نتوانست شرایط محلی را شناسایی کند.',
+          nextStep: '{command} را برای تشخیص پیکربندی محلی اجرا کنید.',
+        },
+        invalid_workspace: {
+          whatHappened: 'فضای کار فعلی برای این دستور معتبر نیست.',
+          likelyCause: 'Zavorth نتوانست ریشه پروژه انتظار رفته را حل کند.',
+          nextStep: '{command} را از فضای کار مورد نظر Zavorth اجرا کنید.',
+        },
+        missing_config: {
+          whatHappened: 'یک فایل پیکربندی یا تنظیم محلی لازم غایب است.',
+          likelyCause: 'این فضای کار هنوز پیکربندی را تمام نکرده است.',
+          nextStep: '{command} را برای تکمیل پیکربندی غایب اجرا کنید.',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'این دستور به یک ترمینال تعاملی نیاز دارد.',
+          likelyCause: 'فرآیند بدون پромت اجرا می‌شود، یا Automation آن را غیرفعال کرده است.',
+          nextStep: 'یک ترمینال تعاملی باز کنید، یا {command} را برای بررسی اینکه این دستور به چه چیزی نیاز دارد اجرا کنید.',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth قبل از ادامه به تایید نیاز دارد.',
+          likelyCause: 'عملیات درخواست شده می‌تواند بر فایل‌ها، ابزارها یا حالت محلی تأثیر بگذارد.',
+          nextStep: '{command} را برای بررسی مجوز مورد نیاز این عملیات اجرا کنید.',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth عملیات را به دلیل سیاست مسدود کرد.',
+          likelyCause: 'وضعیت امنیتی فعلی این عملیات را بدون مسیر ایمن‌تر مجاز نمی‌کند.',
+          nextStep: '{command} را برای بررسی اینکه چه سیاستی اجرا را مسدود می‌کند اجرا کنید.',
+        },
+        provider_not_configured: {
+          whatHappened: 'هیچ ارائه‌دهنده یا Model قابل استفاده برای این عملیات پیکربندی نشده است.',
+          likelyCause: 'پیکربندی انتخاب ارائه‌دهنده را به tweede قرار داد، یا کلید هرگز ذخیره نشد.',
+          nextStep: '{command} را برای انتخاب ارائه‌دهنده و ذخیره کلید آن اجرا کنید.',
+        },
+        runtime_not_running: {
+          whatHappened: 'زمان اجرا محلی در دسترس نیست.',
+          likelyCause: 'پروسه میزبان یا شنونده محلی هنوز شروع نشده است.',
+          nextStep: '{command} را برای بررسی وضعیت زمان اجرا اجرا کنید.',
+        },
+        unexpected: {
+          whatHappened: 'یک مشکل محلی غیرمنتظره دستور را متوقف کرد.',
+          likelyCause: 'Zavorth به یک مسیر کد رسید که به تشخیص نیاز دارد نه حدس.',
+          nextStep: '{command} را برای تشخیص پیکربندی محلی اجرا کنید، سپس دوباره تلاش کنید.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} نمی‌تواند در حال حاضر درخواست را обслуживает.',
+          likelyCause: 'سرویس شلوغ است یا temporalddا در دسترس نیست.',
+          nextStep: '{command} را برای به‌روزرسانی به ارائه‌دهنده دیگر اجرا کنید، یا صبر کنید و درخواست را دوباره بفرستید.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} سرعت درخواست‌ها را محدود می‌کند.',
+          likelyCause: 'بسیار زیاد درخواست در یک پنجره زمانی کوتاه فرستاده شد.',
+          nextStep: 'یک لحظه صبر کنید و درخواست را دوباره بفرستید.',
+        },
+        quota_exhausted: {
+          whatHappened: 'محدوده صورتحساب {provider} تمام شده است.',
+          likelyCause: 'برنامه حساب برای این درخواست مانده یا محدودیت ندارد.',
+          nextStep: '{command} را برای به‌روزرسانی به ارائه‌دهنده دیگر اجرا کنید، یا برنامه حساب را شارژ کنید.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'عملیات با مشکلی متوقف شد که Zavorth نتوانست شناسایی کند.',
+          likelyCause: 'شکست هنوز با هیچ الگو شناخته شده‌ای تطابق نمی‌یابد.',
+          nextStep: '{command} را برای تشخیص پیکربندی محلی اجرا کنید، سپس دوباره تلاش کنید.',
+        },
+      },
+    },
   },
   onboarding: {
   },

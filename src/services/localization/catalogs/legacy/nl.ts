@@ -13,6 +13,149 @@ export const legacy_nl: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: 'de provider',
+      labels: {
+        whatHappened: 'Wat er gebeurd is',
+        likelyCause: 'Warschijnlijke oorzaak',
+        nextStep: 'Volgende stap',
+        try: 'Probeer',
+        details: 'Details',
+        resetsAt: 'Limiet wordt gereset om {resetsAt} (over {until})',
+      },
+      aborted: {
+        default: {
+          whatHappened: 'Het verzoek is gestopt voordat het klaar was.',
+          likelyCause: 'De actie is geannuleerd, of de verbinding viel uit tijdens het uitvoeren.',
+          nextStep: 'Stuur het verzoek opnieuw als je wilt doorgaan.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} heeft de inloggegevens van Zavorth afgewezen.',
+          likelyCause: 'De opgeslagen sleutel is ongeldig, verlopen of ontbreekt.',
+          nextStep: 'Voer {command} uit om de inloggegevens te controleren, en sla daarna een geldige sleutel op.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} heeft dit account geen toestemming gegeven om de actie uit te voeren.',
+          likelyCause: 'De inloggegevens zijn geldig, maar het account heeft geen toestemming voor deze bron of model.',
+          nextStep: 'Voer {command} uit om de inloggegevens en het actieve pakket te controleren, kies dan een toegestane optie.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} heeft het verzoek niet geaccepteerd zoals het was geschreven.',
+          likelyCause: 'Een deel van het bericht komt niet overeen met wat de service verwacht.',
+          nextStep: 'Wijzig het bericht zodat het voldoet aan het verwachte formaat, en stuur het opnieuw.',
+        },
+        content_policy: {
+          whatHappened: '{provider} heeft het verzoek geblokkeerd vanwege de contentregels.',
+          likelyCause: 'Het bericht gaat over een onderwerp dat de service weigert te verwerken.',
+          nextStep: 'Schrijf het verzoek opnieuw om het geblokkeerde onderwerp te vermijden, en stuur het opnieuw.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} reageerde met een antwoord dat Zavorth niet kon lezen.',
+          likelyCause: 'Het antwoord kwam onvolledig aan of in een onverwacht formaat.',
+          nextStep: 'Stuur het verzoek opnieuw; als het zich herhaalt, schakel dan over naar een ander model.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: 'Het verzoek naar {provider} is niet voltooid.',
+          likelyCause: 'De verbinding is mislukt, onderbroken of deed er te lang over om te reageren.',
+          nextStep: 'Controleer de verbinding en stuur het verzoek opnieuw.',
+        },
+        timeout: {
+          whatHappened: 'Het verzoek naar {provider} duurde te lang en is gestopt.',
+          likelyCause: 'De service of verbinding reageerde niet binnen de verwachte tijd.',
+          nextStep: 'Stuur het verzoek opnieuw; als het blijft time-outen, controleer dan het netwerk.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} heeft het model niet dat deze actie vroeg.',
+          likelyCause: 'De opgeslagen modelnaam is ongeldig, uitgefaseerd of niet beschikbaar voor dit account.',
+          nextStep: 'Voer {command} uit om een model te kiezen dat {provider} aanbiedt.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'Een lokaal configuratie- of omgevingsprobleem heeft de opdracht gestopt.',
+          likelyCause: 'Zavorth kon de lokale situatie niet identificeren.',
+          nextStep: 'Voer {command} uit om de lokale instelling te diagnosticeren.',
+        },
+        invalid_workspace: {
+          whatHappened: 'De huidige werkruimte is niet geldig voor deze opdracht.',
+          likelyCause: 'Zavorth kon de verwachte projectroot niet oplossen.',
+          nextStep: 'Voer {command} uit vanuit de werkruimte die Zavorth moet gebruiken.',
+        },
+        missing_config: {
+          whatHappened: 'Een vereist lokaal configuratiebestand of instelling ontbreekt.',
+          likelyCause: 'Deze werkruimte heeft de instelling nog niet voltooid.',
+          nextStep: 'Voer {command} uit om de ontbrekende configuratie te voltooien.',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'Deze opdracht vereist een interactieve terminal.',
+          likelyCause: 'Het proces draait zonder prompt, of automatisering heeft het uitgeschakeld.',
+          nextStep: 'Open een interactieve terminal, of voer {command} uit om te controleren wat deze opdracht nodig heeft.',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth heeft goedkeuring nodig voordat het doorgaat.',
+          likelyCause: 'De aangevraagde actie kan bestanden, hulpmiddelen of de lokale status beïnvloeden.',
+          nextStep: 'Voer {command} uit om te controleren welke machtiging deze actie nodig heeft.',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth heeft de actie geblokkeerd vanwege het beleid.',
+          likelyCause: 'De huidige beveiligingshouding staat deze actie niet toe zonder een veiliger pad.',
+          nextStep: 'Voer {command} uit om te zien welk beleid de uitvoering blokkeert.',
+        },
+        provider_not_configured: {
+          whatHappened: 'Geen bruikbare provider of model is geconfigureerd voor deze actie.',
+          likelyCause: 'De instelling heeft de keuze van de provider uitgesteld, of de sleutel is nooit opgeslagen.',
+          nextStep: 'Voer {command} uit om een provider te kiezen en de sleutel op te slaan.',
+        },
+        runtime_not_running: {
+          whatHappened: 'De lokale runtime is momenteel niet beschikbaar.',
+          likelyCause: 'Het hostproces of de lokale listener is nog niet gestart.',
+          nextStep: 'Voer {command} uit om de status van de runtime te controleren.',
+        },
+        unexpected: {
+          whatHappened: 'Een onverwacht lokaal probleem heeft de opdracht gestopt.',
+          likelyCause: 'Zavorth is op een codepad terechtgekomen dat diagnosticeert in plaats van gokken.',
+          nextStep: 'Voer {command} uit om de lokale instelling te diagnosticeren, en probeer het opnieuw.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} kan het verzoek op dit moment niet verwerken.',
+          likelyCause: 'De service is overbelast of tijdelijk niet beschikbaar.',
+          nextStep: 'Voer {command} uit om over te schakelen naar een andere provider, of wacht en stuur het verzoek opnieuw.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} beperkt hoe snel verzoeken binnenkomen.',
+          likelyCause: 'Er zijn te veel verzoeken verstuurd in een kort tijdvenster.',
+          nextStep: 'Wacht een moment en stuur het verzoek opnieuw.',
+        },
+        quota_exhausted: {
+          whatHappened: 'Het factureringslimiet van {provider} is op.',
+          likelyCause: 'Het accountpakket heeft geen saldo of limiet meer voor dit verzoek.',
+          nextStep: 'Voer {command} uit om over te schakelen naar een andere provider, of vul het accountpakket aan.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'De actie is gestopt met een probleem dat Zavorth niet kon identificeren.',
+          likelyCause: 'De fout komt nog niet overeen met een bekend patroon.',
+          nextStep: 'Voer {command} uit om de lokale instelling te diagnosticeren, en probeer het opnieuw.',
+        },
+      },
+    },
   },
   onboarding: {
   },

@@ -10,6 +10,149 @@ export const legacy_tr: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: 'sağlayıcı',
+      labels: {
+        whatHappened: 'Ne oldu',
+        likelyCause: 'Muhtemel neden',
+        nextStep: 'Sonraki adım',
+        try: 'Deneyin',
+        details: 'Ayrıntılar',
+        resetsAt: 'Sınır {resetsAt} için sıfırlanır (kalan süre {until})',
+      },
+      aborted: {
+        default: {
+          whatHappened: 'İstek bitmeden önce durduruldu.',
+          likelyCause: 'İşlem iptal edildi veya çalışırken bağlantı kesildi.',
+          nextStep: 'Devam etmek isterseniz isteği tekrar gönderin.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} Zavorth\'in gönderdiği kimlik bilgilerini reddetti.',
+          likelyCause: 'Kaydedilen anahtar yanlış, süresi dolmuş veya eksik.',
+          nextStep: 'Kimlik bilgilerini kontrol etmek için {command} çalıştırın, ardından geçerli bir anahtar kaydedin.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} bu hesabın işlemi gerçekleştirmesine izin vermedi.',
+          likelyCause: 'Kimlik bilgiler geçerli, ancak hesabın bu kaynak veya model için izni yok.',
+          nextStep: 'Kimlik bilgilerini ve etkin planı gözden geçirmek için {command} çalıştırın, ardından izin verilen bir seçenek seçin.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} isteği yazıldığı şekliyle kabul etmedi.',
+          likelyCause: 'İletinin bir kısmı hizmetin beklediğiyle eşleşmiyor.',
+          nextStep: 'İletiyi beklenen formata uygun şekilde değiştirin, ardından tekrar gönderin.',
+        },
+        content_policy: {
+          whatHappened: '{provider} içerik kuralları nedeniyle isteği engelledi.',
+          likelyCause: 'İleti hizmetin işlemesini reddettiği bir konu ele alıyor.',
+          nextStep: 'Engellenen konuyu önlemek için isteği yeniden yazın, ardından tekrar gönderin.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} Zavorth\'ın okuyamadığı bir yanıt döndü.',
+          likelyCause: 'Yanıt eksik geldi veya beklenmeyen bir biçimde.',
+          nextStep: 'İsteği tekrar gönderin; tekrarlarsa başka bir modele geçin.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: '{provider} için istek tamamlanamadı.',
+          likelyCause: 'Bağlantı başarısız oldu, kesildi veya yanıt vermede çok uzun süre sürdü.',
+          nextStep: 'Bağlantıyı kontrol edin, isteği tekrar gönderin.',
+        },
+        timeout: {
+          whatHappened: '{provider} için istek çok uzun sürdü ve durduruldu.',
+          likelyCause: 'Hizmet veya bağlantı beklenen süre içinde yanıt vermedi.',
+          nextStep: 'İsteği tekrar gönderin; zaman aşımları devam ediyorsa ağı kontrol edin.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} bu işlem tarafından talep edilen modele sahip değil.',
+          likelyCause: 'Kaydedilen model adı yanlış, emekli veya bu hesap için mevcut değil.',
+          nextStep: '{provider} tarafından sunulan bir model seçmek için {command} çalıştırın.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'Yerel yapılandırma veya ortam sorunu komutu durdurdu.',
+          likelyCause: 'Zavorth yerel durumu belirleyemedi.',
+          nextStep: 'Yerel ayarı tanılamak için {command} çalıştırın.',
+        },
+        invalid_workspace: {
+          whatHappened: 'Geçerli çalışma alanı bu komut için geçerli değil.',
+          likelyCause: 'Zavorth beklenilen proje kökünü çözebilmedi.',
+          nextStep: 'Zavorth\'ın kullanmasını istediğiniz çalışma alanından {command} çalıştırın.',
+        },
+        missing_config: {
+          whatHappened: 'Gerekli yerel yapılandırma dosyası veya ayar eksik.',
+          likelyCause: 'Bu çalışma alanı ayarlamayı tamamlamadı.',
+          nextStep: 'Eksik yapılandırmayı tamamlamak için {command} çalıştırın.',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'Bu komut etkileşimli terminal gerektirir.',
+          likelyCause: 'İşlem istem olmadan çalışıyor veya otomasyon devre dışı bırakmış.',
+          nextStep: 'Etkileşimli bir terminal açın veya bu komuta ihtiyaç duyduğunu kontrol etmek için {command} çalıştırın.',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth devam etmeden önce onay gerekiyor.',
+          likelyCause: 'İstenilen işlem dosyaları, araçları veya yerel durumu etkileyebilir.',
+          nextStep: 'Bu işlem için gereken izni incelemek üzere {command} çalıştırın.',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth politika nedeniyle işlemi engelledi.',
+          likelyCause: 'Mevcut güvenlik durumu bu işlemi daha güvenli bir yol olmadan izin vermiyor.',
+          nextStep: 'Hangi politikanın çalışmayı engellediğini görmek için {command} çalıştırın.',
+        },
+        provider_not_configured: {
+          whatHappened: 'Bu işlem için kullanılabilir sağlayıcı veya model yapılandırılmamış.',
+          likelyCause: 'Kurulum sağlayıcı seçimini erteledi veya anahtar hiç kaydedilmedi.',
+          nextStep: 'Sağlayıcıyı seçmek ve anahtarını kaydetmek için {command} çalıştırın.',
+        },
+        runtime_not_running: {
+          whatHappened: 'Yerel çalışma zamanı şu anda kullanılabilir değil.',
+          likelyCause: 'Ana bilgisayar işlemi veya yerel dinleyici henüz başlatılmadı.',
+          nextStep: 'Çalışma zamanı durumunu kontrol etmek için {command} çalıştırın.',
+        },
+        unexpected: {
+          whatHappened: 'Beklenmeyen yerel bir sorun komutu durdurdu.',
+          likelyCause: 'Zavorth tahmin yerine tanılama gerektiren bir kod yoluna ulaştı.',
+          nextStep: 'Yerel ayarı tanılamak için {command} çalıştırın, ardından tekrar deneyin.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} şu anda isteği yerine getiremiyor.',
+          likelyCause: 'Servis aşırı yüklenmiş veya geçici olarak kullanılamıyor.',
+          nextStep: 'Başka bir sağlayıcıya geçmek için {command} çalıştırın, veya bekleyin ve isteği tekrar gönderin.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} isteklerin gelişme hızını sınırlıyor.',
+          likelyCause: 'Kısa bir pencere içinde çok fazla istek gönderildi.',
+          nextStep: 'Bir dakika bekleyin ve isteği tekrar gönderin.',
+        },
+        quota_exhausted: {
+          whatHappened: '{provider} faturalandırma kotası tükendi.',
+          likelyCause: 'Hesap planında bu istek için bakiye veya kota kalmadı.',
+          nextStep: 'Başka bir sağlayıcıya geçmek için {command} çalıştırın veya hesap planına para yatırın.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'İşlem Zavorth\'in tanımlayamadığı bir sorunla durdu.',
+          likelyCause: 'Arıza henüz bilinen bir kalıpla eşleşmiyor.',
+          nextStep: 'Yerel ayarı tanılamak için {command} çalıştırın, ardından tekrar deneyin.',
+        },
+      },
+    },
   },
   onboarding: {
   },

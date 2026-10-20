@@ -176,6 +176,149 @@ export const legacy_de: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: 'der Anbieter',
+      labels: {
+        whatHappened: 'Was passiert ist',
+        likelyCause: 'Wahrscheinliche Ursache',
+        nextStep: 'Nächster Schritt',
+        try: 'Versuchen',
+        details: 'Details',
+        resetsAt: 'Das Limit wird zurückgesetzt um {resetsAt} (in {until})',
+      },
+      aborted: {
+        default: {
+          whatHappened: 'Die Anfrage wurde vor Abschluss gestoppt.',
+          likelyCause: 'Die Aktion wurde abgebrochen, oder die Verbindung ist während der Ausführung unterbrochen.',
+          nextStep: 'Senden Sie die Anfrage erneut, wenn Sie fortfahren möchten.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} hat die von Zavorth gesendeten Anmeldeinformationen abgelehnt.',
+          likelyCause: 'Der gespeicherte Schlüssel ist falsch, abgelaufen oder fehlt.',
+          nextStep: 'Führen Sie {command} aus, um die Anmeldeinformationen zu prüfen, und speichern Sie einen gültigen Schlüssel.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} hat diesem Konto nicht erlaubt, die Aktion auszuführen.',
+          likelyCause: 'Die Anmeldeinformation sind gültig, aber das Konto hat keine Berechtigung für diese Ressource oder dieses Modell.',
+          nextStep: 'Führen Sie {command} aus, um die Anmeldeinformation und den aktiven Plan zu prüfen, und wählen Sie eine erlaubte Option.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} hat die Anfrage nicht so akzeptiert, wie sie geschrieben wurde.',
+          likelyCause: 'Ein Teil der Nachricht entspricht nicht dem, was der Dienst erwartet.',
+          nextStep: 'Ändern Sie die Nachricht, damit sie dem erwarteten Format entspricht, und senden Sie sie erneut.',
+        },
+        content_policy: {
+          whatHappened: '{provider} hat die Anfrage aufgrund seiner Inhaltsregeln blockiert.',
+          likelyCause: 'Die Nachricht behandelt ein Thema, das der Dienst ablehnt zu verarbeiten.',
+          nextStep: 'Schreiben Sie die Anfrage um, um das blockierte Thema zu vermeiden, und senden Sie sie erneut.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} hat mit einer Antwort geantwortet, die Zavorth nicht lesen konnte.',
+          likelyCause: 'Die Antwort kam unvollständig oder in einer unerwarteten Form an.',
+          nextStep: 'Senden Sie die Anfrage erneut; wenn es sich wiederholt, wechseln Sie zu einem anderen Modell.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: 'Die Anfrage an {provider} wurde nicht abgeschlossen.',
+          likelyCause: 'Die Verbindung ist fehlgeschlagen, wurde unterbrochen oder hat zu lange gedauert.',
+          nextStep: 'Überprüfen Sie die Verbindung und senden Sie die Anfrage erneut.',
+        },
+        timeout: {
+          whatHappened: 'Die Anfrage an {provider} hat zu lange gedauert und wurde gestoppt.',
+          likelyCause: 'Der Dienst oder die Verbindung hat nicht innerhalb der erwarteten Zeit geantwortet.',
+          nextStep: 'Senden Sie die Anfrage erneut; wenn sie weiterhin Zeitüberschreitung hat, prüfen Sie das Netzwerk.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} hat nicht das Modell, das diese Aktion angefordert hat.',
+          likelyCause: 'Der gespeicherte Modellname ist falsch, veraltet oder für dieses Konto nicht verfügbar.',
+          nextStep: 'Führen Sie {command} aus, um ein Modell zu wählen, das {provider} anbietet.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'Ein lokales Konfigurations- oder Umgebungsproblem hat den Befehl gestoppt.',
+          likelyCause: 'Zavorth konnte den lokalen Zustand nicht identifizieren.',
+          nextStep: 'Führen Sie {command} aus, um die lokale Einrichtung zu diagnostizieren.',
+        },
+        invalid_workspace: {
+          whatHappened: 'Der aktuelle Arbeitsbereich ist nicht gültig für diesen Befehl.',
+          likelyCause: 'Zavorth konnte die erwartete Projektwurzel nicht auflösen.',
+          nextStep: 'Führen Sie {command} aus dem Arbeitsbereich aus, den Zavorth verwenden soll.',
+        },
+        missing_config: {
+          whatHappened: 'Eine erforderliche lokale Konfigurationsdatei oder -einstellung fehlt.',
+          likelyCause: 'Dieser Arbeitsbereich hat die Einrichtung noch nicht abgeschlossen.',
+          nextStep: 'Führen Sie {command} aus, um die fehlende Konfiguration zu vervollständigen.',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'Dieser Befehl benötigt ein interaktives Terminal.',
+          likelyCause: 'Der Prozess läuft ohne Eingabeaufforderung, oder die Automatisierung hat sie deaktiviert.',
+          nextStep: 'Öffnen Sie ein interaktives Terminal, oder führen Sie {command} aus, um zu prüfen, was dieser Befehl benötigt.',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth benötigt eine Genehmigung, bevor es fortfährt.',
+          likelyCause: 'Die angeforderte Aktion kann Dateien, Tools oder den lokalen Zustand beeinflussen.',
+          nextStep: 'Führen Sie {command} aus, um zu prüfen, welche Berechtigung diese Aktion benötigt.',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth hat die Aktion aus Sicherheitsgründen blockiert.',
+          likelyCause: 'Die aktuelle Sicherheitshaltung erlaubt diese Aktion nicht ohne einen sichereren Pfad.',
+          nextStep: 'Führen Sie {command} aus, um zu sehen, welche Richtlinie den Lauf blockiert.',
+        },
+        provider_not_configured: {
+          whatHappened: 'Kein verwendbarer Anbieter oder Modell ist für diese Aktion konfiguriert.',
+          likelyCause: 'Die Einrichtung hat die Anbieterwahl verschoben, oder der Schlüssel wurde nie gespeichert.',
+          nextStep: 'Führen Sie {command} aus, um einen Anbieter zu wählen und seinen Schlüssel zu speichern.',
+        },
+        runtime_not_running: {
+          whatHappened: 'Der lokale Laufzeitdienst ist gerade nicht verfügbar.',
+          likelyCause: 'Der Host-Prozess oder der lokale Listener wurde noch nicht gestartet.',
+          nextStep: 'Führen Sie {command} aus, um den Laufzeitstatus zu prüfen.',
+        },
+        unexpected: {
+          whatHappened: 'Ein unerwartetes lokales Problem hat den Befehl gestoppt.',
+          likelyCause: 'Zavorth ist auf einen Codepfad gestoßen, der Diagnose statt Raten erfordert.',
+          nextStep: 'Führen Sie {command} aus, um die lokale Einrichtung zu diagnostizieren, und versuchen Sie es erneut.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} konnte die Anfrage gerade nicht bedienen.',
+          likelyCause: 'Der Dienst ist überlastet oder vorübergehend außer Betrieb.',
+          nextStep: 'Führen Sie {command} aus, um zu einem anderen Anbieter zu wechseln, oder warten Sie und senden Sie die Anfrage erneut.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} begrenzt, wie schnell Anfragen eintreffen.',
+          likelyCause: 'In einem kurzen Zeitfenster wurden zu viele Anfragen gesendet.',
+          nextStep: 'Warten Sie einen Moment und senden Sie die Anfrage erneut.',
+        },
+        quota_exhausted: {
+          whatHappened: 'Das Abrechnungslimit von {provider} ist erschöpft.',
+          likelyCause: 'Der Kontoplan hat kein Guthaben oder Limit mehr für diese Anfrage.',
+          nextStep: 'Führen Sie {command} aus, um zu einem anderen Anbieter zu wechseln, oder laden Sie den Kontoplan auf.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Die Aktion wurde mit einem Problem gestoppt, das Zavorth nicht identifizieren konnte.',
+          likelyCause: 'Der Fehler entspricht noch keinem bekannten Muster.',
+          nextStep: 'Führen Sie {command} aus, um die lokale Einrichtung zu diagnostizieren, und versuchen Sie es erneut.',
+        },
+      },
+    },
   },
   onboarding: {
   },

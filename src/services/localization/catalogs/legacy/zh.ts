@@ -10,6 +10,149 @@ export const legacy_zh: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: '提供商',
+      labels: {
+        whatHappened: '发生了什么',
+        likelyCause: '可能原因',
+        nextStep: '下一步',
+        try: '尝试',
+        details: '详情',
+        resetsAt: '限制将在 {resetsAt} 重置（还剩 {until}）',
+      },
+      aborted: {
+        default: {
+          whatHappened: '请求在完成前停止。',
+          likelyCause: '操作已取消，或执行期间连接中断。',
+          nextStep: '准备好继续时，请重新发送请求。',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} 拒绝了 Zavorth 发送的凭据。',
+          likelyCause: '保存的密钥不正确、已过期或缺失。',
+          nextStep: '运行 {command} 检查凭据，然后保存有效密钥。',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} 未允许此帐户执行该操作。',
+          likelyCause: '凭据有效，但帐户没有此资源或模型的权限。',
+          nextStep: '运行 {command} 检查凭据和活动计划，然后选择允许的选项。',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} 未按原样接受请求。',
+          likelyCause: '消息的一部分与服务预期不符。',
+          nextStep: '修改消息以符合预期格式，然后重新发送。',
+        },
+        content_policy: {
+          whatHappened: '{provider} 因内容规则拒绝了请求。',
+          likelyCause: '消息涉及服务拒绝处理的主题。',
+          nextStep: '重写请求以避免被封锁的主题，然后重新发送。',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} 返回了 Zavorth 无法读取的响应。',
+          likelyCause: '响应不完整或格式意外。',
+          nextStep: '重新发送请求；如果重复，请切换到另一个模型。',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: '到 {provider} 的请求未完成。',
+          likelyCause: '连接失败、中断或响应时间过长。',
+          nextStep: '检查连接并重新发送请求。',
+        },
+        timeout: {
+          whatHappened: '到 {provider} 的请求耗时过长并被停止。',
+          likelyCause: '服务或连接未在预期时间内响应。',
+          nextStep: '重新发送请求；如果持续超时，请检查网络。',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} 没有此操作请求的模型。',
+          likelyCause: '保存的模型名称不正确、已退役或对此帐户不可用。',
+          nextStep: '运行 {command} 选择 {provider} 提供的模型。',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: '本地配置或环境问题停止了命令。',
+          likelyCause: 'Zavorth 无法识别本地条件。',
+          nextStep: '运行 {command} 诊断本地设置。',
+        },
+        invalid_workspace: {
+          whatHappened: '当前工作区对该命令无效。',
+          likelyCause: 'Zavorth 无法解析预期的项目根目录。',
+          nextStep: '从要让 Zavorth 使用的工作区运行 {command}。',
+        },
+        missing_config: {
+          whatHappened: '缺少所需的本地配置文件或设置。',
+          likelyCause: '此工作区尚未完成设置。',
+          nextStep: '运行 {command} 完成缺失的配置。',
+        },
+        non_interactive_terminal: {
+          whatHappened: '此命令需要交互式终端。',
+          likelyCause: '进程在没有提示符的情况下运行，或自动化已禁用它。',
+          nextStep: '打开交互式终端，或运行 {command} 检查此命令需要什么。',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth 在继续前需要批准。',
+          likelyCause: '请求的操作可能影响文件、工具或本地状态。',
+          nextStep: '运行 {command} 查看此操作需要哪些权限。',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth 出于政策阻止了该操作。',
+          likelyCause: '当前安全态势不允许此操作，除非有更安全的路径。',
+          nextStep: '运行 {command} 查看哪个政策在阻止运行。',
+        },
+        provider_not_configured: {
+          whatHappened: '未为该操作配置可用的提供商或模型。',
+          likelyCause: '设置延迟了提供商选择，或密钥从未保存。',
+          nextStep: '运行 {command} 选择提供商并保存其密钥。',
+        },
+        runtime_not_running: {
+          whatHappened: '本地运行时当前不可用。',
+          likelyCause: '主机进程或本地监听器尚未启动。',
+          nextStep: '运行 {command} 检查运行时状态。',
+        },
+        unexpected: {
+          whatHappened: '意外的本地问题停止了命令。',
+          likelyCause: 'Zavorth 遇到了需要诊断而非猜测的代码路径。',
+          nextStep: '运行 {command} 诊断本地设置，然后重试。',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} 目前无法处理请求。',
+          likelyCause: '服务负载过高或暂时不可用。',
+          nextStep: '运行 {command} 切换到另一个提供商，或等待后重新发送请求。',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} 正在限制请求到达速度。',
+          likelyCause: '短时间内发送了太多请求。',
+          nextStep: '等待片刻，然后重新发送请求。',
+        },
+        quota_exhausted: {
+          whatHappened: '{provider} 的计费配额已用完。',
+          likelyCause: '帐户计划没有此请求的余额或配额。',
+          nextStep: '运行 {command} 切换到另一个提供商，或充值帐户计划。',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: '操作停止于 Zavorth 无法识别的问题。',
+          likelyCause: '故障尚未匹配任何已知模式。',
+          nextStep: '运行 {command} 诊断本地设置，然后重试。',
+        },
+      },
+    },
   },
   onboarding: {
   },

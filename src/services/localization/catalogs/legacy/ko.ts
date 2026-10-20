@@ -10,6 +10,149 @@ export const legacy_ko: LegacyCatalogSection = {
   desktop: {
   },
   errors: {
+    presentation: {
+      providerFallback: '제공자',
+      labels: {
+        whatHappened: '무엇이 발생했나요',
+        likelyCause: '추정 원인',
+        nextStep: '다음 단계',
+        try: '시도해 보세요',
+        details: '세부 정보',
+        resetsAt: '제한은 {resetsAt}에 재설정됩니다 (남은 시간 {until})',
+      },
+      aborted: {
+        default: {
+          whatHappened: '요청이 완료되기 전에 중지되었습니다.',
+          likelyCause: '작업이 취소되거나 실행 중 연결이 끊겼습니다.',
+          nextStep: '계속하려면 요청을 다시 전송하세요.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider}가 Zavorth가 전송한 인증 정보를 거부했습니다.',
+          likelyCause: '저장된 키가 잘못되었거나 만료되거나 누락되었습니다.',
+          nextStep: '{command}를 실행하여 인증 정보를 확인한 후 유효한 키를 저장하세요.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider}가 이 계정에 작업을 수행할 권한을 부여하지 않았습니다.',
+          likelyCause: '인증 정보는 유효하지만 계정에 이 리소스나 모델에 대한 권한이 없습니다.',
+          nextStep: '{command}를 실행하여 인증 정보와 활성 요금제를 검토한 후 허용되는 옵션을 선택하세요.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider}가 요청을 원문 그대로 수락하지 않았습니다.',
+          likelyCause: '메시지의 일부가 서비스가 예상하는 것과 일치하지 않습니다.',
+          nextStep: '메시지를 예상 형식에 맞게 바꾼 후 다시 전송하세요.',
+        },
+        content_policy: {
+          whatHappened: '{provider}가 콘텐츠 규칙으로 인해 요청을 차단했습니다.',
+          likelyCause: '메시지가 서비스가 처리하기를 거부하는 주제를 다룹니다.',
+          nextStep: '차단된 주제를 피하도록 요청을 다시 쓴 후 전송하세요.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider}가 Zavorth가 읽을 수 없는 응답을 보냈습니다.',
+          likelyCause: '응답이 불완전하거나 예기치 않은 형식으로 도착했습니다.',
+          nextStep: '요청을 다시 전송하세요. 반복되면 다른 모델로 전환하세요.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: '{provider}로의 요청이 완료되지 않았습니다.',
+          likelyCause: '연결이 실패하거나 중단되거나 응답에 너무 오래 걸렸습니다.',
+          nextStep: '연결을 확인하고 요청을 다시 전송하세요.',
+        },
+        timeout: {
+          whatHappened: '{provider}로의 요청이 너무 오래 걸려 중지되었습니다.',
+          likelyCause: '서비스나 연결이 예상 시간 내에 응답하지 않았습니다.',
+          nextStep: '요청을 다시 전송하세요. 계속 타임아웃되면 네트워크를 확인하세요.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider}에 이 작업이 요청한 모델이 없습니다.',
+          likelyCause: '저장된 모델 이름이 잘못되었거나 은퇴했거나 이 계정에 사용할 수 없습니다.',
+          nextStep: '{command}를 실행하여 {provider}가 제공하는 모델을 선택하세요.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: '로컬 구성 또는 환경 문제로 명령이 중지되었습니다.',
+          likelyCause: 'Zavorth가 로컬 조건을 식별할 수 없습니다.',
+          nextStep: '{command}를 실행하여 로컬 설정을 진단하세요.',
+        },
+        invalid_workspace: {
+          whatHappened: '현재 작업 영역이 이 명령에 유효하지 않습니다.',
+          likelyCause: 'Zavorth가 예상 프로젝트 루트를 해결할 수 없습니다.',
+          nextStep: 'Zavorth를 사용하려는 작업 영역에서 {command}를 실행하세요.',
+        },
+        missing_config: {
+          whatHappened: '필요한 로컬 구성 파일이나 설정이 없습니다.',
+          likelyCause: '이 작업 영역에서 설정이 아직 완료되지 않았습니다.',
+          nextStep: '{command}를 실행하여 누락된 구성을 완료하세요.',
+        },
+        non_interactive_terminal: {
+          whatHappened: '이 명령은 대화형 터미널이 필요합니다.',
+          likelyCause: '프롬프트 없이 프로세스가 실행되거나 자동화가 비활성화되었습니다.',
+          nextStep: '대화형 터미널을 열거나 {command}를 실행하여 이 명령에 무엇이 필요한지 확인하세요.',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth가 계속하기 전에 승인이 필요합니다.',
+          likelyCause: '요청된 작업이 파일, 도구 또는 로컬 상태에 영향을 줄 수 있습니다.',
+          nextStep: '{command}를 실행하여 이 작업에 필요한 권한을 검토하세요.',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth가 정책으로 인해 작업을 차단했습니다.',
+          likelyCause: '현재 보안 태세는 더 안전한 경로 없이는 이 작업을 허용하지 않습니다.',
+          nextStep: '{command}를 실행하여 실행을 차단하는 정책을 확인하세요.',
+        },
+        provider_not_configured: {
+          whatHappened: '이 작업에 구성된 사용 가능한 제공자나 모델이 없습니다.',
+          likelyCause: '설정이 제공자 선택을 미뤘거나 키가 저장되지 않았습니다.',
+          nextStep: '{command}를 실행하여 제공자를 선택하고 키를 저장하세요.',
+        },
+        runtime_not_running: {
+          whatHappened: '로컬 런타임이 현재 사용할 수 없습니다.',
+          likelyCause: '호스트 프로세스나 로컬 리스너가 아직 시작되지 않았습니다.',
+          nextStep: '{command}를 실행하여 런타임 상태를 확인하세요.',
+        },
+        unexpected: {
+          whatHappened: '예상치 못한 로컬 문제로 명령이 중지되었습니다.',
+          likelyCause: 'Zavorth가 추측이 아닌 진단이 필요한 코드 경로에 도달했습니다.',
+          nextStep: '{command}를 실행하여 로컬 설정을 진단한 후 다시 시도하세요.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider}가 현재 요청을 처리할 수 없습니다.',
+          likelyCause: '서비스가 과부하 상태이거나 일시적으로 다운되었습니다.',
+          nextStep: '{command}를 실행하여 다른 제공자로 전환하거나 기다린 후 요청을 다시 전송하세요.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider}가 요청 도착 속도를 제한하고 있습니다.',
+          likelyCause: '짧은 시간에 너무 많은 요청이 전송되었습니다.',
+          nextStep: '잠시 기다렸다가 요청을 다시 전송하세요.',
+        },
+        quota_exhausted: {
+          whatHappened: '{provider}의 청구 할당량이 소진되었습니다.',
+          likelyCause: '계정 요금제에 이 요청에 사용할 잔액이나 할당량이 없습니다.',
+          nextStep: '{command}를 실행하여 다른 제공자로 전환하거나 계정 요금제를 충전하세요.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Zavorth가 식별할 수 없는 문제로 작업이 중지되었습니다.',
+          likelyCause: '오류가 아직 알려진 패턴과 일치하지 않습니다.',
+          nextStep: '{command}를 실행하여 로컬 설정을 진단한 후 다시 시도하세요.',
+        },
+      },
+    },
   },
   onboarding: {
   },
