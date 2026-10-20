@@ -1,4 +1,4 @@
-﻿import { INTEGRATION_CHANNEL_MANIFESTS } from '../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalogChannels.js';
+import { INTEGRATION_CHANNEL_MANIFESTS } from '../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalogChannels.js';
 import type {
   ZavorthNativeIntegrationEntry,
   ZavorthNativeIntegrationKind,

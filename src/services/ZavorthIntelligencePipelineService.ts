@@ -1,4 +1,4 @@
-﻿import { ConversationalAgencyPresenter } from './ConversationalAgencyPresenter.js';
+import { ConversationalAgencyPresenter } from './ConversationalAgencyPresenter.js';
 import {
   INTELLIGENCE_FABRIC_CONTRACT_VERSION,
   type IntelligenceCapabilityBuilderDraft,

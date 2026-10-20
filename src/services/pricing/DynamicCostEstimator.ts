@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Dynamic Token Cost Estimator.
  * Calculates exact token-based costs from dynamic model schemas without hardcoded tables.
  */

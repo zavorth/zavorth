@@ -1,4 +1,4 @@
-﻿import {
+import {
   SOURCE_PROVIDER_MESH_PACKAGES,
   ZAVORTH_SOURCE_PROVIDER_MESH_EXPANSION_CONTRACT_VERSION,
 } from '../contracts/SourceProviderMeshExpansionContract.js';

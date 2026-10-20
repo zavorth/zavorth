@@ -1,4 +1,4 @@
-﻿import fs from 'node:fs';
+import fs from 'node:fs';
 import path from 'node:path';
 import { ProviderIntegrationRegistry } from '../../src/domain/providers/catalog/ProviderIntegrationRegistry.js';
 

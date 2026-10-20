@@ -1,4 +1,4 @@
-﻿import {
+import {
   GatewayChannelRegistryService,
   type GatewayChannelRegistryEntry,
 } from '../../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
