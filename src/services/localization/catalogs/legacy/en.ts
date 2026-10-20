@@ -356,6 +356,14 @@ export const legacy_en: LegacyCatalogSection = {
     },
     presentation: {
       providerFallback: 'the provider',
+      labels: {
+        whatHappened: 'What happened',
+        likelyCause: 'Likely cause',
+        nextStep: 'Next step',
+        try: 'Try',
+        details: 'Details',
+        resetsAt: 'Limit resets at {resetsAt} (in {until})',
+      },
       aborted: {
         default: {
           whatHappened: 'The request was stopped before it finished.',

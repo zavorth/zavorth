@@ -30,6 +30,120 @@ import { redactSensitiveText } from '../../../../security/SensitiveDataGuard.js'
 /** The failure-block member of the `SurfaceBlock` union. */
 export type FailureSurfaceBlock = Extract<SurfaceBlock, { kind: 'failure' }>;
 
+/**
+ * Line-label keys for rendering a failure presentation (phase U2, gate
+ * finding L4). Localized under `errors.presentation.labels.<field>`.
+ */
+export type FailurePresentationLabelField =
+  | 'whatHappened'
+  | 'likelyCause'
+  | 'nextStep'
+  | 'try'
+  | 'details'
+  | 'resetsAt';
+
+/** English belt when the labels key is missing from every catalog. */
+const LABEL_BELT: Readonly<Record<FailurePresentationLabelField, string>> = {
+  whatHappened: 'What happened',
+  likelyCause: 'Likely cause',
+  nextStep: 'Next step',
+  try: 'Try',
+  details: 'Details',
+  resetsAt: 'Limit resets at {resetsAt} (in {until})',
+};
+
+/**
+ * Resolve one line label through the i18n facade. Pure: reads the facade
+ * with the ambient (or explicitly requested) locale and never mutates it.
+ */
+export function failurePresentationLabel(
+  field: FailurePresentationLabelField,
+  options: { locale?: string } = {},
+): string {
+  const i18n = getI18nService();
+  return i18n.t(`errors.presentation.labels.${field}`, {
+    locale: options.locale,
+    fallback: LABEL_BELT[field],
+  });
+}
+
+/**
+ * Interpolation belt (phase U2, gate finding L7): every value fed into a
+ * `{placeholder}` must be free of `{`/`}` so a label like 'Evil {command} Co'
+ * can never be re-substituted by a later interpolation pass, and must be
+ * redacted so a provider label carrying a live secret value is masked
+ * before it can reach any surface.
+ */
+function closeInterpolationValue(value: string, options: { redact?: boolean } = {}): string {
+  const redacted = options.redact ? redactSensitiveText(value) : String(value ?? '');
+  return redacted.replaceAll('{', '').replaceAll('}', '');
+}
+
+/** Humanized pieces of a reset timestamp, e.g. clock '14:32', window '1h 05m'. */
+export type HumanizedResetsAt = {
+  /** Local clock time of the reset moment, 24h zero-padded 'HH:mm'. */
+  clockTime: string;
+  /** Compact remaining window: '2d 03h', '1h 05m' or '45m' ('0m' when past). */
+  until: string;
+};
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+/**
+ * Humanize a reset timestamp for rendering (phase U2, gate finding L3):
+ * 'Limit resets at 14:32 (in 1h 05m)' instead of a raw ISO string.
+ * Deterministic given a fixed `now` (clock time uses the process timezone;
+ * the remaining window is pure arithmetic on the delta). Returns null when
+ * the timestamp cannot be parsed — curated copy then stays ISO-free.
+ */
+export function humanizeResetsAt(resetsAt: string, now: Date = new Date()): HumanizedResetsAt | null {
+  const target = new Date(resetsAt);
+  if (Number.isNaN(target.getTime())) {
+    return null;
+  }
+  const clockTime = `${pad2(target.getHours())}:${pad2(target.getMinutes())}`;
+  const totalMinutes = Math.max(0, Math.floor((target.getTime() - now.getTime()) / 60_000));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const until = days >= 1
+    ? `${days}d ${pad2(hours)}h`
+    : hours >= 1
+      ? `${hours}h ${pad2(minutes)}m`
+      : `${minutes}m`;
+  return { clockTime, until };
+}
+
+/**
+ * Compose the localized 'Limit resets at …' line for a presentation, or
+ * null when no parseable `resetsAt` exists. Template + values both resolve
+ * through the i18n facade; interpolated values pass the closed-value belt.
+ */
+export function composeResetsAtLine(
+  presentation: FailurePresentation,
+  options: { locale?: string; now?: Date } = {},
+): string | null {
+  if (!presentation.resetsAt) {
+    return null;
+  }
+  const humanized = humanizeResetsAt(presentation.resetsAt, options.now ?? new Date());
+  if (!humanized) {
+    return null;
+  }
+  const vars = {
+    resetsAt: closeInterpolationValue(humanized.clockTime),
+    until: closeInterpolationValue(humanized.until),
+  };
+  const i18n = getI18nService();
+  return i18n.t('errors.presentation.labels.resetsAt', {
+    locale: options.locale,
+    vars,
+    fallback: `Limit resets at ${vars.resetsAt} (in ${vars.until})`,
+  });
+}
+
 /** Localized, render-ready copy for one failure presentation. */
 export type ComposedFailurePresentation = {
   whatHappened: string;
@@ -116,10 +230,17 @@ export function composeFailurePresentation(
     locale,
     fallback: MISSING_COPY,
   });
+  // Interpolation belt (phase U2, gate finding L7): the provider label is
+  // redacted before it can reach a surface, and every interpolated value is
+  // stripped of `{`/`}` so a label containing `{command}` cannot be
+  // re-substituted by a later pass.
   const vars: Record<string, string> = {
-    provider: presentation.providerLabel ?? (providerFallback !== MISSING_COPY ? providerFallback : 'the provider'),
-    command: tryCommands[0] ?? 'zavorth doctor',
-    resetsAt: presentation.resetsAt ?? '',
+    provider: closeInterpolationValue(
+      presentation.providerLabel ?? (providerFallback !== MISSING_COPY ? providerFallback : 'the provider'),
+      { redact: true },
+    ),
+    command: closeInterpolationValue(tryCommands[0] ?? 'zavorth doctor'),
+    resetsAt: closeInterpolationValue(presentation.resetsAt ?? ''),
   };
 
   const { class: failureClass, code } = presentation.taxon;

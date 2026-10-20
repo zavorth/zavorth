@@ -74,9 +74,26 @@ export interface FailureCopyFields {
  * where the situation needs copy of its own; `operational` carries one
  * entry per code because each is a distinct user situation.
  */
+/**
+ * Line labels for rendering a failure presentation (phase U2, gate finding
+ * L4). Renderers prefix each composed copy field with these instead of
+ * hardcoding English. `resetsAt` is a full sentence template: `{resetsAt}`
+ * receives the humanized clock time ('14:32') and `{until}` the compact
+ * remaining window ('1h 05m').
+ */
+export interface FailurePresentationLabelFields {
+  whatHappened: string;
+  likelyCause: string;
+  nextStep: string;
+  try: string;
+  details: string;
+  resetsAt: string;
+}
+
 export interface LegacyErrorsPresentationTranslations {
   /** Fills `{provider}` when no provider label exists (EN 'the provider'). */
   providerFallback: string;
+  labels: FailurePresentationLabelFields;
   aborted: { default: FailureCopyFields };
   authentication: { default: FailureCopyFields };
   authorization: { default: FailureCopyFields };

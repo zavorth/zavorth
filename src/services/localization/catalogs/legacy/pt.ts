@@ -280,6 +280,14 @@ export const legacy_pt: LegacyCatalogSection = {
     },
     presentation: {
       providerFallback: 'o provedor',
+      labels: {
+        whatHappened: 'O que aconteceu',
+        likelyCause: 'Causa provável',
+        nextStep: 'Próximo passo',
+        try: 'Tente',
+        details: 'Detalhes',
+        resetsAt: 'O limite é restabelecido às {resetsAt} (em {until})',
+      },
       aborted: {
         default: {
           whatHappened: 'A solicitação foi interrompida antes de terminar.',

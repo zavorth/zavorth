@@ -16,6 +16,7 @@ import type {
 import { renderSurfaceResponseForTarget } from '../../../domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { TerminalPanel } from '../presentation/TerminalPanel.js';
+import { buildZavorthCliFailureReport } from '../ZavorthCliFailureReport.js';
 import { CliChannelAdapter } from '../../../gateways/channels/cli/CliChannelAdapter.js';
 import { GatewayEventBus } from '../../../gateways/events/GatewayEventBus.js';
 
@@ -174,8 +175,22 @@ export async function handleZavorthChatChannelCommand(
           const result = await dispatchTerminalTurn(runtime, sessionId, text);
           renderTurnResult(result, writer);
         } catch (error: unknown) {
-          const msg = error instanceof Error ? error.message : String(error);
-          writer.error(TerminalPanel.render(msg, { title: 'Turn Error', type: 'error' }));
+          // Phase U2, gate finding L5: LLM and runtime failures reach this
+          // handler as STRUCTURED failures — `RuntimeModelFailureError`
+          // carrying the canonical failure class, or provider adapter
+          // errors carrying `category` (see PROVIDER_FAILURE_TAXON_MAP).
+          // Rendering must feed the structured error into the
+          // failure-presentation classifier; a bare `error.message` drops
+          // the class/category signals and degrades the taxon to substring
+          // heuristics. Provider adapters are contractually expected to
+          // carry `category` on their errors — preserve it whenever the
+          // failure is wrapped or rethrown. No raw message reaches the
+          // user-facing output; the classifier redacts before capping.
+          const report = buildZavorthCliFailureReport({
+            message: 'Zavorth could not complete the turn.',
+            error,
+          });
+          writer.error(TerminalPanel.render(report.lines.join('\n'), { title: 'Turn Error', type: 'error' }));
         }
 
         rl.prompt();
