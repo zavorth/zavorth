@@ -6,6 +6,10 @@ import { collapseWhitespaceUnicode } from '../../i18n/caseInsensitiveReplace.js'
 import { paintCliTone } from './ZavorthCliVisualTheme.js';
 import { redactSecretValue } from '../../security/SecretRedactionService.js';
 import { loadObservabilityYaml, resolveDebugFlag } from '../../config/observabilityGate.js';
+import {
+  operationalKindFromMessage,
+  type OperationalHeuristicKind,
+} from '../../domain/surface/application/failure-presentation/classifyFailurePresentation.js';
 
 export type ZavorthFailureKind =
   | 'missing-config'
@@ -149,36 +153,29 @@ export function buildZavorthFailureExplanation(
   };
 }
 
+/**
+ * Kebab-case view over the unified operational heuristic kinds. The
+ * substring table itself now lives exactly once, in
+ * `operationalKindFromMessage` (moved from this file in phase U1), so the
+ * CLI kinds and the presentation taxons can never drift apart.
+ */
+const CLI_FAILURE_KIND_BY_OPERATIONAL_KIND: Readonly<Record<OperationalHeuristicKind, ZavorthFailureKind>> = {
+  missing_config: 'missing-config',
+  runtime_not_running: 'runtime-not-running',
+  provider_not_configured: 'provider-not-configured',
+  permission_required: 'permission-required',
+  policy_blocked: 'policy-blocked',
+  invalid_workspace: 'invalid-workspace',
+  non_interactive_terminal: 'non-interactive-terminal',
+  unexpected: 'unexpected-error',
+  timeout: 'timeout',
+};
+
 export function classifyZavorthFailureKind(error: unknown): ZavorthFailureKind {
-  const message = `${messageFromError(error)} ${errorCodeFrom(error)}`.toLowerCase();
-  const hasAny = (tokens: string[]) => tokens.some((token) => message.includes(token));
-
-  if (hasAny(['non-interactive', 'non interactive', 'tty', 'stdin', 'stdout', 'prompt'])) {
-    return 'non-interactive-terminal';
-  }
-  if (hasAny(['timeout', 'timed out', 'etimedout'])) {
-    return 'timeout';
-  }
-  if (hasAny(['policy', 'blocked', 'denied', 'not allowed', 'safety'])) {
-    return 'policy-blocked';
-  }
-  if (hasAny(['permission', 'approval', 'required approval', 'eacces', 'eperm'])) {
-    return 'permission-required';
-  }
-  if (hasAny(['provider', 'model', 'api key', 'apikey', 'credential', 'secret'])) {
-    return 'provider-not-configured';
-  }
-  if (hasAny(['runtime', 'listener', 'port', 'econnrefused', 'connection refused', 'not running', 'zavorthcontrol', 'host'])) {
-    return 'runtime-not-running';
-  }
-  if (hasAny(['workspace', 'project root', 'invalid cwd', 'outside root', 'enoent'])) {
-    return 'invalid-workspace';
-  }
-  if (hasAny(['config', 'missing', 'env', '.env', 'not configured'])) {
-    return 'missing-config';
-  }
-
-  return 'unexpected-error';
+  // `operationalKindFromMessage` lowercases its input; the message is
+  // redacted here before it can be reused anywhere else (LEI ZERO).
+  const message = `${messageFromError(error)} ${errorCodeFrom(error)}`;
+  return CLI_FAILURE_KIND_BY_OPERATIONAL_KIND[operationalKindFromMessage(message)];
 }
 
 export function renderZavorthFailureExplanation(

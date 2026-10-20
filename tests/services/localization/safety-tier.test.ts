@@ -38,9 +38,9 @@ const refusingPolicy: SafetyPolicyConfig = {
 };
 
 describe('SafetyTierManager classification', () => {
-  it('classifies en and its aliases as Tier 1 with AI synthesis refused', () => {
+  it('classifies curated locales and their aliases as Tier 1 with AI synthesis refused', () => {
     const manager = new SafetyTierManager();
-    for (const tag of ['en', 'en-US', 'en-GB']) {
+    for (const tag of ['en', 'en-US', 'en-GB', 'pt', 'pt-BR', 'pt-PT']) {
       const policy = manager.resolveSafetyTier(tag);
       expect(policy.tier).toBe(1);
       expect(policy.curatedLocale).toBe(true);
@@ -51,7 +51,7 @@ describe('SafetyTierManager classification', () => {
 
   it('classifies registry locales without translation memory as Tier 3 best-effort', () => {
     const manager = new SafetyTierManager();
-    for (const tag of ['pt', 'pt-BR', 'pt-PT', 'es']) {
+    for (const tag of ['es', 'es-MX', 'es-AR']) {
       const policy = manager.resolveSafetyTier(tag);
       expect(policy.tier).toBe(3);
       expect(policy.declared).toBe(true);

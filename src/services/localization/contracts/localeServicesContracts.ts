@@ -59,6 +59,47 @@ export interface LegacyDesktopTranslations {
   };
 }
 
+/** Copy fields for one failure situation (unified failure presentation, phase U1). */
+export interface FailureCopyFields {
+  whatHappened: string;
+  likelyCause: string;
+  nextStep: string;
+}
+
+/**
+ * Copy for the unified failure presentation (`failure-presentation/v1`).
+ * Keys derive deterministically from the taxon:
+ * `errors.presentation.<class>.<code>.<field>` falling back to
+ * `errors.presentation.<class>.default.<field>`. Code entries exist only
+ * where the situation needs copy of its own; `operational` carries one
+ * entry per code because each is a distinct user situation.
+ */
+export interface LegacyErrorsPresentationTranslations {
+  /** Fills `{provider}` when no provider label exists (EN 'the provider'). */
+  providerFallback: string;
+  aborted: { default: FailureCopyFields };
+  authentication: { default: FailureCopyFields };
+  authorization: { default: FailureCopyFields };
+  invalid_request: { default: FailureCopyFields; content_policy: FailureCopyFields };
+  malformed_response: { default: FailureCopyFields };
+  network: { default: FailureCopyFields; timeout: FailureCopyFields };
+  not_found: { default: FailureCopyFields };
+  operational: {
+    default: FailureCopyFields;
+    invalid_workspace: FailureCopyFields;
+    missing_config: FailureCopyFields;
+    non_interactive_terminal: FailureCopyFields;
+    permission_required: FailureCopyFields;
+    policy_blocked: FailureCopyFields;
+    provider_not_configured: FailureCopyFields;
+    runtime_not_running: FailureCopyFields;
+    unexpected: FailureCopyFields;
+  };
+  provider_unavailable: { default: FailureCopyFields };
+  rate_limited: { default: FailureCopyFields; quota_exhausted: FailureCopyFields };
+  unknown: { default: FailureCopyFields };
+}
+
 export interface LegacyErrorsTranslations {
   channel: {
     authentication_failed: string;
@@ -84,6 +125,7 @@ export interface LegacyErrorsTranslations {
     save_failed: string;
     search_failed: string;
   };
+  presentation: LegacyErrorsPresentationTranslations;
   provider: {
     api_key_invalid: string;
     api_key_missing: string;

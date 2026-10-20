@@ -1,3 +1,5 @@
+import type { RuntimeFailureClass } from '../../../../contracts/runtime/model/RuntimeFailureTaxonomy.js';
+
 /** Vendor-neutral failure category. Surfaces use this to act (retry, failover, abort) without parsing provider text. */
 export type ProviderFailureCategory =
   | 'rate_limit'
@@ -10,6 +12,32 @@ export type ProviderFailureCategory =
   | 'invalid_request'
   | 'content_policy'
   | 'unknown';
+
+/**
+ * Convergence map from the provider failure taxonomy onto the canonical
+ * runtime failure classes (hardening phase U1). Every adapter category maps
+ * to exactly one `{ class, code }` presentation taxon, so provider-classified
+ * errors and runtime-classified errors explain themselves identically:
+ * quota → rate_limited/quota_exhausted, content_policy → invalid_request/content_policy,
+ * overloaded → provider_unavailable/overloaded, timeout → network/timeout,
+ * auth → authentication/auth, rate_limit → rate_limited/rate_limit,
+ * model_not_found → not_found/model_not_found, network → network/network,
+ * invalid_request → invalid_request/invalid_request, unknown → unknown/unknown.
+ */
+export const PROVIDER_FAILURE_TAXON_MAP: Readonly<
+  Record<ProviderFailureCategory, { class: RuntimeFailureClass; code: string }>
+> = {
+  rate_limit: { class: 'rate_limited', code: 'rate_limit' },
+  auth: { class: 'authentication', code: 'auth' },
+  quota: { class: 'rate_limited', code: 'quota_exhausted' },
+  model_not_found: { class: 'not_found', code: 'model_not_found' },
+  overloaded: { class: 'provider_unavailable', code: 'overloaded' },
+  timeout: { class: 'network', code: 'timeout' },
+  network: { class: 'network', code: 'network' },
+  invalid_request: { class: 'invalid_request', code: 'invalid_request' },
+  content_policy: { class: 'invalid_request', code: 'content_policy' },
+  unknown: { class: 'unknown', code: 'unknown' },
+};
 
 export const PROVIDER_FAILURE_CATEGORIES: readonly ProviderFailureCategory[] = [
   'rate_limit',

@@ -88,7 +88,7 @@ describe('natural aliases through the language entry points', () => {
     expect(normalizeLocale('klingon')).toBe('klingon');
   });
 
-  it('classifies americano as Tier 1 and brasileiro as standard canonical pt', () => {
+  it('classifies americano and brasileiro as Tier 1 curated natural aliases', () => {
     const manager = new SafetyTierManager();
     const americanoPolicy = manager.resolveSafetyTier('americano');
     expect(americanoPolicy.canonical).toBe('en');
@@ -97,8 +97,9 @@ describe('natural aliases through the language entry points', () => {
 
     const brasileiroPolicy = manager.resolveSafetyTier('brasileiro');
     expect(brasileiroPolicy.canonical).toBe('pt');
-    expect(brasileiroPolicy.curatedLocale).toBe(false);
-    expect(brasileiroPolicy.tier).toBe(3);
+    expect(brasileiroPolicy.curatedLocale).toBe(true);
+    expect(brasileiroPolicy.tier).toBe(1);
+    expect(brasileiroPolicy.allowsAiSynthesis).toBe(false);
   });
 
   it('learns natural signals as canonical tags in the preference ladder', async () => {

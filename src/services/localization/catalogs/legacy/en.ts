@@ -354,6 +354,141 @@ export const legacy_en: LegacyCatalogSection = {
       save_failed: 'Failed to save memory: {error}',
       search_failed: 'Memory search failed: {error}',
     },
+    presentation: {
+      providerFallback: 'the provider',
+      aborted: {
+        default: {
+          whatHappened: 'The request was stopped before it finished.',
+          likelyCause: 'The action was cancelled, or the connection dropped while it was running.',
+          nextStep: 'Send the request again when you want to continue.',
+        },
+      },
+      authentication: {
+        default: {
+          whatHappened: '{provider} rejected the credentials Zavorth sent.',
+          likelyCause: 'The saved key is wrong, expired, or missing.',
+          nextStep: 'Run {command} to check the credential, then save a valid key.',
+        },
+      },
+      authorization: {
+        default: {
+          whatHappened: '{provider} did not allow this account to perform the action.',
+          likelyCause: 'The credential is valid, but the account has no permission for this resource or model.',
+          nextStep: 'Run {command} to review the credential and the active plan, then choose an allowed option.',
+        },
+      },
+      invalid_request: {
+        default: {
+          whatHappened: '{provider} did not accept the request as it was written.',
+          likelyCause: 'Some part of the message does not match what the service expects.',
+          nextStep: 'Change the message so it fits the expected format, then send it again.',
+        },
+        content_policy: {
+          whatHappened: '{provider} blocked the request because of its content rules.',
+          likelyCause: 'The message touches a topic the service refuses to process.',
+          nextStep: 'Rewrite the request to avoid the blocked topic, then send it again.',
+        },
+      },
+      malformed_response: {
+        default: {
+          whatHappened: '{provider} answered with a reply Zavorth could not read.',
+          likelyCause: 'The reply arrived incomplete or in an unexpected shape.',
+          nextStep: 'Send the request again; if it repeats, switch to another model.',
+        },
+      },
+      network: {
+        default: {
+          whatHappened: 'The request to {provider} did not complete.',
+          likelyCause: 'The connection failed, was interrupted, or took too long to answer.',
+          nextStep: 'Check the connection and send the request again.',
+        },
+        timeout: {
+          whatHappened: 'The request to {provider} took too long and was stopped.',
+          likelyCause: 'The service or the connection did not answer within the expected time.',
+          nextStep: 'Send the request again; if it keeps timing out, check the network.',
+        },
+      },
+      not_found: {
+        default: {
+          whatHappened: '{provider} does not have the model this action asked for.',
+          likelyCause: 'The saved model name is wrong, retired, or not available to this account.',
+          nextStep: 'Run {command} to choose a model that {provider} offers.',
+        },
+      },
+      operational: {
+        default: {
+          whatHappened: 'A local setup or environment problem stopped the command.',
+          likelyCause: 'Zavorth could not identify the local condition.',
+          nextStep: 'Run {command} to diagnose the local setup.',
+        },
+        invalid_workspace: {
+          whatHappened: 'The current workspace is not valid for this command.',
+          likelyCause: 'Zavorth could not resolve the expected project root.',
+          nextStep: 'Run {command} from the workspace you want Zavorth to use.',
+        },
+        missing_config: {
+          whatHappened: 'A required local configuration file or setting is missing.',
+          likelyCause: 'This workspace has not finished setup yet.',
+          nextStep: 'Run {command} to complete the missing configuration.',
+        },
+        non_interactive_terminal: {
+          whatHappened: 'This command needs an interactive terminal.',
+          likelyCause: 'The process is running without a prompt, or automation disabled it.',
+          nextStep: 'Open an interactive terminal, or run {command} to check what this command needs.',
+        },
+        permission_required: {
+          whatHappened: 'Zavorth needs approval before continuing.',
+          likelyCause: 'The requested action can affect files, tools, or local state.',
+          nextStep: 'Run {command} to review which permission this action needs.',
+        },
+        policy_blocked: {
+          whatHappened: 'Zavorth blocked the action by policy.',
+          likelyCause: 'The current safety posture does not allow this action without a safer path.',
+          nextStep: 'Run {command} to see which policy is blocking the run.',
+        },
+        provider_not_configured: {
+          whatHappened: 'No usable provider or model is configured for this action.',
+          likelyCause: 'Setup deferred the provider choice, or the key was never saved.',
+          nextStep: 'Run {command} to choose a provider and save its key.',
+        },
+        runtime_not_running: {
+          whatHappened: 'The local runtime is not available right now.',
+          likelyCause: 'The host process or local listener has not started yet.',
+          nextStep: 'Run {command} to check the runtime status.',
+        },
+        unexpected: {
+          whatHappened: 'An unexpected local problem stopped the command.',
+          likelyCause: 'Zavorth hit a code path that needs diagnostics instead of guessing.',
+          nextStep: 'Run {command} to diagnose the local setup, then try again.',
+        },
+      },
+      provider_unavailable: {
+        default: {
+          whatHappened: '{provider} could not serve the request right now.',
+          likelyCause: 'The service is overloaded or temporarily down.',
+          nextStep: 'Run {command} to switch to another provider, or wait and send the request again.',
+        },
+      },
+      rate_limited: {
+        default: {
+          whatHappened: '{provider} is limiting how fast requests arrive.',
+          likelyCause: 'Too many requests were sent in a short window.',
+          nextStep: 'Wait a moment and send the request again.',
+        },
+        quota_exhausted: {
+          whatHappened: 'The billing quota on {provider} is used up.',
+          likelyCause: 'The account plan has no balance or quota left for this request.',
+          nextStep: 'Run {command} to switch to another provider, or top up the account plan.',
+        },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'The action stopped with a problem Zavorth could not identify.',
+          likelyCause: 'The failure does not match any known pattern yet.',
+          nextStep: 'Run {command} to diagnose the local setup, then try again.',
+        },
+      },
+    },
     provider: {
       api_key_invalid: 'API key for {provider} is invalid.',
       api_key_missing: 'API key for {provider} is not set.',
