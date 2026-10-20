@@ -2305,6 +2305,40 @@
   color: var(--bcc-accent, #f5b51b);
 }
 
+.zv-workspace-tree-item--agent-referenced {
+  border-left: 2px solid var(--bcc-accent, #f5b51b) !important;
+  background: rgba(245, 181, 27, 0.08);
+}
+
+.zv-workspace-tree-item--folder {
+  font-weight: 500;
+}
+
+.zv-workspace-explorer__resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  width: 4px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 0.15s ease;
+  z-index: 10;
+}
+
+.zv-workspace-explorer__resizer:hover,
+.zv-workspace-explorer__resizer--active {
+  background: var(--bcc-accent, #f5b51b);
+}
+
+.zv-resizable-sidebar__content-pane--pdf {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+}
+
 .zv-workspace-tree-item__git-status {
   margin-left: auto;
   font-size: 10px;

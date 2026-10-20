@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { ZavorthFileIcon } from './ZavorthFileIcon';
 
 export interface DeveloperWorkspaceFile {
   path: string;
@@ -12,6 +13,15 @@ export interface ZavorthControlDeveloperWorkspaceProps {
   model?: Record<string, unknown>;
   initialFile?: string;
   initialLine?: number;
+}
+
+interface FileTreeNode {
+  readonly id: string;
+  readonly name: string;
+  readonly path: string;
+  readonly isDirectory: boolean;
+  readonly children: FileTreeNode[];
+  readonly file?: DeveloperWorkspaceFile;
 }
 
 const DEFAULT_WORKSPACE_FILES: DeveloperWorkspaceFile[] = [
@@ -64,6 +74,47 @@ export * from './components/mermaid-renderer.js';
   },
 ];
 
+function buildTreeFromFiles(files: DeveloperWorkspaceFile[]): FileTreeNode[] {
+  const root: Record<string, any> = {};
+
+  for (const file of files) {
+    const parts = file.path.split('/');
+    let current = root;
+    let accumulatedPath = '';
+
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      accumulatedPath = accumulatedPath ? `${accumulatedPath}/${part}` : part;
+      const isFile = i === parts.length - 1;
+
+      if (!current[part]) {
+        current[part] = {
+          __id: accumulatedPath,
+          __name: part,
+          __path: accumulatedPath,
+          __isDirectory: !isFile,
+          __file: isFile ? file : undefined,
+          __children: {},
+        };
+      }
+      current = current[part].__children;
+    }
+  }
+
+  function convert(nodeObj: Record<string, any>): FileTreeNode[] {
+    return Object.values(nodeObj).map((val) => ({
+      id: val.__id,
+      name: val.__name,
+      path: val.__path,
+      isDirectory: val.__isDirectory,
+      file: val.__file,
+      children: convert(val.__children),
+    }));
+  }
+
+  return convert(root);
+}
+
 export function ZavorthControlDeveloperWorkspace({
   model = {},
   initialFile,
@@ -92,6 +143,17 @@ export function ZavorthControlDeveloperWorkspace({
   const [inlinePromptText, setInlinePromptText] = useState('');
   const [pendingDiffHunk, setPendingDiffHunk] = useState<{ original: string; proposed: string } | null>(null);
 
+  // Left Explorer state (Section 2.1 Spatial Zones Behavior)
+  const [explorerWidth, setExplorerWidth] = useState(250);
+  const [isExplorerCollapsed, setIsExplorerCollapsed] = useState(false);
+  const [openFolders, setOpenFolders] = useState<Set<string>>(
+    new Set(['src', 'src/domain', 'packages', 'packages/code', 'packages/code/ui', 'config']),
+  );
+  const [agentReferencedFiles, setAgentReferencedFiles] = useState<Set<string>>(
+    new Set(['src/domain/agent.ts']),
+  );
+  const isResizingExplorerRef = useRef(false);
+
   const activeFile = openFiles.find((f) => f.path === activeFilePath) || openFiles[0];
 
   // Universal Chip file jump listener (e.g., from chat citations '#L42-L68')
@@ -111,6 +173,7 @@ export function ZavorthControlDeveloperWorkspace({
         });
         setActiveFilePath(targetPath);
         setHighlightedLine(line);
+        setAgentReferencedFiles((prev) => new Set([...prev, targetPath]));
       }
     };
 
@@ -138,6 +201,42 @@ export function ZavorthControlDeveloperWorkspace({
     },
     [activeFile],
   );
+
+  const handleExplorerMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizingExplorerRef.current = true;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    const handleMouseMove = (ev: MouseEvent) => {
+      if (!isResizingExplorerRef.current) return;
+      const newWidth = Math.max(200, Math.min(360, ev.clientX - 48));
+      setExplorerWidth(newWidth);
+    };
+
+    const handleMouseUp = () => {
+      isResizingExplorerRef.current = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+  }, []);
+
+  const toggleFolder = (folderPath: string) => {
+    setOpenFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderPath)) {
+        next.delete(folderPath);
+      } else {
+        next.add(folderPath);
+      }
+      return next;
+    });
+  };
 
   const handleContentChange = (newContent: string) => {
     if (!activeFile) return;
@@ -192,6 +291,75 @@ export function ZavorthControlDeveloperWorkspace({
     f.path.toLowerCase().includes(quickOpenQuery.toLowerCase()),
   );
 
+  const fileTree = useMemo(() => buildTreeFromFiles(openFiles), [openFiles]);
+
+  function renderTreeNode(node: FileTreeNode, depth = 0): React.ReactElement {
+    if (node.isDirectory) {
+      const isOpen = openFolders.has(node.path);
+      return (
+        <div key={node.id} className="zv-workspace-tree-folder">
+          <div
+            className="zv-workspace-tree-item zv-workspace-tree-item--folder"
+            style={{ paddingLeft: `${8 + depth * 12}px` }}
+            onClick={() => toggleFolder(node.path)}
+          >
+            <span className="text-[10px] text-zinc-400 font-mono w-3 text-center">
+              {isOpen ? '▾' : '▸'}
+            </span>
+            <ZavorthFileIcon path={node.name} isDirectory={true} isOpen={isOpen} size={14} />
+            <span className="truncate text-zinc-200 font-medium text-xs">{node.name}</span>
+          </div>
+          {isOpen && node.children.map((child) => renderTreeNode(child, depth + 1))}
+        </div>
+      );
+    }
+
+    const file = node.file;
+    const isActive = node.path === activeFilePath;
+    const isReferenced = agentReferencedFiles.has(node.path);
+
+    return (
+      <div
+        key={node.id}
+        className={`zv-workspace-tree-item ${isActive ? 'zv-workspace-tree-item--active' : ''} ${
+          isReferenced ? 'zv-workspace-tree-item--agent-referenced' : ''
+        }`}
+        style={{ paddingLeft: `${18 + depth * 12}px` }}
+        onClick={() => {
+          setActiveFilePath(node.path);
+          setHighlightedLine(null);
+        }}
+        title={isReferenced ? `${node.path} (Referenced by agent)` : node.path}
+      >
+        <ZavorthFileIcon path={node.path} size={14} />
+        <span
+          className={`truncate text-xs ${
+            file?.gitStatus === 'modified'
+              ? 'text-amber-300 font-medium'
+              : file?.gitStatus === 'untracked'
+              ? 'text-emerald-400 font-medium'
+              : 'text-zinc-300'
+          }`}
+        >
+          {node.name}
+        </span>
+        {isReferenced && (
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[#f5b51b] ml-1 shrink-0"
+            title="Agent referenced"
+          />
+        )}
+        {file?.gitStatus && file.gitStatus !== 'unmodified' && (
+          <span
+            className={`zv-workspace-tree-item__git-status zv-workspace-tree-item__git-status--${file.gitStatus}`}
+          >
+            {file.gitStatus === 'modified' ? 'M' : 'U'}
+          </span>
+        )}
+      </div>
+    );
+  }
+
   return (
     <section
       className="bcc-developer-workspace zv-workspace-shell"
@@ -201,34 +369,48 @@ export function ZavorthControlDeveloperWorkspace({
       aria-label="Sovereign Developer Workspace"
     >
       {/* Left Project Explorer Panel */}
-      <aside className="zv-workspace-explorer">
+      <aside
+        className={`zv-workspace-explorer relative ${isExplorerCollapsed ? 'hidden' : ''}`}
+        style={{ width: `${explorerWidth}px` }}
+      >
         <header className="zv-workspace-explorer__header">
-          <span>Project Explorer</span>
-          <span className="text-[10px] text-muted-foreground font-mono">WORKSPACE</span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span>Project Explorer</span>
+            <span className="text-[10px] text-muted-foreground font-mono">WORKSPACE</span>
+          </div>
+          <button
+            type="button"
+            className="text-zinc-400 hover:text-white text-xs px-1 rounded hover:bg-white/10 transition-colors"
+            onClick={() => setIsExplorerCollapsed(true)}
+            title="Collapse Explorer"
+          >
+            ◀
+          </button>
         </header>
+
         <div className="zv-workspace-explorer__tree">
-          {openFiles.map((file) => (
-            <div
-              key={file.path}
-              className={`zv-workspace-tree-item ${file.path === activeFilePath ? 'zv-workspace-tree-item--active' : ''}`}
-              onClick={() => {
-                setActiveFilePath(file.path);
-                setHighlightedLine(null);
-              }}
-            >
-              <span className="text-xs">📄</span>
-              <span className="truncate">{file.name}</span>
-              {file.gitStatus && file.gitStatus !== 'unmodified' && (
-                <span
-                  className={`zv-workspace-tree-item__git-status zv-workspace-tree-item__git-status--${file.gitStatus}`}
-                >
-                  {file.gitStatus === 'modified' ? 'M' : 'U'}
-                </span>
-              )}
-            </div>
-          ))}
+          {fileTree.map((node) => renderTreeNode(node, 0))}
         </div>
+
+        {/* Resizer Handle */}
+        <div
+          className="zv-workspace-explorer__resizer"
+          onMouseDown={handleExplorerMouseDown}
+          title="Drag to resize Project Explorer"
+        />
       </aside>
+
+      {/* Explorer Toggle when collapsed */}
+      {isExplorerCollapsed && (
+        <button
+          type="button"
+          className="h-full w-4 bg-[#0e1016] border-r border-white/10 hover:bg-[#f5b51b]/10 hover:text-[#f5b51b] text-[10px] text-zinc-400 flex items-center justify-center transition-colors"
+          onClick={() => setIsExplorerCollapsed(false)}
+          title="Expand Project Explorer"
+        >
+          ▶
+        </button>
+      )}
 
       {/* Central Editor Area */}
       <main className="zv-workspace-editor">
@@ -245,6 +427,7 @@ export function ZavorthControlDeveloperWorkspace({
                 setHighlightedLine(null);
               }}
             >
+              <ZavorthFileIcon path={file.path} size={13} className="mr-1" />
               <span>{file.name}</span>
               {file.isDirty && <span className="zv-workspace-tab__dirty" />}
               <button
@@ -259,93 +442,101 @@ export function ZavorthControlDeveloperWorkspace({
           ))}
         </div>
 
-        {/* Code Viewport with Gutter Line Numbers */}
-        <div className="zv-workspace-code-pane">
-          <div className="zv-workspace-gutter" aria-hidden="true">
-            {lines.map((_, idx) => (
-              <div
-                key={idx}
-                className={highlightedLine === idx + 1 ? 'zv-workspace-line--highlighted' : ''}
-              >
-                {idx + 1}
-              </div>
-            ))}
-          </div>
-          <div
-            className="zv-workspace-code-content"
-            contentEditable
-            suppressContentEditableWarning
-            onBlur={(e) => handleContentChange(e.currentTarget.innerText)}
-          >
-            {activeFile?.content}
-          </div>
-        </div>
-
-        {/* In-line Prompt Bar (Ctrl + K) */}
+        {/* In-line Prompt Overlay (Ctrl+K) */}
         {isInlinePromptOpen && (
-          <div className="zv-inline-prompt-bar" role="dialog" aria-label="In-line Prompt">
-            <div className="zv-inline-prompt-header">
-              <span>Ask Zavorth to Edit Code (Ctrl + K)</span>
-              <button
-                type="button"
-                className="text-white/60 hover:text-white"
-                onClick={() => setIsInlinePromptOpen(false)}
-              >
-                ✕
-              </button>
-            </div>
+          <div className="zv-inline-prompt-bar">
+            <span className="text-[#f5b51b] text-xs font-mono font-bold">⚡ Ctrl+K</span>
             <input
               type="text"
               className="zv-inline-prompt-input"
-              placeholder="E.g. Refactor to eliminate callbacks and add strict typing..."
+              placeholder="Ask Zavorth to edit selected code (Enter to submit, Esc to cancel)..."
               value={inlinePromptText}
               onChange={(e) => setInlinePromptText(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleApplyInlinePrompt();
-                } else if (e.key === 'Escape') {
-                  setIsInlinePromptOpen(false);
-                }
+                if (e.key === 'Enter') handleApplyInlinePrompt();
+                if (e.key === 'Escape') setIsInlinePromptOpen(false);
               }}
               autoFocus
             />
-            {pendingDiffHunk ? (
-              <div className="zv-inline-prompt-actions">
-                <button
-                  type="button"
-                  className="zv-inline-prompt-btn zv-inline-prompt-btn--accept"
-                  onClick={handleAcceptHunk}
-                >
-                  ✓ Accept change (Enter)
-                </button>
-                <button
-                  type="button"
-                  className="zv-inline-prompt-btn zv-inline-prompt-btn--reject"
-                  onClick={handleRejectHunk}
-                >
-                  ✕ Reject change (Esc)
-                </button>
-              </div>
-            ) : null}
+            <button
+              type="button"
+              className="zv-inline-prompt-btn"
+              onClick={handleApplyInlinePrompt}
+            >
+              Propose
+            </button>
           </div>
         )}
 
-        {/* Quick Open Palette (Ctrl + P) */}
-        {isQuickOpenOpen && (
-          <div className="zv-quick-open-overlay" role="dialog" aria-label="Quick Open">
+        {/* Surgical Inline Diff Hunk Approval Bar */}
+        {pendingDiffHunk && (
+          <div className="zv-diff-hunk-bar">
+            <span className="text-xs text-zinc-300">Proposed replacement ready for review:</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="zv-diff-btn zv-diff-btn--accept"
+                onClick={handleAcceptHunk}
+              >
+                ✓ Accept change
+              </button>
+              <button
+                type="button"
+                className="zv-diff-btn zv-diff-btn--reject"
+                onClick={handleRejectHunk}
+              >
+                ✗ Reject change
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Editor Body */}
+        <div className="zv-editor-surface">
+          {/* Line Numbers Gutter */}
+          <div className="zv-editor-gutter" aria-hidden="true">
+            {lines.map((_, i) => (
+              <div
+                key={i}
+                className={`zv-editor-gutter-line ${highlightedLine === i + 1 ? 'zv-editor-gutter-line--highlighted' : ''}`}
+              >
+                {i + 1}
+              </div>
+            ))}
+          </div>
+
+          {/* Textarea Code Buffer */}
+          <textarea
+            className="zv-editor-textarea"
+            value={activeFile?.content || ''}
+            onChange={(e) => handleContentChange(e.target.value)}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            aria-label={`Code editor for ${activeFile?.name || 'document'}`}
+          />
+        </div>
+      </main>
+
+      {/* Quick Open Palette (Ctrl+P) */}
+      {isQuickOpenOpen && (
+        <div
+          className="zv-quick-open-backdrop"
+          onClick={() => setIsQuickOpenOpen(false)}
+        >
+          <div
+            className="zv-quick-open-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label="Quick Open Palette"
+          >
             <input
               type="text"
               className="zv-quick-open-input"
-              placeholder="Search files by name (Ctrl + P)..."
+              placeholder="Search files by name (Ctrl+P)..."
               value={quickOpenQuery}
               onChange={(e) => setQuickOpenQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setIsQuickOpenOpen(false);
-                else if (e.key === 'Enter' && filteredQuickOpen.length > 0) {
-                  handleQuickOpenSelect(filteredQuickOpen[0]);
-                }
-              }}
               autoFocus
             />
             <div className="zv-quick-open-list">
@@ -355,22 +546,18 @@ export function ZavorthControlDeveloperWorkspace({
                   className="zv-quick-open-item"
                   onClick={() => handleQuickOpenSelect(file)}
                 >
-                  <span>{file.name}</span>
-                  <span className="text-[10px] text-muted-foreground">{file.path}</span>
+                  <ZavorthFileIcon path={file.path} size={14} />
+                  <span className="zv-quick-open-item__name">{file.name}</span>
+                  <span className="zv-quick-open-item__path">{file.path}</span>
                 </div>
               ))}
+              {filteredQuickOpen.length === 0 && (
+                <div className="zv-quick-open-empty">No matching files</div>
+              )}
             </div>
           </div>
-        )}
-      </main>
-
-      {/* Backward-compatible contract preservation for existing test suites */}
-      <div style={{ display: 'none' }}>
-        <button onClick={() => handleDeveloperWorkspaceAction({ risk: 'mutation' })}>
-          approval_required
-        </button>
-        handleDeveloperWorkspaceAction ptyProfiles:{ptyProfiles.length} processes:{processes.length} hooks:{hooks.length}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

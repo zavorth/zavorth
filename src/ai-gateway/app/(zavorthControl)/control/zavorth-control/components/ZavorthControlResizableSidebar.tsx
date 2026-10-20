@@ -3,11 +3,12 @@ import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { ZavorthControlDeveloperWorkspace } from './ZavorthControlDeveloperWorkspace';
 import { ZavorthControlSkillCatalog, ZavorthControlContextRail } from './ZavorthControlContextRail';
 import { CanvasArtifactDrawer, type CanvasArtifact } from './CanvasArtifactDrawer';
+import { ZavorthPdfViewer } from './ZavorthPdfViewer';
 import type { ZavorthControlModel, ZavorthControlFocusedSectorViewModel } from './ZavorthControlControlShell';
 import type { CanvasPanelProps } from './ZavorthControlCanvasPanel.js';
 import type { CanvasRuntimeTelemetryBridge } from '../../../../../../domain/surface/canvas/index.js';
 
-export type SidebarSlotId = 'studio' | 'terminal' | 'skills' | 'inspect';
+export type SidebarSlotId = 'studio' | 'terminal' | 'skills' | 'inspect' | 'pdf';
 
 export interface ZavorthControlResizableSidebarProps {
   readonly initialSlot?: SidebarSlotId;
@@ -26,10 +27,17 @@ export interface ZavorthControlResizableSidebarProps {
   readonly canvasRuntimeBridge?: CanvasRuntimeTelemetryBridge;
   /** Currently active visual artifact (ADR-001 unified right-sidebar integration). */
   readonly currentArtifact?: CanvasArtifact | null;
+  /** PDF document payload when viewing or streaming a PDF on the surface. */
+  readonly pdfData?: {
+    readonly fileName?: string;
+    readonly bytes?: Uint8Array | ArrayBuffer | string;
+    readonly url?: string;
+  } | null;
 }
 
 const SIDEBAR_TABS: readonly { readonly id: SidebarSlotId; readonly label: string; readonly icon: string }[] = [
   { id: 'studio', label: 'Studio / Artifacts', icon: '🎨' },
+  { id: 'pdf', label: 'PDF Viewer', icon: '📄' },
   { id: 'inspect', label: 'Context & Timeline', icon: '🧭' },
   { id: 'skills', label: 'Skills', icon: '🧩' },
   { id: 'terminal', label: 'Terminal', icon: '⚡' },
@@ -49,11 +57,17 @@ export function ZavorthControlResizableSidebar({
   canvasPanelProps,
   canvasRuntimeBridge,
   currentArtifact,
+  pdfData,
 }: ZavorthControlResizableSidebarProps) {
   const [currentSlot, setCurrentSlot] = useState<SidebarSlotId>(activeSlot || initialSlot);
   const [width, setWidth] = useState<number>(defaultWidth);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  const [activePdf, setActivePdf] = useState<{
+    fileName?: string;
+    bytes?: Uint8Array | ArrayBuffer | string;
+    url?: string;
+  } | null>(pdfData || null);
   const isDraggingRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -61,6 +75,30 @@ export function ZavorthControlResizableSidebar({
       setCurrentSlot(activeSlot);
     }
   }, [activeSlot, currentSlot]);
+
+  useEffect(() => {
+    if (pdfData) {
+      setActivePdf(pdfData);
+    }
+  }, [pdfData]);
+
+  // Listen to external PDF open requests (e.g. from chat links or file citations)
+  useEffect(() => {
+    const handleOpenPdf = (e: Event) => {
+      const customEvent = e as CustomEvent<{
+        fileName?: string;
+        bytes?: Uint8Array | ArrayBuffer | string;
+        url?: string;
+      }>;
+      if (customEvent.detail) {
+        setActivePdf(customEvent.detail);
+        setCurrentSlot('pdf');
+        onSelectSlot?.('pdf');
+      }
+    };
+    window.addEventListener('zavorth:open-pdf', handleOpenPdf);
+    return () => window.removeEventListener('zavorth:open-pdf', handleOpenPdf);
+  }, [onSelectSlot]);
 
   const handleTabClick = (slotId: SidebarSlotId) => {
     setCurrentSlot(slotId);
@@ -168,6 +206,22 @@ export function ZavorthControlResizableSidebar({
         return (
           <div className="zv-resizable-sidebar__content-pane zv-resizable-sidebar__content-pane--scrollable">
             <ZavorthControlSkillCatalog viewModel={viewModel} />
+          </div>
+        );
+      case 'pdf':
+        return (
+          <div className="zv-resizable-sidebar__content-pane zv-resizable-sidebar__content-pane--pdf h-full w-full">
+            <ZavorthPdfViewer
+              fileName={activePdf?.fileName || 'document.pdf'}
+              bytes={activePdf?.bytes}
+              url={activePdf?.url}
+              onClose={() => {
+                onSelectSlot?.('studio');
+                setCurrentSlot('studio');
+              }}
+              onMaximize={toggleExpanded}
+              isMaximized={isExpanded}
+            />
           </div>
         );
       case 'inspect':
