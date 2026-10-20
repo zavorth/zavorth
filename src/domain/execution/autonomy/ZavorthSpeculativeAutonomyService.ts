@@ -61,18 +61,20 @@ export {
   parseSpeculativeValidationCommand,
 } from './ZavorthSpeculativeSandboxRunner.js';
 
+export { buildSpeculativeAutonomyReceipt } from './ZavorthSpeculativePlanBuilder.js';
 export {
   WorkspaceInvariantChecker,
-  Type2SpeculativeReflectionService,
-  buildSpeculativeAutonomyReceipt,
   type WorkspaceInvariantReport,
   type InvariantViolation,
+} from './WorkspaceInvariantChecker.js';
+export {
+  Type2SpeculativeReflectionService,
   type Type2ReflectionInput,
   type Type2ReflectionResult,
   type Type2SpeculativePlanCandidate,
   type DiffApprovalCard,
   type DiffApprovalCardOption,
-};
+} from './Type2SpeculativeReflectionService.js';
 
 import {
   DEFAULT_AUTO_HEALING_TIME_BUDGET_MS,
@@ -91,7 +93,6 @@ import {
   summarizeResult,
   reviewAttempt,
   buildReadinessGate,
-  buildSpeculativeAutonomyReceipt,
 } from './ZavorthSpeculativePlanBuilder.js';
 
 export type ZavorthSpeculativeWorkspaceWrite = {
