@@ -16,4 +16,151 @@ export const tips_cs: PluginTipsSection = {
 export const catalog_cs: LocalizationCatalog = {
   ...coreEnglishCatalog,
   pluginTips: tips_cs,
+  legacy: {
+    errors: {
+      presentation: {
+        providerFallback: 'poskytovatel',
+        labels: {
+          whatHappened: 'Co se stalo',
+          likelyCause: 'Pravděpodobná příčina',
+          nextStep: 'Další krok',
+          try: 'Vyzkoušejte',
+          details: 'Detaily',
+          resetsAt: 'Limit bude obnovena v {resetsAt} (za {until})',
+        },
+        aborted: {
+          default: {
+            whatHappened: 'Požadavek byl zastaven před dokončením.',
+            likelyCause: 'Akce byla zrušena nebo spojení bylo přerušeno během provádění.',
+            nextStep: 'Požadavek odešlete znovu, až budete chtít pokračovat.',
+          },
+        },
+        authentication: {
+          default: {
+            whatHappened: '{provider} odmítl přihlašovací údaje odeslané Zavorťem.',
+            likelyCause: 'Uložený klíč je nesprávný, vypršel nebo chybí.',
+            nextStep: 'Spusťte {command} pro ověření přihlašovacích údajů, pak uložte platný klíč.',
+          },
+        },
+        authorization: {
+          default: {
+            whatHappened: '{provider} tento účet neoprávnil k provedení akce.',
+            likelyCause: 'Přihlašovací údaje jsou platné, ale účet nemá oprávnění k tomuto prostředku nebo modelu.',
+            nextStep: 'Spusťte {command} pro kontrolu přihlašovacích údajů a aktivního tarifu, pak vyberte povolenou možnost.',
+          },
+        },
+        invalid_request: {
+          default: {
+            whatHappened: '{provider} nepřijal požadavek tak, jak byl napsán.',
+            likelyCause: 'Část zprávy neodpovídá tomu, co služba očekává.',
+            nextStep: 'Změňte zprávu tak, aby odpovídala očekávanému formátu, a pošlete ji znovu.',
+          },
+          content_policy: {
+            whatHappened: '{provider} zablokoval požadavek z důvodu pravidel obsahu.',
+            likelyCause: 'Zpráva se týká tématu, které služba odmítá zpracovat.',
+            nextStep: 'Přečtěte požadavek tak, abyste se blokovanému tématu vyhnuli, a pošlete ho znovu.',
+          },
+        },
+        malformed_response: {
+          default: {
+            whatHappened: '{provider} odpověděl zprávou, kterou Zavorth nemohl přečíst.',
+            likelyCause: 'Odpověď dorazila neúplná nebo v neočekávaném formátu.',
+            nextStep: 'Požadavek pošlete znovu; pokud se to opakuje, přepněte na jiný model.',
+          },
+        },
+        network: {
+          default: {
+            whatHappened: 'Požadavek na {provider} nebyl dokončen.',
+            likelyCause: 'Připojení selhalo, bylo přerušeno nebo trvalo příliš dlouho.',
+            nextStep: 'Zkontrolujte připojení a pošlete požadavek znovu.',
+          },
+          timeout: {
+            whatHappened: 'Požadavek na {provider} trval příliš dlouho a byl zastaven.',
+            likelyCause: 'Služba nebo připojení nereagovalo v očekávaném čase.',
+            nextStep: 'Požadavek pošlete znovu; pokud časový limit stále vyprší, zkontrolujte síť.',
+          },
+        },
+        not_found: {
+          default: {
+            whatHappened: '{provider} nemá model, který tato akce vyžaduje.',
+            likelyCause: 'Uložený název modelu je nesprávný, je vyřazený nebo není dostupný pro tento účet.',
+            nextStep: 'Spusťte {command} pro výběr modelu, který {provider} nabízí.',
+          },
+        },
+        operational: {
+          default: {
+            whatHappened: 'Místní problém konfigurace nebo prostředí zastavil příkaz.',
+            likelyCause: 'Zavorth nemohl identifikovat místní stav.',
+            nextStep: 'Spusťte {command} pro diagnostiku místní konfigurace.',
+          },
+          invalid_workspace: {
+            whatHappened: 'Aktuální pracovní prostor není pro tento příkaz platný.',
+            likelyCause: 'Zavorth nemohl určit očekávanou kořenovou složku projektu.',
+            nextStep: 'Spusťte {command} z pracovního prostoru, který chcete pro Zavorth použít.',
+          },
+          missing_config: {
+            whatHappened: 'Chybí vyžadovaný místní konfigurační soubor nebo nastavení.',
+            likelyCause: 'Tento pracovní prostor ještě nedokončil nastavení.',
+            nextStep: 'Spusťte {command} k dokončení chybějící konfigurace.',
+          },
+          non_interactive_terminal: {
+            whatHappened: 'Tento příkaz vyžaduje interaktivní terminál.',
+            likelyCause: 'Proces běží bez výzvy, nebo automatizace ji vypnula.',
+            nextStep: 'Otevřete interaktivní terminál nebo spusťte {command} pro zjištění, co tento příkaz vyžaduje.',
+          },
+          permission_required: {
+            whatHappened: 'Zavorth vyžaduje schválení před pokračováním.',
+            likelyCause: 'Požadovaná akce může ovlivnit soubory, nástroje nebo místní stav.',
+            nextStep: 'Spusťte {command} pro kontrolu oprávnění, které tato akce vyžaduje.',
+          },
+          policy_blocked: {
+            whatHappened: 'Zavorth zablokoval akci z důvodu politiky.',
+            likelyCause: 'Aktuální bezpečnostní stanovisko tuto akci nepovoluje bez bezpečnější cesty.',
+            nextStep: 'Spusťte {command} pro zjištění, která politika blokuje provedení.',
+          },
+          provider_not_configured: {
+            whatHappened: 'Pro tuto akci není nakonfigurován žádný použitelný poskytovatel ani model.',
+            likelyCause: 'Nastavení odložilo výběr poskytovatele, nebo klíč nikdy nebyl uložen.',
+            nextStep: 'Spusťte {command} pro výběr poskytovatele a uložení jeho klíče.',
+          },
+          runtime_not_running: {
+            whatHappened: 'Místní běhové prostředí není v tuto chvíli k dispozici.',
+            likelyCause: 'Proces hostitele nebo místní posluchač ještě nebyl spuštěn.',
+            nextStep: 'Spusťte {command} pro kontrolu stavu běhového prostředí.',
+          },
+          unexpected: {
+            whatHappened: 'Neočekávaný místní problém zastavil příkaz.',
+            likelyCause: 'Zavorth narazil na cestu kódu, která vyžaduje diagnostiku místo hádání.',
+            nextStep: 'Spusťte {command} pro diagnostiku místní konfigurace, pak to zkuste znovu.',
+          },
+        },
+        provider_unavailable: {
+          default: {
+            whatHappened: '{provider} v tuto chvíli nemůže obsloužit požadavek.',
+            likelyCause: 'Služba je přetížená nebo dočasně nedostupná.',
+            nextStep: 'Spusťte {command} pro přepnutí na jiného poskytovatele, nebo počkejte a pošlete požadavek znovu.',
+          },
+        },
+        rate_limited: {
+          default: {
+            whatHappened: '{provider} omezuje rychlost, jakou přicházejí požadavky.',
+            likelyCause: 'V krátkém časovém okně bylo odesláno příliš mnoho požadavků.',
+            nextStep: 'Počkejte chvíli a pošlete požadavek znovu.',
+          },
+          quota_exhausted: {
+            whatHappened: 'Furační kvóta {provider} je vyčerpána.',
+            likelyCause: 'Tarifní plán účtu nemá pro tento požadavek žádný zůstatek ani kvótu.',
+            nextStep: 'Spusťte {command} pro přepnutí na jiného poskytovatele, nebo dobijte tarifní plán účtu.',
+          },
+        },
+        unknown: {
+          default: {
+            whatHappened: 'Akce byla zastavena problémem, který Zavorth nemohl identifikovat.',
+            likelyCause: 'Selhání ještě neodpovídá žádnému známému vzoru.',
+            nextStep: 'Spusťte {command} pro diagnostiku místní konfigurace, pak to zkuste znovu.',
+          },
+        },
+      },
+    },
+  },
 };

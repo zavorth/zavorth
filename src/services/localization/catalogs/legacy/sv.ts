@@ -16,4 +16,151 @@ export const tips_sv: PluginTipsSection = {
 export const catalog_sv: LocalizationCatalog = {
   ...coreEnglishCatalog,
   pluginTips: tips_sv,
+  legacy: {
+    errors: {
+      presentation: {
+        providerFallback: 'leverantören',
+        labels: {
+          whatHappened: 'Vad som hände',
+          likelyCause: 'Sannolik orsak',
+          nextStep: 'Nästa steg',
+          try: 'Försök',
+          details: 'Detaljer',
+          resetsAt: 'Gränsen återställs {resetsAt} (om {until})',
+        },
+        aborted: {
+          default: {
+            whatHappened: 'Begäran stoppades innan den blev klar.',
+            likelyCause: 'Åtgärden avbröts, eller anslutningen förlorades under körningen.',
+            nextStep: 'Skicka begäran igen när du vill fortsätta.',
+          },
+        },
+        authentication: {
+          default: {
+            whatHappened: '{provider} avvisade de autentiseringsuppgifter som Zavorth skickade.',
+            likelyCause: 'Den sparade nyckeln är felaktig, utgången eller saknas.',
+            nextStep: 'Kör {command} för att kontrollera uppgifterna, spara sedan en giltig nyckel.',
+          },
+        },
+        authorization: {
+          default: {
+            whatHappened: '{provider} tillät inte detta konto att utföra åtgärden.',
+            likelyCause: 'Autentiseringsuppgifterna är giltiga, men kontot har inte tillgång till den här resursen eller modellen.',
+            nextStep: 'Kör {command} för att granska uppgifterna och det aktiva paketet, välj sedan ett tillåtet alternativ.',
+          },
+        },
+        invalid_request: {
+          default: {
+            whatHappened: '{provider} accepterade inte begäran som den var skriven.',
+            likelyCause: 'En del av meddelandet motsvarar inte vad tjänsten förväntar sig.',
+            nextStep: 'Ändra meddelandet så att det matchar det förväntade formatet, skicka sedan igen.',
+          },
+          content_policy: {
+            whatHappened: '{provider} blockerade begäran på grund av sina innehållsregler.',
+            likelyCause: 'Meddelandet handlar om ett ämne som tjänsten vägrar att bearbeta.',
+            nextStep: 'Skriv om begäran för att undvika det blockerade ämnet, skicka sedan igen.',
+          },
+        },
+        malformed_response: {
+          default: {
+            whatHappened: '{provider} svarade med ett svar som Zavorth inte kunde läsa.',
+            likelyCause: 'Svaret kom ofullständigt eller i ett oväntat format.',
+            nextStep: 'Skicka begäran igen; om det upprepas, byt till en annan modell.',
+          },
+        },
+        network: {
+          default: {
+            whatHappened: 'Begäran till {provider} slutfördes inte.',
+            likelyCause: 'Anslutningen misslyckades, avbröts eller tog för lång tid att svara.',
+            nextStep: 'Kontrollera anslutningen och skicka begäran igen.',
+          },
+          timeout: {
+            whatHappened: 'Begäran till {provider} tog för lång tid och stoppades.',
+            likelyCause: 'Tjänsten eller anslutningen svarade inte inom den förväntade tiden.',
+            nextStep: 'Skicka begäran igen; om timeout fortsätter, kontrollera nätverket.',
+          },
+        },
+        not_found: {
+          default: {
+            whatHappened: '{provider} har inte modellen som denna åtgärd begär.',
+            likelyCause: 'Det sparade modellnamnet är felaktigt, borttaget eller inte tillgängligt för det här kontot.',
+            nextStep: 'Kör {command} för att välja en modell som {provider} erbjuder.',
+          },
+        },
+        operational: {
+          default: {
+            whatHappened: 'Ett lokalt konfigurations- eller miljöproblem stoppade kommandot.',
+            likelyCause: 'Zavorth kunde inte identifiera det lokala tillståndet.',
+            nextStep: 'Kör {command} för att diagnostisera den lokala konfigurationen.',
+          },
+          invalid_workspace: {
+            whatHappened: 'Nuvarande arbetsyta är inte giltig för detta kommando.',
+            likelyCause: 'Zavorth kunde inte lösa den förväntade projektroten.',
+            nextStep: 'Kör {command} från den arbetsyta som du vill att Zavorth ska använda.',
+          },
+          missing_config: {
+            whatHappened: 'En nödvändig lokal konfigurationsfil eller inställning saknas.',
+            likelyCause: 'Den här arbetsytan har inte slutfört konfigurationen ännu.',
+            nextStep: 'Kör {command} för att slutföra den saknade konfigurationen.',
+          },
+          non_interactive_terminal: {
+            whatHappened: 'Det här kommandot kräver en interaktiv terminal.',
+            likelyCause: 'Processen körs utan en prompt, eller automatisering har inaktiverat den.',
+            nextStep: 'Öppna en interaktiv terminal, eller kör {command} för att se vad kommandot behöver.',
+          },
+          permission_required: {
+            whatHappened: 'Zavorth behöver godkännande innan det fortsätter.',
+            likelyCause: 'Den begärda åtgärden kan påverka filer, verktyg eller det lokala tillståndet.',
+            nextStep: 'Kör {command} för att se vilken behörighet denna åtgärd behöver.',
+          },
+          policy_blocked: {
+            whatHappened: 'Zavorth blockerade åtgärden på grund av policy.',
+            likelyCause: 'Nuvarande säkerhetsinställning tillåter inte denna åtgärd utan en säkrare väg.',
+            nextStep: 'Kör {command} för att se vilken policy som blockerar körningen.',
+          },
+          provider_not_configured: {
+            whatHappened: 'Ingen användbar leverantör eller modell är konfigurerad för denna åtgärd.',
+            likelyCause: 'Konfigurationen sköt upp valet av leverantör, eller nyckeln sparades aldrig.',
+            nextStep: 'Kör {command} för att välja en leverantör och spara dess nyckel.',
+          },
+          runtime_not_running: {
+            whatHappened: 'Det lokala körningsmiljön är inte tillgänglig just nu.',
+            likelyCause: 'Värdprocessen eller den lokala lyssnaren har inte startats ännu.',
+            nextStep: 'Kör {command} för att kontrollera körningsstatusen.',
+          },
+          unexpected: {
+            whatHappened: 'Ett oväntat lokalt problem stoppade kommandot.',
+            likelyCause: 'Zavorth stötte på en kodväg som kräver diagnostik istället för gissning.',
+            nextStep: 'Kör {command} för att diagnostisera den lokala konfigurationen, försök sedan igen.',
+          },
+        },
+        provider_unavailable: {
+          default: {
+            whatHappened: '{provider} kunde inte svara på begäran just nu.',
+            likelyCause: 'Tjänsten är överbelastad eller tillfälligt otillgänglig.',
+            nextStep: 'Kör {command} för att byta till en annan leverantör, eller vänta och skicka begäran igen.',
+          },
+        },
+        rate_limited: {
+          default: {
+            whatHappened: '{provider} begränsar hur snabbt begäranden kommer in.',
+            likelyCause: 'För många begäranden skickades under ett kort tidsfönster.',
+            nextStep: 'Vänta ett ögonblick och skicka begäran igen.',
+          },
+          quota_exhausted: {
+            whatHappened: '{provider} faktureringskvot är slut.',
+            likelyCause: 'Kontopaketet har inget saldo eller kvot kvar för den här begäran.',
+            nextStep: 'Kör {command} för att byta till en annan leverantör, eller fyll på kontopaketet.',
+          },
+        },
+        unknown: {
+          default: {
+            whatHappened: 'Åtgärden stoppades av ett problem som Zavorth inte kunde identifiera.',
+            likelyCause: 'Felet matchar inte något känt mönster ännu.',
+            nextStep: 'Kör {command} för att diagnostisera den lokala konfigurationen, försök sedan igen.',
+          },
+        },
+      },
+    },
+  },
 };

@@ -16,4 +16,151 @@ export const tips_he: PluginTipsSection = {
 export const catalog_he: LocalizationCatalog = {
   ...coreEnglishCatalog,
   pluginTips: tips_he,
+  legacy: {
+    errors: {
+      presentation: {
+        providerFallback: 'ספק השירות',
+        labels: {
+          whatHappened: 'מה קרה',
+          likelyCause: 'סיבה אפשרית',
+          nextStep: 'השלב הבא',
+          try: 'נסו',
+          details: 'פרטים',
+          resetsAt: 'המגבלה תתאפס ב-{resetsAt} (בעוד {until})',
+        },
+        aborted: {
+          default: {
+            whatHappened: 'הבקשה הופסקה לפני השלמתה.',
+            likelyCause: 'הפעולה בוטלה או החיבור נותק במהלך הביצוע.',
+            nextStep: 'שלחו את הבקשה שוב כשתרצו להמשיך.',
+          },
+        },
+        authentication: {
+          default: {
+            whatHappened: '{provider} דחה את האישורים ששלח Zavorth.',
+            likelyCause: 'המפתח השמור שגוי, פג תוקפו או חסר.',
+            nextStep: 'הפעילו את {command} כדי לבדוק את האישורים, ואז שמרו מפתח תקין.',
+          },
+        },
+        authorization: {
+          default: {
+            whatHappened: '{provider} לא אפשר לחשבון זה לבצע את הפעולה.',
+            likelyCause: 'האישורים תקינים, אך לחשבון אין הרשאה למשאב או למודל הזה.',
+            nextStep: 'הפעילו את {command} כדי לבדוק את האישורים והתכנית הפעילה, ואז בחרו באפשרות מאושרת.',
+          },
+        },
+        invalid_request: {
+          default: {
+            whatHappened: '{provider} לא קיבל את הבקשה כפי שנכתבה.',
+            likelyCause: 'חלק מההודעה לא תואם את מה שהשירות מצפה לו.',
+            nextStep: 'שנו את ההודעה כך שתתאים לפורמט המצופה, ושלחו שוב.',
+          },
+          content_policy: {
+            whatHappened: '{provider} חסם את הבקשה בגלל כללי תוכן.',
+            likelyCause: 'ההודעה עוסקת בנושא שהשירות מסרב לעבד.',
+            nextStep: 'כתבו את הבקשה מחדש כדי להימנע מהנושא החסום, ושלחו שוב.',
+          },
+        },
+        malformed_response: {
+          default: {
+            whatHappened: '{provider} השיב בתשובה ש-Zavorth לא יכול לקרוא.',
+            likelyCause: 'התשובה הגיעה לא שלמה או בפורמט בלתי צפוי.',
+            nextStep: 'שלחו את הבקשה שוב; אם זה חוזר, עברו למודל אחר.',
+          },
+        },
+        network: {
+          default: {
+            whatHappened: 'הבקשה ל-{provider} לא הושלמה.',
+            likelyCause: 'החיבור נכשל, נותק או לקח יותר מדי זמן.',
+            nextStep: 'בדקו את החיבור ושלחו את הבקשה שוב.',
+          },
+          timeout: {
+            whatHappened: 'הבקשה ל-{provider} לקחה יותר מדי זמן ונעצרה.',
+            likelyCause: 'השירות או החיבור לא הגיבו בזמן המצופה.',
+            nextStep: 'שלחו את הבקשה שוב; אם זה עדיין מתפוגג, בדקו את הרשת.',
+          },
+        },
+        not_found: {
+          default: {
+            whatHappened: 'אין ל-{provider} את המודל שבקשה זו דורשת.',
+            likelyCause: 'שם המודל השמור שגוי, הוצא משימוש או אינו זמין לחשבון זה.',
+            nextStep: 'הפעילו את {command} כדי לבחור במודל ש-{provider} מציע.',
+          },
+        },
+        operational: {
+          default: {
+            whatHappened: 'בעיית הגדרות או סביבה מקומית עצרה את הפקודה.',
+            likelyCause: 'Zavorth לא הצליח לזהות את המצב המקומי.',
+            nextStep: 'הפעילו את {command} כדי לאבחן את ההגדרה המקומית.',
+          },
+          invalid_workspace: {
+            whatHappened: 'מרחב העבודה הנוכחי אינו תקין לפקודה זו.',
+            likelyCause: 'Zavorth לא הצליח למצוא את שורש הפרויקט המצופה.',
+            nextStep: 'הפעילו את {command} מהמרחב עבודה שבו תרצה Zavorth להשתמש.',
+          },
+          missing_config: {
+            whatHappened: 'קובץ הגדרות מקומי או הגדרה נדרשים חסרים.',
+            likelyCause: 'מרחב העבודה הזה עדיין לא סיים את ההגדרה.',
+            nextStep: 'הפעילו את {command} כדי להשלים את ההגדרה החסרה.',
+          },
+          non_interactive_terminal: {
+            whatHappened: 'פקודה זו דורשת מסוף אינטראקטיבי.',
+            likelyCause: 'התהליך רץ ללא מילה, או האוטומציה ביטלה אותו.',
+            nextStep: 'פתחו מסוף אינטראקטיבי, או הפעילו את {command} כדי לראות מה הפקודה הזו צריכה.',
+          },
+          permission_required: {
+            whatHappened: 'Zavorth צריך אישור לפני ההמשך.',
+            likelyCause: 'הפעולה המבוקשת יכולה להשפיע על קבצים, כלים או מצב מקומי.',
+            nextStep: 'הפעילו את {command} כדי לבדוק איזה הרשאה הפעולה הזו צריכה.',
+          },
+          policy_blocked: {
+            whatHappened: 'Zavorth חסם את הפעולה עקב מדיניות.',
+            likelyCause: 'מצב האבטחה הנוכחי לא מאפשר את הפעולה הזו ללא נתיב בטוח יותר.',
+            nextStep: 'הפעילו את {command} כדי לראות איזו מדיניות חוסמת את הביצוע.',
+          },
+          provider_not_configured: {
+            whatHappened: 'אין ספק או מודל ניתן לשימוש שהוגדרו לפעולה זו.',
+            likelyCause: 'ההגדרה דחתה את בחירת הספק, או המפתח מעולם לא נשמר.',
+            nextStep: 'הפעילו את {command} כדי לבחור ספק ולשמור את המפתח שלו.',
+          },
+          runtime_not_running: {
+            whatHappened: 'הרuntime המקומי אינו זמין כעת.',
+            likelyCause: 'תהליך המארח או המאזין המקומי עדיין לא התחיל.',
+            nextStep: 'הפעילו את {command} כדי לבדוק את מצב ה-runtime.',
+          },
+          unexpected: {
+            whatHappened: 'בעיה מקומית בלתי צפויה עצרה את הפקודה.',
+            likelyCause: 'Zavorth הגיע לנתיב קוד שזקוק לאבחון במקום לניחוש.',
+            nextStep: 'הפעילו את {command} כדי לאבחן את ההגדרה המקומית, ואז נסו שוב.',
+          },
+        },
+        provider_unavailable: {
+          default: {
+            whatHappened: '{provider} לא יכול לשרת את הבקשה כרגע.',
+            likelyCause: 'השירות עמוס מדי או זמנית לא זמין.',
+            nextStep: 'הפעילו את {command} כדי לעבור לספק אחר, או חכו ושלחו את הבקשה שוב.',
+          },
+        },
+        rate_limited: {
+          default: {
+            whatHappened: '{provider} מגביל את מהירות הבקשות הנכנסות.',
+            likelyCause: 'נשלחו יותר מדי בקשות בחלון זמן קצר.',
+            nextStep: 'חכו רגע ושלחו את הבקשה שוב.',
+          },
+          quota_exhausted: {
+            whatHappened: 'מכסת החיוב של {provider} אזלה.',
+            likelyCause: 'תכנית החשבון אינה כוללת יתרה או מכסה לבקשה זו.',
+            nextStep: 'הפעילו את {command} כדי לעבור לספק אחר, או לטעון את תכנית החשבון.',
+          },
+        },
+        unknown: {
+          default: {
+            whatHappened: 'הפעולה עצרה עם בעיה ש-Zavorth לא הצליח לזהות.',
+            likelyCause: 'הכשל אינו תואם עדיין שום דפוס מוכר.',
+            nextStep: 'הפעילו את {command} כדי לאבחן את ההגדרה המקומית, ואז נסו שוב.',
+          },
+        },
+      },
+    },
+  },
 };

@@ -16,4 +16,151 @@ export const tips_ro: PluginTipsSection = {
 export const catalog_ro: LocalizationCatalog = {
   ...coreEnglishCatalog,
   pluginTips: tips_ro,
+  legacy: {
+    errors: {
+      presentation: {
+        providerFallback: 'furnizorul',
+        labels: {
+          whatHappened: 'Ce s-a întâmplat',
+          likelyCause: 'Cauza probabilă',
+          nextStep: 'Pasul următor',
+          try: 'Încercați',
+          details: 'Detalii',
+          resetsAt: 'Limita se resetează la {resetsAt} (împreună cu {until})',
+        },
+        aborted: {
+          default: {
+            whatHappened: 'Cererea a fost oprită înainte de finalizare.',
+            likelyCause: 'Acțiunea a fost anulată, sau conexiunea s-a pierdut în timpul execuției.',
+            nextStep: 'Trimiteți din nou cererea atunci când doriți să continuați.',
+          },
+        },
+        authentication: {
+          default: {
+            whatHappened: '{provider} a respins acreditările trimise de Zavorth.',
+            likelyCause: 'Cheia salvată este incorectă, expirată sau lipsește.',
+            nextStep: 'Rulați {command} pentru a verifica acreditările, apoi salvați o cheie valabilă.',
+          },
+        },
+        authorization: {
+          default: {
+            whatHappened: '{provider} nu a permis acestui cont să efectueze acțiunea.',
+            likelyCause: 'Acreditările sunt valide, dar contul nu are permisiunea pentru această resursă sau model.',
+            nextStep: 'Rulați {command} pentru a verifica acreditările și planul activ, apoi alegeți o opțiune permisă.',
+          },
+        },
+        invalid_request: {
+          default: {
+            whatHappened: '{provider} nu a acceptat cererea așa cum a fost scrisă.',
+            likelyCause: 'Partea unui mesaj nu corespunde cu ceea ce serviciul așteaptă.',
+            nextStep: 'Modificați mesajul astfel încât să corespundă cu formatul așteptat, apoi trimiteți-l din nou.',
+          },
+          content_policy: {
+            whatHappened: '{provider} a blocat cererea din cauza regulilor de conținut.',
+            likelyCause: 'Mesajul abordează o temă pe care serviciul o refuză să proceseze.',
+            nextStep: 'Rescrieți cererea pentru a evita tema blocată, apoi trimiteți-l din nou.',
+          },
+        },
+        malformed_response: {
+          default: {
+            whatHappened: '{provider} a răspuns cu un răspuns pe care Zavorth nu l-a putut citi.',
+            likelyCause: 'Răspunsul a ajuns incomplet sau într-un format neașteptat.',
+            nextStep: 'Trimiteți cererea din nou; dacă se repetă, comutați pe un alt model.',
+          },
+        },
+        network: {
+          default: {
+            whatHappened: 'Cererea către {provider} nu s-a finalizat.',
+            likelyCause: 'Conexiunea a eșuat, s-a întrerupt sau a luat prea mult timp.',
+            nextStep: 'Verificați conexiunea și trimiteți cererea din nou.',
+          },
+          timeout: {
+            whatHappened: 'Cererea către {provider} a luat prea mult timp și a fost oprită.',
+            likelyCause: 'Serviciul sau conexiunea nu au răspuns în timpul așteptat.',
+            nextStep: 'Trimiteți cererea din nou; dacă timeout-urile se repetă, verificați rețeaua.',
+          },
+        },
+        not_found: {
+          default: {
+            whatHappened: '{provider} nu are modelul cerut de această acțiune.',
+            likelyCause: 'Numele modelului salvat este incorect, este retras sau nu este disponibil pentru acest cont.',
+            nextStep: 'Rulați {command} pentru a alege un model pe care {provider} îl oferă.',
+          },
+        },
+        operational: {
+          default: {
+            whatHappened: 'O problemă de configurare sau mediu local a oprit comanda.',
+            likelyCause: 'Zavorth nu a putut identifica starea locală.',
+            nextStep: 'Rulați {command} pentru a diagnostica configurarea locală.',
+          },
+          invalid_workspace: {
+            whatHappened: 'Spațiul de lucru curent nu este valid pentru această comandă.',
+            likelyCause: 'Zavorth nu a putut rezolva rădăcina proiectului așteptată.',
+            nextStep: 'Rulați {command} din spațiul de lucru pe care doriți să-l folosiți pentru Zavorth.',
+          },
+          missing_config: {
+            whatHappened: 'Un fișier de configurare sau o setare locală necesară lipsește.',
+            likelyCause: 'Acest spațiu de lucru nu a încă finalizat configurarea.',
+            nextStep: 'Rulați {command} pentru a completa configurația lipsă.',
+          },
+          non_interactive_terminal: {
+            whatHappened: 'Această comandă necesită un terminal interactiv.',
+            likelyCause: 'Procesul rulează fără un prompt, sau automația l-a dezactivat.',
+            nextStep: 'Deschideți un terminal interactiv, sau rulați {command} pentru a verifica ce are nevoie această comandă.',
+          },
+          permission_required: {
+            whatHappened: 'Zavorth are nevoie de aprobare înainte de a continua.',
+            likelyCause: 'Acțiunea solicitată poate afecta fișierele, uneltele sau starea locală.',
+            nextStep: 'Rulați {command} pentru a verifica care permisiune necesită această acțiune.',
+          },
+          policy_blocked: {
+            whatHappened: 'Zavorth a blocat acțiunea din cauza politicii.',
+            likelyCause: 'Poziția de securitate curentă nu permite această acțiune fără o cale mai sigură.',
+            nextStep: 'Rulați {command} pentru a vedea care politică blochează execuția.',
+          },
+          provider_not_configured: {
+            whatHappened: 'Niciun furnizor sau model utilizabil nu este configurat pentru această acțiune.',
+            likelyCause: 'Configurarea a amânat alegerea furnizorului, sau cheia nu a fost niciodată salvată.',
+            nextStep: 'Rulați {command} pentru a alege un furnizor și a salva cheia acestuia.',
+          },
+          runtime_not_running: {
+            whatHappened: 'Rularea locală nu este disponibilă în prezent.',
+            likelyCause: 'Procesul de gazdă sau ascultătorul local nu au fost încă porniți.',
+            nextStep: 'Rulați {command} pentru a verifica statusul rulării.',
+          },
+          unexpected: {
+            whatHappened: 'O problemă locală neașteptată a oprit comanda.',
+            likelyCause: 'Zavorth a ajuns pe o cale de cod care necesită diagnostic în loc de ghicere.',
+            nextStep: 'Rulați {command} pentru a diagnostica configurarea locală, apoi încercați din nou.',
+          },
+        },
+        provider_unavailable: {
+          default: {
+            whatHappened: '{provider} nu poate servi cererea în prezent.',
+            likelyCause: 'Serviciul este supraîncărcat sau temporar nefolosibil.',
+            nextStep: 'Rulați {command} pentru a comuta pe un alt furnizor, sau așteptați și trimiteți cererea din nou.',
+          },
+        },
+        rate_limited: {
+          default: {
+            whatHappened: '{provider} limitează viteza cu care cererile ajung.',
+            likelyCause: 'Au fost trimise prea multe cereri într-un interval de scurt timp.',
+            nextStep: 'Așteptați un moment și trimiteți cererea din nou.',
+          },
+          quota_exhausted: {
+            whatHappened: 'Cota de facturare a {provider} este epuizată.',
+            likelyCause: 'Planul de cont nu are sold sau cota pentru această cerere.',
+            nextStep: 'Rulați {command} pentru a comuta pe un alt furnizor, sau reîncarcați planul de cont.',
+          },
+        },
+        unknown: {
+          default: {
+            whatHappened: 'Acțiunea s-a oprit cu o problemă pe care Zavorth nu a putut o identifica.',
+            likelyCause: 'Eșecul nu se potrivește încă cu niciun model cunoscut.',
+            nextStep: 'Rulați {command} pentru a diagnostica configurarea locală, apoi încercați din nou.',
+          },
+        },
+      },
+    },
+  },
 };

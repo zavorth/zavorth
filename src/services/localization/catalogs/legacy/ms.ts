@@ -16,4 +16,151 @@ export const tips_ms: PluginTipsSection = {
 export const catalog_ms: LocalizationCatalog = {
   ...coreEnglishCatalog,
   pluginTips: tips_ms,
+  legacy: {
+    errors: {
+      presentation: {
+        providerFallback: 'penyedia',
+        labels: {
+          whatHappened: 'Apa yang berlaku',
+          likelyCause: 'Sebab yang mungkin',
+          nextStep: 'Langkah seterusnya',
+          try: 'Cuba',
+          details: 'Butiran',
+          resetsAt: 'Had ditetapkan semula pada {resetsAt} (dalam {until})',
+        },
+        aborted: {
+          default: {
+            whatHappened: 'Permintaan dihentikan sebelum tamat.',
+            likelyCause: 'Tindakan dibatalkan, atau sambungan terputus semasa dijalankan.',
+            nextStep: 'Hantar permintaan lagi apabila anda mahu meneruskan.',
+          },
+        },
+        authentication: {
+          default: {
+            whatHappened: '{provider} menolak kebenaran yang dihantar Zavorth.',
+            likelyCause: 'Kunci yang disimpan salah, tamat atau hilang.',
+            nextStep: 'Jalankan {command} untuk semak kebenaran, kemudian simpan kunci yang sah.',
+          },
+        },
+        authorization: {
+          default: {
+            whatHappened: '{provider} tidak membenarkan akaun ini untuk melakukan tindakan.',
+            likelyCause: 'Kebenaran sah, tetapi akaun tidak mempunyai kebenaran untuk sumber atau model ini.',
+            nextStep: 'Jalankan {command} untuk semak kebenaran dan pakej aktif, kemudian pilih pilihan yang dibenarkan.',
+          },
+        },
+        invalid_request: {
+          default: {
+            whatHappened: '{provider} tidak menerima permintaan seperti yang ditulis.',
+            likelyCause: 'Sebahagian mesepadat tidak sepadan dengan apa yang layanan harapkan.',
+            nextStep: 'Ubah mesepadat supaya sepadan dengan format yang harapkan, kemudian hantar semula.',
+          },
+          content_policy: {
+            whatHappened: '{provider} menghalang permintaan kerana undang-undang kandungan.',
+            likelyCause: 'Mesepadat membincangkan topik yang layanan tolak untuk diproses.',
+            nextStep: 'Tulis semula permintaan untuk elakkan topik yang dihalang, kemudian hantar semula.',
+          },
+        },
+        malformed_response: {
+          default: {
+            whatHappened: '{provider} menjawab dengan balasans yang tidak boleh dibaca Zavorth.',
+            likelyCause: 'Balasan tiba tidak lengkap atau dalam bentuk yang tidak dijangkakan.',
+            nextStep: 'Hantar permintaan lagi; jika berulang, tukar ke model lain.',
+          },
+        },
+        network: {
+          default: {
+            whatHappened: 'Permintaan ke {provider} tidak lengkap.',
+            likelyCause: 'Sambungan gagal, diputus atau mengambil masa terlalu lama.',
+            nextStep: 'Semak sambungan dan hantar permintaan lagi.',
+          },
+          timeout: {
+            whatHappened: 'Permintaan ke {provider} mengambil masa terlalu lama dan dihentikan.',
+            likelyCause: 'Layanan atau sambungan tidak merespons dalam masa yang dijangka.',
+            nextStep: 'Hantar permintaan lagi; jika terus timeout, semak rangkaian.',
+          },
+        },
+        not_found: {
+          default: {
+            whatHappened: '{provider} tidak mempunyai model yang diminta oleh tindakan ini.',
+            likelyCause: 'Nama model yang disimpan salah, batal atau tidak tersedia untuk akaun ini.',
+            nextStep: 'Jalankan {command} untuk memilih model yang ditawarkan {provider}.',
+          },
+        },
+        operational: {
+          default: {
+            whatHappened: 'Masalah konfigurasi atau persekitaran tempatan menghentikan arahan.',
+            likelyCause: 'Zavorth tidak dapat mengesan keadaan tempatan.',
+            nextStep: 'Jalankan {command} untuk mendiagnosis tetapan tempatan.',
+          },
+          invalid_workspace: {
+            whatHappened: 'Ruang kerja semasa tidak sah untuk arahan ini.',
+            likelyCause: 'Zavorth tidak dapat menyelesaikan punca projek yang diharapkan.',
+            nextStep: 'Jalankan {command} dari ruang kerja yang anda mahu Zavorth gunakan.',
+          },
+          missing_config: {
+            whatHappened: 'Fail konfigurasi tempatan atau tetapan yang diperlukan hilang.',
+            likelyCause: 'Ruang kerja ini belum menyelesaikan penyiapan.',
+            nextStep: 'Jalankan {command} untuk menyelesaikan tetapan yang hilang.',
+          },
+          non_interactive_terminal: {
+            whatHappened: 'Arahan ini memerlukan terminal interaktif.',
+            likelyCause: 'Proses sedang berjalan tanpa arahan, atau automasi telah menamatkannya.',
+            nextStep: 'Buka terminal interaktif, atau jalankan {command} untuk semak apa yang diperlukan arahan ini.',
+          },
+          permission_required: {
+            whatHappened: 'Zavorth membutuhkan kebenaran sebelum melanjutkan.',
+            likelyCause: 'Tindakan yang diminta boleh memberi kesan kepada fail, alat atau keadaan tempatan.',
+            nextStep: 'Jalankan {command} untuk semak kebenaran yang diperlukan tindakan ini.',
+          },
+          policy_blocked: {
+            whatHappened: 'Zavorth menghalang tindakan kerana dasar.',
+            likelyCause: 'Postur keselamatan semasa tidak membenarkan tindakan ini tanpa jalur yang lebih selamat.',
+            nextStep: 'Jalankan {command} untuk melihat dasar apa yang menghalang pelaksanaan.',
+          },
+          provider_not_configured: {
+            whatHappened: 'Tiada penyedia atau model yang boleh digunakan telah dikonfigurasikan untuk tindakan ini.',
+            likelyCause: 'Penyiapan telah melibatkan pilihan penyedia, atau kunci tidak pernah disimpan.',
+            nextStep: 'Jalankan {command} untuk memilih penyedia dan simpan kunci.',
+          },
+          runtime_not_running: {
+            whatHappened: 'Runtime tempatan tidak tersedia sekarang.',
+            likelyCause: 'Proses hos atau pendengar tempatan belum mula.',
+            nextStep: 'Jalankan {command} untuk semak status runtime.',
+          },
+          unexpected: {
+            whatHappened: 'Masalah tempatan yang tidak dijangka menghentikan arahan.',
+            likelyCause: 'Zavorth mencapai jalur kod yang memerlukan diagnosis bukan tebakan.',
+            nextStep: 'Jalankan {command} untuk mendiagnosis tetapan tempatan, kemudian cuba lagi.',
+          },
+        },
+        provider_unavailable: {
+          default: {
+            whatHappened: '{provider} tidak dapat perkhidmat permintaan sekarang.',
+            likelyCause: 'Layanan melebihi beban atau sementara tidak tersedia.',
+            nextStep: 'Jalankan {command} untuk beralih kepada penyedia lain, atau tunggu dan hantar permintaan lagi.',
+          },
+        },
+        rate_limited: {
+          default: {
+            whatHappened: '{provider} hadkan seberapa cepat permintaan datang.',
+            likelyCause: 'Terlalu banyak permintaan dihantar dalam tempoh singkat.',
+            nextStep: 'Tunggu sebentar dan hantar permintaan lagi.',
+          },
+          quota_exhausted: {
+            whatHappened: 'Kuota penagihan {provider} telah tamat.',
+            likelyCause: 'Pakej akaun tidak mempunyai baki atau kuota untuk permintaan ini.',
+            nextStep: 'Jalankan {command} untuk beralih kepada penyedia lain, atau tambah akaun.',
+          },
+        },
+        unknown: {
+          default: {
+            whatHappened: 'Tindakan berhenti dengan masalah yang tidak dapat dikenal pasti Zavorth.',
+            likelyCause: 'Kegagalan masih tidak sepadan dengan corak yang diketahui.',
+            nextStep: 'Jalankan {command} untuk mendiagnosis tetapan tempatan, kemudian cuba lagi.',
+          },
+        },
+      },
+    },
+  },
 };

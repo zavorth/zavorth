@@ -16,4 +16,151 @@ export const tips_bn: PluginTipsSection = {
 export const catalog_bn: LocalizationCatalog = {
   ...coreEnglishCatalog,
   pluginTips: tips_bn,
+  legacy: {
+    errors: {
+      presentation: {
+        providerFallback: 'প্রদানকারী',
+        labels: {
+          whatHappened: 'কী ঘটল',
+          likelyCause: 'সম্ভাব্য কারণ',
+          nextStep: 'পরবর্তী পদক্ষেপ',
+          try: 'চেষ্টা করুন',
+          details: 'বিস্তারিত',
+          resetsAt: 'সীমা {resetsAt} তে রিসেট হবে ({until} মধ্যে)',
+        },
+        aborted: {
+          default: {
+            whatHappened: 'অনুরোধ শেষ হওয়ার আগেই বন্ধ হয়ে গেছে।',
+            likelyCause: 'কার্য বাতিল করা হয়েছে অথবা পরিচালনার সময় সংযোগ বিচ্ছিন্ন হয়েছে।',
+            nextStep: 'আপনি যেতে চাইলে অনুরোধটি আবার পাঠান।',
+          },
+        },
+        authentication: {
+          default: {
+            whatHappened: '{provider} Zavorthের পাঠানো সার্টিফিকেট গৃহীত হয়নি।',
+            likelyCause: 'সংরক্ষিত কী ভুল, মেয়াদোত্তীর্ণ অথবা অনুপস্থিত।',
+            nextStep: 'সার্টিফিকেট পরীক্ষা করতে {command} চালান, তারপর একটি বৈধ কী সংরক্ষণ করুন।',
+          },
+        },
+        authorization: {
+          default: {
+            whatHappened: '{provider} এই অ্যাকাউন্টকে অ্যাকশন করার অনুমতি দিতে পারেনি।',
+            likelyCause: 'সার্টিফিকেট বৈধ কিন্তু অ্যাকাউন্টের এই রিসোর্স বা মডেলের জন্য অনুমতি নেই।',
+            nextStep: 'সার্টিফিকেট এবং সক্রিয় প্ল্যান পরীক্ষা করতে {command} চালান, তারপর অনুমোদিত অপশনটি বেছে নিন।',
+          },
+        },
+        invalid_request: {
+          default: {
+            whatHappened: '{provider} অনুরোধের কনটেন্ট গ্রহণ করতে পারেনি।',
+            likelyCause: 'মেসেজের একটি অংশ সার্ভিসের প্রত্যাশার সাথে মেলেনি।',
+            nextStep: 'প্রত্যাশিত ফরম্যাটের সাথে মেলাতে মেসেজটি পরিবর্তন করুন, তারপর আবার পাঠান।',
+          },
+          content_policy: {
+            whatHappened: '{provider} কন্টেন্ট নীতির জন্য অনুরোধ বাতিল করেছে।',
+            likelyCause: 'মেসেজ একটি টপিক নিয়ে যা সার্ভিস প্রসেস করতেRebind চায় না।',
+            nextStep: 'ব্লক করা টপিক এড়িয়ে অনুরোধটি পুনরায় লেখা করুন, তারপর আবার পাঠান।',
+          },
+        },
+        malformed_response: {
+          default: {
+            whatHappened: '{provider} একটি রেসপন্স দিয়েছে যা Zavorth পড়তে পারল না।',
+            likelyCause: 'রেসপন্স অসম্পূর্ণ বা অপ্রত্যাশিত ফরম্যাটে এসেছে।',
+            nextStep: 'অনুরোধ আবার পাঠান; যদি এটি পুনরাবৃত্তি হয়, তবে অন্য মডেলে যান।',
+          },
+        },
+        network: {
+          default: {
+            whatHappened: '{provider} এর জন্য অনুরোধ পূরণ হল না।',
+            likelyCause: 'কানেকশন ব্যর্থ, বিচ্ছিন্ন বা অনেক সময় লাগলো odgovর দিতে।',
+            nextStep: 'কানেকশন চেক করুন এবং অনুরোধ আবার পাঠান।',
+          },
+          timeout: {
+            whatHappened: '{provider} এর জন্য অনুরোধ খুব সময় নিয়েছিল এবং বন্ধ হয়েছে।',
+            likelyCause: 'সার্ভিস বা কানেকশন প্রত্যাশিত সময়ের মধ্যে উত্তর দেয়নি।',
+            nextStep: 'অনুরোধ আবার পাঠান; যদি লাগা তIMEOUT করলেও, নেটওয়ার্ক চেক করুন।',
+          },
+        },
+        not_found: {
+          default: {
+            whatHappened: '{provider} এর এই অ্যাকশনের জন্য Modell নেই।',
+            likelyCause: 'সেভ করা মডেল নাম ভুল, মুছে ফেলা অথবা এই অ্যাকাউন্টের জন্য উপলব্ধ নয়।',
+            nextStep: '{command} চালান {provider} দিয়ে অফার করা মডেলটি বেছে নেওয়ার জন্য।',
+          },
+        },
+        operational: {
+          default: {
+            whatHappened: 'লোকাল কনফিগারেশন বা এনভায়রনমেন্টের সমস্যা কমান্ড বন্ধ করে দিয়েছে।',
+            likelyCause: 'Zavorth লোকাল কন্ডিশন শনাক্ত করতে পারল না।',
+            nextStep: 'লোকাল সেটআপ ডায়াগনোস করতে {command} চালান।',
+          },
+          invalid_workspace: {
+            whatHappened: 'এই কমান্ডের জন্য বর্তমান ওয়ার্কস্পেস বৈধ নয়।',
+            likelyCause: 'Zavorth আশা করা প্রজেক্ট রুট রেজলভ করতে পারল না।',
+            nextStep: 'যা ওয়ার্কস্পেস ব্যবহার করতে চান সেখান থেকে {command} চালান।',
+          },
+          missing_config: {
+            whatHappened: 'প্রয়োজনীয় লোকাল কনফিগারেশন ফাইল বা সেটিংস অনুপস্থিত।',
+            likelyCause: 'এই ওয়ার্কস্পেস সেটআপ এখনো শেষ করেনি।',
+            nextStep: 'অনুপস্থিত কনফিগারেশন শেষ করতে {command} চালান।',
+          },
+          non_interactive_terminal: {
+            whatHappened: 'এই কমান্ডের জন্য ইন্টারেক্টিভ টার্মিনাল প্রয়োজন।',
+            likelyCause: 'প্রসেসটি প্রম্পট ছাড়া চলছে অথবা অটোমেশনটি বন্ধ করে দিয়েছে।',
+            nextStep: 'ইন্টারেক্টিভ টার্মিনাল খুলুন, বা এই কমান্ডের প্রয়োজনীয়তা চেক করতে {command} চালান।',
+          },
+          permission_required: {
+            whatHappened: 'চালিয়ে যাওয়ার আগে Zavorth অনুমোদন চায়।',
+            likelyCause: 'অনুরোধ করা অ্যাকশন ফাইল, টুলস অথবা লোকাল স্টেট এফেক্ট করতে পারে।',
+            nextStep: 'এই অ্যাকশনের জন্য কোন অনুমতি প্রয়োজন তা দেখতে {command} চালান।',
+          },
+          policy_blocked: {
+            whatHappened: 'পলিসির কারণে Zavorth অ্যাকশন ব্লক করেছে।',
+            likelyCause: 'বর্তমান সিকিউরিটি পoszitur নিরাপথ পথ ছাড়া এই অ্যাকশন অনুমতি দেয় না।',
+            nextStep: 'কোন পলিসি এক্সিকিউশন ব্লক করছে তা দেখতে {command} চালান।',
+          },
+          provider_not_configured: {
+            whatHappened: 'এই অ্যাকশনের জন্য কনফিগার করা কোনো ব্যবহারযোগ্য প্রোভাইডার বা মডেল নেই।',
+            likelyCause: 'সেটআপ প্রোভাইডার সিলেকশন ভবিষ্যতে রেখেছে অথবা কি যেই কখনো সেভ করা হয়নি।',
+            nextStep: 'প্রোভাইডার বেছে নেওয়ার জন্য এবং इसकी কী সেভ করার জন্য {command} চালান।',
+          },
+          runtime_not_running: {
+            whatHappened: 'লোকাল রানটাইম প্রায়被 শেষ হয়েছ।',
+            likelyCause: 'হোষ্ট প্রসেস বা লোকাল লিসেনার শুরু হয়নি।',
+            nextStep: 'রানটাইম স্ট্যাটাস চেক করতে {command} চালান।',
+          },
+          unexpected: {
+            whatHappened: 'অপ্রত্যাশিত লোকাল সমস্যা কমান্ড বন্ধ করে দিয়েছে।',
+            likelyCause: 'Zavorth একটি কোড পাথ অতিক্রম করেছে যা অনুমানের বদলে ডায়াগনস্টিক্স প্রয়োজন।',
+            nextStep: 'লোকাল সেটআপ ডায়াগনোস করতে {command} চালান, তারপর আবার চেষ্টা করুন।',
+          },
+        },
+        provider_unavailable: {
+          default: {
+            whatHappened: '{provider} এর এই অনুরোধ সার্ভ করতে পারছে না।',
+            likelyCause: 'সার্ভিস ওভারলোডেড অথবা টেম্পোরারি ডাউন।',
+            nextStep: 'অন্য প্রোভাইডারে যাওয়ার জন্য {command} চালান, অথবা অপেক্ষা করে অনুরোধ আবার পাঠান।',
+          },
+        },
+        rate_limited: {
+          default: {
+            whatHappened: '{provider} অনুরোধের গতিমಿತ সীমা দিয়েছে।',
+            likelyCause: 'ছোট ভিতরে খুব অনেক অনুরোধ পাঠানো হয়েছে।',
+            nextStep: 'একটি মুহূর্ত অপেক্ষা করুন এবং অনুরোধ আবার পাঠান।',
+          },
+          quota_exhausted: {
+            whatHappened: '{provider} এর বিলিং কোটা শেষ হয়েছে।',
+            likelyCause: 'অ্যাকাউন্ট প্ল্যানে এই অনুরোধের জন্য কোনো ব্যালেন্স বা কোটা নেই।',
+            nextStep: 'অন্য প্রোভাইডারে যাওয়ার জন্য {command} চালান অথবা অ্যাকাউন্ট প্ল্যান টপ আপ করুন।',
+          },
+        },
+        unknown: {
+          default: {
+            whatHappened: 'অ্যাকশন একটি সমস্যার সাথে বন্ধ হয়েছে যা Zavorth শনাক্ত করতে পারল না।',
+            likelyCause: 'ব tendría কোনো পরিচিত প্যাটার্নের সাথে মেলেনি।',
+            nextStep: 'লোকাল সেটআপ ডায়াগনোস করতে {command} চালান, তারপর আবার চেষ্টা করুন।',
+          },
+        },
+      },
+    },
+  },
 };
