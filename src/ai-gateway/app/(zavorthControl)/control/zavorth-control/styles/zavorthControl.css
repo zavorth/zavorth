@@ -2235,3 +2235,318 @@
   background: rgba(245, 181, 27, 0.15);
   border-color: var(--bcc-accent, #f5b51b);
 }
+
+
+/* Sovereign Developer Workspace & Monaco Code Editor (SPEC-001 Pillar IV & Phase 4) */
+.zv-workspace-shell {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bcc-bg, #070707);
+  color: var(--bcc-text, #f7f4ea);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  position: relative;
+}
+
+.zv-workspace-explorer {
+  width: 250px;
+  min-width: 200px;
+  max-width: 380px;
+  height: 100%;
+  border-right: 1px solid var(--bcc-border, rgba(255, 255, 255, 0.08));
+  background: rgba(14, 16, 22, 0.95);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.zv-workspace-explorer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--bcc-border, rgba(255, 255, 255, 0.08));
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--bcc-text-muted, #94a3b8);
+}
+
+.zv-workspace-explorer__tree {
+  flex: 1 1 0%;
+  overflow-y: auto;
+  padding: 6px 0;
+  font-size: 12px;
+}
+
+.zv-workspace-tree-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  border-radius: 4px;
+  margin: 1px 4px;
+  transition: background 0.12s ease;
+  color: #cbd5e1;
+}
+
+.zv-workspace-tree-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.zv-workspace-tree-item--active {
+  background: rgba(245, 181, 27, 0.12);
+  color: var(--bcc-accent, #f5b51b);
+}
+
+.zv-workspace-tree-item__git-status {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.zv-workspace-tree-item__git-status--modified {
+  color: #facc15;
+}
+
+.zv-workspace-tree-item__git-status--untracked {
+  color: #4ade80;
+}
+
+.zv-workspace-editor {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  background: #070707;
+  position: relative;
+}
+
+.zv-workspace-tabs {
+  display: flex;
+  align-items: center;
+  background: #0d0f15;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-x: auto;
+  height: 35px;
+  flex-shrink: 0;
+}
+
+.zv-workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  background: transparent;
+  color: #94a3b8;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.zv-workspace-tab:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.zv-workspace-tab--active {
+  color: #fff;
+  background: #070707;
+  border-bottom-color: var(--bcc-accent, #f5b51b);
+}
+
+.zv-workspace-tab__dirty {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bcc-accent, #f5b51b);
+}
+
+.zv-workspace-tab__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+}
+
+.zv-workspace-tab__close:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zv-workspace-code-pane {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  background: #070707;
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+.zv-workspace-gutter {
+  padding: 12px 10px;
+  text-align: right;
+  color: #52525b;
+  user-select: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  background: #09090b;
+  min-width: 44px;
+}
+
+.zv-workspace-code-content {
+  flex: 1;
+  padding: 12px 16px;
+  outline: none;
+  white-space: pre;
+  tab-size: 2;
+  color: #f7f4ea;
+}
+
+.zv-workspace-line--highlighted {
+  background: rgba(245, 181, 27, 0.08);
+  border-left: 2px solid var(--bcc-accent, #f5b51b);
+}
+
+/* Quick Open Modal (Ctrl + P) */
+.zv-quick-open-overlay {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(540px, 90%);
+  background: #121318;
+  border: 1px solid var(--bcc-accent, #f5b51b);
+  border-radius: 8px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7);
+  z-index: 80;
+  overflow: hidden;
+}
+
+.zv-quick-open-input {
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.zv-quick-open-list {
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.zv-quick-open-item {
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.1s ease;
+}
+
+.zv-quick-open-item:hover,
+.zv-quick-open-item--selected {
+  background: rgba(245, 181, 27, 0.15);
+  color: #fff;
+}
+
+/* In-line Prompting Bar (Ctrl + K) */
+.zv-inline-prompt-bar {
+  position: absolute;
+  top: 45px;
+  left: 20px;
+  right: 20px;
+  background: #181920;
+  border: 1px solid var(--bcc-accent, #f5b51b);
+  border-radius: 8px;
+  padding: 10px 14px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zv-inline-prompt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--bcc-accent, #f5b51b);
+  font-weight: 600;
+}
+
+.zv-inline-prompt-input {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.zv-inline-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.zv-inline-prompt-btn {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.zv-inline-prompt-btn--accept {
+  background: rgba(74, 222, 128, 0.2);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  color: #4ade80;
+}
+
+.zv-inline-prompt-btn--accept:hover {
+  background: rgba(74, 222, 128, 0.3);
+}
+
+.zv-inline-prompt-btn--reject {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #f87171;
+}
+
+.zv-inline-prompt-btn--reject:hover {
+  background: rgba(239, 68, 68, 0.3);
+}
