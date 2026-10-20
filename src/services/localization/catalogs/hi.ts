@@ -391,5 +391,174 @@ export const hi: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "पूर्वावलोकन दर्ज किया गया। इस रनटाइम में कोई केंद्रीय अनुमोदन रजिस्टरी नहीं है, इसलिए यहाँ निर्णय लेने के लिए कुछ नहीं है।"
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "बैकअप",
+      "reset": "स्थिति रीसेट करें"
+    },
+    "channels": {
+      "description": "जुड़े चैनल",
+      "doctor": "चैनल निदान",
+      "gateway": "चैनल गेटवे",
+      "message": "चैनल संदेश भेजें",
+      "pair": "चैनल पेयर करें",
+      "status": "चैनल स्थिति",
+      "webhooks": "चैनल वेबहुक"
+    },
+    "chat": {
+      "description": "एजेंट से चैट करें"
+    },
+    "config": {
+      "description": "कॉन्फ़िगरेशन",
+      "locale": "भाषा सेटिंग्स",
+      "rules": "नियम",
+      "setup": "निर्देशित सेटअप",
+      "skin": "रूप"
+    },
+    "daemon": {
+      "deploy": "डेमॉन तैनात करें",
+      "description": "डेमॉन जीवनचक्र",
+      "start": "डेमॉन शुरू करें",
+      "status": "डेमॉन स्थिति",
+      "stop": "डेमॉन रोकें"
+    },
+    "docs": {
+      "description": "दस्तावेज़ीकरण"
+    },
+    "doctor": {
+      "description": "सिस्टम निदान",
+      "dns": "DNS जांच",
+      "explain": "जांच समझाएँ",
+      "proxy": "प्रॉक्सी जांच"
+    },
+    "help": {
+      "description": "कमांड सहायता"
+    },
+    "home": {
+      "description": "संक्षिप्त स्थिति और अगला कदम"
+    },
+    "install": {
+      "browse": "ऐड-ऑन ब्राउज़ करें",
+      "description": "ऐड-ऑन इंस्टॉल करें",
+      "packages": "पैकेज प्रबंधन",
+      "plugins": "प्लगइन प्रबंधन",
+      "skills": "कौशल प्रबंधन"
+    },
+    "memory": {
+      "description": "मेमोरी प्लेन",
+      "search": "मेमोरी खोजें"
+    },
+    "network": {
+      "description": "नेटवर्क",
+      "nodes": "मेश नोड्स",
+      "satellite": "सैटेलाइट"
+    },
+    "security": {
+      "description": "सुरक्षा",
+      "pairing": "पेयरिंग",
+      "qr": "QR कोड",
+      "sandbox": "सैंडबॉक्स",
+      "secrets": "सीक्रेट"
+    },
+    "tasks": {
+      "board": "टास्क बोर्ड",
+      "cron": "निर्धारित कार्य",
+      "description": "कार्य और स्वचालन",
+      "goals": "लक्ष्य",
+      "swarm": "समानांतर कार्य",
+      "workflows": "वर्कफ़्लो"
+    },
+    "version": {
+      "description": "उत्पाद संस्करण"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "कार्य खोजें",
+          "preview": "कार्य प्रीव्यू"
+        },
+        "approvals": {
+          "open": "अनुमोदन समीक्षा"
+        },
+        "diff": {
+          "open": "डिफ़ खोलें"
+        },
+        "ide": {
+          "open": "एडिटर में खोलें"
+        },
+        "providers": {
+          "pick": "मॉडल चुनें"
+        },
+        "sandbox": {
+          "status": "सैंडबॉक्स स्थिति"
+        },
+        "satellite": {
+          "foundation": "डिवाइस नींव जांचें"
+        },
+        "swarm": {
+          "cloud-pool": "स्वार्म क्लाउड पूल जांचें",
+          "configure": "स्वार्म रन कॉन्फ़िगर करें",
+          "plan": "समानांतर कार्य योजना बनाएँ"
+        },
+        "voice": {
+          "toggle": "वॉइस वेक टॉगल करें"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "चैनल",
+        "config": "कॉन्फ़िगरेशन",
+        "core": "मुख्य",
+        "operations": "संचालन",
+        "plugins": "प्लगइन्स",
+        "runtime": "रनटाइम",
+        "security": "सुरक्षा",
+        "system": "सिस्टम"
+      }
+    },
+    "panel": {
+      "backupHint": "स्नैपशॉट बनाने के लिए `zavorth backup create` चलाएँ।",
+      "channelsHint": "चैनल पेयर करने के लिए `zavorth channels <नाम> pair` चलाएँ।",
+      "channelsStatus": "चैनल सूची नेटिव `zavorth channels` पथ से प्रदान की जाती है।",
+      "chatHint": "टर्मिनल चैट सतह शुरू करने के लिए `zavorth chat` चलाएँ।",
+      "chatStatus": "इंटरैक्टिव चैट सत्र एजेंट रनटाइम द्वारा शुरू किया जाता है।",
+      "configHint": "निर्देशित विज़ार्ड के लिए `zavorth config setup` चलाएँ।",
+      "daemonHint": "24/7 रनटाइम शुरू करने के लिए `zavorth daemon start` चलाएँ।",
+      "daemonStatus": "डेमॉन जीवनचक्र नेटिव `zavorth daemon` पथ से प्रदान किया जाता है।",
+      "docsHint": "दस्तावेज़ निर्माण docs सेवा द्वारा किया जाता है।",
+      "doctorHint": "स्वास्थ्य, नेटवर्क और डेटाबेस जांच के लिए `zavorth doctor` चलाएँ।",
+      "doctorStatus": "पूर्ण सिस्टम निदान नेटिव `zavorth doctor` पथ से प्रदान किया जाता है।",
+      "helpHint": "`zavorth <कमांड>` चलाएँ या चैट में / दबाएँ।",
+      "installHint": "ऐड-ऑन प्रबंधन के लिए `zavorth install plugins` या `zavorth install skills` चलाएँ।",
+      "memoryHint": "मेमोरी खोज और निरीक्षण mnemos सेवा द्वारा किया जाता है।",
+      "networkHint": "मेश नोड्स, सैटेलाइट और DNS यहाँ जांचे जाते हैं।",
+      "securityHint": "लाइव स्थिति के लिए `zavorth secrets` या `zavorth sandbox` चलाएँ।",
+      "securityStatus": "वॉल्ट और सैंडबॉक्स स्थिति नेटिव सुरक्षा पथ्स से प्रदान की जाती है।",
+      "tasksHint": "टास्क बोर्ड, वर्कफ़्लो, लक्ष्य और cron यहाँ प्रबंधित हैं।",
+      "versionHint": "पूर्ण सिस्टम निदान के लिए `zavorth doctor` चलाएँ।",
+      "versionStatus": "उत्पाद संस्करण नेटिव `zavorth --version` पथ से रिपोर्ट किया जाता है।"
+    },
+    "shell": {
+      "dailyHint": "Enter भेजता है। Shift+Enter पंक्ति जोड़ता है। / कमांड खोलता है। v आवाज़ बदलता है।",
+      "multilineHint": "नई पंक्ति के लिए Shift+Enter",
+      "opsHint": "Tab सेक्शन बदलता है। a अनुमोदन करता है। r अस्वीकार करता है। d स्थगित करता है। Ctrl+C सुरक्षित रूप से बाधित करता है।",
+      "placeholder": "Zavorth से पूछें",
+      "section": {
+        "approvals": "अनुमोदन",
+        "channels": "चैनल",
+        "chat": "चैट",
+        "diffs": "डिफ़",
+        "logs": "लॉग",
+        "memory": "मेमोरी",
+        "providers": "प्रोवाइडर",
+        "sandbox": "सैंडबॉक्स",
+        "tasks": "कार्य",
+        "voice": "आवाज़"
+      }
+    }
   }
 });

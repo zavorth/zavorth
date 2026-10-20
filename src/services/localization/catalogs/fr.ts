@@ -283,7 +283,6 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
       "referencedNotFound": "Aucune approbation en attente trouvée pour les approbations référencées."
     }
   },
-
   "connections": {
     "title": "Sous-système de connexion universel",
     "connectedSuccess": "Connexion à **{target}** réussie !",
@@ -386,8 +385,176 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "La validation approfondie a bloqué la modification pour {path}.",
         "inform_goal": "Décrivez l'objectif que vous souhaitez que le selfmod atteigne.",
         "no_safe_files": "Aucun fichier sûr à modifier n'a été trouvé pour cet objectif.",
-
         "no_registry": "Aperçu enregistré. Ce runtime n'a pas de registre d'approbations central, il n'y a donc rien à décider ici."
+      }
+    }
+  },
+  "command": {
+    "backup": {
+      "description": "Sauvegarde",
+      "reset": "Réinitialiser"
+    },
+    "channels": {
+      "description": "Canaux connectés",
+      "doctor": "Diagnostic des canaux",
+      "gateway": "Passerelle de canal",
+      "message": "Envoyer un message",
+      "pair": "Associer un canal",
+      "status": "Statut des canaux",
+      "webhooks": "Webhooks du canal"
+    },
+    "chat": {
+      "description": "Discuter avec l agent"
+    },
+    "config": {
+      "description": "Configuration",
+      "locale": "Paramètres de langue",
+      "rules": "Règles",
+      "setup": "Configuration guidée",
+      "skin": "Apparence"
+    },
+    "daemon": {
+      "deploy": "Déployer le daemon",
+      "description": "Cycle de vie du daemon",
+      "start": "Démarrer le daemon",
+      "status": "Statut du daemon",
+      "stop": "Arrêter le daemon"
+    },
+    "docs": {
+      "description": "Documentation"
+    },
+    "doctor": {
+      "description": "Diagnostic système",
+      "dns": "Vérification DNS",
+      "explain": "Expliquer une vérification",
+      "proxy": "Vérification du proxy"
+    },
+    "help": {
+      "description": "Aide sur les commandes"
+    },
+    "home": {
+      "description": "Statut rapide et prochaine étape"
+    },
+    "install": {
+      "browse": "Parcourir les modules",
+      "description": "Installer des modules",
+      "packages": "Gérer les paquets",
+      "plugins": "Gérer les plugins",
+      "skills": "Gérer les compétences"
+    },
+    "memory": {
+      "description": "Plan de mémoire",
+      "search": "Rechercher dans la mémoire"
+    },
+    "network": {
+      "description": "Réseau",
+      "nodes": "Nœuds maillés",
+      "satellite": "Satellite"
+    },
+    "security": {
+      "description": "Sécurité",
+      "pairing": "Association",
+      "qr": "Codes QR",
+      "sandbox": "Bac à sable",
+      "secrets": "Secrets"
+    },
+    "tasks": {
+      "board": "Tableau des tâches",
+      "cron": "Tâches planifiées",
+      "description": "Tâches et automatisation",
+      "goals": "Objectifs",
+      "swarm": "Travail parallèle",
+      "workflows": "Flux de travail"
+    },
+    "version": {
+      "description": "Version du produit"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Rechercher une action",
+          "preview": "Prévisualiser une action"
+        },
+        "approvals": {
+          "open": "Examiner les approbations"
+        },
+        "diff": {
+          "open": "Ouvrir les diffs"
+        },
+        "ide": {
+          "open": "Ouvrir dans l éditeur"
+        },
+        "providers": {
+          "pick": "Choisir un modèle"
+        },
+        "sandbox": {
+          "status": "Statut du bac à sable"
+        },
+        "satellite": {
+          "foundation": "Vérifier la base des appareils"
+        },
+        "swarm": {
+          "cloud-pool": "Vérifier le pool cloud swarm",
+          "configure": "Configurer l exécution swarm",
+          "plan": "Planifier le travail parallèle"
+        },
+        "voice": {
+          "toggle": "Basculer la voix"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Canaux",
+        "config": "Configuration",
+        "core": "Principal",
+        "operations": "Exploitation",
+        "plugins": "Plugins",
+        "runtime": "Exécution",
+        "security": "Sécurité",
+        "system": "Système"
+      }
+    },
+    "panel": {
+      "backupHint": "Exécutez `zavorth backup create` pour créer un instantané.",
+      "channelsHint": "Exécutez `zavorth channels <nom> pair` pour associer un canal.",
+      "channelsStatus": "L inventaire des canaux est fourni par le chemin natif `zavorth channels`.",
+      "chatHint": "Exécutez `zavorth chat` pour démarrer la surface de chat terminal.",
+      "chatStatus": "La session de chat interactive est lancée par le runtime agent.",
+      "configHint": "Exécutez `zavorth config setup` pour l assistant guidé.",
+      "daemonHint": "Exécutez `zavorth daemon start` pour lancer le runtime 24/7.",
+      "daemonStatus": "Le cycle de vie du daemon est fourni par le chemin natif `zavorth daemon`.",
+      "docsHint": "La génération de documentation est assurée par le service docs.",
+      "doctorHint": "Exécutez `zavorth doctor` pour les vérifications de santé, réseau et base de données.",
+      "doctorStatus": "Le diagnostic complet est fourni par le chemin natif `zavorth doctor`.",
+      "helpHint": "Exécutez `zavorth <commande>` ou appuyez sur / dans le chat.",
+      "installHint": "Exécutez `zavorth install plugins` ou `zavorth install skills` pour gérer les modules.",
+      "memoryHint": "La recherche et l inspection mémoire sont gérées par le service mnemos.",
+      "networkHint": "Les nœuds maillés, satellites et DNS sont inspectés ici.",
+      "securityHint": "Exécutez `zavorth secrets` ou `zavorth sandbox` pour le statut en direct.",
+      "securityStatus": "Le statut du coffre et du bac à sable est fourni par les chemins natifs de sécurité.",
+      "tasksHint": "Les tableaux de tâches, flux, objectifs et cron sont gérés ici.",
+      "versionHint": "Exécutez `zavorth doctor` pour le diagnostic complet.",
+      "versionStatus": "La version du produit est indiquée par le chemin natif `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Entrée envoie. Maj+Entrée ajoute une ligne. / ouvre les commandes. v bascule la voix.",
+      "multilineHint": "Maj+Entrée pour une nouvelle ligne",
+      "opsHint": "Tab change de section. a approuve. r rejette. d diffère. Ctrl+C interrompt sûrement.",
+      "placeholder": "Demandez à Zavorth",
+      "section": {
+        "approvals": "Approbations",
+        "channels": "Canaux",
+        "chat": "Discussion",
+        "diffs": "Diffs",
+        "logs": "Journaux",
+        "memory": "Mémoire",
+        "providers": "Fournisseurs",
+        "sandbox": "Bac à sable",
+        "tasks": "Tâches",
+        "voice": "Voix"
       }
     }
   }

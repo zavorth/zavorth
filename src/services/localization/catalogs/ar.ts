@@ -390,5 +390,174 @@ export const ar: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "تم تسجيل المعاينة. لا يحتوي هذا العميل على سجل موافقات مركزي، لذلك لا يوجد شيء لاتخاذ قرار بشأنه هنا."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "نسخة احتياطية",
+      "reset": "إعادة تعيين الحالة"
+    },
+    "channels": {
+      "description": "القنوات المتصلة",
+      "doctor": "تشخيص القنوات",
+      "gateway": "بوابة القناة",
+      "message": "إرسال رسالة بالقناة",
+      "pair": "إقران قناة",
+      "status": "حالة القنوات",
+      "webhooks": "خطافات ويب القناة"
+    },
+    "chat": {
+      "description": "الدردشة مع الوكيل"
+    },
+    "config": {
+      "description": "التكوين",
+      "locale": "إعدادات اللغة",
+      "rules": "القواعد",
+      "setup": "الإعداد الموجَّه",
+      "skin": "المظهر"
+    },
+    "daemon": {
+      "deploy": "نشر الخدمة",
+      "description": "دورة حياة الخدمة",
+      "start": "بدء الخدمة",
+      "status": "حالة الخدمة",
+      "stop": "إيقاف الخدمة"
+    },
+    "docs": {
+      "description": "التوثيق"
+    },
+    "doctor": {
+      "description": "تشخيص النظام",
+      "dns": "فحص DNS",
+      "explain": "شرح الفحص",
+      "proxy": "فحص الوكيل"
+    },
+    "help": {
+      "description": "مساعدة الأوامر"
+    },
+    "home": {
+      "description": "حالة موجزة والخطوة التالية"
+    },
+    "install": {
+      "browse": "استعراض الإضافات",
+      "description": "تثبيت الإضافات",
+      "packages": "إدارة الحزم",
+      "plugins": "إدارة الملحقات",
+      "skills": "إدارة المهارات"
+    },
+    "memory": {
+      "description": "طبقة الذاكرة",
+      "search": "البحث في الذاكرة"
+    },
+    "network": {
+      "description": "الشبكة",
+      "nodes": "عقد الشبكة",
+      "satellite": "القمر الصناعي"
+    },
+    "security": {
+      "description": "الأمان",
+      "pairing": "الإقران",
+      "qr": "رموز QR",
+      "sandbox": "الحماية",
+      "secrets": "الأسرار"
+    },
+    "tasks": {
+      "board": "لوحة المهام",
+      "cron": "المهام المجدولة",
+      "description": "المهام والأتمتة",
+      "goals": "الأهداف",
+      "swarm": "العمل المتوازي",
+      "workflows": "مسارات العمل"
+    },
+    "version": {
+      "description": "إصدار المنتج"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "البحث عن إجراء",
+          "preview": "معاينة الإجراء"
+        },
+        "approvals": {
+          "open": "مراجعة الموافقات"
+        },
+        "diff": {
+          "open": "فتح الفروقات"
+        },
+        "ide": {
+          "open": "الفتح في المحرر"
+        },
+        "providers": {
+          "pick": "اختيار النموذج"
+        },
+        "sandbox": {
+          "status": "حالة الحماية"
+        },
+        "satellite": {
+          "foundation": "فحص أساس الأجهزة"
+        },
+        "swarm": {
+          "cloud-pool": "فحص مجمع سحابة السرب",
+          "configure": "تهيئة تشغيل السرب",
+          "plan": "تخطيط العمل المتوازي"
+        },
+        "voice": {
+          "toggle": "تبديل التنبيه الصوتي"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "القنوات",
+        "config": "التكوين",
+        "core": "الأساسية",
+        "operations": "العمليات",
+        "plugins": "الملحقات",
+        "runtime": "التشغيل",
+        "security": "الأمان",
+        "system": "النظام"
+      }
+    },
+    "panel": {
+      "backupHint": "شغّل `zavorth backup create` لإنشاء نسخة.",
+      "channelsHint": "شغّل `zavorth channels <الاسم> pair` لإقران قناة.",
+      "channelsStatus": "يُقدَّم مخزون القنوات عبر المسار الأصلي `zavorth channels`.",
+      "chatHint": "شغّل `zavorth chat` لبدء سطح الدردشة في الطرفية.",
+      "chatStatus": "تُبدأ جلسة الدردشة التفاعلية بواسطة بيئة تشغيل الوكيل.",
+      "configHint": "شغّل `zavorth config setup` للمساعد الموجَّه.",
+      "daemonHint": "شغّل `zavorth daemon start` لتشغيل بيئة العمل 24/7.",
+      "daemonStatus": "تُقدَّم دورة حياة الخدمة عبر المسار الأصلي `zavorth daemon`.",
+      "docsHint": "يتم توليد التوثيق عبر خدمة docs.",
+      "doctorHint": "شغّل `zavorth doctor` لفحوص الصحة والشبكة وقاعدة البيانات.",
+      "doctorStatus": "يُقدَّم التشخيص الكامل عبر المسار الأصلي `zavorth doctor`.",
+      "helpHint": "شغّل `zavorth <الأمر>` أو اضغط / داخل الدردشة.",
+      "installHint": "شغّل `zavorth install plugins` أو `zavorth install skills` لإدارة الإضافات.",
+      "memoryHint": "يتم البحث والفحص في الذاكرة عبر خدمة mnemos.",
+      "networkHint": "يتم فحص عقد الشبكة والأقمار وDNS هنا.",
+      "securityHint": "شغّل `zavorth secrets` أو `zavorth sandbox` للحالة المباشرة.",
+      "securityStatus": "يُقدَّم حالة الخزنة والحماية عبر مسارات الأمان الأصلية.",
+      "tasksHint": "تُدار لوحات المهام ومسارات العمل والأهداف وcron هنا.",
+      "versionHint": "شغّل `zavorth doctor` للتشخيص الكامل.",
+      "versionStatus": "يُعلن إصدار المنتج عبر المسار الأصلي `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Enter يُرسل. Shift+Enter يضيف سطراً. / يفتح الأوامر. v يبدّل الصوت.",
+      "multilineHint": "Shift+Enter لسطر جديد",
+      "opsHint": "Tab يبدّل الأقسام. a يوافق. r يرفض. d يؤجل. Ctrl+C يقطع بأمان.",
+      "placeholder": "اسأل Zavorth",
+      "section": {
+        "approvals": "الموافقات",
+        "channels": "القنوات",
+        "chat": "الدردشة",
+        "diffs": "الفروقات",
+        "logs": "السجلات",
+        "memory": "الذاكرة",
+        "providers": "المزودون",
+        "sandbox": "الحماية",
+        "tasks": "المهام",
+        "voice": "الصوت"
+      }
+    }
   }
 });

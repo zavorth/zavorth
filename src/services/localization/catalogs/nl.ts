@@ -376,5 +376,174 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Voorbeeld opgenomen. Deze runtime heeft geen centraal goedkeuringsregister, dus er is hier niets te beslissen."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Back-up",
+      "reset": "Status terugzetten"
+    },
+    "channels": {
+      "description": "Verbonden kanalen",
+      "doctor": "Kanaaldiagnose",
+      "gateway": "Kanaalgateway",
+      "message": "Kanaalbericht versturen",
+      "pair": "Kanaal koppelen",
+      "status": "Kanaalstatus",
+      "webhooks": "Kanaal-webhooks"
+    },
+    "chat": {
+      "description": "Chat met de agent"
+    },
+    "config": {
+      "description": "Configuratie",
+      "locale": "Taalinstellingen",
+      "rules": "Regels",
+      "setup": "Begeleide installatie",
+      "skin": "Uiterlijk"
+    },
+    "daemon": {
+      "deploy": "Daemon uitrollen",
+      "description": "Daemon-levenscyclus",
+      "start": "Daemon starten",
+      "status": "Daemonstatus",
+      "stop": "Daemon stoppen"
+    },
+    "docs": {
+      "description": "Documentatie"
+    },
+    "doctor": {
+      "description": "Systeemdiagnose",
+      "dns": "DNS-controle",
+      "explain": "Controle uitleggen",
+      "proxy": "Proxycontrole"
+    },
+    "help": {
+      "description": "Commandohulp"
+    },
+    "home": {
+      "description": "Korte status en volgende stap"
+    },
+    "install": {
+      "browse": "Add-ons bladeren",
+      "description": "Add-ons installeren",
+      "packages": "Pakketten beheren",
+      "plugins": "Plugins beheren",
+      "skills": "Skills beheren"
+    },
+    "memory": {
+      "description": "Geheugenlaag",
+      "search": "Geheugen doorzoeken"
+    },
+    "network": {
+      "description": "Netwerk",
+      "nodes": "Mesh-knooppunten",
+      "satellite": "Satelliet"
+    },
+    "security": {
+      "description": "Beveiliging",
+      "pairing": "Koppeling",
+      "qr": "QR-codes",
+      "sandbox": "Sandbox",
+      "secrets": "Geheimen"
+    },
+    "tasks": {
+      "board": "Takenbord",
+      "cron": "Geplande taken",
+      "description": "Taken en automatisering",
+      "goals": "Doelen",
+      "swarm": "Parallel werk",
+      "workflows": "Workflows"
+    },
+    "version": {
+      "description": "Productversie"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Actie zoeken",
+          "preview": "Actie voorvertonen"
+        },
+        "approvals": {
+          "open": "Goedkeuringen beoordelen"
+        },
+        "diff": {
+          "open": "Diffs openen"
+        },
+        "ide": {
+          "open": "In editor openen"
+        },
+        "providers": {
+          "pick": "Model kiezen"
+        },
+        "sandbox": {
+          "status": "Sandboxstatus"
+        },
+        "satellite": {
+          "foundation": "Apparaatfundament controleren"
+        },
+        "swarm": {
+          "cloud-pool": "Swarm-cloudpool controleren",
+          "configure": "Swarm-run configureren",
+          "plan": "Parallel werk plannen"
+        },
+        "voice": {
+          "toggle": "Spraakwaking schakelen"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Kanalen",
+        "config": "Configuratie",
+        "core": "Algemeen",
+        "operations": "Beheer",
+        "plugins": "Plugins",
+        "runtime": "Runtime",
+        "security": "Beveiliging",
+        "system": "Systeem"
+      }
+    },
+    "panel": {
+      "backupHint": "Voer `zavorth backup create` uit om een back-up te maken.",
+      "channelsHint": "Voer `zavorth channels <naam> pair` uit om een kanaal te koppelen.",
+      "channelsStatus": "De kanaalinventaris wordt geleverd via het native `zavorth channels`-pad.",
+      "chatHint": "Voer `zavorth chat` uit om het terminal-chatoppervlak te starten.",
+      "chatStatus": "De interactieve chatsessie wordt gestart door de agent-runtime.",
+      "configHint": "Voer `zavorth config setup` uit voor de begeleide wizard.",
+      "daemonHint": "Voer `zavorth daemon start` uit om de 24/7-runtime te starten.",
+      "daemonStatus": "De daemon-levenscyclus wordt geleverd via het native `zavorth daemon`-pad.",
+      "docsHint": "Documentatiegeneratie wordt uitgevoerd door de docs-service.",
+      "doctorHint": "Voer `zavorth doctor` uit voor gezondheids-, netwerk- en databasecontroles.",
+      "doctorStatus": "De volledige systeemdiagnose wordt geleverd via het native `zavorth doctor`-pad.",
+      "helpHint": "Voer `zavorth <commando>` uit of druk op / in de chat.",
+      "installHint": "Voer `zavorth install plugins` of `zavorth install skills` uit om add-ons te beheren.",
+      "memoryHint": "Geheugen doorzoeken en inspecteren wordt uitgevoerd door de mnemos-service.",
+      "networkHint": "Mesh-knooppunten, satellieten en DNS worden hier geïnspecteerd.",
+      "securityHint": "Voer `zavorth secrets` of `zavorth sandbox` uit voor live status.",
+      "securityStatus": "De status van kluis en sandbox wordt geleverd via de native beveiligingspaden.",
+      "tasksHint": "Takenborden, workflows, doelen en cron worden hier beheerd.",
+      "versionHint": "Voer `zavorth doctor` uit voor de volledige systeemdiagnose.",
+      "versionStatus": "De productversie wordt gerapporteerd via het native `zavorth --version`-pad."
+    },
+    "shell": {
+      "dailyHint": "Enter verzendt. Shift+Enter voegt een regel toe. / opent commandos. v schakelt spraak.",
+      "multilineHint": "Shift+Enter voor nieuwe regel",
+      "opsHint": "Tab wisselt secties. a keurt goed. r wijst af. d stelt uit. Ctrl+C onderbreekt veilig.",
+      "placeholder": "Vraag het Zavorth",
+      "section": {
+        "approvals": "Goedkeuringen",
+        "channels": "Kanalen",
+        "chat": "Chat",
+        "diffs": "Diffs",
+        "logs": "Logboeken",
+        "memory": "Geheugen",
+        "providers": "Providers",
+        "sandbox": "Sandbox",
+        "tasks": "Taken",
+        "voice": "Spraak"
+      }
+    }
   }
 });

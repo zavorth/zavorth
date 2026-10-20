@@ -391,5 +391,174 @@ export const bn: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "প্রিভিউ রেকর্ড করা হয়েছে। এই রানটাইমে কোনো কেন্দ্রীয় অনুমোদন রেজিস্ট্রি নেই, তাই এখানে নির্ধারণ করার কিছু নেই।"
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "ব্যাকআপ",
+      "reset": "অবস্থা রিসেট"
+    },
+    "channels": {
+      "description": "সংযুক্ত চ্যানেল",
+      "doctor": "চ্যানেল ডায়গনস্টিকস",
+      "gateway": "চ্যানেল গেটওয়ে",
+      "message": "চ্যানেল মেসেজ পাঠান",
+      "pair": "চ্যানেল পেয়ার করুন",
+      "status": "চ্যানেল স্টেটাস",
+      "webhooks": "চ্যানেল ওয়েবহুক"
+    },
+    "chat": {
+      "description": "এজেন্টের সাথে চ্যাট করুন"
+    },
+    "config": {
+      "description": "কনফিগারেশন",
+      "locale": "ভাষা সেটিংস",
+      "rules": "নিয়ম",
+      "setup": "গাইডেড সেটআপ",
+      "skin": "অ্যাপিয়ারেন্স"
+    },
+    "daemon": {
+      "deploy": "ডেমন ডিপ্লয়",
+      "description": "ডেমন লাইফসাইকেল",
+      "start": "ডেমন শুরু",
+      "status": "ডেমন স্টেটাস",
+      "stop": "ডেমন থামান"
+    },
+    "docs": {
+      "description": "ডকুমেন্টেশন"
+    },
+    "doctor": {
+      "description": "সিস্টেম ডায়গনস্টিকস",
+      "dns": "DNS চেক",
+      "explain": "চেক ব্যাখ্যা করুন",
+      "proxy": "প্রক্সি চেক"
+    },
+    "help": {
+      "description": "কমান্ড সহায়তা"
+    },
+    "home": {
+      "description": "সংক্ষিপ্ত অবস্থা এবং পরবর্তী ধাপ"
+    },
+    "install": {
+      "browse": "অ্যাড-অন ব্রাউজ করুন",
+      "description": "অ্যাড-অন ইনস্টল করুন",
+      "packages": "প্যাকেজ ম্যানেজ",
+      "plugins": "প্লাগইন ম্যানেজ",
+      "skills": "স্কাইল ম্যানেজ"
+    },
+    "memory": {
+      "description": "মেমরি প্লেন",
+      "search": "মেমরি সার্চ"
+    },
+    "network": {
+      "description": "নেটওয়ার্ক",
+      "nodes": "মেশ নোডস",
+      "satellite": "স্যাটেলাইট"
+    },
+    "security": {
+      "description": "সিকিউরিটি",
+      "pairing": "পেয়ারিং",
+      "qr": "QR কোড",
+      "sandbox": "স্যান্ডবক্স",
+      "secrets": "সিক্রেটস"
+    },
+    "tasks": {
+      "board": "টাস্ক বোর্ড",
+      "cron": "নির্ধারিত কাজ",
+      "description": "কাজ এবং অটোমেশন",
+      "goals": "লক্ষ্য",
+      "swarm": "সমান্তরাল কাজ",
+      "workflows": "ওয়ার্কফ্লো"
+    },
+    "version": {
+      "description": "প্রোডাক্ট ভার্সন"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "অ্যাকশন খুঁজুন",
+          "preview": "অ্যাকশন প্রিভিউ"
+        },
+        "approvals": {
+          "open": "অনুমোদন পর্যালোচনা"
+        },
+        "diff": {
+          "open": "ডিফ খুলুন"
+        },
+        "ide": {
+          "open": "এডিটরে খুলুন"
+        },
+        "providers": {
+          "pick": "মডেল বাছুন"
+        },
+        "sandbox": {
+          "status": "স্যান্ডবক্স স্টেটাস"
+        },
+        "satellite": {
+          "foundation": "ডিভাইস ফাউন্ডেশন চেক"
+        },
+        "swarm": {
+          "cloud-pool": "সোয়ার্ম ক্লাউড পুল চেক",
+          "configure": "সোয়ার্ম রান কনফিগার",
+          "plan": "সমান্তরাল কাজ পরিকল্পনা"
+        },
+        "voice": {
+          "toggle": "ভয়েস ওয়েক টগল"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "চ্যানেল",
+        "config": "কনফিগারেশন",
+        "core": "মূল",
+        "operations": "অপারেশনস",
+        "plugins": "প্লাগইনস",
+        "runtime": "রানটাইম",
+        "security": "সিকিউরিটি",
+        "system": "সিস্টেম"
+      }
+    },
+    "panel": {
+      "backupHint": "স্ন্যাপশট তৈরির জন্য `zavorth backup create` চালান।",
+      "channelsHint": "চ্যানেল পেয়ার করতে `zavorth channels <নাম> pair` চালান।",
+      "channelsStatus": "চ্যানেল তালিকা নেটিভ `zavorth channels` পথ দ্বারা সরবরাহ করা হয়।",
+      "chatHint": "টার্মিনাল চ্যাট সারফেস শুরু করতে `zavorth chat` চালান।",
+      "chatStatus": "ইন্টারঅ্যাক্টিভ চ্যাট সেশন এজেন্ট রানটাইম দ্বারা শুরু হয়।",
+      "configHint": "গাইডেড উইজার্ডের জন্য `zavorth config setup` চালান।",
+      "daemonHint": "24/7 রানটাইম শুরু করতে `zavorth daemon start` চালান।",
+      "daemonStatus": "ডেমন লাইফসাইকেল নেটিভ `zavorth daemon` পথ দ্বারা সরবরাহ করা হয়।",
+      "docsHint": "ডকুমেন্টেশন জেনারেশন docs সার্ভিস দ্বারা পরিচালিত।",
+      "doctorHint": "স্বাস্থ্য, নেটওয়ার্ক এবং ডেটাবেস চেকের জন্য `zavorth doctor` চালান।",
+      "doctorStatus": "সম্পূর্ণ সিস্টেম ডায়গনস্টিকস নেটিভ `zavorth doctor` পথ দ্বারা সরবরাহ করা হয়।",
+      "helpHint": "`zavorth <কমান্ড>` চালান বা চ্যাটে / চাপুন।",
+      "installHint": "অ্যাড-অন ম্যানেজ করতে `zavorth install plugins` বা `zavorth install skills` চালান।",
+      "memoryHint": "মেমরি সার্চ এবং পরিদর্শন mnemos সার্ভিস দ্বারা পরিচালিত।",
+      "networkHint": "মেশ নোডস, স্যাটেলাইট এবং DNS এখানে পরীক্ষা করা হয়।",
+      "securityHint": "লাইভ স্টেটাসের জন্য `zavorth secrets` বা `zavorth sandbox` চালান।",
+      "securityStatus": "ভল্ট এবং স্যান্ডবক্স স্টেটাস নেটিভ সিকিউরিটি পথগুলি দ্বারা সরবরাহ করা হয়।",
+      "tasksHint": "টাস্ক বোর্ড, ওয়ার্কফ্লো, লক্ষ্য এবং cron এখানে পরিচালিত হয়।",
+      "versionHint": "সম্পূর্ণ সিস্টেম ডায়গনস্টিকসের জন্য `zavorth doctor` চালান।",
+      "versionStatus": "প্রোডাক্ট ভার্সন নেটিভ `zavorth --version` পথ দ্বারা রিপোর্ট করা হয়।"
+    },
+    "shell": {
+      "dailyHint": "Enter পাঠায়। Shift+Enter লাইন যোগ করে। / কমান্ড খোলে। v ভয়েস বদলায়।",
+      "multilineHint": "নতুন লাইনের জন্য Shift+Enter",
+      "opsHint": "Tab সেকশন বদলায়। a অনুমোদন করে। r বাতিল করে। d বিলম্ব করে। Ctrl+C নিরাপদে বাধা দেয়।",
+      "placeholder": "Zavorth কে জিজ্ঞাসা করুন",
+      "section": {
+        "approvals": "অনুমোদন",
+        "channels": "চ্যানেল",
+        "chat": "চ্যাট",
+        "diffs": "ডিফ",
+        "logs": "লগ",
+        "memory": "মেমরি",
+        "providers": "প্রোভাইডার",
+        "sandbox": "স্যান্ডবক্স",
+        "tasks": "কাজ",
+        "voice": "ভয়েস"
+      }
+    }
   }
 });

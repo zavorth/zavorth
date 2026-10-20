@@ -384,5 +384,174 @@ export const ms: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Pratonton direkodkan. Runtime ini tidak mempunyai daftar kelulusan berpusat, jadi tiada apa-apa untuk diputuskan di sini."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Sandaran",
+      "reset": "Set semula keadaan"
+    },
+    "channels": {
+      "description": "Saluran bersambung",
+      "doctor": "Diagnostik saluran",
+      "gateway": "Gerbang saluran",
+      "message": "Hantar mesej saluran",
+      "pair": "Pasangkan saluran",
+      "status": "Status saluran",
+      "webhooks": "Webhook saluran"
+    },
+    "chat": {
+      "description": "Bercakap dengan ejen"
+    },
+    "config": {
+      "description": "Konfigurasi",
+      "locale": "Tetapan bahasa",
+      "rules": "Peraturan",
+      "setup": "Persediaan berpandu",
+      "skin": "Penampilan"
+    },
+    "daemon": {
+      "deploy": "Seba daemon",
+      "description": "Kitaran hayat daemon",
+      "start": "Mula daemon",
+      "status": "Status daemon",
+      "stop": "Henti daemon"
+    },
+    "docs": {
+      "description": "Dokumentasi"
+    },
+    "doctor": {
+      "description": "Diagnostik sistem",
+      "dns": "Semakan DNS",
+      "explain": "Terangkan semakan",
+      "proxy": "Semakan proksi"
+    },
+    "help": {
+      "description": "Bantuan perintah"
+    },
+    "home": {
+      "description": "Status ringkas dan langkah seterusnya"
+    },
+    "install": {
+      "browse": "Semak imbas tambahan",
+      "description": "Pasang tambahan",
+      "packages": "Urus paket",
+      "plugins": "Urus plugin",
+      "skills": "Urus kemahiran"
+    },
+    "memory": {
+      "description": "Lapisan memori",
+      "search": "Cari dalam memori"
+    },
+    "network": {
+      "description": "Rangkaian",
+      "nodes": "Nod mesh",
+      "satellite": "Satelit"
+    },
+    "security": {
+      "description": "Keselamatan",
+      "pairing": "Berpasangan",
+      "qr": "Kod QR",
+      "sandbox": "Kotak pasir",
+      "secrets": "Rahsia"
+    },
+    "tasks": {
+      "board": "Papan tugas",
+      "cron": "Tugas berjadual",
+      "description": "Tugas dan automasi",
+      "goals": "Matlamat",
+      "swarm": "Kerja selari",
+      "workflows": "Aliran kerja"
+    },
+    "version": {
+      "description": "Versi produk"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Cari tindakan",
+          "preview": "Pratonton tindakan"
+        },
+        "approvals": {
+          "open": "Semak kelulusan"
+        },
+        "diff": {
+          "open": "Buka perbezaan"
+        },
+        "ide": {
+          "open": "Buka dalam editor"
+        },
+        "providers": {
+          "pick": "Pilih model"
+        },
+        "sandbox": {
+          "status": "Status kotak pasir"
+        },
+        "satellite": {
+          "foundation": "Periksa asas peranti"
+        },
+        "swarm": {
+          "cloud-pool": "Periksa kolam awan kawan",
+          "configure": "Konfigurasi larian kawan",
+          "plan": "Rancang kerja selari"
+        },
+        "voice": {
+          "toggle": "Toggel bangunan suara"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Saluran",
+        "config": "Konfigurasi",
+        "core": "Utama",
+        "operations": "Operasi",
+        "plugins": "Plugin",
+        "runtime": "Pelaksanaan",
+        "security": "Keselamatan",
+        "system": "Sistem"
+      }
+    },
+    "panel": {
+      "backupHint": "Jalankan `zavorth backup create` untuk membuat sandaran.",
+      "channelsHint": "Jalankan `zavorth channels <nama> pair` untuk memasangkan saluran.",
+      "channelsStatus": "Inventori saluran disediakan oleh laluan asli `zavorth channels`.",
+      "chatHint": "Jalankan `zavorth chat` untuk memulakan permukaan cakap terminal.",
+      "chatStatus": "Sesi cakap interaktif dilancarkan oleh runtime ejen.",
+      "configHint": "Jalankan `zavorth config setup` untuk wizard berpandu.",
+      "daemonHint": "Jalankan `zavorth daemon start` untuk melancarkan runtime 24/7.",
+      "daemonStatus": "Kitaran hayat daemon disediakan oleh laluan asli `zavorth daemon`.",
+      "docsHint": "Penjanaan dokumentasi dikendalikan oleh perkhidmatan docs.",
+      "doctorHint": "Jalankan `zavorth doctor` untuk semakan kesihatan, rangkaian dan pangkalan data.",
+      "doctorStatus": "Diagnostik sistem penuh disediakan oleh laluan asli `zavorth doctor`.",
+      "helpHint": "Jalankan `zavorth <perintah>` atau tekan / dalam cakap.",
+      "installHint": "Jalankan `zavorth install plugins` atau `zavorth install skills` untuk mengurus tambahan.",
+      "memoryHint": "Carian dan pemeriksaan memori dikendalikan oleh perkhidmatan mnemos.",
+      "networkHint": "Nod mesh, satelit dan DNS diperiksa di sini.",
+      "securityHint": "Jalankan `zavorth secrets` atau `zavorth sandbox` untuk status langsung.",
+      "securityStatus": "Status peti besar dan kotak pasir disediakan oleh laluan keselamatan asli.",
+      "tasksHint": "Papan tugas, aliran kerja, matlamat dan cron diurus di sini.",
+      "versionHint": "Jalankan `zavorth doctor` untuk diagnostik sistem penuh.",
+      "versionStatus": "Versi produk dilaporkan oleh laluan asli `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Enter menghantar. Shift+Enter menambah baris. / membuka perintah. v menoggel suara.",
+      "multilineHint": "Shift+Enter untuk baris baharu",
+      "opsHint": "Tab menukar bahagian. a meluluskan. r menolak. d menangguhkan. Ctrl+C menghentikan dengan selamat.",
+      "placeholder": "Tanya Zavorth",
+      "section": {
+        "approvals": "Kelulusan",
+        "channels": "Saluran",
+        "chat": "Cakap",
+        "diffs": "Perbezaan",
+        "logs": "Log",
+        "memory": "Memori",
+        "providers": "Penyedia",
+        "sandbox": "Kotak pasir",
+        "tasks": "Tugas",
+        "voice": "Suara"
+      }
+    }
   }
 });

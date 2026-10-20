@@ -40,8 +40,9 @@ describe('CLI copy from the locale catalogs', () => {
     // alone instead of overwriting quality content with machine text.
     expect((await primeCliTranslations('pt')).status).toBe('unchanged');
 
-    // A locale whose catalog only carries English seeds is an AI target.
-    const fr = await primeCliTranslations('fr');
-    expect(['translated', 'unavailable']).toContain(fr.status);
+    // fr carries repository-owned French copy after the full translation
+    // pass: like pt, the prime leaves it alone instead of overwriting
+    // quality content with machine text.
+    expect((await primeCliTranslations('fr')).status).toBe('unchanged');
   });
 });

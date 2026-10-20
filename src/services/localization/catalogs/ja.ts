@@ -391,5 +391,174 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "プレビューを記録しました。このランタイムには承認の中央レジストリがないため、ここで判断すべきことはありません。"
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "バックアップ",
+      "reset": "状態をリセット"
+    },
+    "channels": {
+      "description": "接続済みチャンネル",
+      "doctor": "チャンネル診断",
+      "gateway": "チャンネルゲートウェイ",
+      "message": "チャンネルメッセージを送信",
+      "pair": "チャンネルをペアリング",
+      "status": "チャンネル状態",
+      "webhooks": "チャンネルWebhook"
+    },
+    "chat": {
+      "description": "エージェントとチャット"
+    },
+    "config": {
+      "description": "設定",
+      "locale": "言語設定",
+      "rules": "ルール",
+      "setup": "ガイド付きセットアップ",
+      "skin": "外観"
+    },
+    "daemon": {
+      "deploy": "デーモンをデプロイ",
+      "description": "デーモンライフサイクル",
+      "start": "デーモンを起動",
+      "status": "デーモン状態",
+      "stop": "デーモンを停止"
+    },
+    "docs": {
+      "description": "ドキュメント"
+    },
+    "doctor": {
+      "description": "システム診断",
+      "dns": "DNSチェック",
+      "explain": "チェックの説明",
+      "proxy": "プロキシチェック"
+    },
+    "help": {
+      "description": "コマンドヘルプ"
+    },
+    "home": {
+      "description": "簡易ステータスと次のステップ"
+    },
+    "install": {
+      "browse": "アドオンを閲覧",
+      "description": "アドオンをインストール",
+      "packages": "パッケージを管理",
+      "plugins": "プラグインを管理",
+      "skills": "スキルを管理"
+    },
+    "memory": {
+      "description": "メモリ層",
+      "search": "メモリを検索"
+    },
+    "network": {
+      "description": "ネットワーク",
+      "nodes": "メッシュノード",
+      "satellite": "衛星"
+    },
+    "security": {
+      "description": "セキュリティ",
+      "pairing": "ペアリング",
+      "qr": "QRコード",
+      "sandbox": "サンドボックス",
+      "secrets": "シークレット"
+    },
+    "tasks": {
+      "board": "タスクボード",
+      "cron": "スケジュールされたタスク",
+      "description": "タスクと自動化",
+      "goals": "目標",
+      "swarm": "並列作業",
+      "workflows": "ワークフロー"
+    },
+    "version": {
+      "description": "製品バージョン"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "アクションを検索",
+          "preview": "アクションをプレビュー"
+        },
+        "approvals": {
+          "open": "承認を確認"
+        },
+        "diff": {
+          "open": "差分を開く"
+        },
+        "ide": {
+          "open": "エディタで開く"
+        },
+        "providers": {
+          "pick": "モデルを選択"
+        },
+        "sandbox": {
+          "status": "サンドボックス状態"
+        },
+        "satellite": {
+          "foundation": "デバイス基盤をチェック"
+        },
+        "swarm": {
+          "cloud-pool": "スウォームのクラウドプールをチェック",
+          "configure": "スウォームの実行を設定",
+          "plan": "並列作業を計画"
+        },
+        "voice": {
+          "toggle": "音声ウェイクを切り替え"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "チャンネル",
+        "config": "設定",
+        "core": "基本",
+        "operations": "運用",
+        "plugins": "プラグイン",
+        "runtime": "実行",
+        "security": "セキュリティ",
+        "system": "システム"
+      }
+    },
+    "panel": {
+      "backupHint": "`zavorth backup create` を実行してスナップショットを作成します。",
+      "channelsHint": "`zavorth channels <名前> pair` を実行してチャンネルをペアリングします。",
+      "channelsStatus": "チャンネル一覧はネイティブの `zavorth channels` パスから提供されます。",
+      "chatHint": "`zavorth chat` を実行してターミナルチャットを開始します。",
+      "chatStatus": "インタラクティブチャットセッションはエージェントランタイムによって起動されます。",
+      "configHint": "`zavorth config setup` を実行してガイド付きウィザードを開きます。",
+      "daemonHint": "`zavorth daemon start` を実行して24/7ランタイムを起動します。",
+      "daemonStatus": "デーモンライフサイクルはネイティブの `zavorth daemon` パスから提供されます。",
+      "docsHint": "ドキュメントの生成はdocsサービスが行います。",
+      "doctorHint": "`zavorth doctor` を実行してヘルス、ネットワーク、データベースをチェックします。",
+      "doctorStatus": "システム全体の診断はネイティブの `zavorth doctor` パスから提供されます。",
+      "helpHint": "`zavorth <コマンド>` を実行するか、チャット内で / を押します。",
+      "installHint": "`zavorth install plugins` または `zavorth install skills` を実行してアドオンを管理します。",
+      "memoryHint": "メモリの検索と検査はmnemosサービスが行います。",
+      "networkHint": "メッシュノード、衛星、DNSはここで検査されます。",
+      "securityHint": "`zavorth secrets` または `zavorth sandbox` を実行してライブ状態を確認します。",
+      "securityStatus": "ヴォールトとサンドボックスの状態はネイティブのセキュリティパスから提供されます。",
+      "tasksHint": "タスクボード、ワークフロー、目標、cronはここで管理されます。",
+      "versionHint": "`zavorth doctor` を実行してシステム全体の診断を受けます。",
+      "versionStatus": "製品バージョンはネイティブの `zavorth --version` パスから報告されます。"
+    },
+    "shell": {
+      "dailyHint": "Enterで送信。Shift+Enterで改行。/でコマンドを開きます。vで音声を切り替え。",
+      "multilineHint": "Shift+Enterで新しい行",
+      "opsHint": "Tabでセクション切替。aは承認、rは拒否、dは保留、Ctrl+Cは安全に割り込みます。",
+      "placeholder": "Zavorthに質問",
+      "section": {
+        "approvals": "承認",
+        "channels": "チャンネル",
+        "chat": "チャット",
+        "diffs": "差分",
+        "logs": "ログ",
+        "memory": "メモリ",
+        "providers": "プロバイダ",
+        "sandbox": "サンドボックス",
+        "tasks": "タスク",
+        "voice": "音声"
+      }
+    }
   }
 });
