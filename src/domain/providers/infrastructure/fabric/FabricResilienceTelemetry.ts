@@ -40,6 +40,8 @@ export interface FabricFailoverProposedEvent {
   fromKey: string | null;
   toKey: string;
   advisory: true;
+  /** Provider-declared backoff hint (e.g. Retry-After in ms), when available. */
+  retryAfterMs?: number;
 }
 
 export interface FabricFailoverUnavailableEvent {

@@ -26,6 +26,11 @@ import {
   type LlmRuntimeTelemetryService,
   type LlmRuntimeTelemetrySnapshot,
 } from './LlmRuntimeTelemetryService.js';
+import { getFabricResilienceRuntime } from '../fabric/FabricResilienceRuntime.js';
+import type {
+  FabricResilienceEvent,
+  FabricResilienceTelemetry,
+} from '../fabric/FabricResilienceTelemetry.js';
 import { redactSensitiveText } from '../../../../security/SensitiveDataGuard.js';
 
 export type ModelRuntimeRouteDiagnostic = {
@@ -36,6 +41,39 @@ export type ModelRuntimeRouteDiagnostic = {
   message?: string;
   nextStep?: string;
 };
+
+/** Newest fabric resilience events kept in the diagnostics snapshot. */
+const FABRIC_RESILIENCE_RECENT_LIMIT = 20;
+
+/** Rendered fields are ids/reasons only; free text is redacted and capped. */
+const FABRIC_RENDER_MAX_KEY = 120;
+const FABRIC_RENDER_MAX_TEXT = 160;
+
+function clipFabricText(value: string, maxLength: number): string {
+  const redacted = redactSensitiveText(String(value ?? ''));
+  return redacted.length <= maxLength ? redacted : `${redacted.slice(0, maxLength - 3)}...`;
+}
+
+/** One-line, secret-free rendering of a fabric resilience event. */
+function renderFabricResilienceEvent(event: FabricResilienceEvent): string {
+  switch (event.type) {
+    case 'circuit.transition':
+      return `[${event.seq}] ${event.type} ${clipFabricText(event.key, FABRIC_RENDER_MAX_KEY)}: ` +
+        `${event.from} -> ${event.to} (${event.reason}, failures=${event.consecutiveFailures})`;
+    case 'failover.proposed':
+      return `[${event.seq}] ${event.type} ${clipFabricText(event.modality, 40)} ` +
+        `${event.fromKey ? `${clipFabricText(event.fromKey, FABRIC_RENDER_MAX_KEY)} -> ` : ''}` +
+        `${clipFabricText(event.toKey, FABRIC_RENDER_MAX_KEY)}` +
+        ` (reason=${clipFabricText(event.reason, 80)}, advisory` +
+        `${event.retryAfterMs !== undefined ? `, retryAfterMs=${event.retryAfterMs}` : ''})`;
+    case 'failover.unavailable':
+      return `[${event.seq}] ${event.type} ${clipFabricText(event.modality, 40)}` +
+        ` (reason=${clipFabricText(event.reason, 80)}; considered=` +
+        `${event.considered.map((key) => clipFabricText(key, FABRIC_RENDER_MAX_KEY)).join(', ') || 'none'})`;
+    case 'routing.advisory':
+      return `[${event.seq}] ${event.type} ${clipFabricText(event.note, FABRIC_RENDER_MAX_TEXT)}`;
+  }
+}
 
 export type ModelRuntimeFailureDiagnostic = {
   failureClass: RuntimeFailureClass;
@@ -76,6 +114,16 @@ export type ModelRuntimeSnapshot = {
   route: ModelRuntimeRouteDiagnostic;
   providerPlugins: ModelRuntimeProviderPluginEntry[];
   circuitBreakers: HotPathBreakerSnapshot[];
+  fabricResilience: {
+    /** Newest resilience events, bounded (never more than 20). */
+    recent: FabricResilienceEvent[];
+    counts: {
+      transitions: number;
+      failoverProposed: number;
+      failoverUnavailable: number;
+      routingAdvisory: number;
+    };
+  };
   telemetry: LlmRuntimeTelemetrySnapshot['summary'];
   surfaces: ModelRuntimeSurfaceMetric[];
   contextPressure: ContextPressureSnapshot[];
@@ -86,6 +134,8 @@ export type ModelRuntimeDiagnosticsDeps = {
   failurePolicy?: RuntimeFailurePolicy;
   telemetryService?: LlmRuntimeTelemetryService;
   circuitBreaker?: ProviderHotPathCircuitBreaker;
+  /** Fabric resilience event stream; defaults to the runtime singleton telemetry. */
+  fabricTelemetry?: FabricResilienceTelemetry;
   now?: () => Date;
 };
 
@@ -94,6 +144,7 @@ export class ModelRuntimeDiagnosticsService {
   private readonly failurePolicy: RuntimeFailurePolicy;
   private readonly telemetryService: LlmRuntimeTelemetryService;
   private readonly circuitBreaker: ProviderHotPathCircuitBreaker;
+  private readonly fabricTelemetry: FabricResilienceTelemetry;
   private readonly now: () => Date;
 
   constructor(deps: ModelRuntimeDiagnosticsDeps = {}) {
@@ -101,6 +152,7 @@ export class ModelRuntimeDiagnosticsService {
     this.failurePolicy = deps.failurePolicy ?? new RuntimeFailurePolicy();
     this.telemetryService = deps.telemetryService ?? defaultLlmRuntimeTelemetryService;
     this.circuitBreaker = deps.circuitBreaker ?? ProviderHotPathCircuitBreaker.getInstance();
+    this.fabricTelemetry = deps.fabricTelemetry ?? getFabricResilienceRuntime().telemetry;
     this.now = deps.now ?? (() => new Date());
   }
 
@@ -174,9 +226,23 @@ export class ModelRuntimeDiagnosticsService {
       route: this.describeRoute(input),
       providerPlugins: this.listProviderPlugins(),
       circuitBreakers: this.circuitBreaker.snapshot(),
+      fabricResilience: this.fabricResilienceSummary(),
       telemetry: this.telemetryService.buildSnapshot().summary,
       surfaces: this.surfaceMetrics(),
       contextPressure: this.engine.listContextPressureSnapshots(),
+    };
+  }
+
+  /** Fabric resilience view: newest events (bounded) plus type counts. */
+  private fabricResilienceSummary(): ModelRuntimeSnapshot['fabricResilience'] {
+    return {
+      recent: this.fabricTelemetry.recent(FABRIC_RESILIENCE_RECENT_LIMIT),
+      counts: {
+        transitions: this.fabricTelemetry.count('circuit.transition'),
+        failoverProposed: this.fabricTelemetry.count('failover.proposed'),
+        failoverUnavailable: this.fabricTelemetry.count('failover.unavailable'),
+        routingAdvisory: this.fabricTelemetry.count('routing.advisory'),
+      },
     };
   }
 
@@ -256,6 +322,22 @@ export class ModelRuntimeDiagnosticsService {
     } else {
       for (const breaker of snapshot.circuitBreakers) {
         lines.push(`  ${breaker.providerName}: ${breaker.state} (failures=${breaker.failureCount})`);
+      }
+    }
+
+    lines.push('', 'Fabric resilience:');
+    const fabric = snapshot.fabricResilience;
+    lines.push(
+      `  events: transitions=${fabric.counts.transitions}` +
+        ` failoverProposed=${fabric.counts.failoverProposed}` +
+        ` failoverUnavailable=${fabric.counts.failoverUnavailable}` +
+        ` routingAdvisory=${fabric.counts.routingAdvisory}`,
+    );
+    if (fabric.recent.length === 0) {
+      lines.push('  (no events recorded yet)');
+    } else {
+      for (const event of fabric.recent) {
+        lines.push(`  ${renderFabricResilienceEvent(event)}`);
       }
     }
 

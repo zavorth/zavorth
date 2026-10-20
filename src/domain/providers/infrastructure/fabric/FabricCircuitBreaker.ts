@@ -68,6 +68,8 @@ function readEnvPositiveInt(name: string, fallback: number): number {
 }
 
 export class FabricCircuitBreaker {
+  private static instance: FabricCircuitBreaker | null = null;
+
   private readonly entries = new Map<string, BreakerEntry>();
   private readonly failureThreshold: number;
   private readonly openMs: number;
@@ -85,6 +87,23 @@ export class FabricCircuitBreaker {
     this.now = options.now ?? (() => Date.now());
     this.telemetry = options.telemetry;
     this.isTransient = options.isTransient ?? isTransientProviderFailure;
+  }
+
+  /**
+   * Process-wide breaker used by the Fabric resilience runtime. Options
+   * apply only at first creation, mirroring the hot-path singleton pattern
+   * (ProviderHotPathCircuitBreaker.getInstance).
+   */
+  public static getInstance(options?: FabricCircuitBreakerOptions): FabricCircuitBreaker {
+    if (!this.instance) {
+      this.instance = new FabricCircuitBreaker(options);
+    }
+    return this.instance;
+  }
+
+  /** Drops the singleton so the next `getInstance` builds a fresh breaker. */
+  public static resetInstanceForTests(): void {
+    this.instance = null;
   }
 
   public key(providerId: string, adapterId: string): string {

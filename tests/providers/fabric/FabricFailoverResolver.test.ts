@@ -2,6 +2,7 @@ import { AdapterFabricRegistry } from '../../../src/domain/providers/infrastruct
 import { FabricCircuitBreaker } from '../../../src/domain/providers/infrastructure/fabric/FabricCircuitBreaker.js';
 import { FabricFailoverResolver } from '../../../src/domain/providers/infrastructure/fabric/FabricFailoverResolver.js';
 import { FabricResilienceTelemetry } from '../../../src/domain/providers/infrastructure/fabric/FabricResilienceTelemetry.js';
+import type { FabricFailoverProposedEvent } from '../../../src/domain/providers/infrastructure/fabric/FabricResilienceTelemetry.js';
 import type { FabricAdapterDescriptor } from '../../../src/domain/providers/infrastructure/fabric/AdapterFabricContract.js';
 
 const descriptor = (overrides: Partial<FabricAdapterDescriptor>): FabricAdapterDescriptor => ({
@@ -154,5 +155,55 @@ describe('FabricFailoverResolver', () => {
 
     expect(result.status).toBe('no_candidate');
     expect(result.considered).toEqual([]);
+  });
+
+  it('propagates retryAfterMs into the failover.proposed event and the result', () => {
+    const { registry, resolver, telemetry } = build(true);
+    registry.register(descriptor({}));
+
+    const result = resolver.propose({
+      modality: 'speech',
+      reason: 'rate_limited',
+      retryAfterMs: 2500,
+    });
+
+    expect(result.status).toBe('proposal');
+    expect(result.retryAfterMs).toBe(2500);
+    const proposed = telemetry.recent().find(
+      (event): event is FabricFailoverProposedEvent => event.type === 'failover.proposed',
+    );
+    expect(proposed).toBeDefined();
+    expect(proposed?.retryAfterMs).toBe(2500);
+  });
+
+  it('omits retryAfterMs from the event and result when the request carries none', () => {
+    const { registry, resolver, telemetry } = build(true);
+    registry.register(descriptor({}));
+
+    const result = resolver.propose({ modality: 'speech', reason: 'provider_error' });
+
+    expect(result.status).toBe('proposal');
+    expect(result.retryAfterMs).toBeUndefined();
+    const proposed = telemetry.recent().find(
+      (event): event is FabricFailoverProposedEvent => event.type === 'failover.proposed',
+    );
+    expect(proposed).toBeDefined();
+    expect(proposed?.retryAfterMs).toBeUndefined();
+  });
+
+  it('mirrors retryAfterMs in the routing-disabled advisory result', () => {
+    const { registry, resolver, telemetry } = build(false);
+    registry.register(descriptor({}));
+
+    const result = resolver.propose({
+      modality: 'speech',
+      reason: 'rate_limited',
+      retryAfterMs: 2500,
+    });
+
+    expect(result.status).toBe('routing_disabled');
+    expect(result.retryAfterMs).toBe(2500);
+    expect(telemetry.count('routing.advisory')).toBe(1);
+    expect(telemetry.count('failover.proposed')).toBe(0);
   });
 });

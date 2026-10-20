@@ -37,6 +37,11 @@ export interface FabricFailoverRequest {
   excludeKey?: string | null;
   /** Optional provider to prefer when several candidates are eligible. */
   preferredProviderId?: string;
+  /**
+   * Provider-declared backoff hint in milliseconds (e.g. Retry-After),
+   * carried into the proposal event and result when available.
+   */
+  retryAfterMs?: number;
 }
 
 export interface FabricFailoverCandidateSummary {
@@ -63,6 +68,8 @@ export interface FabricFailoverResult {
   candidate: FabricFailoverCandidateSummary | null;
   considered: FabricFailoverConsideredEntry[];
   message: string;
+  /** Backoff hint mirrored from the request, when the caller supplied one. */
+  retryAfterMs?: number;
 }
 
 export interface FabricFailoverResolverOptions {
@@ -91,6 +98,9 @@ export class FabricFailoverResolver {
   public propose(request: FabricFailoverRequest): FabricFailoverResult {
     const routingEnabled = this.isRoutingEnabled();
     const excludeKey = request.excludeKey ? normalizeKey(request.excludeKey) : null;
+    const retryAfterMs = request.retryAfterMs !== undefined && request.retryAfterMs >= 0
+      ? Math.round(request.retryAfterMs)
+      : undefined;
     const candidates = this.registry.resolve({
       modality: request.modality,
       accepts: request.accepts,
@@ -120,6 +130,7 @@ export class FabricFailoverResolver {
           'Intelligent Fabric routing is disabled by default. Ask the user to enable it ' +
           'with the configure_llm_profile tool (action "routing_enable") or by setting ' +
           'ZAVORTH_FABRIC_ROUTING=enabled.',
+        ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
       };
     }
 
@@ -161,6 +172,7 @@ export class FabricFailoverResolver {
         message:
           `No eligible adapter for modality "${request.modality}" with the requested shape: ` +
           'every candidate is excluded, open-circuit, or absent.',
+        ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
       };
     }
 
@@ -178,6 +190,7 @@ export class FabricFailoverResolver {
       fromKey: excludeKey,
       toKey: candidate.key,
       advisory: true,
+      ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
     });
     return {
       status: 'proposal',
@@ -190,6 +203,7 @@ export class FabricFailoverResolver {
       message:
         `Proposal: route "${request.modality}" to "${candidate.key}". ` +
         'The official routing engine decides execution; this resolver never dispatches.',
+      ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
     };
   }
 

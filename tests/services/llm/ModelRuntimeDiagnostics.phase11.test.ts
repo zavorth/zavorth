@@ -3,6 +3,11 @@ import { RuntimeRouteResolver } from '../../../src/domain/providers/infrastructu
 import { ModelRuntimeDiagnosticsService } from '../../../src/domain/providers/infrastructure/llm/ModelRuntimeDiagnosticsService.js';
 import { defaultLlmRuntimeTelemetryService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeTelemetryService.js';
 import { ProviderHotPathCircuitBreaker } from '../../../src/domain/providers/infrastructure/llm/ProviderHotPathCircuitBreaker.js';
+import { FabricResilienceTelemetry } from '../../../src/domain/providers/infrastructure/fabric/FabricResilienceTelemetry.js';
+import {
+  getFabricResilienceRuntime,
+  resetFabricResilienceRuntimeForTests,
+} from '../../../src/domain/providers/infrastructure/fabric/FabricResilienceRuntime.js';
 import { runModelRuntimeDoctor } from '../../../src/cli/ZavorthCliModelRuntimeDoctor.js';
 import type { RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 
@@ -58,12 +63,14 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
   beforeEach(() => {
     defaultLlmRuntimeTelemetryService.clear();
     ProviderHotPathCircuitBreaker.resetInstanceForTests();
+    resetFabricResilienceRuntimeForTests();
   });
 
   afterEach(() => {
     process.env = { ...envBackup };
     defaultLlmRuntimeTelemetryService.clear();
     ProviderHotPathCircuitBreaker.resetInstanceForTests();
+    resetFabricResilienceRuntimeForTests();
   });
 
   it('reports the canonical route with capabilities and evidence, secret-free', () => {
@@ -183,6 +190,124 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
     expect(report).toContain('(none registered)');
     expect(report).toContain('Circuit breakers:');
     expect(report).toContain('Surfaces:');
+    expect(report).not.toContain('live-secret-value-DO-NOT-LEAK');
+  });
+
+  it('exposes fabric resilience events and counts in the snapshot', () => {
+    const fabricTelemetry = new FabricResilienceTelemetry({ now: () => 1_000 });
+    fabricTelemetry.record({
+      type: 'circuit.transition',
+      key: 'acme::tts-a',
+      providerId: 'acme',
+      adapterId: 'tts-a',
+      from: 'CLOSED',
+      to: 'OPEN',
+      reason: 'threshold_reached',
+      consecutiveFailures: 3,
+    });
+    fabricTelemetry.record({
+      type: 'failover.proposed',
+      modality: 'chat',
+      reason: 'provider_unavailable',
+      fromKey: 'acme::llm',
+      toKey: 'beta::chat-1',
+      advisory: true,
+      retryAfterMs: 1200,
+    });
+    fabricTelemetry.record({
+      type: 'failover.unavailable',
+      modality: 'speech',
+      reason: 'provider_unavailable',
+      considered: ['acme::tts-a'],
+    });
+    fabricTelemetry.record({ type: 'routing.advisory', note: 'Fabric routing is disabled by default.' });
+
+    const diagnostics = new ModelRuntimeDiagnosticsService({
+      engine: engineWith('openrouter'),
+      fabricTelemetry,
+    });
+
+    const snapshot = diagnostics.snapshot();
+    expect(snapshot.fabricResilience.counts).toEqual({
+      transitions: 1,
+      failoverProposed: 1,
+      failoverUnavailable: 1,
+      routingAdvisory: 1,
+    });
+    expect(snapshot.fabricResilience.recent).toHaveLength(4);
+    expect(snapshot.fabricResilience.recent[0]).toMatchObject({ type: 'circuit.transition' });
+  });
+
+  it('defaults the fabric telemetry to the runtime singleton', () => {
+    getFabricResilienceRuntime().telemetry.record({
+      type: 'routing.advisory',
+      note: 'Failover was requested, but routing is disabled by default.',
+    });
+
+    const diagnostics = new ModelRuntimeDiagnosticsService({ engine: engineWith('openrouter') });
+
+    expect(diagnostics.snapshot().fabricResilience.counts.routingAdvisory).toBe(1);
+  });
+
+  it('caps the fabric resilience window at the 20 newest events', () => {
+    const fabricTelemetry = new FabricResilienceTelemetry({ now: () => 1_000 });
+    for (let i = 0; i < 25; i += 1) {
+      fabricTelemetry.record({ type: 'routing.advisory', note: `advisory-${i}` });
+    }
+    const diagnostics = new ModelRuntimeDiagnosticsService({
+      engine: engineWith('openrouter'),
+      fabricTelemetry,
+    });
+
+    const recent = diagnostics.snapshot().fabricResilience.recent;
+    expect(recent).toHaveLength(20);
+    expect(recent[0]).toMatchObject({ type: 'routing.advisory', note: 'advisory-5' });
+
+    const report = diagnostics.renderText();
+    expect(report).toContain('advisory-24');
+    expect(report).not.toContain('advisory-4');
+  });
+
+  it('renders a concise, secret-free fabric resilience section', () => {
+    const fabricTelemetry = new FabricResilienceTelemetry({ now: () => 1_000 });
+    fabricTelemetry.record({
+      type: 'circuit.transition',
+      key: 'acme::tts-a',
+      providerId: 'acme',
+      adapterId: 'tts-a',
+      from: 'CLOSED',
+      to: 'OPEN',
+      reason: 'threshold_reached',
+      consecutiveFailures: 3,
+    });
+    fabricTelemetry.record({
+      type: 'failover.proposed',
+      modality: 'chat',
+      reason: 'rate_limited',
+      fromKey: 'acme::llm',
+      toKey: 'beta::chat-1',
+      advisory: true,
+      retryAfterMs: 1200,
+    });
+    fabricTelemetry.record({
+      type: 'routing.advisory',
+      note: 'Failover was requested for modality "chat" (api_key=fake-key-for-test), but routing is disabled.',
+    });
+    const diagnostics = new ModelRuntimeDiagnosticsService({
+      engine: engineWith('openrouter'),
+      fabricTelemetry,
+    });
+
+    const report = diagnostics.renderText();
+
+    expect(report).toContain('Fabric resilience:');
+    expect(report).toContain('circuit.transition acme::tts-a: CLOSED -> OPEN (threshold_reached, failures=3)');
+    expect(report).toContain('failover.proposed chat acme::llm -> beta::chat-1 (reason=rate_limited, advisory, retryAfterMs=1200)');
+    expect(report).toContain('routing.advisory');
+    // Ids/reasons only: the note's credential assignment is redacted, the
+    // raw key value never reaches the rendered report.
+    expect(report).toContain('[redacted-secret]');
+    expect(report).not.toContain('fake-key-for-test');
     expect(report).not.toContain('live-secret-value-DO-NOT-LEAK');
   });
 });

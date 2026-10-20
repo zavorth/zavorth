@@ -28,6 +28,7 @@ import type { NormalizedToolCallMapper } from '../NormalizedToolCallMapper.js';
 import type { StructuredOutputBoundary } from '../StructuredOutputBoundary.js';
 import type { ContextPressureTelemetryService } from '../../../../../services/diagnostics/ContextPressureTelemetryService.js';
 import type { UniversalPromptCacheOptimizerService } from '../../../application/services/UniversalPromptCacheOptimizerService.js';
+import type { FabricResilienceRuntime } from '../../fabric/FabricResilienceRuntime.js';
 
 export type LlmRunOptions = {
   providerName?: string;
@@ -235,6 +236,14 @@ export type LlmRuntimeExecutionContext = LlmRuntimeExecutionHost & {
   readonly promptCacheOptimizer: UniversalPromptCacheOptimizerService;
   readonly defaultAllowFallback: boolean;
   readonly middlewareChain: MiddlewareChainPort | null;
+  /**
+   * Fabric resilience trio (breaker + telemetry + advisory failover
+   * resolver). When absent the execution loop resolves the composition-root
+   * singleton itself, mirroring the hot-path breaker pattern. Everything the
+   * loop does with it is advisory/telemetry only — `failurePolicy` stays the
+   * sole retry and fallback authority.
+   */
+  readonly fabricResilience?: FabricResilienceRuntime;
 };
 
 /** Runtime-shape check for the canonical normalized model request. */
