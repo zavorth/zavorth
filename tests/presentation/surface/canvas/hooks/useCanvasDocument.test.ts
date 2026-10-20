@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { renderStatic } from './renderHelper.js';
+import { renderStatic } from '../../../../domain/surface/canvas/presentation/renderHelper.js';
 import { createElement } from 'react';
 import { CanvasPromptGenerationService } from '../../../../../src/domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
 import {

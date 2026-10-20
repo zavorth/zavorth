@@ -6,12 +6,12 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { renderStatic } from './renderHelper.js';
+import { renderStatic } from '../../../domain/surface/canvas/presentation/renderHelper.js';
 import { createElement } from 'react';
-import { CanvasStudioWorkspace } from '../../../../../src/presentation/surface/canvas/CanvasStudioWorkspace.js';
-import { CanvasPromptGenerationService } from '../../../../../src/domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
-import type { ICanvasGenerationProviderPort } from '../../../../../src/domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
-import { resolveCanvasLocaleFromCatalog } from '../../../../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
+import { CanvasStudioWorkspace } from '../../../../src/presentation/surface/canvas/CanvasStudioWorkspace.js';
+import { CanvasPromptGenerationService } from '../../../../src/domain/surface/canvas/application/services/CanvasPromptGenerationService.js';
+import type { ICanvasGenerationProviderPort } from '../../../../src/domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
+import { resolveCanvasLocaleFromCatalog } from '../../../../src/presentation/surface/canvas/canvasLocaleCatalog.js';
 
 const TEST_LOCALE = resolveCanvasLocaleFromCatalog('en');
 

@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from '@jest/globals';
 import { createElement } from 'react';
-import { renderStatic } from '../domain/surface/canvas/presentation/renderHelper.js';
+import { renderStatic } from '../presentation/surface/canvas/renderHelper.js';
 import {
   useCanvasDynamicLocale,
   normalizeCanvasLocaleTag,

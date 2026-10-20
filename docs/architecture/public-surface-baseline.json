@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-18T15:34:17.648Z",
+  "generatedAt": "2026-10-20T18:44:48.507Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -2308,6 +2308,17 @@
       "DesignSelection",
       "TextQuoteAnchor",
       "ZAVORTH_DESIGN_SELECTION_VERSION"
+    ],
+    "src/contracts/design/EngineRegistryContract.ts": [
+      "EngineContext",
+      "EngineCostClass",
+      "EngineManifest",
+      "EngineRegistration",
+      "EngineRegistryQuery",
+      "EngineRegistrySnapshot",
+      "EngineSecurityLevel",
+      "ZAVORTH_ENGINE_REGISTRY_CONTRACT_VERSION",
+      "selectBestEngine"
     ],
     "src/contracts/design/PreviewRuntimeContract.ts": [
       "PreviewRuntimeAdapter",
@@ -6387,12 +6398,6 @@
       "channelIdsEqual",
       "listChannelIdAliases",
       "normalizeChannelId"
-    ],
-    "src/domain/channels/infrastructure/transports/index.ts": [
-      "ChannelGatewayRegistry",
-      "SurfacePlatformDescriptor",
-      "SurfaceReadinessResult",
-      "defaultChannelGatewayRegistry"
     ],
     "src/domain/commands/index.ts": [
       "initializeBuiltinCommands",

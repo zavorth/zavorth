@@ -12,7 +12,7 @@ import { describe, expect, it } from '@jest/globals';
 import { createElement } from 'react';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { renderStatic } from './renderHelper.js';
+import { renderStatic } from '../../../../domain/surface/canvas/presentation/renderHelper.js';
 import {
   CanvasRuntimeUxOverlay,
   CanvasStealthErrorToast,
