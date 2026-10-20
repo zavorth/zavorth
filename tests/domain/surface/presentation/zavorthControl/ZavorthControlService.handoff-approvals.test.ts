@@ -259,7 +259,7 @@ describe('ZavorthControlService', () => {
   const tempDirs: string[] = [];
 
   beforeEach(() => {
-    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
+    jest.spyOn(CanonicalSkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
     jest.spyOn(RuntimeInstallJourneyService.prototype, 'run').mockResolvedValue(createInstallJourneyFixture());
     jest.spyOn(RuntimeOfficialRemoteAccessService.prototype, 'inspect').mockResolvedValue(createOfficialRemoteAccessFixture());
     jest.spyOn(RuntimeRemoteAccessService.prototype, 'inspect').mockResolvedValue(createRemoteAccessFixture());

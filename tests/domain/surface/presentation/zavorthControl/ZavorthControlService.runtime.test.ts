@@ -256,7 +256,7 @@ describe('ZavorthControlService', () => {
   const tempDirs: string[] = [];
 
   beforeEach(() => {
-    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
+    jest.spyOn(CanonicalSkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
     jest.spyOn(FirstRunPersonalizationService.prototype, 'getStatus').mockReturnValue({
       pending: false,
       reasons: [],
@@ -881,7 +881,7 @@ describe('ZavorthControlService', () => {
       }),
       webUserId: '1',
     });
-    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue(asPartial(skills));
+    jest.spyOn(CanonicalSkillLoader.prototype, 'loadAll').mockReturnValue(asPartial(skills));
 
     await service.start();
     const baseUrl = service.getUrl();
