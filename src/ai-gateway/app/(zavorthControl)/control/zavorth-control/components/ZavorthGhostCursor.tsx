@@ -38,6 +38,8 @@ export interface ZavorthGhostCursorState {
   readonly laserProgress?: number;
   readonly pathLength?: number;
   readonly isDimmed?: boolean;
+  /** Active line range in workspace/editor for pair-programming presence (SPEC-001 Pillar VII). */
+  readonly activeLineRange?: { readonly startLine: number; readonly endLine: number; readonly file?: string } | null;
 }
 
 /**
@@ -281,9 +283,20 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
         <div className="agent-micro-badge flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-semibold tracking-wider text-white shadow-xl select-none bg-zinc-950/90 border border-white/20 backdrop-blur-md">
           <span>{displayOperator}</span>
 
-          {/* Clean Action Label */}
+          {/* Clean Action Label or Pair-Programming Presence (SPEC-001 Pillar VII) */}
           <AnimatePresence mode="wait">
-            {actionText && (
+            {state?.activeLineRange ? (
+              <motion.span
+                key={`line-${state.activeLineRange.startLine}-${state.activeLineRange.endLine}`}
+                initial={{ opacity: 0, y: 2 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -2 }}
+                transition={{ duration: 0.12 }}
+                className="text-amber-300 text-[10px] font-semibold"
+              >
+                · {state.action === 'calculating-mutation' ? 'Editing' : 'Reading'} L{state.activeLineRange.startLine}-L{state.activeLineRange.endLine}
+              </motion.span>
+            ) : actionText ? (
               <motion.span
                 key={actionText}
                 initial={{ opacity: 0, y: 2 }}
@@ -294,7 +307,7 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
               >
                 · {actionText}
               </motion.span>
-            )}
+            ) : null}
           </AnimatePresence>
 
           {/* Rollback Trigger for Interventions */}

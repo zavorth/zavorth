@@ -48,6 +48,8 @@ export interface ZavorthControlDiffViewerProps {
   onRejectHunk?: (hunkId: string | number) => void;
   onAcceptAll?: () => void;
   onRejectAll?: () => void;
+  /** Bridge callback to persist surgical hunk application to disk/workspace (SPEC-001 Pillar V). */
+  onApplyHunkToWorkspace?: (hunkId: string | number, accept: boolean) => Promise<void> | void;
 }
 
 export interface NormalizedDiffHunk {
@@ -293,6 +295,7 @@ export function ZavorthControlDiffViewer({
   onRejectHunk,
   onAcceptAll,
   onRejectAll,
+  onApplyHunkToWorkspace,
 }: ZavorthControlDiffViewerProps) {
   const [internalViewMode, setInternalViewMode] = useState<'unified' | 'split'>(controlledViewMode || 'unified');
   const [hunkStatuses, setHunkStatuses] = useState<Record<string, ZavorthDiffHunkStatus>>({});
@@ -328,8 +331,10 @@ export function ZavorthControlDiffViewer({
     setHunkStatuses((prev) => ({ ...prev, [hunkId]: newStatus }));
     if (newStatus === 'accepted') {
       onAcceptHunk?.(hunkId);
+      void onApplyHunkToWorkspace?.(hunkId, true);
     } else if (newStatus === 'rejected') {
       onRejectHunk?.(hunkId);
+      void onApplyHunkToWorkspace?.(hunkId, false);
     }
   };
 
