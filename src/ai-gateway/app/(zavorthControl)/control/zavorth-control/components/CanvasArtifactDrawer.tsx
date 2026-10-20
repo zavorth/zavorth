@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * CanvasArtifactDrawer â€” the Studio artifact drawer (presentation only).
@@ -24,9 +24,56 @@ export interface CanvasArtifactDrawerProps {
   readonly open: boolean;
   readonly artifact: CanvasArtifact | null;
   readonly onClose: () => void;
+  /** When true, renders embedded inside the unified sidebar rather than as a fixed viewport overlay (ADR-001). */
+  readonly embedded?: boolean;
 }
 
-export function CanvasArtifactDrawer({ open, artifact, onClose }: CanvasArtifactDrawerProps): React.ReactElement {
+export function CanvasArtifactDrawer({ open, artifact, onClose, embedded = false }: CanvasArtifactDrawerProps): React.ReactElement {
+  if (embedded) {
+    if (!open && !artifact) {
+      return (
+        <div className="zv-artifact-drawer-empty p-6 text-center text-xs text-muted-foreground/60">
+          No active visual artifact in this session.
+        </div>
+      );
+    }
+    return (
+      <div
+        data-canvas-artifact-drawer={open ? 'open' : 'closed'}
+        aria-label="Agent artifact drawer"
+        className="zv-artifact-drawer-embedded flex flex-col h-full w-full bg-[#131416]/95 overflow-hidden"
+      >
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-mono text-[10px] text-white/50 border border-white/15 rounded-full px-2 py-0.5 whitespace-nowrap">
+              {artifact?.kind ?? 'artifact'}
+            </span>
+            <strong className="text-[13px] font-semibold text-white truncate">
+              {artifact?.title ?? 'Artifact'}
+            </strong>
+          </div>
+          <button
+            type="button"
+            data-canvas-drawer-close="true"
+            aria-label="Close artifact drawer"
+            onClick={onClose}
+            className="w-6 h-6 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white flex items-center justify-center text-xs transition-colors cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-4">
+          {artifact?.document ? (
+            <CanvasDocumentRenderer document={artifact.document} />
+          ) : (
+            <div className="p-6 text-center text-xs text-white/40">
+              No artifact content available.
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <aside
       data-canvas-artifact-drawer={open ? 'open' : 'closed'}

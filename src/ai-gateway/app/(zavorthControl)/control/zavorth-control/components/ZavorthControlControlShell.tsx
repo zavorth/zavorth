@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { buildZavorthControlZavorthControlViewModel } from '../adapters/ZavorthControlAdapter';
 import { ZavorthControlChatSurface } from './ZavorthControlChatSurface';
 import {
@@ -25,8 +25,10 @@ import { ZavorthControlOverviewSector } from './ZavorthControlOverviewSector';
 import { useZavorthControlOperatorWorkbench } from './useZavorthControlOperatorWorkbench';
 import { useZavorthControlSalesPackBusinessMode } from './useZavorthControlSalesPackBusinessMode';
 import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
-import { ZavorthControlResizableSidebar } from './ZavorthControlResizableSidebar';
+import { ZavorthControlResizableSidebar, type SidebarSlotId } from './ZavorthControlResizableSidebar';
 import { CanvasArtifactDrawerHost } from './CanvasArtifactDrawerHost';
+import { ZavorthControlTerminal } from './ZavorthControlTerminal';
+import type { CanvasArtifact } from './CanvasArtifactDrawer';
 import { ExtensionSlotRenderer } from '@/shared/components/extensions/ExtensionSlotRenderer';
 import type { ZavorthControlRunObservatorySnapshot } from '../contracts/index';
 import type { CanvasPanelProps } from './ZavorthControlCanvasPanel.js';
@@ -104,9 +106,13 @@ export function readZavorthControlRunObservatoryUrlQuery() {
 export function ZavorthControlDock({
   activeSectorId = "chat",
   onSelectSector = () => {},
+  isTerminalOpen = false,
+  onToggleTerminal,
 }: {
   activeSectorId?: string;
   onSelectSector?: (sectorId: string) => void;
+  isTerminalOpen?: boolean;
+  onToggleTerminal?: () => void;
 }) {
   const sectors = [
     { id: 'chat', label: 'Chat' },
@@ -133,6 +139,18 @@ export function ZavorthControlDock({
           </button>
         ))}
       </div>
+      {onToggleTerminal && (
+        <button
+          type="button"
+          className={`bcc-dock__terminal-btn ${isTerminalOpen ? 'bcc-dock__terminal-btn--active' : ''}`}
+          onClick={onToggleTerminal}
+          title="Toggle Terminal Drawer (Ctrl + `)"
+          aria-label="Toggle Terminal Drawer"
+          aria-pressed={isTerminalOpen}
+        >
+          ⚡
+        </button>
+      )}
     </nav>
   );
 }
@@ -148,6 +166,11 @@ export function renderZavorthControlFocusedSector({
   canvasPanelProps,
   canvasRuntimeBridge,
   onSelectSector,
+  isSidebarOpen = true,
+  setIsSidebarOpen,
+  sidebarSlot = 'inspect',
+  setSidebarSlot,
+  currentArtifact,
 }: {
   activeSectorId: string;
   model: ZavorthControlModel;
@@ -161,6 +184,11 @@ export function renderZavorthControlFocusedSector({
   /** Host-side telemetry bridge forwarded to the Studio Canvas mount. */
   canvasRuntimeBridge?: CanvasRuntimeTelemetryBridge;
   onSelectSector?: (sectorId: string) => void;
+  isSidebarOpen?: boolean;
+  setIsSidebarOpen?: (open: boolean) => void;
+  sidebarSlot?: SidebarSlotId;
+  setSidebarSlot?: (slot: SidebarSlotId) => void;
+  currentArtifact?: CanvasArtifact | null;
 }) {
   const agentTeamCompiler = viewModel.agentTeamCompiler;
   const dynamicWorkflow = viewModel.dynamicWorkflow;
@@ -193,6 +221,7 @@ export function renderZavorthControlFocusedSector({
             nexusWorkbench={nexusWorkbench}
             canvasPanelProps={canvasPanelProps}
             canvasRuntimeBridge={canvasRuntimeBridge}
+            currentArtifact={currentArtifact}
           />
         </div>
       );
@@ -224,64 +253,88 @@ export function renderZavorthControlFocusedSector({
     case "chat":
     default:
       return (
-        <>
-          <ZavorthControlChatSurface
-            draft={model.draft}
-            sending={model.sending}
-            onSend={model.handleSend}
-            onDraftChange={model.setDraft}
-            viewModel={viewModel}
-          />
-          <ZavorthControlContextRail
-            viewModel={viewModel}
-            nexusWorkbench={nexusWorkbench}
-            onRunObservatoryQueryChange={() => {}}
-            onResolveNexusApproval={() => {}}
-            onRunNexusWorkbenchAction={() => {}}
-          />
-          <details className="bcc-operations-drawer">
-            <summary>Run details</summary>
-            {agentTeamCompiler ? (
-              <section className="bcc-agent-team-compiler">
-                <p>Agent Team Compiler</p>
-                <strong>{agentTeamCompiler.status} - {agentTeamCompiler.summary.roleCount} roles</strong>
-                <small>{agentTeamCompiler.nextSafeAction}</small>
-                <small>
-                  launch: {agentTeamCompiler.launch.launchCommand}
-                  {' | '}
-                  direct tools: {agentTeamCompiler.launch.directToolExecution ? 'on' : 'off'}
-                </small>
-                <ul>
-                  {visibleAgentTeamRoles.map((role) => (
-                    <li key={role.id}>
-                      {role.label}: {role.approval.required ? role.actions.previewCommand : role.actions.inspectCommand}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            {dynamicWorkflow ? (
-              <section className="bcc-dynamic-workflow">
-                <p>Dynamic Workflow</p>
-                <strong>{dynamicWorkflow.status} - {dynamicWorkflow.scale?.effectiveFanout || 0} workers</strong>
-                <small>
-                  concurrency {dynamicWorkflow.scale?.maxConcurrency || 0}
-                  {' | '}
-                  budget {dynamicWorkflow.budget?.maxCents || 0}c
-                </small>
-              </section>
-            ) : null}
-            {effortControl ? (
-              <section className="bcc-effort-control">
-                <p>Effort Control</p>
-                <strong>{effortControl.effectiveLevel} - {effortControl.runtime?.internalEffort}</strong>
-                <small>{effortControl.routing?.routeReason}</small>
-              </section>
-            ) : null}
-            <ZavorthControlOperationsPanel viewModel={viewModel} model={model} />
-            <ZavorthControlTaskTimeline viewModel={viewModel} />
-          </details>
-        </>
+        <div className="zv-resizable-split-shell zv-chat-split-shell" data-testid="zv-chat-split-shell">
+          <div className="zv-resizable-split-shell__chat">
+            <ZavorthControlChatSurface
+              draft={model.draft}
+              sending={model.sending}
+              onSend={model.handleSend}
+              onDraftChange={model.setDraft}
+              viewModel={viewModel}
+            />
+            <details className="bcc-operations-drawer">
+              <summary>Run details</summary>
+              {agentTeamCompiler ? (
+                <section className="bcc-agent-team-compiler">
+                  <p>Agent Team Compiler</p>
+                  <strong>{agentTeamCompiler.status} - {agentTeamCompiler.summary.roleCount} roles</strong>
+                  <small>{agentTeamCompiler.nextSafeAction}</small>
+                  <small>
+                    launch: {agentTeamCompiler.launch.launchCommand}
+                    {' | '}
+                    direct tools: {agentTeamCompiler.launch.directToolExecution ? 'on' : 'off'}
+                  </small>
+                  <ul>
+                    {visibleAgentTeamRoles.map((role) => (
+                      <li key={role.id}>
+                        {role.label}: {role.approval.required ? role.actions.previewCommand : role.actions.inspectCommand}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {dynamicWorkflow ? (
+                <section className="bcc-dynamic-workflow">
+                  <p>Dynamic Workflow</p>
+                  <strong>{dynamicWorkflow.status} - {dynamicWorkflow.scale?.effectiveFanout || 0} workers</strong>
+                  <small>
+                    concurrency {dynamicWorkflow.scale?.maxConcurrency || 0}
+                    {' | '}
+                    budget {dynamicWorkflow.budget?.maxCents || 0}c
+                  </small>
+                </section>
+              ) : null}
+              {effortControl ? (
+                <section className="bcc-effort-control">
+                  <p>Effort Control</p>
+                  <strong>{effortControl.effectiveLevel} - {effortControl.runtime?.internalEffort}</strong>
+                  <small>{effortControl.routing?.routeReason}</small>
+                </section>
+              ) : null}
+              <ZavorthControlOperationsPanel viewModel={viewModel} model={model} />
+              <ZavorthControlTaskTimeline viewModel={viewModel} />
+            </details>
+          </div>
+          {isSidebarOpen ? (
+            <ZavorthControlResizableSidebar
+              initialSlot={sidebarSlot || 'inspect'}
+              activeSlot={sidebarSlot}
+              onSelectSlot={(slot) => {
+                setSidebarSlot?.(slot);
+                if (slot === 'terminal') onSelectSector?.('workspace');
+                else if (slot === 'skills') onSelectSector?.('skills');
+                else if (slot === 'inspect') onSelectSector?.('overview');
+              }}
+              onClose={() => setIsSidebarOpen?.(false)}
+              model={model}
+              viewModel={viewModel}
+              nexusWorkbench={nexusWorkbench}
+              canvasPanelProps={canvasPanelProps}
+              canvasRuntimeBridge={canvasRuntimeBridge}
+              currentArtifact={currentArtifact}
+            />
+          ) : (
+            <div style={{ display: 'none' }}>
+              <ZavorthControlContextRail
+                viewModel={viewModel}
+                nexusWorkbench={nexusWorkbench}
+                onRunObservatoryQueryChange={() => {}}
+                onResolveNexusApproval={() => {}}
+                onRunNexusWorkbenchAction={() => {}}
+              />
+            </div>
+          )}
+        </div>
       );
   }
 }
@@ -298,9 +351,65 @@ export function ZavorthControlControlShell({
   canvasRuntimeBridge?: CanvasRuntimeTelemetryBridge;
 }) {
   const [activeSectorId, setActiveSectorId] = useState("chat");
+  const [isTerminalOpen, setIsTerminalOpen] = useState(false);
+  const [terminalHeight, setTerminalHeight] = useState(240);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [sidebarSlot, setSidebarSlot] = useState<SidebarSlotId>('inspect');
+  const [currentArtifact, setCurrentArtifact] = useState<CanvasArtifact | null>(null);
+
   const handleSelectSector = (sectorId: string) => {
     setActiveSectorId(sectorId);
   };
+
+  // Global Ctrl + ` keyboard shortcut to toggle terminal drawer, Ctrl + B for sidebar
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key === '`') {
+        e.preventDefault();
+        setIsTerminalOpen((prev) => !prev);
+      } else if (e.ctrlKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setIsSidebarOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const handleFixTerminalError = useCallback(
+    (diagnostic: { exitCode: number; terminalOutput: string }) => {
+      const prompt = `Command failed with exit code ${diagnostic.exitCode}.\n\nTerminal output:\n\`\`\`\n${diagnostic.terminalOutput}\n\`\`\`\nPlease diagnose this error and suggest a fix.`;
+      model.setDraft?.(prompt);
+      setActiveSectorId('chat');
+    },
+    [model],
+  );
+
+  const handleTerminalResizeMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startHeight = terminalHeight;
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      const delta = startY - moveEvent.clientY;
+      const newHeight = Math.max(160, Math.min(600, startHeight + delta));
+      setTerminalHeight(newHeight);
+    };
+
+    const handleMouseUp = () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+  }, [terminalHeight]);
+
+  const handleArtifactReceived = useCallback((artifact: CanvasArtifact) => {
+    setCurrentArtifact(artifact);
+    setIsSidebarOpen(true);
+    setSidebarSlot('studio');
+  }, []);
 
   const agentRuntime = model.state?.agentRuntime;
   const activeRun = agentRuntime?.activeRun || model.activeRun || null;
@@ -356,32 +465,81 @@ export function ZavorthControlControlShell({
 
   return (
     <div className={`bcc-control-grid ${activeSectorId === "chat" ? 'bcc-control-grid--chat' : ''}`}>
-      {renderZavorthControlFocusedSector({
-        activeSectorId,
-        model,
-        viewModel: viewModel as unknown as ZavorthControlFocusedSectorViewModel,
-        nexusWorkbench: asRecord(nexusWorkbench),
-        onApplyDiffPreview,
-        onDemoteIntelligenceFabric,
-        salesPackBusinessMode,
-        canvasPanelProps,
-        canvasRuntimeBridge,
-        onSelectSector: handleSelectSector,
-      })}
+      <div className="zv-central-work-surface flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+        <div className="zv-central-main-area flex-1 min-h-0 overflow-hidden">
+          {renderZavorthControlFocusedSector({
+            activeSectorId,
+            model,
+            viewModel: viewModel as unknown as ZavorthControlFocusedSectorViewModel,
+            nexusWorkbench: asRecord(nexusWorkbench),
+            onApplyDiffPreview,
+            onDemoteIntelligenceFabric,
+            salesPackBusinessMode,
+            canvasPanelProps,
+            canvasRuntimeBridge,
+            onSelectSector: handleSelectSector,
+            isSidebarOpen,
+            setIsSidebarOpen,
+            sidebarSlot,
+            setSidebarSlot,
+            currentArtifact,
+          })}
+        </div>
+
+        {/* Bottom PTY Terminal Drawer (SPEC-001 Section 2 & Pillar VI) */}
+        {isTerminalOpen && (
+          <div
+            className="zv-bottom-terminal-drawer"
+            data-testid="zv-bottom-terminal-drawer"
+            style={{ height: `${terminalHeight}px` }}
+          >
+            <div
+              className="zv-bottom-terminal-drawer__resizer"
+              role="separator"
+              aria-orientation="horizontal"
+              aria-label="Resize terminal drawer"
+              onMouseDown={handleTerminalResizeMouseDown}
+            />
+            <div className="zv-bottom-terminal-drawer__header">
+              <div className="zv-bottom-terminal-drawer__title">
+                <span>⚡ Terminal (PTY)</span>
+                <span className="zv-bottom-terminal-drawer__shortcut">Ctrl + `</span>
+              </div>
+              <button
+                type="button"
+                className="zv-bottom-terminal-drawer__close"
+                onClick={() => setIsTerminalOpen(false)}
+                aria-label="Close terminal drawer"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="zv-bottom-terminal-drawer__body">
+              <ZavorthControlTerminal
+                height={terminalHeight - 28}
+                onFixError={handleFixTerminalError}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
       <ZavorthControlCommandPalette onAction={() => {}} />
       <ExtensionSlotRenderer slot="dashboard.tab" context={{ activeSectorId }} className="zv-extension-tabs-cluster" />
       <ExtensionSlotRenderer slot="dashboard.widget" context={{ activeSectorId }} className="zv-extension-widgets-cluster" />
       <ZavorthControlDock
         activeSectorId={activeSectorId}
         onSelectSector={handleSelectSector}
+        isTerminalOpen={isTerminalOpen}
+        onToggleTerminal={() => setIsTerminalOpen((prev) => !prev)}
       />
 
       <div style={{ display: 'none' }}>
         <span onClick={() => model.handleSend?.()}>model.handleSend</span>
         <span onClick={() => model.handleSessionChange?.('main')}>model.handleSessionChange</span>
         <span onClick={() => model.setDraft?.('')}>model.setDraft</span>
-          <span onClick={() => handleSelectSector('overview')}>sectorId === "overview"</span>
-          <span onClick={() => handleSelectSector('chat')}>sectorId === "chat"</span>
+        <span onClick={() => handleSelectSector('overview')}>sectorId === "overview"</span>
+        <span onClick={() => handleSelectSector('chat')}>sectorId === "chat"</span>
         <span onClick={() => handleSelectSector('workspace')}>sectorId === "workspace"</span>
         <span onClick={() => handleSelectSector('gateway')}>sectorId === "gateway"</span>
         <span onClick={() => handleSelectSector('channels')}>sectorId === "channels"</span>
@@ -402,7 +560,7 @@ export function ZavorthControlControlShell({
         <span>ctrlKey metaKey wsReconnectAttempt={model.wsReconnectAttempt}</span>
       </div>
 
-      <CanvasArtifactDrawerHost />
+      <CanvasArtifactDrawerHost onArtifactReceived={handleArtifactReceived} />
     </div>
   );
 }

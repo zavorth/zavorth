@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { ZavorthControlDeveloperWorkspace } from './ZavorthControlDeveloperWorkspace';
 import { ZavorthControlSkillCatalog, ZavorthControlContextRail } from './ZavorthControlContextRail';
+import { CanvasArtifactDrawer, type CanvasArtifact } from './CanvasArtifactDrawer';
 import type { ZavorthControlModel, ZavorthControlFocusedSectorViewModel } from './ZavorthControlControlShell';
 import type { CanvasPanelProps } from './ZavorthControlCanvasPanel.js';
 import type { CanvasRuntimeTelemetryBridge } from '../../../../../../domain/surface/canvas/index.js';
@@ -23,13 +24,15 @@ export interface ZavorthControlResizableSidebarProps {
   readonly canvasPanelProps?: CanvasPanelProps;
   /** Host-side telemetry bridge forwarded to the canvas workspace client. */
   readonly canvasRuntimeBridge?: CanvasRuntimeTelemetryBridge;
+  /** Currently active visual artifact (ADR-001 unified right-sidebar integration). */
+  readonly currentArtifact?: CanvasArtifact | null;
 }
 
 const SIDEBAR_TABS: readonly { readonly id: SidebarSlotId; readonly label: string; readonly icon: string }[] = [
-  { id: 'studio', label: 'Studio Canvas', icon: '🎨' },
-  { id: 'terminal', label: 'Terminal', icon: '⚡' },
+  { id: 'studio', label: 'Studio / Artifacts', icon: '🎨' },
+  { id: 'inspect', label: 'Context & Timeline', icon: '🧭' },
   { id: 'skills', label: 'Skills', icon: '🧩' },
-  { id: 'inspect', label: 'Inspector', icon: '🔍' },
+  { id: 'terminal', label: 'Terminal', icon: '⚡' },
 ];
 
 export function ZavorthControlResizableSidebar({
@@ -45,6 +48,7 @@ export function ZavorthControlResizableSidebar({
   maxWidth = 1100,
   canvasPanelProps,
   canvasRuntimeBridge,
+  currentArtifact,
 }: ZavorthControlResizableSidebarProps) {
   const [currentSlot, setCurrentSlot] = useState<SidebarSlotId>(activeSlot || initialSlot);
   const [width, setWidth] = useState<number>(defaultWidth);
@@ -122,6 +126,21 @@ export function ZavorthControlResizableSidebar({
   const renderActiveContent = () => {
     switch (currentSlot) {
       case 'studio': {
+        if (currentArtifact) {
+          return (
+            <div className="zv-resizable-sidebar__content-pane zv-resizable-sidebar__content-pane--canvas">
+              <CanvasArtifactDrawer
+                open={true}
+                artifact={currentArtifact}
+                onClose={() => {
+                  onSelectSlot?.('inspect');
+                  setCurrentSlot('inspect');
+                }}
+                embedded={true}
+              />
+            </div>
+          );
+        }
         // Typed props object spread into the client: CanvasWorkspaceClient
         // accepts `runtimeBridge` (wired by the controller lane in parallel),
         // and the spread keeps this shell compiling identically before and

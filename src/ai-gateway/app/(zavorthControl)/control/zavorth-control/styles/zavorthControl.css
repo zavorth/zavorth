@@ -2122,3 +2122,116 @@
 }
 
 
+
+
+/* Bottom PTY Terminal Drawer (SPEC-001 Pillar VI & Spatial Architecture) */
+.zv-bottom-terminal-drawer {
+  position: relative;
+  width: 100%;
+  background: #090d16;
+  border-top: 1px solid var(--bcc-border, rgba(255, 255, 255, 0.1));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 30;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
+}
+
+.zv-bottom-terminal-drawer__resizer {
+  height: 5px;
+  cursor: row-resize;
+  background: transparent;
+  transition: background 0.15s ease;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 35;
+}
+
+.zv-bottom-terminal-drawer__resizer:hover {
+  background: var(--bcc-accent, #f5b51b);
+}
+
+.zv-bottom-terminal-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+  background: #0d1424;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  color: var(--bcc-text-muted, #94a3b8);
+  user-select: none;
+  flex-shrink: 0;
+  height: 28px;
+}
+
+.zv-bottom-terminal-drawer__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.zv-bottom-terminal-drawer__shortcut {
+  font-family: monospace;
+  font-size: 10px;
+  padding: 1px 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  color: var(--bcc-text-muted, #94a3b8);
+}
+
+.zv-bottom-terminal-drawer__close {
+  background: transparent;
+  border: none;
+  color: var(--bcc-text-muted, #94a3b8);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.zv-bottom-terminal-drawer__close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.zv-bottom-terminal-drawer__body {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bcc-dock__terminal-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  margin-bottom: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--bcc-muted, #8e8d94);
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s ease;
+}
+
+.bcc-dock__terminal-btn:hover {
+  color: var(--bcc-accent, #f5b51b);
+  background: rgba(245, 181, 27, 0.1);
+  border-color: rgba(245, 181, 27, 0.2);
+}
+
+.bcc-dock__terminal-btn--active {
+  color: var(--bcc-accent, #f5b51b);
+  background: rgba(245, 181, 27, 0.15);
+  border-color: var(--bcc-accent, #f5b51b);
+}

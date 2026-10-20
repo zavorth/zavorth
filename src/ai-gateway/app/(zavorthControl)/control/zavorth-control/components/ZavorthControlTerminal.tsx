@@ -116,6 +116,8 @@ export interface ZavorthControlTerminalProps {
   initialCwd?: string;
   onExecuteCode?: (code: string) => void;
   className?: string;
+  /** Callback triggered when a non-zero exit code is detected and the user clicks [Fix error with Zavorth]. */
+  onFixError?: (diagnostic: { exitCode: number; terminalOutput: string }) => void;
 }
 
 export function ZavorthControlTerminal({
@@ -124,6 +126,7 @@ export function ZavorthControlTerminal({
   height = '100%',
   initialCwd,
   className = '',
+  onFixError,
 }: ZavorthControlTerminalProps) {
   const [outputChunks, setOutputChunks] = useState<string[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
@@ -131,6 +134,7 @@ export function ZavorthControlTerminal({
   const [currentCwd, setCurrentCwd] = useState<string>(initialCwd || '~/zavorth');
   const [copied, setCopied] = useState<boolean>(false);
   const [inputBuffer, setInputBuffer] = useState<string>('');
+  const [lastExitCode, setLastExitCode] = useState<number | null>(null);
 
   const terminalBodyRef = useRef<HTMLDivElement>(null);
   const hiddenInputRef = useRef<HTMLInputElement>(null);
@@ -202,6 +206,16 @@ export function ZavorthControlTerminal({
                   lastSeqRef.current = Math.max(lastSeqRef.current, eventData.seq);
                 }
                 setOutputChunks((prev) => [...prev, eventData.chunk]);
+                const exitMatch = eventData.chunk.match(/(?:Process exited with code|Command failed with exit code|exit code:?)\s+(\d+)/i);
+                if (exitMatch) {
+                  const code = parseInt(exitMatch[1], 10);
+                  if (!isNaN(code) && code !== 0) {
+                    setLastExitCode(code);
+                  }
+                }
+              } else if (eventData.type === 'exit') {
+                const code = typeof eventData.exitCode === 'number' ? eventData.exitCode : 1;
+                setLastExitCode(code);
               }
             } catch {
               // ignore malformed lines
@@ -232,6 +246,7 @@ export function ZavorthControlTerminal({
 
   const handleRestart = async () => {
     try {
+      setLastExitCode(null);
       await fetch('/api/system/terminal/input', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -255,6 +270,7 @@ export function ZavorthControlTerminal({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
+      setLastExitCode(null);
       void sendTerminalInput(`${inputBuffer}\r\n`);
       setInputBuffer('');
     } else if (e.key === 'Backspace') {
@@ -309,6 +325,36 @@ export function ZavorthControlTerminal({
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Failure Interceptor & Auto-Healing Action (SPEC-001 Section 8.2) */}
+          {lastExitCode !== null && lastExitCode !== 0 && (
+            <div className="flex items-center gap-1.5" data-testid="zv-terminal-failure-interceptor">
+              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                Process exited with code {lastExitCode}
+              </span>
+              {onFixError && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cleanOutput = fullText
+                      .replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '')
+                      .split('\n')
+                      .slice(-50)
+                      .join('\n');
+                    onFixError({
+                      exitCode: lastExitCode,
+                      terminalOutput: cleanOutput,
+                    });
+                  }}
+                  className="px-2.5 py-0.5 rounded text-[11px] font-medium bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40 transition-colors cursor-pointer flex items-center gap-1"
+                  title="Send error to Zavorth for repair"
+                  aria-label="Fix error with Zavorth"
+                >
+                  Fix error with Zavorth
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Connection Status Indicator */}
           <div className="flex items-center gap-1.5 text-[11px] font-mono">
             <span
