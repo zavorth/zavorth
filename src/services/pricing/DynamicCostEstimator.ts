@@ -1,9 +1,9 @@
-/**
+﻿/**
  * Dynamic Token Cost Estimator.
  * Calculates exact token-based costs from dynamic model schemas without hardcoded tables.
  */
 
-import { DynamicModelCatalogService, type ModelCost } from '../providers/catalog/DynamicModelCatalogService.js';
+import { DynamicModelCatalogService, type ModelCost } from '../../domain/providers/catalog/DynamicModelCatalogService.js';
 
 export interface CostCalculationParams {
   modelId: string;

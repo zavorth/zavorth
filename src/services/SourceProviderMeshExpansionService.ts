@@ -1,4 +1,4 @@
-import {
+﻿import {
   SOURCE_PROVIDER_MESH_PACKAGES,
   ZAVORTH_SOURCE_PROVIDER_MESH_EXPANSION_CONTRACT_VERSION,
 } from '../contracts/SourceProviderMeshExpansionContract.js';
@@ -185,7 +185,7 @@ const ADAPTERS: AdapterDescriptor[] = [
     providerId: 'local-openai-compatible',
     family: 'local-openai-compatible',
     decision: 'provider-mesh-only',
-    adapterPath: 'src/providers/LocalLlamaProvider.ts + src/providers/GatewayProvider.ts',
+    adapterPath: 'src/providers/LocalLlamaProvider.ts + src/domain/providers/infrastructure/adapters/GatewayProvider.ts',
     providerFactoryName: 'ollama|lmstudio|vllm|custom-openai-compatible',
     defaultModelName: 'local-model',
     route: {

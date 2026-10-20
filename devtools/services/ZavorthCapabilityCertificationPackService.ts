@@ -1,6 +1,6 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
-import { ProviderIntegrationRegistry } from '../../src/services/providers/catalog/ProviderIntegrationRegistry.js';
+import { ProviderIntegrationRegistry } from '../../src/domain/providers/catalog/ProviderIntegrationRegistry.js';
 
 import {
   ZAVORTH_CAPABILITY_CERTIFICATION_PACK_CONTRACT_VERSION,

@@ -1,4 +1,4 @@
-import { ConversationalAgencyPresenter } from './ConversationalAgencyPresenter.js';
+﻿import { ConversationalAgencyPresenter } from './ConversationalAgencyPresenter.js';
 import {
   INTELLIGENCE_FABRIC_CONTRACT_VERSION,
   type IntelligenceCapabilityBuilderDraft,
@@ -30,7 +30,7 @@ import {
 } from '../../src/domain/governance/infrastructure/trust/IntelligenceTrustModePolicyService.js';
 
 import { ZavorthCapabilityHubApiService } from './ZavorthCapabilityHubApiService.js';
-import { ModelPickerService, type ModelPickerServiceResult } from './providers/catalog/ModelPickerService.js';
+import { ModelPickerService, type ModelPickerServiceResult } from '../domain/providers/catalog/ModelPickerService.js';
 import { logger } from '../logger.js';
 import { redactSecrets } from './secret-redaction.js';
 

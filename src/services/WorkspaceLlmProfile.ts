@@ -1,10 +1,10 @@
-import { config } from '../config/index.js';
+﻿import { config } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKind.js';
 import { LlmRoleRoutingService, formatRoleTelemetry } from '../../src/domain/providers/infrastructure/llm/LlmRoleRoutingService.js';
 import { TaskRouteService } from '../../src/domain/providers/infrastructure/llm/TaskRouteService.js';
 import type { TaskRouteEffort } from '../contracts/runtime/TaskRouteContract.js';
-import { resolveProviderDefaultModel } from './providers/catalog/UniversalProviderCatalog.js';
+import { resolveProviderDefaultModel } from '../domain/providers/catalog/UniversalProviderCatalog.js';
 
 export type WorkspaceLlmStrategy = {
   providerName: string;
@@ -52,7 +52,7 @@ export function resolveWorkspaceLlmStrategy(
     String(learnedRecommendation?.preferred_provider || ''),
   );
 
-  // Only the user-configured provider plus explicit user fallback order — never invent vendors.
+  // Only the user-configured provider plus explicit user fallback order â€” never invent vendors.
   const userFallbacks = Array.isArray((config as { echoLlmFallbackOrder?: string[] }).echoLlmFallbackOrder)
     ? (config as { echoLlmFallbackOrder?: string[] }).echoLlmFallbackOrder!
     : [];

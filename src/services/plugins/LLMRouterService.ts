@@ -261,13 +261,13 @@ export class LLMRouterService {
   }
 
   public importFromDynamicCatalog(
-    catalog: Map<string, import('../providers/catalog/DynamicModelCatalogService.js').ProviderDefinition>,
+    catalog: Map<string, import('../../domain/providers/catalog/DynamicModelCatalogService.js').ProviderDefinition>,
   ): { imported: number; skipped: number } {
     let imported = 0;
     let skipped = 0;
     for (const providerDef of catalog.values()) {
       for (const [modelKey, rawModel] of Object.entries(providerDef.models)) {
-        const model: import('../providers/catalog/DynamicModelCatalogService.js').ModelDefinition = {
+        const model: import('../../domain/providers/catalog/DynamicModelCatalogService.js').ModelDefinition = {
           ...rawModel,
           providerId: providerDef.id,
           providerName: providerDef.name,
@@ -299,7 +299,7 @@ export class LLMRouterService {
   }
 
   private capabilitiesFromModelDefinition(
-    model: import('../providers/catalog/DynamicModelCatalogService.js').ModelDefinition,
+    model: import('../../domain/providers/catalog/DynamicModelCatalogService.js').ModelDefinition,
   ): string[] {
     const capabilities = ['chat'];
     if (model.tool_call === true) capabilities.push('code');

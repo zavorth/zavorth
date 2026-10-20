@@ -1,4 +1,4 @@
-import {
+﻿import {
   GatewayChannelRegistryService,
   type GatewayChannelRegistryEntry,
 } from '../../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
@@ -10,7 +10,7 @@ import { SkillRemoteCatalogService, type SkillCatalogEntry } from '../SkillRemot
 import {
   ProviderCatalogRegistry,
   type RegisteredProvider,
-} from '../providers/catalog/ProviderCatalogRegistry.js';
+} from '../../domain/providers/catalog/ProviderCatalogRegistry.js';
 
 export type PackageSearchKind = 'capability' | 'skill' | 'provider' | 'channel';
 
