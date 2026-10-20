@@ -130,7 +130,7 @@ function ensureChecker() {
     "    const empty = new TranslationCoverageCollector({ storagePath: join(dir, 'empty.json') });",
     "    expect(Object.keys(empty.getSnapshot()).length === 0 && empty.evaluate(THRESHOLDS).length === 0, 'no data must yield no evaluations');",
     "    const reloaded = new TranslationCoverageCollector({ storagePath });",
-    "    expect(reloaded.getSnapshot().pt?.catalogEvents === 100, 'counters must survive restarts');",
+    "    expect(reloaded.getSnapshot().en?.catalogEvents === 100, 'counters must survive restarts');",
     "    reloaded.reset();",
     "    expect(Object.keys(reloaded.getSnapshot()).length === 0, 'reset must zero the counters');",
     "  } finally {",
