@@ -307,8 +307,17 @@ export class ProviderControlPlaneService {
     };
     const fromConfig = String(configModels[provider] || '').trim();
     if (fromConfig) return fromConfig;
-    const fromEngine = readProviderRuntimeModel(provider).trim();
-    return fromEngine || null;
+    try {
+      const fromEngine = readProviderRuntimeModel(provider).trim();
+      return fromEngine || null;
+    } catch (error: unknown) {
+      // The model picker is a read-only snapshot. A provider without a
+      // declared default is reported as "no model" (null), not as a crash.
+      if (error && typeof error === 'object' && (error as { code?: unknown }).code === 'MODEL_REQUIRED') {
+        return null;
+      }
+      throw error;
+    }
   }
 
   public resolveSelection(rawTarget: string): ProviderControlPlaneSelection | null {

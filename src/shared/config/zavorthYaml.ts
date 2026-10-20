@@ -14,6 +14,39 @@ export const ProviderSettingsSchema = z.object({
 export type ProviderSettings = z.infer<typeof ProviderSettingsSchema>;
 
 /**
+ * Explicit provider selection declaration.
+ *
+ * Short form:  "agnes-ai/agnes-2.5-pro"
+ * Long form:   { provider: "agnes-ai", model: "agnes-2.5-pro" }
+ *
+ * The provider-only form ("agnes-ai") is allowed and resolves the provider's
+ * declared default model; it fails with MODEL_REQUIRED when none is declared.
+ */
+export const ProviderOperationSchema = z.enum([
+  'text',
+  'image',
+  'video',
+  'speech',
+  'transcription',
+  'music',
+  'embedding',
+]);
+
+export type ProviderOperationYaml = z.infer<typeof ProviderOperationSchema>;
+
+export const ProviderSelectionSchema = z.union([
+  z.string().trim().min(1),
+  z
+    .object({
+      provider: z.string().trim().min(1),
+      model: z.string().trim().min(1).optional(),
+    })
+    .strict(),
+]);
+
+export type ProviderSelectionYaml = z.infer<typeof ProviderSelectionSchema>;
+
+/**
  * Explicit Memory Dreaming phases (light / deep / REM) under `memory.dreaming`.
  * Every field is optional — services resolve defaults per phase.
  */
@@ -54,6 +87,7 @@ export const ZavorthYamlSchema = z
       .object({
         provider: z.string().optional(),
         model: z.string().optional(),
+        providers: z.partialRecord(ProviderOperationSchema, ProviderSelectionSchema).optional(),
         profile: z.string().default('power-user'),
         uiMode: z.string().default('operational'),
         capabilityPolicy: z.string().default('owner_trusted'),
@@ -64,7 +98,7 @@ export const ZavorthYamlSchema = z
       .default({}),
     providers: z
       .object({
-        default: z.string().default('auto'),
+        default: z.string().optional(),
         model: z.string().optional(),
         echoFallbackOrder: z.array(z.string()).default([]),
         settings: z.record(z.string(), ProviderSettingsSchema).default({}),
@@ -341,8 +375,11 @@ export function loadZavorthYaml(projectRoot?: string): ZavorthYamlConfig {
         cachedConfig = parsed;
         cachedRoot = root;
         return parsed;
-      } catch {
-        // Fall back gracefully to defaults if the file cannot be parsed
+      } catch (error: unknown) {
+        // Do not fail silently: an invalid selection must be visible, even
+        // though the rest of the file falls back to schema defaults.
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn(`[zavorthYaml] Failed to parse '${filePath}'. Falling back to defaults. ${message}`);
         break;
       }
     }

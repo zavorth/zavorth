@@ -91,10 +91,27 @@ export class ProviderRuntimeConfigUnavailableError extends Error {
 
 /**
  * Shallow mirror of the `ZavorthYamlConfig` slice the provider resolution
- * ladder reads (agent/provider pins and the providers default route).
+ * ladder reads (agent/provider pins, per-operation selections and the legacy
+ * providers default route).
  */
+export type ZavorthYamlOperationSelection =
+  | string
+  | {
+      provider: string;
+      model?: string;
+    };
+
 export type ZavorthYamlRuntimeConfigSlice = {
-  agent?: { provider?: string; model?: string };
+  agent?: {
+    provider?: string;
+    model?: string;
+    providers?: Partial<
+      Record<
+        'text' | 'image' | 'video' | 'speech' | 'transcription' | 'music' | 'embedding',
+        ZavorthYamlOperationSelection
+      >
+    >;
+  };
   providers?: { default?: string };
 };
 

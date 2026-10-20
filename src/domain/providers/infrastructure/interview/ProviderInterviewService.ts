@@ -26,6 +26,7 @@ import { ProviderAuthoringService } from '../authoring/ProviderAuthoringService.
 import { updateProviderInZavorthYaml } from '../../../../config/zavorthYaml.js';
 import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 import { ProviderFactory } from '../../../../providers/ProviderFactory.js';
+import { ProviderSelectionError } from '../../application/services/ProviderOperationSelection.js';
 import {
   createSurfaceResponse,
   type SurfaceResponse,
@@ -103,7 +104,13 @@ export class ProviderInterviewService {
 
     // 2. Happy Path: Fully OpenAI-compatible
     if (probeResult.observation === 'okCompatible' && !input.forceInterview) {
-      this.registerOpenAiCompatibleProvider(providerId, cleanBaseUrl, apiKey, defaultModel, input.projectRoot);
+      this.registerOpenAiCompatibleProvider(
+        providerId,
+        cleanBaseUrl,
+        apiKey,
+        this.resolveDiscoveredModel(defaultModel, probeResult.discoveredModels),
+        input.projectRoot,
+      );
 
       const session: ProviderInterviewSession = {
         id: crypto.randomUUID(),
@@ -337,11 +344,23 @@ export class ProviderInterviewService {
 
     if (choice.actionType === 'delegate_authoring') {
       session.status = 'compiling';
+      const previousModel = [...session.appliedPatches]
+        .reverse()
+        .find((patch) => Boolean(patch.defaultModel?.trim()))?.defaultModel;
+      const authoringModel = validatedPatch.defaultModel?.trim() || previousModel?.trim();
+      if (!authoringModel) {
+        throw new ProviderSelectionError(
+          'MODEL_REQUIRED',
+          `Provider authoring for '${session.providerId}' needs an explicit model. ` +
+          'Answer the model prompt or set the model before delegating authoring.',
+          { providerId: session.providerId },
+        );
+      }
       const authorRes = await this.authoringService.authorProvider({
         providerId: session.providerId,
         baseUrl: session.baseUrl,
         apiKey: session.apiKey,
-        defaultModel: validatedPatch.defaultModel || 'default',
+        defaultModel: authoringModel,
       });
 
       const message = authorRes.registered
@@ -407,7 +426,7 @@ export class ProviderInterviewService {
         session.providerId,
         session.baseUrl,
         session.apiKey,
-        validatedPatch.defaultModel,
+        this.resolveDiscoveredModel(validatedPatch.defaultModel, probeResult.discoveredModels),
         options.projectRoot,
       );
 
@@ -543,6 +562,23 @@ export class ProviderInterviewService {
     });
   }
 
+  /**
+   * An explicit model always wins. A single discovered model is unambiguous
+   * and can be adopted; several discovered models are not a default, so the
+   * caller must ask the operator instead of silently taking the first one.
+   */
+  private resolveDiscoveredModel(
+    explicitModel: string | undefined,
+    discoveredModels: string[] | undefined,
+  ): string | undefined {
+    const explicit = String(explicitModel || '').trim();
+    if (explicit) {
+      return explicit;
+    }
+    const discovered = (discoveredModels ?? []).map((model) => model.trim()).filter(Boolean);
+    return discovered.length === 1 ? discovered[0] : undefined;
+  }
+
   private registerOpenAiCompatibleProvider(
     providerId: string,
     baseUrl: string,
@@ -550,12 +586,20 @@ export class ProviderInterviewService {
     defaultModel?: string,
     projectRoot?: string,
   ): void {
+    const modelId = String(defaultModel || '').trim();
+    if (!modelId) {
+      throw new ProviderSelectionError(
+        'MODEL_REQUIRED',
+        `Provider '${providerId}' needs an explicit default model before it can be registered.`,
+        { providerId },
+      );
+    }
     updateProviderInZavorthYaml(
       providerId,
       {
         baseUrl,
         apiKey,
-        defaultModel: defaultModel || 'default',
+        defaultModel: modelId,
       },
       projectRoot,
     );
@@ -565,7 +609,7 @@ export class ProviderInterviewService {
       name: providerId,
       baseUrl,
       apiKeyEnv: `${providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`,
-      defaultModel: defaultModel || 'default',
+      defaultModel: modelId,
     });
   }
 }

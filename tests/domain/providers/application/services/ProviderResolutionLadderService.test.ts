@@ -52,13 +52,13 @@ describe('ProviderResolutionLadderService', () => {
 
     const resolved = ladder.resolveProvider({
       agentProfileProvider: 'anthropic',
-      agentProfileModel: 'claude-3-7-sonnet',
+      agentProfileModel: 'claude-3-5-sonnet-latest',
       env,
       cwd: '/non-existent-path-for-yaml',
     });
 
     expect(resolved.providerId).toBe('anthropic');
-    expect(resolved.modelId).toBe('claude-3-7-sonnet');
+    expect(resolved.modelId).toBe('claude-3-5-sonnet-latest');
     expect(resolved.source).toBe('profile');
     expect(resolved.apiKey).toBe('sk-ant-test');
   });
@@ -88,8 +88,9 @@ describe('ProviderResolutionLadderService', () => {
       LLM_PROVIDER: 'ollama',
     };
 
-    const resolved = ladder.resolveProvider({ env });
+    const resolved = ladder.resolveProvider({ env, cliModel: 'llama3.2' });
     expect(resolved.providerId).toBe('ollama');
+    expect(resolved.modelId).toBe('llama3.2');
     expect(resolved.source).toBe('env');
   });
 
