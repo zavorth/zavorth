@@ -522,7 +522,7 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "`zavorth backup create`를 실행하여 스냅샷을 만드세요.",
-      "channelsHint": "`zavorth channels <이름> pair`를 실행하여 채널을 페어링하세요.",
+      "channelsHint": "`zavorth channels <name> pair`를 실행하여 채널을 페어링하세요.",
       "channelsStatus": "채널 목록은 기본 `zavorth channels` 경로에서 제공됩니다.",
       "chatHint": "`zavorth chat`를 실행하여 터미널 채팅을 시작하세요.",
       "chatStatus": "대화형 채팅 세션은 에이전트 런타임이 시작합니다.",
@@ -532,7 +532,7 @@ export const ko: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "문서 생성은 docs 서비스가 처리합니다.",
       "doctorHint": "`zavorth doctor`를 실행하여 상태, 네트워크, 데이터베이스를 검사하세요.",
       "doctorStatus": "전체 시스템 진단은 기본 `zavorth doctor` 경로에서 제공됩니다.",
-      "helpHint": "`zavorth <명령>`을 실행하거나 채팅에서 /를 누르세요.",
+      "helpHint": "`zavorth <command>`을 실행하거나 채팅에서 /를 누르세요.",
       "installHint": "`zavorth install plugins` 또는 `zavorth install skills`를 실행하여 추가 기능을 관리하세요.",
       "memoryHint": "메모리 검색과 검사는 mnemos 서비스가 처리합니다.",
       "networkHint": "메시 노드, 위성, DNS가 여기서 검사됩니다.",

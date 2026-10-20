@@ -521,7 +521,7 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "執行 `zavorth backup create` 以建立快照。",
-      "channelsHint": "執行 `zavorth channels <名稱> pair` 以配對頻道。",
+      "channelsHint": "執行 `zavorth channels <name> pair` 以配對頻道。",
       "channelsStatus": "頻道清單由原生路徑 `zavorth channels` 提供。",
       "chatHint": "執行 `zavorth chat` 以啟動終端機聊天。",
       "chatStatus": "互動式聊天工作階段由代理人執行階段啟動。",
@@ -531,7 +531,7 @@ export const zhHant: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "文件生成由 docs 服務處理。",
       "doctorHint": "執行 `zavorth doctor` 以檢查健康、網路和資料庫。",
       "doctorStatus": "完整的系統診斷由原生路徑 `zavorth doctor` 提供。",
-      "helpHint": "執行 `zavorth <命令>` 或在聊天中按 /。",
+      "helpHint": "執行 `zavorth <command>` 或在聊天中按 /。",
       "installHint": "執行 `zavorth install plugins` 或 `zavorth install skills` 以管理附加元件。",
       "memoryHint": "記憶體搜尋與檢查由 mnemos 服務處理。",
       "networkHint": "網格節點、衛星和 DNS 在這裡檢查。",

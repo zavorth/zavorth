@@ -521,7 +521,7 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Chạy `zavorth backup create` để tạo bản sao lưu.",
-      "channelsHint": "Chạy `zavorth channels <tên> pair` để ghép một kênh.",
+      "channelsHint": "Chạy `zavorth channels <name> pair` để ghép một kênh.",
       "channelsStatus": "Danh mục kênh được cung cấp bởi đường dẫn gốc `zavorth channels`.",
       "chatHint": "Chạy `zavorth chat` để khởi động giao diện chat terminal.",
       "chatStatus": "Phiên chat tương tác được khởi động bởi runtime tác nhân.",
@@ -531,7 +531,7 @@ export const vi: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Việc tạo tài liệu do dịch vụ docs đảm nhiệm.",
       "doctorHint": "Chạy `zavorth doctor` để kiểm tra sức khỏe, mạng và cơ sở dữ liệu.",
       "doctorStatus": "Chẩn đoán hệ thống đầy đủ được cung cấp bởi đường dẫn gốc `zavorth doctor`.",
-      "helpHint": "Chạy `zavorth <lệnh>` hoặc nhấn / trong chat.",
+      "helpHint": "Chạy `zavorth <command>` hoặc nhấn / trong chat.",
       "installHint": "Chạy `zavorth install plugins` hoặc `zavorth install skills` để quản lý tiện ích.",
       "memoryHint": "Tìm kiếm và kiểm tra bộ nhớ do dịch vụ mnemos đảm nhiệm.",
       "networkHint": "Các nút lưới, vệ tinh và DNS được kiểm tra tại đây.",

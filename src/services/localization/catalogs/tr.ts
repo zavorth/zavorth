@@ -520,7 +520,7 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Anlık görüntü oluşturmak için `zavorth backup create` çalıştırın.",
-      "channelsHint": "Bir kanalı eşleştirmek için `zavorth channels <ad> pair` çalıştırın.",
+      "channelsHint": "Bir kanalı eşleştirmek için `zavorth channels <name> pair` çalıştırın.",
       "channelsStatus": "Kanal listesi yerel `zavorth channels` yolu tarafından sağlanır.",
       "chatHint": "Terminal sohbetini başlatmak için `zavorth chat` çalıştırın.",
       "chatStatus": "Etkileşimli sohbet oturumu ajan çalışma zamanı tarafından başlatılır.",
@@ -530,7 +530,7 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Belgelendirme oluşturma docs hizmeti tarafından yapılır.",
       "doctorHint": "Sağlık, ağ ve veritabanı kontrolleri için `zavorth doctor` çalıştırın.",
       "doctorStatus": "Tam sistem tanılama yerel `zavorth doctor` yolu tarafından sağlanır.",
-      "helpHint": "`zavorth <komut>` çalıştırın veya sohbette / tuşuna basın.",
+      "helpHint": "`zavorth <command>` çalıştırın veya sohbette / tuşuna basın.",
       "installHint": "Eklentileri yönetmek için `zavorth install plugins` veya `zavorth install skills` çalıştırın.",
       "memoryHint": "Bellek arama ve incelemesi mnemos hizmeti tarafından yapılır.",
       "networkHint": "Ağ düğümleri, uydular ve DNS burada incelenir.",

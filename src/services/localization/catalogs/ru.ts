@@ -522,7 +522,7 @@ export const ru: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Выполните `zavorth backup create`, чтобы создать снимок.",
-      "channelsHint": "Выполните `zavorth channels <имя> pair`, чтобы связать канал.",
+      "channelsHint": "Выполните `zavorth channels <name> pair`, чтобы связать канал.",
       "channelsStatus": "Список каналов предоставляется собственным путём `zavorth channels`.",
       "chatHint": "Выполните `zavorth chat`, чтобы запустить терминальный чат.",
       "chatStatus": "Интерактивный сеанс чата запускается средой агента.",
@@ -532,7 +532,7 @@ export const ru: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Генерация документации выполняется службой docs.",
       "doctorHint": "Выполните `zavorth doctor` для проверок здоровья, сети и базы данных.",
       "doctorStatus": "Полная диагностика системы предоставляется собственным путём `zavorth doctor`.",
-      "helpHint": "Выполните `zavorth <команда>` или нажмите / в чате.",
+      "helpHint": "Выполните `zavorth <command>` или нажмите / в чате.",
       "installHint": "Выполните `zavorth install plugins` или `zavorth install skills` для управления дополнениями.",
       "memoryHint": "Поиск и осмотр памяти выполняются службой mnemos.",
       "networkHint": "Узлы сети, спутники и DNS проверяются здесь.",

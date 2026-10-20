@@ -522,7 +522,7 @@ export const bn: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "স্ন্যাপশট তৈরির জন্য `zavorth backup create` চালান।",
-      "channelsHint": "চ্যানেল পেয়ার করতে `zavorth channels <নাম> pair` চালান।",
+      "channelsHint": "চ্যানেল পেয়ার করতে `zavorth channels <name> pair` চালান।",
       "channelsStatus": "চ্যানেল তালিকা নেটিভ `zavorth channels` পথ দ্বারা সরবরাহ করা হয়।",
       "chatHint": "টার্মিনাল চ্যাট সারফেস শুরু করতে `zavorth chat` চালান।",
       "chatStatus": "ইন্টারঅ্যাক্টিভ চ্যাট সেশন এজেন্ট রানটাইম দ্বারা শুরু হয়।",
@@ -532,7 +532,7 @@ export const bn: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "ডকুমেন্টেশন জেনারেশন docs সার্ভিস দ্বারা পরিচালিত।",
       "doctorHint": "স্বাস্থ্য, নেটওয়ার্ক এবং ডেটাবেস চেকের জন্য `zavorth doctor` চালান।",
       "doctorStatus": "সম্পূর্ণ সিস্টেম ডায়গনস্টিকস নেটিভ `zavorth doctor` পথ দ্বারা সরবরাহ করা হয়।",
-      "helpHint": "`zavorth <কমান্ড>` চালান বা চ্যাটে / চাপুন।",
+      "helpHint": "`zavorth <command>` চালান বা চ্যাটে / চাপুন।",
       "installHint": "অ্যাড-অন ম্যানেজ করতে `zavorth install plugins` বা `zavorth install skills` চালান।",
       "memoryHint": "মেমরি সার্চ এবং পরিদর্শন mnemos সার্ভিস দ্বারা পরিচালিত।",
       "networkHint": "মেশ নোডস, স্যাটেলাইট এবং DNS এখানে পরীক্ষা করা হয়।",

@@ -521,7 +521,7 @@ export const ar: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "شغّل `zavorth backup create` لإنشاء نسخة.",
-      "channelsHint": "شغّل `zavorth channels <الاسم> pair` لإقران قناة.",
+      "channelsHint": "شغّل `zavorth channels <name> pair` لإقران قناة.",
       "channelsStatus": "يُقدَّم مخزون القنوات عبر المسار الأصلي `zavorth channels`.",
       "chatHint": "شغّل `zavorth chat` لبدء سطح الدردشة في الطرفية.",
       "chatStatus": "تُبدأ جلسة الدردشة التفاعلية بواسطة بيئة تشغيل الوكيل.",
@@ -531,7 +531,7 @@ export const ar: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "يتم توليد التوثيق عبر خدمة docs.",
       "doctorHint": "شغّل `zavorth doctor` لفحوص الصحة والشبكة وقاعدة البيانات.",
       "doctorStatus": "يُقدَّم التشخيص الكامل عبر المسار الأصلي `zavorth doctor`.",
-      "helpHint": "شغّل `zavorth <الأمر>` أو اضغط / داخل الدردشة.",
+      "helpHint": "شغّل `zavorth <command>` أو اضغط / داخل الدردشة.",
       "installHint": "شغّل `zavorth install plugins` أو `zavorth install skills` لإدارة الإضافات.",
       "memoryHint": "يتم البحث والفحص في الذاكرة عبر خدمة mnemos.",
       "networkHint": "يتم فحص عقد الشبكة والأقمار وDNS هنا.",

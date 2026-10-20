@@ -514,7 +514,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Kör `zavorth backup create` för att skapa en säkerhetskopia.",
-      "channelsHint": "Kör `zavorth channels <namn> pair` för att parkoppla en kanal.",
+      "channelsHint": "Kör `zavorth channels <name> pair` för att parkoppla en kanal.",
       "channelsStatus": "Kanalöversikten levereras via den inbyggda `zavorth channels`-vägen.",
       "chatHint": "Kör `zavorth chat` för att starta terminalchatten.",
       "chatStatus": "Den interaktiva chattsessionen startas av agentkörningen.",
@@ -524,7 +524,7 @@ export const sv: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Dokumentationsgenerering hanteras av docs-tjänsten.",
       "doctorHint": "Kör `zavorth doctor` för hälsa-, nätverks- och databaskontroller.",
       "doctorStatus": "Fullständig systemdiagnostik levereras via den inbyggda `zavorth doctor`-vägen.",
-      "helpHint": "Kör `zavorth <kommando>` eller tryck på / i chatten.",
+      "helpHint": "Kör `zavorth <command>` eller tryck på / i chatten.",
       "installHint": "Kör `zavorth install plugins` eller `zavorth install skills` för att hantera tillägg.",
       "memoryHint": "Minnessökning och -inspektion hanteras av mnemos-tjänsten.",
       "networkHint": "Mesh-noder, satelliter och DNS inspekteras här.",

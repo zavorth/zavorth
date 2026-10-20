@@ -520,7 +520,7 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
     },
     "panel": {
       "backupHint": "Suorita `zavorth backup create` luodaksesi varmuuskopion.",
-      "channelsHint": "Suorita `zavorth channels <nimi> pair` parittaaksesi kanavan.",
+      "channelsHint": "Suorita `zavorth channels <name> pair` parittaaksesi kanavan.",
       "channelsStatus": "Kanavaluettelo tarjoaa natiivi `zavorth channels` -polku.",
       "chatHint": "Suorita `zavorth chat` käynnistääksesi päätteen keskustelun.",
       "chatStatus": "Istunnon käynnistää agentin ajoaika.",
@@ -530,7 +530,7 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
       "docsHint": "Dokumentaation luonnista vastaa docs-palvelu.",
       "doctorHint": "Suorita `zavorth doctor` terveys-, verkko- ja tietokantatarkistuksiin.",
       "doctorStatus": "Täyden järjestelmädiagnostiikan tarjoaa natiivi `zavorth doctor` -polku.",
-      "helpHint": "Suorita `zavorth <komento>` tai paina / keskustelussa.",
+      "helpHint": "Suorita `zavorth <command>` tai paina / keskustelussa.",
       "installHint": "Suorita `zavorth install plugins` tai `zavorth install skills` hallitaksesi lisäosia.",
       "memoryHint": "Muistin haun ja tarkastelun hoitaa mnemos-palvelu.",
       "networkHint": "Verkon solmuja, satelliitteja ja DNS:ää tarkastellaan täällä.",
