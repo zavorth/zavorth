@@ -205,12 +205,20 @@ Ordered by dependency. Each step is independently shippable.
 
 ## 4. Related defect found during the audit (fixed in Phase 3)
 
-`src/domain/providers/application/services/ProviderRuntimeClientFactory.ts:59-66`
+`src/domain/providers/application/services/ProviderRuntimeClientFactory.ts:59-68`
 resolved the credential with `store.getSecret(resolved.providerId)` — the
 provider **id** was passed where a vault **reference** is expected, so the lookup
 always resolved to "no credential" (and `openai` providers failed with
 `missing_key`). The reference now travels from `ProviderConfig.secretRef`
-(`src/domain/providers/application/services/ModelSelectionService.ts:161-166`)
+(`src/domain/providers/application/services/ModelSelectionService.ts:165`)
 through `ResolvedProviderRuntime` / `ResolvedProviderRuntimeRoute` into the
 invoker. Covered by
 `tests/domain/providers/application/services/ProviderRuntimeClientFactory.test.ts`.
+
+The same audit surfaced a second gap: the module-level `getProviderSettings`
+(the runtime port / provider ladder / CLI doctor path) resolved env only, so a
+vault-backed provider would have been reported as credential-less. It now
+resolves persisted references too
+(`src/shared/config/sections/providerConfig.ts:197-243`), while the boot-time
+snapshots stay env-only so the `config` <-> `Database` require cycle is not
+reopened.
