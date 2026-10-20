@@ -1,6 +1,6 @@
-import { logger } from '../../../../logger.js';
-import type { RuntimeCapabilityBootContext } from '../../../../contracts/runtime/RuntimeCapabilityDescriptor.js';
-import type { WhatsAppGateway } from './whatsapp/WhatsAppGateway.js';
+import { logger } from '../../../../../logger.js';
+import type { RuntimeCapabilityBootContext } from '../../../../../contracts/runtime/RuntimeCapabilityDescriptor.js';
+import type { WhatsAppGateway } from '../whatsapp/WhatsAppGateway.js';
 
 export type WhatsAppBridgeAutostartLog = RuntimeCapabilityBootContext['log'];
 
@@ -34,7 +34,7 @@ export async function startWhatsAppBridgeSupervisorSidecar(
     if (!baileysProvider || !autoBridge) {
       return;
     }
-    const { getWhatsAppBridgeSupervisor } = await import('../../../../domain/channels/infrastructure/plugins/WhatsAppBridgeRuntime.js');
+    const { getWhatsAppBridgeSupervisor } = await import('../../../../../domain/channels/infrastructure/plugins/whatsapp/WhatsAppBridgeRuntime.js');
     const supervisor = getWhatsAppBridgeSupervisor(process.cwd());
     const started = await supervisor.start();
     log(
@@ -74,7 +74,7 @@ export async function startWhatsAppBridgeInboundPoller(input: {
       return;
     }
     const { getWhatsAppBridgeSupervisor, getWhatsAppBridgeInboundPoller } = await import(
-      '../../../../domain/channels/infrastructure/plugins/WhatsAppBridgeRuntime.js'
+      '../../../../../domain/channels/infrastructure/plugins/whatsapp/WhatsAppBridgeRuntime.js'
     );
     const supervisor = getWhatsAppBridgeSupervisor(process.cwd());
     const poller = getWhatsAppBridgeInboundPoller({

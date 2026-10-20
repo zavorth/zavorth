@@ -239,9 +239,9 @@ export class PhysicalAdapterRegistry {
       const calendar = new LiveCaldavCalendarAdapter(entry.config as never);
       return { mailbox: null, calendar, channel: null, watcherStop: null };
     }
-    const { BaileysWhatsAppChannelAdapter } = await import('../../../../../domain/channels/infrastructure/transports/whatsapp/BaileysWhatsAppChannelAdapter.js');
+    const { BaileysWhatsAppChannelAdapter } = await import('../../../../../domain/channels/infrastructure/plugins/whatsapp/BaileysWhatsAppChannelAdapter.js');
     const { GatewayEventBus } = await import('../../../../../gateways/events/GatewayEventBus.js');
-    const { ChannelPolicyManager } = await import('../../../../../channels/policies/ChannelPolicyManager.js');
+    const { ChannelPolicyManager } = await import('../../../../../domain/channels/application/policies/ChannelPolicyManager.js');
     const bus = new GatewayEventBus();
     const policy = new ChannelPolicyManager();
     const channel = new BaileysWhatsAppChannelAdapter(bus, policy, entry.config as never);

@@ -13,7 +13,7 @@ import {
   getExternalExecutorAgentId,
   getExternalMetadataValue,
   isExternalPathAccessRequiredError,
-} from '../../../../../channels/commands/ExternalExecutorIdentity.js';
+} from '../../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
 
 export type TelegramCommandToken = {
   commandType: string;

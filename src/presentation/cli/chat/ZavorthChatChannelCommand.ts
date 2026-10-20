@@ -16,7 +16,7 @@ import type {
 import { renderSurfaceResponseForTarget } from '../../../domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { TerminalPanel } from '../presentation/TerminalPanel.js';
-import { CliChannelAdapter } from '../../../gateways/channels/cli/CliChannelAdapter.js';
+import { CliChannelAdapter } from '../../../domain/channels/infrastructure/adapters/CliChannelAdapter.js';
 import { GatewayEventBus } from '../../../gateways/events/GatewayEventBus.js';
 
 let sharedCentralRuntime: CentralChannelRuntimeService | null = null;

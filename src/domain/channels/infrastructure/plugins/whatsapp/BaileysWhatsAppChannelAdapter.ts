@@ -6,8 +6,8 @@ import type { GatewayEventBus } from '../../../../../gateways/events/GatewayEven
 import {
   buildInboundChannelEvent,
   extractChannelMeshReplyEvent,
-} from '../../../../../channels/contracts/ChannelMessageContract.js';
-import { ChannelPolicyManager } from '../../../../../channels/policies/ChannelPolicyManager.js';
+} from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
+import { ChannelPolicyManager } from '../../../../../domain/channels/application/policies/ChannelPolicyManager.js';
 import { SecurityAuditLogger } from '../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../../../../storage/LogRepository.js';
 import { logger } from '../../../../../logger.js';

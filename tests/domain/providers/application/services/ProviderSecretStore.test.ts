@@ -75,4 +75,15 @@ describe('ProviderSecretStore Security Tests', () => {
     const retrieved = await store.getSecret(result.secretRef);
     expect(retrieved).toBe(testSecret);
   });
+
+  it('resolves the secret synchronously via getSecretSync for the runtime boundary', async () => {
+    const saved = await store.saveSecret(testProviderId, testSecret);
+
+    const syncValue = store.getSecretSync(saved.secretRef);
+    expect(syncValue).toBe(testSecret);
+
+    // Unknown refs resolve to null (fail-closed), never throw.
+    expect(store.getSecretSync('00000000-0000-4000-8000-000000000000')).toBeNull();
+    expect(store.getSecretSync('')).toBeNull();
+  });
 });

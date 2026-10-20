@@ -53,6 +53,10 @@ import { logger } from '../logger.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
+// Compile-time type seam: the surface-runtime factory composition speaks the
+// primary gateway's concrete surface (getExecutionController, getOpsController,
+// the decision-spine port). Type-only — zero runtime coupling (documented in
+// the P8/S2 end-state gate as the bootstrap composition seam).
 import type { BotGateway } from '../domain/channels/infrastructure/plugins/telegram/BotGateway.js';
 import type { MessageChannel } from '../contracts/PlatformContract.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';

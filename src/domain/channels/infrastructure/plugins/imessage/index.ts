@@ -1,2 +1,2 @@
-export * from '../../../../../gateways/channels/imessage/IMessageGateway.js';
-export * from '../../../../../gateways/channels/imessage/IMessageMacBridgeAdapter.js';
+export * from '../../../../../domain/channels/infrastructure/plugins/imessage/IMessageGateway.js';
+export * from '../../../../../domain/channels/infrastructure/plugins/imessage/IMessageMacBridgeAdapter.js';

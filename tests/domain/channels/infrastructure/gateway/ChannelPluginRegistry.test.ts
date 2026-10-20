@@ -3,10 +3,6 @@ import {
   getChannelPluginRegistry,
   resetChannelPluginRegistry,
 } from '../../../../../src/domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
-import {
-  clearChannelGatewayModules,
-  registerChannelGatewayModule,
-} from '../../../../../src/domain/channels/infrastructure/gateway/ChannelGatewayModuleRegistry.js';
 import { defineChannelPlugin } from '../../../../../src/domain/channels/application/plugins/defineChannelPlugin.js';
 import { parseChannelPluginCatalog } from '../../../../../src/domain/channels/application/plugins/ChannelPluginCatalogContract.js';
 import type { ChannelPluginModule } from '../../../../../src/domain/channels/application/plugins/ChannelPluginContract.js';
@@ -45,7 +41,6 @@ describe('ChannelPluginRegistry (P8/S0 unified registry)', () => {
   let registry: ChannelPluginRegistry;
 
   beforeEach(() => {
-    clearChannelGatewayModules();
     resetChannelPluginRegistry();
     registry = new ChannelPluginRegistry();
   });
@@ -53,25 +48,6 @@ describe('ChannelPluginRegistry (P8/S0 unified registry)', () => {
   it('registers a full plugin and rejects duplicates (fail-closed identity)', () => {
     registry.registerChannelPlugin(makePlugin('alpha'));
     expect(() => registry.registerChannelPlugin(makePlugin('alpha'))).toThrow(/already registered/);
-  });
-
-  it('adopts legacy gateway modules as the transitions tier', () => {
-    registerChannelGatewayModule({ id: 'LegacyChannel', createGateway: () => ({}), isConfigured: () => false });
-    const adopted = registry.adoptLegacyChannelGatewayModules();
-    expect(adopted).toBe(1);
-    const registration = registry.resolveChannelPlugin('legacychannel');
-    expect(registration?.tier).toBe('legacy');
-    expect(registration?.manifest).toBeNull();
-    expect(registration?.hasSurfaceGateway).toBe(false);
-  });
-
-  it('prefers a full plugin over a legacy twin with the same id', () => {
-    registry.registerChannelPlugin(makePlugin('alpha', { createSurfaceGateway: () => ({ surface: true }) }));
-    registerChannelGatewayModule({ id: 'alpha', createGateway: () => ({}), isConfigured: () => false });
-    registry.adoptLegacyChannelGatewayModules();
-    const registration = registry.resolveChannelPlugin('alpha');
-    expect(registration?.tier).toBe('plugin');
-    expect(registration?.manifest).not.toBeNull();
   });
 
   it('fails the catalog load on duplicate entries', () => {
@@ -133,14 +109,28 @@ describe('ChannelPluginRegistry (P8/S0 unified registry)', () => {
   });
 
   it('reports configured=false when the configuration predicate throws', () => {
-    registerChannelGatewayModule({
-      id: 'explosive',
-      createGateway: () => ({}),
-      isConfigured: () => {
-        throw new Error('config exploded');
+    registry.registerChannelPlugin(defineChannelPlugin({
+      manifest: {
+        id: 'explosive',
+        label: 'Explosive',
+        manifestVersion: 1,
+        capabilities: {
+          sendMessage: true,
+          editMessages: false,
+          reactToMessages: false,
+          interactiveApprovals: false,
+          mediaAttachments: false,
+          webhookIngress: false,
+          sessionManagement: false,
+        },
       },
-    });
-    registry.adoptLegacyChannelGatewayModules();
+      module: {
+        createGateway: () => ({}),
+        isConfigured: () => {
+          throw new Error('config exploded');
+        },
+      },
+    }));
     registry.loadChannelPluginCatalog(catalog([{ id: 'explosive', primary: true }]));
     expect(registry.resolveChannelPlugin('explosive')?.configured).toBe(false);
   });

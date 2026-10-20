@@ -1,6 +1,6 @@
 import { logger } from '../../../../../../logger.js';
 import { Bot } from 'grammy';
-import { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
+import { ChannelCommandParser } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { AudioHandler } from '../AudioHandler.js';
 import { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';

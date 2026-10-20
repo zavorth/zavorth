@@ -1,2 +1,2 @@
-export * from '../../../../../gateways/channels/teams/TeamsGateway.js';
-export * from '../../../../../gateways/channels/teams/TeamsChannelAdapter.js';
+export * from '../../../../../domain/channels/infrastructure/plugins/teams/TeamsGateway.js';
+export * from '../../../../../domain/channels/infrastructure/plugins/teams/TeamsChannelAdapter.js';

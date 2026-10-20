@@ -23,7 +23,7 @@ import {
   ChannelCapabilityEvidenceStore,
   type ChannelCapabilityDriftReport,
   type ResolvedChannelAffordance,
-} from '../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+} from '../../../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 
 type Runtime = {
   now?: () => Date;

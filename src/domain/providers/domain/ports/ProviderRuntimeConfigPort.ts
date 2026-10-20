@@ -120,6 +120,10 @@ export type ZavorthProviderRuntimeSettings = {
   apiKey?: string;
   keyPool?: string[];
   baseUrl?: string;
+  /** Persisted vault reference (resolved to `apiKey` at the config boundary). */
+  secretRef?: string;
+  /** Persisted vault references (resolved to `keyPool` at the config boundary). */
+  keyPoolRefs?: string[];
 };
 
 type ConfigRoot = {

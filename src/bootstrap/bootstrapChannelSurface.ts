@@ -29,7 +29,6 @@ export async function startZavorthControlSurface(
   await loadChannelGatewayModules();
 
   const registry = getChannelPluginRegistry();
-  registry.adoptLegacyChannelGatewayModules();
   const undeclared = registry.listUndeclaredPluginIds();
   if (undeclared.length > 0) {
     logger.warn(

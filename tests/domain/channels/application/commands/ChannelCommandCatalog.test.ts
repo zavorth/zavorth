@@ -5,14 +5,14 @@ import {
   isKnownCommand,
   resolveCommandAlias,
   type CommandSection,
-} from '../../../../../src/channels/commands/ChannelCommandCatalog';
+} from '../../../../../src/domain/channels/application/commands/ChannelCommandCatalog';
 import {
   EXTERNAL_EXECUTOR_COMMAND,
   LEGACY_EXTERNAL_COMMAND,
   LEGACY_EXTERNAL_REVIEW_COMMAND,
   LEGACY_EXTERNAL_SHORT_COMMAND,
-} from '../../../../../src/channels/commands/ExternalExecutorIdentity';
-import { ChannelCommandParser } from '../../../../../src/channels/commands/ChannelCommandParser';
+} from '../../../../../src/domain/channels/application/commands/ExternalExecutorIdentity';
+import { ChannelCommandParser } from '../../../../../src/domain/channels/application/commands/ChannelCommandParser';
 
 describe('ChannelCommandCatalog', () => {
   describe('alias resolution chain', () => {

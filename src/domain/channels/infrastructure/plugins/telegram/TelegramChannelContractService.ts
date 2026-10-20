@@ -2,7 +2,7 @@ import type { Context } from 'grammy';
 import {
   ChannelPolicyManager,
   type ChannelAccessPolicy,
-} from '../../../../../channels/policies/ChannelPolicyManager.js';
+} from '../../../../../domain/channels/application/policies/ChannelPolicyManager.js';
 import type { MessageTransportKind } from '../../../../../contracts/IMessageBroker.js';
 
 export type TelegramChannelContract = {

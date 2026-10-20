@@ -5,14 +5,46 @@
  */
 
 import { config } from '../../../../../config/index.js';
-import { TeamsGateway } from '../../../../../gateways/channels/teams/TeamsGateway.js';
-import { teamsDescriptor } from '../channelDescriptorCatalog.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { TeamsGateway } from '../../../../../domain/channels/infrastructure/plugins/teams/TeamsGateway.js';
+import { teamsDescriptor } from '../../gateway/channelDescriptorCatalog.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelGatewayModule({
+registerChannelPlugin(defineChannelPlugin({
+  manifest: {
+    "id": "teams",
+    "manifestVersion": 1,
+    "label": "Microsoft Teams",
+    "capabilities": {
+      "sendMessage": true,
+      "editMessages": true,
+      "reactToMessages": false,
+      "interactiveApprovals": true,
+      "mediaAttachments": true,
+      "webhookIngress": true,
+      "sessionManagement": false
+    },
+    "limits": {
+      "maxMessageLength": 4000
+    },
+    "credentials": [
+      {
+        "name": "app id",
+        "envRef": "TEAMS_APP_ID",
+        "required": false
+      },
+      {
+        "name": "webhook",
+        "envRef": "TEAMS_WEBHOOK_URL",
+        "required": false
+      }
+    ]
+  },
+  module: {
   id: 'teams',
   descriptor: teamsDescriptor,
   createGateway: (options) => new TeamsGateway(options as never),
   createSurfaceGateway: (context) => new TeamsGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.teamsWebhookUrl || '').trim()),
-});
+  },
+}));

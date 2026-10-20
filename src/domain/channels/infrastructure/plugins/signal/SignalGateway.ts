@@ -5,7 +5,7 @@ import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../
 import { config } from '../../../../../config/index.js';
 import { SignalLiveClient } from '../../../../../adapters/channels/SignalLiveClient.js';
 import { logger } from '../../../../../logger.js';
-import { persistChannelOutboxEnvelope } from '../../../../../channels/contracts/ChannelMessageContract.js';
+import { persistChannelOutboxEnvelope } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { errorMessage } from '../../../../../utils/errorLike.js';
 export interface SignalGatewayLocalMessage {
 

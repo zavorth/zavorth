@@ -28,7 +28,7 @@ import {
 } from '../../../../src/contracts/package/ZavorthPackageManifest.js';
 import { registerChannelPackage } from '../../../../src/providers/plugins/PluginLoader.js';
 import type { ChannelGatewayRegistry } from '../../../../src/gateways/ChannelGatewayRegistry.js';
-import type { ChannelDeliveryLedgerService } from '../../../../src/channels/ledger/ChannelDeliveryLedgerService.js';
+import type { ChannelDeliveryLedgerService } from '../../../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
 
 class MemorySecretStore extends ProviderSecretStore {
   private readonly secrets = new Map<string, string>();

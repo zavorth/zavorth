@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import type { ParsedCommand } from '../../../../../../channels/commands/ChannelCommandParser.js';
+import type { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 
 export type GatewayMemoryCommandRouterDeps = {
   knowledgeController: {

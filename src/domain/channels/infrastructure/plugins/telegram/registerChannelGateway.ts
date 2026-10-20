@@ -7,8 +7,9 @@
 import { config } from '../../../../../config/index.js';
 import { TelegramGateway } from './TelegramGateway.js';
 import { createTelegramSurfaceGateway } from './wiring/telegramChannelWiring.js';
-import { telegramDescriptor } from '../channelDescriptorCatalog.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { telegramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
 // Single-construction seam: the foundation phase (startZavorthControlSurface)
 // constructs the primary surface gateway first; the polymorphic gateway map
@@ -17,7 +18,32 @@ import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModule
 // disappears from the registry scan.
 let constructedSurfaceGateway: ReturnType<typeof createTelegramSurfaceGateway> | null = null;
 
-registerChannelGatewayModule({
+registerChannelPlugin(defineChannelPlugin({
+  manifest: {
+    "id": "telegram",
+    "manifestVersion": 1,
+    "label": "Telegram",
+    "capabilities": {
+      "sendMessage": true,
+      "editMessages": true,
+      "reactToMessages": true,
+      "interactiveApprovals": true,
+      "mediaAttachments": true,
+      "webhookIngress": false,
+      "sessionManagement": true
+    },
+    "limits": {
+      "maxMessageLength": 4096
+    },
+    "credentials": [
+      {
+        "name": "bot token",
+        "envRef": "TELEGRAM_BOT_TOKEN",
+        "required": true
+      }
+    ]
+  },
+  module: {
   id: 'telegram',
   descriptor: telegramDescriptor,
   // Legacy gateway constructors are heterogeneous; the shared options object
@@ -30,4 +56,5 @@ registerChannelGatewayModule({
     return constructedSurfaceGateway;
   },
   isConfigured: () => Boolean(String(config.telegramBotToken || '').trim() && String(config.telegramDefaultChatId || '').trim()),
-});
+  },
+}));

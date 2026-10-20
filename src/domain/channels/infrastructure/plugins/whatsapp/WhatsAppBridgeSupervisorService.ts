@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from '../../../../config/index.js';
+import { config } from '../../../../../config/index.js';
 
 export type WhatsAppBridgeSupervisorStatus = {
   contractVersion: 'zavorth-whatsapp-bridge-supervisor/1';

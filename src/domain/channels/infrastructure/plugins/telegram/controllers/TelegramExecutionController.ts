@@ -18,7 +18,7 @@ import { TelegramExecutionPlannedTaskService } from './TelegramExecutionPlannedT
 import { TelegramExecutionPlanningService } from './TelegramExecutionPlanningService.js';
 import { TelegramExecutionResearchService } from './TelegramExecutionResearchService.js';
 import { TelegramExecutionResultService } from './TelegramExecutionResultService.js';
-import { isExternalCommand } from '../../../../../../channels/commands/ExternalExecutorIdentity.js';
+import { isExternalCommand } from '../../../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
 
 type PersistedPolicyApplier = (task: Task, executor: string) => Promise<void>;

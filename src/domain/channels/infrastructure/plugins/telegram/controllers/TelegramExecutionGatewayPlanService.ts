@@ -11,7 +11,7 @@ import {
   getRuntimeAdapterRoleFromMetadata,
   isExternalCommand,
   isExternalExecutor,
-} from '../../../../../../channels/commands/ExternalExecutorIdentity.js';
+} from '../../../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
 
 export class TelegramExecutionGatewayPlanService {
   private readonly workspaceProfileService = new WorkspaceProfileService();

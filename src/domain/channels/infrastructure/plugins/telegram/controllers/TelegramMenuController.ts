@@ -3,7 +3,7 @@ import {
   createSurfaceResponse,
   type SurfaceResponse,
 } from '../../../../../../contracts/surface/SurfaceResponseContract.js';
-import { CommandCatalogEntry, CHANNEL_COMMAND_CATALOG } from '../../../../../../channels/commands/ChannelCommandCatalog.js';
+import { CommandCatalogEntry, CHANNEL_COMMAND_CATALOG } from '../../../../../../domain/channels/application/commands/ChannelCommandCatalog.js';
 
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
 

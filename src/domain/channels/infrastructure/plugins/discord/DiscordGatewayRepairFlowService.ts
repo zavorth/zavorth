@@ -1,8 +1,8 @@
 import fs from 'fs';
-import { config } from '../../../../config/index.js';
-import type { RuntimeAccessDiscordBridgeSnapshot } from '../../../../runtime/access/RuntimeAccessReadinessService.js';
-import { logger } from '../../../..//logger.js';
-import { readRecord } from '../../../../utils/metadataAccess.js';
+import { config } from '../../../../../config/index.js';
+import type { RuntimeAccessDiscordBridgeSnapshot } from '../../../../../runtime/access/RuntimeAccessReadinessService.js';
+import { logger } from '../../../../..//logger.js';
+import { readRecord } from '../../../../../utils/metadataAccess.js';
 
 export type DiscordGatewayRepairFlowReport = {
   status: 'not_applicable' | 'healthy' | 'attention';

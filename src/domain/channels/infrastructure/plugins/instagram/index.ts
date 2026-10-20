@@ -1,1 +1,1 @@
-export * from '../../../../../gateways/channels/instagram/InstagramGateway.js';
+export * from '../../../../../domain/channels/infrastructure/plugins/instagram/InstagramGateway.js';

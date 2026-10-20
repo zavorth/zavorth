@@ -3,7 +3,7 @@ import type { CapabilityDefinition } from '../../../../../../contracts/Capabilit
 import type { SurfaceCommandBoundary } from '../../../../../../api/internal/InternalSurfaceApiCompat.js';
 import type { TelegramGatewayHandlerRegistrar } from '../TelegramGatewayHandlerRegistrar.js';
 import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';
-import type { ParsedCommand } from '../../../../../../channels/commands/ChannelCommandParser.js';
+import type { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import type { IMessageContext, SurfacePolicyContext } from '../../../../../../contracts/core/IMessageBroker.js';
 import type { AudioSynthesisOptions } from '../../../../../../services/AudioSynthesisService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../../../../../../context-engine/LegacyUnifiedGatewayAdapter.js';

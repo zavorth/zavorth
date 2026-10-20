@@ -4,7 +4,7 @@ import type { TelemetryRuntimeService } from '../observability/telemetry/Telemet
 import type { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
 import type { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 import type { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
-import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import type { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import type { RuntimeCapabilityStateTracker } from '../domain/governance/infrastructure/lifecycle/RuntimeCapabilityStateTracker.js';
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import type { OperatorModeService } from '../services/OperatorModeService.js';

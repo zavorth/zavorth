@@ -44,23 +44,23 @@ import {
 
 import { resolveAgentGatewayTraceId, withAgentGatewayTraceMetadata } from './AgentGatewayTelemetry.js';
 
-import { ChannelFormattingService, type ChannelMessagePlatform } from '../../../../channels/formatting/ChannelFormattingService.js';
-import { resolveOutboundCharLimitOverride } from '../../../../channels/formatting/ChannelMessageLimitDirectory.js';
-import { ChannelMeshOnboardingGate } from '../../../../channels/onboarding/ChannelMeshOnboardingGate.js';
-import { TypingHeartbeat } from '../../../../channels/presence/TypingHeartbeat.js';
-import type { ChannelPolicyManager } from '../../../../channels/policies/ChannelPolicyManager.js';
+import { ChannelFormattingService, type ChannelMessagePlatform } from '../../../../domain/channels/application/formatting/ChannelFormattingService.js';
+import { resolveOutboundCharLimitOverride } from '../../../../domain/channels/application/formatting/ChannelMessageLimitDirectory.js';
+import { ChannelMeshOnboardingGate } from '../../../../domain/channels/application/onboarding/ChannelMeshOnboardingGate.js';
+import { TypingHeartbeat } from '../../../../domain/channels/application/presence/TypingHeartbeat.js';
+import type { ChannelPolicyManager } from '../../../../domain/channels/application/policies/ChannelPolicyManager.js';
 import {
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
   supportsSurfacePromptCardEdits,
-} from '../../../../channels/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../domain/channels/application/capabilities/SurfaceCapabilityGate.js';
 import { formatChannelApprovalString } from '../../../../services/localization/channelApprovalStrings.js';
 import {
   buildOutboundReplyEditEvent,
   buildOutboundReplyEvent,
   buildOutboundTypingEvent,
   type CanonicalChannelPlatform,
-} from '../../../../channels/contracts/ChannelMessageContract.js';
+} from '../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import type { ApprovalMenuRegistrationOptions } from '../../../../domain/governance/infrastructure/approvals/ApprovalCoordinator.js';
 import { config } from '../../../../config/index.js';
 import { computeRetryDelayMs } from '../../../../providers/protocols/RetryPolicyEngine.js';

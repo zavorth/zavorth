@@ -13,7 +13,7 @@ import {
   EXTERNAL_EXECUTOR_ID,
   EXTERNAL_EXECUTOR_LABEL,
   getExternalExecutorTimeoutSeconds,
-} from '../../../../../../channels/commands/ExternalExecutorIdentity.js';
+} from '../../../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
 
 type StoreExecutionResultFn = (task: Task, result: unknown) => void;
 type FormatExecutionOutputFn = (label: string, workspace: string, result: unknown) => string;

@@ -7,7 +7,7 @@ import {
   PlatformKey,
 } from '../../../../../contracts/PlatformContract.js';
 import { logger } from '../../../../../logger.js';
-import { persistChannelOutboxEnvelope } from '../../../../../channels/contracts/ChannelMessageContract.js';
+import { persistChannelOutboxEnvelope } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { redactSecretValue } from '../../../../../security/SecretRedactionService.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import type { CentralChannelRuntimeContract } from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';

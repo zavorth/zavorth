@@ -44,7 +44,12 @@ export class ProviderInterviewStateStore {
     this.ensureDir();
     const filePath = this.getSessionPath(session.providerId);
     session.updatedAt = new Date().toISOString();
-    fs.writeFileSync(filePath, JSON.stringify(session, null, 2) + '\n', 'utf8');
+    // Phase 3: the persisted session never carries plaintext credentials.
+    // The durable credential lives in the vault behind `session.secretRef`;
+    // the raw key is re-hydrated from the vault when the session is resumed.
+    const persistable: ProviderInterviewSession = { ...session };
+    delete persistable.apiKey;
+    fs.writeFileSync(filePath, JSON.stringify(persistable, null, 2) + '\n', 'utf8');
   }
 
   public getSession(idOrTokenOrProvider: string): ProviderInterviewSession | null {

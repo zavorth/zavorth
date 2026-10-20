@@ -9,9 +9,79 @@ export const ProviderSettingsSchema = z.object({
   keyPool: z.array(z.string()).default([]),
   baseUrl: z.string().optional(),
   extra: z.record(z.string(), z.unknown()).default({}),
+  /** Vault reference resolved to `apiKey` at the runtime boundary. Never persisted. */
+  secretRef: z.string().optional(),
+  /** Vault references resolved to `keyPool` at the runtime boundary. Never persisted. */
+  keyPoolRefs: z.array(z.string()).default([]),
 });
 
 export type ProviderSettings = z.infer<typeof ProviderSettingsSchema>;
+
+/**
+ * Provider settings as persisted in `zavorth.yml` (Phase 3 vault migration).
+ *
+ * Strict by design: `apiKey` and plaintext `keyPool` entries are rejected at
+ * parse time. Credentials live in the AES-256-GCM `ProviderSecretStore` and
+ * are referenced through `secretRef` / `keyPoolRefs`.
+ */
+export const PersistedProviderSettingsSchema = z
+  .object({
+    secretRef: z.string().trim().min(1).optional(),
+    keyPoolRefs: z.array(z.string().trim().min(1)).default([]),
+    baseUrl: z.string().optional(),
+    extra: z.record(z.string(), z.unknown()).default({}),
+  })
+  .strict();
+
+export type PersistedProviderSettings = z.infer<typeof PersistedProviderSettingsSchema>;
+
+/** Field names that must never appear inside `providers.settings` entries. */
+const FORBIDDEN_PERSISTED_PROVIDER_FIELDS = ['apiKey', 'keyPool'] as const;
+
+/**
+ * Raised when `providers.settings` in zavorth.yml still carries plaintext
+ * credentials. Fail-closed on purpose: silently falling back to defaults
+ * would drop the operator's credentials without a trace.
+ */
+export class PlaintextProviderKeyError extends Error {
+  public constructor(
+    public readonly filePath: string,
+    public readonly providers: string[],
+  ) {
+    super(
+      `zavorth.yml still contains plaintext provider credentials in providers.settings ` +
+      `(${providers.join(', ')}). Plaintext apiKey/keyPool are no longer accepted. ` +
+      `Run \`zavorth providers secret migrate\` to move them into the encrypted vault ` +
+      `(use --dry-run to preview).`,
+    );
+    this.name = 'PlaintextProviderKeyError';
+  }
+}
+
+/** Detects plaintext credential fields in a raw (unparsed-schema) providers.settings map. */
+export function findPlaintextProviderKeys(raw: unknown): string[] {
+  if (!raw || typeof raw !== 'object') {
+    return [];
+  }
+  const providers = (raw as { providers?: { settings?: unknown } }).providers;
+  const settings = providers?.settings;
+  if (!settings || typeof settings !== 'object') {
+    return [];
+  }
+  const offenders: string[] = [];
+  for (const [providerId, entry] of Object.entries(settings as Record<string, unknown>)) {
+    if (!entry || typeof entry !== 'object') {
+      continue;
+    }
+    const hasForbidden = FORBIDDEN_PERSISTED_PROVIDER_FIELDS.some((field) =>
+      Object.prototype.hasOwnProperty.call(entry, field),
+    );
+    if (hasForbidden) {
+      offenders.push(providerId);
+    }
+  }
+  return offenders;
+}
 
 /**
  * Explicit provider selection declaration.
@@ -101,7 +171,7 @@ export const ZavorthYamlSchema = z
         default: z.string().optional(),
         model: z.string().optional(),
         echoFallbackOrder: z.array(z.string()).default([]),
-        settings: z.record(z.string(), ProviderSettingsSchema).default({}),
+        settings: z.record(z.string(), PersistedProviderSettingsSchema).default({}),
       })
       .partial()
       .default({}),
@@ -371,11 +441,27 @@ export function loadZavorthYaml(projectRoot?: string): ZavorthYamlConfig {
       try {
         const content = fs.readFileSync(filePath, 'utf8');
         const raw = yaml.load(content);
+
+        // Phase 3: fail-closed on plaintext credentials. The strict schema
+        // would reject them anyway, but the generic catch below would swallow
+        // that rejection into a silent defaults fallback — losing the
+        // operator's credentials without a trace.
+        const plaintextProviders = findPlaintextProviderKeys(raw);
+        if (plaintextProviders.length > 0) {
+          throw new PlaintextProviderKeyError(filePath, plaintextProviders);
+        }
+
         const parsed = ZavorthYamlSchema.parse(raw ?? {});
         cachedConfig = parsed;
         cachedRoot = root;
         return parsed;
       } catch (error: unknown) {
+        if (error instanceof PlaintextProviderKeyError) {
+          // Never swallow: an un-migrated workspace must stop here with the
+          // migration command, not boot with credentials silently dropped.
+          console.error(`[zavorthYaml] ${error.message}`);
+          throw error;
+        }
         // Do not fail silently: an invalid selection must be visible, even
         // though the rest of the file falls back to schema defaults.
         const message = error instanceof Error ? error.message : String(error);
@@ -400,7 +486,7 @@ export function getDefaultChannelTarget(platform: string, projectRoot?: string):
 
 export function updateProviderInZavorthYaml(
   providerId: string,
-  settings: Partial<ProviderSettings> & { defaultModel?: string },
+  settings: Partial<PersistedProviderSettings> & { defaultModel?: string; clearSecretRef?: boolean },
   projectRoot?: string,
 ): ZavorthYamlConfig {
   const root = projectRoot || findProjectRoot();
@@ -429,11 +515,24 @@ export function updateProviderInZavorthYaml(
   const settingsMap = providersObj.settings as Record<string, unknown>;
   const prevSettings = (settingsMap[providerId] as Record<string, unknown>) || {};
 
+  // Phase 3: the YAML write path only ever persists vault references.
+  // Legacy plaintext fields are stripped so a re-registration after migration
+  // cannot reintroduce credentials into the file.
+  const sanitizedPrev: Record<string, unknown> = { ...(prevSettings as Record<string, unknown>) };
+  delete sanitizedPrev.apiKey;
+  delete sanitizedPrev.keyPool;
+  if (settings.clearSecretRef) {
+    // Explicit credential removal (e.g. auth disabled during the interview):
+    // the stored reference must not survive, otherwise the runtime would keep
+    // resolving the old credential for this provider.
+    delete sanitizedPrev.secretRef;
+    delete sanitizedPrev.keyPoolRefs;
+  }
   settingsMap[providerId] = {
-    ...prevSettings,
+    ...sanitizedPrev,
     ...(settings.baseUrl ? { baseUrl: settings.baseUrl } : {}),
-    ...(settings.apiKey ? { apiKey: settings.apiKey } : {}),
-    ...(settings.keyPool && settings.keyPool.length > 0 ? { keyPool: settings.keyPool } : {}),
+    ...(settings.secretRef ? { secretRef: settings.secretRef } : {}),
+    ...(settings.keyPoolRefs ? { keyPoolRefs: settings.keyPoolRefs } : {}),
     ...(settings.extra ? { extra: settings.extra } : {}),
   };
 

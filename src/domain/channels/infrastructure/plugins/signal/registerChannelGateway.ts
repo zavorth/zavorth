@@ -5,14 +5,41 @@
  */
 
 import { config } from '../../../../../config/index.js';
-import { SignalGateway } from '../../../../../gateways/channels/signal/SignalGateway.js';
-import { signalDescriptor } from '../channelDescriptorCatalog.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { SignalGateway } from '../../../../../domain/channels/infrastructure/plugins/signal/SignalGateway.js';
+import { signalDescriptor } from '../../gateway/channelDescriptorCatalog.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelGatewayModule({
+registerChannelPlugin(defineChannelPlugin({
+  manifest: {
+    "id": "signal",
+    "manifestVersion": 1,
+    "label": "Signal",
+    "capabilities": {
+      "sendMessage": true,
+      "editMessages": false,
+      "reactToMessages": false,
+      "interactiveApprovals": false,
+      "mediaAttachments": true,
+      "webhookIngress": false,
+      "sessionManagement": false
+    },
+    "limits": {
+      "maxMessageLength": 4096
+    },
+    "credentials": [
+      {
+        "name": "account",
+        "envRef": "SIGNAL_ACCOUNT_NUMBER",
+        "required": true
+      }
+    ]
+  },
+  module: {
   id: 'signal',
   descriptor: signalDescriptor,
   createGateway: (options) => new SignalGateway(options as never),
   createSurfaceGateway: (context) => new SignalGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.signalJsonRpcUrl || '').trim() || String(config.signalCliPath || '').trim()),
-});
+  },
+}));

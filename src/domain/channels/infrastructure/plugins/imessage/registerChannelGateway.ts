@@ -5,14 +5,35 @@
  */
 
 import { config } from '../../../../../config/index.js';
-import { IMessageGateway } from '../../../../../gateways/channels/imessage/IMessageGateway.js';
-import { imessageDescriptor } from '../channelDescriptorCatalog.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { IMessageGateway } from '../../../../../domain/channels/infrastructure/plugins/imessage/IMessageGateway.js';
+import { imessageDescriptor } from '../../gateway/channelDescriptorCatalog.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelGatewayModule({
+registerChannelPlugin(defineChannelPlugin({
+  manifest: {
+    "id": "imessage",
+    "manifestVersion": 1,
+    "label": "iMessage",
+    "capabilities": {
+      "sendMessage": true,
+      "editMessages": false,
+      "reactToMessages": false,
+      "interactiveApprovals": false,
+      "mediaAttachments": true,
+      "webhookIngress": false,
+      "sessionManagement": false
+    },
+    "limits": {
+      "maxMessageLength": 4000
+    },
+    "credentials": []
+  },
+  module: {
   id: 'imessage',
   descriptor: imessageDescriptor,
   createGateway: (options) => new IMessageGateway(options as never),
   createSurfaceGateway: (context) => new IMessageGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.imessageBridgeUrl || '').trim() || String(config.imessageBridgeScript || '').trim()),
-});
+  },
+}));

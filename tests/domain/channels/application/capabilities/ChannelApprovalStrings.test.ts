@@ -6,7 +6,7 @@ import {
   renderApprovalDecisionReceiptForSurface,
   renderApprovalPromptForSurface,
   resolveSurfaceCapabilityPresentation,
-} from '../../../../../src/channels/capabilities/SurfaceCapabilityGate.js';
+} from '../../../../../src/domain/channels/application/capabilities/SurfaceCapabilityGate.js';
 
 describe('ChannelApprovalStrings (facade-backed rendering)', () => {
   describe('locale resolution cascade', () => {

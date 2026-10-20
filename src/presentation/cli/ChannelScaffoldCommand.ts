@@ -45,7 +45,7 @@ import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,
   persistChannelOutboxEnvelope,
-} from '../../../channels/contracts/ChannelMessageContract.js';
+} from '../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 
 export class ${pascalName}ChannelAdapter implements GatewayChannelAdapter {
   id = '${name}';

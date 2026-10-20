@@ -7,7 +7,7 @@ import {
   LEGACY_EXTERNAL_REVIEW_COMMAND,
   LEGACY_EXTERNAL_REVIEW_DASH_COMMAND,
   LEGACY_EXTERNAL_SHORT_COMMAND,
-} from '../../../../channels/commands/ExternalExecutorIdentity.js';
+} from '../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
 
 export type CommandSection =
   | 'entry'

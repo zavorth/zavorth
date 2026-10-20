@@ -2,7 +2,7 @@
 import { ChannelCapabilityMatrix } from '../../../src/runtime/reply/index.js';
 import { UNIVERSAL_AGENT_CHANNELS } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 import { MESSAGE_CHANNELS, PLATFORM_KEYS } from '../../../src/contracts/core/PlatformContract.js';
-import { normalizeChannelId } from '../../../src/channels/normalizeChannelId.js';
+import { normalizeChannelId } from '../../../src/domain/channels/domain/normalizeChannelId.js';
 
 describe('UNIVERSAL_AGENT_CHANNELS', () => {
   it('covers every registered message channel plus the unknown fallback', () => {

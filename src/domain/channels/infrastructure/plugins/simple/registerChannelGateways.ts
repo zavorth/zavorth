@@ -1,7 +1,8 @@
 /**
- * Canonical self-registration for the simple gateway family (plugin-first).
- * One folder, twenty lightweight webhook transports: deleting this folder
- * removes all twenty channels from the next scan with zero compile-time impact.
+ * Canonical self-registration for the simple gateway family (plugin form).
+ * One plugin package, twenty lightweight webhook transports — each registers
+ * as a full ChannelPlugin with an honest manifest. Deleting this folder
+ * removes all twenty plugins from the next scan with zero compile-time impact.
  */
 
 import { config } from '../../../../../config/index.js';
@@ -25,125 +26,63 @@ import { MattermostGateway } from './MattermostGateway.js';
 import { SynologyChatGateway } from './SynologyChatGateway.js';
 import { ClickClackGateway } from './ClickClackGateway.js';
 import { NostrGateway } from './NostrGateway.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelGatewayModule({
-  id: 'matrix',
-  createGateway: (options) => new MatrixGateway(options as never),
-  isConfigured: () => Boolean(String(config.matrixBaseUrl || '').trim() && String(config.matrixAccessToken || '').trim()),
-});
+/** A simple-family plugin: webhook-class transport, send-capability honesty. */
+type SimplePluginSpec = {
+  id: string;
+  label: string;
+  GatewayClass: new (...args: never[]) => unknown;
+  isConfigured: () => boolean;
+  credentials?: Array<{ name: string; envRef: string; required: boolean }>;
+};
 
-registerChannelGatewayModule({
-  id: 'line',
-  createGateway: (options) => new LineGateway(options as never),
-  isConfigured: () => Boolean(String(config.lineChannelAccessToken || '').trim()),
-});
+const SIMPLE_PLUGINS: readonly SimplePluginSpec[] = [
+  { id: 'matrix', label: 'Matrix', GatewayClass: MatrixGateway, isConfigured: () => Boolean(String(config.matrixBaseUrl || '').trim() && String(config.matrixAccessToken || '').trim()), credentials: [{ name: 'access token', envRef: 'MATRIX_ACCESS_TOKEN', required: true }] },
+  { id: 'line', label: 'LINE', GatewayClass: LineGateway, isConfigured: () => Boolean(String(config.lineChannelAccessToken || '').trim()), credentials: [{ name: 'channel access token', envRef: 'LINE_CHANNEL_ACCESS_TOKEN', required: true }] },
+  { id: 'google-chat', label: 'Google Chat', GatewayClass: GoogleChatGateway, isConfigured: () => Boolean(String(config.googleChatWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'GOOGLE_CHAT_WEBHOOK_URL', required: true }] },
+  { id: 'feishu', label: 'Feishu / Lark', GatewayClass: FeishuGateway, isConfigured: () => Boolean(String(config.feishuWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'FEISHU_WEBHOOK_URL', required: true }] },
+  { id: 'irc', label: 'IRC', GatewayClass: IrcGateway, isConfigured: () => Boolean(String(config.ircBridgeUrl || '').trim() || String(config.ircWebhookUrl || '').trim() || String(config.ircScriptPath || '').trim()), credentials: [] },
+  { id: 'qq', label: 'QQ Bot', GatewayClass: QQGateway, isConfigured: () => Boolean(String(config.qqBotWebhookUrl || '').trim() || String(config.qqSendUrl || '').trim()), credentials: [] },
+  { id: 'zalo', label: 'Zalo', GatewayClass: ZaloGateway, isConfigured: () => Boolean(String(config.zaloSendUrl || '').trim() && String(config.zaloAccessToken || '').trim()), credentials: [{ name: 'access token', envRef: 'ZALO_ACCESS_TOKEN', required: true }] },
+  { id: 'wecom', label: 'WeCom', GatewayClass: WeComGateway, isConfigured: () => Boolean(String(config.wecomWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'WECOM_WEBHOOK_URL', required: true }] },
+  { id: 'weixin', label: 'Weixin / WeChat', GatewayClass: WeixinGateway, isConfigured: () => Boolean(String(config.weixinBridgeUrl || '').trim() || String(config.weixinBridgeScript || '').trim()), credentials: [] },
+  { id: 'yuanbao', label: 'Yuanbao', GatewayClass: YuanbaoGateway, isConfigured: () => Boolean(String(config.yuanbaoBridgeUrl || '').trim() || String(config.yuanbaoBridgeScript || '').trim()), credentials: [] },
+  { id: 'sms', label: 'SMS', GatewayClass: SmsGateway, isConfigured: () => Boolean((String(config.smsSendUrl || '').trim() || String(config.smsApiBaseUrl || '').trim()) && String(config.smsProviderToken || '').trim()), credentials: [{ name: 'provider token', envRef: 'SMS_PROVIDER_TOKEN', required: true }] },
+  { id: 'home-assistant', label: 'Home Assistant', GatewayClass: HomeAssistantGateway, isConfigured: () => Boolean(String(config.homeAssistantWebhookUrl || '').trim() || (String(config.homeAssistantUrl || '').trim() && String(config.homeAssistantToken || '').trim())), credentials: [{ name: 'long-lived token', envRef: 'HOME_ASSISTANT_TOKEN', required: false }] },
+  { id: 'voice-call', label: 'Voice Call', GatewayClass: VoiceCallGateway, isConfigured: () => Boolean(String(config.voiceCallBridgeUrl || '').trim() || String(config.voiceCallBridgeScript || '').trim()), credentials: [] },
+  { id: 'google-meet', label: 'Google Meet', GatewayClass: GoogleMeetGateway, isConfigured: () => Boolean(String(config.googleMeetBridgeUrl || '').trim() || String(config.googleMeetBridgeScript || '').trim()), credentials: [] },
+  { id: 'twitch', label: 'Twitch', GatewayClass: TwitchGateway, isConfigured: () => Boolean(String(config.twitchBridgeUrl || '').trim() || String(config.twitchWebhookUrl || '').trim() || String(config.twitchScriptPath || '').trim()), credentials: [] },
+  { id: 'nextcloud-talk', label: 'Nextcloud Talk', GatewayClass: NextcloudTalkGateway, isConfigured: () => Boolean(String(config.nextcloudTalkWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'NEXTCLOUD_TALK_WEBHOOK_URL', required: true }] },
+  { id: 'mattermost', label: 'Mattermost', GatewayClass: MattermostGateway, isConfigured: () => Boolean(String(config.mattermostWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'MATTERMOST_WEBHOOK_URL', required: true }] },
+  { id: 'synology-chat', label: 'Synology Chat', GatewayClass: SynologyChatGateway, isConfigured: () => Boolean(String(config.synologyChatWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'SYNOLOGY_CHAT_WEBHOOK_URL', required: true }] },
+  { id: 'clickclack', label: 'ClickClack', GatewayClass: ClickClackGateway, isConfigured: () => Boolean(String(config.clickclackWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'CLICKCLACK_WEBHOOK_URL', required: true }] },
+  { id: 'nostr', label: 'Nostr', GatewayClass: NostrGateway, isConfigured: () => Boolean(String(config.nostrBridgeUrl || '').trim()), credentials: [] },
+];
 
-registerChannelGatewayModule({
-  id: 'google-chat',
-  createGateway: (options) => new GoogleChatGateway(options as never),
-  isConfigured: () => Boolean(String(config.googleChatWebhookUrl || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'feishu',
-  createGateway: (options) => new FeishuGateway(options as never),
-  isConfigured: () => Boolean(String(config.feishuWebhookUrl || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'irc',
-  createGateway: (options) => new IrcGateway(options as never),
-  isConfigured: () => Boolean(String(config.ircBridgeUrl || '').trim() || String(config.ircWebhookUrl || '').trim() || String(config.ircScriptPath || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'qq',
-  createGateway: (options) => new QQGateway(options as never),
-  isConfigured: () => Boolean(String(config.qqBotWebhookUrl || '').trim() || String(config.qqSendUrl || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'zalo',
-  createGateway: (options) => new ZaloGateway(options as never),
-  isConfigured: () => Boolean(String(config.zaloSendUrl || '').trim() && String(config.zaloAccessToken || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'wecom',
-  createGateway: (options) => new WeComGateway(options as never),
-  isConfigured: () => Boolean(String(config.wecomWebhookUrl || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'weixin',
-  createGateway: (options) => new WeixinGateway(options as never),
-  isConfigured: () => Boolean(String(config.weixinBridgeUrl || '').trim() || String(config.weixinBridgeScript || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'yuanbao',
-  createGateway: (options) => new YuanbaoGateway(options as never),
-  isConfigured: () => Boolean(String(config.yuanbaoBridgeUrl || '').trim() || String(config.yuanbaoBridgeScript || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'sms',
-  createGateway: (options) => new SmsGateway(options as never),
-  isConfigured: () => Boolean((String(config.smsSendUrl || '').trim() || String(config.smsApiBaseUrl || '').trim()) && String(config.smsProviderToken || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'home-assistant',
-  createGateway: (options) => new HomeAssistantGateway(options as never),
-  isConfigured: () => Boolean(String(config.homeAssistantWebhookUrl || '').trim() || (String(config.homeAssistantUrl || '').trim() && String(config.homeAssistantToken || '').trim())),
-});
-
-registerChannelGatewayModule({
-  id: 'voice-call',
-  createGateway: (options) => new VoiceCallGateway(options as never),
-  isConfigured: () => Boolean(String(config.voiceCallBridgeUrl || '').trim() || String(config.voiceCallBridgeScript || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'google-meet',
-  createGateway: (options) => new GoogleMeetGateway(options as never),
-  isConfigured: () => Boolean(String(config.googleMeetBridgeUrl || '').trim() || String(config.googleMeetBridgeScript || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'twitch',
-  createGateway: (options) => new TwitchGateway(options as never),
-  isConfigured: () => Boolean(String(config.twitchBridgeUrl || '').trim() || String(config.twitchWebhookUrl || '').trim() || String(config.twitchScriptPath || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'nextcloud-talk',
-  createGateway: (options) => new NextcloudTalkGateway(options as never),
-  isConfigured: () => Boolean(String(config.nextcloudTalkWebhookUrl || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'mattermost',
-  createGateway: (options) => new MattermostGateway(options as never),
-  isConfigured: () => Boolean(String(config.mattermostWebhookUrl || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'synology-chat',
-  createGateway: (options) => new SynologyChatGateway(options as never),
-  isConfigured: () => Boolean(String(config.synologyChatWebhookUrl || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'clickclack',
-  createGateway: (options) => new ClickClackGateway(options as never),
-  isConfigured: () => Boolean(String(config.clickclackWebhookUrl || '').trim()),
-});
-
-registerChannelGatewayModule({
-  id: 'nostr',
-  createGateway: (options) => new NostrGateway(options as never),
-  isConfigured: () => Boolean(String(config.nostrBridgeUrl || '').trim()),
-});
-
+for (const spec of SIMPLE_PLUGINS) {
+  registerChannelPlugin(
+    defineChannelPlugin({
+      manifest: {
+        id: spec.id,
+        label: spec.label,
+        manifestVersion: 1,
+        capabilities: {
+          sendMessage: true,
+          editMessages: false,
+          reactToMessages: false,
+          interactiveApprovals: false,
+          mediaAttachments: false,
+          webhookIngress: true,
+          sessionManagement: false,
+        },
+        credentials: spec.credentials ?? [],
+      },
+      module: {
+        createGateway: (options) => new (spec.GatewayClass as never)(options),
+        isConfigured: spec.isConfigured,
+      },
+    }),
+  );
+}

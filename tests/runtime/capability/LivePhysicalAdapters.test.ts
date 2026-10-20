@@ -1,8 +1,8 @@
 import { LiveImapSmtpMailboxAdapter } from '../../../src/runtime/capability/packs/office/adapters/LiveImapSmtpMailboxAdapter.js';
 import { LiveCaldavCalendarAdapter } from '../../../src/runtime/capability/packs/office/adapters/LiveCaldavCalendarAdapter.js';
-import { BaileysWhatsAppChannelAdapter } from '../../../src/domain/channels/infrastructure/transports/whatsapp/BaileysWhatsAppChannelAdapter.js';
+import { BaileysWhatsAppChannelAdapter } from '../../../src/domain/channels/infrastructure/plugins/whatsapp/BaileysWhatsAppChannelAdapter.js';
 import { GatewayEventBus } from '../../../src/gateways/events/GatewayEventBus.js';
-import { ChannelPolicyManager } from '../../../src/channels/policies/ChannelPolicyManager.js';
+import { ChannelPolicyManager } from '../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
 import { handleZavorthConnectCliCommand } from '../../../src/cli/commands/ZavorthConnectCliCommand.js';
 
 describe('Physical External Connections & Live Adapters (F16.2)', () => {

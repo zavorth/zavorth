@@ -3,11 +3,11 @@ import type { GatewayChannelAdapter } from '../../../../../src/gateways/GatewayC
 import {
   buildInboundChannelEvent,
   extractChannelMeshReplyEvent,
-} from '../../../../../src/channels/contracts/ChannelMessageContract.js';
+} from '../../../../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
 import {
   getChannelMessageLimitDirectory,
   resolveOutboundCharLimitOverride,
-} from '../../../../../src/channels/formatting/ChannelMessageLimitDirectory.js';
+} from '../../../../../src/domain/channels/application/formatting/ChannelMessageLimitDirectory.js';
 import { parseChannelMessageCharLimitOverrides } from '../../../../../src/config/sections/channelConfig.js';
 import { GatewayEventBus } from '../../../../../src/gateways/events/GatewayEventBus.js';
 import { ZavorthAgentGateway } from '../../../../../src/runtime/agent/index.js';

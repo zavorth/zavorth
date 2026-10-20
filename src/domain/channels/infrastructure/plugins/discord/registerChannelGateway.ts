@@ -8,10 +8,41 @@ import { config } from '../../../../../config/index.js';
 import { DiscordGateway } from './DiscordGateway.js';
 import { DiscordChannelGateway } from './wiring/discordChannelWiring.js';
 import { DiscordBridgeGateway } from './index.js';
-import { discordDescriptor } from '../channelDescriptorCatalog.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { discordDescriptor } from '../../gateway/channelDescriptorCatalog.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelGatewayModule({
+registerChannelPlugin(defineChannelPlugin({
+  manifest: {
+    "id": "discord",
+    "manifestVersion": 1,
+    "label": "Discord",
+    "capabilities": {
+      "sendMessage": true,
+      "editMessages": true,
+      "reactToMessages": true,
+      "interactiveApprovals": true,
+      "mediaAttachments": true,
+      "webhookIngress": true,
+      "sessionManagement": true
+    },
+    "limits": {
+      "maxMessageLength": 2000
+    },
+    "credentials": [
+      {
+        "name": "bot token",
+        "envRef": "DISCORD_BOT_TOKEN",
+        "required": false
+      },
+      {
+        "name": "webhook",
+        "envRef": "DISCORD_WEBHOOK_URL",
+        "required": false
+      }
+    ]
+  },
+  module: {
   id: 'discord',
   descriptor: discordDescriptor,
   createGateway: (options) => new DiscordGateway(options as never),
@@ -29,4 +60,5 @@ registerChannelGatewayModule({
         } as never);
   },
   isConfigured: () => Boolean(String(config.discordWebhookUrl || '').trim()),
-});
+  },
+}));

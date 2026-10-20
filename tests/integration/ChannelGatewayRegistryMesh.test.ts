@@ -4,7 +4,7 @@ import {
   ChannelGatewayRegistry,
   type SurfacePlatformDescriptor,
 } from '../../src/gateways/ChannelGatewayRegistry.js';
-import { ChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
+import { ChannelDeliveryLedgerService } from '../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
 
 describe('ChannelGatewayRegistryMesh Integration', () => {
   it('correctly integrates ChannelGatewayRegistry with ChannelMeshConsistencyService to build consistency snapshot', () => {

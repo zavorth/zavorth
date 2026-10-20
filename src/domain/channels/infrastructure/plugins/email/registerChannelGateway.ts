@@ -5,14 +5,41 @@
  */
 
 import { config } from '../../../../../config/index.js';
-import { EmailGateway } from '../../../../../gateways/channels/email/EmailGateway.js';
-import { emailDescriptor } from '../channelDescriptorCatalog.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { EmailGateway } from '../../../../../domain/channels/infrastructure/plugins/email/EmailGateway.js';
+import { emailDescriptor } from '../../gateway/channelDescriptorCatalog.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelGatewayModule({
+registerChannelPlugin(defineChannelPlugin({
+  manifest: {
+    "id": "email",
+    "manifestVersion": 1,
+    "label": "Email",
+    "capabilities": {
+      "sendMessage": true,
+      "editMessages": false,
+      "reactToMessages": false,
+      "interactiveApprovals": false,
+      "mediaAttachments": true,
+      "webhookIngress": false,
+      "sessionManagement": true
+    },
+    "limits": {
+      "maxMessageLength": 65535
+    },
+    "credentials": [
+      {
+        "name": "smtp host",
+        "envRef": "SMTP_HOST",
+        "required": false
+      }
+    ]
+  },
+  module: {
   id: 'email',
   descriptor: emailDescriptor,
   createGateway: (options) => new EmailGateway(options as never),
   createSurfaceGateway: (context) => new EmailGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.emailSmtpHost || '').trim() || String(config.emailImapHost || '').trim()),
-});
+  },
+}));

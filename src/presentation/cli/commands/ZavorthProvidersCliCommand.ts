@@ -6,6 +6,7 @@
  * - zavorth provider add <id> --base-url <url> [--key <key>] [--model <model>] [--diff-form]
  * - zavorth provider author <id> --base-url <url> --api-key-env <ENV> --docs-file <path> (agent-authored plugin)
  * - zavorth providers list
+ * - zavorth providers secret migrate [--dry-run] (Phase 3: move plaintext keys from zavorth.yml into the vault)
  *
  * Provides interactive diagnostic interview on the terminal with cohesive styling,
  * instant registration on happy path, and seamless resumption across surfaces.
@@ -20,6 +21,8 @@ import { TerminalInterviewRenderer } from '../../../domain/providers/infrastruct
 import { ProviderAuthoringService } from '../../../domain/providers/infrastructure/authoring/ProviderAuthoringService.js';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { loadZavorthYaml } from '../../../config/zavorthYaml.js';
+import { ProviderSecretMigrationService } from '../../../domain/providers/infrastructure/migration/ProviderSecretMigrationService.js';
+import { getProviderSettings } from '../../../config/sections/providerConfig.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { paintCliBadge, paintCliDivider } from '../ZavorthCliVisualTheme.js';
 import { ZavorthProviderFuzzyResolver } from '../../../domain/providers/catalog/ZavorthProviderFuzzyResolver.js';
@@ -55,6 +58,66 @@ export async function handleZavorthProvidersCliCommand(params: {
 
   const subCommand = (args[0] || 'list').trim().toLowerCase();
 
+  // 0. zavorth providers secret migrate [--dry-run]
+  if (subCommand === 'secret' || subCommand === 'secrets') {
+    const secretAction = (args[1] || '').trim().toLowerCase();
+    if (secretAction !== 'migrate') {
+      writer.line(TerminalTheme.colors.error(`Unknown secret action "${secretAction}". Options: migrate.`));
+      return { ok: false, handled: true, output: [], error: 'Unknown secret action' };
+    }
+
+    const dryRun = args.includes('--dry-run');
+    const migrationService = new ProviderSecretMigrationService();
+
+    try {
+      const report = await migrationService.migrate({ dryRun });
+
+      if (flags.json) {
+        const jsonStr = JSON.stringify(report, null, 2);
+        writer.line(jsonStr);
+        return { ok: true, handled: true, output: [jsonStr], error: null };
+      }
+
+      const lines: string[] = [];
+      lines.push(paintCliBadge(report.dryRun ? 'VAULT MIGRATION (DRY RUN)' : 'VAULT MIGRATION', 'brand'));
+      lines.push(paintCliDivider(60, 'muted'));
+
+      if (report.entries.length === 0) {
+        lines.push(TerminalTheme.colors.success('No plaintext provider credentials found in zavorth.yml. Nothing to migrate.'));
+      } else {
+        for (const entry of report.entries) {
+          const refLabel = entry.secretRef
+            ? `ref ${entry.secretRef}`
+            : `ref <${entry.kind === 'apiKey' ? 'secretRef' : 'keyPoolRefs[]'} on apply>`;
+          lines.push(
+            ` ${TerminalTheme.symbols.dot} ${TerminalTheme.colors.bold(entry.providerId)} [${entry.kind}] ` +
+            `••••${entry.keySuffix} → ${refLabel}`,
+          );
+        }
+      }
+
+      if (report.yamlPath) {
+        lines.push(TerminalTheme.colors.dim(`File: ${report.yamlPath}`));
+      }
+      if (report.backupPath) {
+        lines.push(TerminalTheme.colors.dim(`Backup: ${report.backupPath}`));
+      }
+      if (report.dryRun && report.entries.length > 0) {
+        lines.push(TerminalTheme.colors.warning('Dry run only — no files or vault entries were written.'));
+        lines.push(TerminalTheme.colors.dim('Apply with: zavorth providers secret migrate'));
+      }
+
+      lines.push(paintCliDivider(60, 'muted'));
+      const out = lines.join('\n');
+      writer.line(out);
+      return { ok: true, handled: true, output: lines, error: null };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      writer.line(TerminalTheme.colors.error(`Vault migration error: ${msg}`));
+      return { ok: false, handled: true, output: [], error: msg };
+    }
+  }
+
   // 1. zavorth providers list
   if (subCommand === 'list' || subCommand === 'status') {
     const config = loadZavorthYaml();
@@ -78,7 +141,7 @@ export async function handleZavorthProvidersCliCommand(params: {
       for (const id of providerIds) {
         const p = settings[id];
         const base = p.baseUrl || '(no baseUrl)';
-        const hasKey = p.apiKey ? 'Key Set' : 'No Key';
+        const hasKey = p.secretRef || (p.keyPoolRefs && p.keyPoolRefs.length > 0) ? 'Key Set' : 'No Key';
         lines.push(` ${TerminalTheme.symbols.dot} ${TerminalTheme.colors.bold(id)}: ${base} [${hasKey}]`);
       }
     }
@@ -292,11 +355,14 @@ export async function handleZavorthProvidersCliCommand(params: {
         const resumed = interviewService.resumeInterview(resumeToken);
         session = resumed.session;
       } else {
+        // Resolve credentials through the runtime boundary so persisted vault
+        // references (secretRef) are decrypted, not read as plaintext.
+        const resolved = getProviderSettings(providerId);
         const config = loadZavorthYaml();
-        const settingsMap = (config.providers?.settings || {}) as Record<string, { baseUrl?: string; apiKey?: string } | undefined>;
+        const settingsMap = (config.providers?.settings || {}) as Record<string, { baseUrl?: string } | undefined>;
         const settings = settingsMap[providerId] || {};
         const baseUrl = settings.baseUrl || 'http://localhost:11434';
-        const apiKey = settings.apiKey;
+        const apiKey = resolved.apiKey;
 
         const started = await interviewService.startInterview({
           providerId,
@@ -327,7 +393,7 @@ export async function handleZavorthProvidersCliCommand(params: {
     return { ok: true, handled: true, output: [], error: null };
   }
 
-  writer.line(TerminalTheme.colors.error(`Unknown providers subcommand "${subCommand}". Options: list, add, doctor.`));
+  writer.line(TerminalTheme.colors.error(`Unknown providers subcommand "${subCommand}". Options: list, add, doctor, secret.`));
   return { ok: false, handled: true, output: [], error: 'Unknown subcommand' };
 }
 

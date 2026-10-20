@@ -10,7 +10,7 @@ import {
   extractChannelMeshReplyEvent,
   extractChannelMeshTypingEvent,
   persistChannelOutboxEnvelope,
-} from '../../../../../channels/contracts/ChannelMessageContract.js';
+} from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { signalSetupGuidance } from './signalSetupGuidance.js';

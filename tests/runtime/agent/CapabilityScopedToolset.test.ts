@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { AgentRunLlmRequestBuilder } from '../../../src/runtime/agent/AgentRunLlmRequestBuilder.js';
-import { ChannelCapabilityEvidenceStore } from '../../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import { ChannelCapabilityEvidenceStore } from '../../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import {
   filterToolsByCapabilityContext,
 } from '../../../src/runtime/agent/tools/ToolExposureProfile.js';

@@ -7,13 +7,45 @@
 import { config } from '../../../../../config/index.js';
 import { SlackGateway } from './SlackGateway.js';
 import { SlackChannelGateway } from './wiring/slackChannelWiring.js';
-import { slackDescriptor } from '../channelDescriptorCatalog.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { slackDescriptor } from '../../gateway/channelDescriptorCatalog.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelGatewayModule({
+registerChannelPlugin(defineChannelPlugin({
+  manifest: {
+    "id": "slack",
+    "manifestVersion": 1,
+    "label": "Slack",
+    "capabilities": {
+      "sendMessage": true,
+      "editMessages": true,
+      "reactToMessages": true,
+      "interactiveApprovals": true,
+      "mediaAttachments": true,
+      "webhookIngress": true,
+      "sessionManagement": true
+    },
+    "limits": {
+      "maxMessageLength": 4000
+    },
+    "credentials": [
+      {
+        "name": "bot token",
+        "envRef": "SLACK_BOT_TOKEN",
+        "required": false
+      },
+      {
+        "name": "webhook",
+        "envRef": "SLACK_WEBHOOK_URL",
+        "required": false
+      }
+    ]
+  },
+  module: {
   id: 'slack',
   descriptor: slackDescriptor,
   createGateway: (options) => new SlackGateway(options as never),
   createSurfaceGateway: (context) => new SlackChannelGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.slackWebhookUrl || '').trim()),
-});
+  },
+}));

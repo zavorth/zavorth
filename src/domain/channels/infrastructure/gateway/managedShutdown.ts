@@ -1,4 +1,4 @@
-import { BUILTIN_SURFACE_DESCRIPTORS } from '../../../../gateways/channels/registerBuiltinChannels.js';
+import { BUILTIN_SURFACE_DESCRIPTORS } from '../../../../domain/channels/infrastructure/gateway/channelDescriptorCatalog.js';
 
 /**
  * Channel keys whose lifecycle is owned by an external supervisor (the AI

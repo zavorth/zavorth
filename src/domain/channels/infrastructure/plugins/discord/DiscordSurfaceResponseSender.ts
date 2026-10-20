@@ -10,10 +10,10 @@ import type {
 import type { ChannelSurfaceProjectorOutput } from '../../../application/surface-ports/ChannelSurfaceOpsPort.js';
 import { resolveChannelSurfaceOps } from '../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { DiscordSurfaceReactionAdapter } from '../../../../../infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
-import { ChannelCapabilityEvidenceStore } from '../../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
-import { ChannelPiiRedactionService } from '../../../../../channels/security/ChannelPiiRedactionService.js';
-import { adaptMarkdownTables } from '../../../../../channels/format/ChannelTableFormatAdapter.js';
-import { splitIntoSemanticChunks } from '../../../../../channels/format/ChannelSemanticChunker.js';
+import { ChannelCapabilityEvidenceStore } from '../../../../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
+import { ChannelPiiRedactionService } from '../../../../../domain/channels/infrastructure/security/ChannelPiiRedactionService.js';
+import { adaptMarkdownTables } from '../../../../../domain/channels/application/format/ChannelTableFormatAdapter.js';
+import { splitIntoSemanticChunks } from '../../../../../domain/channels/application/format/ChannelSemanticChunker.js';
 
 /** Discord API-safe reply keys only (no suggestedReactions / selectMenu flags). */
 export type DiscordSurfaceApiReplyOptions = {

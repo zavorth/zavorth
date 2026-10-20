@@ -3,11 +3,11 @@ import os from 'os';
 import path from 'path';
 import { ChannelSetupGuideService } from '../../src/domain/channels/infrastructure/setup-guide/ChannelSetupGuideService.js';
 import { getChannelSetupGuidanceRegistry } from '../../src/domain/channels/application/setup-guidance/ChannelSetupGuidanceRegistry.js';
-import { instagramSetupGuidance } from '../../src/domain/channels/infrastructure/transports/instagram/instagramSetupGuidance.js';
-import { signalSetupGuidance } from '../../src/domain/channels/infrastructure/transports/signal/signalSetupGuidance.js';
-import { imessageSetupGuidance } from '../../src/domain/channels/infrastructure/transports/imessage/imessageSetupGuidance.js';
-import { teamsSetupGuidance } from '../../src/domain/channels/infrastructure/transports/teams/teamsSetupGuidance.js';
-import { emailSetupGuidance } from '../../src/domain/channels/infrastructure/transports/email/emailSetupGuidance.js';
+import { instagramSetupGuidance } from '../../src/domain/channels/infrastructure/plugins/instagram/instagramSetupGuidance.js';
+import { signalSetupGuidance } from '../../src/domain/channels/infrastructure/plugins/signal/signalSetupGuidance.js';
+import { imessageSetupGuidance } from '../../src/domain/channels/infrastructure/plugins/imessage/imessageSetupGuidance.js';
+import { teamsSetupGuidance } from '../../src/domain/channels/infrastructure/plugins/teams/teamsSetupGuidance.js';
+import { emailSetupGuidance } from '../../src/domain/channels/infrastructure/plugins/email/emailSetupGuidance.js';
 
 // The setup guide consults per-channel setup guidance declared by each
 // channel's own transport; register the declarations this suite applies.

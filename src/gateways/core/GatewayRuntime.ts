@@ -5,7 +5,7 @@ import type { GatewayChannelAdapter } from '../GatewayChannelAdapter.js';
 import { GatewayEventBus } from '../events/GatewayEventBus.js';
 import {
   getChannelMessageLimitDirectory,
-} from '../../channels/formatting/ChannelMessageLimitDirectory.js';
+} from '../../domain/channels/application/formatting/ChannelMessageLimitDirectory.js';
 import {
   getChannelCapabilitiesService,
 } from '../../domain/channels/application/capabilities/ZavorthChannelCapabilitiesService.js';

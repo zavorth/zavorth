@@ -4,7 +4,7 @@ import { IMessageBroker } from '../../../../../contracts/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../../../contracts/PlatformContract.js';
 import { config } from '../../../../../config/index.js';
 import { logger } from '../../../../../logger.js';
-import { persistChannelOutboxEnvelope } from '../../../../../channels/contracts/ChannelMessageContract.js';export interface IMessageGatewayLocalMessage {
+import { persistChannelOutboxEnvelope } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';export interface IMessageGatewayLocalMessage {
   sender: string;
   text: string;
   guid?: string | null;

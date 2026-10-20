@@ -1,4 +1,5 @@
 import type { WebhookGatewayOptions } from '../../../../gateways/WebhookGateway.js';
+import type { SurfacePlatformDescriptor } from '../../../../gateways/ChannelGatewayRegistry.js';
 import type { ChannelPluginManifest } from './ChannelPluginManifest.js';/**
  * ChannelPluginContract (Phase P8/S0) — the full plugin assembly a channel
  * contributes: a validated manifest (identity + honest capabilities), a
@@ -15,7 +16,10 @@ import type { ChannelPluginManifest } from './ChannelPluginManifest.js';/**
  * compatible with the legacy IChannelGatewayModule so migrated plugins slot
  * into every existing consumer without adapters.
  */
+/** Structural port over the shared surface platform descriptor (optional plugin extension). */
 export interface ChannelPluginModule {
+  /** The channel's SurfacePlatformDescriptor (readiness probes, sensory modalities). */
+  descriptor?: SurfacePlatformDescriptor;
   /** Legacy gateway constructor (heterogeneous; enriched by the shared factory). */
   createGateway(options: WebhookGatewayOptions): unknown;
   /**

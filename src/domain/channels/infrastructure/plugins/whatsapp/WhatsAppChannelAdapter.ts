@@ -9,7 +9,7 @@ import {
   persistChannelOutboxEnvelope,
   extractChannelMeshReplyEvent,
   extractChannelMeshTypingEvent,
-} from '../../../../../channels/contracts/ChannelMessageContract.js';
+} from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../../application/policies/ChannelPolicyManager';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { whatsappSetupGuidance } from './whatsappSetupGuidance.js';

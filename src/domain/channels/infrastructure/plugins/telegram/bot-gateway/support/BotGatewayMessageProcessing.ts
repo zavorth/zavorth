@@ -7,7 +7,7 @@ import { SurfaceOperationalIntentService } from '../../../../../../../services/S
 import { WorkspaceResolver } from '../../../../../../../security/WorkspaceResolver.js';
 import { parseTelegramCommand } from '../../BotGatewayHelpers.js';
 import { TelegramChannelContractService } from '../../TelegramChannelContractService.js';
-import type { ParsedCommand } from '../../../../../../../channels/commands/ChannelCommandParser.js';
+import type { ParsedCommand } from '../../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { EchoOutputStageService } from '../../../../../../../services/EchoOutputStageService.js';
 import type { BotGatewaySupportRuntime } from '../BotGatewaySupportTypes.js';
 import { telegramLegacySurfacePolicyService } from '../../controllers/TelegramLegacySurfacePolicyService.js';
@@ -296,7 +296,7 @@ async function tryHandleExplicitAgentApproval(
   if (result.surfaceResponse) {
     try {
       const { replyWithSharedSurfaceResponse } = await import(
-        '../../../../../../../gateways/channels/shared/SharedSurfaceResponseSender.js'
+        '../../../../../../../SharedSurfaceResponseSender.js'
       );
       // Prefer presentation text (includes receipt decoration) when available.
       const response = {

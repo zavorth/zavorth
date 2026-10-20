@@ -6,7 +6,7 @@ import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../
 import { config } from '../../../../../config/index.js';
 import { TeamsGraphBotClient } from '../../../../../adapters/channels/TeamsGraphBotClient.js';
 import { logger } from '../../../../../logger.js';
-import { persistChannelOutboxEnvelope } from '../../../../../channels/contracts/ChannelMessageContract.js';
+import { persistChannelOutboxEnvelope } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { errorMessage } from '../../../../../utils/errorLike.js';
 export interface TeamsGatewayLocalMessage {
 

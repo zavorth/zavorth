@@ -114,6 +114,51 @@ export class LocalEncryptedProviderSecretStore extends ProviderSecretStore {
       return null;
     }
 
+    const decrypted = this.decryptRow(row, secretRef);
+    if (decrypted === null) {
+      return null;
+    }
+
+    try {
+      const LogRepository = (await import('../../../../storage/LogRepository.js')).LogRepository;
+      new LogRepository().log('security', 'security_audit', 'provider_secret_store_fallback_used', {
+        status: 'success',
+        userId: 'system',
+        context: { secretRef, operation: 'get' }
+      });
+    } catch (error: unknown) { const err = asErrorLike(error); logger.warn('[SECURITY] Failed to write audit log for secret decryption', { secretRef, error: (err as Error).message }); }
+
+    return decrypted;
+  }
+
+  /**
+   * Synchronous secret resolution for runtime paths that cannot await
+   * (provider settings resolution inside the synchronous config boundary).
+   * Uses the already-initialized (or synchronously initializable) database
+   * singleton and the same AES-256-GCM decryption as `getSecret`.
+   */
+  public getSecretSync(secretRef: string): string | null {
+    if (!secretRef || typeof secretRef !== 'string') {
+      return null;
+    }
+
+    const db = Database.getInstanceSync();
+    const row = db.get<{ ciphertext: string, iv: string, auth_tag: string, salt: string }>(
+      `SELECT ciphertext, iv, auth_tag, salt FROM provider_secret_ciphertexts WHERE secret_ref = ?`,
+      [secretRef]
+    );
+
+    if (!row) {
+      return null;
+    }
+
+    return this.decryptRow(row, secretRef);
+  }
+
+  private decryptRow(
+    row: { ciphertext: string, iv: string, auth_tag: string, salt: string },
+    secretRef: string,
+  ): string | null {
     try {
       const salt = Buffer.from(row.salt, 'hex');
       const iv = Buffer.from(row.iv, 'hex');
@@ -126,15 +171,6 @@ export class LocalEncryptedProviderSecretStore extends ProviderSecretStore {
 
       let decrypted = decipher.update(ciphertext, 'hex', 'utf8');
       decrypted += decipher.final('utf8');
-
-      try {
-        const LogRepository = (await import('../../../../storage/LogRepository.js')).LogRepository;
-        new LogRepository().log('security', 'security_audit', 'provider_secret_store_fallback_used', {
-          status: 'success',
-          userId: 'system',
-          context: { secretRef, operation: 'get' }
-        });
-      } catch (error: unknown) { const err = asErrorLike(error); logger.warn('[SECURITY] Failed to write audit log for secret decryption', { secretRef, error: (err as Error).message }); }
 
       return decrypted;
     } catch (error: unknown) {logger.warn('[SECURITY] Failed to decrypt provider secret. Database might be corrupted or moved to a different machine.');

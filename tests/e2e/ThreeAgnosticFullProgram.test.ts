@@ -7,7 +7,7 @@ import os from 'node:os';
 import { ProviderResolutionLadderService } from '../../src/services/ProviderResolutionLadderService.js';
 import { CentralChannelRuntimeService } from '../../src/runtime/channel-core/CentralChannelRuntimeService.js';
 import type { IChannelGatewayAdapter } from '../../src/runtime/channel-core/ChannelGatewayAdapterContract.js';
-import { defaultChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
+import { defaultChannelDeliveryLedgerService } from '../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
 import { ProviderAuthoringService } from '../../src/domain/providers/infrastructure/authoring/ProviderAuthoringService.js';
 import { ProviderPluginSeam } from '../../src/providers/plugin/ProviderPluginSeam.js';
 

@@ -5,16 +5,12 @@ import {
 } from '../../application/plugins/ChannelPluginCatalogContract.js';
 import type { ChannelPlugin, ChannelPluginModule } from '../../application/plugins/ChannelPluginContract.js';
 import type { ChannelPluginManifest } from '../../application/plugins/ChannelPluginManifest.js';
-import {
-  listChannelGatewayModules,
-  type IChannelGatewayModule,
-} from './ChannelGatewayModuleRegistry.js';
 
 /**
- * ChannelPluginRegistry (Phase P8/S0) — the SINGLE unified registry of
- * channel plugins. It absorbs the legacy module registry (transitions tier)
- * and layers the declarative catalog on top, becoming the only activation
- * authority the bootstrap consults.
+ * ChannelPluginRegistry (Phase P8/S2) — the SINGLE unified registry of
+ * channel plugins. Every channel registers here in full plugin form
+ * (defineChannelPlugin) and the declarative catalog layers on top as the
+ * only activation authority the bootstrap consults.
  *
  * Fail-closed catalog policy:
  * - A catalog entry without a registered plugin is catalog drift -> load error.
@@ -23,7 +19,7 @@ import {
  *   declared does not run) and is surfaced as a warning diagnostic.
  */
 
-export type ChannelPluginTier = 'plugin' | 'legacy';
+export type ChannelPluginTier = 'plugin';
 
 export interface ChannelPluginRegistration {
   readonly id: string;
@@ -61,36 +57,6 @@ export class ChannelPluginRegistry {
       throw new Error(`Channel plugin "${id}" is already registered; duplicate plugin registration is a contract violation.`);
     }
     this.records.set(id, { tier: 'plugin', manifest: plugin.manifest, module: plugin.module });
-  }
-
-  /**
-   * Absorb legacy self-registered gateway modules (transitions tier). Legacy
-   * modules keep working through the catalog exactly like full plugins; they
-   * migrate to the manifest form in P8/S2.
-   */
-  public adoptLegacyChannelGatewayModules(options: { force?: boolean } = {}): number {
-    let adopted = 0;
-    for (const legacy of listChannelGatewayModules()) {
-      const id = this.normalizeId(legacy.id);
-      if (!id) {
-        continue;
-      }
-      const record: RegistryRecord = {
-        tier: 'legacy',
-        manifest: null,
-        module: this.legacyModuleAsPluginModule(legacy),
-      };
-      const existing = this.records.get(id);
-      if (existing) {
-        if (existing.tier === 'plugin' && !options.force) {
-          // A full plugin owns its identity; the legacy twin is ignored.
-          continue;
-        }
-      }
-      this.records.set(id, record);
-      adopted += 1;
-    }
-    return adopted;
   }
 
   /**
@@ -190,16 +156,6 @@ export class ChannelPluginRegistry {
     this.records.clear();
     this.catalog = null;
     this.catalogEntries.clear();
-  }
-
-  private legacyModuleAsPluginModule(legacy: IChannelGatewayModule): ChannelPluginModule {
-    return {
-      createGateway: (options) => legacy.createGateway(options),
-      ...(typeof legacy.createSurfaceGateway === 'function'
-        ? { createSurfaceGateway: (context: unknown) => legacy.createSurfaceGateway?.(context) }
-        : {}),
-      isConfigured: () => this.safeIsConfigured(legacy),
-    };
   }
 
   private safeIsConfigured(module: { isConfigured?: () => boolean }): boolean {

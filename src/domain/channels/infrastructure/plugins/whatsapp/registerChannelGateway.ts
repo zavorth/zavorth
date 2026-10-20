@@ -7,13 +7,34 @@
 import { config } from '../../../../../config/index.js';
 import { WhatsAppGateway } from './WhatsAppGateway.js';
 import { WhatsAppChannelGateway } from './wiring/whatsappChannelWiring.js';
-import { whatsappDescriptor } from '../channelDescriptorCatalog.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { whatsappDescriptor } from '../../gateway/channelDescriptorCatalog.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelGatewayModule({
+registerChannelPlugin(defineChannelPlugin({
+  manifest: {
+    "id": "whatsapp",
+    "manifestVersion": 1,
+    "label": "WhatsApp",
+    "capabilities": {
+      "sendMessage": true,
+      "editMessages": false,
+      "reactToMessages": false,
+      "interactiveApprovals": false,
+      "mediaAttachments": true,
+      "webhookIngress": false,
+      "sessionManagement": false
+    },
+    "limits": {
+      "maxMessageLength": 4096
+    },
+    "credentials": []
+  },
+  module: {
   id: 'whatsapp',
   descriptor: whatsappDescriptor,
   createGateway: (options) => new WhatsAppGateway(options as never),
   createSurfaceGateway: (context) => new WhatsAppChannelGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.whatsappBridgeUrl || '').trim() || String(config.whatsappWebhookUrl || '').trim()),
-});
+  },
+}));

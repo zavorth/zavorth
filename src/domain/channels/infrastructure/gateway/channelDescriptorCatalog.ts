@@ -1,19 +1,19 @@
 import type { SurfacePlatformDescriptor, SurfaceReadinessResult } from '../../../../gateways/ChannelGatewayRegistry.js';
 import { config } from '../../../../config/index.js';
-import { DiscordBootPolicyService } from './DiscordBootPolicyService.js';
-import { startWhatsAppBridgeSupervisorSidecar } from './whatsappBridgeAutostart.js';
-import { describeWhatsAppReadiness } from './whatsapp/whatsappChannelContract.js';
+import { DiscordBootPolicyService } from '../plugins/discord/DiscordBootPolicyService.js';
+import { startWhatsAppBridgeSupervisorSidecar } from '../plugins/whatsapp/whatsappBridgeAutostart.js';
+import { describeWhatsAppReadiness } from '../plugins/whatsapp/whatsappChannelContract.js';
 import { getChannelSetupGuidanceRegistry } from '../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
-import { telegramSetupGuidance } from './telegram/telegramSetupGuidance.js';
-import { discordSetupGuidance } from './discord/discordSetupGuidance.js';
-import { whatsappSetupGuidance } from './whatsapp/whatsappSetupGuidance.js';
-import { slackSetupGuidance } from './slack/slackSetupGuidance.js';
-import { signalSetupGuidance } from './signal/signalSetupGuidance.js';
-import { imessageSetupGuidance } from './imessage/imessageSetupGuidance.js';
-import { teamsSetupGuidance } from './teams/teamsSetupGuidance.js';
-import { emailSetupGuidance } from './email/emailSetupGuidance.js';
-import { instagramSetupGuidance } from './instagram/instagramSetupGuidance.js';
-import { webSetupGuidance } from './web/webSetupGuidance.js';
+import { telegramSetupGuidance } from '../plugins/telegram/telegramSetupGuidance.js';
+import { discordSetupGuidance } from '../plugins/discord/discordSetupGuidance.js';
+import { whatsappSetupGuidance } from '../plugins/whatsapp/whatsappSetupGuidance.js';
+import { slackSetupGuidance } from '../plugins/slack/slackSetupGuidance.js';
+import { signalSetupGuidance } from '../plugins/signal/signalSetupGuidance.js';
+import { imessageSetupGuidance } from '../plugins/imessage/imessageSetupGuidance.js';
+import { teamsSetupGuidance } from '../plugins/teams/teamsSetupGuidance.js';
+import { emailSetupGuidance } from '../plugins/email/emailSetupGuidance.js';
+import { instagramSetupGuidance } from '../plugins/instagram/instagramSetupGuidance.js';
+import { webSetupGuidance } from '../adapters/webSetupGuidance.js';
 
 const discordBootPolicy = new DiscordBootPolicyService();
 

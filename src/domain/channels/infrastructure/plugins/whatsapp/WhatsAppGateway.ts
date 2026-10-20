@@ -7,12 +7,12 @@ import { IMessageBroker } from '../../../../../contracts/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../../../contracts/PlatformContract.js';
 import { config } from '../../../../../config/index.js';
 import { logger } from '../../../../../logger.js';
-import { persistChannelOutboxEnvelope } from '../../../../../channels/contracts/ChannelMessageContract.js';
+import { persistChannelOutboxEnvelope } from '../../../../../domain/channels/domain/contracts/ChannelMessageContract.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import type { ChannelConnectionInstance } from '../../../../../contracts/channel/ChannelConnectionContract.js';
 import type { CentralChannelRuntimeContract } from '../../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
 import { WhatsAppCanonicalAdapter } from './WhatsAppCanonicalAdapter.js';
-import { startWhatsAppBridgeInboundPoller } from '../whatsappBridgeAutostart.js';
+import { startWhatsAppBridgeInboundPoller } from './whatsappBridgeAutostart.js';
 
 /**
  * Constant-time string equality (Phase C4.5 security cure). Both values are

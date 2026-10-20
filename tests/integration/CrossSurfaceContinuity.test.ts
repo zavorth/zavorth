@@ -1,5 +1,5 @@
 import { WebAppConversationService } from '../../src/services/WebAppConversationService';
-import { ChannelCommandParser } from '../../src/channels/commands/ChannelCommandParser';
+import { ChannelCommandParser } from '../../src/domain/channels/application/commands/ChannelCommandParser';
 import { BotGateway } from '../../src/telegram/BotGateway';
 
 type AnyAsPartial = {

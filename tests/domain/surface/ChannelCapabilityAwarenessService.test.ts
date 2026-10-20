@@ -1,6 +1,6 @@
 import { buildModelsSurfaceResponseExample } from '../../../src/domain/surface/application/surface-response';
 import { ZavorthChannelCapabilityAwarenessService } from '../../../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
-import { ChannelCapabilityEvidenceStore } from '../../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import { ChannelCapabilityEvidenceStore } from '../../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

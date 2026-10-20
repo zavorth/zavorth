@@ -1,8 +1,8 @@
 import { logger } from '../../../../../logger.js';
 import { Context, NextFunction } from 'grammy';
 import { config } from '../../../../../config/index.js';
-import { normalizeChannelCommandToken } from '../../../../../channels/commands/ChannelCommandParser.js';
-import { ChannelPolicyManager } from '../../../../../channels/policies/ChannelPolicyManager.js';
+import { normalizeChannelCommandToken } from '../../../../../domain/channels/application/commands/ChannelCommandParser.js';
+import { ChannelPolicyManager } from '../../../../../domain/channels/application/policies/ChannelPolicyManager.js';
 import { HostIdentityService } from '../../../../../services/HostIdentityService.js';
 
 export class AuthGuard {

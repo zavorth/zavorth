@@ -5,10 +5,10 @@ import type {
 } from '../../../../../contracts/surface/SurfaceResponseContract.js';
 import { resolveChannelSurfaceOps } from '../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { TelegramSurfaceReactionAdapter } from '../../../../../shared/infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
-import { ChannelCapabilityEvidenceStore } from '../../../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
-import { ChannelPiiRedactionService } from '../../../../../channels/security/ChannelPiiRedactionService.js';
-import { adaptMarkdownTables } from '../../../../../channels/format/ChannelTableFormatAdapter.js';
-import { splitIntoSemanticChunks } from '../../../../../channels/format/ChannelSemanticChunker.js';
+import { ChannelCapabilityEvidenceStore } from '../../../../../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
+import { ChannelPiiRedactionService } from '../../../../../domain/channels/infrastructure/security/ChannelPiiRedactionService.js';
+import { adaptMarkdownTables } from '../../../../../domain/channels/application/format/ChannelTableFormatAdapter.js';
+import { splitIntoSemanticChunks } from '../../../../../domain/channels/application/format/ChannelSemanticChunker.js';
 
 export type TelegramSurfaceReplyOptions = SurfaceRenderOptions & {
   /** When set, register message for reaction/voice resolution. */

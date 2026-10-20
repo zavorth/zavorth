@@ -5,14 +5,41 @@
  */
 
 import { config } from '../../../../../config/index.js';
-import { InstagramGateway } from '../../../../../gateways/channels/instagram/InstagramGateway.js';
-import { instagramDescriptor } from '../channelDescriptorCatalog.js';
-import { registerChannelGatewayModule } from '../../gateway/ChannelGatewayModuleRegistry.js';
+import { InstagramGateway } from '../../../../../domain/channels/infrastructure/plugins/instagram/InstagramGateway.js';
+import { instagramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
+import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelGatewayModule({
+registerChannelPlugin(defineChannelPlugin({
+  manifest: {
+    "id": "instagram",
+    "manifestVersion": 1,
+    "label": "Instagram",
+    "capabilities": {
+      "sendMessage": true,
+      "editMessages": false,
+      "reactToMessages": false,
+      "interactiveApprovals": false,
+      "mediaAttachments": true,
+      "webhookIngress": false,
+      "sessionManagement": false
+    },
+    "limits": {
+      "maxMessageLength": 1000
+    },
+    "credentials": [
+      {
+        "name": "access token",
+        "envRef": "INSTAGRAM_ACCESS_TOKEN",
+        "required": true
+      }
+    ]
+  },
+  module: {
   id: 'instagram',
   descriptor: instagramDescriptor,
   createGateway: (options) => new InstagramGateway(options as never),
   createSurfaceGateway: (context) => new InstagramGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.instagramAccessToken || '').trim()),
-});
+  },
+}));

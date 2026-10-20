@@ -44,7 +44,7 @@ import { registerDefaultChannelSurfaceOps } from '../../../../../../infrastructu
 
 import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
 import type { Bot, Context, InlineKeyboard } from 'grammy';
-import type { ChannelCommandParser } from '../../../../../../channels/commands/ChannelCommandParser.js';
+import type { ChannelCommandParser } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import type { AudioHandler } from '../AudioHandler.js';
 import type { VideoHandler } from '../../../../../../domain/channels/infrastructure/telegram/media/VideoHandler.js';
 import type { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';

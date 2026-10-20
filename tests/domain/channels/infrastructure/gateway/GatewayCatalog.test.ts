@@ -3,6 +3,11 @@ import fs from 'fs';
 import path from 'path';
 import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
 import { PLATFORM_KEYS } from '../../../../../src/contracts/core/PlatformContract.js';
+import {
+  getChannelPluginRegistry,
+  resetChannelPluginRegistry,
+} from '../../../../../src/domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
+import { defineChannelPlugin } from '../../../../../src/domain/channels/application/plugins/defineChannelPlugin.js';
 
 
 const GATEWAYS_DIR = path.resolve(__dirname, '../../../../../src/gateways');
@@ -13,7 +18,7 @@ const CHANNEL_ADAPTERS_DIR = ADAPTERS_DIR;
 const DOMAIN_CHANNELS_DIR = path.resolve(__dirname, '../../../../../src/domain/channels');
 const CHANNEL_CONTRACTS_DIR = path.join(DOMAIN_CHANNELS_DIR, 'domain/contracts');
 const CHANNEL_POLICIES_DIR = path.join(DOMAIN_CHANNELS_DIR, 'application/policies');
-const CHANNEL_GATEWAYS_DIR = path.join(DOMAIN_CHANNELS_DIR, 'infrastructure/transports');
+const CHANNEL_GATEWAYS_DIR = path.join(DOMAIN_CHANNELS_DIR, 'infrastructure/plugins');
 const DOMAIN_GATEWAY_DIR = path.join(DOMAIN_CHANNELS_DIR, 'infrastructure/gateway');
 
 function resolveGatewayPath(filename: string): string {
@@ -166,7 +171,7 @@ describe('Gateway file catalog', () => {
   });
 
   it('channels directory exists', () => {
-    expect(fs.existsSync(CHANNELS_DIR)).toBe(true);
+    expect(fs.existsSync(DOMAIN_CHANNELS_DIR)).toBe(true);
   });
 
   it('channel adapters directory exists', () => {
@@ -214,15 +219,15 @@ describe('Gateway file catalog', () => {
   });
 });
 
-describe('ChannelGatewayFactory structure', () => {
+describe('ChannelGatewayFactory structure (P8/S2 — registry-driven)', () => {
   const content = readGatewayFile('ChannelGatewayFactory.ts');
 
   it('exports ChannelGatewayFactory class', () => {
     expect(content).toMatch(/export\s+class\s+ChannelGatewayFactory/);
   });
 
-  it('has static createFromId method', () => {
-    expect(content).toMatch(/static\s+createFromId\s*\(/);
+  it('has static createGateway method', () => {
+    expect(content).toMatch(/static\s+createGateway\s*\(/);
   });
 
   it('has static createAll method', () => {
@@ -237,8 +242,8 @@ describe('ChannelGatewayFactory structure', () => {
     expect(content).toMatch(/static\s+listSupportedChannelIds\s*\(/);
   });
 
-  it('has GATEWAY_REGISTRATIONS array', () => {
-    expect(content).toMatch(/GATEWAY_REGISTRATIONS\s*[:=]/);
+  it('holds NO static GATEWAY_REGISTRATIONS manifest (Door 1 extinguished)', () => {
+    expect(content).not.toMatch(/GATEWAY_REGISTRATIONS/);
   });
 
   it('imports GatewayEventBus', () => {
@@ -257,13 +262,12 @@ describe('ChannelGatewayFactory structure', () => {
     expect(content).toMatch(/import.*ChannelGatewayRegistry/);
   });
 
-  REGISTERED_GATEWAY_IDS.forEach((id) => {
-    it(`registers gateway id: ${id}`, () => {
-      // Manifest entries are keyed by the channel id; hyphenated ids are quoted.
-      const isQuoted = id.includes('-');
-      const needle = isQuoted ? `'${id}':` : `${id}:`;
-      expect(content).toContain(needle);
-    });
+  it('resolves through the unified channel plugin registry', () => {
+    expect(content).toContain('getChannelPluginRegistry()');
+  });
+
+  it('imports ZERO channel gateway classes (rm -rf safety is compile-proven)', () => {
+    expect(content).not.toMatch(/import\s+\{\s*\w*Gateway\s*\}/);
   });
 });
 
@@ -347,8 +351,10 @@ describe('Gateway index exports', () => {
   ];
 
   channelExports.forEach(({ channel, className }) => {
-    it(`channel ${channel} exports ${className}`, () => {
-      const channelIndex = path.join(CHANNEL_GATEWAYS_DIR, channel, 'index.ts');
+    it(`channel ${channel} owns its gateway class ${className}`, () => {
+      // P8/S2: the per-channel barrel is extinct; the plugin package owns the
+      // gateway class directly.
+      const channelIndex = path.join(CHANNEL_GATEWAYS_DIR, channel, `${className}.ts`);
       expect(fs.existsSync(channelIndex)).toBe(true);
       const channelContent = fs.readFileSync(channelIndex, 'utf-8');
       expect(channelContent).toMatch(new RegExp(`export.*${className}`));
@@ -493,24 +499,53 @@ describe('Stub gateway files', () => {
   });
 });
 
-describe('ChannelGatewayFactory gateway count', () => {
+describe('ChannelGatewayFactory gateway count (P8/S2 — registry-driven)', () => {
   const content = readGatewayFile('ChannelGatewayFactory.ts');
 
-  it('registers exactly all PLATFORM_KEYS channels', () => {
-    // Dynamic single-source check: factory list must equal PLATFORM_KEYS.
-    expect(ChannelGatewayFactory.listSupportedChannelIds().sort()).toEqual([...PLATFORM_KEYS].sort());
+  it('lists channel ids exclusively from the unified plugin registry', () => {
+    // The factory holds no channel knowledge of its own: with an empty
+    // registry it reports none, with a registered plugin it reports that id.
+    resetChannelPluginRegistry();
+    expect(ChannelGatewayFactory.listSupportedChannelIds()).toEqual([]);
+
+    getChannelPluginRegistry().registerChannelPlugin(
+      defineChannelPlugin({
+        manifest: {
+          id: 'telegram',
+          label: 'Telegram',
+          manifestVersion: 1,
+          capabilities: {
+            sendMessage: true,
+            editMessages: true,
+            reactToMessages: true,
+            interactiveApprovals: true,
+            mediaAttachments: true,
+            webhookIngress: false,
+            sessionManagement: true,
+          },
+        },
+        module: { createGateway: () => ({}), isConfigured: () => true },
+      }),
+    );
+    expect(ChannelGatewayFactory.listSupportedChannelIds()).toEqual(['telegram']);
+    resetChannelPluginRegistry();
   });
 
-  it('each registration has GatewayClass', () => {
-    const matches = content.match(/GatewayClass:\s*(?!GatewayClass;)\w+/g);
-    expect(matches).not.toBeNull();
-    expect(matches!.length).toBeGreaterThanOrEqual(29);
+  it('derives every channel registration from the plugin manifest (createGateway + isConfigured)', () => {
+    // The registration surface is now the plugin contract: the factory invokes
+    // the module's createGateway and the registry's configured predicate.
+    expect(content).toContain('registration.module.createGateway(baseOptions)');
+    expect(content).toContain('registration.configured');
   });
 
-  it('each registration has isConfigured callback', () => {
-    const matches = content.match(/isConfigured:\s*\(\)\s*=>\s*Boolean/g);
-    expect(matches).not.toBeNull();
-    expect(matches!.length).toBeGreaterThanOrEqual(29);
+  it('keeps the shipped catalog complete (every PLATFORM_KEYS channel has a catalog entry)', () => {
+    const catalog = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../../../../config/channel-plugin-catalog.json'), 'utf8'),
+    ) as { plugins: Array<{ id: string }> };
+    const catalogIds = new Set(catalog.plugins.map((entry) => entry.id));
+    for (const key of PLATFORM_KEYS) {
+      expect(catalogIds.has(key)).toBe(true);
+    }
   });
 });
 
@@ -549,10 +584,11 @@ describe('ChannelGatewayFactory gateway imports', () => {
     'InstagramGateway',
   ];
 
-  importedGateways.forEach((gateway) => {
-    it(`imports ${gateway}`, () => {
-      expect(content).toMatch(new RegExp(`import.*${gateway}`));
-    });
+  it('holds ZERO channel-class imports (Door 1 extinguished)', () => {
+    for (const gateway of importedGateways) {
+      expect(content).not.toMatch(new RegExp(`import.*\\b${gateway}\\b`));
+    }
+    expect(content).toContain('getChannelPluginRegistry()');
   });
 });
 
@@ -892,8 +928,8 @@ describe('Gateway file sizes are non-trivial', () => {
 describe('GatewayFactory method return types', () => {
   const content = readGatewayFile('ChannelGatewayFactory.ts');
 
-  it('createFromId returns WebhookGateway or null', () => {
-    expect(content).toMatch(/createFromId\s*\([^)]*\)\s*:\s*WebhookGateway\s*\|\s*null/);
+  it('createGateway returns WebhookGateway or null', () => {
+    expect(content).toMatch(/createGateway\s*\([^)]*\)\s*:\s*WebhookGateway\s*\|\s*null/);
   });
 
   it('createAll returns ChannelGatewayRegistry', () => {
@@ -910,7 +946,16 @@ describe('GatewayFactory method return types', () => {
 });
 
 describe('Gateway configuration checks use config object', () => {
-  const content = readGatewayFile('ChannelGatewayFactory.ts');
+  // P8/S2: configuration predicates live in the plugin self-registrations.
+  const content = fs.readdirSync(CHANNEL_GATEWAYS_DIR)
+    .filter((name) => fs.statSync(path.join(CHANNEL_GATEWAYS_DIR, name)).isDirectory())
+    .map((name) => {
+      const registerPath = path.join(CHANNEL_GATEWAYS_DIR, name, 'registerChannelGateway.ts');
+      const aggregatePath = path.join(CHANNEL_GATEWAYS_DIR, name, 'registerChannelGateways.ts');
+      const target = fs.existsSync(registerPath) ? registerPath : aggregatePath;
+      return fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
+    })
+    .join('\n');
 
   it('telegram checks telegramBotToken', () => {
     expect(content).toMatch(/telegramBotToken/);

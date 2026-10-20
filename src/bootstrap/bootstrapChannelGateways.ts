@@ -9,7 +9,7 @@ import {
   startRegisteredChannelGateways,
   type ChannelGatewayProbeSource,
   type ChannelGatewayWiring,
-} from '../gateways/channels/channelGatewayBoot.js';
+} from '../domain/channels/infrastructure/gateway/channelGatewayBoot.js';
 import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
 

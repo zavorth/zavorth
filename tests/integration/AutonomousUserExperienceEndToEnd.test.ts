@@ -9,11 +9,11 @@ import { DynamicPersonaCompilerService } from '../../src/runtime/agent/roster/Dy
 import { SharedSurfaceBotCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.js';
 import { PeerReviewAdvisoryService } from '../../src/runtime/agent/advisory/PeerReviewAdvisoryService.js';
 import { SmartDecisionAdvisor } from '../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
-import { SlackChannelAdapter } from '../../src/domain/channels/infrastructure/transports/slack/SlackChannelAdapter.js';
+import { SlackChannelAdapter } from '../../src/domain/channels/infrastructure/plugins/slack/SlackChannelAdapter.js';
 import type { IMessageContext } from '../../src/contracts/IMessageBroker.js';
 import type { AgentPermissionService } from '../../src/services/permission/AgentPermissionService.js';
 import type { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
-import type { ChannelPolicyManager } from '../../src/channels/policies/ChannelPolicyManager.js';
+import type { ChannelPolicyManager } from '../../src/domain/channels/application/policies/ChannelPolicyManager.js';
 
 describe('Autonomous User Experience End-to-End Simulation', () => {
   const testDir = path.join(os.tmpdir(), `zavorth-e2e-user-${Date.now()}`);

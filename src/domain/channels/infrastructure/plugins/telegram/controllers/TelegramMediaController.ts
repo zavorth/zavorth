@@ -1,5 +1,5 @@
 import { logger } from '../../../../../../logger.js';
-import { TypingHeartbeat } from '../../../../../../channels/presence/TypingHeartbeat.js';
+import { TypingHeartbeat } from '../../../../../../domain/channels/application/presence/TypingHeartbeat.js';
 import { Context, InputFile } from 'grammy';
 import { randomUUID } from 'crypto';
 import fs from 'fs';
