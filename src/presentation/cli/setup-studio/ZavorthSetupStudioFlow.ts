@@ -23,6 +23,7 @@ export function renderZavorthSetupStudioSnapshot(snapshot: ZavorthSetupStudioSna
       state: snapshot.existingConfig.profileExists ? detected : notFound,
     }),
     setupStudioCopy('setupStudio.snapshot.env', {
+      file: '.env',
       state: snapshot.existingConfig.envExists ? detected : notFound,
     }),
     setupStudioCopy('setupStudio.snapshot.provider', {

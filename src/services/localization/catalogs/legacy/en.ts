@@ -1298,7 +1298,8 @@ export const legacy_en: LegacyCatalogSection = {
       isolatedMode: 'isolated',
       compatMode: 'compat',
       profile: 'profile: {state}',
-      env: '.env: {state}',
+      env: '{file}: {state}',
+
       provider: 'provider: {value}',
       model: 'model: {value}',
       channels: 'channels: {value}',
