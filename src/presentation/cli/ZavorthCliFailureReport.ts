@@ -18,6 +18,7 @@ import {
   failurePresentationLabel,
 } from '../../domain/surface/application/failure-presentation/FailurePresentationService.js';
 import type { FailurePresentation } from '../../contracts/surface/FailurePresentationContract.js';
+import type { RuntimeFailureClass } from '../../contracts/runtime/model/RuntimeFailureTaxonomy.js';
 import { loadObservabilityYaml, resolveDebugFlag } from '../../config/observabilityGate.js';
 
 export type ZavorthCliFailureReportInput = {
@@ -29,6 +30,12 @@ export type ZavorthCliFailureReportInput = {
    * classification so the real signals drive the taxon.
    */
   error?: unknown;
+  /**
+   * Runtime failure class already decided by the canonical classifier
+   * (U5: the model-runtime doctor knows it). Wins over the message
+   * heuristics so the presented situation matches the diagnosed one.
+   */
+  failureClass?: RuntimeFailureClass;
   providerLabel?: string;
   /** Environment variable NAME only — never a secret value (LEI ZERO). */
   apiKeyEnv?: string;
@@ -71,6 +78,7 @@ export function buildZavorthCliFailureReport(
   const error = input.error !== undefined && input.error !== null ? input.error : input.message;
   const presentation = classifyFailurePresentation({
     error,
+    failureClass: input.failureClass,
     providerLabel: input.providerLabel,
     apiKeyEnv: input.apiKeyEnv,
   });

@@ -7,7 +7,22 @@
  */
 
 import { ModelRuntimeDiagnosticsService } from '../../../src/domain/providers/infrastructure/llm/ModelRuntimeDiagnosticsService.js';
+import type { ModelRuntimeFailureRenderer } from '../../../src/domain/providers/infrastructure/llm/ModelRuntimeDiagnosticsService.js';
+import { buildZavorthCliFailureReport } from './ZavorthCliFailureReport.js';
 import type { RuntimeRouteInput } from '../../contracts/runtime/model/index.js';
+
+/**
+ * Renders a diagnosed route failure through the unified failure
+ * presentation: the operator reads the same explanation every other surface
+ * shows, in their own language, with the actionable command attached.
+ */
+const renderUnifiedFailure: ModelRuntimeFailureRenderer = (failure) => {
+  const report = buildZavorthCliFailureReport({
+    message: failure.message,
+    failureClass: failure.failureClass,
+  });
+  return report.lines.map((line) => `  ${line}`);
+};
 
 function parseProviderModel(args: string[]): RuntimeRouteInput | undefined {
   const providerIndex = args.indexOf('--provider');
@@ -23,7 +38,9 @@ function parseProviderModel(args: string[]): RuntimeRouteInput | undefined {
 
 export function runModelRuntimeDoctor(
   rawArgs: string[] = [],
-  diagnostics: ModelRuntimeDiagnosticsService = new ModelRuntimeDiagnosticsService(),
+  diagnostics: ModelRuntimeDiagnosticsService = new ModelRuntimeDiagnosticsService({
+    failureRenderer: renderUnifiedFailure,
+  }),
 ): number {
   const json = rawArgs.includes('--json');
   const input = parseProviderModel(rawArgs);

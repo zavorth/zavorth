@@ -29,6 +29,7 @@ import { ZavorthFirstBootDetectionService } from '../../../services/ZavorthFirst
 import { FirstRunPersonalizationService } from '../../../services/FirstRunPersonalizationService.js';
 import { ZavorthConversationalSetupService } from '../../../services/ZavorthConversationalSetupService.js';
 import { sanitizeOutput, withTimeout } from './ZavorthSetupStudioCommandUtils.js';
+import { buildZavorthCliFailureReport } from '../ZavorthCliFailureReport.js';
 import {
   readEnvUpdateValue,
   restoreEnvironment,
@@ -386,13 +387,41 @@ async function runLiveHatchConversation(snapshot: ZavorthSetupStudioSnapshot): P
     logger.warn('[Zavorth Setup Studio Command] cache operation failed', error);
     return {
       ok: false,
-      output: ['Zavorth live hatch failed.', sanitizeOutput(error instanceof Error ? error.message : String(error), snapshot), '', 'No persistent runtime was started. Fix the provider settings or run zavorth doctor.', ''].join('\n'),
+      output: renderZavorthSetupStudioFailure(error, snapshot),
     };
   } finally {
     restoreEnvironment(envSnapshot);
     const { ProviderFactory } = await import('../../../providers/ProviderFactory.js');
     ProviderFactory.clearCache();
   }
+}
+
+/**
+ * Renders a failed live hatch through the unified failure presentation:
+ * the same explanation, in the operator's language, that every other
+ * surface shows. The redacted detail line keeps the concrete cause, and
+ * `sanitizeOutput` still masks the values this setup flow is about to write
+ * (they are not in the environment yet, so the central masking cannot see them).
+ */
+function renderZavorthSetupStudioFailure(
+  error: unknown,
+  snapshot: ZavorthSetupStudioSnapshot,
+): string {
+  const report = buildZavorthCliFailureReport({
+    message: error instanceof Error ? error.message : String(error),
+    error,
+  });
+  const detail = report.presentation.rawCapped
+    ? sanitizeOutput(report.presentation.rawCapped, snapshot)
+    : '';
+  return [
+    'Zavorth live hatch failed.',
+    ...report.lines.map((line) => `  ${line}`),
+    ...(detail ? [`  ${detail}`] : []),
+    '',
+    'No persistent runtime was started. Fix the provider settings or run zavorth doctor.',
+    '',
+  ].join('\n');
 }
 
 function redactSnapshotForOutput(snapshot: ZavorthSetupStudioSnapshot): ZavorthSetupStudioSnapshot {

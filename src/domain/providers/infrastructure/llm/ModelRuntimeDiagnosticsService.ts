@@ -54,24 +54,47 @@ function clipFabricText(value: string, maxLength: number): string {
   return redacted.length <= maxLength ? redacted : `${redacted.slice(0, maxLength - 3)}...`;
 }
 
+/** Human-readable summary of a circuit breaker transition. */
+function renderCircuitTransition(event: Extract<FabricResilienceEvent, { type: 'circuit.transition' }>): string {
+  const key = clipFabricText(event.key, FABRIC_RENDER_MAX_KEY);
+  return `[${event.seq}] Circuit breaker for ${key} moved from ${event.from} to ${event.to} `
+    + `(${event.reason}, ${event.consecutiveFailures} consecutive failure(s)).`;
+}
+
+/** Human-readable summary of an advisory failover proposal. */
+function renderFailoverProposal(event: Extract<FabricResilienceEvent, { type: 'failover.proposed' }>): string {
+  const from = event.fromKey ? `${clipFabricText(event.fromKey, FABRIC_RENDER_MAX_KEY)} -> ` : '';
+  const retry = event.retryAfterMs !== undefined ? `, retry in ${Math.round(event.retryAfterMs / 1000)}s` : '';
+  return `[${event.seq}] Failover proposed for ${clipFabricText(event.modality, 40)}: `
+    + `${from}${clipFabricText(event.toKey, FABRIC_RENDER_MAX_KEY)} `
+    + `(${clipFabricText(event.reason, 80)}, advisory${retry}).`;
+}
+
+/** Human-readable summary of a failover that could not be proposed. */
+function renderFailoverUnavailable(event: Extract<FabricResilienceEvent, { type: 'failover.unavailable' }>): string {
+  const considered = event.considered
+    .map((key) => clipFabricText(key, FABRIC_RENDER_MAX_KEY))
+    .join(', ') || 'none';
+  return `[${event.seq}] Failover unavailable for ${clipFabricText(event.modality, 40)} `
+    + `(${clipFabricText(event.reason, 80)}; considered: ${considered}).`;
+}
+
+/** Human-readable summary of a routing advisory. */
+function renderRoutingAdvisory(event: Extract<FabricResilienceEvent, { type: 'routing.advisory' }>): string {
+  return `[${event.seq}] Routing advisory: ${clipFabricText(event.note, FABRIC_RENDER_MAX_TEXT)}.`;
+}
+
 /** One-line, secret-free rendering of a fabric resilience event. */
 function renderFabricResilienceEvent(event: FabricResilienceEvent): string {
   switch (event.type) {
     case 'circuit.transition':
-      return `[${event.seq}] ${event.type} ${clipFabricText(event.key, FABRIC_RENDER_MAX_KEY)}: ` +
-        `${event.from} -> ${event.to} (${event.reason}, failures=${event.consecutiveFailures})`;
+      return renderCircuitTransition(event);
     case 'failover.proposed':
-      return `[${event.seq}] ${event.type} ${clipFabricText(event.modality, 40)} ` +
-        `${event.fromKey ? `${clipFabricText(event.fromKey, FABRIC_RENDER_MAX_KEY)} -> ` : ''}` +
-        `${clipFabricText(event.toKey, FABRIC_RENDER_MAX_KEY)}` +
-        ` (reason=${clipFabricText(event.reason, 80)}, advisory` +
-        `${event.retryAfterMs !== undefined ? `, retryAfterMs=${event.retryAfterMs}` : ''})`;
+      return renderFailoverProposal(event);
     case 'failover.unavailable':
-      return `[${event.seq}] ${event.type} ${clipFabricText(event.modality, 40)}` +
-        ` (reason=${clipFabricText(event.reason, 80)}; considered=` +
-        `${event.considered.map((key) => clipFabricText(key, FABRIC_RENDER_MAX_KEY)).join(', ') || 'none'})`;
+      return renderFailoverUnavailable(event);
     case 'routing.advisory':
-      return `[${event.seq}] ${event.type} ${clipFabricText(event.note, FABRIC_RENDER_MAX_TEXT)}`;
+      return renderRoutingAdvisory(event);
   }
 }
 
@@ -129,6 +152,31 @@ export type ModelRuntimeSnapshot = {
   contextPressure: ContextPressureSnapshot[];
 };
 
+/** A diagnosed route failure, ready to be presented to an operator. */
+export type ModelRuntimeFailureBlock = {
+  /** Runtime failure class the canonical classifier decided. */
+  failureClass: RuntimeFailureClass;
+  /** Sanitized failure detail. */
+  message: string;
+};
+
+/**
+ * Port that turns a diagnosed failure into operator-facing lines.
+ *
+ * The diagnostics service stays free of any presentation dependency: the
+ * renderer is injected by the caller (the CLI injects the unified failure
+ * presentation, so the doctor explains failures in the user's language
+ * through the same descriptor as every other surface).
+ */
+export type ModelRuntimeFailureRenderer = (failure: ModelRuntimeFailureBlock) => string[];
+
+/** Default renderer: the domain-level diagnostic, without presentation copy. */
+function renderTechnicalFailure(failure: ModelRuntimeFailureBlock): string[] {
+  return [
+    `  unavailable (${failure.failureClass}): ${failure.message}`,
+  ];
+}
+
 export type ModelRuntimeDiagnosticsDeps = {
   engine?: LlmRuntimeService;
   failurePolicy?: RuntimeFailurePolicy;
@@ -137,6 +185,8 @@ export type ModelRuntimeDiagnosticsDeps = {
   /** Fabric resilience event stream; defaults to the runtime singleton telemetry. */
   fabricTelemetry?: FabricResilienceTelemetry;
   now?: () => Date;
+  /** Operator-facing failure renderer; defaults to the technical diagnostic. */
+  failureRenderer?: ModelRuntimeFailureRenderer;
 };
 
 export class ModelRuntimeDiagnosticsService {
@@ -146,6 +196,7 @@ export class ModelRuntimeDiagnosticsService {
   private readonly circuitBreaker: ProviderHotPathCircuitBreaker;
   private readonly fabricTelemetry: FabricResilienceTelemetry;
   private readonly now: () => Date;
+  private readonly failureRenderer: ModelRuntimeFailureRenderer;
 
   constructor(deps: ModelRuntimeDiagnosticsDeps = {}) {
     this.engine = deps.engine ?? new LlmRuntimeService();
@@ -154,6 +205,7 @@ export class ModelRuntimeDiagnosticsService {
     this.circuitBreaker = deps.circuitBreaker ?? ProviderHotPathCircuitBreaker.getInstance();
     this.fabricTelemetry = deps.fabricTelemetry ?? getFabricResilienceRuntime().telemetry;
     this.now = deps.now ?? (() => new Date());
+    this.failureRenderer = deps.failureRenderer ?? renderTechnicalFailure;
   }
 
   /** Canonical route for an input or the preferred selection — never throws. */
@@ -279,6 +331,21 @@ export class ModelRuntimeDiagnosticsService {
     });
   }
 
+  /**
+   * Operator-facing lines for an unresolvable route. The renderer is
+   * injected, so the doctor explains the failure in the operator's language
+   * instead of exposing the raw diagnostic shape.
+   */
+  private renderRouteFailure(route: ModelRuntimeRouteDiagnostic): string[] {
+    const failureClass = route.failureClass ?? 'unknown';
+    const message = route.message ?? '';
+    const lines = this.failureRenderer({ failureClass, message });
+    if (route.nextStep) {
+      lines.push(`  next step: ${route.nextStep}`);
+    }
+    return lines;
+  }
+
   /** Human-readable report for the CLI (`zavorth doctor model-runtime`). */
   public renderText(input?: RuntimeRouteInput): string {
     const snapshot = this.snapshot(input);
@@ -303,8 +370,7 @@ export class ModelRuntimeDiagnosticsService {
         lines.push(`  evidence: ${evidence}`);
       }
     } else {
-      lines.push(`  unavailable (${snapshot.route.failureClass}): ${snapshot.route.message}`);
-      lines.push(`  next step: ${snapshot.route.nextStep}`);
+      lines.push(...this.renderRouteFailure(snapshot.route));
     }
 
     lines.push('', 'Provider plugins:');

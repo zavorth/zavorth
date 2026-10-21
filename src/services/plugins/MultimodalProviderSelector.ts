@@ -4,6 +4,8 @@ import os from 'os';
 import { logger } from '../../logger.js';
 import { selectModel } from '../../providers/selection/index.js';
 import type { CapabilityFilter } from '../../providers/selection/index.js';
+import { classifyFailurePresentation } from '../../domain/surface/application/failure-presentation/classifyFailurePresentation.js';
+import { FailurePresentationError } from '../../domain/surface/application/failure-presentation/FailurePresentationError.js';
 
 export interface MultimodalProvider {
   id: string;
@@ -50,10 +52,13 @@ function requireModelId(providerId: string, capability: Capability): string {
   const { modelId } = resolveModelId(providerId, capability);
   if (!modelId) {
     const plan = selectionPlan(capability);
-    throw new Error(
-      `No ${capability} model available for provider "${providerId}". ` +
-        `Set ZAVORTH_${plan.task.toUpperCase()}_MODEL or run "zavorth catalog sync".`,
-    );
+    const presentation = classifyFailurePresentation({
+      operationalCode: 'provider_not_configured',
+      providerLabel: providerId,
+      message: `No ${capability} model available for provider "${providerId}". `
+        + `Set ZAVORTH_${plan.task.toUpperCase()}_MODEL or run "zavorth catalog sync".`,
+    });
+    throw new FailurePresentationError(presentation);
   }
   return modelId;
 }

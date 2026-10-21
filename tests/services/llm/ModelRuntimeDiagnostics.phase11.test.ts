@@ -301,9 +301,11 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
     const report = diagnostics.renderText();
 
     expect(report).toContain('Fabric resilience:');
-    expect(report).toContain('circuit.transition acme::tts-a: CLOSED -> OPEN (threshold_reached, failures=3)');
-    expect(report).toContain('failover.proposed chat acme::llm -> beta::chat-1 (reason=rate_limited, advisory, retryAfterMs=1200)');
-    expect(report).toContain('routing.advisory');
+    // Phase U5: the events read as sentences for the operator, still
+    // carrying the ids, states and reasons the diagnostics guarantee.
+    expect(report).toContain('Circuit breaker for acme::tts-a moved from CLOSED to OPEN (threshold_reached, 3 consecutive failure(s)).');
+    expect(report).toContain('Failover proposed for chat: acme::llm -> beta::chat-1 (rate_limited, advisory, retry in 1s).');
+    expect(report).toContain('Routing advisory:');
     // Ids/reasons only: the note's credential assignment is redacted, the
     // raw key value never reaches the rendered report.
     expect(report).toContain('[redacted-secret]');

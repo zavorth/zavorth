@@ -320,10 +320,22 @@ function failureReference(): string {
  * them in order. `secretCandidates` is a U1 extension mirroring
  * `redactProviderSecrets`' candidates API: extra live secret values to mask
  * out of surfaced text (values are only ever used for masking, never printed).
+ *
+ * `failureClass` and `operationalCode` are explicit situation signals for
+ * callers that already know what went wrong (U5). They sit below the
+ * canonical runtime failure in the chain, so the engine stays authoritative,
+ * and above the message heuristics, so a caller never has to encode the
+ * situation as English wording for the heuristic to guess it back.
  */
 export type FailurePresentationClassificationInput = {
   error?: unknown;
   failure?: RuntimeModelFailure;
+  /** Detail of the failure when the caller has no Error object to carry it. */
+  message?: string;
+  /** Runtime failure class already decided by the canonical classifier. */
+  failureClass?: RuntimeFailureClass;
+  /** Operational situation already known by the caller. */
+  operationalCode?: OperationalFailureCode;
   httpStatus?: number;
   providerLabel?: string;
   apiKeyEnv?: string;
@@ -341,7 +353,7 @@ export function classifyFailurePresentation(
   const failure = input.failure
     ?? (input.error instanceof RuntimeModelFailureError ? input.error.failure : undefined);
   const error = input.error;
-  const rawMessage = failure?.message || messageFromError(error);
+  const rawMessage = failure?.message || input.message || messageFromError(error);
   const secretCandidates = secretCandidatesFor(input);
 
   const taxon = resolveTaxon(input, failure, error, rawMessage);
@@ -383,37 +395,57 @@ function resolveTaxon(
 ): { class: PresentationFailureClass; code: string } {
   // (1) Canonical runtime failure — class already decided; code derived.
   if (failure) {
-    const failureClass = failure.failureClass;
-    if (failure.httpStatus === 402) {
-      // Presentation-only refinement (U1 gate finding L1): a billing 402
-      // means the plan is out of quota regardless of which class the
-      // canonical classifier picked (it maps 402 → invalid_request), so a
-      // live-runtime 402 must present the same quota guidance as a raw one.
-      // The engine stays the sole retry/fallback authority — this refines
-      // only the shown taxon.
-      return { class: 'rate_limited', code: 'quota_exhausted' };
-    }
-    if (failureClass === 'network' && operationalKindFromMessage(rawMessage) === 'timeout') {
-      return { class: 'network', code: 'timeout' };
-    }
-    return { class: failureClass, code: RUNTIME_FAILURE_DEFAULT_CODE[failureClass] };
+    return taxonFromFailureClass(failure.failureClass, failure.httpStatus, rawMessage);
   }
 
-  // (2) Provider adapter category carried on the error.
+  // (2) Explicit runtime class (U5): the caller already classified it.
+  if (input.failureClass) {
+    const httpStatus = input.httpStatus ?? httpStatusFromError(error);
+    return taxonFromFailureClass(input.failureClass, httpStatus, rawMessage);
+  }
+
+  // (3) Provider adapter category carried on the error.
   const category = providerCategoryFromError(error);
   if (category) {
     return { ...PROVIDER_FAILURE_TAXON_MAP[category] };
   }
 
-  // (3) Structural HTTP status.
+  // (4) Structural HTTP status.
   const httpStatus = input.httpStatus ?? httpStatusFromError(error);
   if (httpStatus !== undefined) {
     return taxonFromHttpStatus(httpStatus);
   }
 
-  // (4) LAST RESORT: operational heuristics (English tokens, output translated).
+  // (5) Explicit operational situation (U5): the caller knows the situation.
+  if (input.operationalCode) {
+    return { class: 'operational', code: input.operationalCode };
+  }
+
+  // (6) LAST RESORT: operational heuristics (English tokens, output translated).
   const kind = operationalKindFromMessage(rawMessage);
   return { ...OPERATIONAL_TAXON_BY_KIND[kind] };
+}
+
+/**
+ * Taxon for a runtime failure class the canonical classifier already
+ * decided. The 402 refinement and the network/timeout refinement are
+ * presentation-only: the engine stays the sole retry/fallback authority.
+ */
+function taxonFromFailureClass(
+  failureClass: RuntimeFailureClass,
+  httpStatus: number | undefined,
+  rawMessage: string,
+): { class: PresentationFailureClass; code: string } {
+  if (httpStatus === 402) {
+    // A billing 402 means the plan is out of quota regardless of which class
+    // the canonical classifier picked (it maps 402 → invalid_request), so a
+    // live-runtime 402 must present the same quota guidance as a raw one.
+    return { class: 'rate_limited', code: 'quota_exhausted' };
+  }
+  if (failureClass === 'network' && operationalKindFromMessage(rawMessage) === 'timeout') {
+    return { class: 'network', code: 'timeout' };
+  }
+  return { class: failureClass, code: RUNTIME_FAILURE_DEFAULT_CODE[failureClass] };
 }
 
 function resolveResetsAt(
