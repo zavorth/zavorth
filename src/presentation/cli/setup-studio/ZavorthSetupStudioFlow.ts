@@ -3,6 +3,7 @@ import {
   buildZavorthSetupStudioSnapshot,
   type BuildZavorthSetupStudioSnapshotInput,
 } from './ZavorthSetupStudioState.js';
+import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
 
 export function buildZavorthSetupStudioDryRunScreen(
   input: BuildZavorthSetupStudioSnapshotInput,
@@ -13,12 +14,26 @@ export function buildZavorthSetupStudioDryRunScreen(
 }
 
 export function renderZavorthSetupStudioSnapshot(snapshot: ZavorthSetupStudioSnapshot): string {
+  const detected = setupStudioCopy('setupStudio.snapshot.detected');
+  const notFound = setupStudioCopy('setupStudio.snapshot.notFound');
+  const notConfigured = setupStudioCopy('setupStudio.snapshot.notConfigured');
+  const none = setupStudioCopy('setupStudio.snapshot.none');
   const existingConfig = [
-    `profile: ${snapshot.existingConfig.profileExists ? 'detected' : 'not found'}`,
-    `.env: ${snapshot.existingConfig.envExists ? 'detected' : 'not found'}`,
-    `provider: ${snapshot.existingConfig.configuredProvider || 'not configured'}`,
-    `model: ${snapshot.existingConfig.configuredModel || 'not configured'}`,
-    `channels: ${snapshot.existingConfig.configuredChannels.join(', ') || 'none'}`,
+    setupStudioCopy('setupStudio.snapshot.profile', {
+      state: snapshot.existingConfig.profileExists ? detected : notFound,
+    }),
+    setupStudioCopy('setupStudio.snapshot.env', {
+      state: snapshot.existingConfig.envExists ? detected : notFound,
+    }),
+    setupStudioCopy('setupStudio.snapshot.provider', {
+      value: snapshot.existingConfig.configuredProvider || notConfigured,
+    }),
+    setupStudioCopy('setupStudio.snapshot.model', {
+      value: snapshot.existingConfig.configuredModel || notConfigured,
+    }),
+    setupStudioCopy('setupStudio.snapshot.channels', {
+      value: snapshot.existingConfig.configuredChannels.join(', ') || none,
+    }),
   ];
   const selectedChannels = [
     snapshot.plan.channels.telegram !== 'skip' ? `Telegram: ${snapshot.plan.channels.telegram}` : null,
@@ -28,105 +43,176 @@ export function renderZavorthSetupStudioSnapshot(snapshot: ZavorthSetupStudioSna
   ].filter(Boolean) as string[];
   const channelSummary = selectedChannels.length > 0
     ? selectedChannels
-    : ['No remote channel selected. Terminal and ZavorthControl remain available.'];
+    : [setupStudioCopy('setupStudio.snapshot.noRemoteChannel')];
   const readinessLines = [
-    `Tools: ${snapshot.skills.eligible} available, ${snapshot.skills.missingRequirements} need setup`,
-    `Unsupported here: ${snapshot.skills.unsupportedOnThisOs}`,
-    `Blocked by policy: ${snapshot.skills.blockedByPolicy}`,
+    setupStudioCopy('setupStudio.snapshot.tools', {
+      available: snapshot.skills.eligible,
+      missing: snapshot.skills.missingRequirements,
+    }),
+    setupStudioCopy('setupStudio.snapshot.unsupportedHere', {
+      count: snapshot.skills.unsupportedOnThisOs,
+    }),
+    setupStudioCopy('setupStudio.snapshot.blockedByPolicy', {
+      count: snapshot.skills.blockedByPolicy,
+    }),
   ];
   const capabilityActionLines = [
-    `Available: ${snapshot.capabilityActions.exposed}`,
-    `Receipts: ${snapshot.capabilityActions.receipts}`,
-    'Activation: preview and owner approval remain required.',
-    `Status: ${snapshot.capabilityActions.statusCommand}`,
+    setupStudioCopy('setupStudio.snapshot.capabilityAvailable', {
+      count: snapshot.capabilityActions.exposed,
+    }),
+    setupStudioCopy('setupStudio.snapshot.capabilityReceipts', {
+      count: snapshot.capabilityActions.receipts,
+    }),
+    setupStudioCopy('setupStudio.snapshot.capabilityActivation'),
+    setupStudioCopy('setupStudio.snapshot.capabilityStatus', {
+      command: snapshot.capabilityActions.statusCommand,
+    }),
     ...snapshot.capabilityActions.items.slice(0, 3).map((entry) => `- ${entry.title}: ${entry.nextAction}`),
   ];
   const modelCheckLines = snapshot.plan.provider.id === 'deferred'
     ? [
-      'No model is selected yet.',
-      'You can finish setup, but live agent replies need a provider or a local model.',
-      'Next: choose a provider here, use Ollama locally, or keep configuration for later.',
+      setupStudioCopy('setupStudio.snapshot.modelNotSelected'),
+      setupStudioCopy('setupStudio.snapshot.modelNeedsProvider'),
+      setupStudioCopy('setupStudio.snapshot.modelNext'),
     ]
     : [
-      `Selected: ${snapshot.plan.provider.id} / ${snapshot.plan.provider.modelId}`,
-      snapshot.plan.provider.secretEnvKey ? 'Credential will be captured as a secret and never printed.'
-        : 'No API key is required for this choice.',
-      'Live validation runs only after explicit confirmation.',
+      setupStudioCopy('setupStudio.snapshot.modelSelected', {
+        provider: snapshot.plan.provider.id,
+        model: snapshot.plan.provider.modelId,
+      }),
+      snapshot.plan.provider.secretEnvKey
+        ? setupStudioCopy('setupStudio.snapshot.credentialSecret')
+        : setupStudioCopy('setupStudio.snapshot.noApiKey'),
+      setupStudioCopy('setupStudio.snapshot.liveValidation'),
     ];
   const surfacesLines = [
-    'Terminal and ZavorthControl are local control surfaces.',
-    'Remote surfaces require pairing or allowlists before messages can reach tools.',
-    'Unknown senders stay outside the tool boundary until you approve them.',
+    setupStudioCopy('setupStudio.snapshot.localSurfaces'),
+    setupStudioCopy('setupStudio.snapshot.remoteSurfaces'),
+    setupStudioCopy('setupStudio.snapshot.unknownSenders'),
     '',
     ...channelSummary,
   ];
   const gatewayLines = [
-    `Runtime: ${snapshot.gateway.recommendedRuntime}`,
-    `Gateway: ${snapshot.gateway.installed ? 'detected' : 'not installed yet'}`,
-    `ZavorthControl: ${snapshot.controlUi.url}`,
-    snapshot.gateway.installed ? 'Setup will not restart persistent services automatically.'
-      : 'Setup can finish now; start the runtime later when you are ready.',
+    setupStudioCopy('setupStudio.snapshot.runtime', {
+      runtime: snapshot.gateway.recommendedRuntime,
+    }),
+    setupStudioCopy('setupStudio.snapshot.gateway', {
+      state: snapshot.gateway.installed ? detected : notFound,
+    }),
+    setupStudioCopy('setupStudio.snapshot.control', {
+      url: snapshot.controlUi.url,
+    }),
+    snapshot.gateway.installed
+      ? setupStudioCopy('setupStudio.snapshot.noAutoRestart')
+      : setupStudioCopy('setupStudio.snapshot.startLater'),
   ];
   const providerLine = snapshot.plan.provider.id === 'deferred'
-    ? 'Provider: configure later'
-    : `Provider: ${snapshot.plan.provider.id} / ${snapshot.plan.provider.modelId}`;
+    ? setupStudioCopy('setupStudio.snapshot.providerDeferred')
+    : setupStudioCopy('setupStudio.snapshot.providerSelected', {
+      provider: snapshot.plan.provider.id,
+      model: snapshot.plan.provider.modelId,
+    });
   const envLine = snapshot.plan.envUpdates.length === 0
-    ? '.env updates: none'
-    : `.env updates: ${snapshot.plan.envUpdates.length} key(s), secrets redacted`;
-  const automationLine = snapshot.plan.hooks.enabled ? `Automation: ${snapshot.plan.hooks.templates.length} template(s), disabled until reviewed`
-    : 'Automation: skip';
+    ? setupStudioCopy('setupStudio.snapshot.envUpdatesNone')
+    : setupStudioCopy('setupStudio.snapshot.envUpdates', {
+      count: snapshot.plan.envUpdates.length,
+    });
+  const automationLine = snapshot.plan.hooks.enabled
+    ? setupStudioCopy('setupStudio.snapshot.automationEnabled', {
+      count: snapshot.plan.hooks.templates.length,
+    })
+    : setupStudioCopy('setupStudio.snapshot.automationSkip');
+  const homeMode = snapshot.home.isolated
+    ? setupStudioCopy('setupStudio.snapshot.isolatedMode')
+    : setupStudioCopy('setupStudio.snapshot.compatMode');
   const sections = [
-    onboardingSection('Security warning', setupSecurityNoticeLines({ compact: true })),
-    onboardingSection('Workspace', [
-      snapshot.safety.dryRun ? 'Preview only. No files will be changed.' : 'Guided setup for provider, channels, Mnemos and trust.',
-      `Path: ${snapshot.projectRoot}`,
-      `Home: ${snapshot.home.root}`,
-      `Home mode: ${snapshot.home.source}${snapshot.home.isolated ? ' / isolated' : ' / compat'}`,
-      `Skill governance: ${snapshot.plan.skillGovernance.mode}`,
-      `Mode: ${snapshot.mode}`,
-      `Config: ${snapshot.configHandling}`,
-      `Section: ${snapshot.setupSection}`,
+    onboardingSection(
+      setupStudioCopy('setupStudio.sections.securityWarning'),
+      setupSecurityNoticeLines({ compact: true }),
+    ),
+    onboardingSection(setupStudioCopy('setupStudio.sections.workspace'), [
+      snapshot.safety.dryRun
+        ? setupStudioCopy('setupStudio.snapshot.previewOnly')
+        : setupStudioCopy('setupStudio.snapshot.guidedSetup'),
+      setupStudioCopy('setupStudio.snapshot.path', { path: snapshot.projectRoot }),
+      setupStudioCopy('setupStudio.snapshot.home', { path: snapshot.home.root }),
+      setupStudioCopy('setupStudio.snapshot.homeMode', {
+        source: snapshot.home.source,
+        mode: homeMode,
+      }),
+      setupStudioCopy('setupStudio.snapshot.skillGovernance', {
+        mode: snapshot.plan.skillGovernance.mode,
+      }),
+      setupStudioCopy('setupStudio.snapshot.mode', { mode: snapshot.mode }),
+      setupStudioCopy('setupStudio.snapshot.config', { handling: snapshot.configHandling }),
+      setupStudioCopy('setupStudio.snapshot.section', { section: snapshot.setupSection }),
       ...existingConfig,
     ]),
-    onboardingSection('Plan', [
+    onboardingSection(setupStudioCopy('setupStudio.sections.plan'), [
       providerLine,
-      `Skill governance: ${snapshot.plan.skillGovernance.mode} (${snapshot.plan.skillGovernance.summary})`,
-      `Web/search: ${snapshot.webSearch.provider}`,
-      `Mnemos: ${snapshot.plan.memory.mode} / ${snapshot.plan.memory.vaultScope}`,
+      setupStudioCopy('setupStudio.snapshot.skillGovernanceSummary', {
+        mode: snapshot.plan.skillGovernance.mode,
+        summary: snapshot.plan.skillGovernance.summary,
+      }),
+      setupStudioCopy('setupStudio.snapshot.webSearch', {
+        provider: snapshot.plan.webSearch.provider,
+      }),
+      setupStudioCopy('setupStudio.snapshot.mnemos', {
+        mode: snapshot.plan.memory.mode,
+        scope: snapshot.plan.memory.vaultScope,
+      }),
       automationLine,
       envLine,
     ]),
-    onboardingSection('Model check', modelCheckLines),
-    onboardingSection('Surfaces', surfacesLines),
-    onboardingSection('Readiness', readinessLines),
-    onboardingSection('Capability actions', capabilityActionLines),
-    onboardingSection('Gateway runtime', gatewayLines),
-    onboardingSection('Zavorth Home', [
-      `Active: ${snapshot.home.root}`,
-      `Source: ${snapshot.home.source}`,
-      `Isolated: ${snapshot.home.isolated ? 'yes' : 'no'}`,
-      `Status: ${snapshot.home.statusCommand}`,
-      `Switch: ${snapshot.home.switchCommand}`,
-      `Migrate: ${snapshot.home.migratePreviewCommand}`,
+    onboardingSection(setupStudioCopy('setupStudio.sections.modelCheck'), modelCheckLines),
+    onboardingSection(setupStudioCopy('setupStudio.sections.surfaces'), surfacesLines),
+    onboardingSection(setupStudioCopy('setupStudio.sections.readiness'), readinessLines),
+    onboardingSection(
+      setupStudioCopy('setupStudio.sections.capabilityActions'),
+      capabilityActionLines,
+    ),
+    onboardingSection(setupStudioCopy('setupStudio.sections.gatewayRuntime'), gatewayLines),
+    onboardingSection(setupStudioCopy('setupStudio.sections.home'), [
+      setupStudioCopy('setupStudio.snapshot.active', { path: snapshot.home.root }),
+      setupStudioCopy('setupStudio.snapshot.source', { source: snapshot.home.source }),
+      setupStudioCopy('setupStudio.snapshot.isolated', {
+        value: snapshot.home.isolated
+          ? setupStudioCopy('setupStudio.snapshot.yes')
+          : setupStudioCopy('setupStudio.snapshot.no'),
+      }),
+      setupStudioCopy('setupStudio.snapshot.status', {
+        command: snapshot.home.statusCommand,
+      }),
+      setupStudioCopy('setupStudio.snapshot.switch', {
+        command: snapshot.home.switchCommand,
+      }),
+      setupStudioCopy('setupStudio.snapshot.migrate', {
+        command: snapshot.home.migratePreviewCommand,
+      }),
     ]),
-    onboardingSection('Skill Governance', [
-      `Mode: ${snapshot.plan.skillGovernance.mode}`,
+    onboardingSection(setupStudioCopy('setupStudio.sections.skillGovernance'), [
+      setupStudioCopy('setupStudio.snapshot.governanceMode', {
+        mode: snapshot.plan.skillGovernance.mode,
+      }),
       snapshot.plan.skillGovernance.summary,
-      'Switch later: zavorth skills governance governed --apply',
+      setupStudioCopy('setupStudio.snapshot.governanceSwitchLater'),
     ]),
-    onboardingSection('What happens next', [
-      'Setup does not start persistent services automatically.',
-      'Sensitive work still uses policy, approval and evidence.',
+    onboardingSection(setupStudioCopy('setupStudio.sections.whatHappensNext'), [
+      setupStudioCopy('setupStudio.snapshot.noAutoStart'),
+      setupStudioCopy('setupStudio.snapshot.sensitiveWork'),
       '',
       ...snapshot.hatch.commands.slice(0, 2).map((command) => `- ${command}`),
       '',
       ...snapshot.nextActions.slice(0, 3)
-      .map((action) => `> ${action.label}\n  ${action.command}${action.detail ? `\n  ${action.detail}` : ''}`)
-      .flatMap((line) => line.split('\n')),
+        .map((action) => `> ${action.label}\n  ${action.command}${action.detail ? `\n  ${action.detail}` : ''}`)
+        .flatMap((line) => line.split('\n')),
     ]),
   ];
   if (snapshot.existingConfig.warnings.length > 0) {
-    sections.push(onboardingSection('Attention', snapshot.existingConfig.warnings));
+    sections.push(onboardingSection(
+      setupStudioCopy('setupStudio.sections.attention'),
+      snapshot.existingConfig.warnings,
+    ));
   }
   return [
     '',
@@ -136,7 +222,7 @@ export function renderZavorthSetupStudioSnapshot(snapshot: ZavorthSetupStudioSna
     renderZavorthOnboardingBrandLine(),
     '',
     '',
-    `o  ${orange('First Light')}`,
+    `o  ${orange(setupStudioCopy('setupStudio.firstLight'))}`,
     '|',
     ...sections.flat(),
   ].join('\n');
@@ -145,27 +231,45 @@ export function renderZavorthSetupStudioSnapshot(snapshot: ZavorthSetupStudioSna
 export function renderZavorthSetupStudioFinalReview(snapshot: ZavorthSetupStudioSnapshot): string {
   const updates = snapshot.plan.envUpdates.length;
   const provider = snapshot.plan.provider.id === 'deferred'
-    ? 'Configure later'
+    ? setupStudioCopy('setupStudio.applied.providerDeferred')
     : `${snapshot.plan.provider.id}/${snapshot.plan.provider.modelId}`;
   const channels = [
     snapshot.plan.channels.telegram !== 'skip' ? 'Telegram' : null,
     snapshot.plan.channels.discord !== 'skip' ? 'Discord' : null,
     snapshot.plan.channels.slack !== 'skip' ? 'Slack' : null,
     snapshot.plan.channels.email !== 'skip' ? 'Email' : null,
-  ].filter(Boolean).join(', ') || 'none';
+  ].filter(Boolean).join(', ') || setupStudioCopy('setupStudio.snapshot.none');
+  const homeMode = snapshot.home.isolated
+    ? setupStudioCopy('setupStudio.snapshot.isolatedMode')
+    : setupStudioCopy('setupStudio.snapshot.compatMode');
   const lines = [
-    `Provider: ${provider}`,
-    `Web/search: ${snapshot.plan.webSearch.provider}`,
-    `Channels: ${channels}`,
-    `Mnemos: ${snapshot.plan.memory.mode} / ${snapshot.plan.memory.vaultScope}`,
-    `Home: ${snapshot.home.root} (${snapshot.home.source}${snapshot.home.isolated ? ', isolated' : ', compat'})`,
-    `Automation: ${snapshot.plan.hooks.enabled ? `${snapshot.plan.hooks.templates.length} templates prepared disabled` : 'skip'}`,
-    `.env updates: ${updates === 0 ? 'none' : `${updates} key(s), secrets redacted`}`,
+    setupStudioCopy('setupStudio.review.provider', { provider }),
+    setupStudioCopy('setupStudio.review.webSearch', {
+      provider: snapshot.plan.webSearch.provider,
+    }),
+    setupStudioCopy('setupStudio.review.channels', { channels }),
+    setupStudioCopy('setupStudio.review.mnemos', {
+      mode: snapshot.plan.memory.mode,
+      scope: snapshot.plan.memory.vaultScope,
+    }),
+    setupStudioCopy('setupStudio.review.home', {
+      path: snapshot.home.root,
+      source: snapshot.home.source,
+      mode: homeMode,
+    }),
+    snapshot.plan.hooks.enabled
+      ? setupStudioCopy('setupStudio.review.automationEnabled', {
+        count: snapshot.plan.hooks.templates.length,
+      })
+      : setupStudioCopy('setupStudio.review.automationSkip'),
+    updates === 0
+      ? setupStudioCopy('setupStudio.review.envUpdatesNone')
+      : setupStudioCopy('setupStudio.review.envUpdates', { count: updates }),
     '',
-    'No persistent runtime service will be started.',
-    'Sensitive actions still require policy, approval and evidence.',
+    setupStudioCopy('setupStudio.review.noRuntimeStarted'),
+    setupStudioCopy('setupStudio.review.sensitiveActions'),
   ];
-  return compactSection('First Light review', lines);
+  return compactSection(setupStudioCopy('setupStudio.review.title'), lines);
 }
 
 export function renderZavorthSetupAppliedSummary(snapshot: ZavorthSetupStudioSnapshot, _result: {
@@ -176,38 +280,45 @@ export function renderZavorthSetupAppliedSummary(snapshot: ZavorthSetupStudioSna
   removedKeys?: string[];
 }): string {
   const provider = snapshot.plan.provider.id === 'deferred'
-    ? 'not configured yet'
+    ? setupStudioCopy('setupStudio.applied.providerDeferred')
     : `${snapshot.plan.provider.id} / ${snapshot.plan.provider.modelId}`;
+  const none = setupStudioCopy('setupStudio.snapshot.none');
   const channels = [
     snapshot.plan.channels.telegram !== 'skip' ? 'Telegram' : null,
     snapshot.plan.channels.discord !== 'skip' ? 'Discord' : null,
     snapshot.plan.channels.slack !== 'skip' ? 'Slack' : null,
     snapshot.plan.channels.email !== 'skip' ? 'Email' : null,
-  ].filter(Boolean).join(', ') || 'none';
+  ].filter(Boolean).join(', ') || none;
 
   const providerStatus = snapshot.plan.provider.id !== 'deferred'
     ? `\u001b[32m\u2713\u001b[0m ${provider}`
     : `\u001b[33m\u25cb\u001b[0m ${provider}`;
-  const channelStatus = channels !== 'none'
+  const channelStatus = channels !== none
     ? `\u001b[32m\u2713\u001b[0m ${channels}`
-    : `\u001b[33m\u25cb\u001b[0m none configured`;
+    : `\u001b[33m\u25cb\u001b[0m ${setupStudioCopy('setupStudio.applied.channelsNone')}`;
 
   const lines = [
     '',
-    `  ${orange('Configuration')}`,
-    `    Provider:   ${providerStatus}`,
-    channels !== 'none' ? `    Channels:   ${channelStatus}` : null,
-    `    Governance: ${snapshot.plan.skillGovernance.mode}`,
-    `    Memory:     ${snapshot.plan.memory.mode}`,
+    `  ${orange(setupStudioCopy('setupStudio.applied.configuration'))}`,
+    `    ${setupStudioCopy('setupStudio.applied.provider', { provider: providerStatus })}`,
+    channels !== none
+      ? `    ${setupStudioCopy('setupStudio.applied.channels', { channels: channelStatus })}`
+      : null,
+    `    ${setupStudioCopy('setupStudio.applied.governance', { mode: snapshot.plan.skillGovernance.mode })}`,
+    `    ${setupStudioCopy('setupStudio.applied.memory', { mode: snapshot.plan.memory.mode })}`,
     '',
-    `  ${orange('Next steps')}`,
-    `    ${warm('zavorth chat')}          Start talking to your agent`,
-    snapshot.plan.provider.id === 'deferred' ? `    ${warm('zavorth providers')}     Set up a model provider first` : null,
-    channels === 'none' ? `    ${warm('zavorth channels')}      Connect messaging platforms` : null,
-    `    ${warm('zavorth doctor')}        Check system health`,
+    `  ${orange(setupStudioCopy('setupStudio.applied.nextSteps'))}`,
+    `    ${warm('zavorth chat')}          ${setupStudioCopy('setupStudio.applied.nextChat')}`,
+    snapshot.plan.provider.id === 'deferred'
+      ? `    ${warm('zavorth providers')}     ${setupStudioCopy('setupStudio.applied.nextProviders')}`
+      : null,
+    channels === none
+      ? `    ${warm('zavorth channels')}      ${setupStudioCopy('setupStudio.applied.nextChannels')}`
+      : null,
+    `    ${warm('zavorth doctor')}        ${setupStudioCopy('setupStudio.applied.nextDoctor')}`,
     '',
   ].filter((line): line is string => Boolean(line));
-  return compactSection('Setup complete', lines);
+  return compactSection(setupStudioCopy('setupStudio.applied.title'), lines);
 }
 
 export function renderZavorthOnboardingWordmark(): string {
@@ -229,8 +340,6 @@ export function renderZavorthOnboardingPrelude(): string {
 
 export function renderZavorthSetupSecurityNotice(): string {
   return setupSecurityNoticeLines().flatMap((line) => wrapLine(line, 78)).map((line) => {
-    if (line === 'Security warning ? please read.') return orange(line);
-    if (line.startsWith('Recommended baseline') || line.startsWith('Run regularly')) return orange(line);
     if (line.startsWith('zavorth ')) return orange(line);
     return line;
   }).join('\n');
@@ -239,18 +348,18 @@ export function renderZavorthSetupSecurityNotice(): string {
 function setupSecurityNoticeLines(options: { compact?: boolean } = {}): string[] {
   if (options.compact) {
     return [
-      'Zavorth routes natural language into models, channels and local tools.',
-      'Sensitive work stays behind policy, approval and sandbox.',
-      'Keep secrets out of prompts and logs.',
+      setupStudioCopy('setupStudio.security.compactRoutes'),
+      setupStudioCopy('setupStudio.security.compactSandbox'),
+      setupStudioCopy('setupStudio.security.compactNoSecrets'),
     ];
   }
   return [
-    'Zavorth is a local-first AI agent with governed tools.',
-    'Sensitive actions require your approval before execution.',
-    'Remote channels should be paired before they can reach tools.',
+    setupStudioCopy('setupStudio.security.localFirst'),
+    setupStudioCopy('setupStudio.security.approval'),
+    setupStudioCopy('setupStudio.security.pairing'),
     '',
-    'Keep secrets out of prompts, logs and reachable files.',
-    'Run "zavorth security audit" regularly.',
+    setupStudioCopy('setupStudio.security.keepSecrets'),
+    setupStudioCopy('setupStudio.security.audit'),
   ];
 }
 

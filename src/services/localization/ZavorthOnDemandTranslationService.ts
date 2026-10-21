@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import type { GatewayCatalogSection, LocalizationCatalog, SupportedLocale } from './localeContracts.js';
 import { en } from './catalogs/en.js';
+import { legacy_en } from './catalogs/legacy/en.js';
 
 import { logger } from '../../logger.js';
 import { ZavorthJsonSchemaRepairService } from '../../../src/domain/providers/infrastructure/llm/repair/ZavorthJsonSchemaRepairService.js';
@@ -49,6 +50,9 @@ export interface TranslationProviderBridge {
 }
 
 const AI_CHUNK_SIZE = 30;
+
+/** Legacy overlay sections that carry the operator-facing surfaces. */
+const OPERATOR_LEGACY_SECTIONS = ['diagnostics', 'setupStudio'] as const;
 
 interface DroppedTranslation {
   key: string;
@@ -224,6 +228,15 @@ export class ZavorthOnDemandTranslationService {
       return en;
     }
 
+    // Operator surfaces (the model-runtime doctor and the setup studio) live
+    // in the legacy overlay. They ship native translations for every
+    // supported locale; a locale OUTSIDE the registry gets them through the
+    // same one-shot AI translation, persisted like any other section.
+    const legacySections = await this.getOrTranslateOperatorLegacySections(normalized);
+    if (legacySections) {
+      composed.legacy = { ...((composed.legacy as Record<string, unknown>) ?? {}), ...legacySections };
+    }
+
     this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
     const catalog = composed as unknown as LocalizationCatalog;
     this.memoryCache.set(normalized, catalog);
@@ -232,6 +245,34 @@ export class ZavorthOnDemandTranslationService {
 
   public async getOrTranslateCatalog(targetLocale: string): Promise<LocalizationCatalog> {
     return this.getOrSynthesizeCatalog(targetLocale);
+  }
+
+  /**
+   * Translates the operator-surface legacy sections for a locale outside the
+   * curated registry. Each section is translated once and persisted; a
+   * section that cannot be translated keeps its English source.
+   */
+  private async getOrTranslateOperatorLegacySections(
+    targetLocale: string,
+  ): Promise<Record<string, GatewayCatalogSection> | null> {
+    const source = legacy_en as unknown as Record<string, unknown>;
+    const translated: Record<string, GatewayCatalogSection> = {};
+    for (const sectionName of OPERATOR_LEGACY_SECTIONS) {
+      const rawSection = source[sectionName];
+      if (!rawSection || typeof rawSection !== 'object') {
+        continue;
+      }
+      const section = await this.getOrTranslateSection(
+        targetLocale,
+        `legacy.${sectionName}`,
+        rawSection as GatewayCatalogSection,
+        { suppressOutcomeRecord: true },
+      );
+      if (section) {
+        translated[sectionName] = section;
+      }
+    }
+    return Object.keys(translated).length > 0 ? translated : null;
   }
 
   /**

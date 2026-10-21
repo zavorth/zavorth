@@ -9,6 +9,7 @@ import {
   resetFabricResilienceRuntimeForTests,
 } from '../../../src/domain/providers/infrastructure/fabric/FabricResilienceRuntime.js';
 import { runModelRuntimeDoctor } from '../../../src/cli/ZavorthCliModelRuntimeDoctor.js';
+import { renderModelRuntimeDiagnosticsReport } from '../../../src/presentation/cli/doctor/ModelRuntimeDiagnosticsReport.js';
 import type { RuntimeRouteResolverDeps } from '../../../src/domain/providers/infrastructure/llm/RuntimeRouteResolver.js';
 
 function pluginStyleResolverDeps(preferred: string): RuntimeRouteResolverDeps {
@@ -181,7 +182,7 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
 
   it('renders a human report without secrets', () => {
     const diagnostics = new ModelRuntimeDiagnosticsService({ engine: engineWith('openrouter') });
-    const report = diagnostics.renderText();
+    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot());
 
     expect(report).toContain('Model Runtime Diagnostics');
     expect(report).toContain('openrouter / openrouter/default');
@@ -263,7 +264,7 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
     expect(recent).toHaveLength(20);
     expect(recent[0]).toMatchObject({ type: 'routing.advisory', note: 'advisory-5' });
 
-    const report = diagnostics.renderText();
+    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot());
     expect(report).toContain('advisory-24');
     expect(report).not.toContain('advisory-4');
   });
@@ -298,7 +299,7 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
       fabricTelemetry,
     });
 
-    const report = diagnostics.renderText();
+    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot());
 
     expect(report).toContain('Fabric resilience:');
     // Phase U5: the events read as sentences for the operator, still

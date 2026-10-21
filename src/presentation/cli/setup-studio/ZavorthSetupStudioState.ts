@@ -8,6 +8,7 @@ import {
 } from '../ZavorthSetupStudioService.js';
 import { INTEGRATION_CHANNEL_MANIFESTS } from '../../../domain/platform-ecosystem/infrastructure/integration-registry/IntegrationRegistryCatalogChannels.js';
 import { buildZavorthSetupStudioSteps } from './steps/ZavorthSetupStudioSteps.js';
+import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
 
 import { ChannelLongTailActivationService } from '../../../domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 import { ZavorthHomePathService } from '../../../services/ZavorthHomePathService.js';
@@ -154,17 +155,33 @@ export function buildZavorthSetupStudioSnapshot(
 function buildNextActions(section: ZavorthSetupStudioSection): ZavorthSetupStudioSnapshot['nextActions'] {
   if (section !== 'all') {
     return [
-      { label: `Apply ${section} setup`, command: `zavorth setup ${section} --apply`, detail: 'writes only after confirmation' },
-      { label: 'Preview full setup', command: 'zavorth setup --dry-run', detail: 'safe no-write preview' },
-      { label: 'Check readiness', command: 'zavorth ready' },
-      { label: 'Open ZavorthControl', command: 'zavorth open' },
+      {
+        label: setupStudioCopy('setupStudio.nextActions.applySection', { section }),
+        command: `zavorth setup ${section} --apply`,
+        detail: setupStudioCopy('setupStudio.nextActions.detailWritesAfterConfirmation'),
+      },
+      {
+        label: setupStudioCopy('setupStudio.nextActions.previewFull'),
+        command: 'zavorth setup --dry-run',
+        detail: setupStudioCopy('setupStudio.nextActions.detailSafePreview'),
+      },
+      { label: setupStudioCopy('setupStudio.nextActions.checkReadiness'), command: 'zavorth ready' },
+      { label: setupStudioCopy('setupStudio.nextActions.openControl'), command: 'zavorth open' },
     ];
   }
   return [
-    { label: 'Preview setup', command: 'zavorth setup --dry-run', detail: 'safe no-write preview' },
-    { label: 'Apply setup', command: 'zavorth setup', detail: 'interactive guided flow' },
-    { label: 'Check readiness', command: 'zavorth ready' },
-    { label: 'Open ZavorthControl', command: 'zavorth open' },
+    {
+      label: setupStudioCopy('setupStudio.nextActions.preview'),
+      command: 'zavorth setup --dry-run',
+      detail: setupStudioCopy('setupStudio.nextActions.detailSafePreview'),
+    },
+    {
+      label: setupStudioCopy('setupStudio.nextActions.apply'),
+      command: 'zavorth setup',
+      detail: setupStudioCopy('setupStudio.nextActions.detailInteractive'),
+    },
+    { label: setupStudioCopy('setupStudio.nextActions.checkReadiness'), command: 'zavorth ready' },
+    { label: setupStudioCopy('setupStudio.nextActions.openControl'), command: 'zavorth open' },
   ];
 }
 

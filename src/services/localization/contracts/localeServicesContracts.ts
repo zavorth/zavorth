@@ -167,6 +167,208 @@ export interface LegacyErrorsTranslations {
   };
 }
 
+/**
+ * Operator-facing diagnostics copy (`zavorth doctor model-runtime`).
+ *
+ * The doctor report is rendered by the presentation layer; the domain only
+ * produces the snapshot. Every line of the report resolves through these
+ * keys, so the same diagnostic reads in the operator's language.
+ */
+export interface LegacyDiagnosticsTranslations {
+  modelRuntime: {
+    title: string;
+    engine: string;
+    preferredProvider: string;
+    none: string;
+    notAvailable: string;
+    route: string;
+    routeResolved: string;
+    routeCredential: string;
+    routeCapabilities: string;
+    routeEvidence: string;
+    providerPlugins: string;
+    noneRegistered: string;
+    pluginEntry: string;
+    circuitBreakers: string;
+    noneRecorded: string;
+    breakerEntry: string;
+    fabricResilience: string;
+    fabricCounts: string;
+    noEventsYet: string;
+    telemetry: string;
+    surfaces: string;
+    noAttemptsYet: string;
+    surfaceEntry: string;
+    contextPressure: string;
+    noTurnsYet: string;
+    contextPressureEntry: string;
+    compactionRecommended: string;
+    nextStep: string;
+    fabricCircuitTransition: string;
+    fabricFailoverProposed: string;
+    fabricFailoverUnavailable: string;
+    fabricRoutingAdvisory: string;
+    fabricRetryIn: string;
+  };
+}
+
+/**
+ * Setup studio copy (the guided "First Light" setup flow).
+ *
+ * The review screens, the applied summary, the security notice and the live
+ * hatch messages resolve through these keys.
+ */
+export interface LegacySetupStudioTranslations {
+  firstLight: string;
+  skillVerification: string;
+  prompt: {
+    review: string;
+    apply: string;
+    cancelled: string;
+  };
+  review: {
+    title: string;
+    provider: string;
+    webSearch: string;
+    channels: string;
+    mnemos: string;
+    home: string;
+    automationEnabled: string;
+    automationSkip: string;
+    envUpdatesNone: string;
+    envUpdates: string;
+    noRuntimeStarted: string;
+    sensitiveActions: string;
+  };
+  snapshot: {
+    detected: string;
+    notFound: string;
+    notConfigured: string;
+    none: string;
+    isolatedMode: string;
+    compatMode: string;
+    profile: string;
+    env: string;
+    provider: string;
+    model: string;
+    channels: string;
+    noRemoteChannel: string;
+    tools: string;
+    unsupportedHere: string;
+    blockedByPolicy: string;
+    capabilityAvailable: string;
+    capabilityReceipts: string;
+    capabilityActivation: string;
+    capabilityStatus: string;
+    modelNotSelected: string;
+    modelNeedsProvider: string;
+    modelNext: string;
+    modelSelected: string;
+    credentialSecret: string;
+    noApiKey: string;
+    liveValidation: string;
+    localSurfaces: string;
+    remoteSurfaces: string;
+    unknownSenders: string;
+    runtime: string;
+    gateway: string;
+    control: string;
+    noAutoRestart: string;
+    startLater: string;
+    providerDeferred: string;
+    providerSelected: string;
+    envUpdatesNone: string;
+    envUpdates: string;
+    automationEnabled: string;
+    automationSkip: string;
+    previewOnly: string;
+    guidedSetup: string;
+    path: string;
+    home: string;
+    homeMode: string;
+    skillGovernance: string;
+    mode: string;
+    config: string;
+    section: string;
+    skillGovernanceSummary: string;
+    webSearch: string;
+    mnemos: string;
+    active: string;
+    source: string;
+    isolated: string;
+    status: string;
+    switch: string;
+    migrate: string;
+    governanceMode: string;
+    governanceSwitchLater: string;
+    noAutoStart: string;
+    sensitiveWork: string;
+    yes: string;
+    no: string;
+  };
+  nextActions: {
+    applySection: string;
+    previewFull: string;
+    preview: string;
+    apply: string;
+    checkReadiness: string;
+    openControl: string;
+    detailWritesAfterConfirmation: string;
+    detailSafePreview: string;
+    detailInteractive: string;
+  };
+  warnings: {
+    apiKeyTooShort: string;
+    telegramMissingAllowlist: string;
+    mnemosBroadScope: string;
+  };
+  sections: {
+    securityWarning: string;
+    workspace: string;
+    plan: string;
+    modelCheck: string;
+    surfaces: string;
+    readiness: string;
+    capabilityActions: string;
+    gatewayRuntime: string;
+    home: string;
+    skillGovernance: string;
+    whatHappensNext: string;
+    attention: string;
+  };
+  applied: {
+    title: string;
+    configuration: string;
+    provider: string;
+    channels: string;
+    governance: string;
+    memory: string;
+    nextSteps: string;
+    nextChat: string;
+    nextProviders: string;
+    nextChannels: string;
+    nextDoctor: string;
+    providerDeferred: string;
+    channelsNone: string;
+  };
+  security: {
+    localFirst: string;
+    approval: string;
+    pairing: string;
+    keepSecrets: string;
+    audit: string;
+    compactRoutes: string;
+    compactSandbox: string;
+    compactNoSecrets: string;
+  };
+  hatch: {
+    title: string;
+    empty: string;
+    failed: string;
+    noRuntime: string;
+  };
+}
+
 export interface LegacyOnboardingTranslations {
   conversation: {
     applied: string;

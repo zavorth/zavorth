@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { ZavorthSetupStudioExistingConfig } from './ZavorthSetupStudioSchema.js';
+import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
 
 export class ZavorthSetupStudioConfigStore {
   private readonly projectRoot: string;
@@ -28,9 +29,14 @@ export class ZavorthSetupStudioConfigStore {
     ].filter(Boolean) as string[];
     const profileExists = profileCandidates.some((candidate) => fs.existsSync(candidate));
     const warnings = [
-      env.OPENAI_API_KEY && env.OPENAI_API_KEY.length < 12 ? 'OPENAI_API_KEY parece curta demais.' : null,
-      env.TELEGRAM_BOT_TOKEN && !env.TELEGRAM_ALLOWED_USER_IDS ? 'Telegram has a token but no user allowlist.' : null,
-      env.MNEMOS_SCAN_DIRS && env.MNEMOS_SCAN_DIRS.includes(path.parse(this.projectRoot).root) ? 'Mnemos may be configured with a broad scope.'
+      env.OPENAI_API_KEY && env.OPENAI_API_KEY.length < 12
+        ? setupStudioCopy('setupStudio.warnings.apiKeyTooShort', { key: 'OPENAI_API_KEY' })
+        : null,
+      env.TELEGRAM_BOT_TOKEN && !env.TELEGRAM_ALLOWED_USER_IDS
+        ? setupStudioCopy('setupStudio.warnings.telegramMissingAllowlist')
+        : null,
+      env.MNEMOS_SCAN_DIRS && env.MNEMOS_SCAN_DIRS.includes(path.parse(this.projectRoot).root)
+        ? setupStudioCopy('setupStudio.warnings.mnemosBroadScope')
         : null,
     ].filter(Boolean) as string[];
 

@@ -1,0 +1,34 @@
+/**
+ * Setup studio copy resolution.
+ *
+ * The setup studio is a presentation surface, so it resolves its copy
+ * directly through the localization catalogs. Every key is typed against the
+ * catalog contract, so a renamed or removed string fails the build instead
+ * of silently rendering an empty line.
+ *
+ * The catalogs carry native translations for every supported locale; a locale
+ * without a curated entry falls back to English through the catalog chain.
+ */
+import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
+import type { LegacySetupStudioTranslations } from '../../../services/localization/contracts/localeServicesContracts.js';
+
+export type SetupStudioCopyKey =
+  | 'setupStudio.firstLight'
+  | 'setupStudio.skillVerification'
+  | `setupStudio.prompt.${keyof LegacySetupStudioTranslations['prompt']}`
+  | `setupStudio.review.${keyof LegacySetupStudioTranslations['review']}`
+  | `setupStudio.snapshot.${keyof LegacySetupStudioTranslations['snapshot']}`
+  | `setupStudio.nextActions.${keyof LegacySetupStudioTranslations['nextActions']}`
+  | `setupStudio.warnings.${keyof LegacySetupStudioTranslations['warnings']}`
+  | `setupStudio.sections.${keyof LegacySetupStudioTranslations['sections']}`
+  | `setupStudio.applied.${keyof LegacySetupStudioTranslations['applied']}`
+  | `setupStudio.security.${keyof LegacySetupStudioTranslations['security']}`
+  | `setupStudio.hatch.${keyof LegacySetupStudioTranslations['hatch']}`;
+
+/** Resolves one setup-studio string in the active locale. */
+export function setupStudioCopy(
+  key: SetupStudioCopyKey,
+  vars?: Record<string, string | number>,
+): string {
+  return getI18nService().t(key, vars ? { vars } : {});
+}

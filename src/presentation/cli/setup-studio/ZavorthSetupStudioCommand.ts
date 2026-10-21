@@ -12,6 +12,7 @@ import {
   renderZavorthSetupStudioSnapshot,
 } from './ZavorthSetupStudioFlow.js';
 import { renderZavorthSetupStudioInk } from './ZavorthSetupStudioInkRenderer.js';
+import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
 import {
   renderZavorthProviderLiveValidationResult,
   validateZavorthProviderLive,
@@ -131,13 +132,13 @@ export async function runZavorthSetupStudioCommand(input: RunZavorthSetupStudioI
 
   if (interactive && !apply) {
     const p = await import('@clack/prompts');
-    p.note(renderZavorthSetupStudioFinalReview(snapshot), 'Review');
+    p.note(renderZavorthSetupStudioFinalReview(snapshot), setupStudioCopy('setupStudio.prompt.review'));
     const confirmed = await p.confirm({
-      message: 'Apply this First Light setup now...',
+      message: setupStudioCopy('setupStudio.prompt.apply'),
       initialValue: false,
     });
     if (p.isCancel(confirmed) || confirmed !== true) {
-      p.cancel('First Light cancelled. Nothing was changed.');
+      p.cancel(setupStudioCopy('setupStudio.prompt.cancelled'));
       return { exitCode: 0, output: '', snapshot, applied: false, writtenKeys: [] };
     }
     return applySnapshot(snapshot, json);
@@ -278,7 +279,7 @@ async function runSetupStudioSkillsVerification(projectRoot: string): Promise<Ru
   const snapshot = buildZavorthSetupStudioSnapshot({ projectRoot, dryRun: true });
   return {
     exitCode: result.exitCode,
-    output: ['Zavorth skill verification', '', result.output].join('\n'),
+    output: [setupStudioCopy('setupStudio.skillVerification'), '', result.output].join('\n'),
     snapshot,
     applied: false,
     writtenKeys: [],
@@ -381,7 +382,7 @@ async function runLiveHatchConversation(snapshot: ZavorthSetupStudioSnapshot): P
     ProviderFactory.clearCache();
     return {
       ok: true,
-      output: ['Zavorth live hatch', '', sanitizeOutput(response.content || 'Provider answered, but returned an empty message.', snapshot), ''].join('\n'),
+      output: [setupStudioCopy('setupStudio.hatch.title'), '', sanitizeOutput(response.content || setupStudioCopy('setupStudio.hatch.empty'), snapshot), ''].join('\n'),
     };
   } catch (error: unknown) {
     logger.warn('[Zavorth Setup Studio Command] cache operation failed', error);
@@ -415,11 +416,11 @@ function renderZavorthSetupStudioFailure(
     ? sanitizeOutput(report.presentation.rawCapped, snapshot)
     : '';
   return [
-    'Zavorth live hatch failed.',
+    setupStudioCopy('setupStudio.hatch.failed'),
     ...report.lines.map((line) => `  ${line}`),
     ...(detail ? [`  ${detail}`] : []),
     '',
-    'No persistent runtime was started. Fix the provider settings or run zavorth doctor.',
+    setupStudioCopy('setupStudio.hatch.noRuntime'),
     '',
   ].join('\n');
 }

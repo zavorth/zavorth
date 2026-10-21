@@ -38,6 +38,14 @@ const ROOT = path.resolve(__dirname, '..');
 
 const REQUIRED_LOCALES = ['en'];
 const REQUIRED_NAMESPACES = ['cli', 'common', 'desktop', 'trust-loop'];
+/**
+ * Sections the product ships in every supported locale. The curated pair is
+ * checked for full parity; these sections are additionally required to be
+ * COMPLETE in every locale file, because a half-translated operator surface
+ * silently falls back to English per key.
+ */
+const REQUIRED_SECTIONS_ALL_LOCALES = ['diagnostics', 'setupStudio'];
+const LEGACY_CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy');
 const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
 const CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs');
 
@@ -182,8 +190,104 @@ function checkGatewaySurface() {
   return result;
 }
 
-function walkCatalogFiles(dir) {
-  const files = [];
+/**
+ * Loads the legacy payload of every locale in one pass. A locale file either
+ * exports `legacy_<tag>` or a full catalog whose `legacy` property carries
+ * the migrated sections; both shapes are accepted.
+ */
+function ensureLocaleLoader() {
+  fs.mkdirSync(LOADER_DIR, { recursive: true });
+  const loaderPath = path.join(LOADER_DIR, 'locale-legacy-loader.mjs');
+  const loader = [
+    "import { pathToFileURL } from 'node:url';",
+    "import { readdirSync } from 'node:fs';",
+    "import path from 'node:path';",
+    "const dir = process.env.I18N_CHECK_LEGACY_DIR;",
+    "const out = {};",
+    "for (const file of readdirSync(dir)) {",
+    "  if (!file.endsWith('.ts') || file === 'index.ts') continue;",
+    "  const tag = file.replace('.ts', '');",
+    "  const suffix = tag.replace(/-/g, '_');",
+    "  const mod = await import(pathToFileURL(path.join(dir, file)).href);",
+    "  const payload = mod[`legacy_${suffix}`] ?? mod[`catalog_${suffix}`]?.legacy ?? {};",
+    "  out[tag] = payload;",
+    "}",
+    "console.log(JSON.stringify(out));",
+    '',
+  ].join('\n');
+  fs.writeFileSync(loaderPath, loader);
+  return loaderPath;
+}
+
+function loadAllLegacyPayloads() {
+  const result = spawnSync(
+    process.execPath,
+    [path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), ensureLocaleLoader()],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, I18N_CHECK_LEGACY_DIR: LEGACY_CATALOGS_DIR },
+    },
+  );
+  if (result.status !== 0) {
+    return {
+      payloads: {},
+      error: (result.stderr || result.stdout || `exit ${result.status}`).slice(0, 400),
+    };
+  }
+  try {
+    return { payloads: JSON.parse(result.stdout), error: null };
+  } catch (err) {
+    return {
+      payloads: {},
+      error: `locale payload parse failed: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+}
+
+/**
+ * Completeness check for the sections the product ships in every supported
+ * locale: every locale file must carry the full key set of the English
+ * source. A missing key would silently render English, which is exactly what
+ * this gate exists to prevent.
+ */
+function checkRequiredSectionsAcrossLocales() {
+  const result = {
+    sections: REQUIRED_SECTIONS_ALL_LOCALES,
+    locales: {},
+    missing: [],
+    loadError: null,
+  };
+  const { payloads, error } = loadAllLegacyPayloads();
+  if (error) {
+    result.loadError = error;
+    return result;
+  }
+
+  const expected = {};
+  for (const section of REQUIRED_SECTIONS_ALL_LOCALES) {
+    expected[section] = new Set(flattenKeys(payloads.en?.[section] ?? {}));
+  }
+
+  for (const [tag, payload] of Object.entries(payloads)) {
+    const missing = [];
+    for (const section of REQUIRED_SECTIONS_ALL_LOCALES) {
+      const present = new Set(flattenKeys(payload?.[section] ?? {}));
+      for (const key of expected[section]) {
+        if (!present.has(key)) {
+          missing.push(`${section}.${key}`);
+        }
+      }
+    }
+    result.locales[tag] = { missing: missing.length };
+    for (const key of missing) {
+      result.missing.push(`${tag}: ${key}`);
+    }
+  }
+  return result;
+}
+
+function walkCatalogFiles(dir) {  const files = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) files.push(...walkCatalogFiles(full));
@@ -244,6 +348,10 @@ function main() {
   loadErrors.push(...gateway.loadErrors);
 
   const duplicateCatalogKeys = collectCatalogDuplicateKeys();
+  const requiredSections = checkRequiredSectionsAcrossLocales();
+  if (requiredSections.loadError) {
+    loadErrors.push(`locales: ${requiredSections.loadError}`);
+  }
 
   for (const ns of REQUIRED_NAMESPACES) {
     const enSection = en.data?.[ns];
@@ -284,7 +392,8 @@ function main() {
   const failed =
     loadErrors.length > 0
     || missingTrustLoop.length > 0
-    || duplicateCatalogKeys.length > 0;
+    || duplicateCatalogKeys.length > 0
+    || requiredSections.missing.length > 0;
 
   const summary = {
     ok: !failed,
@@ -298,6 +407,12 @@ function main() {
     missingTrustLoopCount: missingTrustLoop.length,
     loadErrorsCount: loadErrors.length,
     duplicateCatalogKeyCount: duplicateCatalogKeys.length,
+    requiredSectionsAllLocales: {
+      sections: requiredSections.sections,
+      localeCount: Object.keys(requiredSections.locales).length,
+      missingCount: requiredSections.missing.length,
+      missing: requiredSections.missing.slice(0, 200),
+    },
     missingInPt: missingInPt.slice(0, 200),
     missingTrustLoop,
     loadErrors,
@@ -327,6 +442,7 @@ function main() {
     console.log(`  missing required trust-loop (en): ${missingTrustLoop.length}`);
     console.log(`  load errors: ${loadErrors.length}`);
     console.log(`  duplicate catalog keys: ${duplicateCatalogKeys.length}`);
+    console.log(`  required sections complete in all locales (${requiredSections.sections.join(', ')}): missing ${requiredSections.missing.length}`);
 
     if (loadErrors.length) {
       console.log('\nLoad errors:');
@@ -348,6 +464,13 @@ function main() {
       for (const k of duplicateCatalogKeys.slice(0, 50)) console.log(`  - ${k}`);
       if (duplicateCatalogKeys.length > 50) {
         console.log(`  - and ${duplicateCatalogKeys.length - 50} more`);
+      }
+    }
+    if (requiredSections.missing.length) {
+      console.log('\nRequired sections incomplete in locale files:');
+      for (const k of requiredSections.missing.slice(0, 50)) console.log(`  - ${k}`);
+      if (requiredSections.missing.length > 50) {
+        console.log(`  - and ${requiredSections.missing.length - 50} more`);
       }
     }
 

@@ -39,6 +39,8 @@ export type ZavorthCliFailureReportInput = {
   providerLabel?: string;
   /** Environment variable NAME only — never a secret value (LEI ZERO). */
   apiKeyEnv?: string;
+  /** Locale to compose the copy in; defaults to the active i18n locale. */
+  locale?: string;
   /** Explicit debug override for tests; otherwise the observability gate decides. */
   debug?: boolean | null;
 };
@@ -82,7 +84,7 @@ export function buildZavorthCliFailureReport(
     providerLabel: input.providerLabel,
     apiKeyEnv: input.apiKeyEnv,
   });
-  const composed = composeFailurePresentation(presentation);
+  const composed = composeFailurePresentation(presentation, { locale: input.locale });
 
   const lines = [
     `${failurePresentationLabel('whatHappened')}: ${composed.whatHappened}`,
