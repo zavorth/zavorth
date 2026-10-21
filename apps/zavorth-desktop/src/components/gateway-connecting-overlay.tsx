@@ -1,6 +1,7 @@
 import { useStore } from '@nanostores/react'
 import { useEffect, useRef, useState } from 'react'
 
+import { BrandMark } from '@/components/brand-mark'
 import { DecodeText } from '@/components/ui/decode-text'
 import { prefersReducedMotion } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
@@ -148,24 +149,59 @@ export function GatewayConnectingOverlay() {
   return (
     <div
       className={cn(
-        'fixed inset-0 z-(--z-connecting) grid place-items-center bg-(--ui-chat-surface-background) transition-opacity duration-500 ease-out',
-        overlayHidden ? 'pointer-events-none opacity-0' : 'opacity-100'
+        'fixed inset-0 z-(--z-connecting) grid place-items-center bg-[#070a08] transition-all duration-500 ease-out',
+        overlayHidden ? 'pointer-events-none opacity-0 scale-[1.02] blur-sm' : 'opacity-100 scale-100 blur-0'
       )}
       // Masks the whole app while booting — must stay filled under window
       // glass or the shell shows through. Contract: `[data-glass-opaque]`
       // in styles.css.
       data-glass-opaque=""
     >
-      <DecodeText
-        active={phase === 'live' && (previewing || connecting)}
+      {/* Ambient specular light: Breathing Zavorth Emerald diffusion */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+        <div className="h-[460px] w-[560px] rounded-full bg-emerald-500/[0.08] blur-[140px] animate-pulse" />
+      </div>
+
+      <div
         className={cn(
-          'pl-[0.4em] text-(--theme-primary) transition duration-300 ease-out',
-          leaving ? 'translate-y-2 opacity-0 saturate-0' : 'translate-y-0 opacity-100 saturate-100'
+          'relative flex flex-col items-center justify-center gap-6 transition-all duration-400 ease-out',
+          leaving ? 'translate-y-2 opacity-0' : 'translate-y-0 opacity-100'
         )}
-        cursor
-        prefix={4}
-        text={TEXT}
-      />
+      >
+        {/* Orbital Motion Ring Node */}
+        <div className="relative flex size-20 items-center justify-center">
+          {/* Outer rotating gradient ring */}
+          <div className="absolute inset-0 rounded-full border border-emerald-500/20 border-t-emerald-400 animate-spin [animation-duration:3s]" />
+          {/* Inner reverse rotating dashed ring */}
+          <div className="absolute inset-2.5 rounded-full border border-dashed border-emerald-500/30 animate-spin [animation-duration:8s] [animation-direction:reverse]" />
+          {/* Glowing core ambient circle */}
+          <div className="absolute inset-4 rounded-full bg-emerald-500/15 blur-md animate-pulse" />
+          {/* BrandMark mascot centered */}
+          <BrandMark className="size-8 select-none drop-shadow-[0_0_12px_rgba(0,232,143,0.4)]" />
+        </div>
+
+        {/* Status text & progress bar */}
+        <div className="flex flex-col items-center gap-3">
+          <div className="flex items-center gap-2">
+            <DecodeText
+              active={phase === 'live' && (previewing || connecting)}
+              className="font-mono text-xs font-semibold tracking-[0.25em] text-emerald-400"
+              cursor
+              prefix={4}
+              text={TEXT}
+            />
+          </div>
+
+          {/* Smooth hardware-accelerated motion progress beam */}
+          <div className="relative h-[2px] w-48 overflow-hidden rounded-full bg-white/[0.08]">
+            <div className="progress-slide absolute inset-y-0 h-full rounded-full bg-gradient-to-r from-emerald-500/0 via-emerald-400 to-emerald-500/0" />
+          </div>
+
+          <p className="text-[11px] font-mono text-zinc-500 tracking-wide">
+            Establishing secure gateway link...
+          </p>
+        </div>
+      </div>
     </div>
   )
 }
