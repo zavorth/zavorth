@@ -153,18 +153,16 @@ export const legacy_phi: LegacyCatalogSection = {
           nextStep: 'Hintayin ang oras bago ipadala muli.',
         },
         quota_exhausted: {
-          default: {
-            whatHappened: 'Walang natirang quota ang {provider}.',
-            likelyCause: 'Wala nang bilyon.',
-            nextStep: 'Gamitin ang {command} para palitan ng provider.',
-          },
+          whatHappened: 'Walang natirang quota ang {provider}.',
+          likelyCause: 'Wala nang bilyon.',
+          nextStep: 'Gamitin ang {command} para palitan ng provider.',
         },
-        unknown: {
-          default: {
-            whatHappened: 'Hindi alam ng Zavorth ang error.',
-            likelyCause: 'Hindi alam ng Zavorth ang error.',
-            nextStep: 'Gamitin ang {command} para masuri.',
-          },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Hindi alam ng Zavorth ang error.',
+          likelyCause: 'Hindi alam ng Zavorth ang error.',
+          nextStep: 'Gamitin ang {command} para masuri.',
         },
       },
     },

@@ -9,6 +9,8 @@ import type { PermissionRequest } from '../../../../contracts/PermissionRequest.
 import type { WebAppRealtimeTransportService } from './WebAppRealtimeTransportService.js';
 import type { WebRealtimeService } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';
+import { classifyFailurePresentation } from '../../application/failure-presentation/classifyFailurePresentation.js';
+import { buildFailurePresentationPayload } from '../web-console/WebConsoleFailurePayload.js';
 
 interface GatewaySessionStore {
   resolveTarget(params: {
@@ -386,12 +388,37 @@ export class WebAppRuntimeContextBridge {
   }
 
   public writeJson(res: http.ServerResponse, body: unknown, statusCode: number = 200): void {
-    const payload = JSON.stringify(body);
+    const payload = JSON.stringify(this.withFailurePresentation(body, statusCode));
     res.writeHead(statusCode, {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Length': Buffer.byteLength(payload, 'utf8'),
     });
     res.end(payload);
+  }
+
+  /**
+   * Phase U3: failure responses carry the unified failure-presentation
+   * descriptor so the web-console renders localized copy instead of a raw
+   * error string. Success payloads pass through untouched.
+   */
+  private withFailurePresentation(body: unknown, statusCode: number): unknown {
+    if (statusCode < 400 || !body || typeof body !== 'object') {
+      return body;
+    }
+    const record = body as Record<string, unknown>;
+    if (record.presentation) {
+      return body;
+    }
+    const failureMessage = typeof record.error === 'string' ? record.error : null;
+    if (!failureMessage) {
+      return body;
+    }
+    return {
+      ...record,
+      presentation: buildFailurePresentationPayload(
+        classifyFailurePresentation({ error: failureMessage, httpStatus: statusCode }),
+      ),
+    };
   }
 
   private getSessionPlaneService(): ZavorthSessionPlaneService | null {

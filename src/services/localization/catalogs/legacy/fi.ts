@@ -153,18 +153,16 @@ export const legacy_fi: LegacyCatalogSection = {
           nextStep: 'Odota hetki ja lähetä pyyntö uudelleen.',
         },
         quota_exhausted: {
-          default: {
-            whatHappened: '{provider} laskutuskiintiö on käytetty loppuun.',
-            likelyCause: 'Tilisuunnitelmalla ei ole saldoa tai kiintiötä tätä pyyntöä varten.',
-            nextStep: 'Suorita {command} vaihtaaksesi toiseen toimittajaan, tai lataa tilisuunnitelma uudelleen.',
-          },
+          whatHappened: '{provider} laskutuskiintiö on käytetty loppuun.',
+          likelyCause: 'Tilisuunnitelmalla ei ole saldoa tai kiintiötä tätä pyyntöä varten.',
+          nextStep: 'Suorita {command} vaihtaaksesi toiseen toimittajaan, tai lataa tilisuunnitelma uudelleen.',
         },
-        unknown: {
-          default: {
-            whatHappened: 'Toiminto keskeytettiin ongelmaan, jota Zavorth ei pysty tunnistamaan.',
-            likelyCause: 'Virhe ei vastaa vielä mitään tunnettua mallia.',
-            nextStep: 'Suorita {command} paikallisen määrityksen diagnosoimiseksi, yritä sitten uudelleen.',
-          },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Toiminto keskeytettiin ongelmaan, jota Zavorth ei pysty tunnistamaan.',
+          likelyCause: 'Virhe ei vastaa vielä mitään tunnettua mallia.',
+          nextStep: 'Suorita {command} paikallisen määrityksen diagnosoimiseksi, yritä sitten uudelleen.',
         },
       },
     },

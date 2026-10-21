@@ -153,18 +153,16 @@ export const legacy_af: LegacyCatalogSection = {
           nextStep: 'Wag \'n oomblik en stuur die versoek weer na.',
         },
         quota_exhausted: {
-          default: {
-            whatHappened: "{provider} se faktureringkwota is opgebruik.",
-            likelyCause: 'Die rekening-pakket het geen saldo of kwota vir hierdie versoek nie.',
-            nextStep: 'Draai {command} om oor te skakel na \'n ander verskaffer, of vul die rekening-pakket weer aan.',
-          },
+          whatHappened: "{provider} se faktureringkwota is opgebruik.",
+          likelyCause: 'Die rekening-pakket het geen saldo of kwota vir hierdie versoek nie.',
+          nextStep: 'Draai {command} om oor te skakel na \'n ander verskaffer, of vul die rekening-pakket weer aan.',
         },
-        unknown: {
-          default: {
-            whatHappened: 'Die aksie is gestaak met \'n probleem wat Zavorth nie kan identifiseer nie.',
-            likelyCause: 'Die mislukking stem nog nie met enige bekende patroon ooreen nie.',
-            nextStep: 'Draai {command} om die plaaslike konfigurasie te diagnoseer, probeer dan weer.',
-          },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Die aksie is gestaak met \'n probleem wat Zavorth nie kan identifiseer nie.',
+          likelyCause: 'Die mislukking stem nog nie met enige bekende patroon ooreen nie.',
+          nextStep: 'Draai {command} om die plaaslike konfigurasie te diagnoseer, probeer dan weer.',
         },
       },
     },

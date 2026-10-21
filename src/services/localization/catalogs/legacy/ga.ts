@@ -153,18 +153,16 @@ export const legacy_ga: LegacyCatalogSection = {
           nextStep: 'Rannaigh {command} chun an t-áit a sheicfadh.',
         },
         quota_exhausted: {
-          default: {
-            whatHappened: 'Níl sé ann.',
-            likelyCause: 'Níl sé ann.',
-            nextStep: 'Rannaigh {command} chun an t-áit a sheicfadh.',
-          },
+          whatHappened: 'Níl sé ann.',
+          likelyCause: 'Níl sé ann.',
+          nextStep: 'Rannaigh {command} chun an t-áit a sheicfadh.',
         },
-        unknown: {
-          default: {
-            whatHappened: 'Níl sé ann.',
-            likelyCause: 'Níl sé ann.',
-            nextStep: 'Rannaigh {command} chun an t-áit a sheicfadh.',
-          },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Níl sé ann.',
+          likelyCause: 'Níl sé ann.',
+          nextStep: 'Rannaigh {command} chun an t-áit a sheicfadh.',
         },
       },
     },

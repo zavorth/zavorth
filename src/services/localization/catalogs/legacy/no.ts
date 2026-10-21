@@ -153,18 +153,16 @@ export const legacy_no: LegacyCatalogSection = {
           nextStep: 'Vent litt og send forespørselen igjen.',
         },
         quota_exhausted: {
-          default: {
-            whatHappened: '{provider} faktureringkvote er brukt opp.',
-            likelyCause: 'Kontopakken har ikke saldo eller kvote igjen for denne forespørselen.',
-            nextStep: 'Kjør {command} for å bytte til en annen leverandør, eller fyll opp kontopakken.',
-          },
+          whatHappened: '{provider} faktureringkvote er brukt opp.',
+          likelyCause: 'Kontopakken har ikke saldo eller kvote igjen for denne forespørselen.',
+          nextStep: 'Kjør {command} for å bytte til en annen leverandør, eller fyll opp kontopakken.',
         },
-        unknown: {
-          default: {
-            whatHappened: 'Handling ble stoppet av et problem Zavorth ikke kunne identifisere.',
-            likelyCause: 'Feilen matcher ikke noe kjent mønster ennå.',
-            nextStep: 'Kjør {command} for å diagnostisere den lokale konfigurasjonen, prøv deretter igjen.',
-          },
+      },
+      unknown: {
+        default: {
+          whatHappened: 'Handling ble stoppet av et problem Zavorth ikke kunne identifisere.',
+          likelyCause: 'Feilen matcher ikke noe kjent mønster ennå.',
+          nextStep: 'Kjør {command} for å diagnostisere den lokale konfigurasjonen, prøv deretter igjen.',
         },
       },
     },
