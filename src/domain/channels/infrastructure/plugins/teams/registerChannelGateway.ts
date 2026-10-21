@@ -7,10 +7,10 @@
 import { config } from '../../../../../config/index.js';
 import { TeamsGateway } from '../../../../../domain/channels/infrastructure/plugins/teams/TeamsGateway.js';
 import { teamsDescriptor } from '../../gateway/channelDescriptorCatalog.js';
-import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelPlugin(defineChannelPlugin({
+getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "teams",
     "manifestVersion": 1,

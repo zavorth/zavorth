@@ -8,10 +8,10 @@ import { config } from '../../../../../config/index.js';
 import { SlackGateway } from './SlackGateway.js';
 import { SlackChannelGateway } from './wiring/slackChannelWiring.js';
 import { slackDescriptor } from '../../gateway/channelDescriptorCatalog.js';
-import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelPlugin(defineChannelPlugin({
+getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "slack",
     "manifestVersion": 1,

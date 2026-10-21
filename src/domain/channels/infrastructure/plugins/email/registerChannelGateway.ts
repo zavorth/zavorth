@@ -7,10 +7,10 @@
 import { config } from '../../../../../config/index.js';
 import { EmailGateway } from '../../../../../domain/channels/infrastructure/plugins/email/EmailGateway.js';
 import { emailDescriptor } from '../../gateway/channelDescriptorCatalog.js';
-import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelPlugin(defineChannelPlugin({
+getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "email",
     "manifestVersion": 1,

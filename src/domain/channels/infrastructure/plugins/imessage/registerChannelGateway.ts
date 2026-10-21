@@ -7,10 +7,10 @@
 import { config } from '../../../../../config/index.js';
 import { IMessageGateway } from '../../../../../domain/channels/infrastructure/plugins/imessage/IMessageGateway.js';
 import { imessageDescriptor } from '../../gateway/channelDescriptorCatalog.js';
-import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelPlugin(defineChannelPlugin({
+getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "imessage",
     "manifestVersion": 1,

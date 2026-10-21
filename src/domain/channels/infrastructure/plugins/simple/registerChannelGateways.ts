@@ -26,7 +26,7 @@ import { MattermostGateway } from './MattermostGateway.js';
 import { SynologyChatGateway } from './SynologyChatGateway.js';
 import { ClickClackGateway } from './ClickClackGateway.js';
 import { NostrGateway } from './NostrGateway.js';
-import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
 /** A simple-family plugin: webhook-class transport, send-capability honesty. */
@@ -62,7 +62,7 @@ const SIMPLE_PLUGINS: readonly SimplePluginSpec[] = [
 ];
 
 for (const spec of SIMPLE_PLUGINS) {
-  registerChannelPlugin(
+  getChannelPluginRegistry().registerChannelPlugin(
     defineChannelPlugin({
       manifest: {
         id: spec.id,

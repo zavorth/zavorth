@@ -7,10 +7,10 @@
 import { config } from '../../../../../config/index.js';
 import { SignalGateway } from '../../../../../domain/channels/infrastructure/plugins/signal/SignalGateway.js';
 import { signalDescriptor } from '../../gateway/channelDescriptorCatalog.js';
-import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelPlugin(defineChannelPlugin({
+getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "signal",
     "manifestVersion": 1,

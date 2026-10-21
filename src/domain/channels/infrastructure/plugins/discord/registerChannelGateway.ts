@@ -9,10 +9,10 @@ import { DiscordGateway } from './DiscordGateway.js';
 import { DiscordChannelGateway } from './wiring/discordChannelWiring.js';
 import { DiscordBridgeGateway } from './index.js';
 import { discordDescriptor } from '../../gateway/channelDescriptorCatalog.js';
-import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelPlugin(defineChannelPlugin({
+getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "discord",
     "manifestVersion": 1,

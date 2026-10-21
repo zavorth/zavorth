@@ -7,10 +7,10 @@
 import { config } from '../../../../../config/index.js';
 import { InstagramGateway } from '../../../../../domain/channels/infrastructure/plugins/instagram/InstagramGateway.js';
 import { instagramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
-import { registerChannelPlugin } from '../../gateway/ChannelPluginRegistry.js';
+import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
 
-registerChannelPlugin(defineChannelPlugin({
+getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "instagram",
     "manifestVersion": 1,

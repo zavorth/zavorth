@@ -85,7 +85,7 @@ export class ChannelCompletenessService {
         const policyManager = new ChannelPolicyManager();
         // Completeness smoke is hermetic: open access so local inbound is not blocked by empty allowlists.
         jestCompatibleOpenAccess(policyManager, resolvedId);
-        return ChannelGatewayFactory.createFromId(resolvedId, {
+        return ChannelGatewayFactory.createGateway(resolvedId, {
           eventBus: new GatewayEventBus(),
           policyManager,
         });
