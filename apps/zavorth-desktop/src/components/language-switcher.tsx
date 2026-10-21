@@ -71,7 +71,7 @@ export function LanguageSwitcher({ className, collapsed = false, dropUp = false 
     >
       <span className="inline-flex min-w-0 items-center gap-2">
         <Globe className="size-3.5 shrink-0" />
-        {!collapsed && <span className="truncate">{current.name}</span>}
+        {!collapsed && <span className="truncate">{current?.name ?? locale}</span>}
       </span>
       {!collapsed && <ChevronDown className="size-3 shrink-0 opacity-70" />}
     </Button>

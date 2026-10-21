@@ -1,4 +1,4 @@
-﻿// Locale scaffolding shared by the desktop and web i18n layers. Generic over the
+// Locale scaffolding shared by the desktop and web i18n layers. Generic over the
 // translation catalog type: each app supplies its own `Translations`/`en` and
 // wraps `mergeTranslations` in a one-line `defineLocale`.
 //
@@ -9,6 +9,8 @@
 import {
   LOCALE_ENDONYMS,
   RTL_LOCALES,
+  SUPPORTED_LOCALES,
+  LOCALE_ALIASES,
   type SupportedLocale,
 } from '../../../src/services/localization/localeContracts.js'
 
@@ -53,8 +55,8 @@ export function mergeTranslations<T>(base: T, overrides: TranslationOverride<T> 
 // language regardless of the current UI language. No country flags: languages
 // are not countries (English ≠ GB, Portuguese ≠ PT, Chinese variants ≠ any
 // single jurisdiction). Desktop supports a subset of these ids; web all of them.
-export { LOCALE_ENDONYMS, RTL_LOCALES }
-export type { SupportedLocale as EndonymLocale }
+export { LOCALE_ENDONYMS, RTL_LOCALES, SUPPORTED_LOCALES, LOCALE_ALIASES }
+export type { SupportedLocale, SupportedLocale as EndonymLocale }
 
 /** Mirror the active locale onto `<html lang dir>`; RTL coverage comes from the
  * registry so on-demand locales (he, fa, …) flip correctly. No-op without a
