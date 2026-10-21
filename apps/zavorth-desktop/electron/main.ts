@@ -409,7 +409,7 @@ import {
   windowOpacityFor,
   windowOpacityOptions
 } from './translucency'
-import { branchTipApiUrl, cacheIsFresh, compareApiUrl, githubRepoSlug, parseCompare } from './update-api-check'
+import { branchTipApiUrl, cacheIsFresh, compareApiUrl, type CompareCommit, githubRepoSlug, parseCompare } from './update-api-check'
 import { waitForUpdateClearance } from './update-gate'
 import { readLiveUpdateMarker, updateHandoffConflict, writeUpdateMarker } from './update-marker'
 import { isOfficialSshRemote, OFFICIAL_REPO_HTTPS_URL } from './update-remote'
@@ -3251,7 +3251,11 @@ async function checkUpdates({ force = false }: { force?: boolean } = {}) {
     dirty: dirtyStr.length > 0,
     zavorthRoot: updateRoot,
     fetchedAt: now,
-    ...status
+    ...status,
+    commits:
+      'commits' in status && Array.isArray(status.commits) && status.commits.length > 0
+        ? status.commits
+        : await readRecentLocalCommits(updateRoot)
   }
 
   writeUpdateCheckCache({ fetchedAt: now, currentSha, branch, status: result })
@@ -3275,6 +3279,33 @@ function writeUpdateCheckCache(entry) {
     writeFileAtomic(DESKTOP_UPDATE_CHECK_CACHE_PATH, JSON.stringify(entry))
   } catch (error) {
     rememberLog(`[updates] could not persist check cache: ${error?.message || error}`)
+  }
+}
+
+async function readRecentLocalCommits(updateRoot: string, limit = 15): Promise<CompareCommit[]> {
+  try {
+    const res = await runGit(['log', '-n', String(limit), '--format=%H%x00%s%x00%an%x00%at'], { cwd: updateRoot })
+    if (res.code !== 0 || !res.stdout.trim()) {
+      return []
+    }
+    return res.stdout
+      .trim()
+      .split('\n')
+      .map(line => {
+        const parts = line.split('\0')
+        if (parts.length < 4) return null
+        const [sha, summary, author, atStr] = parts
+        const atSec = parseInt(atStr, 10)
+        return {
+          sha: sha.trim(),
+          summary: summary.trim(),
+          author: author.trim(),
+          at: Number.isFinite(atSec) ? atSec * 1000 : Date.now()
+        }
+      })
+      .filter((c): c is CompareCommit => Boolean(c && c.sha))
+  } catch {
+    return []
   }
 }
 
