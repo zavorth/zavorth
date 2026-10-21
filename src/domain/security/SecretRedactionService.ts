@@ -33,6 +33,13 @@ const TOKEN_FORMATS: readonly SecretTokenFormat[] = [
     alphabet: 'alphanumeric-underscore',
   },
   {
+    name: 'huggingface-token',
+    kind: 'provider-token',
+    prefixes: ['hf_'],
+    minLength: 20,
+    alphabet: 'alphanumeric-underscore',
+  },
+  {
     name: 'gitlab-token',
     kind: 'provider-token',
     prefixes: ['glpat-'],
