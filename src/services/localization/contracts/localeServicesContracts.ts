@@ -470,6 +470,7 @@ export interface LegacyServicesTranslations {
     plan_attachment_description: string;
     plan_description: string;
     plan_input_description: string;
+    provider_author_description: string;
     qa_description: string;
     replayloop_description: string;
     report_description: string;
