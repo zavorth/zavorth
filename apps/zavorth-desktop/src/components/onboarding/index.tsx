@@ -411,17 +411,17 @@ export function DesktopOnboardingOverlay({
       )}
       data-glass-opaque=""
     >
-      {/* Ambient specular light behind the glass card */}
+      {/* Ambient specular light: Zavorth Void Green diffusion */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-        <div className="h-[560px] w-[740px] rounded-full bg-gradient-to-tr from-cyan-500/15 via-indigo-500/10 to-purple-500/12 blur-[130px] opacity-75" />
+        <div className="h-[420px] w-[560px] rounded-full bg-emerald-500/10 blur-[120px] opacity-70" />
       </div>
 
       <div
         className={cn(
-          'relative w-full max-w-[45rem] transition-all duration-500 ease-out',
+          'relative w-full max-w-[540px] transition-all duration-500 ease-out',
           bare
             ? ''
-            : 'overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#0c0d12]/80 shadow-[0_32px_100px_-16px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.06),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-3xl',
+            : 'overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0c0f0d]/95 shadow-[0_24px_70px_-12px_rgba(0,0,0,0.85),0_0_0_1px_rgba(0,232,143,0.06)] backdrop-blur-2xl',
           // Bare confirm screen orchestrates its own per-element exit; the
           // carded states use the simple lift/blur dissolve.
           leaving && !bare
@@ -429,7 +429,7 @@ export function DesktopOnboardingOverlay({
             : 'translate-y-0 scale-100 opacity-100 blur-0'
         )}
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/30 to-transparent" />
         {showPicker || !ready ? <Header /> : null}
         {onboarding.manual ? (
           <Button
@@ -566,7 +566,7 @@ function Preparing({ boot }: { boot: DesktopBootState }) {
         <button
           type="button"
           onClick={() => dismissFirstRunOnboarding()}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-cyan-400/30 bg-gradient-to-b from-cyan-500/15 to-blue-500/10 px-4 py-2 text-xs font-medium text-cyan-200 shadow-[0_2px_12px_rgba(6,182,212,0.18),inset_0_1px_0_rgba(255,255,255,0.2)] hover:border-cyan-400/50 hover:bg-cyan-500/25 hover:text-white transition-all active:scale-95"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.08] px-3.5 py-1.5 text-xs font-medium text-emerald-300 hover:border-emerald-500/50 hover:bg-emerald-500/[0.14] transition-all active:scale-95"
         >
           <Compass className="size-3.5" />
           <span>Explore Workspace (Skip)</span>
