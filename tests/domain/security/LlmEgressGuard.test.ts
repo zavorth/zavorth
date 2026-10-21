@@ -112,7 +112,12 @@ describe('LlmEgressGuard', () => {
   });
 
   it('keeps ProviderFactory wired to the egress guard for direct provider callers', () => {
-    const source = readFileSync(resolve(root, 'src/providers/ProviderFactory.ts'), 'utf8');
+    // The implementation lives in the provider domain since the catalog root
+    // was drained; the legacy root is a forwarder without the wiring.
+    const source = readFileSync(
+      resolve(root, 'src/domain/providers/infrastructure/adapters/ProviderFactory.ts'),
+      'utf8',
+    );
 
     expect(source).toContain('wrapLlmProviderWithEgressGuard');
   });
