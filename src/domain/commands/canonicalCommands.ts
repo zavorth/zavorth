@@ -165,4 +165,5 @@ export const CANONICAL_COMMANDS: readonly CanonicalCommandDescriptor[] = [
   { command: "/wsl", description: "Turns WSL and external runtimes on or off.", menu: {"section":"monitoring","usage":"[on|off|status]"} },
   { command: "/zavorth", description: "Interactive hub with dashboard, actions, and settings.", aliases: ["/menu"], menu: {"section":"entry","privateMenu":true,"groupMenu":true} },
   { command: "/zavorthControl", description: "Opens or shows the daily zavorthControl URL.", menu: {"section":"monitoring","privateMenu":true,"groupMenu":true} },
+  { command: "/selfmod", description: "Self-modification plane: preview, goal preview and rollback of Zavorth changes.", surface: {"handler":"shared-service","fallbackVisible":true,"discordSlashName":"selfmod","discordSlashVisibility":"operator","options":[{"type":"string","name":"input","description":"preview <file> -- <instruction> | goal -- <objective> | rollback <change_id>","required":false}] } },
 ];

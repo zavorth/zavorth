@@ -136,7 +136,7 @@ export function getSharedSurfaceCommandContract(): SharedSurfaceCommandContractE
 export function isCommandRegisteredForSurface(commandType: string, surface: string): boolean {
   const normalized = normalizeCommandType(commandType);
   return getSharedSurfaceCommandContract().some((entry) => {
-    if (entry.commandType !== normalized) {
+    if (normalizeCommandType(entry.commandType) !== normalized) {
       return false;
     }
     if (!entry.surfaces) {
@@ -149,14 +149,14 @@ export function isCommandRegisteredForSurface(commandType: string, surface: stri
 export function isSharedSurfaceServiceCommandType(commandType: string): boolean {
   const normalized = normalizeCommandType(commandType);
   return SHARED_SURFACE_COMMAND_CONTRACT.some(
-    (entry) => entry.handler === 'shared-service' && entry.commandType === normalized,
+    (entry) => entry.handler === 'shared-service' && normalizeCommandType(entry.commandType) === normalized,
   );
 }
 
 export function isSharedSurfaceDispatcherCommandType(commandType: string): boolean {
   const normalized = normalizeCommandType(commandType);
   return SHARED_SURFACE_COMMAND_CONTRACT.some(
-    (entry) => entry.handler === 'dispatcher' && entry.commandType === normalized,
+    (entry) => entry.handler === 'dispatcher' && normalizeCommandType(entry.commandType) === normalized,
   );
 }
 
