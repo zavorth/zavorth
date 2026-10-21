@@ -2,6 +2,16 @@ import type { AgentToolSecurityDefinition } from '../AgentSecurityPolicyEngine.j
 
 export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition[] = [
   {
+    toolName: 'provider_author',
+    surface: 'native-tool',
+    capabilities: ['filesystem', 'network'],
+    // The tool drafts LLM-authored provider code: it writes files and calls a
+    // remote API, and the artifact only runs after an operator approval.
+    defaultRisk: 'dangerous',
+    requiresConfirmation: true,
+    description: 'Provider authoring — drafts and verifies a provider plugin, then waits for operator approval.',
+  },
+  {
     toolName: 'zavorth_rag_builder',
     surface: 'native-tool',
     capabilities: ['filesystem', 'network'],
