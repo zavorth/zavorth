@@ -30,7 +30,7 @@ import {
   RuntimeModelFailureError,
   type RuntimeFailureClass,
   type RuntimeModelFailure,
-} from '../../../../contracts/runtime/model/index.js';
+} from '../../../../contracts/runtime/model/RuntimeFailureTaxonomy.js';
 import {
   FAILURE_PRESENTATION_CONTRACT_VERSION,
   type FailurePresentation,

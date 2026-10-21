@@ -97,7 +97,7 @@ describe('RuntimeFailurePolicy (Phase 2)', () => {
     expect(policy.decideAttemptRetry(failure, false).switchProvider).toBe(false);
   });
 
-  it('wraps failures with provider/model/protocol context and an actionable next step', () => {
+  it('wraps failures with provider/model/protocol context and no glued next step', () => {
     const failure = policy.classify(httpError(401, 'invalid api key'), context);
     const error = policy.toError(failure);
     expect(error).toBeInstanceOf(RuntimeModelFailureError);
@@ -105,7 +105,11 @@ describe('RuntimeFailurePolicy (Phase 2)', () => {
     expect(error.failure.providerId).toBe('openrouter');
     expect(error.failure.modelId).toBe('test-model');
     expect(error.failure.protocol).toBe('openai_compatible');
-    expect(error.message).toContain('Next step:');
+    // The message carries the cause only; the next step reaches the operator
+    // through the unified failure presentation.
+    expect(error.message).toBe(failure.message);
+    expect(error.message).not.toContain('Next step:');
+    expect(policy.nextStep('authentication')).toContain('zavorth providers switch');
   });
 
   it('does not leak credential values that the classifier already redacted', () => {

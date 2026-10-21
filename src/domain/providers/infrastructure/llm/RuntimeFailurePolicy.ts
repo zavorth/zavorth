@@ -112,12 +112,17 @@ export class RuntimeFailurePolicy {
     return failureClass === 'aborted' || failureClass === 'authentication' || failureClass === 'authorization';
   }
 
-  /** Wrap a classified failure as the discriminated canonical error, adding a next step. */
+  /**
+   * Wrap a classified failure as the discriminated canonical error.
+   *
+   * The message carries the sanitized cause only. The next step is a separate
+   * signal: it lives in `nextStep(failureClass)` and reaches the operator
+   * through the unified failure presentation, which composes it in the
+   * operator's language. Gluing it into the message made the same guidance
+   * travel raw wherever the error surfaced.
+   */
   public toError(failure: RuntimeModelFailure): RuntimeModelFailureError {
-    return new RuntimeModelFailureError({
-      ...failure,
-      message: `${failure.message} Next step: ${this.nextStep(failure.failureClass)}`,
-    });
+    return new RuntimeModelFailureError({ ...failure });
   }
 
   public nextStep(failureClass: RuntimeFailureClass): string {
