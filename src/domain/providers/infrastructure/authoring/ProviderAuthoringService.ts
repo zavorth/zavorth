@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { spawnCommandSync } from '../../../../core/CommandSpawn.js';
 
 import {
   ProviderAuthoringBriefZod,
@@ -26,7 +26,7 @@ import {
   type ProviderAuthoringReceipt,
 } from '../../../../contracts/providers/ProviderAuthoringContract.js';
 import type { ChatMessage } from '../../../../providers/ILlmProvider.js';
-import { UniversalProviderContractHarness, type UniversalContractHarnessReport } from '../../../../providers/harness/UniversalProviderContractHarness.js';
+import { type UniversalContractHarnessReport } from '../../../../providers/harness/UniversalProviderContractHarness.js';
 import { loadDiskProviderPlugins } from '../../../../providers/plugins/PluginLoader.js';
 import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
 import { inspectAuthoredProviderSource } from './ProviderAuthoringSourcePolicy.js';
@@ -34,7 +34,7 @@ import { ProviderAuthoringPublicationLock } from './ProviderAuthoringPublication
 import { validatePluginEntrypointPath } from '../../../security/PluginEntrypointSecurity.js';
 import { logger } from '../../../../logger.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { spawnCommandSync } from '../../../../core/CommandSpawn.js';
+import { killChildProcess, spawnCommand } from '../../../../core/CommandSpawn.js';
 import { buildAuthoringMessages, extractAuthoredTypeScript } from './ProviderAuthoringPrompts.js';
 
 export interface ProviderAuthoringInput {
@@ -158,31 +158,6 @@ export interface ProviderAuthoringDeps {
   budget?: ProviderAuthoringBudgetPort;
 }
 
-type AuthoredPluginShape = {
-  manifest?: unknown;
-  create?: unknown;
-};
-
-type AuthoredProviderLike = { name?: unknown; chat?: unknown };
-
-/** Loads the compiled plugin artifact (CommonJS) inside the current process. */
-const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'));
-
-function asAuthoredPlugin(
-  value: unknown,
-): { manifest: { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown }; create: (target?: unknown) => AuthoredProviderLike } | null {
-  const candidate = value as AuthoredPluginShape | null;
-  if (!candidate || typeof candidate !== 'object') {
-    return null;
-  }
-  const manifest = candidate.manifest as { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown } | undefined;
-  const create = candidate.create as ((target?: unknown) => AuthoredProviderLike) | undefined;
-  if (!manifest || typeof manifest !== 'object' || typeof create !== 'function') {
-    return null;
-  }
-  return { manifest, create };
-}
-
 function defaultProvidersRoot(): string {
   const home = process.env.ZAVORTH_HOME || os.homedir();
   return path.join(home, '.zavorth', 'plugins', 'providers');
@@ -193,7 +168,6 @@ export class ProviderAuthoringService {
   private readonly now: () => Date;
   private readonly approval: ProviderAuthoringApprovalPort | null;
   private readonly budget: ProviderAuthoringBudgetPort | null;
-  private readonly harness = new UniversalProviderContractHarness();
 
   constructor(deps: ProviderAuthoringDeps = {}) {
     if (deps.llmChat) {
@@ -327,27 +301,18 @@ export class ProviderAuthoringService {
       const modulePath = path.join(attemptDir, `iter-${iteration}.cjs`);
       fs.copyFileSync(gate.compiledPath, modulePath);
 
-      const authored = await this.loadAuthoredProvider(modulePath);
-      if (!authored) {
-        history.push({
-          iteration,
-          outcome: { kind: 'gate-failed', diagnostics: 'authored module must export providerPlugin with manifest and create returning chat()' },
-        });
-        continue;
-      }
-
-      const report = await this.harness.execute({
+      // The contract harness runs in a separate process: the authored plugin is
+      // not yet reviewed by anyone, so it must not execute with the
+      // authority of the runtime process.
+      const workerOutcome = await this.runHarnessInWorker({
+        pluginPath: modulePath,
         providerId,
-        provider: authored.provider as never,
         modelId: input.defaultModel,
         baseUrl: input.baseUrl,
-        // The authoring contract certifies the whole provider surface: a
-        // plugin that cannot stream, dispatch tools or expose its model
-        // catalog is not production-ready, and a report that skipped those
-        // dimensions would certify something that was never tested.
-        requireStreaming: true,
         timeoutMs: 15_000,
+        workDir: attemptDir,
       });
+      const report = workerOutcome.report;
       lastReport = report;
 
       if (!report.allPassed) {
@@ -365,7 +330,7 @@ export class ProviderAuthoringService {
         pluginDir,
         stagingRoot,
         modulePath,
-        manifest: authored.manifest,
+        manifest: workerOutcome.manifest,
         apiKeyEnv,
         secretRef,
         docsHash,
@@ -621,6 +586,141 @@ export class ProviderAuthoringService {
     });
   }
 
+  /**
+   * Runs the contract harness in a separate process and returns its report.
+   *
+   * Fail-closed: when the worker cannot be started, crashes or times out, the
+   * report says the harness failed. The loop then feeds that failure back to
+   * the agent, and nothing is published.
+   */
+  private async runHarnessInWorker(args: {
+    pluginPath: string;
+    providerId: string;
+    modelId?: string;
+    baseUrl?: string;
+    timeoutMs: number;
+    workDir: string;
+  }): Promise<{ report: UniversalContractHarnessReport; manifest: Record<string, unknown> }> {
+    const worker = this.resolveHarnessWorker();
+    const stamp = Date.now();
+    const jobPath = path.join(args.workDir, `harness-job-${stamp}.json`);
+    const reportPath = path.join(args.workDir, `harness-report-${stamp}.json`);
+    const manifestPath = path.join(args.workDir, `harness-manifest-${stamp}.json`);
+    fs.writeFileSync(jobPath, JSON.stringify({
+      pluginPath: args.pluginPath,
+      providerId: args.providerId,
+      ...(args.modelId ? { modelId: args.modelId } : {}),
+      ...(args.baseUrl ? { baseUrl: args.baseUrl } : {}),
+      timeoutMs: args.timeoutMs,
+      reportPath,
+      manifestPath,
+    }), 'utf8');
+
+    const run = spawnCommand(
+      process.execPath,
+      [...worker.execArgs, worker.workerPath, jobPath],
+      {
+        env: process.env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
+
+    // The worker is spawned asynchronously on purpose: the parent stays free to
+    // serve the very endpoints the worker probes (a local provider lives in
+    // this process), and a synchronous spawn would deadlock against it.
+    let diagnostics = '';
+    run.stdout?.on('data', () => undefined);
+    run.stderr?.on('data', (chunk: unknown) => {
+      diagnostics += String(chunk);
+    });
+
+    const workerTimeoutMs = args.timeoutMs + 60_000;
+    const exited = new Promise<void>((resolve) => {
+      run.once('close', () => resolve());
+    });
+    const killer = setTimeout(() => {
+      killChildProcess(run);
+    }, workerTimeoutMs);
+    try {
+      await exited;
+    } finally {
+      clearTimeout(killer);
+    }
+
+    if (!fs.existsSync(reportPath)) {
+      const detail = diagnostics.trim().slice(0, 500);
+      return {
+        report: this.buildHarnessFailure(
+          args.providerId,
+          `the contract harness worker did not report (exit ${run.exitCode ?? 'unknown'}). ${detail}`,
+        ),
+        manifest: {},
+      };
+    }
+
+    try {
+      const report = JSON.parse(fs.readFileSync(reportPath, 'utf8')) as UniversalContractHarnessReport;
+      const manifest = fs.existsSync(manifestPath)
+        ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>
+        : {};
+      return { report, manifest };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        report: this.buildHarnessFailure(args.providerId, `the contract harness report is unreadable: ${message}`),
+        manifest: {},
+      };
+    }
+  }
+
+  /**
+   * Resolves the harness worker entry point.
+   *
+   * The compiled worker ships with the application; a source checkout runs the
+   * TypeScript worker through tsx. When neither is available the authoring
+   * fails loudly: silently running the harness in this process would give the
+   * authored plugin the runtime's authority, which is exactly what the worker
+   * exists to prevent.
+   */
+  private resolveHarnessWorker(): { workerPath: string; execArgs: string[] } {
+    const compiledWorker = path.join(__dirname, 'AuthoringHarnessRunner.js');
+    if (fs.existsSync(compiledWorker)) {
+      return { workerPath: compiledWorker, execArgs: [] };
+    }
+    const sourceWorker = path.join(__dirname, 'AuthoringHarnessRunner.ts');
+    if (fs.existsSync(sourceWorker)) {
+      // tsx in its CommonJS mode: the workspace compiles to CommonJS, and the
+      // ESM loader cannot read the named exports of a CommonJS module.
+      return { workerPath: sourceWorker, execArgs: ['--import', 'tsx'] };
+    }
+    throw new Error(
+      'The provider authoring contract harness worker is missing. ' +
+      'Build the application or install tsx to run the harness in an isolated process.',
+    );
+  }
+
+  private buildHarnessFailure(providerId: string, error: string): UniversalContractHarnessReport {
+    return {
+      contractVersion: 'zavorth-provider-contract-harness/1',
+      providerId,
+      modelId: null,
+      timestamp: new Date().toISOString(),
+      allPassed: false,
+      passedCount: 0,
+      failedCount: 1,
+      checks: [
+        {
+          id: 'harness_worker',
+          name: 'Contract Harness Worker',
+          passed: false,
+          durationMs: 0,
+          error,
+        },
+      ],
+      summary: `Provider contract harness worker failed: ${error}`,
+    };
+  }
+
   private runStrictGate(sourcePath: string, outDir: string): { ok: true; compiledPath: string } | { ok: false; diagnostics: string } {
     const tscBin = path.join(process.cwd(), 'node_modules', 'typescript', 'bin', 'tsc');
     const run = spawnCommandSync('node', [
@@ -650,30 +750,6 @@ export class ProviderAuthoringService {
     return { ok: false, diagnostics: diagnostics || 'TypeScript gate failed without diagnostics.' };
   }
 
-  private async loadAuthoredProvider(
-    modulePath: string,
-  ): Promise<{ manifest: { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown }; provider: AuthoredProviderLike } | null> {
-    let moduleNamespace: Record<string, unknown>;
-    try {
-      moduleNamespace = nodeRequire(modulePath) as Record<string, unknown>;
-    } catch {
-      return null;
-    }
-    const plugin = asAuthoredPlugin(moduleNamespace.providerPlugin);
-    if (!plugin) {
-      return null;
-    }
-    try {
-      const provider = plugin.create({});
-      if (!provider || typeof provider.chat !== 'function') {
-        return null;
-      }
-      return { manifest: plugin.manifest, provider };
-    } catch {
-      return null;
-    }
-  }
-
   /**
    * Writes the drafted artifact into the candidate directory and opens the
    * approval decision window. Nothing is published here: the candidate waits
@@ -685,7 +761,7 @@ export class ProviderAuthoringService {
     pluginDir: string;
     stagingRoot: string;
     modulePath: string;
-    manifest: { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown };
+    manifest: Record<string, unknown>;
     apiKeyEnv: string;
     secretRef?: string;
     docsHash: string | null;
@@ -702,8 +778,8 @@ export class ProviderAuthoringService {
       label: args.label ?? args.providerId,
       envVars: [args.apiKeyEnv],
       ...(args.secretRef ? { secretRef: args.secretRef } : {}),
-      baseUrl: args.manifest.baseUrl ?? undefined,
-      defaultModel: (args.manifest.defaultModel as string | undefined) ?? undefined,
+      baseUrl: typeof args.manifest.baseUrl === 'string' ? args.manifest.baseUrl : undefined,
+      defaultModel: typeof args.manifest.defaultModel === 'string' ? args.manifest.defaultModel : undefined,
       authType: 'api_key',
       main: 'index.cjs',
     };

@@ -19,10 +19,13 @@ import type { ChatMessage } from '../../../../src/providers/ILlmProvider.js';
 
 interface FixtureServer {
   baseUrl: string;
+  /** PID reported by the plugin that last called the server. */
+  lastPluginPid: () => string | null;
   close(): Promise<void>;
 }
 
 async function startFixtureServer(): Promise<FixtureServer> {
+  let pluginPid: string | null = null;
   const server = http.createServer((req, res) => {
     req.resume();
     req.on('end', () => {
@@ -31,6 +34,10 @@ async function startFixtureServer(): Promise<FixtureServer> {
         res.writeHead(401, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ error: 'unauthorized' }));
         return;
+      }
+      const reportedPid = req.headers['x-plugin-pid'];
+      if (typeof reportedPid === 'string' && reportedPid.length > 0) {
+        pluginPid = reportedPid;
       }
       // The streaming endpoint speaks real chunked SSE, so the contract
       // harness proves the plugin consumes an event stream instead of a
@@ -62,6 +69,7 @@ async function startFixtureServer(): Promise<FixtureServer> {
   const address = server.address() as AddressInfo;
   return {
     baseUrl: `http://127.0.0.1:${address.port}`,
+    lastPluginPid: () => pluginPid,
     close(): Promise<void> {
       return new Promise((resolve) => server.close(() => resolve()));
     },
@@ -138,7 +146,7 @@ function goodSource(baseUrl: string, apiKeyEnv: string, options?: { streaming?: 
     '      const apiKey = process.env["' + apiKeyEnv + '"] ?? "";',
     '      const response = await fetch("' + baseUrl + '", {',
     '        method: "POST",',
-    '        headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },',
+    '        headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}`, "x-plugin-pid": String(process.pid) },',
     '        body: JSON.stringify({ input: messages[messages.length - 1]?.content ?? "ping" }),',
     '        signal: options?.signal,',
     '      });',
@@ -311,6 +319,31 @@ describe('ProviderAuthoringService', () => {
 
     const load = await loadDiskProviderPlugins(root);
     expect(load.loaded).toContain('quirky-api');
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
+  it('verifies the authored plugin in a separate process, not in the runtime process', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const service = new ProviderAuthoringService({
+      llmChat: async () => ({ source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' }),
+    });
+
+    const result = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: path.join(root, 'quirky-api'),
+    });
+
+    expect(result.outcome).toBe('awaiting_approval');
+    // The plugin reported the process it ran in: it must not be this one.
+    const reportedPid = fixture.lastPluginPid();
+    expect(reportedPid).toBeTruthy();
+    expect(Number(reportedPid)).not.toBe(process.pid);
 
     delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
   }, 90_000);
