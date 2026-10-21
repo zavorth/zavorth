@@ -21,6 +21,8 @@ import type {
 
 import { logger } from '../logger.js';
 
+import { redactSensitiveText } from '../security/SensitiveDataGuard.js';
+
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;
   mkdirSync: typeof fs.mkdirSync;
@@ -57,10 +59,17 @@ const DEFAULT_NEXT_COMMANDS = [
   'zavorth open',
 ] as const;
 
-const RAW_SECRET_VALUE_PATTERN =
-  /(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9_]{16,}|xox[baprs]-[A-Za-z0-9-]{16,})/i;
-const SENSITIVE_INPUT_PATTERN =
-  /(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9_]{16,}|xox[baprs]-[A-Za-z0-9-]{16,}|token|secret|password|api[_-]?key|credential)/i;
+const SENSITIVE_KEYWORD_PATTERN =
+  /token|secret|password|api[_-]?key|credential/i;
+
+/**
+ * The secret FORMATS live in the central redaction service; this module only
+ * adds the keyword scan, so a new token format is covered everywhere at once
+ * instead of in a list that drifts per surface.
+ */
+function carriesSecretMaterial(value: string): boolean {
+  return SENSITIVE_KEYWORD_PATTERN.test(value) || redactSensitiveText(value) !== value;
+}
 
 export const ZAVORTH_FIRST_RUN_WIZARD_QUESTIONS: ZavorthFirstRunWizardQuestion[] = [
   {
@@ -478,7 +487,7 @@ export class FirstRunWorkspaceBootstrapProfileService {
 
   private serializeRedacted(value: unknown): string {
     const serialized = JSON.stringify(value, (_key, nestedValue) => {
-      if (typeof nestedValue === 'string' && RAW_SECRET_VALUE_PATTERN.test(nestedValue)) {
+      if (typeof nestedValue === 'string' && redactSensitiveText(nestedValue) !== nestedValue) {
         return '[redacted]';
       }
       return nestedValue;
@@ -488,18 +497,18 @@ export class FirstRunWorkspaceBootstrapProfileService {
 
   private answersContainSensitiveValue(answers: ZavorthFirstRunBootstrapAnswers): boolean {
     return Object.values(answers).some((value) => (
-      typeof value === 'string' && SENSITIVE_INPUT_PATTERN.test(value)
+      typeof value === 'string' && carriesSecretMaterial(value)
     ));
   }
 
   private cleanHumanText(value: unknown): string {
     const normalized = String(value ?? '').replace(/\r?\n/g, ' ').trim();
-    return SENSITIVE_INPUT_PATTERN.test(normalized) ? '[redacted]' : normalized;
+    return carriesSecretMaterial(normalized) ? '[redacted]' : normalized;
   }
 
   private cleanProviderText(value: unknown): string {
     const normalized = String(value ?? '').replace(/\r?\n/g, ' ').trim().toLowerCase();
-    return SENSITIVE_INPUT_PATTERN.test(normalized) ? 'deferred' : normalized;
+    return carriesSecretMaterial(normalized) ? 'deferred' : normalized;
   }
 
   private normalizeTone(value: unknown): ZavorthFirstRunTonePreference {

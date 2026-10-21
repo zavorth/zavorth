@@ -22,7 +22,8 @@ import { logger } from '../../../logger.js';
 import { DynamicModelCatalogService, type ProviderDefinition } from './DynamicModelCatalogService.js';
 import type { ModelCatalogSource } from './ModelCatalogSource.js';
 import {
-  isCurrentModelCatalogCache,
+  MODEL_CATALOG_CACHE_VERSION,
+  readModelCatalogCacheVersion,
   writeModelCatalogCache,
 } from './modelCatalogCacheEnvelope.js';
 
@@ -140,8 +141,9 @@ export class RemoteModelCatalogSyncService {
       }
       // A recent cache written in an older format is still stale: the format
       // version is what decides whether the cache carries the capabilities
-      // this runtime knows about.
-      return isCurrentModelCatalogCache(fs.readFileSync(cachePath, 'utf-8'));
+      // this runtime knows about. The version is read from the envelope head,
+      // so the multi-megabyte body is not parsed on every boot.
+      return readModelCatalogCacheVersion(cachePath) === MODEL_CATALOG_CACHE_VERSION;
     } catch {
       return false;
     }

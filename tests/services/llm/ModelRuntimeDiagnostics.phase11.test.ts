@@ -92,7 +92,7 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
     expect(snapshot).toContain('env:OPENROUTER_API_KEY');
   });
 
-  it('degrades to a classified route failure with next step (never throws)', () => {
+  it('degrades to a classified route failure (never throws)', () => {
     const diagnostics = new ModelRuntimeDiagnosticsService({ engine: engineWithoutProvider() });
 
     const route = diagnostics.describeRoute();
@@ -100,7 +100,8 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
     expect(route.ok).toBe(false);
     expect(route.failureClass).toBeDefined();
     expect(route.message).toMatch(/provider/i);
-    expect(route.nextStep).toBeTruthy();
+    // The next step is presentation: the unified failure composition owns it.
+    expect((route as { nextStep?: string }).nextStep).toBeUndefined();
   });
 
   it('describes failures with taxonomy, retryability and bounded delay', () => {
@@ -110,7 +111,6 @@ describe('ModelRuntimeDiagnosticsService (Phase 11)', () => {
     expect(auth.failureClass).toBe('authentication');
     expect(auth.retryable).toBe(false);
     expect(auth.fallbackEligible).toBe(false);
-    expect(auth.nextStep).toContain('credential');
     expect(auth.retryDelayMs).toBe(0);
 
     const throttled = diagnostics.describeFailure(

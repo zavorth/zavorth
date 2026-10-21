@@ -3,6 +3,8 @@ import path from 'path';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 
+import { redactSensitiveText } from '../security/SensitiveDataGuard.js';
+
 export type ZavorthLocalProfilePreferenceValue =
   | boolean
   | string
@@ -318,5 +320,5 @@ function valueType(value: ZavorthLocalProfilePreferenceValue): ZavorthLocalProfi
 function containsSecretLikeMaterial(value: ZavorthLocalProfilePreferenceValue): boolean {
   const text = JSON.stringify(value).toLowerCase();
   return /\b(secret|password|api[_-]?key|access[_-]?token|refresh[_-]?token|bearer)\b/.test(text)
-    || /\b(sk-[a-z0-9_-]{12,}|ghp_[a-z0-9_]{12,}|xox[baprs]-[a-z0-9-]{12,})\b/i.test(text);
+    || redactSensitiveText(String(value ?? '')) !== String(value ?? '');
 }

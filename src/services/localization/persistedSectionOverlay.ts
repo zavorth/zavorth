@@ -19,10 +19,13 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
+  computeLeafFingerprints,
   decodePersistedSection,
   flattenSectionLeaves,
   restoreSectionFromLeaves,
 } from './TranslationSectionStore.js';
+import { legacy_en as legacyEn } from './catalogs/legacy/en.js';
+import { ENGLISH_CATALOG } from './catalogs/index.js';
 import type { GatewayCatalogSection, LocalizationCatalog } from './localeContracts.js';
 import type { ZavorthLocalizationService } from './ZavorthLocalizationService.js';
 
@@ -62,15 +65,35 @@ function setNestedPath(root: NestedRecord, dottedPath: string, value: unknown): 
 }
 
 /** Reads one persisted section file, or null when it is absent or unreadable. */
-function readPersistedSectionFile(filePath: string): GatewayCatalogSection | null {
+function readPersistedSectionFile(filePath: string): {
+  section: GatewayCatalogSection | null;
+  fingerprints: Record<string, string> | null;
+} {
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     const { envelope, legacySection } = decodePersistedSection(parsed);
     const section = envelope?.section ?? legacySection;
-    return isNestedRecord(section) ? (section as GatewayCatalogSection) : null;
+    return {
+      section: isNestedRecord(section) ? (section as GatewayCatalogSection) : null,
+      fingerprints: envelope?.fingerprints ?? null,
+    };
   } catch {
-    return null;
+    return { section: null, fingerprints: null };
   }
+}
+
+/**
+ * The English source of a persisted section, used to tell whether the stored
+ * translation still matches the current copy.
+ */
+function resolveSourceSection(sectionPath: string): GatewayCatalogSection | null {
+  if (sectionPath.startsWith('legacy.')) {
+    const key = sectionPath.slice('legacy.'.length);
+    const source = (legacyEn as unknown as Record<string, unknown>)[key];
+    return isNestedRecord(source) ? (source as GatewayCatalogSection) : null;
+  }
+  const source = (ENGLISH_CATALOG as unknown as Record<string, unknown>)[sectionPath];
+  return isNestedRecord(source) ? (source as GatewayCatalogSection) : null;
 }
 
 /**
@@ -108,9 +131,26 @@ export function applyPersistedSectionOverlay(
     if (!sectionPath) {
       continue;
     }
-    const persisted = readPersistedSectionFile(path.join(storageDir, file));
+    // The flat string batch is not a section tree; it has no place in the catalog.
+    if (sectionPath === 'strings') {
+      continue;
+    }
+    const { section: persisted, fingerprints } = readPersistedSectionFile(path.join(storageDir, file));
     if (!persisted) {
       continue;
+    }
+    // A stored translation whose source copy changed is stale: the pipeline
+    // re-translates it on the next run, so the overlay leaves it alone and
+    // the English source shows until then.
+    const source = resolveSourceSection(sectionPath);
+    if (source && fingerprints) {
+      const expected = computeLeafFingerprints(flattenSectionLeaves(source));
+      const stale = Object.keys(expected).some(
+        (leaf) => expected[leaf] !== fingerprints[leaf],
+      ) || Object.keys(fingerprints).some((leaf) => !(leaf in expected));
+      if (stale) {
+        continue;
+      }
     }
     const curated = getNestedPath(base, sectionPath);
     const merged = isNestedRecord(curated)

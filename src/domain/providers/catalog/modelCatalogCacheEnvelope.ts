@@ -1,3 +1,5 @@
+import * as fs from 'node:fs';
+
 /**
  * Model catalog cache envelope (hardening phase E).
  *
@@ -63,5 +65,40 @@ export function isCurrentModelCatalogCache(raw: string): boolean {
     return readModelCatalogCache(raw).version === MODEL_CATALOG_CACHE_VERSION;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Reads the format version of a cache file without parsing the whole
+ * document: the version is the first field of the envelope, so a short read
+ * answers the freshness question and the multi-megabyte body is parsed only
+ * when the catalog is actually loaded.
+ */
+export function readModelCatalogCacheVersion(filePath: string): string | null {
+  let handle: number | null = null;
+  try {
+    handle = fs.openSync(filePath, 'r');
+    const buffer = Buffer.alloc(256);
+    const bytesRead = fs.readSync(handle, buffer, 0, buffer.length, 0);
+    const head = buffer.toString('utf8', 0, bytesRead);
+    const match = /"version"\s*:\s*"([^"]*)"/.exec(head);
+    if (match) {
+      return match[1];
+    }
+  } catch {
+    return null;
+  } finally {
+    if (handle !== null) {
+      try {
+        fs.closeSync(handle);
+      } catch {
+        // A closed handle is already released.
+      }
+    }
+  }
+  try {
+    return readModelCatalogCache(fs.readFileSync(filePath, 'utf8')).version;
+  } catch {
+    return null;
   }
 }

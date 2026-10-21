@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 import { ZavorthLocalizationService } from '../../../src/services/localization/ZavorthLocalizationService.js';
+import { legacy_en as legacyEn } from '../../../src/services/localization/catalogs/legacy/en.js';
 import {
   applyPersistedSectionOverlay,
   localeSectionStorageDir,
@@ -26,9 +27,16 @@ describe('persisted section overlay', () => {
   });
 
   it('layers a persisted translation over a locale that has no curated copy', () => {
-    const source = { modelRuntime: { title: 'Model Runtime Diagnostics', route: 'Route:' } };
+    // The stored translation must match the current English source, otherwise
+    // the pipeline would re-translate it and the overlay leaves it alone.
+    const source = legacyEn.diagnostics as never;
     const translated = {
-      modelRuntime: { title: 'Diagnóstico do runtime de modelos', route: 'Rota:' },
+      ...(source as Record<string, unknown>),
+      modelRuntime: {
+        ...((source as Record<string, Record<string, unknown>>).modelRuntime),
+        title: 'Diagnóstico do runtime de modelos',
+        route: 'Rota:',
+      },
     };
     fs.writeFileSync(
       path.join(storageDir, 'pt-x.legacy.diagnostics.json'),
@@ -45,9 +53,14 @@ describe('persisted section overlay', () => {
   });
 
   it('keeps the curated leaf when the locale already has one', () => {
-    const source = { modelRuntime: { title: 'Model Runtime Diagnostics', route: 'Route:' } };
+    const source = legacyEn.diagnostics as never;
     const translated = {
-      modelRuntime: { title: 'Título traduzido', route: 'Rota:' },
+      ...(source as Record<string, unknown>),
+      modelRuntime: {
+        ...((source as Record<string, Record<string, unknown>>).modelRuntime),
+        title: 'Título traduzido',
+        route: 'Rota:',
+      },
     };
     fs.writeFileSync(
       path.join(storageDir, 'pt-y.legacy.diagnostics.json'),
@@ -73,6 +86,38 @@ describe('persisted section overlay', () => {
     const service = new ZavorthLocalizationService();
     const applied = applyPersistedSectionOverlay(service, 'zz', { storageDir });
     expect(applied).toBe(0);
+  });
+
+  it('skips a persisted section whose source copy changed', () => {
+    const source = { modelRuntime: { title: 'Model Runtime Diagnostics' } };
+    const translated = { modelRuntime: { title: 'Título traduzido' } };
+    fs.writeFileSync(
+      path.join(storageDir, 'pt-stale.legacy.diagnostics.json'),
+      encodePersistedSection(translated, flattenSectionLeaves(source)),
+      'utf8',
+    );
+
+    const service = new ZavorthLocalizationService();
+    // The English source of the section no longer matches the stored fingerprints.
+    const applied = applyPersistedSectionOverlay(service, 'pt-stale', { storageDir });
+
+    expect(applied).toBe(0);
+    expect(service.resolveInLocale('legacy.diagnostics.modelRuntime.title', 'pt-stale'))
+      .toBeNull();
+  });
+
+  it('ignores the flat string batch, which is not a section tree', () => {
+    fs.writeFileSync(
+      path.join(storageDir, 'pt-flat.strings.json'),
+      JSON.stringify({ 'greeting': 'Olá' }),
+      'utf8',
+    );
+
+    const service = new ZavorthLocalizationService();
+    const applied = applyPersistedSectionOverlay(service, 'pt-flat', { storageDir });
+
+    expect(applied).toBe(0);
+    expect(service.resolveInLocale('strings.greeting', 'pt-flat')).toBeNull();
   });
 
   it('points at the locale storage the pipeline writes to', () => {

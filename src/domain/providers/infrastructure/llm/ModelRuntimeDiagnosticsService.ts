@@ -47,14 +47,12 @@ export type ModelRuntimeRouteDiagnostic = {
   capabilityEvidence?: CapabilityEvidence[];
   failureClass?: RuntimeFailureClass;
   message?: string;
-  nextStep?: string;
 };
 
 export type ModelRuntimeFailureDiagnostic = {
   failureClass: RuntimeFailureClass;
   retryable: boolean;
   fallbackEligible: boolean;
-  nextStep: string;
   retryDelayMs: number;
 };
 
@@ -146,7 +144,6 @@ export class ModelRuntimeDiagnosticsService {
           ok: false,
           failureClass: error.failure.failureClass,
           message: redactSensitiveText(error.failure.message),
-          nextStep: this.failurePolicy.nextStep(error.failure.failureClass),
         };
       }
       const message = redactSensitiveText(error instanceof Error ? error.message : String(error));
@@ -154,7 +151,6 @@ export class ModelRuntimeDiagnosticsService {
         ok: false,
         failureClass: 'unknown',
         message,
-        nextStep: this.failurePolicy.nextStep('unknown'),
       };
     }
   }
@@ -173,7 +169,6 @@ export class ModelRuntimeDiagnosticsService {
       failureClass: failure.failureClass,
       retryable: this.failurePolicy.isRetryable(failure),
       fallbackEligible: this.failurePolicy.isFallbackEligible(failure),
-      nextStep: this.failurePolicy.nextStep(failure.failureClass),
       retryDelayMs: this.failurePolicy.retryDelayMs(failure, 1),
     };
   }

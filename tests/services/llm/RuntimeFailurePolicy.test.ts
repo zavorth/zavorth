@@ -106,10 +106,9 @@ describe('RuntimeFailurePolicy (Phase 2)', () => {
     expect(error.failure.modelId).toBe('test-model');
     expect(error.failure.protocol).toBe('openai_compatible');
     // The message carries the cause only; the next step reaches the operator
-    // through the unified failure presentation.
+    // through the unified failure presentation, which owns that copy.
     expect(error.message).toBe(failure.message);
     expect(error.message).not.toContain('Next step:');
-    expect(policy.nextStep('authentication')).toContain('zavorth providers switch');
   });
 
   it('does not leak credential values that the classifier already redacted', () => {
