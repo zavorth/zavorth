@@ -27,7 +27,7 @@ import { SynologyChatGateway } from './SynologyChatGateway.js';
 import { ClickClackGateway } from './ClickClackGateway.js';
 import { NostrGateway } from './NostrGateway.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 
 /** A simple-family plugin: webhook-class transport, send-capability honesty. */
 type SimplePluginSpec = {

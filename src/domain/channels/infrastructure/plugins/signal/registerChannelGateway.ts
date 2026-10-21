@@ -8,7 +8,7 @@ import { config } from '../../../../../config/index.js';
 import { SignalGateway } from '../../../../../domain/channels/infrastructure/plugins/signal/SignalGateway.js';
 import { signalDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -36,7 +36,6 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     ]
   },
   module: {
-  id: 'signal',
   descriptor: signalDescriptor,
   createGateway: (options) => new SignalGateway(options as never),
   createSurfaceGateway: (context) => new SignalGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),

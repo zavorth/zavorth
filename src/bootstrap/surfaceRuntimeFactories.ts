@@ -57,13 +57,13 @@ import type { BootstrapFoundation } from './bootstrapTypes.js';
 // primary gateway's concrete surface (getExecutionController, getOpsController,
 // the decision-spine port). Type-only — zero runtime coupling (documented in
 // the P8/S2 end-state gate as the bootstrap composition seam).
-import type { BotGateway } from '../domain/channels/infrastructure/plugins/telegram/BotGateway.js';
+import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { MessageChannel } from '../contracts/PlatformContract.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 
 export type SurfaceRuntimeFactoryDeps = {
   readonly foundation: BootstrapFoundation;
-  readonly botGateway: BotGateway;
+  readonly botGateway: IBotGateway;
 };
 
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
@@ -455,7 +455,7 @@ function sharedSurfaceCommandDeps(
     formatPermissionCreatedMessage: botGateway.formatPermissionCreatedMessage.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['formatPermissionCreatedMessage'],
     buildPermissionKeyboard: botGateway.buildPermissionKeyboard.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['buildPermissionKeyboard'],
     workflowController: botGateway.getWorkflowController() as unknown as SharedSurfaceCommandServiceDeps['workflowController'],
-    opsController: botGateway.getOpsController(),
+    opsController: botGateway.getOpsController() as unknown as SharedSurfaceCommandServiceDeps['opsController'],
     surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine(),
   };
 }
@@ -500,7 +500,7 @@ function centralChannelRuntimeDeps(
             reason: 'Approved by policy (no approval required).',
           };
         }
-        const claimingType = surfaceDecisionSpine.findClaimingType(intent.intentId);
+        const claimingType = surfaceDecisionSpine.findClaimingType(intent.intentId) as string | null | undefined;
         if (claimingType) {
           return {
             approved: true,

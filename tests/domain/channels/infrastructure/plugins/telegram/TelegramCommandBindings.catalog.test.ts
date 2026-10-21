@@ -12,6 +12,8 @@ import {
   TELEGRAM_PRIVATE_BINDINGS,
   type TelegramCommandBinding,
 } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/TelegramCommandBindings.js';
+// The telegram plugin registers its channel-local commands (plugin → center).
+import '../../../../../../src/domain/channels/infrastructure/plugins/telegram/registerChannelGateway.js';
 
 function assertNoDuplicateCommands(bindings: TelegramCommandBinding[], label: string): void {
   const seen = new Set<string>();

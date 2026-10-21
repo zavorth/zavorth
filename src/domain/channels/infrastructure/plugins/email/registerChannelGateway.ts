@@ -8,7 +8,7 @@ import { config } from '../../../../../config/index.js';
 import { EmailGateway } from '../../../../../domain/channels/infrastructure/plugins/email/EmailGateway.js';
 import { emailDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -36,7 +36,6 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     ]
   },
   module: {
-  id: 'email',
   descriptor: emailDescriptor,
   createGateway: (options) => new EmailGateway(options as never),
   createSurfaceGateway: (context) => new EmailGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),

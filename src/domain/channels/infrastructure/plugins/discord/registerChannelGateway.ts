@@ -10,7 +10,7 @@ import { DiscordChannelGateway } from './wiring/discordChannelWiring.js';
 import { DiscordBridgeGateway } from './index.js';
 import { discordDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -43,7 +43,6 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     ]
   },
   module: {
-  id: 'discord',
   descriptor: discordDescriptor,
   createGateway: (options) => new DiscordGateway(options as never),
   // Discord surface policy: native token boots the canonical channel facade,

@@ -20,6 +20,8 @@ import type { PermissionRequest } from '../../../../contracts/PermissionRequest.
 export interface ISurfaceDecisionSpine {
   registerDecisionPort(id: string, port: unknown): void;
   getGatewayPort(): unknown;
+  /** Which surface/actor type currently claims a given intent (routing ownership). */
+  findClaimingType(intentId: string): unknown;
 }
 
 /**
@@ -54,15 +56,13 @@ export interface IBotGateway {
   formatPermissionCreatedMessage(permission: PermissionRequest): string;
   buildPermissionKeyboard(permission: PermissionRequest): unknown;
   getExecutionGateway(): unknown;
+  /** Task-execution controller the surface runtime composes (ops plane). */
+  getExecutionController(): unknown;
+  /** Operator surface controller family the surface runtime composes. */
+  getOpsController(): unknown;
   attachSharedSurfaceCommandService(sharedSurfaceApi: unknown): void;
   attachCoreOrchestrator(coreOrchestrator: unknown): void;
   attachChannelBroadcastGateways(gateways: Record<string, unknown>): void;
   attachChannelIngressGateways(ingress: Record<string, unknown>): void;
-  startZavorthControlSurface(): Promise<void> | void;
-  isStarted(): boolean;
-  getBotApi(): unknown;
-  formatPermissionCreatedMessage(permission: unknown): string;
-  buildPermissionKeyboard(permission: unknown): unknown;
-  getExecutionGateway(): unknown;
   stop?(): Promise<void> | void;
 }

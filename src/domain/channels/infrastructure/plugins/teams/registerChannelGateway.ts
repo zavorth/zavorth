@@ -8,7 +8,7 @@ import { config } from '../../../../../config/index.js';
 import { TeamsGateway } from '../../../../../domain/channels/infrastructure/plugins/teams/TeamsGateway.js';
 import { teamsDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -41,7 +41,6 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     ]
   },
   module: {
-  id: 'teams',
   descriptor: teamsDescriptor,
   createGateway: (options) => new TeamsGateway(options as never),
   createSurfaceGateway: (context) => new TeamsGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),

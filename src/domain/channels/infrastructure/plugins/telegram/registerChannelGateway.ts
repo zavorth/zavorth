@@ -9,7 +9,24 @@ import { TelegramGateway } from './TelegramGateway.js';
 import { createTelegramSurfaceGateway } from './wiring/telegramChannelWiring.js';
 import { telegramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { registerChannelLocalCommands } from '../../../application/commands/ChannelLocalCommandRegistry.js';
+import {
+  TELEGRAM_FUN_COMMANDS,
+  TELEGRAM_GROUP_ADMIN_BINDINGS,
+  TELEGRAM_PRIVATE_BINDINGS,
+} from './bot-gateway/TelegramCommandBindings.js';
+
+// P8/S2 residual closure: the channel-local commands are REGISTERED by the
+// owning plugin (plugin → center direction). The shared contract reads the
+// central registry instead of importing any channel's binding tables.
+registerChannelLocalCommands({
+  surface: 'telegram',
+  privateBindings: TELEGRAM_PRIVATE_BINDINGS,
+  groupAdminBindings: TELEGRAM_GROUP_ADMIN_BINDINGS,
+  bareCommands: TELEGRAM_FUN_COMMANDS,
+  bareCommandDescription: 'Telegram fun game',
+});
 
 // Single-construction seam: the foundation phase (startZavorthControlSurface)
 // constructs the primary surface gateway first; the polymorphic gateway map

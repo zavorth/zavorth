@@ -9,7 +9,7 @@ import { WhatsAppGateway } from './WhatsAppGateway.js';
 import { WhatsAppChannelGateway } from './wiring/whatsappChannelWiring.js';
 import { whatsappDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -31,7 +31,6 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     "credentials": []
   },
   module: {
-  id: 'whatsapp',
   descriptor: whatsappDescriptor,
   createGateway: (options) => new WhatsAppGateway(options as never),
   createSurfaceGateway: (context) => new WhatsAppChannelGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),

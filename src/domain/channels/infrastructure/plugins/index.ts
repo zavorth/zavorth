@@ -10,7 +10,7 @@ export * from './simple/ClickClackGateway.js';
 export * from './simple/FeishuGateway.js';
 export * from './simple/GoogleChatGateway.js';
 export * from './simple/GoogleMeetGateway.js';
-export * from './simple/HomeAssistantGateway.ts';
+export * from './simple/HomeAssistantGateway.js';
 export * from './simple/IrcGateway.js';
 export * from './simple/LineGateway.js';
 export * from './simple/MatrixGateway.js';

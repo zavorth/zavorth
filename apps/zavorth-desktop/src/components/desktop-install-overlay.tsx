@@ -356,7 +356,7 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
     if (logOpen && logEndRef.current) {
       logEndRef.current.scrollIntoView({ behavior: 'auto', block: 'end' })
     }
-  }, [state.log.length, logOpen])
+  }, [state?.log?.length ?? 0, logOpen])
 
   // Auto-expand the log panel when a bootstrap fails so the user immediately
   // sees the install.ps1 output. Without this, the failure block shows just
@@ -707,16 +707,16 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
             >
               {logOpen ? <ChevronDown className={iconSize.sm} /> : <ChevronRight className={iconSize.sm} />}
               <span>{logOpen ? copy.hideOutput : copy.showOutput}</span>
-              <span className="ml-1 tabular-nums">({copy.lines(state.log.length)})</span>
+              <span className="ml-1 tabular-nums">({copy.lines(state.log?.length ?? 0)})</span>
             </Button>
 
             {logOpen && (
               <LogView className={cn('mt-2', failed ? 'max-h-96' : 'max-h-64')}>
-                {state.log.length === 0 ? (
+                {(state.log?.length ?? 0) === 0 ? (
                   <div>{copy.noOutput}</div>
                 ) : (
                   <>
-                    {state.log.map((entry, i) => (
+                    {state.log?.map((entry, i) => (
                       <div className={cn(entry.stream === 'stderr' && 'text-muted-foreground/70')} key={i}>
                         {entry.stage ? <span className="text-muted-foreground/60">[{entry.stage}] </span> : null}
                         <span>{entry.line}</span>

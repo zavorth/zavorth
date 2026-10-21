@@ -8,7 +8,7 @@ import { config } from '../../../../../config/index.js';
 import { IMessageGateway } from '../../../../../domain/channels/infrastructure/plugins/imessage/IMessageGateway.js';
 import { imessageDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -30,7 +30,6 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     "credentials": []
   },
   module: {
-  id: 'imessage',
   descriptor: imessageDescriptor,
   createGateway: (options) => new IMessageGateway(options as never),
   createSurfaceGateway: (context) => new IMessageGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),

@@ -1,10 +1,6 @@
 export type DiscordCommandExposure = 'none' | 'minimal' | 'operator';
 import { tService } from '../../../../i18n/services.js';
-import {
-  TELEGRAM_FUN_COMMANDS,
-  TELEGRAM_GROUP_ADMIN_BINDINGS,
-  TELEGRAM_PRIVATE_BINDINGS,
-} from '../../infrastructure/plugins/telegram/bot-gateway/TelegramCommandBindings.js';
+import { listChannelLocalCommands } from '../../application/commands/ChannelLocalCommandRegistry.js';
 
 export type SharedSurfaceCommandHandler = 'dispatcher' | 'shared-service' | 'channel-local';
 export type SharedSurfaceSlashVisibility = 'none' | 'public' | 'operator';
@@ -860,7 +856,7 @@ function formatCommandList(commands: string[]): string {
 }
 
 /**
- * Channel-scoped commands derived from the channel's own binding catalogs.
+ * Channel-scoped commands derived from each channel's own registrations.
  * They execute on their owning channel only, but stay visible to the whole
  * agent (command catalogs, CLI help, tool discovery) through this contract.
  *
@@ -882,29 +878,19 @@ function buildChannelLocalContractEntries(): SharedSurfaceCommandContractEntry[]
 
   const sharedTypes = new Set(SHARED_SURFACE_COMMAND_CONTRACT.map((entry) => entry.commandType));
   const entries = new Map<string, SharedSurfaceCommandContractEntry>();
-  for (const binding of TELEGRAM_PRIVATE_BINDINGS) {
-    if (sharedTypes.has(binding.command)) {
+  for (const registered of listChannelLocalCommands()) {
+    if (sharedTypes.has(registered.command)) {
       continue;
     }
-    entries.set(binding.command, scoped(binding.command, binding.description, ['telegram']));
-  }
-  for (const command of TELEGRAM_FUN_COMMANDS) {
-    if (!sharedTypes.has(command)) {
-      entries.set(command, scoped(command, 'Telegram fun game', ['telegram']));
-    }
-  }
-  for (const binding of TELEGRAM_GROUP_ADMIN_BINDINGS) {
-    if (!sharedTypes.has(binding.command)) {
-      entries.set(binding.command, scoped(binding.command, binding.description, ['telegram']));
-    }
+    const key = `${registered.command}@${registered.surface}`;
+    const existing = entries.get(key);
+    entries.set(key, existing ?? scoped(registered.command, registered.description, [registered.surface]));
   }
   return Array.from(entries.values());
 }
 
-const CHANNEL_LOCAL_COMMAND_CONTRACT = buildChannelLocalContractEntries();
-
 export function getSharedSurfaceCommandContract(): SharedSurfaceCommandContractEntry[] {
-  return [...SHARED_SURFACE_COMMAND_CONTRACT, ...CHANNEL_LOCAL_COMMAND_CONTRACT].map((entry) => ({
+  return [...SHARED_SURFACE_COMMAND_CONTRACT, ...buildChannelLocalContractEntries()].map((entry) => ({
     ...entry,
     options: entry.options ? entry.options.map((option) => ({ ...option })) : undefined,
   }));

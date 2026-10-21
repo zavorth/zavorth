@@ -8,7 +8,7 @@ import { config } from '../../../../../config/index.js';
 import { InstagramGateway } from '../../../../../domain/channels/infrastructure/plugins/instagram/InstagramGateway.js';
 import { instagramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../application/plugins/defineChannelPlugin.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -36,7 +36,6 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     ]
   },
   module: {
-  id: 'instagram',
   descriptor: instagramDescriptor,
   createGateway: (options) => new InstagramGateway(options as never),
   createSurfaceGateway: (context) => new InstagramGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),

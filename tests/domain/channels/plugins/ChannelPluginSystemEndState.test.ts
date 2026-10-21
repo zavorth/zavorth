@@ -70,18 +70,13 @@ describe('P8/S2 end state — transports extinguished, channels are plugins', ()
     // Declaration-only imports (data, not behaviour) remain tolerated while
     // the descriptor/guidance centralization finishes; implementation
     // imports (gateway classes, wiring, controllers) are the privilege.
-    // Known documented residuals (P8/S3 follow-ups): SharedSurfaceCommandContract
-    // computes the shared-vs-channel-local command split from the telegram binding
-    // tables until each plugin self-registers its channel-local commands into the
-    // shared command registry; surfaceRuntimeFactories keeps a compile-time TYPE
-    // seam on the primary gateway to compose the surface runtime.
-    const DOCUMENTED_RESIDUAL = /(SharedSurfaceCommandContract|surfaceRuntimeFactories)\.ts$/;
-    // Conformance suites intentionally instantiate several plugins — that is
-    // how plugins earn their seat. DiscordSurfaceApprovalDecision is a Discord
-    // subject test that also proves the CENTRAL numbered-approval ingress
-    // through a real simple-family gateway fixture.
+    // P8/S2 residual closure: the shared command contract now READS the
+    // central ChannelLocalCommandRegistry (each plugin registers its own
+    // channel-local commands — the plugin → center direction), and the
+    // surface-runtime factories compose the primary gateway through the
+    // IBotGateway contract. No documented residuals remain in this gate.
     const CONFORMANCE_TEST_FILE = /(LiveDensification|Conformance|Uniformity|Parity|completeness|BridgeMessageLimits|SurfaceReactionAffordanceLoop|WebhookGateway\.test|ChannelConnectionRegistry|DiscordSurfaceApprovalDecision)/;
-    const DECLARATION_OK = /(SetupGuidance|CapabilityDescriptor|CapabilityDescriptors|ChannelContract|ChannelAdapter|MacBridgeAdapter|VoiceAttachmentIngest|SurfaceResponses|DiscordBootPolicyService|DiscordGatewayRepairFlowService|WhatsAppBridgeSupervisorService|WhatsAppBridgeInboundPollerService|whatsappBridgeAutostart|i18n|TelegramCommandBindings)\.js$/;
+    const DECLARATION_OK = /(SetupGuidance|CapabilityDescriptor|CapabilityDescriptors|ChannelContract|ChannelAdapter|MacBridgeAdapter|VoiceAttachmentIngest|SurfaceResponses|DiscordBootPolicyService|DiscordGatewayRepairFlowService|WhatsAppBridgeSupervisorService|WhatsAppBridgeInboundPollerService|whatsappBridgeAutostart|i18n)\.js$/;
     const scopedFiles = [...walk(path.join(REPO_ROOT, 'src')), ...walk(path.join(REPO_ROOT, 'tests'))];
     for (const file of scopedFiles) {
       const relative = path.relative(REPO_ROOT, file).split(path.sep).join('/');
@@ -98,7 +93,6 @@ describe('P8/S2 end state — transports extinguished, channels are plugins', ()
         const hits = source.match(specRe) || [];
         for (const hit of hits) {
           const target = hit.replace(/^from\s*'/, '').replace(/'$/, '');
-          if (DOCUMENTED_RESIDUAL.test(relative)) continue;
           if (!DECLARATION_OK.test(target)) offenders.push(`${relative}: ${target.slice(-70)}`);
         }
       }
