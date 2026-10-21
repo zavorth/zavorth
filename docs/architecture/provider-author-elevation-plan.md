@@ -17,10 +17,12 @@ Every verdict below is backed by a file:line citation in the current tree.
 | Vault custody for every credential | **done** | `ProviderCredentialResolver`, `ProviderAuthoringService`, `ExternalProviderConfigLoader`, `ProviderFactory` |
 | Real contract gates (streaming, tool calling, catalog) | **done** | `UniversalProviderContractHarness.requireStreaming`, authoring loop no longer skips dimensions |
 | Approval before publish + rollback | **done** | `ProviderAuthoringService.draft/activateAuthoredProvider/rollbackAuthoredProvider`, `ProviderAuthoringApprovalAdapter` |
-| Slash command on every surface/channel | **done** | `ProviderAuthoringCommandDescriptor` (`/provider-author`, `/provider_author`) in the universal command registry |
+| Slash command on every surface/channel | **done** | `ProviderAuthoringCommandDescriptor` (`/provider-author`, `/provider_author`) in the universal command registry; the shared surface dispatch routes every registry alias, so the command is live in the channels |
 | LLM tool visibility | **done** | same descriptor → `CommandToToolAdapter` → `ToolGroupCatalog` (`provider_author`, risk `danger`, `approval-required`) |
 | Approval card on the surfaces | **done** | `ProviderAuthoringApprovalCardSpec` (same contract as the selfmod card) |
-| Desktop / dashboard authoring screen | **open** | the approval card and the slash command reach those surfaces; a dedicated authoring screen is not built |
+| Command discoverability | **done** | the `providers` command advertises its subcommands; the CLI command descriptor declares its own risk and the CLI-to-registry bridge honours it |
+| Discord slash manifest | **done** | `/provider-author` in the shared surface command contract, operator visibility only (`tests/domain/channels/domain/contracts/ProviderAuthoringSurfaceCommand.test.ts`) |
+| Desktop / dashboard authoring screen | **open** | the approval card and the slash command reach those surfaces; a dedicated authoring panel is not built |
 | Sandbox for the authored code | **open** | the artifact is still imported in-process; the approval gate is the current guarantee (ADR-008, alternative C) |
 
 ---
