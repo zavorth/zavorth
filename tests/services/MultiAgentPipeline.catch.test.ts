@@ -23,18 +23,19 @@ describe('MultiAgentPipeline.runWorkflow failure path — phase U4', () => {
   it('never exposes err.message to the chat, composing the failure descriptor instead', async () => {
     const liveSecret = 'sk-live-secret-value-DO-NOT-LEAK';
     const rawMessage = `boom with secret ${liveSecret} and ECONNREFUSED 127.0.0.1:4311`;
-    const submit = jest.fn().mockRejectedValue(new Error(rawMessage));
+    // The workflow runner absorbs a failing submit and publishes a resume
+    // summary, so the pipeline failure path is entered when the workflow
+    // cannot even be introduced to the chat.
+    const reply = jest.fn()
+      .mockRejectedValueOnce(new Error(rawMessage))
+      .mockResolvedValue(undefined);
 
-    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
-    const ctx = asPartial({
-      reply: jest.fn().mockResolvedValue(undefined),
-    });
+    const pipeline = new MultiAgentPipeline(asPartial({ submit: jest.fn() }));
+    const ctx = asPartial({ reply });
 
     await pipeline.runWorkflow(ctx, 'ship', 'Feche a entrega', 'C:/repo');
 
-    const lastReply = String(
-      ctx.reply.mock.calls[ctx.reply.mock.calls.length - 1][0],
-    );
+    const lastReply = String(reply.mock.calls[reply.mock.calls.length - 1][0]);
     expect(lastReply).toContain('Reason:');
     expect(lastReply).toContain('Likely cause:');
     expect(lastReply).toContain('Next step:');
