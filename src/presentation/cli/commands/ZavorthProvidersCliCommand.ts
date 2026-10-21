@@ -253,13 +253,27 @@ export async function handleZavorthProvidersCliCommand(params: {
     const authorAction = (args[1] || '').trim().toLowerCase();
     const approvalPort = createProviderAuthoringApprovalPort();
 
-    if (authorAction === 'approve' || authorAction === 'rollback') {
+    if (authorAction === 'approve' || authorAction === 'rollback' || authorAction === 'list') {
+      const authoringService = new ProviderAuthoringService({ approval: approvalPort });
+      if (authorAction === 'list') {
+        const candidates = authoringService.listAuthoredCandidates();
+        if (candidates.length === 0) {
+          writer.line(TerminalTheme.colors.dim('No provider plugin is waiting for a decision.'));
+          return { ok: true, handled: true, output: [], error: null };
+        }
+        const lines = candidates.map((candidate) => {
+          const state = candidate.published ? 'published' : 'awaiting decision';
+          const rollback = candidate.rollbackAvailable ? ', rollback available' : '';
+          return ` ${TerminalTheme.symbols.dot} ${candidate.providerId}: ${candidate.baseUrl || 'no base url'} [${state}${rollback}]`;
+        });
+        writer.line(lines.join('\n'));
+        return { ok: true, handled: true, output: lines, error: null };
+      }
       const targetProviderId = (args[2] || '').trim().toLowerCase();
       if (!targetProviderId) {
         writer.line(TerminalTheme.colors.error(`Error: provider ID is required. Example: zavorth provider author ${authorAction} my-api`));
         return { ok: false, handled: true, output: [], error: 'Missing provider ID' };
       }
-      const authoringService = new ProviderAuthoringService({ approval: approvalPort });
       try {
         if (authorAction === 'rollback') {
           const rolled = await authoringService.rollbackAuthoredProvider({ providerId: targetProviderId });

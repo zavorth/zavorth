@@ -80,6 +80,20 @@ export type ProviderAuthoringApprovalPort = {
 
 export type ProviderAuthoringOutcome = 'awaiting_approval' | 'registered' | 'failed';
 
+/** A drafted provider plugin that waits for an operator decision. */
+export interface ProviderAuthoringCandidate {
+  providerId: string;
+  candidateDir: string;
+  baseUrl: string;
+  defaultModel: string;
+  /** The draft points at a vault reference, never at a plaintext credential. */
+  hasCredentialReference: boolean;
+  /** The provider is already published (a new draft would replace it). */
+  published: boolean;
+  /** An archived version exists, so the change can be rolled back. */
+  rollbackAvailable: boolean;
+}
+
 export interface ProviderAuthoringResult {
   providerId: string;
   outcome: ProviderAuthoringOutcome;
@@ -297,6 +311,46 @@ export class ProviderAuthoringService {
       harnessReport: lastReport,
       message: `Authoring exhausted ${maxIterations} iteration(s) without a green harness. Last summary: ${lastReport?.summary ?? 'none'}.`,
     };
+  }
+
+  /**
+   * Lists the provider plugins that were drafted and are waiting for an
+   * operator decision. This is the state every surface shows to the operator.
+   */
+  public listAuthoredCandidates(options: { providersRoot?: string } = {}): ProviderAuthoringCandidate[] {
+    const providersRoot = options.providersRoot
+      ? path.resolve(options.providersRoot)
+      : defaultProvidersRoot();
+    const authoringRoot = path.join(providersRoot, '.authoring');
+    if (!fs.existsSync(authoringRoot)) {
+      return [];
+    }
+
+    const candidates: ProviderAuthoringCandidate[] = [];
+    for (const providerId of fs.readdirSync(authoringRoot)) {
+      const candidateDir = path.join(authoringRoot, providerId, 'candidate');
+      const manifestPath = path.join(candidateDir, 'manifest.json');
+      if (!fs.existsSync(manifestPath)) {
+        continue;
+      }
+      let manifest: { baseUrl?: unknown; defaultModel?: unknown; secretRef?: unknown };
+      try {
+        manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as typeof manifest;
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(`Provider candidate "${providerId}" has an unreadable manifest: ${message}`);
+      }
+      candidates.push({
+        providerId,
+        candidateDir,
+        baseUrl: typeof manifest.baseUrl === 'string' ? manifest.baseUrl : '',
+        defaultModel: typeof manifest.defaultModel === 'string' ? manifest.defaultModel : '',
+        hasCredentialReference: Boolean(manifest.secretRef),
+        published: fs.existsSync(path.join(providersRoot, providerId, 'manifest.json')),
+        rollbackAvailable: fs.existsSync(path.join(authoringRoot, providerId, 'previous', 'manifest.json')),
+      });
+    }
+    return candidates.sort((a, b) => a.providerId.localeCompare(b.providerId));
   }
 
   /**

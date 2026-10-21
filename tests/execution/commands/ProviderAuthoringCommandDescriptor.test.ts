@@ -40,15 +40,48 @@ describe('provider authoring universal command', () => {
     expect(entry.policyTags).toContain('approval-required');
   });
 
-  it('declares the arguments the authoring loop needs', () => {
-    const required = defaultProviderAuthoringCommandDescriptor.parameters?.required ?? [];
-    expect(required).toEqual(expect.arrayContaining(['providerId', 'baseUrl', 'docs']));
+  it('declares the lifecycle actions and the arguments each of them needs', () => {
+    const properties = defaultProviderAuthoringCommandDescriptor.parameters?.properties ?? {};
+    // The requirements depend on the action, so they are enforced at runtime;
+    // the schema declares the action vocabulary and the arguments.
+    expect(properties.action?.enum).toEqual(['draft', 'list', 'approve', 'rollback']);
+    expect(Object.keys(properties)).toEqual(expect.arrayContaining([
+      'providerId',
+      'baseUrl',
+      'docs',
+      'approvalId',
+      'apiKeyEnv',
+    ]));
   });
 
   it('rejects an incomplete request instead of authoring with missing inputs', async () => {
     const result = await defaultProviderAuthoringCommandDescriptor.execute({ providerId: '' }, { sessionId: 'test' });
     expect(result.success).toBe(false);
     expect(result.error).toBe('MISSING_ARGUMENTS');
+  });
+
+  it('lists the providers that wait for a decision', async () => {
+    const result = await defaultProviderAuthoringCommandDescriptor.execute({ action: 'list' }, { sessionId: 'test' });
+    expect(result.success).toBe(true);
+    expect(Array.isArray((result.data as { candidates: unknown[] }).candidates)).toBe(true);
+  });
+
+  it('refuses to publish without an approval decision', async () => {
+    const result = await defaultProviderAuthoringCommandDescriptor.execute(
+      { action: 'approve', providerId: 'my-api' },
+      { sessionId: 'test' },
+    );
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('MISSING_ARGUMENTS');
+  });
+
+  it('refuses to publish when the approval was not granted', async () => {
+    const result = await defaultProviderAuthoringCommandDescriptor.execute(
+      { action: 'approve', providerId: 'my-api', approvalId: 'approval-never-granted' },
+      { sessionId: 'test' },
+    );
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('ACTIVATION_FAILED');
   });
 
   it('keeps the registry clean for the test process', () => {

@@ -30,6 +30,13 @@ export const defaultProviderAuthoringCommandDescriptor: UniversalCommandDescript
   parameters: {
     type: 'object',
     properties: {
+      action: {
+        type: 'string',
+        description:
+          'Action to perform: draft (author and verify a provider), list (show the providers waiting for a decision), ' +
+          'approve (publish a drafted provider once its approval was granted), rollback (restore the archived version).',
+        enum: ['draft', 'list', 'approve', 'rollback'],
+      },
       providerId: {
         type: 'string',
         description: 'Slug of the provider to author (lowercase, e.g. "my-api").',
@@ -52,14 +59,91 @@ export const defaultProviderAuthoringCommandDescriptor: UniversalCommandDescript
           'Name of the environment variable that holds the credential. The credential itself is never passed here: ' +
           'it stays in the encrypted vault.',
       },
+      approvalId: {
+        type: 'string',
+        description: 'The approval decision that authorizes the publication (required by the approve action).',
+      },
       maxIterations: {
         type: 'number',
         description: 'Maximum authoring attempts before the loop gives up (default 3).',
       },
     },
-    required: ['providerId', 'baseUrl', 'docs'],
+    required: [],
   },
   execute: async (args, context) => {
+    const action = String(args.action || 'draft').trim().toLowerCase();
+    const service = new ProviderAuthoringService({
+      approval: createProviderAuthoringApprovalPort(),
+    });
+
+    if (action === 'list') {
+      const candidates = service.listAuthoredCandidates();
+      if (candidates.length === 0) {
+        return {
+          success: true,
+          message: 'No provider plugin is waiting for a decision.',
+          data: { candidates: [] },
+          formattedOutput: '[Provider Author] Nothing is waiting for a decision.',
+        };
+      }
+      return {
+        success: true,
+        message: `${candidates.length} provider plugin(s) waiting for a decision.`,
+        data: { candidates },
+        formattedOutput: [
+          '[Provider Author] Waiting for a decision:',
+          ...candidates.map((candidate) => `  • ${candidate.providerId} (${candidate.baseUrl || 'no base url'})`),
+        ].join('\n'),
+      };
+    }
+
+    if (action === 'approve') {
+      const providerId = String(args.providerId || '').trim().toLowerCase();
+      const approvalId = String(args.approvalId || '').trim();
+      if (!providerId || !approvalId) {
+        return {
+          success: false,
+          message: 'providerId and approvalId are required to publish a drafted provider.',
+          error: 'MISSING_ARGUMENTS',
+        };
+      }
+      try {
+        const activated = await service.activateAuthoredProvider({ providerId, approvalId });
+        return {
+          success: true,
+          message: activated.message,
+          data: { providerId, published: true },
+          formattedOutput: `[Provider Author] ${activated.message}`,
+        };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { success: false, message, error: 'ACTIVATION_FAILED' };
+      }
+    }
+
+    if (action === 'rollback') {
+      const providerId = String(args.providerId || '').trim().toLowerCase();
+      if (!providerId) {
+        return {
+          success: false,
+          message: 'providerId is required to roll back a provider.',
+          error: 'MISSING_ARGUMENTS',
+        };
+      }
+      try {
+        const rolled = await service.rollbackAuthoredProvider({ providerId });
+        return {
+          success: true,
+          message: rolled.message,
+          data: { providerId, rolledBack: true },
+          formattedOutput: `[Provider Author] ${rolled.message}`,
+        };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { success: false, message, error: 'ROLLBACK_FAILED' };
+      }
+    }
+
     const providerId = String(args.providerId || '').trim().toLowerCase();
     const baseUrl = String(args.baseUrl || '').trim();
     const docs = String(args.docs || '').trim();
@@ -71,10 +155,6 @@ export const defaultProviderAuthoringCommandDescriptor: UniversalCommandDescript
         error: 'MISSING_ARGUMENTS',
       };
     }
-
-    const service = new ProviderAuthoringService({
-      approval: createProviderAuthoringApprovalPort(),
-    });
 
     try {
       const outcome = await service.authorProvider({
