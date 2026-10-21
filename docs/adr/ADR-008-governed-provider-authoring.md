@@ -92,14 +92,24 @@ become real, and the fixture proves them with a chunked SSE response.
   it is resolved *after* the vault, never before.
 - The authored plugin manifest carries `secretRef` next to its `envVars`, and
   the runtime resolves vault first, environment second.
-- The reference travels with the runtime decision:
-  `ProviderConfig.secretRef` → `ResolvedProviderRuntime.secretRef` →
-  `ResolvedProviderRuntimeRoute.secretRef` → the invoker. The provider id is
-  never a secret reference.
+- The selection result carries no credential material. `ResolvedProviderRuntime`
+  and `ResolvedProviderRuntimeRoute` stay free of secret references, so
+  receipts, routes and audit trails cannot leak them; the boundary that needs
+  the key (the runtime client) looks the reference up for the provider at the
+  moment of use. The provider id is never a secret reference.
 - Providers registered through the YAML/interview path are mirrored into
   `provider_config.secret_ref`, so the control-plane runtime and the provider
   ladder read the same credential.
 - Rotating a credential deletes the superseded vault entry: no orphan secrets.
+
+### 1b. The authored artifact is CommonJS
+
+The strict gate compiles the authored plugin to CommonJS and the artifact ships
+as `index.cjs`. A dynamic ESM import is not available in every host the
+authoring loop runs in (the sandboxed test runtime refuses it), and an artifact
+whose loader depends on the host silently disables the contract harness — the
+capability would look alive while proving nothing. `.cjs` is unambiguous
+regardless of the nearest `package.json`.
 
 ### 2. Provider authoring is a governed universal command
 
