@@ -27,7 +27,8 @@ Every verdict below is backed by a file:line citation in the current tree.
 | Discord slash manifest | **done** | `/provider-author` in the canonical command plane, operator visibility only |
 | Lifecycle on the surfaces (list/approve/rollback) | **done** | the universal command and the CLI expose the full lifecycle; the agent tool drafts only |
 | One provider truth per concern | **done** | the catalog owns the connection, the database owns the operational state, `ProviderConfigService` joins them on read |
-| Out-of-process execution of the authored plugin | **open** | the authored code runs in-process during verification and after approval; the capability gate and the approval decision are the current guarantees |
+| Out-of-process execution of the authored plugin | **done (verification)** | the contract harness runs in a worker process (`AuthoringHarnessRunner`), so freshly written, unreviewed code never executes in the runtime process; a published plugin still runs in-process, by design |
+| Atomic, serialized publication | **done** | the promotion is a staging directory plus a rename; publications of one provider are serialized by a per-provider lock; an interrupted publication is recovered from the archived version |
 
 ### What the platform already gave us (not reinvented)
 
@@ -56,6 +57,8 @@ Every verdict below is backed by a file:line citation in the current tree.
 | The agent tool may only draft; the operator command owns the lifecycle | Let the tool approve its own artifact | Low to reverse, high to keep: the approval would move from a human decision to a model decision. |
 | The catalog owns the connection, the database owns the operational state, joined on read | Keep both registries independent (the pre-existing model) | Medium. The join is one method; undoing it brings back the drift where a vault-backed provider is reported as credential-less. |
 | The drafting run is priced by the platform's cost guard and cost estimator | Invent a dedicated budget for the authoring feature | Low. The budget port is a thin contract; the implementation is the platform's. |
+| The contract harness runs in a worker process | Run the harness in the runtime process (the original behaviour) | Medium. The worker is a real artifact of the app; the isolation is what keeps unreviewed code away from the runtime's authority. Running it in-process again would be a one-line change, and would silently give up that guarantee. |
+| The publication is atomic and serialized per provider | Delete and copy the artifact, unguarded | Low. A staging directory plus a rename, and a per-provider lock. Without it, two approvals interleave the archive and a crash leaves the provider uninstalled. |
 | One truth per concern, one declaration per command (the canonical command plane) | Declare the command again in the surface contract | Low. The surface contract, the channel menus and the Discord manifest are projections; a command is declared once. |
 
 
