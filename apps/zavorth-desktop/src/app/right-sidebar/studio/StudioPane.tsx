@@ -220,7 +220,7 @@ export function StudioPane() {
 
         {/* Viewport & Actions Bar */}
         <div className="flex items-center gap-1">
-          <Tip content="Mobile (iPhone 17 Pro)">
+          <Tip label="Mobile (iPhone 17 Pro)">
             <Button
               variant="ghost"
               size="icon"
@@ -231,7 +231,7 @@ export function StudioPane() {
             </Button>
           </Tip>
 
-          <Tip content="Tablet (iPad Air)">
+          <Tip label="Tablet (iPad Air)">
             <Button
               variant="ghost"
               size="icon"
@@ -242,7 +242,7 @@ export function StudioPane() {
             </Button>
           </Tip>
 
-          <Tip content="Desktop Viewport">
+          <Tip label="Desktop Viewport">
             <Button
               variant="ghost"
               size="icon"
@@ -255,7 +255,7 @@ export function StudioPane() {
 
           <div className="mx-1 h-3 w-px bg-(--ui-border-subtle)" />
 
-          <Tip content="Close Studio">
+          <Tip label="Close Studio">
             <Button variant="ghost" size="icon" className="size-6" onClick={closeStudio}>
               <Codicon name="close" className="size-3.5" />
             </Button>

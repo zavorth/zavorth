@@ -2,6 +2,7 @@ import type { ModelOptionProvider } from '@zavorth/shared'
 import { useStore } from '@nanostores/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { Compass } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -402,23 +403,25 @@ export function DesktopOnboardingOverlay({
   return (
     <div
       className={cn(
-        'fixed inset-0 z-(--z-onboarding) flex items-center justify-center bg-(--ui-chat-surface-background) p-6 transition-opacity duration-[520ms] ease-out',
+        'fixed inset-0 z-(--z-onboarding) flex items-center justify-center bg-black/60 p-6 backdrop-blur-2xl transition-opacity duration-[520ms] ease-out',
         // On the bare confirm screen, hold the surface (text-out + hold) so the
         // per-element exit plays before it dissolves.
         bare && leaving ? '[transition-delay:660ms]' : '',
         leaving ? 'pointer-events-none opacity-0' : 'opacity-100'
       )}
-      // Masks the whole app until onboarding finishes — must stay filled under
-      // window glass or the shell shows through. Contract:
-      // `[data-glass-opaque]` in styles.css.
       data-glass-opaque=""
     >
+      {/* Ambient specular light behind the glass card */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+        <div className="h-[560px] w-[740px] rounded-full bg-gradient-to-tr from-cyan-500/15 via-indigo-500/10 to-purple-500/12 blur-[130px] opacity-75" />
+      </div>
+
       <div
         className={cn(
           'relative w-full max-w-[45rem] transition-all duration-500 ease-out',
           bare
             ? ''
-            : 'overflow-hidden rounded-xl border border-(--stroke-zavorth) bg-(--ui-chat-bubble-background) shadow-zavorth',
+            : 'overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#0c0d12]/80 shadow-[0_32px_100px_-16px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.06),inset_0_1px_1px_rgba(255,255,255,0.25)] backdrop-blur-3xl',
           // Bare confirm screen orchestrates its own per-element exit; the
           // carded states use the simple lift/blur dissolve.
           leaving && !bare
@@ -426,6 +429,7 @@ export function DesktopOnboardingOverlay({
             : 'translate-y-0 scale-100 opacity-100 blur-0'
         )}
       >
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
         {showPicker || !ready ? <Header /> : null}
         {onboarding.manual ? (
           <Button
@@ -540,21 +544,34 @@ function Preparing({ boot }: { boot: DesktopBootState }) {
   const installing = boot.phase.startsWith('runtime.')
 
   return (
-    <div className="grid gap-3" role="status">
-      <p className="text-sm text-muted-foreground">
-        {installing ? t.onboarding.preparingInstall : t.onboarding.starting}
-      </p>
+    <div className="grid gap-3.5" role="status">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-medium text-zinc-300">
+          {installing ? t.onboarding.preparingInstall : t.onboarding.starting}
+        </p>
+        <span className="text-[11px] font-mono text-zinc-400 tabular-nums">{progress}%</span>
+      </div>
       <Progress
         aria-label={installing ? t.onboarding.preparingInstall : t.onboarding.starting}
         destructive={hasError}
         size="lg"
         value={progress / 100}
       />
-      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+      <div className="flex items-center justify-between gap-3 text-xs text-zinc-400">
         <span className="truncate">{boot.message}</span>
-        <span>{progress}%</span>
       </div>
-      {hasError ? <p className="text-xs text-destructive">{boot.error}</p> : null}
+      {hasError ? <p className="text-xs text-rose-400">{boot.error}</p> : null}
+
+      <div className="mt-2 flex items-center justify-end border-t border-white/[0.08] pt-3">
+        <button
+          type="button"
+          onClick={() => dismissFirstRunOnboarding()}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-cyan-400/30 bg-gradient-to-b from-cyan-500/15 to-blue-500/10 px-4 py-2 text-xs font-medium text-cyan-200 shadow-[0_2px_12px_rgba(6,182,212,0.18),inset_0_1px_0_rgba(255,255,255,0.2)] hover:border-cyan-400/50 hover:bg-cyan-500/25 hover:text-white transition-all active:scale-95"
+        >
+          <Compass className="size-3.5" />
+          <span>Explore Workspace (Skip)</span>
+        </button>
+      </div>
     </div>
   )
 }
@@ -563,9 +580,9 @@ function Header() {
   const { t } = useI18n()
 
   return (
-    <div className="bg-(--ui-chat-bubble-background) px-5 pt-5 pb-1">
-      <h2 className="text-[0.9375rem] font-semibold tracking-tight">{t.onboarding.headerTitle}</h2>
-      <p className="mt-1 max-w-xl text-[0.8125rem] leading-5 text-(--ui-text-tertiary)">{t.onboarding.headerDesc}</p>
+    <div className="border-b border-white/[0.08] bg-white/[0.02] px-7 pt-6 pb-4">
+      <h2 className="text-[17px] font-semibold tracking-tight text-white">{t.onboarding.headerTitle}</h2>
+      <p className="mt-1 max-w-xl text-xs leading-relaxed text-zinc-300/80">{t.onboarding.headerDesc}</p>
     </div>
   )
 }
