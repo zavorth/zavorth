@@ -62,31 +62,37 @@ Two consequences matter for the plan:
 ### Decision
 
 Provider plugins execute behind a **`ProviderSandboxPort`**, with the
-capability profile declared by the plugin, enforced by the executor, and
-translated into the platform's own risk vocabulary so the existing approval
-system decides whether to ask the operator.
+isolation requirement and the capability profile declared by the plugin, the
+runtime chosen by the platform, and the approval produced by the platform's own
+posture machinery.
 
-- The plugin manifest declares a **capability profile** (`network-only` by
-  default) and, optionally, the egress targets it needs.
+- The plugin manifest declares the **isolation requirement** (the platform's
+  `ExecutionIsolationRequirement`: `none` / `container` / `microvm`, absent =
+  unknown = fail closed) and the **capability profile** (`network-only` by
+  default) with the egress targets it needs.
 - The profile is validated at publication (the capability gate becomes the
   profile's specification) and enforced at runtime by the executor.
+- The runtime is chosen by `ZavorthSandboxLifecycleManager` with `auto`: the
+  platform picks what is available (docker, gvisor, firecracker, process) for
+  the declared requirement. The provider domain never chooses a runtime.
 - The profile maps to an `Effect` → `inferEffectRisk` → `ApprovalPostureResolver`,
   so a narrow profile at the operator's autonomy level resolves to `allow`:
   **no prompt**. Only a profile outside the ordinary (writes, processes,
   secrets) asks once, and a standing grant makes that answer durable.
-- The first executor is the **child process** (the same pattern the authoring
-  verification already uses). The container and the remote node are additional
-  adapters of the same port.
+- The plugin becomes a command with a stdio protocol, executed through the
+  existing `ExecutionRequest` / `ExecutionResult` contract, so the isolation,
+  the paths, the commands, the timeout and the receipt are the platform's.
 
 ### Consequences
 
 **Positive**
 
-- A published plugin stops being able to touch the host: it is a narrow box.
+- A published plugin stops being able to touch the host: it is a narrow box,
+  chosen by the platform.
 - The operator is asked less, not more: isolation replaces approval as the
   primary security mechanism.
-- The executor is swappable: process → container → remote node, without
-  touching the provider domain.
+- The executor is swappable without touching the provider domain: the runtime
+  id is the platform's mutable head (`auto`), and the adapters already exist.
 
 **Negative**
 
@@ -105,11 +111,11 @@ system decides whether to ask the operator.
 
 | Decision | Cost |
 |---|---|
-| Profile declared in the manifest | Low. A manifest field; the profile is advisory until an executor enforces it. |
+| Profile and isolation requirement in the manifest | Low. Two manifest fields; advisory until an executor enforces them. |
 | `ProviderSandboxPort` | Low. One port; the in-process adapter is the previous behaviour. |
-| Child-process executor as default for third-party plugins | Low. The port stays; the adapter swap is one line at the composition root. |
-| Container/remote adapters | Medium. Each needs the credential-injection and the egress story solved for that executor. |
-| Proxy form of the plugin contract | Medium to reverse (the proxy stays as an option), medium to keep (every sandboxed provider pays the hop). |
+| The plugin as a command with a stdio protocol | Medium. The proxy form stays available; reverting is one adapter swap, but the authored plugins keep the proxy shape. |
+| The runtime chosen by the lifecycle manager (`auto`) | Low. The runtime id is the platform's head; a provider can pin it. |
+| The supervisor adapters (docker, gvisor, firecracker) | Medium per adapter: the credential injection and the egress scope must be solved for each. |
 
 ---
 
@@ -140,28 +146,50 @@ already uses for actions, expressed for a long-lived plugin.
 
 ---
 
-## 3. The port and the executors
+## 3. The platform seams this plugs into (no new mechanism)
+
+The platform already runs arbitrary code with isolation, and already knows how
+to choose a runtime and whether to ask the operator. The plan uses those seams
+instead of adding a parallel one.
+
+| Seam | What it gives |
+|---|---|
+| `ZavorthSandboxLifecycleManager.plan({ text, live, actorId, sourceSurface, approvalId, ownedResourceIds })` | the selected runtime (`auto` → docker / gvisor / firecracker), the status, the approval requirement and its id, the actions (`start_runtime`, `execute_in_sandbox`, `cleanup_owned_resources`), the user-facing notices, the ownership and safety invariants |
+| `ExecutionRequest` / `ExecutionResult` | the execution itself: `isolation.requirement` (`none` / `container` / `microvm`, absent = unknown = fail closed), allowed and blocked paths and commands, timeout, dry run, the receipt with rollback availability |
+| `SupervisedDockerExecAdapter`, `SupervisedProcessExecution`, `SupervisedWslExecAdapter` | the executors behind that contract |
+| `ExecutionIsolationRequirement` | the producer-declared requirement — exactly the vocabulary a provider plugin needs |
+| `ApprovalPostureResolver` + standing grant | whether the operator is asked, and whether the answer is durable |
+
+### How a provider plugin becomes an isolated execution
+
+A provider plugin stops being a live object returned in-process and becomes a
+**command** (`node index.cjs`) with a small protocol on stdio:
+
+```
+parent ──(ExecutionRequest: isolation + allowed paths/commands)──> sandbox
+parent <──(chat result / stream events over stdio)──────────────  plugin
+```
+
+- The parent talks to the plugin through the proxy the stdio protocol gives.
+- The sandbox is chosen by the lifecycle manager (`auto`), not by the plugin.
+- The approval comes from the plan; a standing grant makes it durable.
+- The notices in the plan are the operator-facing copy, already localized by
+  the platform.
+
+The provider domain keeps a single port:
 
 ```ts
 export interface ProviderSandboxPort {
-  /** Executes one provider call and returns the response. */
   chat(request: ProviderChatRequest): Promise<ProviderChatResponse>;
-  /** Executes one provider call and streams the events. */
   stream(request: ProviderChatRequest): AsyncIterable<ProviderStreamEvent>;
-  /** The profile this sandbox enforces, for the operator-facing status. */
-  describe(): { profile: ProviderSandboxProfile; egress: readonly string[] };
+  describe(): { isolation: ExecutionIsolationRequirement; runtime: string };
 }
 ```
 
-| Adapter | Isolation | Latency | When |
-|---|---|---|---|
-| `InProcessProviderSandbox` | none (today's behaviour) | zero | `trusted` profile |
-| `ChildProcessProviderSandbox` | process (crash, hang, memory) | one local hop | default for third-party/authored plugins |
-| `ContainerProviderSandbox` | process + filesystem + network namespace | one local hop + container startup | a plugin that needs a real box (Docker, already managed by the platform) |
-| `RemoteMeshProviderSandbox` | process + host boundary | one network hop | a plugin that must reach a private network or special hardware |
+with the in-process adapter (today's behaviour, for first-party providers) and
+the supervised adapter (docker / process / wsl, for third-party and authored
+plugins). The domain never learns which one is in use.
 
-The provider domain depends on the port only; the composition root picks the
-adapter from the profile.
 
 ---
 
@@ -189,16 +217,16 @@ Each phase is one commit, independently reversible, with its own test strategy.
 
 | Phase | What | Tests | Risk |
 |---|---|---|---|
-| 1 | The profile in the manifest, validated at publication, surfaced in the status | unit: profile validation, manifest round-trip | low — no runtime change |
-| 2 | `ProviderSandboxPort` + the child-process executor for third-party plugins | contract: the same provider behaves the same in-process and sandboxed; streaming events arrive in order | medium — the plugin contract gains a proxy form |
-| 3 | The posture integration: profile → effect → risk → decision, plus the standing grant | contract: a narrow profile resolves `allow`; an out-of-profile one resolves `requires_approval` | low |
-| 4 (on demand) | The container and the remote-node adapters | contract: the same port, the same behaviour, a different executor | high — credential injection and egress per executor |
+| 1 | The manifest declares the **isolation requirement** and the **capability profile**; both are validated at publication (Zod) and surfaced in the status. The capability gate becomes the profile's specification. | unit: profile validation, manifest round-trip, publication rejects a profile the source violates | low — no runtime change |
+| 2 | The plugin becomes a **command with a stdio protocol**, executed through `ExecutionRequest` / `ExecutionResult` (`SupervisedProcessExecution` first, then the container adapter). The provider domain talks to it through `ProviderSandboxPort`. | contract: the same provider answers identically in-process and supervised; the streaming events arrive in order; a plugin that crashes surfaces as a failed call, not a broken runtime | medium — the plugin contract gains the proxy form; the latency must be measured here |
+| 3 | The **lifecycle manager** owns the runtime: the plan selects it (`auto`), produces the approval and the notices; the profile maps to the effect and the risk, so a narrow profile resolves `allow` and the standing grant makes it durable. | contract: a narrow profile resolves `allow` with no prompt; an out-of-profile one resolves `requires_approval`; a granted standing grant removes the prompt | low |
+| 4 (on demand) | The `gvisor` / `firecracker` adapters for the `microvm` requirement | contract: the same port, the same behaviour, a different executor | high — credential injection and egress per adapter |
 
-Phase 2 has the one unknown that must be measured, not assumed: **the latency
-of the extra hop**, for a plain call and for a streamed response. If the
-streaming cost is unacceptable, the child-process executor stays the default
-and only the container adapter is offered for the plugins that need a real
-box.
+Phase 2 carries the one unknown that must be measured, not assumed: **the
+latency of the extra hop**, for a plain call and for a streamed response. If
+the streaming cost is unacceptable, the supervised process stays the default
+and the container is offered only to the plugins that need a real box.
+
 
 ---
 
@@ -211,11 +239,18 @@ box.
   point, but it is a behaviour change for local providers.
 - The credential moves from "the plugin reads an environment variable" to "the
   platform hands it to the sandbox". The plugin can no longer read it at
-  leisure; it receives it per call.
+  leisure; it receives it per call. The supervised execution contract carries
+  paths and commands, not secrets — the credential injection is a real design
+  point of phase 2, not a detail.
 - A sandboxed provider cannot be a first-party provider without work: the
   first-party providers are in-process by design and stay that way.
-- The container and remote adapters need the credential and the egress solved
-  per executor; until then only the child-process executor is offered.
+- The `gvisor` and `firecracker` adapters are the platform's head, but the
+  credential and the egress scope have to be solved per adapter; until then
+  only the supervised process and the container are offered.
+- The lifecycle manager plans and decides; it does not itself execute. The
+  execution still goes through the supervised adapters, and the plan's actions
+  (`start_runtime`, `execute_in_sandbox`, `cleanup_owned_resources`) are what
+  the caller follows.
 
 ---
 
