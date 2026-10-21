@@ -5,7 +5,13 @@ import { ProviderReplicateTool } from '../services/plugins/ProviderReplicateTool
 import { ProviderHuggingFaceTool } from '../services/plugins/ProviderHuggingFaceTool.js';
 import { ProviderAuthorTool } from '../domain/ecosystem/tool-runtime/tools/providers/ProviderAuthorTool.js';
 import { ProviderAuthoringService } from '../domain/providers/infrastructure/authoring/ProviderAuthoringService.js';
-import { createProviderAuthoringApprovalPort } from '../shared/infrastructure/providers/ProviderAuthoringApprovalAdapter.js';
+import {
+  bindProviderAuthoringApprovalListener,
+  createProviderAuthoringApprovalPort,
+} from '../shared/infrastructure/providers/ProviderAuthoringApprovalAdapter.js';
+import { createProviderAuthoringBudgetPort } from '../shared/infrastructure/providers/ProviderAuthoringBudgetAdapter.js';
+
+let approvalListenerBound = false;
 
 export function registerPluginProviderTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ProviderNovitaTool());
@@ -16,6 +22,15 @@ export function registerPluginProviderTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new ZavorthToolAdapter(new ProviderAuthorTool({
     authoringService: new ProviderAuthoringService({
       approval: createProviderAuthoringApprovalPort(),
+      budget: createProviderAuthoringBudgetPort({ request: 'Author a provider plugin' }),
     }),
   })));
+
+  // Chat-first lifecycle: an approval decision publishes the drafted provider.
+  // The runtime is built more than once per process, so the listener is bound
+  // once.
+  if (!approvalListenerBound) {
+    approvalListenerBound = true;
+    bindProviderAuthoringApprovalListener();
+  }
 }

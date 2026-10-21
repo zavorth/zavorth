@@ -15,6 +15,7 @@
 import type { UniversalCommandDescriptor } from '../../../../../contracts/commands/UniversalCommandContract.js';
 import { ProviderAuthoringService } from '../../../../providers/infrastructure/authoring/ProviderAuthoringService.js';
 import { createProviderAuthoringApprovalPort } from '../../../../../shared/infrastructure/providers/ProviderAuthoringApprovalAdapter.js';
+import { createProviderAuthoringBudgetPort } from '../../../../../shared/infrastructure/providers/ProviderAuthoringBudgetAdapter.js';
 
 export const defaultProviderAuthoringCommandDescriptor: UniversalCommandDescriptor = {
   id: 'provider.author',
@@ -74,6 +75,9 @@ export const defaultProviderAuthoringCommandDescriptor: UniversalCommandDescript
     const action = String(args.action || 'draft').trim().toLowerCase();
     const service = new ProviderAuthoringService({
       approval: createProviderAuthoringApprovalPort(),
+      budget: createProviderAuthoringBudgetPort({
+        request: `Author the provider ${String(args.providerId || '')}`.trim(),
+      }),
     });
 
     if (action === 'list') {

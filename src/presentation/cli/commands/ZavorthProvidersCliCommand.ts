@@ -22,6 +22,7 @@ import { ProviderAuthoringService } from '../../../domain/providers/infrastructu
 import { buildProviderAuthoringApprovalCardSpec } from '../../../domain/providers/infrastructure/authoring/ProviderAuthoringApprovalCardSpec.js';
 import { ApprovalCardEngine } from '../../../domain/surface/application/approval-card/index.js';
 import { createProviderAuthoringApprovalPort } from '../../../shared/infrastructure/providers/ProviderAuthoringApprovalAdapter.js';
+import { createProviderAuthoringBudgetPort } from '../../../shared/infrastructure/providers/ProviderAuthoringBudgetAdapter.js';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { loadZavorthYaml } from '../../../config/zavorthYaml.js';
 import { ProviderSecretMigrationService } from '../../../domain/providers/infrastructure/migration/ProviderSecretMigrationService.js';
@@ -356,9 +357,24 @@ export async function handleZavorthProvidersCliCommand(params: {
     const authoringService = new ProviderAuthoringService({
       llmChat: async (messages) => {
         const result = await authoringRuntime.chatDetailed(messages, undefined, { allowFallback: false });
-        return result.response.content ?? '';
+        const tokens = result.response.tokens;
+        return {
+          source: result.response.content ?? '',
+          ...(tokens
+            ? {
+              usage: {
+                ...(result.modelName ? { modelId: result.modelName } : {}),
+                inputTokens: tokens.input,
+                outputTokens: tokens.output,
+                ...(tokens.cacheRead !== undefined ? { cacheReadTokens: tokens.cacheRead } : {}),
+                ...(tokens.cacheWrite !== undefined ? { cacheWriteTokens: tokens.cacheWrite } : {}),
+              },
+            }
+            : {}),
+        };
       },
       approval: approvalPort,
+      budget: createProviderAuthoringBudgetPort({ request: `Author the provider ${providerId}` }),
     });
 
     const outcome = await authoringService.authorProvider({

@@ -79,6 +79,41 @@ export type ProviderAuthoringApprovalPort = {
   isApproved(approvalId: string): boolean;
 };
 
+/**
+ * Budget port for the authoring loop.
+ *
+ * Drafting calls a real model, so the run needs a ceiling: the platform's own
+ * cost guard decides the budget (from the operator's profile and autonomy
+ * level) and the cost estimator prices the reported usage. The provider domain
+ * only knows this contract; the composition layer binds the implementation.
+ */
+export type ProviderAuthoringBudgetPort = {
+  /** Effective budget of the drafting run, in cents. */
+  effectiveMaxCents: number;
+  /** Records the usage of one attempt and returns the accumulated spend, in cents. */
+  recordUsage(usage: {
+    modelId?: string;
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
+  }): number;
+  /** True when the accumulated spend reached the budget. */
+  isExhausted(): boolean;
+};
+
+/** One authoring turn: the drafted source and the usage the model reported. */
+export type ProviderAuthoringLlmTurn = {
+  source: string;
+  usage?: {
+    modelId?: string;
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
+  };
+};
+
 export type ProviderAuthoringOutcome = 'awaiting_approval' | 'registered' | 'failed';
 
 /** A drafted provider plugin that waits for an operator decision. */
@@ -113,10 +148,12 @@ export interface ProviderAuthoringResult {
 
 export interface ProviderAuthoringDeps {
   /** LLM seam override (tests inject scripted sources). */
-  llmChat?: (messages: ChatMessage[]) => Promise<string>;
+  llmChat?: (messages: ChatMessage[]) => Promise<ProviderAuthoringLlmTurn>;
   now?: () => Date;
   /** Approval port; without it the activation gate stays closed. */
   approval?: ProviderAuthoringApprovalPort;
+  /** Budget port; without it the drafting loop runs without a ceiling. */
+  budget?: ProviderAuthoringBudgetPort;
 }
 
 type AuthoredPluginShape = {
@@ -150,9 +187,10 @@ function defaultProvidersRoot(): string {
 }
 
 export class ProviderAuthoringService {
-  private readonly llmChat: (messages: ChatMessage[]) => Promise<string>;
+  private readonly llmChat: (messages: ChatMessage[]) => Promise<ProviderAuthoringLlmTurn>;
   private readonly now: () => Date;
   private readonly approval: ProviderAuthoringApprovalPort | null;
+  private readonly budget: ProviderAuthoringBudgetPort | null;
   private readonly harness = new UniversalProviderContractHarness();
 
   constructor(deps: ProviderAuthoringDeps = {}) {
@@ -162,11 +200,26 @@ export class ProviderAuthoringService {
       const runtime = new LlmRuntimeService();
       this.llmChat = async (messages) => {
         const result = await runtime.chatDetailed(messages, undefined, { allowFallback: false });
-        return result.response.content ?? '';
+        const tokens = result.response.tokens;
+        return {
+          source: result.response.content ?? '',
+          ...(tokens
+            ? {
+              usage: {
+                ...(result.modelName ? { modelId: result.modelName } : {}),
+                inputTokens: tokens.input,
+                outputTokens: tokens.output,
+                ...(tokens.cacheRead !== undefined ? { cacheReadTokens: tokens.cacheRead } : {}),
+                ...(tokens.cacheWrite !== undefined ? { cacheWriteTokens: tokens.cacheWrite } : {}),
+              },
+            }
+            : {}),
+        };
       };
     }
     this.now = deps.now ?? (() => new Date());
     this.approval = deps.approval ?? null;
+    this.budget = deps.budget ?? null;
   }
 
   public async authorProvider(input: ProviderAuthoringInput): Promise<ProviderAuthoringResult> {
@@ -219,9 +272,29 @@ export class ProviderAuthoringService {
     let lastReport: UniversalContractHarnessReport | null = null;
 
     for (let iteration = 1; iteration <= maxIterations; iteration++) {
-      const raw = await this.llmChat(buildAuthoringMessages(brief, history));
+      const turn = await this.llmChat(buildAuthoringMessages(brief, history));
 
-      const source = extractAuthoredTypeScript(raw);
+      // The drafting run is priced by the platform: the reported usage is
+      // accumulated and the loop stops when the budget is exhausted, so a
+      // pathological loop can never spend without a ceiling.
+      if (turn.usage && this.budget) {
+        this.budget.recordUsage(turn.usage);
+        if (this.budget.isExhausted()) {
+          return {
+            providerId,
+            outcome: 'failed',
+            pluginDir,
+            candidateDir: stagingRoot,
+            manifestPath: path.join(pluginDir, 'manifest.json'),
+            entrypointPath: path.join(pluginDir, 'index.cjs'),
+            registered: false,
+            harnessReport: lastReport,
+            message: `Authoring stopped: the drafting budget of ${this.budget.effectiveMaxCents} cents was exhausted after ${iteration} iteration(s).`,
+          };
+        }
+      }
+
+      const source = extractAuthoredTypeScript(turn.source);
       if (!source) {
         history.push({ iteration, outcome: { kind: 'no-fenced-block' } });
         continue;

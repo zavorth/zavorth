@@ -188,6 +188,23 @@ function makeFakeApprovalPort() {
   };
 }
 
+/** In-memory budget port: reports the usage and can be exhausted on demand. */
+function makeFakeBudgetPort(effectiveMaxCents: number) {
+  let spentCents = 0;
+  return {
+    port: {
+      effectiveMaxCents,
+      recordUsage(usage: { inputTokens: number; outputTokens: number }): number {
+        spentCents += usage.inputTokens + usage.outputTokens;
+        return spentCents;
+      },
+      isExhausted(): boolean {
+        return spentCents >= effectiveMaxCents;
+      },
+    },
+  };
+}
+
 function makeTempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-authoring-'));
 }
@@ -219,7 +236,7 @@ describe('ProviderAuthoringService', () => {
     const service = new ProviderAuthoringService({
       llmChat: async (messages) => {
         prompts.push(messages);
-        return 'Here is the plugin:\n```ts\n' + (sources.shift() ?? BROKEN_SOURCE) + '\n```';
+        return { source: 'Here is the plugin:\n```ts\n' + (sources.shift() ?? BROKEN_SOURCE) + '\n```' };
       },
       approval: makeFakeApprovalPort().port,
     });
@@ -260,7 +277,7 @@ describe('ProviderAuthoringService', () => {
     const root = makeTempRoot();
     const approval = makeFakeApprovalPort();
     const service = new ProviderAuthoringService({
-      llmChat: async () => '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```',
+      llmChat: async () => ({ source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' }),
       approval: approval.port,
     });
 
@@ -308,7 +325,7 @@ describe('ProviderAuthoringService', () => {
 
     const approval = makeFakeApprovalPort();
     const service = new ProviderAuthoringService({
-      llmChat: async () => '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```',
+      llmChat: async () => ({ source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' }),
       approval: approval.port,
     });
 
@@ -339,7 +356,7 @@ describe('ProviderAuthoringService', () => {
     process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
     const root = makeTempRoot();
     const service = new ProviderAuthoringService({
-      llmChat: async () => '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY', { streaming: false }) + '\n```',
+      llmChat: async () => ({ source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY', { streaming: false }) + '\n```' }),
     });
 
     const result = await service.authorProvider({
@@ -367,7 +384,7 @@ describe('ProviderAuthoringService', () => {
     process.env.ZAVORTH_TEST_QUIRKY_KEY = 'wrong-value';
     const root = makeTempRoot();
     const service = new ProviderAuthoringService({
-      llmChat: async () => '```ts\n' + goodSource('http://127.0.0.1:1', 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```',
+      llmChat: async () => ({ source: '```ts\n' + goodSource('http://127.0.0.1:1', 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' }),
     });
 
     const result = await service.authorProvider({
@@ -387,6 +404,36 @@ describe('ProviderAuthoringService', () => {
     delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
   }, 90_000);
 
+  it('stops the drafting loop when the budget is exhausted, and publishes nothing', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const budget = makeFakeBudgetPort(10);
+    const service = new ProviderAuthoringService({
+      llmChat: async () => ({
+        source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```',
+        usage: { inputTokens: 6, outputTokens: 6 },
+      }),
+      approval: makeFakeApprovalPort().port,
+      budget: budget.port,
+    });
+
+    const result = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: path.join(root, 'quirky-api'),
+    });
+
+    expect(result.outcome).toBe('failed');
+    expect(result.message).toContain('budget');
+    expect(result.registered).toBe(false);
+    expect(fs.existsSync(path.join(root, 'quirky-api'))).toBe(false);
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
   it('never leaks the secret value into prompts — only the env variable name', async () => {
     process.env.ZAVORTH_TEST_QUIRKY_KEY = 'super-secret-value-xyz';
     const root = makeTempRoot();
@@ -394,7 +441,7 @@ describe('ProviderAuthoringService', () => {
     const service = new ProviderAuthoringService({
       llmChat: async (messages) => {
         prompts.push(messages);
-        return '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```';
+        return { source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' };
       },
     });
 
@@ -423,7 +470,7 @@ describe('ProviderAuthoringService', () => {
   it('rejects answers without a fenced TypeScript block', async () => {
     const root = makeTempRoot();
     const service = new ProviderAuthoringService({
-      llmChat: async () => 'I could not produce the plugin.',
+      llmChat: async () => ({ source: 'I could not produce the plugin.' }),
     });
 
     const result = await service.authorProvider({
@@ -441,7 +488,7 @@ describe('ProviderAuthoringService', () => {
 
   it('throws a typed error when providerId is empty', async () => {
     const service = new ProviderAuthoringService({
-      llmChat: async () => '```ts\nexport const providerPlugin = 1;\n```',
+      llmChat: async () => ({ source: '```ts\nexport const providerPlugin = 1;\n```' }),
     });
     await expect(
       service.authorProvider({

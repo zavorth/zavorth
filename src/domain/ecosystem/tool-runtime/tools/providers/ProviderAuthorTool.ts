@@ -13,6 +13,7 @@
 import { z } from 'zod';
 import type { IZavorthTool, ToolCategory, ToolDangerLevel, ToolExecutionResult } from '../../types/IZavorthTool.js';
 import { ProviderAuthoringService } from '../../../../providers/infrastructure/authoring/ProviderAuthoringService.js';
+import { createProviderAuthoringBudgetPort } from '../../../../../shared/infrastructure/providers/ProviderAuthoringBudgetAdapter.js';
 
 const providerAuthorSchema = z.object({
   providerId: z.string().min(2).max(48).regex(/^[a-z][a-z0-9-]*$/).describe(
@@ -46,9 +47,12 @@ export class ProviderAuthorTool implements IZavorthTool {
   private readonly authoringService: ProviderAuthoringService;
 
   constructor(deps: ProviderAuthorToolDeps = {}) {
-    this.authoringService = deps.authoringService || new ProviderAuthoringService();
+    this.authoringService = deps.authoringService || new ProviderAuthoringService({
+      // An agent-driven drafting run is priced by the platform's cost guard:
+      // the loop stops when the budget is exhausted.
+      budget: createProviderAuthoringBudgetPort({ request: 'Author a provider plugin' }),
+    });
   }
-
   public async execute(params: Record<string, unknown>): Promise<ToolExecutionResult> {
     const parsed = providerAuthorSchema.safeParse(params);
     if (!parsed.success) {

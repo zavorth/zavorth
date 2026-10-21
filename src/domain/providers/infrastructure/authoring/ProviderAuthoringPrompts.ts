@@ -22,23 +22,42 @@ Rules you must obey:
 - The module must end with: export const providerPlugin: AuthoredProviderPlugin = { manifest, create };
   AND also export the create function at module level: export const create = providerPlugin.create;
 - manifest: { name: '<provider-id>', description?, envVars?: string[], baseUrl?: string, authType?: 'api_key' | 'none', defaultModel? }.
-- create: (target?) => an object with { name, chat(messages, tools?, options?) } where chat performs the real HTTP request
-  against the base URL using globalThis.fetch, reads the secret from process.env[<API_KEY_ENV>], and returns
-  { content, toolCalls: [], finishReason: 'stop', tokens?: { input: number; output: number } }.
+- The contract is Zavorth's own provider contract, NOT any vendor's API: you map the documented
+  API of ANY provider onto it. The shapes below are Zavorth's canonical shapes and are the same
+  ones every built-in provider (Anthropic, Google, OpenAI, ...) implements.
+- create: (target?) => an object with:
+  - name: string
+  - chat(messages, tools?, options?): performs the real HTTP request against the base URL using
+    globalThis.fetch, reads the secret from process.env[<API_KEY_ENV>], and returns
+    { content, toolCalls, finishReason, tokens?: { input, output } }.
+    - messages: { role: 'user' | 'assistant' | 'system' | 'tool'; content: string | null }[]
+    - tools: { name, description, parameters }[] — when tools are offered, CALL them: return
+      toolCalls: [{ id, name, arguments }] instead of answering in prose. A provider that cannot
+      dispatch tools is not a usable provider.
+    - finishReason: 'stop' | 'tool_calls' | 'length' | 'error'
+  - streamChat(messages, tools?, options?): an async generator that yields
+    { type: 'start' }, then { type: 'delta', delta, accumulated } for every chunk the API streams,
+    then { type: 'done', accumulated, done: true }. Streaming is REQUIRED: a plugin without
+    streamChat is rejected by the contract harness. Consume the event stream chunk by chunk
+    (response.body.getReader()) and decode the provider's own framing (SSE or chunked JSON).
 - chat MUST validate the response envelope and throw a typed marker error when it does not match.
 - Error markers (deterministic contracts consumed by the harness):
   - HTTP status failures: throw new Error('probe-status:' + String(status) + ' ' + preview)
   - Network/connection failures: throw new Error('probe-network:' + message)
   - Envelope/JSON failures: throw new Error('probe-envelope:' + detail)
+  - Streaming failures: throw new Error('probe-stream:' + detail)
 - Never log, embed or echo the secret value. Read it from process.env only at call time.
 - English identifiers throughout.`;
 
 const SKELETON = `interface AuthoredChatMessage { role: 'user' | 'assistant' | 'system' | 'tool'; content: string | null }
 interface AuthoredChatOptions { modelName?: string; maxTokens?: number; timeoutMs?: number; signal?: AbortSignal }
-interface AuthoredLlmResponse { content: string | null; toolCalls: never[]; finishReason: string; tokens?: { input: number; output: number } }
+interface AuthoredToolCall { id: string; name: string; arguments: Record<string, unknown> }
+interface AuthoredLlmResponse { content: string | null; toolCalls: AuthoredToolCall[]; finishReason: string; tokens?: { input: number; output: number } }
+interface AuthoredStreamEvent { type: 'start' | 'delta' | 'done'; delta?: string; accumulated?: string; done?: boolean }
 interface AuthoredProvider {
   name: string;
   chat(messages: AuthoredChatMessage[], tools?: unknown, options?: AuthoredChatOptions): Promise<AuthoredLlmResponse>;
+  streamChat(messages: AuthoredChatMessage[], tools?: unknown, options?: AuthoredChatOptions): AsyncIterable<AuthoredStreamEvent>;
 }
 interface AuthoredProviderPlugin {
   manifest: {
@@ -58,6 +77,9 @@ export const providerPlugin: AuthoredProviderPlugin = {
     name: '<provider-id>',
     chat: async (messages, tools, options) => {
       /* implement the real request/response mapping from the documentation */
+    },
+    streamChat: async function* (messages, tools, options) {
+      /* consume the provider's event stream and yield start/delta/done */
     },
   }),
 };`;
