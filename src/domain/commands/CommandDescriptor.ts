@@ -26,6 +26,9 @@ export interface CommandMenuFacet {
   groupMenu?: boolean;
 }
 
+/** How visible a command is in a channel's slash menu. */
+export type CanonicalSlashVisibility = 'none' | 'public' | 'operator';
+
 /** Slash option declared by a command (rendered by the owning surface pack). */
 export interface CanonicalCommandOption {
   type: 'string' | 'boolean' | 'attachment';
@@ -45,7 +48,7 @@ export interface CommandSurfaceFacet {
   /** Owning surfaces for channel-local commands (omitted = every surface). */
   surfaces?: string[];
   discordSlashName?: string;
-  discordSlashVisibility: string;
+  discordSlashVisibility: CanonicalSlashVisibility;
   /** Whether the command declares slash options (rendered by the owning pack). */
   declaresOptions?: boolean;
   /** Slash options the owning pack renders for this command. */
