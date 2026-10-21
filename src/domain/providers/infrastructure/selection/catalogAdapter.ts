@@ -1,15 +1,6 @@
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
-import type { ModelModalities } from '../../catalog/DynamicModelCatalogService.js';
 import type { CandidateModel } from './types.js';
-
-function tagsFromDeclaredModalities(model: { modalities?: ModelModalities }): string[] {
-  const tags: string[] = [];
-  const input = model.modalities?.input ?? [];
-  const output = model.modalities?.output ?? [];
-  if (input.includes('audio') && output.includes('text')) tags.push('transcription');
-  if (input.includes('text') && output.includes('audio')) tags.push('voice');
-  return tags;
-}
+import { curatedModalityTags } from './modelModalityCurator.js';
 
 export function loadCatalogCandidates(): CandidateModel[] {
   const catalog = DynamicModelCatalogService.loadCatalog();
@@ -31,7 +22,7 @@ export function loadCatalogCandidates(): CandidateModel[] {
           attachment: model.attachment === true,
           reasoning: model.reasoning === true,
           toolCall: model.tool_call === true,
-          tags: tagsFromDeclaredModalities(model),
+          tags: curatedModalityTags(model),
         },
         apiKeyEnvs,
       });
