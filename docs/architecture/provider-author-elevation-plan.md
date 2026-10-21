@@ -21,14 +21,27 @@ Every verdict below is backed by a file:line citation in the current tree.
 | Chat-first lifecycle (approve in chat publishes) | **done** | the `approval:decided` lifecycle event routes the decision back to the candidate |
 | Drafting run has a cost ceiling | **done** | `ProviderAuthoringBudgetPort` + `ProviderAuthoringBudgetAdapter` (the platform's cost guard and cost estimator) |
 | Capability gate on the authored source | **done** | `ProviderAuthoringSourcePolicy` — no filesystem, child processes, sockets, dynamic evaluation, process control or environment writes |
-| Slash command on every surface/channel | **done** | `ProviderAuthoringCommandDescriptor` (`/provider-author`, `/provider_author`) in the universal command registry; the shared surface dispatch routes every registry alias, so the command is live in the channels |
+| Slash command on every surface/channel | **done** | declared in the canonical command plane (`canonicalCommands.ts`) — the surface contract, the channel menus and the Discord manifest are projections over it |
 | LLM tool visibility | **done** | `ProviderAuthorTool` (runtime tool registry), risk `dangerous`, confirmation required, draft-only by design |
 | Approval card on the surfaces | **done** | `ProviderAuthoringApprovalCardSpec` (same contract as the selfmod card) |
 | Command discoverability | **done** | the `providers` command advertises its subcommands; the CLI command descriptor declares its own risk and the CLI-to-registry bridge honours it |
-| Discord slash manifest | **done** | `/provider-author` in the shared surface command contract, operator visibility only |
+| Discord slash manifest | **done** | `/provider-author` in the canonical command plane, operator visibility only |
 | Lifecycle on the surfaces (list/approve/rollback) | **done** | the universal command and the CLI expose the full lifecycle; the agent tool drafts only |
 | One provider truth per concern | **done** | the catalog owns the connection, the database owns the operational state, `ProviderConfigService` joins them on read |
 | Out-of-process execution of the authored plugin | **open** | the authored code runs in-process during verification and after approval; the capability gate and the approval decision are the current guarantees (ADR-008, alternative C) |
+
+### What the platform already gave us (not reinvented)
+
+- **Token economy**: every drafting call goes through the LLM runtime, which
+  already applies the prompt-cache prefix optimization, the circuit breaker and
+  the failure-policy retry. The authoring loop inherits all of it.
+- **Cost guard**: the budget comes from the operator's profile and autonomy
+  level through the platform's cost guard; the spend is priced by the platform's
+  cost estimator, so cached tokens are billed at the cached rate and a local
+  model costs nothing.
+- **Approval**: the decision window, the receipts, the card and the
+  cross-surface resolution are the platform's; the authoring capability only
+  binds them.
 
 ---
 
