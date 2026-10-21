@@ -96,6 +96,31 @@ describe('FabricFailoverResolver', () => {
     expect(telemetry.count('failover.proposed')).toBe(1);
   });
 
+  it('skips the failed provider even when the exclude key names a different adapter', () => {
+    // Phase E, batch E4: the loop builds the exclude key from its own protocol
+    // id while the registry names chat adapters, so the exact key can miss.
+    // Retrying the provider that just failed is not a failover either way.
+    const { registry, resolver, telemetry } = build(true);
+    registry.register(descriptor({ providerId: 'acme', adapterId: 'tts-a' }));
+    registry.register(descriptor({ providerId: 'acme', adapterId: 'chat-1' }));
+    registry.register(descriptor({ providerId: 'beta', adapterId: 'tts-b' }));
+
+    const result = resolver.propose({
+      modality: 'speech',
+      reason: 'provider_error',
+      accepts: ['text'],
+      excludeKey: 'acme::openai_compatible',
+    });
+
+    expect(result.candidate?.providerId).toBe('beta');
+    expect(result.considered).toEqual([
+      { key: 'acme::tts-a', eligible: false, skipped: 'failed_provider' },
+      { key: 'acme::chat-1', eligible: false, skipped: 'failed_provider' },
+      { key: 'beta::tts-b', eligible: true },
+    ]);
+    expect(telemetry.count('failover.proposed')).toBe(1);
+  });
+
   it('skips open circuits and reports no_candidate when nothing else is eligible', () => {
     const { registry, breaker, resolver, telemetry } = build(true);
     registry.register(descriptor({ providerId: 'acme', adapterId: 'tts-a' }));

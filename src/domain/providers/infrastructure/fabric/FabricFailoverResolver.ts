@@ -24,7 +24,11 @@ import type { FabricCircuitBreaker } from './FabricCircuitBreaker.js';
 import type { FabricResilienceTelemetry } from './FabricResilienceTelemetry.js';
 import { isFabricRoutingEnabled } from './FabricRoutingActivation.js';
 
-export type FabricFailoverSkipReason = 'failed_adapter' | 'circuit_open' | 'routing_disabled';
+export type FabricFailoverSkipReason =
+  | 'failed_adapter'
+  | 'failed_provider'
+  | 'circuit_open'
+  | 'routing_disabled';
 
 export interface FabricFailoverRequest {
   modality: FabricModality;
@@ -98,6 +102,7 @@ export class FabricFailoverResolver {
   public propose(request: FabricFailoverRequest): FabricFailoverResult {
     const routingEnabled = this.isRoutingEnabled();
     const excludeKey = request.excludeKey ? normalizeKey(request.excludeKey) : null;
+    const excludedProviderId = excludeKey ? providerIdFromKey(excludeKey) : null;
     const retryAfterMs = request.retryAfterMs !== undefined && request.retryAfterMs >= 0
       ? Math.round(request.retryAfterMs)
       : undefined;
@@ -142,6 +147,14 @@ export class FabricFailoverResolver {
       const key = this.breaker.key(descriptor.providerId, descriptor.adapterId);
       if (excludeKey && key === excludeKey) {
         considered.push({ key, eligible: false, skipped: 'failed_adapter' });
+        continue;
+      }
+      // The exclude key names the adapter that failed, but the loop builds it
+      // from its own protocol id while the registry names chat adapters, so the
+      // exact key can miss. Retrying the provider that just failed is not a
+      // failover either way, so the whole provider is skipped.
+      if (excludedProviderId && normalizeKey(descriptor.providerId) === excludedProviderId) {
+        considered.push({ key, eligible: false, skipped: 'failed_provider' });
         continue;
       }
       if (!this.breaker.canAttempt(descriptor.providerId, descriptor.adapterId)) {
@@ -225,4 +238,10 @@ export class FabricFailoverResolver {
 
 function normalizeKey(value: string): string {
   return String(value || '').trim().toLowerCase();
+}
+
+/** Provider part of a `provider::adapter` circuit key. */
+function providerIdFromKey(key: string): string {
+  const separator = key.indexOf('::');
+  return separator === -1 ? key : key.slice(0, separator);
 }
