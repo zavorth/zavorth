@@ -23,7 +23,17 @@ describe('safeFetch pinned transport', () => {
     try {
       const address = server.address();
       if (!address || typeof address === 'string') throw new Error('Test server did not expose a TCP port.');
-      const response = await safeFetch(`http://127.0.0.1:${address.port}/health`);
+      // The guarded transport only relaxes the HTTPS requirement for an
+      // explicitly allowed local target: the environment variable alone is
+      // not read by default, so the exemption is passed to the call.
+      const response = await safeFetch(
+        `http://127.0.0.1:${address.port}/health`,
+        {},
+        {
+          allowLoopback: true,
+          allowPrivateEnvVar: 'ALLOW_PRIVATE_EGRESS_TARGETS',
+        },
+      );
       expect(response.ok).toBe(true);
       const text = await response.text();
       expect(text).toBe('pinned transport ok');

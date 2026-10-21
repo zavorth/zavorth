@@ -1,8 +1,12 @@
 import {
   actionIntentToDraftEffect,
+} from '../../../src/shared/runtime/effects/EffectAlgebra.js';
+import {
   createActionIntent,
+} from '../../../src/shared/runtime/effects/ActionIntent.js';
+import {
   createResourceRef,
-} from '../../../src/runtime/effects/index.js';
+} from '../../../src/shared/runtime/effects/EffectScope.js';
 import {
   decideSecurityPolicy,
   decideSecurityPolicyForEffect,
