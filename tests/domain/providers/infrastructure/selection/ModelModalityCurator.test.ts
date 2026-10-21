@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
-import { curatedModalityTags } from '../../../../../src/domain/providers/infrastructure/selection/modelModalityCurator.js';
+import { curatedModalityTags, readsMediaInput } from '../../../../../src/domain/providers/infrastructure/selection/modelModalityCurator.js';
 import { loadCatalogCandidates } from '../../../../../src/domain/providers/infrastructure/selection/catalogAdapter.js';
 import { DynamicModelCatalogService } from '../../../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
 
@@ -93,6 +93,44 @@ describe('curatedModalityTags — phase E batch E2 (image)', () => {
   });
 });
 
+describe('curatedModalityTags — phase E batch E3 (video and pdf)', () => {
+  it('curates a complete video-to-text declaration as video', () => {
+    expect(curatedModalityTags({
+      modalities: { input: ['text', 'video'], output: ['text'] },
+    })).toEqual(['video']);
+  });
+
+  it('curates a partial video declaration as video', () => {
+    expect(curatedModalityTags({
+      modalities: { input: ['video'] },
+    })).toEqual(['video']);
+  });
+
+  it('curates a pdf-to-text declaration as pdf', () => {
+    expect(curatedModalityTags({
+      modalities: { input: ['pdf'], output: ['text'] },
+    })).toEqual(['pdf']);
+  });
+
+  it('does not curate a text-only model as video or pdf', () => {
+    expect(curatedModalityTags({
+      modalities: { input: ['text'], output: ['text'] },
+    })).toEqual([]);
+  });
+});
+
+describe('readsMediaInput — phase E batch E3', () => {
+  it('accepts a model that declares image or video media in', () => {
+    expect(readsMediaInput({ modalities: { input: ['image'], output: ['text'] } })).toBe(true);
+    expect(readsMediaInput({ modalities: { input: ['video'], output: ['text'] } })).toBe(true);
+  });
+
+  it('rejects a model that declares no media in', () => {
+    expect(readsMediaInput({ modalities: { input: ['text'], output: ['text'] } })).toBe(false);
+    expect(readsMediaInput({})).toBe(false);
+  });
+});
+
 describe('loadCatalogCandidates — phase E batch E1', () => {
   it('exposes the curated tags on the selection candidates', () => {
     const candidates = loadCatalogCandidates();
@@ -100,7 +138,7 @@ describe('loadCatalogCandidates — phase E batch E1', () => {
     for (const candidate of candidates) {
       expect(Array.isArray(candidate.capabilities.tags)).toBe(true);
       for (const tag of candidate.capabilities.tags) {
-        expect(['transcription', 'voice', 'image']).toContain(tag);
+        expect(['transcription', 'voice', 'image', 'video', 'pdf']).toContain(tag);
       }
     }
   });

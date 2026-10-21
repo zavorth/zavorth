@@ -66,6 +66,18 @@ const CURATION_RULES: readonly ModalityRule[] = [
     requiresOutput: 'text',
     acceptsPartialOutput: true,
   },
+  {
+    tag: 'video',
+    requiresInput: 'video',
+    requiresOutput: 'text',
+    acceptsPartialOutput: true,
+  },
+  {
+    tag: 'pdf',
+    requiresInput: 'pdf',
+    requiresOutput: 'text',
+    acceptsPartialOutput: true,
+  },
 ];
 
 /**
@@ -95,4 +107,13 @@ export function curatedModalityTags(model: { modalities?: ModelModalities }): Cu
     tags.push(rule.tag);
   }
   return tags;
+}
+
+/**
+ * Whether the model takes media in (image or video), which is what the
+ * selection engine asks for when it resolves a vision or video task.
+ */
+export function readsMediaInput(model: { modalities?: ModelModalities }): boolean {
+  const input = model.modalities?.input ?? [];
+  return input.includes('image') || input.includes('video');
 }

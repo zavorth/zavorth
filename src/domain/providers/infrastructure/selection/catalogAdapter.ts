@@ -1,6 +1,6 @@
 import { DynamicModelCatalogService } from '../../catalog/DynamicModelCatalogService.js';
 import type { CandidateModel } from './types.js';
-import { curatedModalityTags } from './modelModalityCurator.js';
+import { curatedModalityTags, readsMediaInput } from './modelModalityCurator.js';
 
 export function loadCatalogCandidates(): CandidateModel[] {
   const catalog = DynamicModelCatalogService.loadCatalog();
@@ -20,9 +20,9 @@ export function loadCatalogCandidates(): CandidateModel[] {
         historyRate: null,
         tombstoned: false,
         capabilities: {
-          // A model that declares the image modality reads images, even when
-          // the provider left the attachment flag unset.
-          attachment: model.attachment === true || tags.includes('image'),
+          // A model that declares the image or video modality reads media
+          // in, even when the provider left the attachment flag unset.
+          attachment: model.attachment === true || readsMediaInput(model),
           reasoning: model.reasoning === true,
           toolCall: model.tool_call === true,
           tags,
