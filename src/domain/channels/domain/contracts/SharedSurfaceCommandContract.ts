@@ -45,6 +45,9 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = CAN
   (descriptor) => {
     if (!descriptor.surface) return [];
     const surface = descriptor.surface;
+    // A tool-backed command is not a user-facing surface command: it has no
+    // menu and no slash classification.
+    if (surface.handler === 'tool') return [];
     return [{
       commandType: descriptor.command,
       surfaceCommand: descriptor.command,
