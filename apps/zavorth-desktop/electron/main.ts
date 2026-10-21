@@ -12983,7 +12983,6 @@ async function runZavorthStart() {
       running: false,
       error: null
     })
-    backendReady = true
     backendStartFailure = null
     return {
       baseUrl: fakeBaseUrl,
