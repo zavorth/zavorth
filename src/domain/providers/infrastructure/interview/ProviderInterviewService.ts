@@ -401,40 +401,53 @@ export class ProviderInterviewService {
       const authorRes = await this.authoringService.authorProvider({
         providerId: session.providerId,
         baseUrl: session.baseUrl,
+        // The session already stored this credential in the vault: reuse the
+        // reference instead of creating a second entry for the same key. The
+        // raw key is still passed so the authored plugin can reach the
+        // provider during the harness run.
         apiKey: session.apiKey,
+        ...(session.secretRef ? { secretRef: session.secretRef } : {}),
         defaultModel: authoringModel,
       });
 
-      const message = authorRes.registered
-        ? `Provider authoring completed and registered via Door 3.`
-        : `Provider authoring finished but requires review.`;
+      const message = authorRes.outcome === 'failed'
+        ? `Provider authoring did not converge: ${authorRes.message}`
+        : authorRes.approvalId
+          ? `Provider "${session.providerId}" was drafted and verified. `
+            + `Publication waits for approval "${authorRes.approvalId}".`
+          : `Provider "${session.providerId}" was drafted and verified. `
+            + `No approval window could be opened, so the artifact stays unpublished.`;
 
-      session.status = authorRes.registered ? 'completed' : 'interviewing';
+      session.status = authorRes.outcome === 'failed' ? 'interviewing' : 'completed';
       session.diagnosticLedger.push({
         timestamp: new Date().toISOString(),
         step: 'agent_authoring',
-        details: { entrypointPath: authorRes.entrypointPath },
+        details: {
+          entrypointPath: authorRes.entrypointPath,
+          ...(authorRes.approvalId ? { approvalId: authorRes.approvalId } : {}),
+        },
         message,
       });
       this.stateStore.saveSession(session);
 
+      const drafted = authorRes.outcome !== 'failed';
       const surface = createSurfaceResponse({
         id: `interview-authoring-${session.providerId}`,
         intent: 'status',
-        tone: authorRes.registered ? 'success' : 'warning',
+        tone: drafted ? 'success' : 'warning',
         title: `Zavorth Agent Authoring: ${session.providerId}`,
         summary: message,
-        blocks: [{ kind: 'text', text: authorRes.message, tone: authorRes.registered ? 'success' : 'warning' }],
+        blocks: [{ kind: 'text', text: authorRes.message, tone: drafted ? 'success' : 'warning' }],
       });
 
       return {
         session,
-        completed: authorRes.registered,
+        completed: drafted,
         probeResult: {
-          observation: authorRes.registered ? 'okCompatible' : 'unexpectedEnvelope',
+          observation: drafted ? 'okCompatible' : 'unexpectedEnvelope',
           endpoint: session.baseUrl,
-          statusCode: authorRes.registered ? 200 : null,
-          statusText: authorRes.registered ? 'OK' : 'Pending',
+          statusCode: drafted ? 200 : null,
+          statusText: drafted ? 'OK' : 'Pending',
           headers: {},
           durationMs: 0,
         },

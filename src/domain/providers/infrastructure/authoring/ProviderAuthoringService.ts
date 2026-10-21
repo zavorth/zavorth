@@ -29,6 +29,8 @@ import type { ChatMessage } from '../../../../providers/ILlmProvider.js';
 import { UniversalProviderContractHarness, type UniversalContractHarnessReport } from '../../../../providers/harness/UniversalProviderContractHarness.js';
 import { loadDiskProviderPlugins } from '../../../../providers/plugins/PluginLoader.js';
 import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
+import { inspectAuthoredProviderSource } from './ProviderAuthoringSourcePolicy.js';
+import { validatePluginEntrypointPath } from '../../../security/PluginEntrypointSecurity.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { spawnCommandSync } from '../../../../core/CommandSpawn.js';
 import { buildAuthoringMessages, extractAuthoredTypeScript } from './ProviderAuthoringPrompts.js';
@@ -210,6 +212,19 @@ export class ProviderAuthoringService {
         continue;
       }
 
+      // Capability gate before anything is compiled or loaded: the authored
+      // code must not reach for the filesystem, child processes or dynamic
+      // evaluation. The violations go back to the agent so it can repair the
+      // source instead of failing blind.
+      const sourceVerdict = inspectAuthoredProviderSource(source);
+      if (!sourceVerdict.allowed) {
+        history.push({
+          iteration,
+          outcome: { kind: 'gate-failed', diagnostics: sourceVerdict.violations.join(' ') },
+        });
+        continue;
+      }
+
       const sourcePath = path.join(attemptDir, 'plugin.ts');
       fs.writeFileSync(sourcePath, source, 'utf8');
 
@@ -315,6 +330,16 @@ export class ProviderAuthoringService {
     }
     if (!fs.existsSync(path.join(candidateDir, 'manifest.json'))) {
       throw new Error(`Provider "${providerId}" has no drafted artifact to activate.`);
+    }
+
+    // The published artifact must be a regular file inside the plugin
+    // directory: no symlink, no escape from the package root.
+    const entrypointViolation = validatePluginEntrypointPath(
+      pluginDir,
+      path.join(pluginDir, 'index.cjs'),
+    );
+    if (entrypointViolation) {
+      throw new Error(`Provider "${providerId}" cannot be activated: ${entrypointViolation}.`);
     }
 
     const previousDir = path.join(stagingRoot, 'previous');
