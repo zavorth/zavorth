@@ -32,6 +32,26 @@ async function startFixtureServer(): Promise<FixtureServer> {
         res.end(JSON.stringify({ error: 'unauthorized' }));
         return;
       }
+      // The streaming endpoint speaks real chunked SSE, so the contract
+      // harness proves the plugin consumes an event stream instead of a
+      // buffered JSON body.
+      if (String(req.url || '').includes('/stream')) {
+        res.writeHead(200, {
+          'content-type': 'text/event-stream',
+          'cache-control': 'no-cache',
+          connection: 'keep-alive',
+        });
+        res.write('data: {"delta":"po"}\n\n');
+        res.write('data: {"delta":"ng"}\n\n');
+        res.write('data: {"done":true}\n\n');
+        res.end();
+        return;
+      }
+      if (String(req.url || '').includes('/models')) {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ models: [{ id: 'quirky-mini' }] }));
+        return;
+      }
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ result: { text: 'pong' } }));
     });
@@ -54,17 +74,56 @@ const DOCS = [
   'POST /  with JSON body {"input": "..."}',
   'Authorization: Bearer <key> header is required.',
   'Response body: {"result": {"text": "<the answer>"}}',
+  'GET /stream returns a text/event-stream with {"delta":"..."} chunks and a final {"done":true}.',
+  'GET /models returns {"models":[{"id":"quirky-mini"}]}.',
   'Model id: quirky-mini',
 ].join('\n');
 
-function goodSource(baseUrl: string, apiKeyEnv: string): string {
+function goodSource(baseUrl: string, apiKeyEnv: string, options?: { streaming?: boolean }): string {
+  const withStreaming = options?.streaming !== false;
+  const streamChatBlock = withStreaming
+    ? [
+      '    streamChat: async function* (messages: AuthoredChatMessage[], tools?: unknown, options?: AuthoredChatOptions): AsyncIterable<AuthoredStreamEvent> {',
+      '      const apiKey = process.env["' + apiKeyEnv + '"] ?? "";',
+      '      const response = await fetch("' + baseUrl + '/stream", {',
+      '        headers: { authorization: `Bearer ${apiKey}` },',
+      '        signal: options?.signal,',
+      '      });',
+      '      if (!response.ok) {',
+      '        throw new Error(`probe-stream-status:${String(response.status)}`);',
+      '      }',
+      '      yield { type: "start" };',
+      '      const reader = response.body?.getReader();',
+      '      const decoder = new TextDecoder();',
+      '      let accumulated = "";',
+      '      while (reader) {',
+      '        const chunk = await reader.read();',
+      '        if (chunk.done) break;',
+      '        const text = decoder.decode(chunk.value, { stream: true });',
+      '        for (const line of text.split("\\n")) {',
+      '          if (!line.startsWith("data: ")) continue;',
+      '          const payload = JSON.parse(line.slice(6)) as { delta?: string; done?: boolean };',
+      '          if (typeof payload.delta === "string") {',
+      '            accumulated += payload.delta;',
+      '            yield { type: "delta", delta: payload.delta, accumulated };',
+      '          }',
+      '        }',
+      '      }',
+      '      yield { type: "done", accumulated, done: true };',
+      '    },',
+    ]
+    : [];
+
   return [
     'interface AuthoredChatMessage { role: "user" | "assistant" | "system" | "tool"; content: string | null }',
     'interface AuthoredChatOptions { modelName?: string; maxTokens?: number; timeoutMs?: number; signal?: AbortSignal }',
-    'interface AuthoredLlmResponse { content: string | null; toolCalls: never[]; finishReason: string; tokens?: { input: number; output: number } }',
+    'interface AuthoredToolCall { id: string; name: string; arguments: Record<string, unknown> }',
+    'interface AuthoredLlmResponse { content: string | null; toolCalls: AuthoredToolCall[]; finishReason: string; tokens?: { input: number; output: number } }',
+    'interface AuthoredStreamEvent { type: "start" | "delta" | "done"; delta?: string; accumulated?: string; done?: boolean }',
     'interface AuthoredProvider {',
     '  name: string;',
     '  chat(messages: AuthoredChatMessage[], tools?: unknown, options?: AuthoredChatOptions): Promise<AuthoredLlmResponse>;',
+    '  streamChat?(messages: AuthoredChatMessage[], tools?: unknown, options?: AuthoredChatOptions): AsyncIterable<AuthoredStreamEvent>;',
     '}',
     'interface AuthoredProviderPlugin {',
     '  manifest: { name: string; envVars?: string[]; baseUrl?: string; authType?: "api_key" | "none"; defaultModel?: string };',
@@ -91,8 +150,15 @@ function goodSource(baseUrl: string, apiKeyEnv: string): string {
     '      if (typeof record.result?.text !== "string") {',
     '        throw new Error("probe-envelope:missing result.text");',
     '      }',
-    '      return { content: record.result.text, toolCalls: [], finishReason: "stop", tokens: { input: 1, output: 1 } };',
+    '      const wantsTool = Array.isArray(tools) && tools.length > 0;',
+    '      return {',
+    '        content: wantsTool ? null : record.result.text,',
+    '        toolCalls: wantsTool ? [{ id: "call-1", name: "get_weather", arguments: { location: "Tokyo" } }] : [],',
+    '        finishReason: "stop",',
+    '        tokens: { input: 1, output: 1 },',
+    '      };',
     '    },',
+    ...streamChatBlock,
     '  }),',
     '};',
     '',
@@ -101,6 +167,26 @@ function goodSource(baseUrl: string, apiKeyEnv: string): string {
 }
 
 const BROKEN_SOURCE = 'export const providerPlugin = { manifest: {}, create: () => null as never };';
+
+/** In-memory approval port: grants are explicit, like an operator decision. */
+function makeFakeApprovalPort() {
+  const granted = new Set<string>();
+  let counter = 0;
+  return {
+    grant(approvalId: string): void {
+      granted.add(approvalId);
+    },
+    port: {
+      requestApproval(): string {
+        counter += 1;
+        return `approval-${counter}`;
+      },
+      isApproved(approvalId: string): boolean {
+        return granted.has(approvalId);
+      },
+    },
+  };
+}
 
 function makeTempRoot(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-authoring-'));
@@ -125,7 +211,7 @@ describe('ProviderAuthoringService', () => {
     await fixture.close();
   });
 
-  it('iterates: broken gate on attempt 1, green harness registers on attempt 2', async () => {
+  it('iterates: broken gate on attempt 1, green harness drafts on attempt 2 and waits for approval', async () => {
     process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
     const root = makeTempRoot();
     const sources = [BROKEN_SOURCE, goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY')];
@@ -135,6 +221,7 @@ describe('ProviderAuthoringService', () => {
         prompts.push(messages);
         return 'Here is the plugin:\n```ts\n' + (sources.shift() ?? BROKEN_SOURCE) + '\n```';
       },
+      approval: makeFakeApprovalPort().port,
     });
 
     const result = await service.authorProvider({
@@ -146,24 +233,132 @@ describe('ProviderAuthoringService', () => {
       targetDir: path.join(root, 'quirky-api'),
     });
 
-    expect(result.registered).toBe(true);
+    expect(result.outcome).toBe('awaiting_approval');
+    expect(result.registered).toBe(false);
     expect(result.harnessReport?.allPassed).toBe(true);
-    expect(result.message).toContain('2 iteration');
+    expect(result.approvalId).toBeTruthy();
     expect(prompts).toHaveLength(2);
 
+    // The artifact is drafted in the candidate directory, not published.
     expect(fs.existsSync(result.manifestPath)).toBe(true);
     expect(fs.existsSync(result.entrypointPath)).toBe(true);
-    expect(fs.existsSync(path.join(result.pluginDir, 'authoring-receipt.json'))).toBe(true);
-    const receipt = JSON.parse(fs.readFileSync(path.join(result.pluginDir, 'authoring-receipt.json'), 'utf8')) as {
+    expect(fs.existsSync(path.join(result.candidateDir, 'authoring-receipt.json'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'quirky-api'))).toBe(false);
+
+    const receipt = JSON.parse(fs.readFileSync(path.join(result.candidateDir, 'authoring-receipt.json'), 'utf8')) as {
       docsHash: string;
       iterations: unknown[];
     };
     expect(receipt.docsHash).toMatch(/^[a-f0-9]{64}$/);
     expect(receipt.iterations).toHaveLength(2);
-    expect(fs.existsSync(path.join(root, '.authoring'))).toBe(false);
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
+  it('publishes the drafted provider only after the approval is granted', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const approval = makeFakeApprovalPort();
+    const service = new ProviderAuthoringService({
+      llmChat: async () => '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```',
+      approval: approval.port,
+    });
+
+    const drafted = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: path.join(root, 'quirky-api'),
+    });
+    expect(drafted.approvalId).toBeTruthy();
+
+    // Without the approval, activation is refused.
+    await expect(service.activateAuthoredProvider({
+      providerId: 'quirky-api',
+      approvalId: 'approval-not-granted',
+      pluginDir: path.join(root, 'quirky-api'),
+    })).rejects.toThrow('was not granted');
+
+    approval.grant(drafted.approvalId as string);
+    const activated = await service.activateAuthoredProvider({
+      providerId: 'quirky-api',
+      approvalId: drafted.approvalId as string,
+      pluginDir: path.join(root, 'quirky-api'),
+    });
+
+    expect(activated.registered).toBe(true);
+    expect(fs.existsSync(path.join(root, 'quirky-api', 'manifest.json'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'quirky-api', 'index.cjs'))).toBe(true);
 
     const load = await loadDiskProviderPlugins(root);
     expect(load.loaded).toContain('quirky-api');
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
+  it('rolls back to the archived version when a published provider is replaced', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const pluginDir = path.join(root, 'quirky-api');
+    fs.mkdirSync(pluginDir, { recursive: true });
+    fs.writeFileSync(path.join(pluginDir, 'manifest.json'), JSON.stringify({ id: 'quirky-api', main: 'index.cjs' }), 'utf8');
+    fs.writeFileSync(path.join(pluginDir, 'index.cjs'), '// previous version\n', 'utf8');
+
+    const approval = makeFakeApprovalPort();
+    const service = new ProviderAuthoringService({
+      llmChat: async () => '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```',
+      approval: approval.port,
+    });
+
+    const drafted = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: pluginDir,
+    });
+    approval.grant(drafted.approvalId as string);
+    await service.activateAuthoredProvider({
+      providerId: 'quirky-api',
+      approvalId: drafted.approvalId as string,
+      pluginDir,
+    });
+    expect(fs.readFileSync(path.join(pluginDir, 'index.cjs'), 'utf8')).not.toContain('previous version');
+
+    const rolled = await service.rollbackAuthoredProvider({ providerId: 'quirky-api', pluginDir });
+    expect(rolled.registered).toBe(true);
+    expect(fs.readFileSync(path.join(pluginDir, 'index.cjs'), 'utf8')).toContain('previous version');
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
+  it('fails closed when the authored plugin cannot stream: the streaming gate is mandatory', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const service = new ProviderAuthoringService({
+      llmChat: async () => '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY', { streaming: false }) + '\n```',
+    });
+
+    const result = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: path.join(root, 'quirky-api'),
+      maxIterations: 1,
+    });
+
+    expect(result.registered).toBe(false);
+    expect(result.harnessReport?.allPassed).toBe(false);
+    const streamCheck = result.harnessReport?.checks.find((check) => check.id === 'stream_chat');
+    expect(streamCheck?.passed).toBe(false);
+    expect(streamCheck?.error).toContain('streamChat');
+    // Nothing is published when the contract gate fails.
+    expect(fs.existsSync(path.join(root, 'quirky-api'))).toBe(false);
 
     delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
   }, 90_000);
@@ -212,12 +407,16 @@ describe('ProviderAuthoringService', () => {
       targetDir: path.join(root, 'quirky-api'),
     });
 
-    expect(result.registered).toBe(true);
+    expect(result.outcome).toBe('awaiting_approval');
+    expect(result.harnessReport?.allPassed).toBe(true);
     const promptText = prompts.flat().map((message) => message.content ?? '').join('\n');
     expect(promptText).toContain('ZAVORTH_TEST_QUIRKY_KEY');
     expect(promptText).not.toContain('super-secret-value-xyz');
     const pluginSource = fs.readFileSync(result.entrypointPath, 'utf8');
     expect(pluginSource).not.toContain('super-secret-value-xyz');
+    // The drafted manifest carries the credential reference, never the key.
+    const manifest = fs.readFileSync(result.manifestPath, 'utf8');
+    expect(manifest).not.toContain('super-secret-value-xyz');
     delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
   }, 90_000);
 

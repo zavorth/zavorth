@@ -53,15 +53,44 @@ export interface ProviderAuthoringInput {
   docsFile?: string;
   targetDir?: string;
   maxIterations?: number;
+  /** Session that owns the approval decision window. */
+  sessionId?: string;
 }
+
+/**
+ * Approval port for the authoring activation gate.
+ *
+ * The provider domain never depends on the governance domain: the composition
+ * root binds the platform's unified approval harness here. A missing port
+ * means no approval is possible, and the activation stays closed.
+ */
+export type ProviderAuthoringApprovalPort = {
+  /** Opens a decision window and returns its approval id. */
+  requestApproval(input: {
+    providerId: string;
+    reason: string;
+    riskLevel: 'low' | 'medium' | 'high' | 'critical';
+    sessionId?: string;
+  }): string;
+  /** True only when the decision window was resolved as approved. */
+  isApproved(approvalId: string): boolean;
+};
+
+export type ProviderAuthoringOutcome = 'awaiting_approval' | 'registered' | 'failed';
 
 export interface ProviderAuthoringResult {
   providerId: string;
+  outcome: ProviderAuthoringOutcome;
+  /** Directory that currently holds the published artifact. */
   pluginDir: string;
+  /** Directory that holds the drafted artifact awaiting approval. */
+  candidateDir: string;
   manifestPath: string;
   entrypointPath: string;
   registered: boolean;
   harnessReport: UniversalContractHarnessReport | null;
+  /** Decision window that authorizes the activation, when one was opened. */
+  approvalId?: string;
   message: string;
 }
 
@@ -69,6 +98,8 @@ export interface ProviderAuthoringDeps {
   /** LLM seam override (tests inject scripted sources). */
   llmChat?: (messages: ChatMessage[]) => Promise<string>;
   now?: () => Date;
+  /** Approval port; without it the activation gate stays closed. */
+  approval?: ProviderAuthoringApprovalPort;
 }
 
 type AuthoredPluginShape = {
@@ -104,6 +135,7 @@ function defaultProvidersRoot(): string {
 export class ProviderAuthoringService {
   private readonly llmChat: (messages: ChatMessage[]) => Promise<string>;
   private readonly now: () => Date;
+  private readonly approval: ProviderAuthoringApprovalPort | null;
   private readonly harness = new UniversalProviderContractHarness();
 
   constructor(deps: ProviderAuthoringDeps = {}) {
@@ -117,6 +149,7 @@ export class ProviderAuthoringService {
       };
     }
     this.now = deps.now ?? (() => new Date());
+    this.approval = deps.approval ?? null;
   }
 
   public async authorProvider(input: ProviderAuthoringInput): Promise<ProviderAuthoringResult> {
@@ -203,8 +236,11 @@ export class ProviderAuthoringService {
         provider: authored.provider as never,
         modelId: input.defaultModel,
         baseUrl: input.baseUrl,
-        skipToolCalling: true,
-        skipCatalogProbe: true,
+        // The authoring contract certifies the whole provider surface: a
+        // plugin that cannot stream, dispatch tools or expose its model
+        // catalog is not production-ready, and a report that skipped those
+        // dimensions would certify something that was never tested.
+        requireStreaming: true,
         timeoutMs: 15_000,
       });
       lastReport = report;
@@ -218,11 +254,11 @@ export class ProviderAuthoringService {
       }
 
       history.push({ iteration, outcome: { kind: 'harness-ok', passedCount: report.passedCount } });
-      return this.finalize({
+      return this.draft({
         providerId,
         label: input.label,
         pluginDir,
-        providersScanRoot,
+        stagingRoot,
         modulePath,
         manifest: authored.manifest,
         apiKeyEnv,
@@ -230,18 +266,125 @@ export class ProviderAuthoringService {
         docsHash,
         history,
         report,
+        sessionId: input.sessionId,
       });
     }
 
     fs.rmSync(stagingRoot, { recursive: true, force: true });
     return {
       providerId,
+      outcome: 'failed',
       pluginDir,
+      candidateDir: stagingRoot,
       manifestPath: path.join(pluginDir, 'manifest.json'),
       entrypointPath: path.join(pluginDir, 'index.cjs'),
       registered: false,
       harnessReport: lastReport,
       message: `Authoring exhausted ${maxIterations} iteration(s) without a green harness. Last summary: ${lastReport?.summary ?? 'none'}.`,
+    };
+  }
+
+  /**
+   * Publishes a drafted candidate. The artifact is only promoted to the
+   * providers root when the approval gate authorizes it, and the previous
+   * version is archived so the change stays reversible.
+   */
+  public async activateAuthoredProvider(input: {
+    providerId: string;
+    approvalId: string;
+    pluginDir?: string;
+  }): Promise<ProviderAuthoringResult> {
+    const providerId = String(input.providerId || '').trim().toLowerCase();
+    const pluginDir = input.pluginDir
+      ? path.resolve(input.pluginDir)
+      : path.join(defaultProvidersRoot(), providerId);
+    const providersScanRoot = path.dirname(pluginDir);
+    const stagingRoot = path.join(providersScanRoot, '.authoring', providerId);
+    const candidateDir = path.join(stagingRoot, 'candidate');
+
+    if (!this.approval) {
+      throw new Error(
+        `Provider "${providerId}" cannot be activated: no approval port is bound. ` +
+        `Wire the unified approval harness at the composition root.`,
+      );
+    }
+    if (!this.approval.isApproved(input.approvalId)) {
+      throw new Error(
+        `Provider "${providerId}" cannot be activated: approval "${input.approvalId}" was not granted.`,
+      );
+    }
+    if (!fs.existsSync(path.join(candidateDir, 'manifest.json'))) {
+      throw new Error(`Provider "${providerId}" has no drafted artifact to activate.`);
+    }
+
+    const previousDir = path.join(stagingRoot, 'previous');
+    fs.rmSync(previousDir, { recursive: true, force: true });
+    if (fs.existsSync(pluginDir)) {
+      fs.mkdirSync(previousDir, { recursive: true });
+      for (const entry of fs.readdirSync(pluginDir)) {
+        fs.cpSync(path.join(pluginDir, entry), path.join(previousDir, entry), { recursive: true });
+      }
+    }
+
+    fs.rmSync(pluginDir, { recursive: true, force: true });
+    fs.mkdirSync(pluginDir, { recursive: true });
+    for (const entry of fs.readdirSync(candidateDir)) {
+      fs.cpSync(path.join(candidateDir, entry), path.join(pluginDir, entry), { recursive: true });
+    }
+
+    await loadDiskProviderPlugins(providersScanRoot).catch(() => undefined);
+
+    return {
+      providerId,
+      outcome: 'registered',
+      pluginDir,
+      candidateDir,
+      manifestPath: path.join(pluginDir, 'manifest.json'),
+      entrypointPath: path.join(pluginDir, 'index.cjs'),
+      registered: true,
+      harnessReport: null,
+      approvalId: input.approvalId,
+      message: `Provider "${providerId}" published after approval "${input.approvalId}".`,
+    };
+  }
+
+  /**
+   * Restores the archived version of a published provider. Fail-closed: when
+   * no archived version exists the current artifact is left untouched.
+   */
+  public async rollbackAuthoredProvider(input: {
+    providerId: string;
+    pluginDir?: string;
+  }): Promise<ProviderAuthoringResult> {
+    const providerId = String(input.providerId || '').trim().toLowerCase();
+    const pluginDir = input.pluginDir
+      ? path.resolve(input.pluginDir)
+      : path.join(defaultProvidersRoot(), providerId);
+    const providersScanRoot = path.dirname(pluginDir);
+    const previousDir = path.join(providersScanRoot, '.authoring', providerId, 'previous');
+
+    if (!fs.existsSync(path.join(previousDir, 'manifest.json'))) {
+      throw new Error(`Provider "${providerId}" has no archived version to roll back to.`);
+    }
+
+    fs.rmSync(pluginDir, { recursive: true, force: true });
+    fs.mkdirSync(pluginDir, { recursive: true });
+    for (const entry of fs.readdirSync(previousDir)) {
+      fs.cpSync(path.join(previousDir, entry), path.join(pluginDir, entry), { recursive: true });
+    }
+
+    await loadDiskProviderPlugins(providersScanRoot).catch(() => undefined);
+
+    return {
+      providerId,
+      outcome: 'registered',
+      pluginDir,
+      candidateDir: path.join(providersScanRoot, '.authoring', providerId, 'candidate'),
+      manifestPath: path.join(pluginDir, 'manifest.json'),
+      entrypointPath: path.join(pluginDir, 'index.cjs'),
+      registered: true,
+      harnessReport: null,
+      message: `Provider "${providerId}" rolled back to the archived version.`,
     };
   }
 
@@ -298,11 +441,16 @@ export class ProviderAuthoringService {
     }
   }
 
-  private finalize(args: {
+  /**
+   * Writes the drafted artifact into the candidate directory and opens the
+   * approval decision window. Nothing is published here: the candidate waits
+   * for an operator decision, and `activateAuthoredProvider` publishes it.
+   */
+  private draft(args: {
     providerId: string;
     label?: string;
     pluginDir: string;
-    providersScanRoot: string;
+    stagingRoot: string;
     modulePath: string;
     manifest: { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown };
     apiKeyEnv: string;
@@ -310,9 +458,11 @@ export class ProviderAuthoringService {
     docsHash: string | null;
     history: ProviderAuthoringIterationLog[];
     report: UniversalContractHarnessReport;
+    sessionId?: string;
   }): ProviderAuthoringResult {
-    fs.rmSync(args.pluginDir, { recursive: true, force: true });
-    fs.mkdirSync(args.pluginDir, { recursive: true });
+    const candidateDir = path.join(args.stagingRoot, 'candidate');
+    fs.rmSync(candidateDir, { recursive: true, force: true });
+    fs.mkdirSync(candidateDir, { recursive: true });
 
     const manifestContent = {
       id: args.providerId,
@@ -324,10 +474,10 @@ export class ProviderAuthoringService {
       authType: 'api_key',
       main: 'index.cjs',
     };
-    const manifestPath = path.join(args.pluginDir, 'manifest.json');
+    const manifestPath = path.join(candidateDir, 'manifest.json');
     fs.writeFileSync(manifestPath, JSON.stringify(manifestContent, null, 2) + '\n', 'utf8');
 
-    const entrypointPath = path.join(args.pluginDir, 'index.cjs');
+    const entrypointPath = path.join(candidateDir, 'index.cjs');
     fs.copyFileSync(args.modulePath, entrypointPath);
 
     const receipt: ProviderAuthoringReceipt = {
@@ -340,24 +490,35 @@ export class ProviderAuthoringService {
       docsHash: args.docsHash,
       iterations: args.history,
       finalObservation: 'okCompatible',
-      pluginDir: args.pluginDir,
+      pluginDir: candidateDir,
       authoredBy: 'zavorth-agent',
     };
-    fs.writeFileSync(path.join(args.pluginDir, 'authoring-receipt.json'), JSON.stringify(receipt, null, 2), 'utf8');
+    fs.writeFileSync(path.join(candidateDir, 'authoring-receipt.json'), JSON.stringify(receipt, null, 2), 'utf8');
 
-    const authoringRoot = path.join(args.providersScanRoot, '.authoring');
-    fs.rmSync(authoringRoot, { recursive: true, force: true });
-
-    void loadDiskProviderPlugins(args.providersScanRoot).catch(() => undefined);
+    const approvalId = this.approval
+      ? this.approval.requestApproval({
+        providerId: args.providerId,
+        reason: `Publish the agent-authored provider "${args.providerId}" (harness ${args.report.passedCount} checks passed).`,
+        riskLevel: 'high',
+        ...(args.sessionId ? { sessionId: args.sessionId } : {}),
+      })
+      : undefined;
 
     return {
       providerId: args.providerId,
+      outcome: 'awaiting_approval',
       pluginDir: args.pluginDir,
+      candidateDir,
       manifestPath,
       entrypointPath,
-      registered: true,
+      registered: false,
       harnessReport: args.report,
-      message: `Provider authoring completed and registered via Door 3 (${args.history.length} iteration(s), harness ${args.report.passedCount} checks passed).`,
+      ...(approvalId ? { approvalId } : {}),
+      message: approvalId
+        ? `Provider "${args.providerId}" drafted and verified (harness ${args.report.passedCount} checks passed). ` +
+          `Approval "${approvalId}" is required before it is published.`
+        : `Provider "${args.providerId}" drafted and verified (harness ${args.report.passedCount} checks passed). ` +
+          `No approval port is bound, so the artifact stays unpublished.`,
     };
   }
 }

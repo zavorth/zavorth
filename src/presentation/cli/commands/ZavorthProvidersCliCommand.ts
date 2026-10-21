@@ -19,6 +19,7 @@ import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthC
 import { ProviderInterviewService } from '../../../domain/providers/infrastructure/interview/ProviderInterviewService.js';
 import { TerminalInterviewRenderer } from '../../../domain/providers/infrastructure/interview/TerminalInterviewRenderer.js';
 import { ProviderAuthoringService } from '../../../domain/providers/infrastructure/authoring/ProviderAuthoringService.js';
+import { createProviderAuthoringApprovalPort } from '../../../shared/infrastructure/providers/ProviderAuthoringApprovalAdapter.js';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { loadZavorthYaml } from '../../../config/zavorthYaml.js';
 import { ProviderSecretMigrationService } from '../../../domain/providers/infrastructure/migration/ProviderSecretMigrationService.js';
@@ -244,7 +245,49 @@ export async function handleZavorthProvidersCliCommand(params: {
   }
 
   // 3. zavorth provider author <id> --base-url <url> --api-key-env <ENV> --docs-file <path> [--model <model>] [--max-iterations <n>]
+  //    zavorth provider author approve <id> --approval <id>
+  //    zavorth provider author rollback <id>
   if (subCommand === 'author') {
+    const authorAction = (args[1] || '').trim().toLowerCase();
+    const approvalPort = createProviderAuthoringApprovalPort();
+
+    if (authorAction === 'approve' || authorAction === 'rollback') {
+      const targetProviderId = (args[2] || '').trim().toLowerCase();
+      if (!targetProviderId) {
+        writer.line(TerminalTheme.colors.error(`Error: provider ID is required. Example: zavorth provider author ${authorAction} my-api`));
+        return { ok: false, handled: true, output: [], error: 'Missing provider ID' };
+      }
+      const authoringService = new ProviderAuthoringService({ approval: approvalPort });
+      try {
+        if (authorAction === 'rollback') {
+          const rolled = await authoringService.rollbackAuthoredProvider({ providerId: targetProviderId });
+          writer.line(TerminalTheme.colors.success(rolled.message));
+          return { ok: true, handled: true, output: [rolled.message], error: null };
+        }
+        let approvalId = '';
+        for (let i = 3; i < args.length; i++) {
+          if (args[i] === '--approval' && args[i + 1]) {
+            approvalId = args[i + 1];
+            i++;
+          }
+        }
+        if (!approvalId) {
+          writer.line(TerminalTheme.colors.error('Error: --approval <id> is required to publish an authored provider.'));
+          return { ok: false, handled: true, output: [], error: 'Missing approval id' };
+        }
+        const activated = await authoringService.activateAuthoredProvider({
+          providerId: targetProviderId,
+          approvalId,
+        });
+        writer.line(TerminalTheme.colors.success(activated.message));
+        return { ok: true, handled: true, output: [activated.message], error: null };
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        writer.line(TerminalTheme.colors.error(message));
+        return { ok: false, handled: true, output: [], error: message };
+      }
+    }
+
     const providerId = (args[1] || '').trim().toLowerCase();
     if (!providerId) {
       writer.line(TerminalTheme.colors.error('Error: provider ID is required. Example: zavorth provider author my-api --base-url https://api.example.com --api-key-env MY_API_KEY --docs-file docs.md'));
@@ -299,6 +342,7 @@ export async function handleZavorthProvidersCliCommand(params: {
         const result = await authoringRuntime.chatDetailed(messages, undefined, { allowFallback: false });
         return result.response.content ?? '';
       },
+      approval: approvalPort,
     });
 
     const outcome = await authoringService.authorProvider({
@@ -308,24 +352,31 @@ export async function handleZavorthProvidersCliCommand(params: {
       defaultModel: authorModel || 'default',
       ...(authorDocs ? { docs: authorDocs } : {}),
       ...(authorMaxIterations > 0 ? { maxIterations: authorMaxIterations } : {}),
+      ...(flags.sessionId ? { sessionId: flags.sessionId } : {}),
     });
 
     if (flags.json) {
       writer.line(JSON.stringify(outcome, null, 2));
-      return { ok: outcome.registered, handled: true, output: [], error: outcome.registered ? null : outcome.message };
+      return {
+        ok: outcome.outcome !== 'failed',
+        handled: true,
+        output: [],
+        error: outcome.outcome === 'failed' ? outcome.message : null,
+      };
     }
 
-    if (outcome.registered) {
-      const successText = TerminalTheme.colors.success(
-        `Provider "${providerId}" authored, harness-verified and registered (${outcome.harnessReport?.passedCount ?? 0} checks passed, ${outcome.message}). Plugin dir: ${outcome.pluginDir}`,
-      );
-      writer.line(successText);
-      return { ok: true, handled: true, output: [successText], error: null };
+    if (outcome.outcome === 'failed') {
+      const failureText = TerminalTheme.colors.error(`Provider "${providerId}" was NOT drafted. ${outcome.message}`);
+      writer.line(failureText);
+      return { ok: false, handled: true, output: [failureText], error: outcome.message };
     }
 
-    const failureText = TerminalTheme.colors.error(`Provider "${providerId}" was NOT registered. ${outcome.message}`);
-    writer.line(failureText);
-    return { ok: false, handled: true, output: [failureText], error: outcome.message };
+    const draftText = TerminalTheme.colors.success(
+      `Provider "${providerId}" drafted and harness-verified (${outcome.harnessReport?.passedCount ?? 0} checks passed). ` +
+      `${outcome.message}`,
+    );
+    writer.line(draftText);
+    return { ok: true, handled: true, output: [draftText], error: null };
   }
 
   // 4. zavorth providers doctor <id> [--resume <token>]
