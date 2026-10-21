@@ -12,6 +12,7 @@ import { EmulatedToolCallingProviderDecorator } from './EmulatedToolCallingProvi
 import { getProviderPlugin } from '../plugin/ProviderPluginSeam.js';
 import { resolveImageInputMode } from '../vision/ImageInputRouter.js';
 import { getModelForProvider } from '../../../../config/sections/modelsConfig.js';
+import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
 import '../protocols/index.js';
 
 export interface RuntimeTarget {
@@ -64,6 +65,8 @@ export type ProviderFactoryCustomRegistration = {
   name: string;
   baseUrl: string;
   apiKeyEnv: string;
+  /** Vault reference of the provider credential (the durable pointer). */
+  secretRef?: string | null;
   defaultModel?: string | null;
   models?: string[];
 };
@@ -134,6 +137,7 @@ export class ProviderFactory {
       name: entry.name,
       baseUrl: entry.baseUrl || '',
       apiKeyEnv: entry.apiKeyEnv || entry.envKey || '',
+      secretRef: entry.secretRef || null,
       defaultModel: entry.defaultModel || null,
       models: entry.models?.length ? entry.models : undefined,
     };
@@ -181,7 +185,10 @@ export class ProviderFactory {
             providerName: entry.id,
             routeKind: 'custom_compatible',
             baseUrl: entry.baseUrl || '',
-            apiKey: entry.apiKeyEnv ? process.env[entry.apiKeyEnv] : undefined,
+            apiKey: ProviderCredentialResolver.resolve({
+              secretRef: entry.secretRef,
+              envKey: entry.apiKeyEnv,
+            }),
             modelName: entry.defaultModel || undefined,
           };
         }
@@ -258,7 +265,12 @@ export class ProviderFactory {
         modelName,
         runtimeSupported: true,
         adapterKind: 'openai_compatible',
-        apiKey: inputObj?.apiKey !== undefined ? inputObj.apiKey : (provider.apiKeyEnv ? process.env[provider.apiKeyEnv] : '') || '',
+        apiKey: inputObj?.apiKey !== undefined
+          ? inputObj.apiKey
+          : ProviderCredentialResolver.resolve({
+            secretRef: provider.secretRef,
+            envKey: provider.apiKeyEnv,
+          }),
         baseUrl: inputObj?.baseUrl || provider.baseUrl || '',
         firstClassProvider: false,
         genericCompatible: true,

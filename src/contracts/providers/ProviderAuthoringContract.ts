@@ -41,6 +41,8 @@ export type ProviderAuthoringReceipt = {
   providerId: string;
   baseUrl: string;
   apiKeyEnv: string | null;
+  /** Vault reference of the credential the plugin authenticates with. */
+  secretRef?: string;
   docsHash: string | null;
   iterations: ProviderAuthoringIterationLog[];
   finalObservation: ProbeObservation;

@@ -6,6 +6,24 @@ import type {
 } from '../../../../contracts/runtime/ProviderControlPlaneOpsPort.js';
 
 type ProviderSecretStoreModule = typeof import('./ProviderSecretStore.js');
+type ProviderConfigModule = typeof import('./ProviderConfigService.js');
+
+/**
+ * Lazy loader for the provider config store. Same reasoning as the secret
+ * store loader: the file sits inside the ops bridge dependency graph, so the
+ * dependency is resolved through the legacy `src/services` shim and never
+ * routed back through the ops accessor (that would close a runtime cycle).
+ */
+function loadProviderConfigService(): ProviderConfigModule['ProviderConfigService'] {
+  const dynamicRequire: NodeRequire | undefined = typeof require !== 'undefined'
+    ? require
+    : (globalThis as { require?: NodeRequire }).require;
+  if (typeof dynamicRequire !== 'function') {
+    throw new Error('Provider config store is unavailable: the services root could not be loaded in this process.');
+  }
+  return (dynamicRequire('../../../../services/ProviderConfigService.js') as ProviderConfigModule)
+    .ProviderConfigService;
+}
 
 /**
  * Lazy loader for the local encrypted provider secret store. This file sits
@@ -59,12 +77,13 @@ export class ProviderRuntimeClientFactory {
   public async createInvoker(resolved: ResolvedProviderRuntime): Promise<ProviderRuntimeInvoker> {
     let rawKey: string | null = null;
 
-    // Resolve the secret inside the backend boundary. The vault is keyed by
-    // the secret reference — the provider id is NOT a secret reference, so
-    // passing it here would silently resolve to "no credential".
-    if (resolved.secretRef) {
+    // Resolve the secret inside the backend boundary. The selection result
+    // carries no credential material, so the vault reference is looked up
+    // here, at the boundary that needs the key.
+    const secretRef = await this.resolveSecretRef(resolved.providerId);
+    if (secretRef) {
       const store = loadLocalEncryptedProviderSecretStore().getInstance();
-      rawKey = await store.getSecret(resolved.secretRef);
+      rawKey = await store.getSecret(secretRef);
     }
 
     // Return an opaque invoker that keeps the key safely in its closure
@@ -76,6 +95,15 @@ export class ProviderRuntimeClientFactory {
         }
       }
     };
+  }
+
+  private async resolveSecretRef(providerId: string): Promise<string | null> {
+    if (!providerId) {
+      return null;
+    }
+    const providers = await loadProviderConfigService().getInstance().getProviders();
+    const provider = providers.find((candidate) => candidate.providerId === providerId);
+    return provider?.secretRef ?? null;
   }
 
   private async executeSafeRequest(resolved: ResolvedProviderRuntime, apiKey: string | null, request: SanitizedProviderInvocationRequest): Promise<ProviderInvocationResult> {

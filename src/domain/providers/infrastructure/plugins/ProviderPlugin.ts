@@ -12,6 +12,11 @@ export interface ProviderPluginDeclaration {
   aliases?: string[];
   description?: string;
   envVars?: string[];
+  /**
+   * Vault reference of the plugin credential. It is the durable pointer; the
+   * env var names stay as the fallback for externally provisioned secrets.
+   */
+  secretRef?: string;
   baseUrl?: string;
   authType?: 'api_key' | 'oauth' | 'aws_credentials' | 'none';
   defaultModel?: string;

@@ -45,6 +45,11 @@ export type ProviderPluginMetadata = {
    * a local or credential-free provider — the route carries an empty ref.
    */
   credentialEnv: string | null;
+  /**
+   * Vault reference of the plugin credential (the durable pointer). When
+   * present it outranks the environment variable at resolution time.
+   */
+  secretRef?: string | null;
   defaultModel: string;
   /** Capability overrides the resolver honors verbatim. */
   capabilities?: ProviderPluginCapabilities;
@@ -93,6 +98,7 @@ class ProviderPluginRegistry {
       name: plugin.metadata.label || id,
       baseUrl: plugin.metadata.baseUrl || '',
       apiKeyEnv: plugin.metadata.credentialEnv || '',
+      secretRef: plugin.metadata.secretRef || null,
       defaultModel: plugin.metadata.defaultModel,
     });
   }

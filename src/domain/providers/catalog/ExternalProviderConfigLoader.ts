@@ -8,9 +8,11 @@
  *
  * Each declaration becomes an in-process custom provider plus in-memory catalog
  * models. The config file is the source of truth: declarations are re-read on
- * every bootstrap and never persisted elsewhere. Inline API keys stay
- * process-local and are never logged; when a declaration omits the key, the
- * runtime resolves `<ID>_API_KEY` from the environment at invocation time.
+ * every bootstrap and never persisted elsewhere. An inline API key is moved
+ * into the credential store and replaced by its reference — the plaintext never
+ * reaches the catalog, the process environment or the logs. When a declaration
+ * omits the key, the runtime resolves `<ID>_API_KEY` from the environment at
+ * invocation time.
  *
  * Additional config directories can be declared by the operator through
  * ZAVORTH_PROVIDER_CONFIG_PATHS (path-list). Nothing outside the project root
@@ -41,6 +43,15 @@ export type ExternalProviderConfigLoadResult = {
   registered: string[];
   skipped: string[];
   errors: string[];
+};
+
+/**
+ * Credential custody port: the loader stores a plaintext declaration key and
+ * keeps only the reference. The catalog layer never depends on the vault
+ * implementation — the composition root wires it.
+ */
+export type ExternalProviderCredentialStore = {
+  storeSecret(providerId: string, apiKey: string): Promise<string>;
 };
 
 const CONFIG_FILE_NAME = 'zavorth.json' as const;
@@ -81,11 +92,17 @@ function readConfigFile(projectRoot: string): { file: string; data: ExternalProv
 }
 
 export class ExternalProviderConfigLoader {
+  private readonly credentialStore: ExternalProviderCredentialStore | null;
+
+  constructor(credentialStore: ExternalProviderCredentialStore | null = null) {
+    this.credentialStore = credentialStore;
+  }
+
   /**
    * Loads and registers custom provider declarations. Idempotent per process:
    * providers already present in the custom registry are skipped.
    */
-  public load(projectRoot: string): ExternalProviderConfigLoadResult {
+  public async load(projectRoot: string): Promise<ExternalProviderConfigLoadResult> {
     const result: ExternalProviderConfigLoadResult = {
       configFile: null,
       registered: [],
@@ -117,10 +134,12 @@ export class ExternalProviderConfigLoader {
         // The config file is the source of truth: a declaration refreshes a
         // stale persisted entry instead of being skipped by it.
         if (existingIds.has(id)) {
+          const credential = await this.resolveCredential(id, entry);
           const updated = ProviderFactory.updateCustomProvider(id, {
             name: rawId,
             baseUrl: entry.options.baseURL,
-            apiKeyEnv: this.resolveApiKeyEnv(id, entry),
+            apiKeyEnv: credential.apiKeyEnv,
+            secretRef: credential.secretRef,
             defaultModel: defaultModel ?? null,
             models: models.length > 0 ? models : undefined,
           });
@@ -133,11 +152,13 @@ export class ExternalProviderConfigLoader {
           continue;
         }
 
+        const credential = await this.resolveCredential(id, entry);
         const registered = ProviderFactory.registerEphemeralCustomProvider({
           id,
           name: rawId,
           baseUrl: entry.options.baseURL,
-          apiKeyEnv: this.resolveApiKeyEnv(id, entry),
+          apiKeyEnv: credential.apiKeyEnv,
+          secretRef: credential.secretRef,
           defaultModel: defaultModel ?? null,
           models: models.length > 0 ? models : undefined,
         });
@@ -163,12 +184,29 @@ export class ExternalProviderConfigLoader {
     return result;
   }
 
-  private resolveApiKeyEnv(id: string, entry: ExternalProviderConfigEntry): string {
-    const envKey = `${id.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`;
-    if (entry.options?.apiKey && entry.options.apiKey.trim()) {
-      process.env[envKey] = entry.options.apiKey.trim();
+  /**
+   * Resolves the credential of an external declaration: a plaintext key in the
+   * declaration is moved into the vault and replaced by its reference. The
+   * environment variable stays as the documented fallback for operators who
+   * provision the secret outside Zavorth.
+   */
+  private async resolveCredential(
+    id: string,
+    entry: ExternalProviderConfigEntry,
+  ): Promise<{ apiKeyEnv: string; secretRef: string | null }> {
+    const apiKeyEnv = `${id.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`;
+    const plaintext = entry.options?.apiKey?.trim();
+    if (!plaintext) {
+      return { apiKeyEnv, secretRef: null };
     }
-    return envKey;
+    if (!this.credentialStore) {
+      throw new Error(
+        `Provider "${id}" declares an inline API key but no credential store is configured; ` +
+        `the key was not registered. Configure the credential store or provide ${apiKeyEnv}.`,
+      );
+    }
+    const secretRef = await this.credentialStore.storeSecret(id, plaintext);
+    return { apiKeyEnv, secretRef };
   }
 
   private registerCatalogModels(id: string, label: string, entry: ExternalProviderConfigEntry): void {

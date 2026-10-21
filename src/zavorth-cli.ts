@@ -41,7 +41,10 @@ void primeCliTranslations().catch(() => undefined);
 async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
   try {
     const { ExternalProviderConfigLoader } = await import('./domain/providers/catalog/ExternalProviderConfigLoader.js');
-    const loadResult = new ExternalProviderConfigLoader().load(process.cwd());
+    const { ProviderCredentialResolver } = await import('./domain/providers/application/services/ProviderCredentialResolver.js');
+    const loadResult = await new ExternalProviderConfigLoader({
+      storeSecret: (providerId: string, apiKey: string) => ProviderCredentialResolver.storeSecret(providerId, apiKey),
+    }).load(process.cwd());
     if (loadResult.errors.length > 0) {
       for (const message of loadResult.errors) {
         process.stderr.write(`[providers-config] ${message}\n`);

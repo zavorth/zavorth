@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 
 import {
   ProviderAuthoringBriefZod,
@@ -28,6 +28,7 @@ import {
 import type { ChatMessage } from '../../../../providers/ILlmProvider.js';
 import { UniversalProviderContractHarness, type UniversalContractHarnessReport } from '../../../../providers/harness/UniversalProviderContractHarness.js';
 import { loadDiskProviderPlugins } from '../../../../providers/plugins/PluginLoader.js';
+import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { spawnCommandSync } from '../../../../core/CommandSpawn.js';
 import { buildAuthoringMessages, extractAuthoredTypeScript } from './ProviderAuthoringPrompts.js';
@@ -38,6 +39,11 @@ export interface ProviderAuthoringInput {
   baseUrl: string;
   /** Raw secret for the probe (in-memory only). Never enters prompts, files or receipts. */
   apiKey?: string;
+  /**
+   * Vault reference of an already-stored credential. When present the raw key
+   * is never re-stored: the authoring loop reuses the durable pointer.
+   */
+  secretRef?: string;
   /** ENV variable name that holds the secret across restarts. Derived from the id when omitted. */
   apiKeyEnv?: string;
   defaultModel: string;
@@ -71,6 +77,9 @@ type AuthoredPluginShape = {
 };
 
 type AuthoredProviderLike = { name?: unknown; chat?: unknown };
+
+/** Loads the compiled plugin artifact (CommonJS) inside the current process. */
+const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'));
 
 function asAuthoredPlugin(
   value: unknown,
@@ -118,7 +127,16 @@ export class ProviderAuthoringService {
 
     const apiKeyEnv =
       input.apiKeyEnv || `${providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_KEY`;
+
+    // Credential custody: the vault reference is the durable pointer and the
+    // environment variable is the fallback. The raw key is stored once and
+    // never reaches the manifest, the receipt or the prompts.
+    const secretRef = input.secretRef
+      || (input.apiKey ? await ProviderCredentialResolver.storeSecret(providerId, input.apiKey) : undefined);
     if (input.apiKey && process.env[apiKeyEnv] === undefined) {
+      // Session-scoped fallback: the authored plugin reads the credential from
+      // the environment while the harness exercises it. The durable pointer is
+      // the vault reference above.
       process.env[apiKeyEnv] = input.apiKey;
     }
 
@@ -168,7 +186,7 @@ export class ProviderAuthoringService {
         continue;
       }
 
-      const modulePath = path.join(attemptDir, `iter-${iteration}.mjs`);
+      const modulePath = path.join(attemptDir, `iter-${iteration}.cjs`);
       fs.copyFileSync(gate.compiledPath, modulePath);
 
       const authored = await this.loadAuthoredProvider(modulePath);
@@ -208,6 +226,7 @@ export class ProviderAuthoringService {
         modulePath,
         manifest: authored.manifest,
         apiKeyEnv,
+        secretRef,
         docsHash,
         history,
         report,
@@ -219,7 +238,7 @@ export class ProviderAuthoringService {
       providerId,
       pluginDir,
       manifestPath: path.join(pluginDir, 'manifest.json'),
-      entrypointPath: path.join(pluginDir, 'index.mjs'),
+      entrypointPath: path.join(pluginDir, 'index.cjs'),
       registered: false,
       harnessReport: lastReport,
       message: `Authoring exhausted ${maxIterations} iteration(s) without a green harness. Last summary: ${lastReport?.summary ?? 'none'}.`,
@@ -235,8 +254,12 @@ export class ProviderAuthoringService {
       '--skipLibCheck',
       '--target',
       'es2022',
+      // CommonJS on purpose: the compiled plugin is loaded in-process by the
+      // contract harness, and `require` is the only module loader available in
+      // every runtime the authoring loop runs in (including the sandboxed test
+      // runtime, where a dynamic ESM import is not permitted).
       '--module',
-      'es2022',
+      'commonjs',
       '--outDir',
       outDir,
     ]);
@@ -256,7 +279,7 @@ export class ProviderAuthoringService {
   ): Promise<{ manifest: { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown }; provider: AuthoredProviderLike } | null> {
     let moduleNamespace: Record<string, unknown>;
     try {
-      moduleNamespace = (await import(pathToFileURL(modulePath).href)) as Record<string, unknown>;
+      moduleNamespace = nodeRequire(modulePath) as Record<string, unknown>;
     } catch {
       return null;
     }
@@ -283,6 +306,7 @@ export class ProviderAuthoringService {
     modulePath: string;
     manifest: { name?: unknown; envVars?: unknown; baseUrl?: unknown; defaultModel?: unknown };
     apiKeyEnv: string;
+    secretRef?: string;
     docsHash: string | null;
     history: ProviderAuthoringIterationLog[];
     report: UniversalContractHarnessReport;
@@ -294,15 +318,16 @@ export class ProviderAuthoringService {
       id: args.providerId,
       label: args.label ?? args.providerId,
       envVars: [args.apiKeyEnv],
+      ...(args.secretRef ? { secretRef: args.secretRef } : {}),
       baseUrl: args.manifest.baseUrl ?? undefined,
       defaultModel: (args.manifest.defaultModel as string | undefined) ?? undefined,
       authType: 'api_key',
-      main: 'index.mjs',
+      main: 'index.cjs',
     };
     const manifestPath = path.join(args.pluginDir, 'manifest.json');
     fs.writeFileSync(manifestPath, JSON.stringify(manifestContent, null, 2) + '\n', 'utf8');
 
-    const entrypointPath = path.join(args.pluginDir, 'index.mjs');
+    const entrypointPath = path.join(args.pluginDir, 'index.cjs');
     fs.copyFileSync(args.modulePath, entrypointPath);
 
     const receipt: ProviderAuthoringReceipt = {
@@ -311,6 +336,7 @@ export class ProviderAuthoringService {
       providerId: args.providerId,
       baseUrl: String(args.manifest.baseUrl ?? ''),
       apiKeyEnv: args.apiKeyEnv,
+      ...(args.secretRef ? { secretRef: args.secretRef } : {}),
       docsHash: args.docsHash,
       iterations: args.history,
       finalObservation: 'okCompatible',

@@ -357,8 +357,6 @@ export type ResolvedProviderRuntimeRoute = {
   capabilities: ProviderRuntimeCapability[];
   configured: boolean;
   runtimeReady: boolean;
-  /** Vault reference of the provider credential (never the provider id). */
-  secretRef?: string;
 };
 
 /** Mirror of `ProviderInvocationResult` from the provider runtime client factory. */

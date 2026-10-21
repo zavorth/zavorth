@@ -108,6 +108,7 @@ async function loadDiskProviderPlugins(
 
         const candidateFiles = [
           String(manifestRaw.main || ''),
+          'index.cjs',
           'index.js',
           'plugin.js',
           'dist/index.js',
@@ -159,6 +160,7 @@ async function loadDiskProviderPlugins(
         const defaultModel = String(metadata.defaultModel || manifestRaw.defaultModel || 'default');
         const baseUrl = (metadata.baseUrl || manifestRaw.baseUrl) ? String(metadata.baseUrl || manifestRaw.baseUrl) : null;
         const credentialEnv = (metadata.credentialEnv || manifestRaw.credentialEnv) ? String(metadata.credentialEnv || manifestRaw.credentialEnv) : null;
+        const secretRef = (metadata.secretRef || manifestRaw.secretRef) ? String(metadata.secretRef || manifestRaw.secretRef) : null;
         const rawProtocol = String(metadata.protocol || manifestRaw.protocol || 'openai_compatible');
         const protocol = toProviderProtocol(rawProtocol) ?? 'openai_compatible';
 
@@ -170,6 +172,7 @@ async function loadDiskProviderPlugins(
             protocol,
             baseUrl,
             credentialEnv,
+            secretRef,
             defaultModel,
           },
           createProvider: (ctx) => {
