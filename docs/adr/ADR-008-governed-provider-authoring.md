@@ -141,6 +141,33 @@ regardless of the nearest `package.json`.
 - The gate is fail-closed: an exhausted iteration budget produces no
   artifact.
 
+### 3b. The authored source is capability-checked before it runs
+
+An authored plugin may talk to one HTTP endpoint and read the credential
+environment variable. Anything that grants process authority — the
+filesystem, child processes, raw sockets, dynamic evaluation, process control,
+environment writes — is refused before the source is compiled or loaded. The
+violations are fed back to the agent, so a refusal is a repairable instruction
+rather than a dead end. The published artifact is additionally validated as a
+regular file inside the plugin directory, reusing the platform's own entrypoint
+guardrail.
+
+### 3c. One truth per concern across the provider registries
+
+The catalog owns the *connection* (base URL, credential reference, declared
+model); the database owns the *operational state* (enabled, whether a key is
+required, the model pin the control plane forces). The two are joined on read:
+a provider the operator registered in the catalog is visible to the runtime
+even when it was never persisted, and a persisted row that lost its credential
+reference recovers it from the catalog. Without the join the registries drift
+and a vault-backed provider is reported as credential-less.
+
+### 3d. The operator drives the lifecycle; the agent only drafts
+
+The universal command is operator-facing and covers the whole lifecycle
+(draft, list, approve, rollback). The runtime tool is agent-facing and may
+only draft: an agent can never approve its own artifact.
+
 ### 4. Activation is reversible
 
 - The previous artifact of a provider is archived, not deleted, and
