@@ -15,6 +15,7 @@ import {
   createLegacyAwareLocalizationService,
   getLegacyEnglishNamespaces,
 } from '../services/localization/legacySupport.js';
+import { applyPersistedSectionOverlay } from '../services/localization/persistedSectionOverlay.js';
 
 const BASE: SupportedLocale = DEFAULT_LOCALE;
 
@@ -31,16 +32,33 @@ const BASE: SupportedLocale = DEFAULT_LOCALE;
 export class ZavorthI18nService {
   private locale: SupportedLocale = BASE;
   private readonly localization: ZavorthLocalizationService;
+  private readonly overlayOptions: { storageDir?: string };
 
   constructor(runtime: I18nRuntime = {}) {
     this.localization = createLegacyAwareLocalizationService();
     this.locale = normalizeLocale(
       runtime.config?.zavorthLocale || runtime.locale,
     );
+    this.overlayOptions = {};
+    this.applyPersistedTranslations(this.locale);
   }
 
   setLocale(locale: string): void {
     this.locale = normalizeLocale(locale);
+    this.applyPersistedTranslations(this.locale);
+  }
+
+  /**
+   * Layers the sections the translation pipeline persisted for this locale
+   * over the curated catalog. Curated copy always wins; the persisted
+   * translation only fills the paths the locale does not carry yet.
+   */
+  private applyPersistedTranslations(locale: string): void {
+    try {
+      applyPersistedSectionOverlay(this.localization, locale, this.overlayOptions);
+    } catch {
+      // A missing or unreadable overlay degrades to the curated catalog.
+    }
   }
 
   getLocale(): SupportedLocale {
