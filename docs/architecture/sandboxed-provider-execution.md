@@ -1,0 +1,247 @@
+# Sandboxed provider execution — decision record and plan
+
+Status: **proposed** (nothing implemented yet; phase 1 is the first commit).
+Scope: how a third-party or agent-authored provider plugin executes, given the
+platform already owns sandboxes, effects, posture and approvals.
+
+This document is the decision record (context, alternatives, decision,
+consequences, reversal cost) and the implementation plan. It is not an ADR
+file: an ADR would duplicate it.
+
+---
+
+## 1. Decision record
+
+### Context
+
+A provider plugin runs code inside the Zavorth process. The platform already
+guarantees a lot around that code — the effect model, the egress guard, the
+capability gate the authoring loop applies, the approval system, the remote
+mesh sandbox, the container runtime the platform manages — but the plugin
+itself executes with the authority of the process.
+
+The platform already has the vocabulary this needs, in two mirrored forms:
+
+| Concern | Local form | Remote form |
+|---|---|---|
+| What an action touches | `Effect` (reads, writes, deletes, `networkEgress`, `secretAccess`, `processSpawn`, `persistence`) | `RemoteMeshSideEffect` (filesystem-read/write, network-call, container-start, process-start) |
+| How risky it is | `EffectRiskLevel` (`safe`/`attention`/`danger`/`forbidden`) | `RemoteMeshRiskTier` (`level-0-readonly` … `level-4-prohibited`) |
+| Whether to ask the operator | `ApprovalPostureResolver` → `allow` / `requires_approval` / `blocked` | `RemoteMeshApprovalMode` (`not-required` … `blocked`) |
+| What the operator grants once | standing grant + lease (`activeLease` in the posture input) | `RemoteActionPolicyDecision` (`allowed` / `requires-approval` / `denied`) |
+| Where it runs | this process | a node with an `authorityBoundary` (no sudo, no freeform shell, no wide home access) |
+
+Two consequences matter for the plan:
+
+- **The operator does not have to be asked repeatedly.** The posture resolver
+  already answers `allow` (no prompt) from the risk level, the profile and the
+  autonomy level, and a standing grant turns that into a durable answer.
+  Isolation is what makes `allow` defensible: the narrower the box, the
+  smaller the risk that needs a human.
+- **The sandbox is not one mechanism.** The platform can run a thing in this
+  process, in a child process, in a container, or on a remote node. A provider
+  plugin must not be welded to one of them.
+
+### Alternatives considered
+
+1. **Keep the plugin in-process and rely on the capability gate.** Rejected as
+   the only guarantee: the gate is a source scan, and a bypass in the runtime
+   (or in a dependency the plugin reaches) would grant process authority. It
+   stays, but it becomes the *specification* of the sandbox, not the sandbox.
+2. **Container-first** (every plugin in Docker). Rejected as the first step:
+   the plugin contract returns a live object, so isolation requires an RPC
+   proxy for every call and every streamed token; the latency and the
+   credential-injection story are the expensive parts, and they should be paid
+   once, after the cheaper isolation is measured.
+3. **Remote-mesh-first** (the plugin runs on another node). Rejected as the
+   default: a provider is on the request hot path; a network hop per token is
+   the wrong default for a local-first runtime. It stays as the answer for a
+   provider that must reach a private network or a machine with special
+   hardware.
+4. **Child-process first, then the others behind one port.** Chosen.
+
+### Decision
+
+Provider plugins execute behind a **`ProviderSandboxPort`**, with the
+capability profile declared by the plugin, enforced by the executor, and
+translated into the platform's own risk vocabulary so the existing approval
+system decides whether to ask the operator.
+
+- The plugin manifest declares a **capability profile** (`network-only` by
+  default) and, optionally, the egress targets it needs.
+- The profile is validated at publication (the capability gate becomes the
+  profile's specification) and enforced at runtime by the executor.
+- The profile maps to an `Effect` → `inferEffectRisk` → `ApprovalPostureResolver`,
+  so a narrow profile at the operator's autonomy level resolves to `allow`:
+  **no prompt**. Only a profile outside the ordinary (writes, processes,
+  secrets) asks once, and a standing grant makes that answer durable.
+- The first executor is the **child process** (the same pattern the authoring
+  verification already uses). The container and the remote node are additional
+  adapters of the same port.
+
+### Consequences
+
+**Positive**
+
+- A published plugin stops being able to touch the host: it is a narrow box.
+- The operator is asked less, not more: isolation replaces approval as the
+  primary security mechanism.
+- The executor is swappable: process → container → remote node, without
+  touching the provider domain.
+
+**Negative**
+
+- A sandboxed provider is reached through a proxy: every call and every
+  streamed token crosses a boundary. The latency cost must be measured, not
+  assumed.
+- The credential has to be handed to the sandbox instead of being read from
+  the environment by the plugin.
+- A local provider (`ollama`, LM Studio) talks to `127.0.0.1`: a strict
+  egress profile breaks it unless loopback is allowed for that profile.
+- The plugin contract gains a proxy form. First-party providers keep the
+  in-process form; only third-party and authored plugins go through the
+  proxy.
+
+### Cost to reverse
+
+| Decision | Cost |
+|---|---|
+| Profile declared in the manifest | Low. A manifest field; the profile is advisory until an executor enforces it. |
+| `ProviderSandboxPort` | Low. One port; the in-process adapter is the previous behaviour. |
+| Child-process executor as default for third-party plugins | Low. The port stays; the adapter swap is one line at the composition root. |
+| Container/remote adapters | Medium. Each needs the credential-injection and the egress story solved for that executor. |
+| Proxy form of the plugin contract | Medium to reverse (the proxy stays as an option), medium to keep (every sandboxed provider pays the hop). |
+
+---
+
+## 2. The capability profile
+
+Declared by the plugin (the authoring agent writes it from the documentation),
+validated at publication, enforced at runtime.
+
+```json
+{
+  "id": "my-api",
+  "sandbox": {
+    "profile": "network-only",
+    "egress": ["api.example.com"],
+    "allowLoopback": false
+  }
+}
+```
+
+| Profile | Allowed | Typical provider |
+|---|---|---|
+| `network-only` (default) | HTTPS egress to the declared hosts; no disk, no processes, no local network | a hosted API |
+| `network-and-files` | the above plus reads inside a declared directory | a provider that loads a local model file |
+| `trusted` | runs in-process, as today | a first-party or explicitly trusted plugin |
+
+The profile is not a new concept: it is the same vocabulary the platform
+already uses for actions, expressed for a long-lived plugin.
+
+---
+
+## 3. The port and the executors
+
+```ts
+export interface ProviderSandboxPort {
+  /** Executes one provider call and returns the response. */
+  chat(request: ProviderChatRequest): Promise<ProviderChatResponse>;
+  /** Executes one provider call and streams the events. */
+  stream(request: ProviderChatRequest): AsyncIterable<ProviderStreamEvent>;
+  /** The profile this sandbox enforces, for the operator-facing status. */
+  describe(): { profile: ProviderSandboxProfile; egress: readonly string[] };
+}
+```
+
+| Adapter | Isolation | Latency | When |
+|---|---|---|---|
+| `InProcessProviderSandbox` | none (today's behaviour) | zero | `trusted` profile |
+| `ChildProcessProviderSandbox` | process (crash, hang, memory) | one local hop | default for third-party/authored plugins |
+| `ContainerProviderSandbox` | process + filesystem + network namespace | one local hop + container startup | a plugin that needs a real box (Docker, already managed by the platform) |
+| `RemoteMeshProviderSandbox` | process + host boundary | one network hop | a plugin that must reach a private network or special hardware |
+
+The provider domain depends on the port only; the composition root picks the
+adapter from the profile.
+
+---
+
+## 4. Not asking the operator every time
+
+1. The profile is translated into an `Effect` (network egress to the declared
+   hosts, plus the reads/writes the profile allows).
+2. `inferEffectRisk` gives the level; `ApprovalPostureResolver` decides
+   `allow` / `requires_approval` / `blocked` from the level, the profile and
+   the operator's autonomy level.
+3. `allow` → no prompt at all. This is the normal case for a `network-only`
+   provider: a narrow box does not need a human.
+4. `requires_approval` → one card, and the operator's standing grant (the
+   lease the posture resolver already accepts) makes the answer durable. The
+   operator can also say "always allow this provider" once.
+
+No new prompt, no new approval flow: the platform's own machinery, with a
+narrower box making `allow` the common case.
+
+---
+
+## 5. Phases
+
+Each phase is one commit, independently reversible, with its own test strategy.
+
+| Phase | What | Tests | Risk |
+|---|---|---|---|
+| 1 | The profile in the manifest, validated at publication, surfaced in the status | unit: profile validation, manifest round-trip | low — no runtime change |
+| 2 | `ProviderSandboxPort` + the child-process executor for third-party plugins | contract: the same provider behaves the same in-process and sandboxed; streaming events arrive in order | medium — the plugin contract gains a proxy form |
+| 3 | The posture integration: profile → effect → risk → decision, plus the standing grant | contract: a narrow profile resolves `allow`; an out-of-profile one resolves `requires_approval` | low |
+| 4 (on demand) | The container and the remote-node adapters | contract: the same port, the same behaviour, a different executor | high — credential injection and egress per executor |
+
+Phase 2 has the one unknown that must be measured, not assumed: **the latency
+of the extra hop**, for a plain call and for a streamed response. If the
+streaming cost is unacceptable, the child-process executor stays the default
+and only the container adapter is offered for the plugins that need a real
+box.
+
+---
+
+## 6. Honest limits
+
+- The latency of the extra hop is **not measured yet**. Everything above says
+  "measure it" on purpose: a number here would be a guess.
+- A sandboxed provider cannot read a file the profile does not declare, and
+  cannot reach `127.0.0.1` unless the profile allows loopback. That is the
+  point, but it is a behaviour change for local providers.
+- The credential moves from "the plugin reads an environment variable" to "the
+  platform hands it to the sandbox". The plugin can no longer read it at
+  leisure; it receives it per call.
+- A sandboxed provider cannot be a first-party provider without work: the
+  first-party providers are in-process by design and stay that way.
+- The container and remote adapters need the credential and the egress solved
+  per executor; until then only the child-process executor is offered.
+
+---
+
+## 7. The challenge questions
+
+**A. Purpose** — 1) The real problem: a plugin is code with the authority of
+the process, and the operator is asked to approve things that a narrow box
+would make safe. 2) The requirement is questioned: the ask was "safety", and
+the naive answer (ask more) is wrong; the answer is "ask less, because the box
+is narrow". 3) The complexity is not premature: the port is one interface, and
+phase 1 is useful alone.
+**B. Extremes** — 4) One provider, one call. 5) A hosted API with streaming.
+6) A plugin that tries to escape: the child process dies, the report fails, the
+operator sees a failure, not a compromise. 7) 10x the calls: the hop is per
+call, so the latency scales linearly and the cost is the same as any other
+provider. 8) The container host is down: the fallback is the child-process
+executor, and the plugin degrades to that or fails loudly — never silently
+runs in-process. 9) A malformed profile: rejected at publication (Zod).
+10) Two calls to one sandboxed provider: the sandbox is per-plugin, not
+per-call; the executor serialises per plugin the way the publication lock does.
+**C. Coupling** — 11) Concrete dependencies: the container runtime and the
+remote node, both behind the port. 12) The port is the seam. 13) Swapping the
+executor changes one line at the composition root. 14) No single point of
+failure: the in-process executor still exists for trusted plugins.
+**D. Simplicity** — 15) The operator sees "Provider X — network only". 16) No
+configuration. 17) A non-technical user never sees the machinery.
+**E. Honesty** — 18) The limits are in section 6. 19) Nothing is hidden
+there. 20) One port, one manifest field, one decision mapping: the
+maintenance cost is the platform's existing vocabulary, not a new subsystem.
