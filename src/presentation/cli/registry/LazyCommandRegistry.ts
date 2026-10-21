@@ -64,6 +64,9 @@ export class LazyCommandRegistry {
       category: desc.category,
       jsonCapable: desc.jsonCapable,
       flags: desc.flags || [],
+      subcommands: desc.subcommands || [],
+      riskLevel: desc.riskLevel || 'safe_mutation',
+      requiresApproval: desc.requiresApproval === true,
     }));
   }
 
@@ -180,6 +183,7 @@ export class LazyCommandRegistry {
       summary: 'Manage model providers, catalogs, probes, live validation, and diagnostic interview.',
       category: 'ai',
       jsonCapable: true,
+      subcommands: ['list', 'add', 'doctor', 'author', 'secret'],
       flags: [
         { name: 'json', description: 'Machine-readable output', valueType: 'boolean' },
         { name: 'provider', description: 'Provider identifier', valueType: 'string' },

@@ -19,6 +19,8 @@ import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthC
 import { ProviderInterviewService } from '../../../domain/providers/infrastructure/interview/ProviderInterviewService.js';
 import { TerminalInterviewRenderer } from '../../../domain/providers/infrastructure/interview/TerminalInterviewRenderer.js';
 import { ProviderAuthoringService } from '../../../domain/providers/infrastructure/authoring/ProviderAuthoringService.js';
+import { buildProviderAuthoringApprovalCardSpec } from '../../../domain/providers/infrastructure/authoring/ProviderAuthoringApprovalCardSpec.js';
+import { ApprovalCardEngine } from '../../../domain/surface/application/approval-card/index.js';
 import { createProviderAuthoringApprovalPort } from '../../../shared/infrastructure/providers/ProviderAuthoringApprovalAdapter.js';
 import { LlmRuntimeService } from '../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { loadZavorthYaml } from '../../../config/zavorthYaml.js';
@@ -376,6 +378,24 @@ export async function handleZavorthProvidersCliCommand(params: {
       `${outcome.message}`,
     );
     writer.line(draftText);
+
+    if (outcome.approvalId) {
+      // The approval card is the platform's own presentation contract: the
+      // same card renders on every surface that receives this decision.
+      const cardSpec = buildProviderAuthoringApprovalCardSpec({
+        providerId,
+        reason: `Publish the agent-authored provider "${providerId}".`,
+        approvalId: outcome.approvalId,
+        harnessPassedCount: outcome.harnessReport?.passedCount ?? null,
+        harnessFailedCount: outcome.harnessReport?.failedCount ?? null,
+        candidateDir: outcome.candidateDir,
+        channel: 'cli',
+      });
+      if (cardSpec) {
+        const presentation = await new ApprovalCardEngine().render(cardSpec);
+        writer.line(presentation.text);
+      }
+    }
     return { ok: true, handled: true, output: [draftText], error: null };
   }
 

@@ -1,11 +1,27 @@
 # Provider Author — Audit & Elevation Plan
 
-Status: audit complete (code-proof based), elevation not yet implemented.
+Status: **audit complete, elevation implemented** (ADR-008;
+commits `93ab0e608`, `af3d559e8`, `eaa5cc794`).
 Scope: the `provider author` capability — the agent-authored provider plugin flow
 (`ProviderAuthoringService` + `zavorth provider author` + the interview's
 `delegate_authoring` path).
 
 Every verdict below is backed by a file:line citation in the current tree.
+
+---
+
+## 0. What was implemented
+
+| Step | Status | Where |
+|------|--------|-------|
+| Vault custody for every credential | **done** | `ProviderCredentialResolver`, `ProviderAuthoringService`, `ExternalProviderConfigLoader`, `ProviderFactory` |
+| Real contract gates (streaming, tool calling, catalog) | **done** | `UniversalProviderContractHarness.requireStreaming`, authoring loop no longer skips dimensions |
+| Approval before publish + rollback | **done** | `ProviderAuthoringService.draft/activateAuthoredProvider/rollbackAuthoredProvider`, `ProviderAuthoringApprovalAdapter` |
+| Slash command on every surface/channel | **done** | `ProviderAuthoringCommandDescriptor` (`/provider-author`, `/provider_author`) in the universal command registry |
+| LLM tool visibility | **done** | same descriptor → `CommandToToolAdapter` → `ToolGroupCatalog` (`provider_author`, risk `danger`, `approval-required`) |
+| Approval card on the surfaces | **done** | `ProviderAuthoringApprovalCardSpec` (same contract as the selfmod card) |
+| Desktop / dashboard authoring screen | **open** | the approval card and the slash command reach those surfaces; a dedicated authoring screen is not built |
+| Sandbox for the authored code | **open** | the artifact is still imported in-process; the approval gate is the current guarantee (ADR-008, alternative C) |
 
 ---
 
@@ -209,16 +225,15 @@ Ordered by dependency. Each step is independently shippable.
 resolved the credential with `store.getSecret(resolved.providerId)` — the
 provider **id** was passed where a vault **reference** is expected, so the lookup
 always resolved to "no credential" (and `openai` providers failed with
-`missing_key`). The reference now travels from `ProviderConfig.secretRef`
-(`src/domain/providers/application/services/ModelSelectionService.ts:165`)
-through `ResolvedProviderRuntime` / `ResolvedProviderRuntimeRoute` into the
-invoker. Covered by
-`tests/domain/providers/application/services/ProviderRuntimeClientFactory.test.ts`.
+`missing_key`). The factory now looks the vault reference up for the provider at
+the boundary that needs the key. The selection result stays free of credential
+material: `ResolvedProviderRuntime` and `ResolvedProviderRuntimeRoute` carry no
+secret reference, keeping receipts, routes and audit trails clean.
 
 The same audit surfaced a second gap: the module-level `getProviderSettings`
-(the runtime port / provider ladder / CLI doctor path) resolved env only, so a
-vault-backed provider would have been reported as credential-less. It now
-resolves persisted references too
+(the runtime port, the provider ladder and the CLI doctor path) resolved env
+only, so a vault-backed provider would have been reported as credential-less. It
+now resolves persisted references too
 (`src/shared/config/sections/providerConfig.ts:197-243`), while the boot-time
 snapshots stay env-only so the `config` <-> `Database` require cycle is not
 reopened.
