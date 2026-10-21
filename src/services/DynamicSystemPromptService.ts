@@ -11,9 +11,9 @@
 import {
   resolveSurfaceCapabilityContext,
   type SurfaceCapabilityContext,
-} from '../channels/capabilities/SurfaceCapabilityGate.js';
+} from '../domain/channels/application/capabilities/SurfaceCapabilityGate.js';
 import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/index.js';
-import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import type { ChannelCapabilityEvidenceStore } from '../domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import { softInjectPluginOsPrompt } from './PluginOsPromptInjectionService.js';
 import { SystemIntrospectionService } from './introspection/SystemIntrospectionService.js';
 import { logger } from '../logger.js';

@@ -2,15 +2,15 @@ import {
   projectDiscordSurfaceResponse,
   replyWithDiscordSurfaceResponse,
   extractDiscordApiSafeReplyOptions,
-} from '../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordSurfaceResponseSender.js';
+} from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordSurfaceResponseSender.js';
 import {
   resetPendingSurfaceApprovalIndexForTests,
   resolvePendingSurfaceApproval,
   resetSurfaceProjectionTelemetryForTests,
   listSurfaceProjectionTelemetry,
-} from '../../../../../src/domain/surface/application/surface-projection/index.js';
-import { resolveSurfaceProfileForChannel } from '../../../../../src/domain/surface/application/surface-affordance/index.js';
-import { buildAgentPermissionApprovalResponse } from '../../../../../src/services/permission/AgentPermissionApprovalPresentation.js';
+} from '../../../../../../src/domain/surface/application/surface-projection/index.js';
+import { resolveSurfaceProfileForChannel } from '../../../../../../src/domain/surface/application/surface-affordance/index.js';
+import { buildAgentPermissionApprovalResponse } from '../../../../../../src/services/permission/AgentPermissionApprovalPresentation.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

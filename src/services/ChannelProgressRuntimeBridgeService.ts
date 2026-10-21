@@ -1,4 +1,4 @@
-import type { CanonicalChannelPlatform } from '../channels/contracts/ChannelMessageContract.js';
+import type { CanonicalChannelPlatform } from '../domain/channels/domain/contracts/ChannelMessageContract.js';
 import type { ChannelProgressEvent, ChannelProgressStage } from '../contracts/ChannelProgressContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {

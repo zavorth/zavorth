@@ -3,8 +3,8 @@ import { ChannelPolicyManager } from '../../../../../src/domain/channels/applica
 import { DiscordGateway } from '../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordGateway';
 import { SlackGateway } from '../../../../../src/domain/channels/infrastructure/plugins/slack/SlackGateway';
 import { WhatsAppGateway } from '../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppGateway';
-import { SignalGateway } from '../../../../../src/gateways/channels/signal/SignalGateway';
-import { TeamsGateway } from '../../../../../src/gateways/channels/teams/TeamsGateway';
+import { SignalGateway } from '../../../../../src/domain/channels/infrastructure/plugins/signal/SignalGateway';
+import { TeamsGateway } from '../../../../../src/domain/channels/infrastructure/plugins/teams/TeamsGateway';
 import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/MatrixGateway';
 import { applyLiveGatewayWebhookCompat } from '../../../../../src/gateways/liveGatewayWebhookCompat';
 import { config } from '../../../../../src/config/index';

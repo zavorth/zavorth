@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { InstagramGateway } from '../../../../../../src/gateways/channels/instagram/InstagramGateway';
+import { InstagramGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/instagram/InstagramGateway';
 
 jest.mock('../../../../../../src/config/index.js', () => {
   const actualConfigModule = jest.requireActual('../../../../../../src/config/index.js') as Record<string, unknown>;

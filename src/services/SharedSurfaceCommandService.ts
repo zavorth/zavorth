@@ -3,7 +3,7 @@ import {
   ZavorthChannelActionService,
   type BroadcastCapableGateway,
 } from '../domain/channels/application/services/ZavorthChannelActionService.js';
-import type { ParsedCommand } from '../channels/commands/ChannelCommandParser.js';
+import type { ParsedCommand } from '../domain/channels/application/commands/ChannelCommandParser.js';
 import { isSharedSurfaceServiceCommandType } from './SharedSurfaceCommandContract.js';
 import {
   dispatchSharedSurfaceBuiltinCommand,

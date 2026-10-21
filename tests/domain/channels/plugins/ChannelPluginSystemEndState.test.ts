@@ -4,7 +4,7 @@ import path from 'path';
 /**
  * P8/S2 end-state structural gate — the laws of the final state, enforced:
  *
- * 1. `infrastructure/transports/` DOES NOT EXIST (channels became plugin
+ * 1. `infrastructure/plugins/` DOES NOT EXIST (channels became plugin
  *    packages under `infrastructure/plugins/`).
  * 2. The re-export shells `src/channels/` and `src/gateways/channels/` are
  *    GONE (consumers point at the real domain implementations).

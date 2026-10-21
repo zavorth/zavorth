@@ -155,8 +155,8 @@ describe('runtime capability consistency gate', () => {
   it('keeps neutral task services outside the channel directories', () => {
     expect(existsSync(join(process.cwd(), 'src/services/TaskSurfaceSecurityService.ts'))).toBe(true);
     expect(existsSync(join(process.cwd(), 'src/runtime/context/TaskWorkflowRouteOutcomeService.ts'))).toBe(true);
-    expect(existsSync(join(process.cwd(), 'src/gateways/channels/telegram/controllers/TelegramTaskSurfaceSecurityService.ts'))).toBe(false);
-    expect(existsSync(join(process.cwd(), 'src/gateways/channels/telegram/controllers/TelegramTaskWorkflowRouteOutcomeService.ts'))).toBe(false);
+    expect(existsSync(join(process.cwd(), 'src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskSurfaceSecurityService.ts'))).toBe(false);
+    expect(existsSync(join(process.cwd(), 'src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramTaskWorkflowRouteOutcomeService.ts'))).toBe(false);
   });
 
   it('declares the full operator surface token set in the container', () => {

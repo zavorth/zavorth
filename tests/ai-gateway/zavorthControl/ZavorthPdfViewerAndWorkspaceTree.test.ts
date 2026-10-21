@@ -119,7 +119,8 @@ describe('ZavorthControlDeveloperWorkspace File Tree & Git Colors (SPEC-001 Sect
     expect(workspaceSrc).toContain('agentReferencedFiles');
     expect(workspaceSrc).toContain('zv-workspace-tree-item--agent-referenced');
     expect(workspaceSrc).toContain('zv-workspace-tree-item__git-status');
-    expect(workspaceSrc).toContain("file.gitStatus === 'modified' ? 'M' : 'U'");
+    expect(workspaceSrc).toContain('zv-workspace-tree-item__git-status-dot');
+    expect(workspaceSrc).toContain("file.gitStatus === 'modified' ? 'Modified' : 'Untracked'");
   });
 
   it('provides resizable and collapsible Left Explorer pane', () => {

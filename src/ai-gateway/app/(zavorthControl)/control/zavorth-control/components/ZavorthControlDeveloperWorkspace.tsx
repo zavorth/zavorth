@@ -361,8 +361,10 @@ export function ZavorthControlDeveloperWorkspace({
         {file?.gitStatus && file.gitStatus !== 'unmodified' && (
           <span
             className={`zv-workspace-tree-item__git-status zv-workspace-tree-item__git-status--${file.gitStatus}`}
+            title={file.gitStatus === 'modified' ? 'Modified' : 'Untracked'}
+            aria-label={file.gitStatus === 'modified' ? 'Modified' : 'Untracked'}
           >
-            {file.gitStatus === 'modified' ? 'M' : 'U'}
+            <span className="zv-workspace-tree-item__git-status-dot" />
           </span>
         )}
       </div>
