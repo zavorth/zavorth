@@ -48,7 +48,8 @@ export interface ProviderAuthoringInput {
   secretRef?: string;
   /** ENV variable name that holds the secret across restarts. Derived from the id when omitted. */
   apiKeyEnv?: string;
-  defaultModel: string;
+  /** Model id used by the contract harness. Optional: the brief carries it only when declared. */
+  defaultModel?: string;
   docs?: string;
   exampleResponse?: string;
   /** Optional docs file read by the CLI. */
