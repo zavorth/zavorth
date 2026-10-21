@@ -30,7 +30,9 @@ import { UniversalProviderContractHarness, type UniversalContractHarnessReport }
 import { loadDiskProviderPlugins } from '../../../../providers/plugins/PluginLoader.js';
 import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
 import { inspectAuthoredProviderSource } from './ProviderAuthoringSourcePolicy.js';
+import { ProviderAuthoringPublicationLock } from './ProviderAuthoringPublicationLock.js';
 import { validatePluginEntrypointPath } from '../../../security/PluginEntrypointSecurity.js';
+import { logger } from '../../../../logger.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { spawnCommandSync } from '../../../../core/CommandSpawn.js';
 import { buildAuthoringMessages, extractAuthoredTypeScript } from './ProviderAuthoringPrompts.js';
@@ -373,7 +375,7 @@ export class ProviderAuthoringService {
       });
     }
 
-    fs.rmSync(stagingRoot, { recursive: true, force: true });
+    this.removeAttemptDirectories(stagingRoot);
     return {
       providerId,
       outcome: 'failed',
@@ -431,6 +433,12 @@ export class ProviderAuthoringService {
    * Publishes a drafted candidate. The artifact is only promoted to the
    * providers root when the approval gate authorizes it, and the previous
    * version is archived so the change stays reversible.
+   *
+   * The promotion is atomic: the new version is staged next to the target and
+   * swapped in with a rename, so a reader never observes a half-written
+   * plugin and a crash leaves the previous version in place. Publications of
+   * the same provider are serialized, so two approvals cannot interleave the
+   * archive and the promotion.
    */
   public async activateAuthoredProvider(input: {
     providerId: string;
@@ -460,45 +468,99 @@ export class ProviderAuthoringService {
       throw new Error(`Provider "${providerId}" has no drafted artifact to activate.`);
     }
 
-    // The published artifact must be a regular file inside the plugin
-    // directory: no symlink, no escape from the package root.
-    const entrypointViolation = validatePluginEntrypointPath(
-      pluginDir,
-      path.join(pluginDir, 'index.cjs'),
-    );
-    if (entrypointViolation) {
-      throw new Error(`Provider "${providerId}" cannot be activated: ${entrypointViolation}.`);
-    }
+    return ProviderAuthoringPublicationLock.runExclusive(providerId, async () => {
+      const previousDir = path.join(stagingRoot, 'previous');
+      this.restoreInterruptedPublication(providerId, pluginDir, previousDir);
 
-    const previousDir = path.join(stagingRoot, 'previous');
-    fs.rmSync(previousDir, { recursive: true, force: true });
-    if (fs.existsSync(pluginDir)) {
-      fs.mkdirSync(previousDir, { recursive: true });
-      for (const entry of fs.readdirSync(pluginDir)) {
-        fs.cpSync(path.join(pluginDir, entry), path.join(previousDir, entry), { recursive: true });
+      // The published artifact must be a regular file inside the plugin
+      // directory: no symlink, no escape from the package root.
+      const entrypointViolation = validatePluginEntrypointPath(
+        pluginDir,
+        path.join(pluginDir, 'index.cjs'),
+      );
+      if (entrypointViolation) {
+        throw new Error(`Provider "${providerId}" cannot be activated: ${entrypointViolation}.`);
       }
+
+      // 1. Stage the new version next to the target: same filesystem, so the
+      //    promotion below is an atomic rename.
+      const stagingDir = path.join(providersScanRoot, `.publish-${providerId}-${Date.now()}`);
+      fs.rmSync(stagingDir, { recursive: true, force: true });
+      fs.mkdirSync(stagingDir, { recursive: true });
+      try {
+        for (const entry of fs.readdirSync(candidateDir)) {
+          fs.cpSync(path.join(candidateDir, entry), path.join(stagingDir, entry), { recursive: true });
+        }
+
+        // 2. Archive the current version with a rename: the live directory
+        //    disappears in one atomic step.
+        fs.rmSync(previousDir, { recursive: true, force: true });
+        if (fs.existsSync(pluginDir)) {
+          fs.renameSync(pluginDir, previousDir);
+        }
+
+        // 3. Promote the staged version with a rename.
+        fs.renameSync(stagingDir, pluginDir);
+      } finally {
+        fs.rmSync(stagingDir, { recursive: true, force: true });
+      }
+
+      await loadDiskProviderPlugins(providersScanRoot).catch(() => undefined);
+
+      return {
+        providerId,
+        outcome: 'registered',
+        pluginDir,
+        candidateDir,
+        manifestPath: path.join(pluginDir, 'manifest.json'),
+        entrypointPath: path.join(pluginDir, 'index.cjs'),
+        registered: true,
+        harnessReport: null,
+        approvalId: input.approvalId,
+        message: `Provider "${providerId}" published after approval "${input.approvalId}".`,
+      };
+    });
+  }
+
+  /**
+   * Removes the staging directories of a failed drafting run.
+   *
+   * Only the attempt directories are removed: the staging root also holds the
+   * candidate and the archived version of an already published provider, and a
+   * failed draft must never destroy the rollback target.
+   */
+  private removeAttemptDirectories(stagingRoot: string): void {
+    if (!fs.existsSync(stagingRoot)) {
+      return;
     }
-
-    fs.rmSync(pluginDir, { recursive: true, force: true });
-    fs.mkdirSync(pluginDir, { recursive: true });
-    for (const entry of fs.readdirSync(candidateDir)) {
-      fs.cpSync(path.join(candidateDir, entry), path.join(pluginDir, entry), { recursive: true });
+    for (const entry of fs.readdirSync(stagingRoot)) {
+      if (!entry.startsWith('attempt-')) {
+        continue;
+      }
+      fs.rmSync(path.join(stagingRoot, entry), { recursive: true, force: true });
     }
+  }
 
-    await loadDiskProviderPlugins(providersScanRoot).catch(() => undefined);
-
-    return {
-      providerId,
-      outcome: 'registered',
-      pluginDir,
-      candidateDir,
-      manifestPath: path.join(pluginDir, 'manifest.json'),
-      entrypointPath: path.join(pluginDir, 'index.cjs'),
-      registered: true,
-      harnessReport: null,
-      approvalId: input.approvalId,
-      message: `Provider "${providerId}" published after approval "${input.approvalId}".`,
-    };
+  /**
+   * Recovers a publication that was interrupted between the archive and the
+   * promotion: the live directory is missing but the archived version is
+   * intact, so it is restored instead of leaving the provider uninstalled.
+   */
+  private restoreInterruptedPublication(
+    providerId: string,
+    pluginDir: string,
+    previousDir: string,
+  ): void {
+    if (fs.existsSync(pluginDir)) {
+      return;
+    }
+    if (!fs.existsSync(path.join(previousDir, 'manifest.json'))) {
+      return;
+    }
+    fs.renameSync(previousDir, pluginDir);
+    logger.warn(
+      `[ProviderAuthoring] Restored the archived version of provider "${providerId}" after an interrupted publication.`,
+    );
   }
 
   /**
@@ -520,25 +582,43 @@ export class ProviderAuthoringService {
       throw new Error(`Provider "${providerId}" has no archived version to roll back to.`);
     }
 
-    fs.rmSync(pluginDir, { recursive: true, force: true });
-    fs.mkdirSync(pluginDir, { recursive: true });
-    for (const entry of fs.readdirSync(previousDir)) {
-      fs.cpSync(path.join(previousDir, entry), path.join(pluginDir, entry), { recursive: true });
-    }
+    return ProviderAuthoringPublicationLock.runExclusive(providerId, async () => {
+      // Stage the archived version and swap it in with a rename, so the live
+      // directory is never half-written and a crash keeps the current version.
+      const stagingDir = path.join(providersScanRoot, `.rollback-${providerId}-${Date.now()}`);
+      fs.rmSync(stagingDir, { recursive: true, force: true });
+      fs.mkdirSync(stagingDir, { recursive: true });
+      try {
+        for (const entry of fs.readdirSync(previousDir)) {
+          fs.cpSync(path.join(previousDir, entry), path.join(stagingDir, entry), { recursive: true });
+        }
+        const discardedDir = path.join(providersScanRoot, `.discarded-${providerId}-${Date.now()}`);
+        const hadCurrent = fs.existsSync(pluginDir);
+        if (hadCurrent) {
+          fs.renameSync(pluginDir, discardedDir);
+        }
+        fs.renameSync(stagingDir, pluginDir);
+        if (hadCurrent) {
+          fs.rmSync(discardedDir, { recursive: true, force: true });
+        }
+      } finally {
+        fs.rmSync(stagingDir, { recursive: true, force: true });
+      }
 
-    await loadDiskProviderPlugins(providersScanRoot).catch(() => undefined);
+      await loadDiskProviderPlugins(providersScanRoot).catch(() => undefined);
 
-    return {
-      providerId,
-      outcome: 'registered',
-      pluginDir,
-      candidateDir: path.join(providersScanRoot, '.authoring', providerId, 'candidate'),
-      manifestPath: path.join(pluginDir, 'manifest.json'),
-      entrypointPath: path.join(pluginDir, 'index.cjs'),
-      registered: true,
-      harnessReport: null,
-      message: `Provider "${providerId}" rolled back to the archived version.`,
-    };
+      return {
+        providerId,
+        outcome: 'registered',
+        pluginDir,
+        candidateDir: path.join(providersScanRoot, '.authoring', providerId, 'candidate'),
+        manifestPath: path.join(pluginDir, 'manifest.json'),
+        entrypointPath: path.join(pluginDir, 'index.cjs'),
+        registered: true,
+        harnessReport: null,
+        message: `Provider "${providerId}" rolled back to the archived version.`,
+      };
+    });
   }
 
   private runStrictGate(sourcePath: string, outDir: string): { ok: true; compiledPath: string } | { ok: false; diagnostics: string } {

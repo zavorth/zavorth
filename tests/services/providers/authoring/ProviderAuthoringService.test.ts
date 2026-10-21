@@ -315,6 +315,140 @@ describe('ProviderAuthoringService', () => {
     delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
   }, 90_000);
 
+  it('keeps the rollback archive when a later draft fails', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const pluginDir = path.join(root, 'quirky-api');
+    const archivedDir = path.join(root, '.authoring', 'quirky-api', 'previous');
+    fs.mkdirSync(archivedDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(archivedDir, 'manifest.json'),
+      JSON.stringify({ id: 'quirky-api', main: 'index.cjs', version: 'archived-v1' }),
+      'utf8',
+    );
+
+    // A draft that never converges.
+    const service = new ProviderAuthoringService({
+      llmChat: async () => ({ source: '```ts\n' + goodSource('http://127.0.0.1:1', 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' }),
+    });
+    const result = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: 'http://127.0.0.1:1',
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: pluginDir,
+      maxIterations: 1,
+    });
+    expect(result.outcome).toBe('failed');
+
+    // The archived version is the rollback target: a failed draft must not
+    // destroy it.
+    expect(fs.existsSync(path.join(archivedDir, 'manifest.json'))).toBe(true);
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
+  it('serializes concurrent publications and keeps the rollback archive coherent', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const pluginDir = path.join(root, 'quirky-api');
+    fs.mkdirSync(pluginDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pluginDir, 'manifest.json'),
+      JSON.stringify({ id: 'quirky-api', main: 'index.cjs', version: 'published-v1' }),
+      'utf8',
+    );
+    fs.writeFileSync(path.join(pluginDir, 'index.cjs'), '// published v1\n', 'utf8');
+
+    const approval = makeFakeApprovalPort();
+    const service = new ProviderAuthoringService({
+      llmChat: async () => ({ source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' }),
+      approval: approval.port,
+    });
+
+    const drafted = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: pluginDir,
+    });
+    approval.grant(drafted.approvalId as string);
+
+    // Two approvals at the same time: the archive and the promotion must not
+    // interleave, so the rollback target stays the published version.
+    const [first, second] = await Promise.all([
+      service.activateAuthoredProvider({ providerId: 'quirky-api', approvalId: drafted.approvalId as string, pluginDir }),
+      service.activateAuthoredProvider({ providerId: 'quirky-api', approvalId: drafted.approvalId as string, pluginDir }),
+    ]);
+    expect(first.registered).toBe(true);
+    expect(second.registered).toBe(true);
+
+    // The live artifact is coherent.
+    const liveManifest = JSON.parse(fs.readFileSync(path.join(pluginDir, 'manifest.json'), 'utf8')) as { id: string };
+    expect(liveManifest.id).toBe('quirky-api');
+
+    // The rollback archive is a complete version, never a partial copy.
+    const archivedManifestPath = path.join(root, '.authoring', 'quirky-api', 'previous', 'manifest.json');
+    expect(fs.existsSync(archivedManifestPath)).toBe(true);
+    const archivedManifest = JSON.parse(fs.readFileSync(archivedManifestPath, 'utf8')) as { id: string };
+    expect(archivedManifest.id).toBe('quirky-api');
+
+    // No staging leftovers.
+    const leftovers = fs.readdirSync(root).filter((entry) => entry.startsWith('.publish-') || entry.startsWith('.rollback-'));
+    expect(leftovers).toEqual([]);
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
+  it('restores the archived version when a publication was interrupted', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const pluginDir = path.join(root, 'quirky-api');
+    // An interrupted publication: the live directory is gone, the archived
+    // version survived.
+    const archivedDir = path.join(root, '.authoring', 'quirky-api', 'previous');
+    fs.mkdirSync(archivedDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(archivedDir, 'manifest.json'),
+      JSON.stringify({ id: 'quirky-api', main: 'index.cjs', version: 'archived-v1' }),
+      'utf8',
+    );
+    fs.writeFileSync(path.join(archivedDir, 'index.cjs'), '// archived v1\n', 'utf8');
+    expect(fs.existsSync(pluginDir)).toBe(false);
+
+    const approval = makeFakeApprovalPort();
+    const service = new ProviderAuthoringService({
+      llmChat: async () => ({ source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' }),
+      approval: approval.port,
+    });
+
+    const drafted = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: pluginDir,
+    });
+    approval.grant(drafted.approvalId as string);
+
+    await service.activateAuthoredProvider({
+      providerId: 'quirky-api',
+      approvalId: drafted.approvalId as string,
+      pluginDir,
+    });
+
+    // The new version is live and the interrupted state left no gap.
+    expect(fs.existsSync(path.join(pluginDir, 'manifest.json'))).toBe(true);
+    const liveManifest = JSON.parse(fs.readFileSync(path.join(pluginDir, 'manifest.json'), 'utf8')) as { id: string };
+    expect(liveManifest.id).toBe('quirky-api');
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
   it('rolls back to the archived version when a published provider is replaced', async () => {
     process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
     const root = makeTempRoot();
