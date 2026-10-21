@@ -72,8 +72,12 @@ describe('DynamicModelCatalogService', () => {
   });
 
   it('should share one in-flight ensureFreshCatalog across concurrent callers', async () => {
-    const a = DynamicModelCatalogService.ensureFreshCatalog();
-    const b = DynamicModelCatalogService.ensureFreshCatalog();
+    const source: ModelCatalogSource = {
+      id: 'test-source',
+      fetchCatalog: async () => ({ providers: new Map(), modelCount: 0 }),
+    };
+    const a = DynamicModelCatalogService.ensureFreshCatalog({ source });
+    const b = DynamicModelCatalogService.ensureFreshCatalog({ source });
     expect(a).toBe(b);
     const [ra, rb] = await Promise.all([a, b]);
     expect(ra).toEqual(rb);

@@ -186,6 +186,8 @@ export interface LegacyDiagnosticsTranslations {
     routeCredential: string;
     routeCapabilities: string;
     routeEvidence: string;
+    evidenceItem: string;
+    evidenceItemExpires: string;
     providerPlugins: string;
     noneRegistered: string;
     pluginEntry: string;
@@ -203,7 +205,6 @@ export interface LegacyDiagnosticsTranslations {
     noTurnsYet: string;
     contextPressureEntry: string;
     compactionRecommended: string;
-    nextStep: string;
     fabricCircuitTransition: string;
     fabricFailoverProposed: string;
     fabricFailoverUnavailable: string;

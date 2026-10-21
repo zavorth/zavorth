@@ -335,7 +335,8 @@ export async function runZavorthCliLauncherCapabilityCommands(
       const { CatalogProviderIngestionService } = await import('../../domain/providers/catalog/CatalogProviderIngestionService.js');
       // An explicit sync request reads the catalog again: the freshness
       // window must not turn "sync now" into "report the cache I already have".
-      const syncResult = await DynamicModelCatalogService.ensureFreshCatalog({ force: true });
+      const { createDefaultModelCatalogSource } = await import('../../domain/providers/infrastructure/catalog/defaultModelCatalogSource.js');
+      const syncResult = await DynamicModelCatalogService.ensureFreshCatalog({ force: true, source: createDefaultModelCatalogSource() });
       const ingestion = new CatalogProviderIngestionService().ingestFromRemoteCatalog();
       if (restArgs.includes('--json')) {
         process.stdout.write(`${JSON.stringify({ sync: syncResult, ingestion }, null, 2)}\n`);

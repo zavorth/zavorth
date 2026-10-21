@@ -87,15 +87,15 @@ export function buildZavorthCliFailureReport(
   const composed = composeFailurePresentation(presentation, { locale: input.locale });
 
   const lines = [
-    `${failurePresentationLabel('whatHappened')}: ${composed.whatHappened}`,
-    `${failurePresentationLabel('likelyCause')}: ${composed.likelyCause}`,
-    `${failurePresentationLabel('nextStep')}: ${composed.nextStep}`,
+    `${failurePresentationLabel('whatHappened', { locale: input.locale })}: ${composed.whatHappened}`,
+    `${failurePresentationLabel('likelyCause', { locale: input.locale })}: ${composed.likelyCause}`,
+    `${failurePresentationLabel('nextStep', { locale: input.locale })}: ${composed.nextStep}`,
     ...(composed.tryCommands.length > 0
-      ? [`${failurePresentationLabel('try')}: ${composed.tryCommands.join(' | ')}`]
+      ? [`${failurePresentationLabel('try', { locale: input.locale })}: ${composed.tryCommands.join(' | ')}`]
       : []),
   ];
 
-  const resetsAtLine = composeResetsAtLine(presentation);
+  const resetsAtLine = composeResetsAtLine(presentation, { locale: input.locale });
   if (resetsAtLine) {
     lines.push(resetsAtLine);
   }
@@ -107,7 +107,7 @@ export function buildZavorthCliFailureReport(
   // Debug mode keeps the historical diagnostics affordance: the redacted,
   // capped first line of the underlying error (never a raw message).
   if (resolveDebugEnabled(input) && composed.details) {
-    lines.push(`${failurePresentationLabel('details')}: ${composed.details}`);
+    lines.push(`${failurePresentationLabel('details', { locale: input.locale })}: ${composed.details}`);
   }
 
   return { presentation, lines };

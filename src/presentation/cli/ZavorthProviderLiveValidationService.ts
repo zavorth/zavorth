@@ -1,5 +1,7 @@
 import fs from 'fs';
 import path from 'path';
+import { redactSensitiveText } from '../../security/SensitiveDataGuard.js';
+import { REDACTED_SECRET } from '../../domain/security/SecretRedactionService.js';
 import { ProviderFactory } from '../../providers/ProviderFactory.js';
 import type { ILlmProvider } from '../../providers/ILlmProvider.js';
 import {
@@ -315,14 +317,16 @@ async function withTimeout<T>(operation: () => Promise<T>, timeoutMs: number): P
   }
 }
 
+/**
+ * Masks a provider reply before it is shown: the secrets this check knows
+ * about (they are not in the environment yet) plus every generic secret
+ * pattern, delegated to the central redaction service so there is one list
+ * of secret patterns in the product.
+ */
 function sanitizeMessage(message: string, secrets: string[]): string {
   let output = String(message || '');
   for (const secret of secrets.filter(Boolean)) {
-    output = output.split(secret).join('[redacted]');
+    output = output.split(secret).join(REDACTED_SECRET);
   }
-  return output
-    .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, '[redacted]')
-    .replace(/\bhf_[A-Za-z0-9]{12,}\b/g, '[redacted]')
-    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted]')
-    .replace(/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{12,}\b/g, '[redacted]');
+  return redactSensitiveText(output);
 }

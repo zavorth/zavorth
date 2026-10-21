@@ -45,7 +45,7 @@ export type RemoteCatalogSyncResult = {
 
 export type RemoteCatalogSyncOptions = {
   /** Catalog source; the caller owns the choice of implementation. */
-  source?: ModelCatalogSource;
+  source: ModelCatalogSource;
   /** Cache file location; defaults to the user cache directory. */
   cachePath?: string;
   /** Freshness window in milliseconds; defaults to `CATALOG_FRESHNESS_MS`. */
@@ -59,12 +59,12 @@ export type RemoteCatalogSyncRequest = {
 };
 
 export class RemoteModelCatalogSyncService {
-  private readonly source?: ModelCatalogSource;
+  private readonly source: ModelCatalogSource;
   private readonly now: () => number;
   private readonly cachePathOverride?: string;
   private readonly freshnessWindowMs: number;
 
-  constructor(options: RemoteCatalogSyncOptions = {}) {
+  constructor(options: RemoteCatalogSyncOptions) {
     this.source = options.source;
     this.now = options.now ?? Date.now;
     this.cachePathOverride = options.cachePath;
@@ -94,17 +94,8 @@ export class RemoteModelCatalogSyncService {
       };
     }
 
-    const source = this.source ?? (await this.createDefaultSource());
-    if (!source) {
-      return {
-        status: 'failed',
-        providerCount: 0,
-        modelCount: 0,
-        durationMs: this.now() - startedAt,
-        error: 'No model catalog source is configured',
-        cachePath,
-      };
-    }
+    const source = this.source;
+
 
     try {
       const snapshot = await source.fetchCatalog();
@@ -138,20 +129,6 @@ export class RemoteModelCatalogSyncService {
         error: message,
         cachePath,
       };
-    }
-  }
-
-  /** Default source: the open models.dev catalog over HTTP. */
-  private async createDefaultSource(): Promise<ModelCatalogSource | null> {
-    try {
-      const { RemoteModelCatalogSource } = await import(
-        '../infrastructure/catalog/RemoteModelCatalogSource.js'
-      );
-      return new RemoteModelCatalogSource();
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      logger.warn('[RemoteModelCatalogSync] Default catalog source unavailable.', { error: message });
-      return null;
     }
   }
 

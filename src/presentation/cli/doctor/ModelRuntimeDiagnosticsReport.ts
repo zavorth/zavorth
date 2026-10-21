@@ -175,7 +175,17 @@ function renderRoute(
       })}`,
     ];
     const evidence = (snapshot.route.capabilityEvidence ?? [])
-      .map((entry) => `${entry.capability}=${String(entry.value)} (${entry.source}${entry.expiresAt ? `, until ${entry.expiresAt}` : ''})`)
+      .map((entry) => i18n.t(entry.expiresAt
+        ? 'diagnostics.modelRuntime.evidenceItemExpires'
+        : 'diagnostics.modelRuntime.evidenceItem', {
+        locale,
+        vars: {
+          capability: entry.capability,
+          value: String(entry.value),
+          source: entry.source,
+          date: entry.expiresAt ?? '',
+        },
+      }))
       .join('; ');
     if (evidence) {
       lines.push(`  ${i18n.t('diagnostics.modelRuntime.routeEvidence', { locale, vars: { evidence } })}`);

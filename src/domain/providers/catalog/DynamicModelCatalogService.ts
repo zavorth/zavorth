@@ -12,6 +12,7 @@ import type { VisionBillingRule, PageGeometry } from '../../../../src/domain/pro
 import type { ModelReasoningVariant } from './ModelReasoningVariantService.js';
 import { ModelReasoningVariantService } from './ModelReasoningVariantService.js';
 import { readModelCatalogCache } from './modelCatalogCacheEnvelope.js';
+import type { ModelCatalogSource } from './ModelCatalogSource.js';
 
 export interface ModelCost {
   input: number;
@@ -186,22 +187,35 @@ export class DynamicModelCatalogService {
    * existing cache intact. Concurrent callers share one in-flight sync.
    *
    * `force` bypasses the freshness window, so an explicit refresh request
-   * really reads the catalog instead of reporting the cache it already has.
+   * really reads the catalog instead of reporting the cache it already had.
    * A forced refresh waits for a running background sync to settle first, so
-   * the cache file is never written twice at the same time.
+   * the cache file is never written twice at the same time, and then holds
+   * the in-flight slot itself, so a concurrent caller joins it instead of
+   * opening a second download.
+   *
+   * The source is injected by the caller: the domain never decides where the
+   * catalog comes from.
    */
   static ensureFreshCatalog(
-    options: { force?: boolean } = {},
+    options: { force?: boolean; source: ModelCatalogSource },
   ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
     if (options.force) {
       const pending = this.freshCatalogInFlight;
       const settled = pending ? pending.then(() => undefined, () => undefined) : Promise.resolve();
-      return settled.then(() => this.runCatalogSync(true));
+      return settled.then(() => this.runExclusiveCatalogSync(options.source, true));
     }
     if (this.freshCatalogInFlight) {
       return this.freshCatalogInFlight;
     }
-    const inFlight = this.runCatalogSync(false);
+    return this.runExclusiveCatalogSync(options.source, false);
+  }
+
+  /** Runs one sync while holding the in-flight slot, so callers coalesce. */
+  private static runExclusiveCatalogSync(
+    source: ModelCatalogSource,
+    force: boolean,
+  ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+    const inFlight = this.runCatalogSync(source, force);
     this.freshCatalogInFlight = inFlight;
     const releaseSlot = (): void => {
       if (this.freshCatalogInFlight === inFlight) {
@@ -214,11 +228,12 @@ export class DynamicModelCatalogService {
 
   /** Runs one synchronization and reports its outcome; never throws. */
   private static async runCatalogSync(
+    source: ModelCatalogSource,
     force: boolean,
   ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
     try {
       const { RemoteModelCatalogSyncService } = await import('./RemoteModelCatalogSyncService.js');
-      const sync = new RemoteModelCatalogSyncService();
+      const sync = new RemoteModelCatalogSyncService({ source });
       const result = await sync.sync({ force });
       return {
         status: result.status,

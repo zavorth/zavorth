@@ -1,5 +1,6 @@
 import { logger } from '../../../../logger.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
+import { createDefaultModelCatalogSource } from './defaultModelCatalogSource.js';
 import { protocolModelCapabilities } from '../protocols/ModelCapabilities.js';
 
 export type VisionCapabilitySource =
@@ -72,7 +73,7 @@ function defaultLookupAttachment(
 }
 
 async function defaultRefreshCatalog(): Promise<void> {
-  await DynamicModelCatalogService.ensureFreshCatalog();
+  await DynamicModelCatalogService.ensureFreshCatalog({ source: createDefaultModelCatalogSource() });
 }
 
 /**
