@@ -12,6 +12,7 @@ export {
   getFirstClassProvidersSet,
   getLiveProviderDefaults,
   getModelForProvider,
+  findModelForProvider,
   getOpenAiCompatibleRouteIdsSet,
   loadZavorthYaml,
 } from '../shared/config/index.js';

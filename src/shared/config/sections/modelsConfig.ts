@@ -123,6 +123,28 @@ export function getModelForProvider(providerId: string, modelType: 'default' | '
   throw new ProviderModelRequiredError(normalized, toDeclaredModelKind(modelType));
 }
 
+/**
+ * Configured model of a provider, or null when none is declared.
+ *
+ * The selection path uses `getModelForProvider`, which fails loud when a
+ * provider has no model: a request must not silently run against a guessed
+ * model. Declarative surfaces (plugin manifests, catalog descriptors) need
+ * the opposite: they declare a fallback and must load without a configured
+ * workspace.
+ */
+export function findModelForProvider(
+  providerId: string,
+  modelType: 'default' | 'transcription' | 'voice' | 'vision' = 'default',
+): string | null {
+  const normalized = providerId.toLowerCase().trim();
+  const extraKeys = modelType === 'voice' && normalized === 'openai' ? ['OPENAI_TTS_MODEL'] : [];
+  const pin = resolveEnvModelPin(modelType, normalized, process.env, extraKeys);
+  if (pin) {
+    return pin;
+  }
+  return resolveDeclaredDefaultModel(normalized, toDeclaredModelKind(modelType));
+}
+
 export function getLiveProviderDefaults(family: string): LiveProviderDefaults {
   const normalized = String(family || '').trim().toLowerCase();
   const upper = normalized.toUpperCase();

@@ -1,6 +1,8 @@
 import { LocalLlamaProvider } from '../adapters/LocalLlamaProvider.js';
 import type { ProviderPlugin } from './ProviderPlugin.js';
-import { getModelForProvider } from '../../../../config/index.js';
+import { findModelForProvider } from '../../../../config/index.js';
+
+const ollamaDefaultModel = process.env.OLLAMA_MODEL || findModelForProvider('ollama') || 'llama3';
 
 const ollamaPlugin: ProviderPlugin = {
   manifest: {
@@ -9,11 +11,11 @@ const ollamaPlugin: ProviderPlugin = {
     description: 'Ollama (local models)',
     authType: 'none',
     baseUrl: 'http://localhost:11434/v1',
-    defaultModel: process.env.OLLAMA_MODEL || getModelForProvider('ollama'),
+    defaultModel: ollamaDefaultModel,
   },
   create: (target) => new LocalLlamaProvider({
     baseUrl: target.baseUrl || process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1',
-    modelName: target.modelName || process.env.OLLAMA_MODEL || getModelForProvider('ollama'),
+    modelName: target.modelName || ollamaDefaultModel,
   }),
 };
 

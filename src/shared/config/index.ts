@@ -6,6 +6,7 @@ export {
   getAnthropicRouteIdsSet,
   getOpenAiCompatibleRouteIdsSet,
   getModelForProvider,
+  findModelForProvider,
 } from './sections/modelsConfig';
 export type {
   LiveProviderFamily,
