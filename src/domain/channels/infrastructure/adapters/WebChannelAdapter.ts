@@ -1,8 +1,8 @@
-import { logger } from '../../../../../logger.js';
-import type { GatewayChannelAdapter } from '../../../../../gateways/GatewayChannelAdapter.js';
-import type { GatewayEventBus } from '../../../../../gateways/events/GatewayEventBus.js';
-import type { PublicApiRouter } from '../../../../../api/public/PublicApiRouter.js';
-import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
+import { logger } from '../../../../logger.js';
+import type { GatewayChannelAdapter } from '../../../../gateways/GatewayChannelAdapter.js';
+import type { GatewayEventBus } from '../../../../gateways/events/GatewayEventBus.js';
+import type { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
+import { getChannelSetupGuidanceRegistry } from '../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import { webSetupGuidance } from './webSetupGuidance.js';
 
 export class WebChannelAdapter implements GatewayChannelAdapter {

@@ -1068,6 +1068,74 @@ export const CHANNEL_COMMAND_CATALOG: CommandCatalogEntry[] = [
 
 export const KNOWN_COMMANDS = new Set(CHANNEL_COMMAND_CATALOG.map((entry) => `/${entry.command}`));
 
+/**
+ * Channel-local command declarations (P8/S2 residual closure) — the dynamic
+ * layer of THIS catalog. Plugins declare their own surface-scoped slash
+ * commands here (plugin → center direction, the only allowed one); the
+ * shared surface contract reads the aggregate to classify them as
+ * channel-local. A command that also exists in the static shared catalog
+ * keeps its shared entry — the merge happens at the contract layer.
+ */
+export interface ChannelLocalCommandBinding {
+  command: string;
+  description: string;
+}
+
+export interface ChannelLocalCommandRegistration {
+  /** The owning surface (channel id), e.g. 'telegram'. */
+  surface: string;
+  privateBindings?: readonly ChannelLocalCommandBinding[];
+  groupAdminBindings?: readonly ChannelLocalCommandBinding[];
+  bareCommands?: readonly string[];
+  bareCommandDescription?: string;
+}
+
+interface StoredChannelLocalCommand {
+  command: string;
+  description: string;
+  surface: string;
+}
+
+const channelLocalCommands: StoredChannelLocalCommand[] = [];
+
+function normalizeCommand(command: string): string {
+  return String(command || '').trim().toLowerCase();
+}
+
+/** Idempotent per (command, surface); the ORIGINAL command text is preserved. */
+export function declareChannelLocalCommands(registration: ChannelLocalCommandRegistration): number {
+  const surface = String(registration.surface || '').trim().toLowerCase();
+  if (!surface) {
+    throw new Error('declareChannelLocalCommands requires a surface id');
+  }
+  const seen = new Set(channelLocalCommands.map((entry) => `${normalizeCommand(entry.command)}@${entry.surface}`));
+  let added = 0;
+  const add = (command: string, description: string): void => {
+    const trimmed = String(command || '').trim();
+    const normalized = normalizeCommand(trimmed);
+    if (!normalized) return;
+    const key = `${normalized}@${surface}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    channelLocalCommands.push({ command: trimmed, description, surface });
+    added += 1;
+  };
+  for (const binding of registration.privateBindings ?? []) add(binding.command, binding.description);
+  for (const binding of registration.groupAdminBindings ?? []) add(binding.command, binding.description);
+  for (const command of registration.bareCommands ?? []) {
+    add(command, registration.bareCommandDescription ?? `${surface} command`);
+  }
+  return added;
+}
+
+export function listChannelLocalCommands(): readonly StoredChannelLocalCommand[] {
+  return channelLocalCommands.map((entry) => ({ ...entry }));
+}
+
+export function resetChannelLocalCommandsForTests(): void {
+  channelLocalCommands.length = 0;
+}
+
 export function resolveCommandAlias(commandType: string): string {
   return COMMAND_ALIASES[commandType] || commandType;
 }

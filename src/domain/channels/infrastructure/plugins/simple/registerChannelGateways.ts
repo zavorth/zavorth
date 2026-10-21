@@ -80,7 +80,7 @@ for (const spec of SIMPLE_PLUGINS) {
         credentials: spec.credentials ?? [],
       },
       module: {
-        createGateway: (options) => new (spec.GatewayClass as never)(options),
+        createGateway: (options) => new (spec.GatewayClass as new (...args: never[]) => unknown)(options as never),
         isConfigured: spec.isConfigured,
       },
     }),

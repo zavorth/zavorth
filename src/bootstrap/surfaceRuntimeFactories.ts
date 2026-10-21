@@ -253,7 +253,7 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
       sessionStoreService: resolver.get(ServiceTokens.GatewaySessionStoreService),
       sessionReadModelService: resolver.get(ServiceTokens.GatewaySessionReadModelService),
       channelRegistryService: resolver.get(ServiceTokens.GatewayChannelRegistryService),
-      surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher(),
+      surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as unknown as SharedSurfaceCommandServiceDeps['surfaceTaskDispatcher'],
     }));
   registerOnce(ServiceTokens.MemoryService, () => new MemoryService());
   registerOnce(ServiceTokens.GatewaySessionToolsService, (resolver) =>
@@ -381,10 +381,10 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
     }));
 }
 
-function resolveSharedPermissionService(botGateway: BotGateway) {
+function resolveSharedPermissionService(botGateway: IBotGateway): PermissionService {
   return ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
-    ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
-    : botGateway.getPermissionService();
+    ? (ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService) as PermissionService)
+    : (botGateway.getPermissionService() as PermissionService);
 }
 
 /**
@@ -450,13 +450,13 @@ function sharedSurfaceCommandDeps(
     permissionService: resolveSharedPermissionService(botGateway),
     taskApprovalController: botGateway.getPermissionController() as unknown as SharedSurfaceCommandServiceDeps['taskApprovalController'],
     taskExecutionController: botGateway.getExecutionController() as unknown as SharedSurfaceCommandServiceDeps['taskExecutionController'],
-    surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher(),
+    surfaceTaskDispatcher: botGateway.getSurfaceTaskDispatcher() as unknown as SharedSurfaceCommandServiceDeps['surfaceTaskDispatcher'],
     selfModificationCommandService: resolver.get(ServiceTokens.SelfModificationCommandService),
     formatPermissionCreatedMessage: botGateway.formatPermissionCreatedMessage.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['formatPermissionCreatedMessage'],
     buildPermissionKeyboard: botGateway.buildPermissionKeyboard.bind(botGateway) as unknown as SharedSurfaceCommandServiceDeps['buildPermissionKeyboard'],
     workflowController: botGateway.getWorkflowController() as unknown as SharedSurfaceCommandServiceDeps['workflowController'],
     opsController: botGateway.getOpsController() as unknown as SharedSurfaceCommandServiceDeps['opsController'],
-    surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine(),
+    surfaceDecisionSpine: botGateway.getSurfaceDecisionSpine() as unknown as SharedSurfaceCommandServiceDeps['surfaceDecisionSpine'],
   };
 }
 

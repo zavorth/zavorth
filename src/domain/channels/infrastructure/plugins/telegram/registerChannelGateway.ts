@@ -10,7 +10,7 @@ import { createTelegramSurfaceGateway } from './wiring/telegramChannelWiring.js'
 import { telegramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { registerChannelLocalCommands } from '../../../application/commands/ChannelLocalCommandRegistry.js';
+import { declareChannelLocalCommands } from '../../../application/commands/ChannelCommandCatalog.js';
 import {
   TELEGRAM_FUN_COMMANDS,
   TELEGRAM_GROUP_ADMIN_BINDINGS,
@@ -20,11 +20,11 @@ import {
 // P8/S2 residual closure: the channel-local commands are REGISTERED by the
 // owning plugin (plugin → center direction). The shared contract reads the
 // central registry instead of importing any channel's binding tables.
-registerChannelLocalCommands({
+declareChannelLocalCommands({
   surface: 'telegram',
   privateBindings: TELEGRAM_PRIVATE_BINDINGS,
   groupAdminBindings: TELEGRAM_GROUP_ADMIN_BINDINGS,
-  bareCommands: TELEGRAM_FUN_COMMANDS,
+  bareCommands: Array.from(TELEGRAM_FUN_COMMANDS),
   bareCommandDescription: 'Telegram fun game',
 });
 
@@ -61,7 +61,6 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
     ]
   },
   module: {
-  id: 'telegram',
   descriptor: telegramDescriptor,
   // Legacy gateway constructors are heterogeneous; the shared options object
   // is forwarded exactly as the former static manifest did.

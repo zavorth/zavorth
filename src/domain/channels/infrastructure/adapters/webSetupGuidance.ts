@@ -7,7 +7,7 @@
  * registry and never name the channel.
  */
 
-import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
+import type { ChannelSetupGuidance } from '../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 
 export const webSetupGuidance: ChannelSetupGuidance = {
   channelId: 'web',

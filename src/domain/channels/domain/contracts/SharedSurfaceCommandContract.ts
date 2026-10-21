@@ -1,6 +1,6 @@
 export type DiscordCommandExposure = 'none' | 'minimal' | 'operator';
 import { tService } from '../../../../i18n/services.js';
-import { listChannelLocalCommands } from '../../application/commands/ChannelLocalCommandRegistry.js';
+import { listChannelLocalCommands } from '../../application/commands/ChannelCommandCatalog.js';
 
 export type SharedSurfaceCommandHandler = 'dispatcher' | 'shared-service' | 'channel-local';
 export type SharedSurfaceSlashVisibility = 'none' | 'public' | 'operator';
