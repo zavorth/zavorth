@@ -10,6 +10,7 @@ export function loadCatalogCandidates(): CandidateModel[] {
     const apiKeyEnvs = provider.env ?? [];
     for (const [key, model] of Object.entries(provider.models ?? {})) {
       const modelId = model.id || key;
+      const tags = curatedModalityTags(model);
       candidates.push({
         providerId: provider.id,
         modelId,
@@ -19,10 +20,12 @@ export function loadCatalogCandidates(): CandidateModel[] {
         historyRate: null,
         tombstoned: false,
         capabilities: {
-          attachment: model.attachment === true,
+          // A model that declares the image modality reads images, even when
+          // the provider left the attachment flag unset.
+          attachment: model.attachment === true || tags.includes('image'),
           reasoning: model.reasoning === true,
           toolCall: model.tool_call === true,
-          tags: curatedModalityTags(model),
+          tags,
         },
         apiKeyEnvs,
       });

@@ -60,6 +60,12 @@ const CURATION_RULES: readonly ModalityRule[] = [
     requiresOutput: 'audio',
     acceptsPartialOutput: false,
   },
+  {
+    tag: 'image',
+    requiresInput: 'image',
+    requiresOutput: 'text',
+    acceptsPartialOutput: true,
+  },
 ];
 
 /**

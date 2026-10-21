@@ -27,6 +27,11 @@ const proofProvider: ProviderDefinition = {
       name: 'Chat Model',
       modalities: { input: ['text', 'image'], output: ['text'] },
     },
+    'text-chat-model': {
+      id: 'text-chat-model',
+      name: 'Text Chat Model',
+      modalities: { input: ['text'], output: ['text'] },
+    },
   },
 };
 
@@ -62,6 +67,13 @@ describe('loadCatalogCandidates tags from declared modalities', () => {
 
   it('derives no tags from a chat model whose modalities are not audio mappings', () => {
     installProofCatalog();
-    expect(candidateFor('chat-model')?.capabilities.tags).toEqual([]);
+    // Phase E, batch E2: a chat model that declares the image modality is
+    // curated as image; the tag set reflects every declared modality.
+    expect(candidateFor('chat-model')?.capabilities.tags).toEqual(['image']);
+  });
+
+  it('derives no tags from a text-only chat model', () => {
+    installProofCatalog();
+    expect(candidateFor('text-chat-model')?.capabilities.tags).toEqual([]);
   });
 });
