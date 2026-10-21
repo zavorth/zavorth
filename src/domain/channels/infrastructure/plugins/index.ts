@@ -14,7 +14,7 @@ export * from './simple/HomeAssistantGateway.js';
 export * from './simple/IrcGateway.js';
 export * from './simple/LineGateway.js';
 export * from './simple/MatrixGateway.js';
-export * from './simple/MattermostGateway.js';
+export { MattermostGateway } from './simple/registerChannelGateways.js';
 export * from './simple/NextcloudTalkGateway.js';
 export * from './simple/NostrGateway.js';
 export * from './simple/QQGateway.js';

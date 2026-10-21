@@ -14,7 +14,7 @@ export * from '../../../../../domain/channels/infrastructure/plugins/simple/Voic
 export * from '../../../../../domain/channels/infrastructure/plugins/simple/GoogleMeetGateway.js';
 export * from '../../../../../domain/channels/infrastructure/plugins/simple/TwitchGateway.js';
 export * from '../../../../../domain/channels/infrastructure/plugins/simple/NextcloudTalkGateway.js';
-export * from '../../../../../domain/channels/infrastructure/plugins/simple/MattermostGateway.js';
+export { MattermostGateway } from './registerChannelGateways.js';
 export * from '../../../../../domain/channels/infrastructure/plugins/simple/SynologyChatGateway.js';
 export * from '../../../../../domain/channels/infrastructure/plugins/simple/ClickClackGateway.js';
 export * from '../../../../../domain/channels/infrastructure/plugins/simple/NostrGateway.js';

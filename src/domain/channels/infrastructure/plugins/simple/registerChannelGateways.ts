@@ -1,11 +1,14 @@
 /**
- * Canonical self-registration for the simple gateway family (plugin form).
- * One plugin package, twenty lightweight webhook transports — each registers
- * as a full ChannelPlugin with an honest manifest. Deleting this folder
- * removes all twenty plugins from the next scan with zero compile-time impact.
+ * Canonical self-registration for the simple gateway family (plugin form,
+ * P8/S2: kit-based). One plugin package, twenty lightweight webhook channels —
+ * each declared ONCE through the channel kit with ONLY its unique delta (the
+ * inbound payload mapping); the kit absorbs the lifecycle boilerplate.
  */
 
 import { config } from '../../../../../config/index.js';
+import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
+import { defineWebhookChannel } from '../../../application/plugins/defineWebhookChannel.js';
+import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
 import { MatrixGateway } from './MatrixGateway.js';
 import { LineGateway } from './LineGateway.js';
 import { GoogleChatGateway } from './GoogleChatGateway.js';
@@ -22,12 +25,56 @@ import { VoiceCallGateway } from './VoiceCallGateway.js';
 import { GoogleMeetGateway } from './GoogleMeetGateway.js';
 import { TwitchGateway } from './TwitchGateway.js';
 import { NextcloudTalkGateway } from './NextcloudTalkGateway.js';
-import { MattermostGateway } from './MattermostGateway.js';
 import { SynologyChatGateway } from './SynologyChatGateway.js';
 import { ClickClackGateway } from './ClickClackGateway.js';
 import { NostrGateway } from './NostrGateway.js';
-import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
-import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+
+// ── Mattermost (P8/S2.a proof: 136 lines of gateway class → one declaration) ──
+interface MattermostWebhookPayload {
+  user_id?: string;
+  user_name?: string;
+  userId?: string;
+  channel_id?: string;
+  channel_name?: string;
+  chatId?: string;
+  text?: string;
+  rawText?: string;
+  post_id?: string;
+  messageId?: string;
+  team_id?: string;
+}
+
+const mattermost = defineWebhookChannel({
+  id: 'mattermost',
+  label: 'Mattermost',
+  envRef: 'MATTERMOST_WEBHOOK_URL',
+  isConfigured: () => Boolean(String(config.mattermostWebhookUrl || '').trim()),
+  outboxDir: () => config.mattermostOutboxDir,
+  statusFile: () => config.mattermostStatusFile,
+  setupHint: 'Set MATTERMOST_WEBHOOK_URL to enable.',
+  readyHint: 'Mattermost webhook configured. Ready to send messages.',
+  mapInbound: (payload) => {
+    const p = payload as MattermostWebhookPayload;
+    const rawText = String(p.text || p.rawText || '').trim();
+    if (!rawText) {
+      return null;
+    }
+    return {
+      userId: String(p.user_id || p.user_name || p.userId || '').trim() || 'mm-user',
+      chatId: String(p.channel_id || p.channel_name || p.chatId || 'mattermost').trim(),
+      rawText,
+      messageId: String(p.post_id || p.messageId || '').trim() || null,
+      isGroup: true,
+      fields: {
+        channelName: String(p.channel_name || ''),
+        teamId: String(p.team_id || ''),
+      },
+    };
+  },
+});
+
+export const MattermostGateway = mattermost.gatewayClass;
+getChannelPluginRegistry().registerChannelPlugin(mattermost.plugin);
 
 /** A simple-family plugin: webhook-class transport, send-capability honesty. */
 type SimplePluginSpec = {
@@ -55,7 +102,6 @@ const SIMPLE_PLUGINS: readonly SimplePluginSpec[] = [
   { id: 'google-meet', label: 'Google Meet', GatewayClass: GoogleMeetGateway, isConfigured: () => Boolean(String(config.googleMeetBridgeUrl || '').trim() || String(config.googleMeetBridgeScript || '').trim()), credentials: [] },
   { id: 'twitch', label: 'Twitch', GatewayClass: TwitchGateway, isConfigured: () => Boolean(String(config.twitchBridgeUrl || '').trim() || String(config.twitchWebhookUrl || '').trim() || String(config.twitchScriptPath || '').trim()), credentials: [] },
   { id: 'nextcloud-talk', label: 'Nextcloud Talk', GatewayClass: NextcloudTalkGateway, isConfigured: () => Boolean(String(config.nextcloudTalkWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'NEXTCLOUD_TALK_WEBHOOK_URL', required: true }] },
-  { id: 'mattermost', label: 'Mattermost', GatewayClass: MattermostGateway, isConfigured: () => Boolean(String(config.mattermostWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'MATTERMOST_WEBHOOK_URL', required: true }] },
   { id: 'synology-chat', label: 'Synology Chat', GatewayClass: SynologyChatGateway, isConfigured: () => Boolean(String(config.synologyChatWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'SYNOLOGY_CHAT_WEBHOOK_URL', required: true }] },
   { id: 'clickclack', label: 'ClickClack', GatewayClass: ClickClackGateway, isConfigured: () => Boolean(String(config.clickclackWebhookUrl || '').trim()), credentials: [{ name: 'webhook', envRef: 'CLICKCLACK_WEBHOOK_URL', required: true }] },
   { id: 'nostr', label: 'Nostr', GatewayClass: NostrGateway, isConfigured: () => Boolean(String(config.nostrBridgeUrl || '').trim()), credentials: [] },
