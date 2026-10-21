@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
 import { loadUiYaml } from '../../../config/uiGate.js';
 import { yamlFirst } from '../../../config/yamlPrecedence.js';
 
@@ -124,19 +125,19 @@ const PAGE_LABELS: Record<SetupPage, string> = {
 };
 
 const PAGE_TITLES: Record<SetupPage, string> = {
-  overview: 'Command Path',
-  provider: 'Model Core',
-  channels: 'Channel Bridge',
-  skills: 'Ability scan',
-  hatch: 'First Wake',
+  overview: setupStudioCopy('setupStudio.wizard.pageTitle.overview'),
+  provider: setupStudioCopy('setupStudio.wizard.pageTitle.provider'),
+  channels: setupStudioCopy('setupStudio.wizard.pageTitle.channels'),
+  skills: setupStudioCopy('setupStudio.wizard.pageTitle.skills'),
+  hatch: setupStudioCopy('setupStudio.wizard.pageTitle.hatch'),
 };
 
 const PAGE_INTENTS: Record<SetupPage, string> = {
-  overview: 'Review the whole setup before anything is written.',
-  provider: 'Choose the model brain, edit the exact model, and run a live ping.',
-  channels: 'Prepare remote control surfaces without sending messages.',
-  skills: 'Verify the local tool surface before the agent starts working.',
-  hatch: 'Start the first live conversation once the setup feels right.',
+  overview: setupStudioCopy('setupStudio.wizard.pageIntent.overview'),
+  provider: setupStudioCopy('setupStudio.wizard.pageIntent.provider'),
+  channels: setupStudioCopy('setupStudio.wizard.pageIntent.channels'),
+  skills: setupStudioCopy('setupStudio.wizard.pageIntent.skills'),
+  hatch: setupStudioCopy('setupStudio.wizard.pageIntent.hatch'),
 };
 
 const MOTION_FRAMES = ['.  ', '.. ', '...', ' ..', '  .'];
@@ -152,13 +153,13 @@ type SecretField =
 type SecretState = Record<SecretField, string>;
 
 const SECRET_FIELD_LABELS: Record<SecretField, string> = {
-  providerSecret: 'provider',
-  searchSecret: 'search',
-  telegramBotToken: 'telegram',
-  telegramAllowedUserIds: 'tg users',
-  discordBotToken: 'discord',
-  slackBotToken: 'slack',
-  emailSmtpUrl: 'email smtp',
+  providerSecret: setupStudioCopy('setupStudio.wizard.secretLabel.providerSecret'),
+  searchSecret: setupStudioCopy('setupStudio.wizard.secretLabel.searchSecret'),
+  telegramBotToken: setupStudioCopy('setupStudio.wizard.secretLabel.telegramBotToken'),
+  telegramAllowedUserIds: setupStudioCopy('setupStudio.wizard.secretLabel.telegramAllowedUserIds'),
+  discordBotToken: setupStudioCopy('setupStudio.wizard.secretLabel.discordBotToken'),
+  slackBotToken: setupStudioCopy('setupStudio.wizard.secretLabel.slackBotToken'),
+  emailSmtpUrl: setupStudioCopy('setupStudio.wizard.secretLabel.emailSmtpUrl'),
 };
 
 export async function renderZavorthSetupStudioInk(

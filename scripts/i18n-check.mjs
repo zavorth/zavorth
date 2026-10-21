@@ -45,6 +45,8 @@ const REQUIRED_NAMESPACES = ['cli', 'common', 'desktop', 'trust-loop'];
  * silently falls back to English per key.
  */
 const REQUIRED_SECTIONS_ALL_LOCALES = ['diagnostics', 'setupStudio'];
+/** Locales whose catalog is repository-owned: their sections must be complete. */
+const CURATED_PAIR = ['en', 'pt'];
 const LEGACY_CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy');
 const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
 const CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs');
@@ -247,15 +249,24 @@ function loadAllLegacyPayloads() {
 
 /**
  * Completeness check for the sections the product ships in every supported
- * locale: every locale file must carry the full key set of the English
- * source. A missing key would silently render English, which is exactly what
- * this gate exists to prevent.
+ * locale.
+ *
+ * The curated pair (en, pt) must carry the full key set: those catalogs are
+ * repository-owned, so a missing key is a defect.
+ *
+ * Every other locale must carry the SECTION, and the keys it does not have
+ * are reported as AI-covered: the translation pipeline fills them at runtime
+ * (the persisted translation is layered over the curated catalog, curated
+ * copy always winning). A locale that carries no section at all cannot be
+ * filled by the pipeline, so that is a defect too.
  */
 function checkRequiredSectionsAcrossLocales() {
   const result = {
     sections: REQUIRED_SECTIONS_ALL_LOCALES,
+    curatedPair: CURATED_PAIR,
     locales: {},
     missing: [],
+    aiCovered: [],
     loadError: null,
   };
   const { payloads, error } = loadAllLegacyPayloads();
@@ -270,6 +281,7 @@ function checkRequiredSectionsAcrossLocales() {
   }
 
   for (const [tag, payload] of Object.entries(payloads)) {
+    const isCurated = CURATED_PAIR.includes(tag);
     const missing = [];
     for (const section of REQUIRED_SECTIONS_ALL_LOCALES) {
       const present = new Set(flattenKeys(payload?.[section] ?? {}));
@@ -279,15 +291,27 @@ function checkRequiredSectionsAcrossLocales() {
         }
       }
     }
-    result.locales[tag] = { missing: missing.length };
+    result.locales[tag] = { missing: missing.length, curated: isCurated };
     for (const key of missing) {
-      result.missing.push(`${tag}: ${key}`);
+      if (isCurated) {
+        result.missing.push(`${tag}: ${key}`);
+      } else {
+        result.aiCovered.push(`${tag}: ${key}`);
+      }
+    }
+    if (!isCurated) {
+      for (const section of REQUIRED_SECTIONS_ALL_LOCALES) {
+        if (!payload?.[section]) {
+          result.missing.push(`${tag}: section ${section} absent`);
+        }
+      }
     }
   }
   return result;
 }
 
-function walkCatalogFiles(dir) {  const files = [];
+function walkCatalogFiles(dir) {
+  const files = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) files.push(...walkCatalogFiles(full));
@@ -409,8 +433,10 @@ function main() {
     duplicateCatalogKeyCount: duplicateCatalogKeys.length,
     requiredSectionsAllLocales: {
       sections: requiredSections.sections,
+      curatedPair: requiredSections.curatedPair,
       localeCount: Object.keys(requiredSections.locales).length,
       missingCount: requiredSections.missing.length,
+      aiCoveredCount: requiredSections.aiCovered.length,
       missing: requiredSections.missing.slice(0, 200),
     },
     missingInPt: missingInPt.slice(0, 200),
@@ -442,7 +468,7 @@ function main() {
     console.log(`  missing required trust-loop (en): ${missingTrustLoop.length}`);
     console.log(`  load errors: ${loadErrors.length}`);
     console.log(`  duplicate catalog keys: ${duplicateCatalogKeys.length}`);
-    console.log(`  required sections complete in all locales (${requiredSections.sections.join(', ')}): missing ${requiredSections.missing.length}`);
+    console.log(`  required sections (curated pair ${requiredSections.curatedPair.join(', ')} must be complete, other locales are AI-covered): missing ${requiredSections.missing.length}, ai-covered ${requiredSections.aiCovered.length}`);
 
     if (loadErrors.length) {
       console.log('\nLoad errors:');

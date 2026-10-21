@@ -1,3 +1,4 @@
+import { setupStudioCopy } from '../ZavorthSetupStudioCopy.js';
 import type { ZavorthSetupStudioPlan } from '../../ZavorthSetupStudioService.js';
 import type {
   ZavorthSetupStudioControlUiReadiness,
@@ -23,88 +24,103 @@ export function buildZavorthSetupStudioSteps(input: {
   return [
     {
       id: 'security',
-      title: 'Security disclaimer',
+      title: setupStudioCopy('setupStudio.wizard.steps.security.title'),
       status: 'ready',
-      detail: 'preview, approval and evidence stay enabled',
+      detail: setupStudioCopy('setupStudio.wizard.steps.security.detail'),
     },
     {
       id: 'existing-config',
-      title: 'Existing config',
+      title: setupStudioCopy('setupStudio.wizard.steps.existingConfig.title'),
       status: existingConfig.envExists || existingConfig.profileExists ? 'ready' : 'waiting',
-      detail: existingConfig.envExists || existingConfig.profileExists ? 'detected' : 'fresh setup',
+      detail: existingConfig.envExists || existingConfig.profileExists
+        ? setupStudioCopy('setupStudio.wizard.steps.existingConfig.detailDetected')
+        : setupStudioCopy('setupStudio.wizard.steps.existingConfig.detailFresh'),
     },
     {
       id: 'setup-mode',
-      title: 'Setup mode',
+      title: setupStudioCopy('setupStudio.wizard.steps.setupMode.title'),
       status: dryRun ? 'waiting' : 'running',
-      detail: dryRun ? 'preview only' : 'interactive',
+      detail: dryRun
+        ? setupStudioCopy('setupStudio.wizard.steps.setupMode.detailPreview')
+        : setupStudioCopy('setupStudio.wizard.steps.setupMode.detailInteractive'),
     },
     {
       id: 'provider',
-      title: 'Model provider',
+      title: setupStudioCopy('setupStudio.wizard.steps.provider.title'),
       status: plan.provider.id === 'deferred' ? 'waiting' : plan.provider.secretStored || !plan.provider.secretEnvKey ? 'ready' : 'warning',
       detail: `${plan.provider.id}/${plan.provider.modelId}`,
     },
     {
       id: 'channels',
-      title: 'Channels',
+      title: setupStudioCopy('setupStudio.wizard.steps.channels.title'),
       status: plan.channels.telegram === 'skip' ? 'waiting' : 'ready',
       detail: `telegram: ${plan.channels.telegram}`,
     },
     {
       id: 'web-search',
-      title: 'Web/search',
+      title: setupStudioCopy('setupStudio.wizard.steps.webSearch.title'),
       status: webSearch?.status === 'ready' ? 'ready' : 'waiting',
-      detail: webSearch ? `${webSearch.provider} (${webSearch.status})` : 'not inspected',
+      detail: webSearch ? `${webSearch.provider} (${webSearch.status})`
+        : setupStudioCopy('setupStudio.wizard.steps.webSearch.detailNotInspected'),
     },
     {
       id: 'skills',
-      title: 'Skills status',
+      title: setupStudioCopy('setupStudio.wizard.steps.skills.title'),
       status: skills && skills.missingRequirements === 0 ? 'ready' : 'warning',
-      detail: skills ? `${skills.eligible} eligible, ${skills.missingRequirements} missing`
-        : 'not inspected',
+      detail: skills
+        ? setupStudioCopy('setupStudio.wizard.steps.skills.detail', {
+          eligible: skills.eligible,
+          missing: skills.missingRequirements,
+        })
+        : setupStudioCopy('setupStudio.wizard.steps.skills.detailNotInspected'),
     },
     {
       id: 'hooks',
-      title: 'Automation templates',
+      title: setupStudioCopy('setupStudio.wizard.steps.hooks.title'),
       status: hooks?.configured ? 'ready' : 'waiting',
-      detail: hooks?.configured ? 'configured' : 'available later',
+      detail: hooks?.configured
+        ? setupStudioCopy('setupStudio.wizard.steps.hooks.detailConfigured')
+        : setupStudioCopy('setupStudio.wizard.steps.hooks.detailLater'),
     },
     {
       id: 'gateway',
-      title: 'Gateway runtime',
+      title: setupStudioCopy('setupStudio.wizard.steps.gateway.title'),
       status: gateway?.installed ? 'ready' : 'warning',
       detail: gateway?.recommendedRuntime || 'node',
     },
     {
       id: 'control-ui',
-      title: 'ZavorthControl',
+      title: setupStudioCopy('setupStudio.wizard.steps.controlUi.title'),
       status: controlUi?.tokenStatus === 'missing' ? 'warning' : 'ready',
-      detail: controlUi?.url || 'not inspected',
+      detail: controlUi?.url || setupStudioCopy('setupStudio.wizard.steps.controlUi.detailNotInspected'),
     },
     {
       id: 'memory',
-      title: 'Mnemos scope',
+      title: setupStudioCopy('setupStudio.wizard.steps.memory.title'),
       status: plan.memory.vaultScope === 'whole-pc' ? 'warning' : 'ready',
       detail: `${plan.memory.mode}/${plan.memory.vaultScope}`,
     },
     {
       id: 'trust',
-      title: 'Trust mode',
+      title: setupStudioCopy('setupStudio.wizard.steps.trust.title'),
       status: plan.safety.warnings.length > 0 ? 'warning' : 'ready',
-      detail: plan.safety.warnings.length > 0 ? `${plan.safety.warnings.length} warning(s)` : 'governed',
+      detail: plan.safety.warnings.length > 0
+        ? setupStudioCopy('setupStudio.wizard.steps.trust.detailWarnings', {
+          count: plan.safety.warnings.length,
+        })
+        : setupStudioCopy('setupStudio.wizard.steps.trust.detailGoverned'),
     },
     {
       id: 'doctor',
-      title: 'Doctor',
+      title: setupStudioCopy('setupStudio.wizard.steps.doctor.title'),
       status: 'waiting',
-      detail: 'runs after setup',
+      detail: setupStudioCopy('setupStudio.wizard.steps.doctor.detail'),
     },
     {
       id: 'hatch',
-      title: 'Hatch agent',
+      title: setupStudioCopy('setupStudio.wizard.steps.hatch.title'),
       status: 'waiting',
-      detail: 'first LLM/tool probe',
+      detail: setupStudioCopy('setupStudio.wizard.steps.hatch.detail'),
     },
   ];
 }

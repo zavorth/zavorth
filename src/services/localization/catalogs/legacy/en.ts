@@ -1374,6 +1374,82 @@ export const legacy_en: LegacyCatalogSection = {
       telegramMissingAllowlist: 'Telegram has a token but no user allowlist.',
       mnemosBroadScope: 'Mnemos may be configured with a broad scope.',
     },
+    wizard: {
+      steps: {
+        security: {
+          title: 'Security disclaimer',
+          detail: 'preview, approval and evidence stay enabled',
+        },
+        existingConfig: {
+          title: 'Existing config',
+          detailDetected: 'detected',
+          detailFresh: 'fresh setup',
+        },
+        setupMode: {
+          title: 'Setup mode',
+          detailPreview: 'preview only',
+          detailInteractive: 'interactive',
+        },
+        provider: { title: 'Model provider' },
+        channels: { title: 'Channels' },
+        webSearch: {
+          title: 'Web/search',
+          detailNotInspected: 'not inspected',
+        },
+        skills: {
+          title: 'Skills status',
+          detail: '{eligible} eligible, {missing} missing',
+          detailNotInspected: 'not inspected',
+        },
+        hooks: {
+          title: 'Automation templates',
+          detailConfigured: 'configured',
+          detailLater: 'available later',
+        },
+        gateway: { title: 'Gateway runtime' },
+        controlUi: {
+          title: 'ZavorthControl',
+          detailNotInspected: 'not inspected',
+        },
+        memory: { title: 'Mnemos scope' },
+        trust: {
+          title: 'Trust mode',
+          detailWarnings: '{count} warning(s)',
+          detailGoverned: 'governed',
+        },
+        doctor: {
+          title: 'Doctor',
+          detail: 'runs after setup',
+        },
+        hatch: {
+          title: 'Hatch agent',
+          detail: 'first LLM/tool probe',
+        },
+      },
+      pageTitle: {
+        overview: 'Command Path',
+        provider: 'Model Core',
+        channels: 'Channel Bridge',
+        skills: 'Ability scan',
+        hatch: 'First Wake',
+      },
+      pageIntent: {
+        overview: 'Review the whole setup before anything is written.',
+        provider: 'Choose the model brain, edit the exact model, and run a live ping.',
+        channels: 'Prepare remote control surfaces without sending messages.',
+        skills: 'Verify the local tool surface before the agent starts working.',
+        hatch: 'Start the first live conversation once the setup feels right.',
+      },
+      secretLabel: {
+        providerSecret: 'provider',
+        searchSecret: 'search',
+        telegramBotToken: 'telegram',
+        telegramAllowedUserIds: 'tg users',
+        discordBotToken: 'discord',
+        slackBotToken: 'slack',
+        emailSmtpUrl: 'email smtp',
+      },
+    },
     sections: {
       securityWarning: 'Security warning',
       workspace: 'Workspace',

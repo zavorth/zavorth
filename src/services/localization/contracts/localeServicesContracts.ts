@@ -323,6 +323,47 @@ export interface LegacySetupStudioTranslations {
     telegramMissingAllowlist: string;
     mnemosBroadScope: string;
   };
+  wizard: {
+    steps: {
+      security: { title: string; detail: string };
+      existingConfig: { title: string; detailDetected: string; detailFresh: string };
+      setupMode: { title: string; detailPreview: string; detailInteractive: string };
+      provider: { title: string };
+      channels: { title: string };
+      webSearch: { title: string; detailNotInspected: string };
+      skills: { title: string; detail: string; detailNotInspected: string };
+      hooks: { title: string; detailConfigured: string; detailLater: string };
+      gateway: { title: string };
+      controlUi: { title: string; detailNotInspected: string };
+      memory: { title: string };
+      trust: { title: string; detailWarnings: string; detailGoverned: string };
+      doctor: { title: string; detail: string };
+      hatch: { title: string; detail: string };
+    };
+    pageTitle: {
+      overview: string;
+      provider: string;
+      channels: string;
+      skills: string;
+      hatch: string;
+    };
+    pageIntent: {
+      overview: string;
+      provider: string;
+      channels: string;
+      skills: string;
+      hatch: string;
+    };
+    secretLabel: {
+      providerSecret: string;
+      searchSecret: string;
+      telegramBotToken: string;
+      telegramAllowedUserIds: string;
+      discordBotToken: string;
+      slackBotToken: string;
+      emailSmtpUrl: string;
+    };
+  };
   sections: {
     securityWarning: string;
     workspace: string;

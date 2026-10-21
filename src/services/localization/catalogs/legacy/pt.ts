@@ -1300,6 +1300,82 @@ export const legacy_pt: LegacyCatalogSection = {
       telegramMissingAllowlist: 'O Telegram tem um token, mas não tem lista de usuários permitidos.',
       mnemosBroadScope: 'O Mnemos pode estar configurado com um escopo amplo.',
     },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Aviso de segurança',
+            detail: 'prévia, aprovação e evidência seguem ativas',
+          },
+          existingConfig: {
+            title: 'Configuração existente',
+            detailDetected: 'detectada',
+            detailFresh: 'configuração nova',
+          },
+          setupMode: {
+            title: 'Modo de configuração',
+            detailPreview: 'apenas prévia',
+            detailInteractive: 'interativo',
+          },
+          provider: { title: 'Provedor de modelo', },
+          channels: { title: 'Canais', },
+          webSearch: {
+            title: 'Busca na web',
+            detailNotInspected: 'não inspecionado',
+          },
+          skills: {
+            title: 'Status das skills',
+            detail: '{eligible} elegíveis, {missing} faltando',
+            detailNotInspected: 'não inspecionado',
+          },
+          hooks: {
+            title: 'Modelos de automação',
+            detailConfigured: 'configurados',
+            detailLater: 'disponíveis depois',
+          },
+          gateway: { title: 'Runtime do gateway', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'não inspecionado',
+          },
+          memory: { title: 'Escopo do Mnemos', },
+          trust: {
+            title: 'Modo de confiança',
+            detailWarnings: '{count} aviso(s)',
+            detailGoverned: 'governado',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'roda depois da configuração',
+          },
+          hatch: {
+            title: 'Agente de hatch',
+            detail: 'primeiro teste de LLM/ferramenta',
+          },
+        },
+        pageTitle: {
+          overview: 'Caminho de Comandos',
+          provider: 'Núcleo de Modelo',
+          channels: 'Ponte de Canais',
+          skills: 'Varredura de Habilidades',
+          hatch: 'Primeiro Despertar',
+        },
+        pageIntent: {
+          overview: 'Revise toda a configuração antes que algo seja gravado.',
+          provider: 'Escolha o cérebro do modelo, edite o modelo exato e rode um teste ao vivo.',
+          channels: 'Prepare as superfícies de controle remoto sem enviar mensagens.',
+          skills: 'Verifique a superfície local de ferramentas antes do agente começar.',
+          hatch: 'Inicie a primeira conversa ao vivo quando a configuração estiver boa.',
+        },
+        secretLabel: {
+          providerSecret: 'provedor',
+          searchSecret: 'busca',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'usuários do telegram',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'smtp de email',
+        },
+    },
   },
   telegram: {
     auth: {
