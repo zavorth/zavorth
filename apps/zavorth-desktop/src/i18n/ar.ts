@@ -3358,5 +3358,41 @@ export const ar = defineLocale({
       description: 'تنقل التطبيق',
       toggle: open => `${open ? 'إظهار' : 'إخفاء'} الشريط الجانبي`
     }
+  },
+
+  workbench: {
+    title: 'مساحة العمل',
+    subtitle: 'بيئة تطوير متكاملة',
+    openFolder: 'فتح مجلد',
+    selectFolder: 'اختيار مجلد مساحة العمل',
+    noFolderSelected: 'لم يتم اختيار مجلد مساحة العمل',
+    noFolderDescription: 'اختر مجلد المشروع لاستعراض الملفات وكتابة الأكواد وتشغيل الأوامر في الطرفية المدمجة.',
+    noFileOpen: 'لم يتم تحديد أي ملف',
+    noFileDescription: 'اختر ملفًا من المستكشف على اليسار لعرض محتواه وتعديله.',
+    files: 'الملفات',
+    editor: 'المحرر',
+    terminal: 'الطرفية',
+    inspector: 'الفاحص',
+    save: 'حفظ',
+    saving: 'جارٍ الحفظ…',
+    saved: 'تم الحفظ',
+    unsavedChanges: 'تغييرات غير محفوظة',
+    closeTab: 'إغلاق علامة التبويب',
+    newFile: 'ملف جديد',
+    refresh: 'تحديث',
+    toggleTerminal: 'تبديل الطرفية',
+    toggleExplorer: 'تبديل مستكشف الملفات',
+    toggleInspector: 'تبديل فاحص السياق',
+    fileSize: 'الحجم',
+    lines: 'أسطر',
+    chatMode: 'المحادثة',
+    workbenchMode: 'مساحة العمل IDE',
+    switchModeTip: 'التبديل بين المحادثة ومساحة العمل IDE',
+    runCommand: 'تشغيل أمر',
+    terminalHelp: 'طرفية تفاعلية مرتبطة بمجلد المشروع.',
+    projectDetails: 'معلومات المشروع',
+    activeFile: 'الملف النشط',
+    gitStatus: 'حالة Git',
+    cleanWorkingTree: 'شجرة العمل نظيفة'
   }
 })

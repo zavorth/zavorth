@@ -8,7 +8,7 @@
 import type { ErrorCodeKey } from '@/lib/error-surface'
 import type { TipId } from '@/lib/tips/catalog'
 
-export type BundledLocale = 'en' | 'zh' | 'zh-hant' | 'ja' | 'ar' | 'ru'
+export type BundledLocale = 'en' | 'zh' | 'zh-hant' | 'ja' | 'ar' | 'ru' | 'pt'
 
 // Dynamic locales resolved on demand through the Zavorth localization backend
 // (AI synthesis with disk persistence). Bundled locales ship in the app;
@@ -4019,4 +4019,42 @@ export interface Translations {
       toggle: (open: boolean) => string
     }
   }
+
+  workbench: WorkbenchTranslations
+}
+
+export interface WorkbenchTranslations {
+  title: string
+  subtitle: string
+  openFolder: string
+  selectFolder: string
+  noFolderSelected: string
+  noFolderDescription: string
+  noFileOpen: string
+  noFileDescription: string
+  files: string
+  editor: string
+  terminal: string
+  inspector: string
+  save: string
+  saving: string
+  saved: string
+  unsavedChanges: string
+  closeTab: string
+  newFile: string
+  refresh: string
+  toggleTerminal: string
+  toggleExplorer: string
+  toggleInspector: string
+  fileSize: string
+  lines: string
+  chatMode: string
+  workbenchMode: string
+  switchModeTip: string
+  runCommand: string
+  terminalHelp: string
+  projectDetails: string
+  activeFile: string
+  gitStatus: string
+  cleanWorkingTree: string
 }

@@ -326,6 +326,7 @@ const desktopBridge = {
   },
   readFileText: filePath => ipcRenderer.invoke('zavorth:readFileText', filePath),
   readPluginSource: (filePath: string) => ipcRenderer.invoke('zavorth:readPluginSource', filePath),
+  writeFileText: (payload: { path: string; text: string }) => ipcRenderer.invoke('zavorth:writeFileText', payload),
   selectPaths: options => ipcRenderer.invoke('zavorth:selectPaths', options),
   selectSavePath: options => ipcRenderer.invoke('zavorth:selectSavePath', options),
   writeClipboard: text => ipcRenderer.invoke('zavorth:writeClipboard', text),

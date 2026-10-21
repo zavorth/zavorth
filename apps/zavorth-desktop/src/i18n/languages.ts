@@ -42,6 +42,12 @@ export const LOCALE_OPTIONS = [
     name: LOCALE_ENDONYMS.ru,
     englishName: 'Russian',
     configValue: 'ru'
+  },
+  {
+    id: 'pt',
+    name: 'Português',
+    englishName: 'Portuguese',
+    configValue: 'pt'
   }
 ] as const satisfies readonly { configValue: string; englishName: string; id: Locale; name: string }[]
 
@@ -57,6 +63,11 @@ const LOCALE_ALIASES: Record<string, Locale> = {
   en: 'en',
   'en-us': 'en',
   en_us: 'en',
+  pt: 'pt',
+  'pt-br': 'pt',
+  'pt-pt': 'pt',
+  pt_br: 'pt',
+  pt_pt: 'pt',
   zh: 'zh',
   'zh-cn': 'zh',
   zh_cn: 'zh',

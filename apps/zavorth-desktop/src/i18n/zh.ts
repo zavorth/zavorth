@@ -4492,5 +4492,41 @@ export const zh = defineLocale({
       description: '显示移动端侧边栏。',
       toggle: open => `${open ? '显示' : '隐藏'}侧边栏`
     }
+  },
+
+  workbench: {
+    title: '工作区',
+    subtitle: '集成开发环境',
+    openFolder: '打开文件夹',
+    selectFolder: '选择工作区目录',
+    noFolderSelected: '未选择工作区文件夹',
+    noFolderDescription: '选择项目目录以浏览文件、编写代码并运行集成终端。',
+    noFileOpen: '未选择文件',
+    noFileDescription: '从左侧资源管理器中选择一个文件以查看和编辑其内容。',
+    files: '文件',
+    editor: '编辑器',
+    terminal: '终端',
+    inspector: '检查器',
+    save: '保存',
+    saving: '正在保存…',
+    saved: '已保存',
+    unsavedChanges: '未保存的更改',
+    closeTab: '关闭标签页',
+    newFile: '新建文件',
+    refresh: '刷新',
+    toggleTerminal: '切换终端',
+    toggleExplorer: '切换文件树',
+    toggleInspector: '切换检查器',
+    fileSize: '大小',
+    lines: '行',
+    chatMode: '聊天',
+    workbenchMode: '工作区 IDE',
+    switchModeTip: '在聊天与工作区 IDE 之间切换',
+    runCommand: '运行命令',
+    terminalHelp: '连接到项目目录的交互式终端。',
+    projectDetails: '项目信息',
+    activeFile: '当前文件',
+    gitStatus: 'Git 状态',
+    cleanWorkingTree: '工作区干净'
   }
 })

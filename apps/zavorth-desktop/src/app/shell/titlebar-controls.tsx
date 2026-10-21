@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react'
 import { type ComponentProps, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
+import { Code2, MessageSquare } from 'lucide-react'
 import { hudTargetSessionId } from '@/app/hud/handoff'
 import { toggleLayoutEditMode } from '@/components/pane-shell/edit-mode'
 import { resetLayoutTree } from '@/components/pane-shell/tree/store'
@@ -318,6 +319,34 @@ export function TitlebarControls({ leftTools = [], tools = [], onOpenSettings }:
         ))}
         <Slot area="titleBar.left" />
         <Slot area="titleBar.center" />
+        <div className="ml-2 flex items-center rounded-lg bg-zinc-900/60 p-0.5 border border-white/10 backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className={cn(
+              'flex items-center gap-1.5 px-2 py-0.5 text-[0.6875rem] font-medium rounded-md transition-all select-none cursor-pointer',
+              !location.pathname.startsWith('/workbench')
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20 shadow-xs'
+                : 'text-zinc-400 hover:text-zinc-200'
+            )}
+          >
+            <MessageSquare className="size-3 text-emerald-400" />
+            <span>{t.workbench?.chatMode ?? 'Chat'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/workbench')}
+            className={cn(
+              'flex items-center gap-1.5 px-2 py-0.5 text-[0.6875rem] font-medium rounded-md transition-all select-none cursor-pointer',
+              location.pathname.startsWith('/workbench')
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20 shadow-xs'
+                : 'text-zinc-400 hover:text-zinc-200'
+            )}
+          >
+            <Code2 className="size-3 text-emerald-400" />
+            <span>{t.workbench?.workbenchMode ?? 'Workbench'}</span>
+          </button>
+        </div>
       </div>
 
       {visiblePaneTools.length > 0 && (

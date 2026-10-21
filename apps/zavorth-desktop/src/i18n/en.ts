@@ -2836,6 +2836,7 @@ export const en: Translations = {
     profileRail: 'Profile rail',
     nav: {
       'new-session': 'New session',
+      workbench: 'Workbench',
       skills: 'Capabilities',
       messaging: 'Messaging',
       artifacts: 'Artifacts',
@@ -4688,5 +4689,41 @@ export const en: Translations = {
       description: 'Displays the mobile sidebar.',
       toggle: open => `${open ? 'Show' : 'Hide'} sidebar`
     }
+  },
+
+  workbench: {
+    title: 'Workbench',
+    subtitle: 'Integrated development workspace',
+    openFolder: 'Open Folder',
+    selectFolder: 'Select Workspace Folder',
+    noFolderSelected: 'No workspace folder selected',
+    noFolderDescription: 'Select a project directory to explore files, write code, and run integrated terminal commands.',
+    noFileOpen: 'No File Selected',
+    noFileDescription: 'Select a file from the explorer on the left to view and edit its contents.',
+    files: 'Files',
+    editor: 'Editor',
+    terminal: 'Terminal',
+    inspector: 'Inspector',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved',
+    unsavedChanges: 'Unsaved Changes',
+    closeTab: 'Close Tab',
+    newFile: 'New File',
+    refresh: 'Refresh',
+    toggleTerminal: 'Toggle Terminal',
+    toggleExplorer: 'Toggle File Explorer',
+    toggleInspector: 'Toggle Context Inspector',
+    fileSize: 'Size',
+    lines: 'lines',
+    chatMode: 'Chat',
+    workbenchMode: 'Workbench',
+    switchModeTip: 'Switch between Chat and Workbench IDE',
+    runCommand: 'Run Command',
+    terminalHelp: 'Interactive shell linked to project workspace.',
+    projectDetails: 'Project Information',
+    activeFile: 'Active File',
+    gitStatus: 'Git Status',
+    cleanWorkingTree: 'Clean working tree'
   }
 }

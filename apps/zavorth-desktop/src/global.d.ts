@@ -319,6 +319,7 @@ declare global {
        *  at the 512 KiB preview cap). Absent on older shells — callers fall
        *  back to readFileText and must reject a `truncated` result. */
       readPluginSource?: (filePath: string) => Promise<ZavorthReadFileTextResult>
+      writeFileText?: (payload: { path: string; text: string }) => Promise<{ ok: boolean; path: string }>
       selectPaths: (options?: ZavorthSelectPathsOptions) => Promise<string[]>
       /** Native save dialog; returns the chosen path or null on cancel. */
       selectSavePath?: (options?: {

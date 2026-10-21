@@ -1,6 +1,7 @@
 import { ar } from './ar'
 import { en } from './en'
 import { ja } from './ja'
+import { pt } from './pt'
 import { ru } from './ru'
 import type { BundledLocale, Locale, Translations } from './types'
 import { zh } from './zh'
@@ -12,11 +13,12 @@ export const TRANSLATIONS: Record<BundledLocale, Translations> = {
   'zh-hant': zhHant,
   ja,
   ar,
-  ru
+  ru,
+  pt
 }
 
 function isBundledTag(tag: string): tag is BundledLocale {
-  return tag === 'en' || tag === 'zh' || tag === 'zh-hant' || tag === 'ja' || tag === 'ar' || tag === 'ru'
+  return tag === 'en' || tag === 'zh' || tag === 'zh-hant' || tag === 'ja' || tag === 'ar' || tag === 'ru' || tag === 'pt'
 }
 
 /** Bundled tree for any tag. Dynamic (non-bundled) tags resolve to English —

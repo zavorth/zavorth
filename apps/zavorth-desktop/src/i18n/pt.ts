@@ -1,0 +1,68 @@
+import { defineLocale } from './define-locale'
+
+export const pt = defineLocale({
+  sidebar: {
+    nav: {
+      'new-session': 'Nova conversa',
+      workbench: 'Bancada IDE',
+      skills: 'Habilidades',
+      messaging: 'Mensagens',
+      artifacts: 'Artefatos',
+      cron: 'Tarefas Agendadas'
+    }
+  },
+
+  workbench: {
+    title: 'Bancada de Trabalho',
+    subtitle: 'Ambiente de desenvolvimento integrado',
+    openFolder: 'Abrir Pasta',
+    selectFolder: 'Selecionar Pasta de Trabalho',
+    noFolderSelected: 'Nenhuma pasta de trabalho selecionada',
+    noFolderDescription: 'Selecione um diretório de projeto para explorar arquivos, escrever código e executar comandos no terminal integrado.',
+    noFileOpen: 'Nenhum Arquivo Selecionado',
+    noFileDescription: 'Selecione um arquivo no explorador à esquerda para visualizar e editar seu conteúdo.',
+    files: 'Arquivos',
+    editor: 'Editor',
+    terminal: 'Terminal',
+    inspector: 'Inspetor',
+    save: 'Salvar',
+    saving: 'Salvando…',
+    saved: 'Salvo',
+    unsavedChanges: 'Alterações não salvas',
+    closeTab: 'Fechar Aba',
+    newFile: 'Novo Arquivo',
+    refresh: 'Atualizar',
+    toggleTerminal: 'Alternar Terminal',
+    toggleExplorer: 'Alternar Explorador de Arquivos',
+    toggleInspector: 'Alternar Inspetor de Contexto',
+    fileSize: 'Tamanho',
+    lines: 'linhas',
+    chatMode: 'Conversa',
+    workbenchMode: 'Bancada IDE',
+    switchModeTip: 'Alternar entre Conversa e Bancada IDE',
+    runCommand: 'Executar Comando',
+    terminalHelp: 'Shell interativo conectado à pasta do projeto.',
+    projectDetails: 'Informações do Projeto',
+    activeFile: 'Arquivo Ativo',
+    gitStatus: 'Status do Git',
+    cleanWorkingTree: 'Árvore de trabalho limpa'
+  },
+
+  notifications: {
+    seeWhatsNew: 'Ver o que há de novo',
+    updateReadyTitle: 'Atualização pronta',
+    updateReadyMessage: count => `${count} atualizações disponíveis.`,
+    updateReadyMessageUnknown: 'Nova versão do Zavorth disponível.'
+  },
+
+  updates: {
+    title: 'Atualizações',
+    checking: 'Verificando atualizações…',
+    checkFailedTitle: 'Falha ao verificar atualizações',
+    allSetTitle: 'Tudo atualizado',
+    latestBody: 'Você está usando a versão mais recente do Zavorth.',
+    tryAgain: 'Tentar novamente',
+    openDownloadPage: 'Abrir página de download',
+    connectionSettings: 'Configurações de Conexão'
+  }
+})

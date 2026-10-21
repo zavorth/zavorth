@@ -3773,5 +3773,41 @@ export const ja = defineLocale({
       description: 'モバイルサイドバーを表示します。',
       toggle: open => `サイドバーを${open ? '表示' : '非表示'}`
     }
+  },
+
+  workbench: {
+    title: 'ワークベンチ',
+    subtitle: '統合開発ワークスペース',
+    openFolder: 'フォルダーを開く',
+    selectFolder: 'ワークスペースフォルダーを選択',
+    noFolderSelected: 'ワークスペースフォルダーが選択されていません',
+    noFolderDescription: 'プロジェクトディレクトリを選択して、ファイルの閲覧、コード編集、ターミナル実行を行えます。',
+    noFileOpen: 'ファイルが選択されていません',
+    noFileDescription: '左のエクスプローラーからファイルを選択して表示・編集してください。',
+    files: 'ファイル',
+    editor: 'エディター',
+    terminal: 'ターミナル',
+    inspector: 'インスペクター',
+    save: '保存',
+    saving: '保存中…',
+    saved: '保存完了',
+    unsavedChanges: '未保存の変更',
+    closeTab: 'タブを閉じる',
+    newFile: '新規ファイル',
+    refresh: '更新',
+    toggleTerminal: 'ターミナル切り替え',
+    toggleExplorer: 'ファイルツリー切り替え',
+    toggleInspector: 'インスペクター切り替え',
+    fileSize: 'サイズ',
+    lines: '行',
+    chatMode: 'チャット',
+    workbenchMode: 'ワークベンチ IDE',
+    switchModeTip: 'チャットとワークベンチ IDE を切り替える',
+    runCommand: 'コマンド実行',
+    terminalHelp: 'プロジェクトに接続された対話型ターミナル。',
+    projectDetails: 'プロジェクト情報',
+    activeFile: '開いているファイル',
+    gitStatus: 'Git 状態',
+    cleanWorkingTree: '変更なし'
   }
 })

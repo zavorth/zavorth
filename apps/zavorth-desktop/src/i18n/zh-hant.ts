@@ -3691,5 +3691,41 @@ export const zhHant = defineLocale({
       description: '顯示行動裝置側邊欄。',
       toggle: open => `${open ? '顯示' : '隱藏'}側邊欄`
     }
+  },
+
+  workbench: {
+    title: '工作區',
+    subtitle: '整合開發環境',
+    openFolder: '開啟資料夾',
+    selectFolder: '選擇工作區目錄',
+    noFolderSelected: '未選擇工作區資料夾',
+    noFolderDescription: '選擇專案目錄以瀏覽檔案、編寫代碼並執行整合終端。',
+    noFileOpen: '未選擇檔案',
+    noFileDescription: '從左側檔案樹中選擇一個檔案以檢視和編輯其內容。',
+    files: '檔案',
+    editor: '編輯器',
+    terminal: '終端機',
+    inspector: '檢查器',
+    save: '儲存',
+    saving: '正在儲存…',
+    saved: '已儲存',
+    unsavedChanges: '未儲存的變更',
+    closeTab: '關閉分頁',
+    newFile: '新增檔案',
+    refresh: '重新整理',
+    toggleTerminal: '切換終端機',
+    toggleExplorer: '切換檔案樹',
+    toggleInspector: '切換檢查器',
+    fileSize: '大小',
+    lines: '行',
+    chatMode: '聊天',
+    workbenchMode: '工作區 IDE',
+    switchModeTip: '在聊天與工作區 IDE 之間切換',
+    runCommand: '執行命令',
+    terminalHelp: '連接到專案目錄的互動式終端。',
+    projectDetails: '專案資訊',
+    activeFile: '目前檔案',
+    gitStatus: 'Git 狀態',
+    cleanWorkingTree: '工作目錄乾淨'
   }
 })

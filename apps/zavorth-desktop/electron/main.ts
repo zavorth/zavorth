@@ -17204,6 +17204,18 @@ ipcMain.handle('zavorth:readPluginSource', async (_event: unknown, filePath: unk
   }
 })
 
+ipcMain.handle('zavorth:writeFileText', async (_event: unknown, payload: unknown) => {
+  if (!payload || typeof payload !== 'object' || !('path' in payload) || typeof (payload as { path: unknown }).path !== 'string') {
+    throw new Error('Invalid file path for writing')
+  }
+  const typedPayload = payload as { path: string; text?: unknown }
+  const targetPath = path.resolve(typedPayload.path)
+  const textContent = typeof typedPayload.text === 'string' ? typedPayload.text : ''
+  await fs.promises.mkdir(path.dirname(targetPath), { recursive: true })
+  await fs.promises.writeFile(targetPath, textContent, 'utf8')
+  return { ok: true, path: targetPath }
+})
+
 ipcMain.handle('zavorth:selectPaths', async (_event, options: any = {}) => {
   const properties = options?.directories ? ['openDirectory'] : ['openFile']
 

@@ -3980,5 +3980,41 @@ export const ru = defineLocale({
       description: 'Показывает мобильную боковую панель.',
       toggle: open => `${open ? 'Показать' : 'Скрыть'} боковую панель`
     }
+  },
+
+  workbench: {
+    title: 'Рабочая область',
+    subtitle: 'Интегрированная среда разработки',
+    openFolder: 'Открыть папку',
+    selectFolder: 'Выбрать папку проекта',
+    noFolderSelected: 'Папка проекта не выбрана',
+    noFolderDescription: 'Выберите директорию проекта для навигации по файлам, редактирования кода и запуска терминала.',
+    noFileOpen: 'Файл не выбран',
+    noFileDescription: 'Выберите файл в левой панели для просмотра и редактирования.',
+    files: 'Файлы',
+    editor: 'Редактор',
+    terminal: 'Терминал',
+    inspector: 'Инспектор',
+    save: 'Сохранить',
+    saving: 'Сохранение…',
+    saved: 'Сохранено',
+    unsavedChanges: 'Несохранённые изменения',
+    closeTab: 'Закрыть вкладку',
+    newFile: 'Новый файл',
+    refresh: 'Обновить',
+    toggleTerminal: 'Переключить терминал',
+    toggleExplorer: 'Переключить проводник',
+    toggleInspector: 'Переключить инспектор',
+    fileSize: 'Размер',
+    lines: 'строк',
+    chatMode: 'Чат',
+    workbenchMode: 'IDE Рабочая область',
+    switchModeTip: 'Переключение между чатом и IDE',
+    runCommand: 'Выполнить команду',
+    terminalHelp: 'Интерактивный терминал в папке проекта.',
+    projectDetails: 'Информация о проекте',
+    activeFile: 'Текущий файл',
+    gitStatus: 'Статус Git',
+    cleanWorkingTree: 'Рабочая директория чиста'
   }
 })
