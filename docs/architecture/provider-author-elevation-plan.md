@@ -16,7 +16,10 @@ Every verdict below is backed by a file:line citation in the current tree.
 |------|--------|-------|
 | Vault custody for every credential | **done** | `ProviderCredentialResolver`, `ProviderAuthoringService`, `ExternalProviderConfigLoader`, `ProviderFactory` |
 | Real contract gates (streaming, tool calling, catalog) | **done** | `UniversalProviderContractHarness.requireStreaming`, authoring loop no longer skips dimensions |
+| The prompt teaches the full contract | **done** | `ProviderAuthoringPrompts` — chat, streamChat (start/delta/done) and tool calls; the contract is Zavorth's own, not a vendor API |
 | Approval before publish + rollback | **done** | `ProviderAuthoringService.draft/activateAuthoredProvider/rollbackAuthoredProvider`, `ProviderAuthoringApprovalAdapter` |
+| Chat-first lifecycle (approve in chat publishes) | **done** | the `approval:decided` lifecycle event routes the decision back to the candidate |
+| Drafting run has a cost ceiling | **done** | `ProviderAuthoringBudgetPort` + `ProviderAuthoringBudgetAdapter` (the platform's cost guard and cost estimator) |
 | Capability gate on the authored source | **done** | `ProviderAuthoringSourcePolicy` — no filesystem, child processes, sockets, dynamic evaluation, process control or environment writes |
 | Slash command on every surface/channel | **done** | `ProviderAuthoringCommandDescriptor` (`/provider-author`, `/provider_author`) in the universal command registry; the shared surface dispatch routes every registry alias, so the command is live in the channels |
 | LLM tool visibility | **done** | `ProviderAuthorTool` (runtime tool registry), risk `dangerous`, confirmation required, draft-only by design |
@@ -25,7 +28,6 @@ Every verdict below is backed by a file:line citation in the current tree.
 | Discord slash manifest | **done** | `/provider-author` in the shared surface command contract, operator visibility only |
 | Lifecycle on the surfaces (list/approve/rollback) | **done** | the universal command and the CLI expose the full lifecycle; the agent tool drafts only |
 | One provider truth per concern | **done** | the catalog owns the connection, the database owns the operational state, `ProviderConfigService` joins them on read |
-| Desktop / dashboard authoring panel | **open** | the card, the slash command and the lifecycle actions reach those surfaces; a dedicated visual panel is not built |
 | Out-of-process execution of the authored plugin | **open** | the authored code runs in-process during verification and after approval; the capability gate and the approval decision are the current guarantees (ADR-008, alternative C) |
 
 ---

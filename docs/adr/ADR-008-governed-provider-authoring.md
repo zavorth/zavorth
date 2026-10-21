@@ -168,6 +168,31 @@ The universal command is operator-facing and covers the whole lifecycle
 (draft, list, approve, rollback). The runtime tool is agent-facing and may
 only draft: an agent can never approve its own artifact.
 
+The approval decision is the publication trigger: the platform's
+`approval:decided` lifecycle event carries the decision, and the authoring
+adapter routes it back to the candidate it belongs to. Approving in the
+conversation publishes the provider; denying leaves it unpublished. No second
+command is needed, and the decision carries the platform's receipt.
+
+### 3e. The drafting run is priced by the platform
+
+Drafting calls a real model, so the run has a ceiling: the cost guard
+resolves the budget from the operator's profile and autonomy level, and the
+cost estimator prices the usage the model reported (cached tokens included).
+The loop stops when the budget is exhausted, and nothing is published.
+
+The token economy itself is inherited rather than reinvented: every drafting
+call goes through the LLM runtime, which already applies the prompt-cache
+prefix optimization, the circuit breaker and the failure-policy retry.
+
+### 3f. The authored contract is Zavorth's own, and the prompt teaches all of it
+
+The plugin contract is the platform's provider contract — the same shapes every
+built-in provider implements — not any vendor's API. The prompt states that
+explicitly and teaches the complete surface: `chat`, `streamChat`
+(`start`/`delta`/`done`) and tool calls. A prompt that taught an incomplete
+contract would make the mandatory gates unsatisfiable.
+
 ### 4. Activation is reversible
 
 - The previous artifact of a provider is archived, not deleted, and
