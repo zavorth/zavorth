@@ -1,0 +1,67 @@
+/**
+ * Model catalog cache envelope (hardening phase E).
+ *
+ * The catalog cache used to be a bare provider map, and its freshness was
+ * decided by the file mtime alone. A cache written before a format change
+ * therefore stayed "fresh" and was never refreshed, so capabilities added
+ * later (the declared modalities) silently never reached the runtime.
+ *
+ * The cache now carries the format version it was written with. A cache
+ * whose version differs from the current one is stale by definition, so the
+ * next bootstrap refreshes it on its own — no manual sync, no user action.
+ *
+ * Reading stays backward compatible: a bare provider map (the previous
+ * format) is still accepted, it simply does not satisfy the version check
+ * and is refreshed on the next sync.
+ */
+
+/** Format version of the on-disk catalog cache. Bump when the shape changes. */
+export const MODEL_CATALOG_CACHE_VERSION = 'model-catalog-cache/v1';
+
+export type ModelCatalogCacheEnvelope = {
+  version: string;
+  providers: Record<string, unknown>;
+};
+
+type ProviderMap = Record<string, unknown>;
+
+/**
+ * Reads a cache file into its provider map and reports which format it was
+ * written in. A file that is not a valid envelope is reported with a null
+ * version, which the caller treats as stale.
+ */
+export function readModelCatalogCache(raw: string): {
+  providers: ProviderMap;
+  version: string | null;
+} {
+  const parsed = JSON.parse(raw) as unknown;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { providers: {}, version: null };
+  }
+  const record = parsed as Record<string, unknown>;
+  const envelopeVersion = typeof record.version === 'string' ? record.version : null;
+  const envelopeProviders = record.providers;
+  if (envelopeVersion !== null && envelopeProviders && typeof envelopeProviders === 'object' && !Array.isArray(envelopeProviders)) {
+    return { providers: envelopeProviders as ProviderMap, version: envelopeVersion };
+  }
+  // Previous format: the file is the provider map itself.
+  return { providers: record, version: null };
+}
+
+/** Serializes a provider map into the current cache envelope. */
+export function writeModelCatalogCache(providers: ProviderMap): string {
+  const envelope: ModelCatalogCacheEnvelope = {
+    version: MODEL_CATALOG_CACHE_VERSION,
+    providers,
+  };
+  return JSON.stringify(envelope);
+}
+
+/** Whether a cache file was written with the current format version. */
+export function isCurrentModelCatalogCache(raw: string): boolean {
+  try {
+    return readModelCatalogCache(raw).version === MODEL_CATALOG_CACHE_VERSION;
+  } catch {
+    return false;
+  }
+}

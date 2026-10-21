@@ -11,6 +11,7 @@ import * as os from 'os';
 import type { VisionBillingRule, PageGeometry } from '../../../../src/domain/providers/infrastructure/llm/compression/ImageTokenCostCalculator.js';
 import type { ModelReasoningVariant } from './ModelReasoningVariantService.js';
 import { ModelReasoningVariantService } from './ModelReasoningVariantService.js';
+import { readModelCatalogCache } from './modelCatalogCacheEnvelope.js';
 
 export interface ModelCost {
   input: number;
@@ -132,9 +133,9 @@ export class DynamicModelCatalogService {
       if (fs.existsSync(filePath)) {
         try {
           const raw = fs.readFileSync(filePath, 'utf-8');
-          const data: Record<string, ProviderDefinition> = JSON.parse(raw);
-          for (const [key, value] of Object.entries(data)) {
-            providersMap.set(key.toLowerCase(), value);
+          const { providers } = readModelCatalogCache(raw);
+          for (const [key, value] of Object.entries(providers)) {
+            providersMap.set(key.toLowerCase(), value as ProviderDefinition);
           }
           if (providersMap.size > 0) {
             break;
@@ -180,30 +181,60 @@ export class DynamicModelCatalogService {
 
   /**
    * Ensures the on-disk catalog cache is present and fresh by syncing the
-   * remote models.dev catalog when needed. Safe to call on every bootstrap:
-   * a fresh cache short-circuits without network I/O and a failed sync keeps
-   * any existing cache intact. Concurrent callers share one in-flight sync.
+   * catalog source when needed. Safe to call on every bootstrap: a fresh
+   * cache short-circuits without network I/O and a failed sync keeps any
+   * existing cache intact. Concurrent callers share one in-flight sync.
+   *
+   * `force` bypasses the freshness window, so an explicit refresh request
+   * really reads the catalog instead of reporting the cache it already has.
+   * A forced refresh waits for a running background sync to settle first, so
+   * the cache file is never written twice at the same time.
    */
-  static ensureFreshCatalog(): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+  static ensureFreshCatalog(
+    options: { force?: boolean } = {},
+  ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+    if (options.force) {
+      const pending = this.freshCatalogInFlight;
+      const settled = pending ? pending.then(() => undefined, () => undefined) : Promise.resolve();
+      return settled.then(() => this.runCatalogSync(true));
+    }
     if (this.freshCatalogInFlight) {
       return this.freshCatalogInFlight;
     }
-    this.freshCatalogInFlight = (async () => {
-      try {
-        const { RemoteModelCatalogSyncService } = await import('./RemoteModelCatalogSyncService.js');
-        const sync = new RemoteModelCatalogSyncService();
-        const result = await sync.sync();
-        return {
-          status: result.status,
-          providerCount: result.providerCount,
-          modelCount: result.modelCount,
-          error: result.error,
-        };
-      } finally {
+    const inFlight = this.runCatalogSync(false);
+    this.freshCatalogInFlight = inFlight;
+    const releaseSlot = (): void => {
+      if (this.freshCatalogInFlight === inFlight) {
         this.freshCatalogInFlight = null;
       }
-    })();
-    return this.freshCatalogInFlight;
+    };
+    inFlight.then(releaseSlot, releaseSlot);
+    return inFlight;
+  }
+
+  /** Runs one synchronization and reports its outcome; never throws. */
+  private static async runCatalogSync(
+    force: boolean,
+  ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+    try {
+      const { RemoteModelCatalogSyncService } = await import('./RemoteModelCatalogSyncService.js');
+      const sync = new RemoteModelCatalogSyncService();
+      const result = await sync.sync({ force });
+      return {
+        status: result.status,
+        providerCount: result.providerCount,
+        modelCount: result.modelCount,
+        error: result.error,
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        status: 'failed',
+        providerCount: 0,
+        modelCount: 0,
+        error: message,
+      };
+    }
   }
 
   /**

@@ -1,23 +1,38 @@
 /**
- * Remote model catalog synchronization service.
+ * Model catalog synchronization service.
  *
- * Syncs the open-source models.dev catalog into the local
- * DynamicModelCatalogService cache. This keeps provider definitions, model
- * metadata, pricing, and capabilities current without hardcoding provider
- * lists in source code.
+ * Keeps the local catalog cache current without hardcoding where the catalog
+ * comes from. The service owns three policies and nothing else:
  *
- * Sync cadence: catalog data is considered fresh for CATALOG_FRESHNESS_MS.
- * A sync only hits the network when the local cache is stale or missing.
+ *   1. freshness — a cache is usable while it is recent AND written in the
+ *      current format version, so a format change refreshes itself;
+ *   2. retrieval — the catalog comes from an injected `ModelCatalogSource`,
+ *      so the source can be swapped without touching this flow;
+ *   3. durability — a failed refresh keeps the cache that is already on disk.
+ *
+ * The remote implementation lives in the infrastructure layer
+ * (`RemoteModelCatalogSource`); this class never performs I/O of its own
+ * beyond the cache file it owns.
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { logger } from '../../../logger.js';
-import { DynamicModelCatalogService, type ProviderDefinition, type ModelModalities } from './DynamicModelCatalogService.js';
+import { DynamicModelCatalogService, type ProviderDefinition } from './DynamicModelCatalogService.js';
+import type { ModelCatalogSource } from './ModelCatalogSource.js';
+import {
+  isCurrentModelCatalogCache,
+  writeModelCatalogCache,
+} from './modelCatalogCacheEnvelope.js';
 
-export const REMOTE_MODEL_CATALOG_URL = 'https://models.dev/api.json';
-const CATALOG_FRESHNESS_MS = 60 * 60 * 1000;
+/**
+ * Refresh cadence. The catalog document is several megabytes and the origin
+ * ignores conditional requests, so re-reading it on every bootstrap would
+ * spend bandwidth for no new data. Six hours keeps a business day of model
+ * releases inside one refresh cycle.
+ */
+export const CATALOG_FRESHNESS_MS = 6 * 60 * 60 * 1000;
 
 export type RemoteCatalogSyncResult = {
   status: 'synced' | 'fresh' | 'failed';
@@ -29,107 +44,45 @@ export type RemoteCatalogSyncResult = {
 };
 
 export type RemoteCatalogSyncOptions = {
-  url?: string;
-  fetchImpl?: typeof fetch;
-  force?: boolean;
-  now?: () => number;
+  /** Catalog source; the caller owns the choice of implementation. */
+  source?: ModelCatalogSource;
+  /** Cache file location; defaults to the user cache directory. */
   cachePath?: string;
+  /** Freshness window in milliseconds; defaults to `CATALOG_FRESHNESS_MS`. */
+  freshnessWindowMs?: number;
+  now?: () => number;
 };
 
-type RemoteModelPayload = {
-  id?: string;
-  name?: string;
-  description?: string;
-  family?: string;
-  attachment?: boolean;
-  reasoning?: boolean;
-  reasoning_options?: DynamicModelCatalogService extends never ? never : ProviderDefinition['models'][string]['reasoning_options'];
-  tool_call?: boolean;
-  temperature?: boolean;
-  release_date?: string;
-  last_updated?: string;
-  modalities?: ModelModalities;
-  open_weights?: boolean;
-  limit?: { context?: number; output?: number };
-  cost?: { input?: number; output?: number; cache_read?: number; cache_write?: number };
+export type RemoteCatalogSyncRequest = {
+  /** Ignore the freshness window and read the catalog again. */
+  force?: boolean;
 };
-
-type RemoteProviderPayload = {
-  id?: string;
-  name?: string;
-  env?: string[];
-  npm?: string;
-  api?: string;
-  doc?: string;
-  models?: Record<string, RemoteModelPayload>;
-};
-
-type RemoteCatalogPayload = Record<string, RemoteProviderPayload>;
-
-function toProviderDefinition(id: string, payload: RemoteProviderPayload): ProviderDefinition | null {
-  const models: ProviderDefinition['models'] = {};
-  for (const [modelId, raw] of Object.entries(payload.models ?? {})) {
-    const resolvedId = String(raw.id ?? modelId).trim();
-    if (!resolvedId) continue;
-    models[modelId] = {
-      id: resolvedId,
-      name: String(raw.name ?? resolvedId),
-      description: raw.description,
-      family: raw.family,
-      attachment: raw.attachment,
-      reasoning: raw.reasoning,
-      reasoning_options: raw.reasoning_options,
-      tool_call: raw.tool_call,
-      temperature: raw.temperature,
-      open_weights: raw.open_weights,
-      modalities: raw.modalities?.input !== undefined || raw.modalities?.output !== undefined
-        ? { input: raw.modalities?.input ?? [], output: raw.modalities?.output ?? [] }
-        : undefined,
-      limit: raw.limit?.context !== undefined || raw.limit?.output !== undefined
-        ? { context: raw.limit?.context ?? 0, output: raw.limit?.output ?? 0 }
-        : undefined,
-      cost: raw.cost?.input !== undefined || raw.cost?.output !== undefined
-        ? {
-          input: raw.cost?.input ?? 0,
-          output: raw.cost?.output ?? 0,
-          cache_read: raw.cost?.cache_read,
-          cache_write: raw.cost?.cache_write,
-        }
-        : undefined,
-    };
-  }
-
-  return {
-    id,
-    name: String(payload.name ?? id),
-    api: payload.api,
-    env: payload.env,
-    doc: payload.doc,
-    models,
-  };
-}
 
 export class RemoteModelCatalogSyncService {
-  private readonly url: string;
-  private readonly fetchImpl: typeof fetch;
+  private readonly source?: ModelCatalogSource;
   private readonly now: () => number;
   private readonly cachePathOverride?: string;
+  private readonly freshnessWindowMs: number;
 
   constructor(options: RemoteCatalogSyncOptions = {}) {
-    this.url = options.url ?? process.env.ZAVORTH_MODELS_CATALOG_URL ?? REMOTE_MODEL_CATALOG_URL;
-    this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
+    this.source = options.source;
     this.now = options.now ?? Date.now;
     this.cachePathOverride = options.cachePath;
+    this.freshnessWindowMs = options.freshnessWindowMs ?? CATALOG_FRESHNESS_MS;
   }
 
   public getCachePath(): string {
     return this.cachePathOverride ?? path.join(os.homedir(), '.cache', 'zavorth', 'models.json');
   }
 
-  public async sync(options: RemoteCatalogSyncOptions = {}): Promise<RemoteCatalogSyncResult> {
+  /**
+   * Refreshes the cache when it is stale, and reports what happened.
+   * Never throws: a failed refresh keeps the cache that is already on disk.
+   */
+  public async sync(request: RemoteCatalogSyncRequest = {}): Promise<RemoteCatalogSyncResult> {
     const startedAt = this.now();
     const cachePath = this.getCachePath();
-    const force = options.force ?? false;
+    const force = request.force ?? false;
 
     if (!force && this.isCacheFresh(cachePath)) {
       return {
@@ -141,64 +94,42 @@ export class RemoteModelCatalogSyncService {
       };
     }
 
+    const source = this.source ?? (await this.createDefaultSource());
+    if (!source) {
+      return {
+        status: 'failed',
+        providerCount: 0,
+        modelCount: 0,
+        durationMs: this.now() - startedAt,
+        error: 'No model catalog source is configured',
+        cachePath,
+      };
+    }
+
     try {
-      const response = await this.fetchImpl(this.url, {
-        headers: { 'User-Agent': 'zavorth-runtime' },
-        signal: AbortSignal.timeout(30_000),
-      });
-      if (!response.ok) {
-        return {
-          status: 'failed',
-          providerCount: 0,
-          modelCount: 0,
-          durationMs: this.now() - startedAt,
-          error: `Catalog endpoint returned HTTP ${response.status}`,
-          cachePath,
-        };
-      }
-
-      const payload = (await response.json()) as RemoteCatalogPayload;
-      const providers = new Map<string, ProviderDefinition>();
-      let modelCount = 0;
-
-      for (const [key, raw] of Object.entries(payload)) {
-        const id = String(raw.id ?? key).trim().toLowerCase();
-        if (!id) continue;
-        const definition = toProviderDefinition(id, raw);
-        if (!definition) continue;
-        providers.set(id, definition);
-        modelCount += Object.keys(definition.models).length;
-      }
-
-      if (providers.size === 0) {
-        return {
-          status: 'failed',
-          providerCount: 0,
-          modelCount: 0,
-          durationMs: this.now() - startedAt,
-          error: 'Remote catalog payload contained no usable providers',
-          cachePath,
-        };
-      }
-
-      this.writeCache(cachePath, providers);
+      const snapshot = await source.fetchCatalog();
+      this.writeCache(cachePath, snapshot.providers);
 
       logger.info('[RemoteModelCatalogSync] Catalog synced.', {
-        providers: providers.size,
-        models: modelCount,
+        source: source.id,
+        providers: snapshot.providers.size,
+        models: snapshot.modelCount,
         cachePath,
       });
 
       return {
         status: 'synced',
-        providerCount: providers.size,
-        modelCount,
+        providerCount: snapshot.providers.size,
+        modelCount: snapshot.modelCount,
         durationMs: this.now() - startedAt,
         cachePath,
       };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      logger.warn('[RemoteModelCatalogSync] Sync failed; keeping existing cache.', { error: message });
+      logger.warn('[RemoteModelCatalogSync] Sync failed; keeping existing cache.', {
+        source: source.id,
+        error: message,
+      });
       return {
         status: 'failed',
         providerCount: 0,
@@ -210,10 +141,30 @@ export class RemoteModelCatalogSyncService {
     }
   }
 
+  /** Default source: the open models.dev catalog over HTTP. */
+  private async createDefaultSource(): Promise<ModelCatalogSource | null> {
+    try {
+      const { RemoteModelCatalogSource } = await import(
+        '../infrastructure/catalog/RemoteModelCatalogSource.js'
+      );
+      return new RemoteModelCatalogSource();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      logger.warn('[RemoteModelCatalogSync] Default catalog source unavailable.', { error: message });
+      return null;
+    }
+  }
+
   private isCacheFresh(cachePath: string): boolean {
     try {
       const stats = fs.statSync(cachePath);
-      return this.now() - stats.mtimeMs < CATALOG_FRESHNESS_MS;
+      if (this.now() - stats.mtimeMs >= this.freshnessWindowMs) {
+        return false;
+      }
+      // A recent cache written in an older format is still stale: the format
+      // version is what decides whether the cache carries the capabilities
+      // this runtime knows about.
+      return isCurrentModelCatalogCache(fs.readFileSync(cachePath, 'utf-8'));
     } catch {
       return false;
     }
@@ -225,7 +176,7 @@ export class RemoteModelCatalogSyncService {
     for (const [id, definition] of providers) {
       payload[id] = definition;
     }
-    fs.writeFileSync(cachePath, JSON.stringify(payload), 'utf8');
+    fs.writeFileSync(cachePath, writeModelCatalogCache(payload), 'utf8');
     DynamicModelCatalogService.invalidateCache();
   }
 }
