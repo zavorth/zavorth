@@ -34,6 +34,7 @@ import {
 import { $desktopBoot, completeDesktopBoot } from '@/store/boot'
 import { notify, notifyError } from '@/store/notifications'
 import { $desktopOnboarding, dismissFirstRunOnboarding } from '@/store/onboarding'
+import { setGatewayState } from '@/store/session'
 
 import { type LocalBootFailureCopy, localBootFailureCopy } from './boot-failure-cause'
 import type { RemoteReauth } from './boot-failure-reauth'
@@ -649,6 +650,7 @@ export function BootFailureOverlay() {
 
   const enterPreviewWorkspace = () => {
     setDismissed(true)
+    setGatewayState('open')
     dismissFirstRunOnboarding()
     completeDesktopBoot('Developer preview mode')
   }

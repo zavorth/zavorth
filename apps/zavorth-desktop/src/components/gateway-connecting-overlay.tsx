@@ -88,14 +88,14 @@ export function GatewayConnectingOverlay() {
       return () => window.clearTimeout(id)
     }
 
-    if (gatewayState === 'open' && shownRef.current) {
+    const bootCompleted = !boot.running && boot.progress >= 100 && !boot.error
+    if ((gatewayState === 'open' || bootCompleted) && shownRef.current) {
       // Under reduced motion, skip the multi-phase exit choreography
       // (text-out → hold → overlay fade) and jump straight to gone so the
-      // overlay unmounts the instant the gateway opens. E2E screenshots
-      // rely on this to avoid catching the overlay mid-fade.
+      // overlay unmounts the instant the gateway opens or boot finishes.
       setPhase(reduce ? 'gone' : 'text-out')
     }
-  }, [phase, previewing, gatewayState, reduce])
+  }, [phase, previewing, gatewayState, boot.running, boot.progress, boot.error, reduce])
 
   // Advance the exit choreography: text-out -> overlay-out -> gone.
   useEffect(() => {
