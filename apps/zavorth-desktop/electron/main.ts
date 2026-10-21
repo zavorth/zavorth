@@ -12968,6 +12968,36 @@ async function runZavorthStart() {
     throw error
   }
 
+  // Developer preview mode: advances simulated boot cleanly without spawning
+  // or waiting on a local daemon, preventing timeout crashes in dev.
+  if (BOOT_FAKE_MODE) {
+    const fakeBaseUrl = DEV_SERVER || 'http://127.0.0.1:5174'
+    await advanceBootProgress('backend.resolve', 'Resolving Zavorth backend', 25)
+    await advanceBootProgress('backend.runtime', 'Zavorth runtime is ready', 60)
+    await advanceBootProgress('backend.spawn', 'Starting Zavorth backend', 85)
+    await advanceBootProgress('backend.ready', 'Zavorth backend is ready', 100)
+    updateBootProgress({
+      phase: 'backend.ready',
+      message: 'Zavorth backend is ready. Finalizing desktop startup',
+      progress: 100,
+      running: false,
+      error: null
+    })
+    backendReady = true
+    backendStartFailure = null
+    return {
+      baseUrl: fakeBaseUrl,
+      mode: 'local' as const,
+      source: 'local',
+      authMode: 'token' as const,
+      token: 'fake-token',
+      profile: primaryProfileKey(),
+      wsUrl: fakeBaseUrl.replace(/^http/, 'ws') + '/api/ws?token=fake-token',
+      logs: zavorthLog.slice(-80),
+      ...getWindowState()
+    }
+  }
+
   const existingConnectionPromise = backendConnectionState.getPromise()
 
   if (existingConnectionPromise) {

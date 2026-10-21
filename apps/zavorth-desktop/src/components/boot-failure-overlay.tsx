@@ -545,8 +545,9 @@ export function BootFailureOverlay() {
   const [copiedDiagnostic, setCopiedDiagnostic] = useState(false)
   const [remoteFailure, setRemoteFailure] = useState(false)
   const [view, setView] = useState<RecoveryView>('recovery')
+  const [dismissed, setDismissed] = useState(false)
 
-  const visible = Boolean(boot.error) && !boot.running
+  const visible = !dismissed && Boolean(boot.error) && !boot.running
   const suppressed = onboarding.flow.status !== 'idle' && onboarding.flow.status !== 'error'
 
   useEffect(() => {
@@ -647,6 +648,7 @@ export function BootFailureOverlay() {
   }
 
   const enterPreviewWorkspace = () => {
+    setDismissed(true)
     dismissFirstRunOnboarding()
     completeDesktopBoot('Developer preview mode')
   }
