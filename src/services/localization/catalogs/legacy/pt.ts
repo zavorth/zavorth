@@ -630,6 +630,7 @@ export const legacy_pt: LegacyCatalogSection = {
       plan_attachment_description: 'Anexo de plano.',
       plan_description: 'Cria ou mostra um plano.',
       plan_input_description: 'Instrução do plano.',
+      provider_author_description: 'Cria um plugin de provider a partir da documentaço e o submete para aprovação.',
       qa_description: 'Operações de suíte de QA.',
       replayloop_description: 'Reproduz um loop gravado.',
       report_description: 'Gera um relatório de operações.',

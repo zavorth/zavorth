@@ -732,6 +732,7 @@ export const legacy_en: LegacyCatalogSection = {
       plan_attachment_description: 'Plan attachment.',
       plan_description: 'Create or show a plan.',
       plan_input_description: 'Plan instruction.',
+      provider_author_description: 'Author a provider plugin from docs and submit it for approval.',
       qa_description: 'QA suite operations.',
       replayloop_description: 'Replay a recorded loop.',
       report_description: 'Build an operations report.',

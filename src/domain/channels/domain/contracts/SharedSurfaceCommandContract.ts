@@ -186,6 +186,25 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = [
     ],
   },
   {
+    commandType: '/provider-author',
+    surfaceCommand: '/provider-author',
+    handler: 'dispatcher',
+    fallbackVisible: false,
+    discordSlashName: 'provider-author',
+    // Operator-only: authoring drafts an artifact that runs as code, and the
+    // publication always waits for an explicit approval.
+    discordSlashVisibility: 'operator',
+    description: tService('contract.provider_author_description'),
+    options: [
+      {
+        type: 'string',
+        name: 'input',
+        description: tService('contract.plan_input_description'),
+        required: true,
+      },
+    ],
+  },
+  {
     commandType: '/workflow',
     surfaceCommand: '/workflow',
     handler: 'dispatcher',
