@@ -3802,6 +3802,7 @@ export const ja = defineLocale({
     lines: '行',
     chatMode: 'チャット',
     workbenchMode: 'ワークベンチ IDE',
+    agentsMode: 'エージェント',
     switchModeTip: 'チャットとワークベンチ IDE を切り替える',
     runCommand: 'コマンド実行',
     terminalHelp: 'プロジェクトに接続された対話型ターミナル。',

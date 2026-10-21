@@ -4050,6 +4050,7 @@ export interface WorkbenchTranslations {
   lines: string
   chatMode: string
   workbenchMode: string
+  agentsMode: string
   switchModeTip: string
   runCommand: string
   terminalHelp: string

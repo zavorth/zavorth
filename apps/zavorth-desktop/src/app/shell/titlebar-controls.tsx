@@ -3,7 +3,7 @@ import { useStore } from '@nanostores/react'
 import { type ComponentProps, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import { Code2, MessageSquare } from 'lucide-react'
+import { Bot, Code2, MessageSquare } from 'lucide-react'
 import { hudTargetSessionId } from '@/app/hud/handoff'
 import { toggleLayoutEditMode } from '@/components/pane-shell/edit-mode'
 import { resetLayoutTree } from '@/components/pane-shell/tree/store'
@@ -325,7 +325,7 @@ export function TitlebarControls({ leftTools = [], tools = [], onOpenSettings }:
             onClick={() => navigate('/')}
             className={cn(
               'flex items-center gap-1.5 px-2 py-0.5 text-[0.6875rem] font-medium rounded-md transition-all select-none cursor-pointer',
-              !location.pathname.startsWith('/workbench')
+              !location.pathname.startsWith('/workbench') && !location.pathname.startsWith('/agents')
                 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20 shadow-xs'
                 : 'text-zinc-400 hover:text-zinc-200'
             )}
@@ -345,6 +345,19 @@ export function TitlebarControls({ leftTools = [], tools = [], onOpenSettings }:
           >
             <Code2 className="size-3 text-emerald-400" />
             <span>{t.workbench?.workbenchMode ?? 'Workbench'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/agents')}
+            className={cn(
+              'flex items-center gap-1.5 px-2 py-0.5 text-[0.6875rem] font-medium rounded-md transition-all select-none cursor-pointer',
+              location.pathname.startsWith('/agents')
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20 shadow-xs'
+                : 'text-zinc-400 hover:text-zinc-200'
+            )}
+          >
+            <Bot className="size-3 text-emerald-400" />
+            <span>{t.workbench?.agentsMode ?? t.agents?.title ?? 'Agents'}</span>
           </button>
         </div>
       </div>

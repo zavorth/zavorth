@@ -4009,6 +4009,7 @@ export const ru = defineLocale({
     lines: 'строк',
     chatMode: 'Чат',
     workbenchMode: 'IDE Рабочая область',
+    agentsMode: 'Агенты',
     switchModeTip: 'Переключение между чатом и IDE',
     runCommand: 'Выполнить команду',
     terminalHelp: 'Интерактивный терминал в папке проекта.',

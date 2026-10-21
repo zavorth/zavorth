@@ -4718,6 +4718,7 @@ export const en: Translations = {
     lines: 'lines',
     chatMode: 'Chat',
     workbenchMode: 'Workbench',
+    agentsMode: 'Agents',
     switchModeTip: 'Switch between Chat and Workbench IDE',
     runCommand: 'Run Command',
     terminalHelp: 'Interactive shell linked to project workspace.',

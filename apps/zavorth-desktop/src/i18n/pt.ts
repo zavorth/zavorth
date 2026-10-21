@@ -39,6 +39,7 @@ export const pt = defineLocale({
     lines: 'linhas',
     chatMode: 'Conversa',
     workbenchMode: 'Bancada IDE',
+    agentsMode: 'Agentes',
     switchModeTip: 'Alternar entre Conversa e Bancada IDE',
     runCommand: 'Executar Comando',
     terminalHelp: 'Shell interativo conectado à pasta do projeto.',

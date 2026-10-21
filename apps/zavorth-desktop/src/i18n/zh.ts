@@ -4521,6 +4521,7 @@ export const zh = defineLocale({
     lines: '行',
     chatMode: '聊天',
     workbenchMode: '工作区 IDE',
+    agentsMode: '智能体',
     switchModeTip: '在聊天与工作区 IDE 之间切换',
     runCommand: '运行命令',
     terminalHelp: '连接到项目目录的交互式终端。',

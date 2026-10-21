@@ -3387,6 +3387,7 @@ export const ar = defineLocale({
     lines: 'أسطر',
     chatMode: 'المحادثة',
     workbenchMode: 'مساحة العمل IDE',
+    agentsMode: 'الوكلاء',
     switchModeTip: 'التبديل بين المحادثة ومساحة العمل IDE',
     runCommand: 'تشغيل أمر',
     terminalHelp: 'طرفية تفاعلية مرتبطة بمجلد المشروع.',

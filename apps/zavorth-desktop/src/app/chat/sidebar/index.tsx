@@ -136,6 +136,7 @@ import { $sidebarSessionRankIds } from '@/store/sidebar-sort'
 
 import {
   type AppView,
+  AGENTS_ROUTE,
   ARTIFACTS_ROUTE,
   CRON_ROUTE,
   MESSAGING_ROUTE,
@@ -212,6 +213,13 @@ const SIDEBAR_NAV: SidebarNavItem[] = [
     icon: props => <Codicon name="code" {...props} />,
     route: WORKBENCH_ROUTE,
     keybindActionId: 'nav.workbench'
+  },
+  {
+    id: 'agents',
+    label: '',
+    icon: props => <Codicon name="hubot" {...props} />,
+    route: AGENTS_ROUTE,
+    keybindActionId: 'nav.agents'
   },
   {
     id: 'skills',

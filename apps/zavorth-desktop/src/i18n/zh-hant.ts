@@ -3720,6 +3720,7 @@ export const zhHant = defineLocale({
     lines: '行',
     chatMode: '聊天',
     workbenchMode: '工作區 IDE',
+    agentsMode: '智慧體',
     switchModeTip: '在聊天與工作區 IDE 之間切換',
     runCommand: '執行命令',
     terminalHelp: '連接到專案目錄的互動式終端。',
