@@ -8,6 +8,7 @@ import { PALETTE_AREA, type PaletteContribution, paletteToggle } from '@/app/com
 import { type StatusbarItem } from '@/app/shell/statusbar-controls'
 import { AskDirective } from '@/components/assistant-ui/ask-directive'
 import { InlinePreviewDirective } from '@/components/assistant-ui/inline-preview-directive'
+import { PrismWidgetCard } from '@/components/chat/prism-widget-card'
 import { IdleMount } from '@/components/idle-mount'
 import { OnboardingChatDirective } from '@/components/onboarding-chat/directive'
 import { $layoutEditMode, toggleLayoutEditMode } from '@/components/pane-shell/edit-mode'
@@ -323,6 +324,25 @@ registry.registerMany([
     data: {
       name: 'preview',
       render: ({ attrs, streaming }) => <InlinePreviewDirective attrs={attrs} streaming={streaming} />
+    } satisfies TranscriptDirectiveContribution
+  },
+  {
+    id: 'transcript.widget',
+    area: TRANSCRIPT_DIRECTIVE_AREA,
+    data: {
+      name: 'widget',
+      render: ({ attrs }) => (
+        <PrismWidgetCard
+          spec={{
+            id: attrs.id,
+            pinned: Boolean(attrs.pin),
+            size: attrs.size || 'inline',
+            template: attrs.template,
+            title: attrs.title || attrs.name || 'Interactive Widget',
+            widgetCode: attrs.code || attrs.widgetCode
+          }}
+        />
+      )
     } satisfies TranscriptDirectiveContribution
   },
   ...(isOnboardingEnabled()

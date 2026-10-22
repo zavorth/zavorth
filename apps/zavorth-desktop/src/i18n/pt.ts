@@ -57,7 +57,6 @@ export const pt = defineLocale({
   },
 
   updates: {
-    title: 'Atualizações',
     checking: 'Verificando atualizações…',
     checkFailedTitle: 'Falha ao verificar atualizações',
     allSetTitle: 'Tudo atualizado',

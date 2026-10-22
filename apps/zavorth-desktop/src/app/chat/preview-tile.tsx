@@ -110,6 +110,14 @@ function previewTitle(tabId: string): string {
     return target.label || 'Preview'
   }
 
+  if (target.kind === 'widget') {
+    return target.label || 'Widget'
+  }
+
+  if (target.kind === 'studio') {
+    return 'Zavorth Studio'
+  }
+
   const value = target.label || target.path || target.source || target.url
   const tail = value.split(/[\\/]/).filter(Boolean).at(-1)
 
@@ -161,6 +169,14 @@ function PreviewTabLead({ tabId }: { tabId: string }) {
 
   if (target.kind === 'artifact') {
     return <ToolIcon className="opacity-70" name="sparkle" size="0.6875rem" />
+  }
+
+  if (target.kind === 'widget') {
+    return <ToolIcon className="opacity-70" name="symbol-misc" size="0.6875rem" />
+  }
+
+  if (target.kind === 'studio') {
+    return <ToolIcon className="opacity-70" name="layout" size="0.6875rem" />
   }
 
   if (target.kind === 'url') {

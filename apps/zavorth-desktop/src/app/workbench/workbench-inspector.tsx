@@ -1,8 +1,9 @@
-import { ArrowRight, Bot, Compass, FileText, Info } from 'lucide-react'
+import { ArrowRight, Bot, Compass, FileText, Info, PanelRight } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
+import { openPreview } from '@/store/preview'
 
 import type { WorkbenchTab } from './types'
 
@@ -59,6 +60,33 @@ export function WorkbenchInspector({ activeTab, currentCwd }: WorkbenchInspector
                 </p>
               </div>
             </div>
+
+            {activeTab.language === 'pdf' && (
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+                <span className="text-[0.6875rem] font-medium text-zinc-400">PDF Document</span>
+                <p className="mt-1 text-[0.6875rem] text-zinc-500">
+                  Interactive vector & raster canvas rendering available in editor and side panel.
+                </p>
+                <Button
+                  className="mt-2.5 w-full gap-1.5 border border-white/10 bg-white/5 text-xs text-zinc-200 hover:bg-white/10"
+                  onClick={() =>
+                    openPreview({
+                      kind: 'file',
+                      label: activeTab.name,
+                      path: activeTab.path,
+                      previewKind: 'pdf',
+                      source: activeTab.path,
+                      url: activeTab.path,
+                      dataUrl: activeTab.dataUrl
+                    })
+                  }
+                  size="sm"
+                >
+                  <PanelRight className="size-3.5 text-emerald-400" />
+                  <span>Open in Side Panel</span>
+                </Button>
+              </div>
+            )}
 
             <div className="mt-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3.5 backdrop-blur-sm">
               <div className="flex items-center gap-2 text-emerald-400">

@@ -67,8 +67,8 @@ export const FILE_BROWSER_PANE_ID = 'file-browser'
 export const FILES_PANE_ID = 'files'
 
 /** Every rail tab is a preview of something, namespaced by what backs it: a
- *  path on disk, a live URL, or an id into the in-memory artifact registry. */
-export type RightRailTabId = `artifact:${string}` | `file:${string}` | `url:${string}`
+ *  path on disk, a live URL, an id into the in-memory artifact registry, or a live widget/studio. */
+export type RightRailTabId = `artifact:${string}` | `file:${string}` | `url:${string}` | `widget:${string}` | `studio:${string}`
 
 ensurePaneRegistered(CHAT_SIDEBAR_PANE_ID, { open: true })
 ensurePaneRegistered(FILE_BROWSER_PANE_ID, { open: false })

@@ -8,6 +8,7 @@ export interface WorkbenchTab {
   language: string
   byteSize?: number
   lineCount?: number
+  dataUrl?: string
 }
 
 export type WorkbenchLayoutMode = 'standard' | 'editor-only' | 'split-vertical'

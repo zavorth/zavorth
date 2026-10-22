@@ -31,18 +31,19 @@ export interface PreviewTarget {
   /** `artifact` targets have nothing behind them on disk or on the network —
    * `url` is an id into the artifact registry, which owns the content. They
    * are what lets the rail preview generated HTML the workspace never saw. */
-  kind: 'artifact' | 'file' | 'url'
+  kind: 'artifact' | 'file' | 'url' | 'widget' | 'studio'
   label: string
   large?: boolean
   language?: string
   mimeType?: string
   path?: string
-  previewKind?: 'binary' | 'html' | 'image' | 'pdf' | 'text'
+  previewKind?: 'binary' | 'html' | 'image' | 'pdf' | 'text' | 'widget' | 'studio'
   renderMode?: 'preview' | 'source'
   source: string
   /** Runtime-only target that cannot be restored from persisted state. */
   transient?: boolean
   url: string
+  widgetId?: string
 }
 
 export interface PreviewServerRestart {
@@ -74,7 +75,7 @@ function isPreviewTarget(value: unknown): value is PreviewTarget {
   const r = value as Record<string, unknown>
 
   return (
-    (r.kind === 'artifact' || r.kind === 'file' || r.kind === 'url') &&
+    (r.kind === 'artifact' || r.kind === 'file' || r.kind === 'url' || r.kind === 'widget' || r.kind === 'studio') &&
     typeof r.label === 'string' &&
     typeof r.source === 'string' &&
     typeof r.url === 'string'
@@ -91,7 +92,14 @@ function isPreviewTab(value: unknown): value is PreviewTab {
 
   const r = value as Record<string, unknown>
 
-  return typeof r.id === 'string' && (r.id.startsWith('file:') || r.id.startsWith('url:')) && isPreviewTarget(r.target)
+  return (
+    typeof r.id === 'string' &&
+    (r.id.startsWith('file:') ||
+      r.id.startsWith('url:') ||
+      r.id.startsWith('widget:') ||
+      r.id.startsWith('studio:')) &&
+    isPreviewTarget(r.target)
+  )
 }
 
 function isPdfFileTarget(target: PreviewTarget): boolean {
@@ -136,6 +144,8 @@ export const $previewTabs = persistentAtom<PreviewTab[]>(TABS_STORAGE_KEY, [], {
       tabs.filter(
         tab =>
           tab.target.kind !== 'artifact' &&
+          tab.target.kind !== 'widget' &&
+          tab.target.kind !== 'studio' &&
           !tab.target.transient &&
           !(tab.target.previewKind === 'html' && tab.target.dataUrl)
       ),

@@ -31,6 +31,7 @@ import {
   ScaffoldRow
 } from '@/components/chat/scaffold-row'
 import { ZoomableImage } from '@/components/chat/zoomable-image'
+import { PrismWidgetCard } from '@/components/chat/prism-widget-card'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -1066,6 +1067,44 @@ export const ToolFallback = ({
   toolResultMetadata,
   timestamp
 }: TimelineToolCallProps) => {
+  if (
+    toolName === 'zavorth_show_widget' ||
+    toolName === 'show_widget' ||
+    toolName === 'prism_widget' ||
+    toolName === 'create_prism_widget'
+  ) {
+    const rawArgs = args && typeof args === 'object' ? (args as Record<string, unknown>) : {}
+    const title = typeof rawArgs.title === 'string' && rawArgs.title ? rawArgs.title : 'Interactive Widget'
+    const template = typeof rawArgs.template === 'string' ? rawArgs.template : undefined
+    const widgetCode =
+      typeof rawArgs.widget_code === 'string'
+        ? rawArgs.widget_code
+        : typeof rawArgs.code === 'string'
+          ? rawArgs.code
+          : undefined
+    const report =
+      rawArgs.report && typeof rawArgs.report === 'object' && !Array.isArray(rawArgs.report)
+        ? (rawArgs.report as Record<string, unknown>)
+        : undefined
+    const size = typeof rawArgs.size === 'string' ? rawArgs.size : 'inline'
+    const pinned = Boolean(rawArgs.pin || rawArgs.pinned)
+    const widgetId = typeof rawArgs.widgetId === 'string' ? rawArgs.widgetId : `widget_${toolCallId}`
+
+    return (
+      <PrismWidgetCard
+        spec={{
+          id: widgetId,
+          pinned,
+          report,
+          size,
+          template,
+          title,
+          widgetCode
+        }}
+      />
+    )
+  }
+
   const part: ToolPart = {
     args,
     completedAt,

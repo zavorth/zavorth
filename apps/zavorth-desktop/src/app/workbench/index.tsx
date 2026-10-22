@@ -35,17 +35,34 @@ export function WorkbenchView() {
         throw new Error('Desktop filesystem bridge is unavailable')
       }
 
-      const res = await desktop.readFileText(filePath)
+      const isPdf = filePath.toLowerCase().endsWith('.pdf')
+      let text = ''
+      let dataUrl: string | undefined
+      let byteSize: number | undefined
+      let language = 'text'
+
+      if (isPdf) {
+        language = 'pdf'
+        if (desktop.readFileDataUrl) {
+          dataUrl = await desktop.readFileDataUrl(filePath)
+        }
+      } else {
+        const res = await desktop.readFileText(filePath)
+        text = typeof res?.text === 'string' ? res.text : ''
+        byteSize = res?.byteSize
+        language = res?.language || 'text'
+      }
+
       const fileName = filePath.split(/[\\/]+/).filter(Boolean).pop() ?? filePath
-      const text = typeof res?.text === 'string' ? res.text : ''
-      const lineCount = text.split('\n').length
+      const lineCount = text ? text.split('\n').length : 0
 
       const newTab: WorkbenchTab = {
-        byteSize: res?.byteSize,
+        byteSize,
         content: text,
+        dataUrl,
         id: filePath,
         isDirty: false,
-        language: res?.language || 'text',
+        language,
         lineCount,
         name: fileName,
         originalContent: text,

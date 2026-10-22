@@ -73,6 +73,8 @@ import { PREVIEW_BROWSER_ATTR, registerPreviewNav } from './preview-nav'
 import { registerPreviewPageReader } from './preview-reader'
 import { registerPreviewScriptRunner } from './preview-script-runner'
 import { RealProfileConsentDialog } from './real-profile-consent-dialog'
+import { StudioPane } from '@/app/right-sidebar/studio/StudioPane'
+import { DesktopPrismWidgetHost } from '@/components/chat/prism-widget-host'
 
 type PreviewWebview = HTMLElement & {
   canGoBack?: () => boolean
@@ -1352,6 +1354,10 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
           {!isWebPreview &&
             (target.kind === 'artifact' ? (
               <ArtifactPreview target={target} />
+            ) : target.kind === 'studio' ? (
+              <StudioPane />
+            ) : target.kind === 'widget' ? (
+              <DesktopPrismWidgetHost fullView widgetId={target.widgetId || target.source || target.url.replace(/^widget:/, '')} />
             ) : (
               <LocalFilePreview reloadKey={localReloadKey} target={target} />
             ))}

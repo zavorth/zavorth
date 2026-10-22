@@ -49,7 +49,7 @@ export const LOCALE_OPTIONS = SUPPORTED_LOCALES.map(id => ({
   name: LOCALE_ENDONYMS[id] ?? id,
   englishName: ENGLISH_NAMES[id] ?? id,
   configValue: id
-})) as const satisfies readonly { configValue: string; englishName: string; id: Locale; name: string }[]
+})) as readonly { configValue: string; englishName: string; id: Locale; name: string }[]
 
 export const LOCALE_META: Record<Locale, { name: string; englishName: string }> = Object.fromEntries(
   LOCALE_OPTIONS.map(locale => [locale.id, { name: locale.name, englishName: locale.englishName }])

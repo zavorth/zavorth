@@ -2,6 +2,7 @@ import { Check, Code2, FileCode, FolderOpen, Save, Sparkles } from 'lucide-react
 import { useCallback } from 'react'
 
 import { CodeEditor } from '@/components/chat/code-editor'
+import { PdfViewer } from '@/components/pdf-viewer'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
@@ -108,13 +109,21 @@ export function WorkbenchEditor({
       </div>
 
       <div className="relative flex-1 min-h-0 min-w-0 overflow-hidden">
-        <CodeEditor
-          filePath={activeTab.path}
-          initialValue={activeTab.originalContent}
-          key={activeTab.id}
-          onChange={handleChange}
-          onSave={handleSave}
-        />
+        {activeTab.language === 'pdf' ? (
+          <PdfViewer
+            className="h-full w-full"
+            dataUrl={activeTab.dataUrl}
+            fileName={activeTab.name}
+          />
+        ) : (
+          <CodeEditor
+            filePath={activeTab.path}
+            initialValue={activeTab.originalContent}
+            key={activeTab.id}
+            onChange={handleChange}
+            onSave={handleSave}
+          />
+        )}
       </div>
     </div>
   )

@@ -2,6 +2,7 @@ import { atom } from 'nanostores'
 import { persistentAtom, Codecs } from '@/lib/persisted'
 import { PANE_TOGGLE_REVEAL_EVENT } from '@/components/pane-shell'
 import { revealTreePane } from '@/components/pane-shell/tree/store'
+import { openPreview } from './preview'
 
 export const STUDIO_PANE_ID = 'studio'
 
@@ -43,7 +44,13 @@ export function openStudio(sessionId?: string | null): void {
     $studioActiveSessionId.set(sessionId)
   }
   $studioOpen.set(true)
-  revealTreePane(STUDIO_PANE_ID)
+  openPreview({
+    kind: 'studio',
+    label: 'Zavorth Studio',
+    source: 'studio',
+    url: 'studio:main'
+  })
+  revealTreePane('preview')
 }
 
 export function closeStudio(): void {
@@ -56,6 +63,10 @@ export function toggleStudio(sessionId?: string | null): void {
   }
   const nextOpen = !$studioOpen.get()
   $studioOpen.set(nextOpen)
+
+  if (nextOpen) {
+    openStudio(sessionId)
+  }
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
