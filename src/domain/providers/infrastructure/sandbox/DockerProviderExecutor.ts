@@ -59,7 +59,9 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
     this.runtime = deps.runtime ?? new DockerSandboxRuntime();
     this.runtimeRoot = deps.runtimeRoot ?? null;
     this.gvisor = deps.gvisor === true;
-    this.id = this.gvisor ? 'gvisor' : 'docker';
+    // The id is the control plane's vocabulary: the platform's list of
+    // runtimes is the only list, and the executor speaks it.
+    this.id = this.gvisor ? 'gvisor' : 'container';
   }
 
   public async isAvailable(): Promise<boolean> {

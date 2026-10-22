@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ZavorthSandboxLifecycleManager } from '../../../../services/ZavorthSandboxLifecycleManager.js';
+import { ZavorthSandboxControlPlaneService } from '../../../../services/ZavorthSandboxControlPlaneService.js';
 import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { GrantVaultSqliteStore } from '../../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { logger } from '../../../../logger.js';
@@ -186,6 +187,39 @@ export function setProviderSandboxRuntimeDecisionService(
 let executorRegistry: ProviderSandboxExecutorRegistry | null = null;
 
 /**
+ * The runtimes that can serve a provider plugin, derived from the sandbox
+ * control plane.
+ *
+ * The control plane is the platform's single list of runtimes: it is what the
+ * natural surfaces (the lifecycle plan, the doctor, the auto-knowledge) read,
+ * and it reflects what the platform is configured to have. The executor
+ * registry is not a second opinion — it is the same list, with an executor
+ * behind every runtime the provider path can actually run. When a runtime the
+ * platform does not know shows up, it never reaches the provider path; when
+ * the platform gains one, wiring its executor here is the only change.
+ */
+export function buildExecutorsFromControlPlane(): ProviderSandboxExecutor[] {
+  const controlPlane = new ZavorthSandboxControlPlaneService();
+  const snapshot = controlPlane.buildSnapshot({
+    mode: 'preview',
+    requestedBy: 'provider-sandbox',
+    sourceSurface: 'provider-sandbox',
+  });
+  const profiles = new Set(snapshot.profiles.map((profile) => profile.id));
+  const runtimeRoot = resolveCompiledRuntimeRoot();
+
+  const executors: ProviderSandboxExecutor[] = [];
+  if (profiles.has('gvisor')) {
+    executors.push(new DockerProviderExecutor({ runtimeRoot, gvisor: true }));
+  }
+  if (profiles.has('container')) {
+    executors.push(new DockerProviderExecutor({ runtimeRoot }));
+  }
+  executors.push(new SupervisedProcessProviderExecutor());
+  return executors;
+}
+
+/**
  * The runtimes that can serve a provider plugin, in priority order.
  *
  * The strongest runtime the machine has comes first; the child process is
@@ -194,11 +228,7 @@ let executorRegistry: ProviderSandboxExecutorRegistry | null = null;
  */
 export function getProviderSandboxExecutorRegistry(): ProviderSandboxExecutorRegistry {
   if (!executorRegistry) {
-    executorRegistry = new ProviderSandboxExecutorRegistry([
-      new DockerProviderExecutor({ runtimeRoot: resolveCompiledRuntimeRoot(), gvisor: true }),
-      new DockerProviderExecutor({ runtimeRoot: resolveCompiledRuntimeRoot() }),
-      new SupervisedProcessProviderExecutor(),
-    ]);
+    executorRegistry = new ProviderSandboxExecutorRegistry(buildExecutorsFromControlPlane());
   }
   return executorRegistry;
 }

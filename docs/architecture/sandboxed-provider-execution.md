@@ -342,6 +342,20 @@ A new runtime — a microvm, a private cluster, an enterprise sandbox — is one
 more executor in the registry. The protocol, the session, the decision and
 the provider domain do not change.
 
+**One list, one truth (the follow-up, implemented).** The registry is not a
+second opinion: it is **derived from the sandbox control plane**, the same
+list the natural surfaces read (the lifecycle plan, the doctor, the
+auto-knowledge). Every executor speaks the control plane's vocabulary
+(`container`, `gvisor`, `process`), so when the user asks the agent — in any
+language, through the existing meta-tools — to explain, enable or change a
+sandbox runtime, the explanation and the execution cannot disagree: they read
+the same source. Turning gVisor on is the platform's own configuration
+(`ZAVORTH_DOCKER_SANDBOX_RUNTIME=runsc`), which the control plane reflects and
+the registry derives; no bespoke tool, no parallel mechanism. The derivation
+test proves the invariant: every runtime offered to a provider plugin is a
+runtime the platform told the agent about, and the process fallback always
+exists.
+
 ### The egress gatekeeper (the follow-up, implemented)
 
 The plugin declares what it needs to reach; the proxy is the enforcement.
