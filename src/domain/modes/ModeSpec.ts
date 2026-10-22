@@ -23,6 +23,11 @@ export const ModeErrorCode = {
   PromptTooLarge: 'PROMPT_TOO_LARGE',
   PermissionCeiling: 'PERMISSION_CEILING',
   VersionConflict: 'VERSION_CONFLICT',
+  TransitionNotAllowed: 'TRANSITION_NOT_ALLOWED',
+  ApprovalRequired: 'APPROVAL_REQUIRED',
+  ApprovalTimeout: 'APPROVAL_TIMEOUT',
+  PendingAtTurnBoundary: 'PENDING_AT_TURN_BOUNDARY',
+  RegistryUnavailable: 'REGISTRY_UNAVAILABLE',
 } as const;
 export type ModeErrorCode = (typeof ModeErrorCode)[keyof typeof ModeErrorCode];
 

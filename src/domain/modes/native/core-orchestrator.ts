@@ -55,9 +55,11 @@ export const CORE_ORCHESTRATOR_SPEC: ModeSpec = {
     approval: 'risk-based',
   },
   handoff: {
+    // §9.3/§10.3: orchestrator's own handoffs carry no blanket approval — the
+    // escalation to core/build is gated by the tier rule instead.
     allowedTargets: ['core/plan', 'core/build'],
     auto: false,
-    requiresApproval: true,
+    requiresApproval: false,
   },
   ui: {
     label: 'Orchestrator',

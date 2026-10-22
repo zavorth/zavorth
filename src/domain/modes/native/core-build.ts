@@ -53,9 +53,11 @@ export const CORE_BUILD_SPEC: ModeSpec = {
     approval: 'risk-based',
   },
   handoff: {
+    // §9.2/§12.3: build hands back to plan on uncertainty with no approval —
+    // privilege-lowering switches are automatic (§10.3).
     allowedTargets: ['core/plan', 'core/orchestrator'],
     auto: false,
-    requiresApproval: true,
+    requiresApproval: false,
   },
   ui: {
     label: 'Build',
