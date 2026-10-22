@@ -38,6 +38,15 @@ export const ChangeDirectoryTool = Tool.define(
       }),
       execute: (params: { path: string }, ctx: Tool.Context) =>
         Effect.gen(function* () {
+          // Permission gate so mode policies (e.g. plan mode's hardPermission)
+          // can hard-deny directory changes at the policy layer, not just strip
+          // the tool from the schema. Defaults to allow in unrestricted modes.
+          yield* ctx.ask({
+            permission: "change_directory",
+            patterns: [params.path],
+            always: [],
+            metadata: {},
+          })
           const ins = yield* InstanceState.context
           const currentCwd = SessionCwd.get(ctx.sessionID)
 

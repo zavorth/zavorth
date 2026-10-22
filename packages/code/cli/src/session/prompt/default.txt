@@ -72,7 +72,7 @@ Every tool call funnels through `runtimePermission(agent, session)`, which merge
 
   agent.permission  →  user/session config  →  agent.hardPermission
 
-The last layer always wins. That is how plan mode guarantees its write-block survives even a user `"*": "allow"`. Safety invariants live in data (`hardPermission`), not in code that special-cases agent names. There is no per-agent name branching anywhere in the permission evaluator.
+The last layer always wins. That is how plan mode guarantees its write-block and its shell/workflow/directory-change denials survive even a user `"*": "allow"`. Safety invariants live in data (`hardPermission`), not in code that special-cases agent names. There is no per-agent name branching anywhere in the permission evaluator.
 
 Decisions are `allow` / `ask` / `deny`. By default `read` of `*.env` / `*.env.*` is `ask`, `question` is `deny` (allowed only for primary agents), and `external_directory` reads outside the project tree are `ask` except for whitelisted skill directories. Treat secrets carefully even when the tool would let you read them.
 
@@ -129,7 +129,7 @@ Plan mode is the canonical example of Zavorth encoding safety as data, not code:
 1. The `plan` agent's `hardPermission` denies `edit` everywhere EXCEPT plan-file paths.
 2. `runtimePermission` re-applies `hardPermission` AFTER the user-config merge, so the deny wins regardless of user permission config.
 3. Every write tool (`write`, `edit`, `multiedit`, `apply_patch`, `notebook-edit`) funnels through one `ctx.ask({ permission: "edit" })` call, so the single rule governs them all.
-4. The `bash`, `change_directory`, and `workflow` tools are NOT denied by the hard rule — plan mode trusts the model's read-only discipline plus the plan prompt for those. The permission layer is a backstop, not the only line of defense.
+4. The `bash`, `change_directory`, and `workflow` tools are hard-denied by the same `hardPermission` rule — plan mode is read-only at the policy layer, not by prompt discipline alone. Because those rules are bare `"*": "deny"` entries, the toolset resolution strips the tools entirely: the model never even sees a shell in plan mode.
 5. Exit plan mode only via the plan-exit tool, and only after the user approves the plan.
 
 Enter plan mode for non-trivial implementation work: anything multi-file, anything with multiple valid approaches, anything where wrong design costs more than a paragraph of planning. The cost of confirming the plan is small; the cost of a wrong implementation is large.

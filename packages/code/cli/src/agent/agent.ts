@@ -162,7 +162,7 @@ export const layer = Layer.effect(
           plan: {
             name: "plan",
             color: "#7A9E6E",
-            description: "Plan mode. Disallows all edit tools.",
+            description: "Plan mode. Disallows all edit tools, shell, workflow, and directory changes.",
             options: {},
             permission: Permission.merge(
               defaults,
@@ -174,23 +174,34 @@ export const layer = Layer.effect(
               }),
               user,
             ),
-            // Plan mode's one hard invariant: writes to non-plan files are
-            // blocked and user/session config must NOT be able to relax it.
-            // Re-appended after the user merge by runtimePermission so it always
-            // wins. (Every write tool — write/edit/multiedit/apply_patch/
-            // notebook_edit — funnels through ctx.ask({ permission: "edit" }),
-            // so this single rule governs all file writes.) Deliberately scoped
-            // to edit only: bash/change_directory/workflow are left to the
-            // model's own read-only discipline + plan prompt, matching the
-            // project's "trust the model, permission layer is a backstop"
-            // stance. The "*":"deny" carries a non-"*" allow exception, so the
-            // edit tool stays in the schema (no tool-list mutation on mode
-            // switch, see PR #1207).
+            // Plan mode's hard invariants: writes to non-plan files AND shell /
+            // workflow / directory-change execution are blocked, and user/session
+            // config must NOT be able to relax them. Re-appended after the user
+            // merge by runtimePermission so they always win. Every write tool —
+            // write/edit/multiedit/apply_patch/notebook_edit — funnels through
+            // ctx.ask({ permission: "edit" }), bash through ctx.ask({ permission:
+            // "bash" }), change_directory and workflow through their own ctx.ask
+            // gates, so these rules govern every mutating surface. The edit
+            // "*":"deny" carries non-"*" allow exceptions (plan files) so the
+            // edit tool stays in the schema (no tool-list mutation for write
+            // tools on mode switch, see PR #1207). bash/change_directory/workflow
+            // carry NO exceptions: plan mode is read-only, so resolveTools strips
+            // them from the toolset entirely (Permission.disabled) — the model
+            // never even sees a shell in plan mode.
             hardPermission: Permission.fromConfig({
               edit: {
                 "*": "deny",
                 [path.join(".zavorth", "plans", "*.md")]: "allow",
                 [path.relative(Instance.worktree, path.join(Global.Path.data, path.join("plans", "*.md")))]: "allow",
+              },
+              bash: {
+                "*": "deny",
+              },
+              change_directory: {
+                "*": "deny",
+              },
+              workflow: {
+                "*": "deny",
               },
             }),
             mode: "primary",
