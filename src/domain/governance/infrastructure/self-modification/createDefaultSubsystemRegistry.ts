@@ -7,6 +7,7 @@ import { EcosystemExtensionsSubsystem } from './subsystems/EcosystemExtensionsSu
 import { RuntimeGovernanceSubsystem } from './subsystems/RuntimeGovernanceSubsystem.js';
 import { ModelPricingSubsystem, type ModelPricingSubsystemOptions } from './subsystems/ModelPricingSubsystem.js';
 import { ModelFoldersSubsystem } from './subsystems/ModelFoldersSubsystem.js';
+import { SparksSubsystem } from './subsystems/SparksSubsystem.js';
 import { SandboxProvisioningSubsystem } from './subsystems/SandboxProvisioningSubsystem.js';
 import type { TaskRouteService } from '../../../providers/infrastructure/llm/TaskRouteService.js';
 
@@ -25,6 +26,7 @@ export function createDefaultSubsystemRegistry(options?: {
   registry.register(new RuntimeGovernanceSubsystem());
   registry.register(new ModelPricingSubsystem(options?.pricingOptions));
   registry.register(new ModelFoldersSubsystem());
+  registry.register(new SparksSubsystem());
   // P8/S7: governed chat-first provisioning of the sandbox sibling boxes
   // (detect gap -> propose in chat -> approve -> docker pull + probe ->
   // persist receipt -> live delegation cards; rollback tears the box down).

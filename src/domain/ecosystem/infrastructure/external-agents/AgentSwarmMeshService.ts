@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+import * as crypto from 'node:crypto';
 import type {
   AgentPeerDescriptor,
   TaskAuctionRequest,
@@ -7,6 +7,7 @@ import type {
 } from '../../../../contracts/swarm/AgentSwarmMeshContract.js';
 import { SwarmSlaSupervisor } from './SwarmSlaSupervisor.js';
 import { A2ATaskMarketplaceService } from './A2ATaskMarketplaceService.js';
+import type { SparkRegistryService } from '../../../sparks/application/services/SparkRegistryService.js';
 
 export type PeerExecutionHandler = (
   peer: AgentPeerDescriptor,
@@ -18,15 +19,32 @@ export class AgentSwarmMeshService {
   private readonly slaSupervisor: SwarmSlaSupervisor;
   private readonly marketplace: A2ATaskMarketplaceService;
   private readonly executionHandler?: PeerExecutionHandler;
+  private readonly sparkRegistry?: SparkRegistryService;
 
   constructor(options?: {
     slaSupervisor?: SwarmSlaSupervisor;
     marketplace?: A2ATaskMarketplaceService;
     executionHandler?: PeerExecutionHandler;
+    sparkRegistry?: SparkRegistryService;
   }) {
     this.slaSupervisor = options?.slaSupervisor ?? new SwarmSlaSupervisor();
     this.marketplace = options?.marketplace ?? new A2ATaskMarketplaceService();
     this.executionHandler = options?.executionHandler;
+    this.sparkRegistry = options?.sparkRegistry;
+    if (this.sparkRegistry) {
+      this.syncSparks();
+    }
+  }
+
+
+  public syncSparks(): void {
+    if (!this.sparkRegistry) return;
+    const sparkPeers = this.sparkRegistry.toSwarmPeers();
+    for (const peer of sparkPeers) {
+      if (!this.peers.has(peer.agentId)) {
+        this.registerPeer(peer);
+      }
+    }
   }
 
   public registerPeer(peer: AgentPeerDescriptor): void {
