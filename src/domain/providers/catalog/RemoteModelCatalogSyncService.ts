@@ -14,7 +14,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { logger } from '../../../logger.js';
-import { DynamicModelCatalogService, type ProviderDefinition } from './DynamicModelCatalogService.js';
+import type { ProviderDefinition } from './DynamicModelCatalogService.js';
 
 export const REMOTE_MODEL_CATALOG_URL = 'https://models.dev/api.json';
 const CATALOG_FRESHNESS_MS = 60 * 60 * 1000;
@@ -33,6 +33,7 @@ export type RemoteCatalogSyncOptions = {
   fetchImpl?: typeof fetch;
   force?: boolean;
   now?: () => number;
+  onCacheInvalidated?: () => void;
 };
 
 type RemoteModelPayload = {
@@ -42,7 +43,7 @@ type RemoteModelPayload = {
   family?: string;
   attachment?: boolean;
   reasoning?: boolean;
-  reasoning_options?: DynamicModelCatalogService extends never ? never : ProviderDefinition['models'][string]['reasoning_options'];
+  reasoning_options?: ProviderDefinition['models'][string]['reasoning_options'];
   tool_call?: boolean;
   temperature?: boolean;
   release_date?: string;
@@ -109,11 +110,13 @@ export class RemoteModelCatalogSyncService {
   private readonly url: string;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
+  private readonly onCacheInvalidated?: () => void;
 
   constructor(options: RemoteCatalogSyncOptions = {}) {
     this.url = options.url ?? process.env.ZAVORTH_MODELS_CATALOG_URL ?? REMOTE_MODEL_CATALOG_URL;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.now = options.now ?? Date.now;
+    this.onCacheInvalidated = options.onCacheInvalidated;
   }
 
   public getCachePath(): string {
@@ -220,6 +223,6 @@ export class RemoteModelCatalogSyncService {
       payload[id] = definition;
     }
     fs.writeFileSync(cachePath, JSON.stringify(payload), 'utf8');
-    DynamicModelCatalogService.invalidateCache();
+    this.onCacheInvalidated?.();
   }
 }

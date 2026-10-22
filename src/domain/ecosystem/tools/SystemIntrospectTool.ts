@@ -11,7 +11,7 @@ import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './T
 export class SystemIntrospectTool extends BaseTool {
   public readonly name = 'system_introspect';
   public readonly description =
-    'Introspects Zavorth runtime capabilities, readiness states (operational, unconfigured, partial_stub, disabled_by_policy, degraded), task routes, channels, tools, mods, UI extensions, visual components (desktop/dashboard screens), and governance posture. Returns live ground-truth evidence.';
+    'Introspects Zavorth runtime capabilities, readiness states (operational, unconfigured, partial_stub, disabled_by_policy, degraded), models and token pricing rates ($/1M tokens), task routes, channels, tools, mods, UI extensions, visual components (desktop/dashboard screens), and governance posture. Returns live ground-truth evidence.';
 
   public readonly metadata = {
     [TOOL_DECLARATIVE_METADATA_KEY]: {

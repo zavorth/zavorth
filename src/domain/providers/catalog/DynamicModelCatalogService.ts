@@ -8,6 +8,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { RemoteModelCatalogSyncService, type RemoteCatalogSyncOptions } from './RemoteModelCatalogSyncService.js';
 import type { VisionBillingRule, PageGeometry } from '../../../../src/domain/providers/infrastructure/llm/compression/ImageTokenCostCalculator.js';
 import type { ModelReasoningVariant } from './ModelReasoningVariantService.js';
 import { ModelReasoningVariantService } from './ModelReasoningVariantService.js';
@@ -126,9 +127,16 @@ export class DynamicModelCatalogService {
       if (fs.existsSync(filePath)) {
         try {
           const raw = fs.readFileSync(filePath, 'utf-8');
-          const data: Record<string, ProviderDefinition> = JSON.parse(raw);
-          for (const [key, value] of Object.entries(data)) {
-            providersMap.set(key.toLowerCase(), value);
+          const data: unknown = JSON.parse(raw);
+          const rawProviders: Record<string, unknown> =
+            data && typeof data === 'object' && 'providers' in data && data.providers && typeof data.providers === 'object'
+              ? (data.providers as Record<string, unknown>)
+              : (data && typeof data === 'object' ? (data as Record<string, unknown>) : {});
+
+          for (const [key, value] of Object.entries(rawProviders)) {
+            if (value && typeof value === 'object' && 'models' in value && typeof (value as { models: unknown }).models === 'object') {
+              providersMap.set(key.toLowerCase(), value as ProviderDefinition);
+            }
           }
           if (providersMap.size > 0) {
             break;
@@ -140,11 +148,9 @@ export class DynamicModelCatalogService {
     }
 
     // 2. Merge empirical compression certifications into cached models.
-    //    These are benchmark results (30/30 dense-render test), not a model catalog:
-    //    they certify capability/billing for specific model ids and must survive
-    //    regardless of catalog churn.
     for (const [modelId, certification] of Object.entries(COMPRESSION_CERTIFICATIONS)) {
       for (const provider of providersMap.values()) {
+        if (!provider || !provider.models) continue;
         const matching = provider.models[modelId];
         if (!matching) continue;
         if (matching.supportsImageCompression === undefined) {
@@ -178,15 +184,17 @@ export class DynamicModelCatalogService {
    * a fresh cache short-circuits without network I/O and a failed sync keeps
    * any existing cache intact. Concurrent callers share one in-flight sync.
    */
-  static ensureFreshCatalog(): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+  static ensureFreshCatalog(syncOptions?: RemoteCatalogSyncOptions): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
     if (this.freshCatalogInFlight) {
       return this.freshCatalogInFlight;
     }
     this.freshCatalogInFlight = (async () => {
       try {
-        const { RemoteModelCatalogSyncService } = await import('./RemoteModelCatalogSyncService.js');
-        const sync = new RemoteModelCatalogSyncService();
-        const result = await sync.sync();
+        const sync = new RemoteModelCatalogSyncService({
+          ...syncOptions,
+          onCacheInvalidated: () => DynamicModelCatalogService.invalidateCache(),
+        });
+        const result = await sync.sync(syncOptions);
         return {
           status: result.status,
           providerCount: result.providerCount,
@@ -345,5 +353,33 @@ export class DynamicModelCatalogService {
       reasoning: model.reasoning,
       reasoningOptions: model.reasoning_options ?? null,
     });
+  }
+
+  /**
+   * Returns a flat list of all models registered across all providers.
+   */
+  static getAllModels(): ModelDefinition[] {
+    const models: ModelDefinition[] = [];
+    for (const provider of this.loadCatalog().values()) {
+      if (!provider || !provider.models) continue;
+      for (const m of Object.values(provider.models)) {
+        if (m && m.id) {
+          models.push({
+            ...m,
+            providerId: provider.id,
+            providerName: provider.name,
+          });
+        }
+      }
+    }
+    return models;
+  }
+
+  /**
+   * Returns token pricing rates for a given model if available.
+   */
+  static getModelCost(modelId: string, providerId?: string): ModelCost | null {
+    const model = this.getModel(modelId, providerId);
+    return model?.cost ?? null;
   }
 }

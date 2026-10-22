@@ -24,6 +24,7 @@ import { getChannelPluginHotSwapService } from '../../domain/channels/infrastruc
 import { config } from '../../config/index.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { DynamicModelCatalogService, type ModelDefinition } from '../../domain/providers/catalog/DynamicModelCatalogService.js';
 
 export interface SystemIntrospectionServiceOptions {
   readonly subsystemRegistry?: SubsystemRegistry;
@@ -374,6 +375,146 @@ export class SystemIntrospectionService {
       });
     }
 
+    // 4b. Inspect Models dynamically with pricing rates, limits, and custom overrides
+    try {
+      const pricingSubsystem = this.subsystemRegistry.get('pricing') as
+        | { listOverrides?: () => Array<{ providerId: string; modelId: string; rates: unknown; contextWindowTokens?: number; notes?: string }> }
+        | undefined;
+      const customOverrides = new Map<string, { providerId: string; modelId: string; rates: unknown; contextWindowTokens?: number; notes?: string }>();
+      if (pricingSubsystem && typeof pricingSubsystem.listOverrides === 'function') {
+        for (const override of pricingSubsystem.listOverrides()) {
+          const key = `${override.providerId.toLowerCase()}::${override.modelId.toLowerCase()}`;
+          customOverrides.set(key, override);
+        }
+      }
+
+      let allModels: ModelDefinition[] = [];
+      try {
+        allModels = DynamicModelCatalogService.getAllModels();
+      } catch {
+        allModels = [];
+      }
+
+      const seenModels = new Set<string>();
+
+      for (const m of allModels) {
+        const key = `${m.providerId.toLowerCase()}::${m.id.toLowerCase()}`;
+        seenModels.add(key);
+
+        const override = customOverrides.get(key);
+        const cost = override && typeof override.rates === 'object' && override.rates !== null
+          ? {
+              input: (override.rates as { inputPerMillionUsd?: number }).inputPerMillionUsd ?? m.cost?.input ?? 0,
+              output: (override.rates as { outputPerMillionUsd?: number }).outputPerMillionUsd ?? m.cost?.output ?? 0,
+              cache_read: (override.rates as { cacheReadPerMillionUsd?: number }).cacheReadPerMillionUsd ?? m.cost?.cache_read,
+              cache_write: (override.rates as { cacheWritePerMillionUsd?: number }).cacheWritePerMillionUsd ?? m.cost?.cache_write,
+            }
+          : m.cost || { input: 0, output: 0 };
+
+        const contextTokens = override?.contextWindowTokens ?? m.limit?.context;
+        const isFree = (cost.input === 0 && cost.output === 0) || m.open_weights === true;
+        const isUnmetered = cost.input === 0 && cost.output === 0 && !m.open_weights;
+
+        let readiness: CapabilityReadinessState = 'operational';
+        const missingRequirements: string[] = [];
+
+        if (isUnmetered) {
+          readiness = 'unconfigured';
+          missingRequirements.push('Pricing rates unmetered; configure rates via system_config (pricing).');
+        }
+
+        const cacheDesc = cost.cache_read !== undefined ? `, Cache: $${cost.cache_read}/1M` : '';
+        const openDesc = m.open_weights ? ' [Open Weights]' : '';
+        const overrideDesc = override ? ' [User Override]' : '';
+
+        resources.push({
+          id: `model:${m.providerId}/${m.id}`,
+          category: 'model',
+          readiness,
+          summary: `LLM Model: ${m.name || m.id} (${m.providerName || m.providerId}) - In: $${cost.input}/1M, Out: $${cost.output}/1M${cacheDesc}${openDesc}${overrideDesc}`,
+          missingRequirements: missingRequirements.length > 0 ? missingRequirements : undefined,
+          configSchema: {
+            type: 'object',
+            properties: {
+              inputPerMillionUsd: { type: 'number', description: 'Input token rate per million USD' },
+              outputPerMillionUsd: { type: 'number', description: 'Output token rate per million USD' },
+              cacheReadPerMillionUsd: { type: 'number', description: 'Optional cache read token rate per million USD' },
+              contextWindowTokens: { type: 'number', description: 'Optional maximum context window in tokens' },
+            },
+          },
+          metadata: {
+            modelId: m.id,
+            modelName: m.name || m.id,
+            providerId: m.providerId,
+            providerName: m.providerName || m.providerId,
+            family: m.family,
+            cost,
+            limit: m.limit ? { ...m.limit, context: contextTokens ?? m.limit.context } : (contextTokens ? { context: contextTokens, output: 16384 } : undefined),
+            openWeights: m.open_weights ?? false,
+            isFree,
+            isUnmetered,
+            reasoning: m.reasoning ?? false,
+            reasoningOptions: m.reasoning_options,
+            toolCall: m.tool_call,
+            hasOverride: Boolean(override),
+            notes: override?.notes,
+          },
+        });
+      }
+
+      for (const [key, override] of customOverrides.entries()) {
+        if (!seenModels.has(key)) {
+          seenModels.add(key);
+          const rates = override.rates as {
+            inputPerMillionUsd?: number;
+            outputPerMillionUsd?: number;
+            cacheReadPerMillionUsd?: number;
+            cacheWritePerMillionUsd?: number;
+          };
+          const cost = {
+            input: rates?.inputPerMillionUsd ?? 0,
+            output: rates?.outputPerMillionUsd ?? 0,
+            cache_read: rates?.cacheReadPerMillionUsd,
+            cache_write: rates?.cacheWritePerMillionUsd,
+          };
+          const isFree = cost.input === 0 && cost.output === 0;
+          const cacheDesc = cost.cache_read !== undefined ? `, Cache: $${cost.cache_read}/1M` : '';
+
+          resources.push({
+            id: `model:${override.providerId}/${override.modelId}`,
+            category: 'model',
+            readiness: 'operational',
+            summary: `LLM Model: ${override.modelId} (${override.providerId}) - In: $${cost.input}/1M, Out: $${cost.output}/1M${cacheDesc} [Custom Override]`,
+            configSchema: {
+              type: 'object',
+              properties: {
+                inputPerMillionUsd: { type: 'number', description: 'Input token rate per million USD' },
+                outputPerMillionUsd: { type: 'number', description: 'Output token rate per million USD' },
+                cacheReadPerMillionUsd: { type: 'number', description: 'Optional cache read token rate per million USD' },
+                contextWindowTokens: { type: 'number', description: 'Optional maximum context window in tokens' },
+              },
+            },
+            metadata: {
+              modelId: override.modelId,
+              modelName: override.modelId,
+              providerId: override.providerId,
+              providerName: override.providerId,
+              cost,
+              limit: override.contextWindowTokens ? { context: override.contextWindowTokens, output: 16384 } : undefined,
+              isFree,
+              isUnmetered: false,
+              hasOverride: true,
+              notes: override.notes,
+            },
+          });
+        }
+      }
+    } catch (err: unknown) {
+      logger.warn('[SystemIntrospectionService] Failed to introspect models', {
+        error: asErrorLike(err).message,
+      });
+    }
+
     // 5. Inspect Governance (Grants and Leases)
     try {
       const grantStore = GrantVaultSqliteStore.getDefaultStore();
@@ -656,7 +797,24 @@ export class SystemIntrospectionService {
       }
     }
     if (filter?.targetId) {
-      resources = resources.filter((r) => r.id === filter.targetId);
+      const target = filter.targetId.trim().toLowerCase();
+      resources = resources.filter((r) => {
+        const idLower = r.id.toLowerCase();
+        if (idLower === target) return true;
+        if (idLower === `model:${target}` || idLower === `grant:${target}` || idLower === `task_route:${target}`) return true;
+        if (r.category === 'model') {
+          const modelId = typeof r.metadata?.modelId === 'string' ? r.metadata.modelId.toLowerCase() : '';
+          const providerId = typeof r.metadata?.providerId === 'string' ? r.metadata.providerId.toLowerCase() : '';
+          return (
+            modelId === target ||
+            `${providerId}/${modelId}` === target ||
+            `model:${providerId}/${modelId}` === target ||
+            idLower.endsWith(`/${target}`) ||
+            idLower.endsWith(`:${target}`)
+          );
+        }
+        return false;
+      });
     }
     if (filter?.state) {
       resources = resources.filter((r) => r.readiness === filter.state);
