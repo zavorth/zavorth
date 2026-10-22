@@ -510,7 +510,28 @@ export function redactSecretValue(value: unknown): string {
   return redactSecretText(String(value || ''));
 }
 
+/**
+ * The marker shape this module and the surfaces that delegate to it write
+ * back: `[redacted]`, `[redacted-secret]`, `[REDACTED_SECRET]`,
+ * `[redacted token]`.
+ */
+const REDACTION_MARKER_SOURCE = '\\[redacted(?:[\\s_-]+[a-z0-9]+){0,3}\\]';
+const LEADING_REDACTION_MARKER = new RegExp(`^${REDACTION_MARKER_SOURCE}`, 'i');
+const TRAILING_ASSIGNMENT_MARKER = new RegExp(`=\\s*${REDACTION_MARKER_SOURCE}$`, 'i');
+
+/**
+ * Reports whether a value already carries a redaction marker instead of
+ * content, so a caller can skip re-masking it.
+ *
+ * Accepts every marker the product writes: the canonical
+ * `REDACTED_SECRET` (`[redacted-secret]`), the upper-case
+ * `[REDACTED_SECRET]` used by the older surfaces, and the per-surface
+ * `[redacted <kind>]` form. Matching is case-insensitive and anchored to the
+ * value position — text that merely mentions a marker in a sentence is not
+ * redacted text.
+ */
 export function isRedactedText(value: string): boolean {
   const normalized = String(value || '').trim();
-  return normalized === REDACTED_SECRET || normalized.startsWith(`${REDACTED_SECRET}`) || normalized.endsWith(`=${REDACTED_SECRET}`);
+  if (!normalized) return false;
+  return LEADING_REDACTION_MARKER.test(normalized) || TRAILING_ASSIGNMENT_MARKER.test(normalized);
 }

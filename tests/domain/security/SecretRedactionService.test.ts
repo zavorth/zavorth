@@ -159,8 +159,25 @@ describe('SecretRedactionService', () => {
       expect(isRedactedText(`token=${REDACTED_SECRET}`)).toBe(true);
     });
 
+    it('recognizes the upper-case marker the older surfaces emit', () => {
+      expect(isRedactedText('[REDACTED_SECRET]')).toBe(true);
+      expect(isRedactedText('promptHash=[REDACTED_SECRET]')).toBe(true);
+    });
+
+    it('recognizes the per-surface kind markers', () => {
+      expect(isRedactedText('[redacted]')).toBe(true);
+      expect(isRedactedText('[redacted token]')).toBe(true);
+      expect(isRedactedText('[redacted api key]')).toBe(true);
+      expect(isRedactedText('api_key = [redacted github token]')).toBe(true);
+    });
+
     it('rejects plain text', () => {
       expect(isRedactedText('hello')).toBe(false);
+      expect(isRedactedText('')).toBe(false);
+    });
+
+    it('rejects prose that only mentions a marker', () => {
+      expect(isRedactedText('the [redacted] marker hides the value')).toBe(false);
     });
   });
 });
