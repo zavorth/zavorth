@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { redactSecretText } from '../../../security/SecretRedactionService.js';
 import {
   buildZavorthTransactionCredentialContractSnapshot,
   ZAVORTH_TRANSACTION_CREDENTIAL_CONTRACT_VERSION,
@@ -342,10 +343,13 @@ function stableStringify(value: unknown): string {
 }
 
 function sanitizeLabel(value: string): string {
-  return value
-    .replace(/\b(api[_-]?key|token|secret|private[_-]?key|senha|password)\b\s*[:=]\s*([^\s,;]+)/gi, '$1=[REDACTED]')
-    .replace(/\b(sk-[A-Za-z0-9_-]{12,}|pk_live_[A-Za-z0-9_-]{12,}|rk_live_[A-Za-z0-9_-]{12,})\b/g, '[REDACTED_SECRET]')
-    .trim();
+  return redactSecretText(
+    value,
+    '[REDACTED_SECRET]',
+    { minTokenBodyLength: 12 }
+  )
+  .replace(/\b(api[_-]?key|token|secret|private[_-]?key|senha|password)\b\s*[:=]\s*([^\s,;]+)/gi, '$1=[REDACTED]')
+  .trim();
 }
 
 function sanitizeCredentialRefForOutput(ref: string): string {

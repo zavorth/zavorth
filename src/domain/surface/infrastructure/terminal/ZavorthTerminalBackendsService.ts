@@ -13,6 +13,7 @@ import {
   type ZavorthTerminalBackendStatus,
   type ZavorthTerminalCommandRisk,
 } from '../../../../contracts/ZavorthTerminalBackendsContract.js';
+import { redactSecretText } from '../../../security/SecretRedactionService.js';
 
 type RunnerInput = {
   executable: string;
@@ -913,14 +914,7 @@ function redactPreview(value: string): string | null {
 }
 
 function redactSecrets(value: string): string {
-  return value
-    .replace(/\bsk-[A-Za-z0-9_-]{20,}\b/g, '[redacted-secret]')
-    .replace(/\bhf_[A-Za-z0-9]{20,}\b/g, '[redacted-secret]')
-    .replace(/\bxox[baprs]-[A-Za-z0-9-]{20,}\b/g, '[redacted-secret]')
-    .replace(/\bgh[pousr]_[A-Za-z0-9_]{30,}\b/g, '[redacted-secret]')
-    .replace(/\bAIza[0-9A-Za-z_-]{25,}\b/g, '[redacted-secret]')
-    .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[redacted-secret]')
-    .replace(/\b[A-Za-z0-9_-]{32,}\.[A-Za-z0-9_-]{32,}\.[A-Za-z0-9_-]{16,}\b/g, '[redacted-secret]');
+  return redactSecretText(value, '[redacted-secret]', { minTokenBodyLength: 16 });
 }
 
 function isTruthy(value: unknown): boolean {

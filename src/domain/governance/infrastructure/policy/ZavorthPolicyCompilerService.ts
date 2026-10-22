@@ -1,6 +1,7 @@
 import type { CompiledPolicyRule, PolicyCompilerSnapshot } from '../../../../contracts/PracticalAgencyContract.js';
 import { logger } from '../../../../logger.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
+import { redactSecretText } from '../../../../security/SecretRedactionService.js';
 export class ZavorthPolicyCompilerService {
   public compile(input: { source?: string | Record<string, unknown> | null } = {}): PolicyCompilerSnapshot {
     try {
@@ -87,10 +88,11 @@ function safeText(value: unknown, fallback: string): string {
 }
 
 function redact(value: string): string {
-  return String(value || '')
-    .replace(/\b(?:token|api[_ -]?key|secret|senha|password|chave)\s*[:=]\s*([^\s,;]+)/gi, '[redacted-secret]')
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bgh[pousr]_[A-Za-z0-9_]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\b/g, '[redacted-secret]');
+  return redactSecretText(
+    String(value || ''),
+    '[redacted-secret]',
+    { minTokenBodyLength: 8 }
+  )
+  .replace(/\b(?:token|api[_ -]?key|secret|senha|password|chave)\s*[:=]\s*([^\s,;]+)/gi, '[redacted-secret]')
+  .replace(/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\b/g, '[redacted-secret]');
 }

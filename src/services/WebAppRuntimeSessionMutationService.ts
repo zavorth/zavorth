@@ -2,6 +2,7 @@ import * as http from 'http';
 import { randomUUID } from 'crypto';
 import type { GatewayCanonicalStatePayload } from '../contracts/GatewayContract.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 import type { WebAppRuntimeRouteDeps } from '../domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
 type RuntimeRecord = Record<string, unknown>;
@@ -335,12 +336,20 @@ export class WebAppRuntimeSessionMutationService {
   }
 
   private redactText(value: string): string {
-    return String(value || '')
-      .replace(/\b(sk-[A-Za-z0-9_-]{8,})\b/g, 'sk-[redacted]')
-      .replace(/\b(xox[baprs]-[A-Za-z0-9-]{8,})\b/g, 'xox-[redacted]')
-      .replace(/\b(gh[pousr]_[A-Za-z0-9_]{8,})\b/g, 'gh_[redacted]')
-      .replace(/\b([A-Za-z0-9+/]{40,}={0,2})\b/g, '[redacted-secret-like-token]')
-      .replace(/\b([A-Z0-9_]*(?:api[_-]?key|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL|AUTHORIZATION)[A-Z0-9_]*)\s*[:=]\s*([^\s"'`,;]+)/gi, '$1=[redacted]');
+    return redactSecretText(
+      String(value || ''),
+      (matched) => {
+        if (/^sk/i.test(matched)) return 'sk-[redacted]';
+        if (/^xox/i.test(matched)) return 'xox-[redacted]';
+        if (/^gh/i.test(matched)) return 'gh_[redacted]';
+        return '[redacted-secret-like-token]';
+      },
+      { minTokenBodyLength: 8 }
+    )
+    .replace(
+      /\b([A-Z0-9_]*(?:api[_-]?key|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL|AUTHORIZATION)[A-Z0-9_]*)\s*[:=]\s*([^\s"'`,;]+)/gi,
+      '$1=[redacted]'
+    );
   }
 
   private buildCanonicalMutationResponse(

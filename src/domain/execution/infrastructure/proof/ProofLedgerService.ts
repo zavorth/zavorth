@@ -18,6 +18,7 @@ import {
   type ProofLedgerSnapshot,
   type ProofRiskLevel,
 } from '../../../../contracts/proof/ProofLedgerContract.js';
+import { redactSecretText } from '../../../security/SecretRedactionService.js';
 import {
   desktopReceiptFromProofEvent,
   normalizeProofEventKind,
@@ -66,9 +67,11 @@ export function redactProofSecretLikeText(text: string): string {
     /\b(api[_-]?key|secret|token|password|credential|auth)\s*[=:]\s*['"]?[^\s'"]+/gi,
     '$1=[REDACTED]',
   );
-  out = out.replace(/\bsk-[a-zA-Z0-9_-]{8,}\b/g, 'sk-[REDACTED]');
-  out = out.replace(/\bgh[pousr]_[A-Za-z0-9_]{8,}\b/g, 'gh*_[REDACTED]');
-  out = out.replace(/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, 'xox*-[REDACTED]');
+  out = redactSecretText(out, (matched) => {
+    if (/^sk/i.test(matched)) return 'sk-[REDACTED]';
+    if (/^gh/i.test(matched)) return 'gh*_[REDACTED]';
+    return 'xox*-[REDACTED]';
+  }, { minTokenBodyLength: 8 });
   return out;
 }
 

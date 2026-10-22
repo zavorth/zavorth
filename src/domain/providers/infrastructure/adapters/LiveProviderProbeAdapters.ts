@@ -17,18 +17,25 @@ import {
   multiStepTextPasses,
 } from './LiveProviderResponseParsers.js';
 import { collectProviderKeyPool } from '../../../../config/sections/providerConfig.js';
+import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
 
 export const LIVE_PROBE_TOKEN = 'ZAVORTH_LIVE_OK';
 export const LIVE_MULTI_STEP_TOKEN = 'ZAVORTH_LIVE_MS_OK';
 
 export function redact(text: string): string {
-  return text
-    .replace(/key=[^&\s"']+/gi, 'key=REDACTED')
-    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer REDACTED')
-    .replace(/sk-[A-Za-z0-9_-]+/g, 'sk-REDACTED')
-    .replace(/AIza[0-9A-Za-z_-]+/g, 'AIzaREDACTED')
-    .replace(/x-api-key["\s:=]+[^\s"',}]+/gi, 'x-api-key=REDACTED')
-    .slice(0, 500);
+  return redactSecretText(
+    text,
+    (matched) => {
+      if (/^sk/i.test(matched)) return 'sk-REDACTED';
+      if (/^AIza/i.test(matched)) return 'AIzaREDACTED';
+      return 'REDACTED';
+    },
+    { minTokenBodyLength: 1 }
+  )
+  .replace(/key=[^&\s"']+/gi, 'key=REDACTED')
+  .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer REDACTED')
+  .replace(/x-api-key["\s:=]+[^\s"',}]+/gi, 'x-api-key=REDACTED')
+  .slice(0, 500);
 }
 
 export function looksLikeRateLimit(text: string | number | null | undefined): boolean {

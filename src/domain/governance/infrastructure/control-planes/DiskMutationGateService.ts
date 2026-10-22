@@ -4,6 +4,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createTwoFilesPatch } from 'diff';
+import { looksLikeSecret } from '../../../../security/SecretRedactionService.js';
 import {
   DISK_MUTATION_GATE_CONTRACT_VERSION,
   type DiskMutationGateApplyResult,
@@ -948,11 +949,8 @@ function isProtectedRelativePath(relativePath: string): boolean {
 }
 
 function containsSecretLikeContent(content: string): boolean {
-  return /\b(?:token|api[_ -]?key|secret|password)\s*[:=]\s*([^\s,;]+)/i.test(content)
-    || /\bsk-[A-Za-z0-9_-]{8,}\b/.test(content)
-    || /\bgh[pousr]_[A-Za-z0-9_]{8,}\b/.test(content)
-    || /\bxox[baprs]-[A-Za-z0-9-]{8,}\b/.test(content)
-    || /\bAIza[0-9A-Za-z_-]{16,}\b/.test(content);
+  return looksLikeSecret(content, { minTokenBodyLength: 8 })
+    || /\b(?:token|api[_ -]?key|secret|senha|password|chave)\s*[:=]\s*([^\s,;]+)/i.test(content);
 }
 
 function isInsidePath(parent: string, child: string): boolean {

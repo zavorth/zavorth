@@ -6,6 +6,7 @@ import * as path from 'path';
 import { BaseTool } from './BaseTool.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { redactSecretText } from '../../../security/SecretRedactionService.js';
 
 type ValidatedSkillArgs =
   | {
@@ -316,12 +317,7 @@ export class AutoSkillCreatorTool extends BaseTool {
   }
 
   private redact(value: string): string {
-    return value
-      .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, '[REDACTED_SECRET]')
-      .replace(/\bhf_[A-Za-z0-9]{12,}\b/g, '[REDACTED_SECRET]')
-      .replace(/\bxox[baprs]-[A-Za-z0-9-]{12,}\b/g, '[REDACTED_SECRET]')
-      .replace(/\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g, '[REDACTED_SECRET]')
-      .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[REDACTED_SECRET]');
+    return redactSecretText(value, '[REDACTED_SECRET]', { minTokenBodyLength: 12 });
   }
 
   private hash(value: string): string {
