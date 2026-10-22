@@ -4619,6 +4619,13 @@ export const zh = defineLocale({
     burnRate: '消耗速率',
     riskLow: '极佳',
     riskModerate: '适中',
-    riskCritical: '吃紧'
+    riskCritical: '吃紧',
+    unmetered: '未计量',
+    setRates: '设置模型费率',
+    inputRatePrompt: '输入 ($ / 1M)',
+    outputRatePrompt: '输出 ($ / 1M)',
+    saveRates: '保存',
+    cancelRates: '取消',
+    ratePerMillion: '每百万Token费率'
   }
 })

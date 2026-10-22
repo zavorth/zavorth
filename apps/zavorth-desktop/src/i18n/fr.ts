@@ -123,6 +123,13 @@ export const fr = defineLocale({
     burnRate: 'Taux de Consommation',
     riskLow: 'Optimal',
     riskModerate: 'Modéré',
-    riskCritical: 'Critique'
+    riskCritical: 'Critique',
+    unmetered: 'Non facturé',
+    setRates: 'Définir les tarifs du modèle',
+    inputRatePrompt: 'Entrée ($ / 1M)',
+    outputRatePrompt: 'Sortie ($ / 1M)',
+    saveRates: 'Enregistrer',
+    cancelRates: 'Annuler',
+    ratePerMillion: 'Tarif par 1M de jetons'
   },
 })

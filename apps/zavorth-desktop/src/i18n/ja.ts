@@ -3900,6 +3900,13 @@ export const ja = defineLocale({
     burnRate: '消費ペース',
     riskLow: '最適',
     riskModerate: '中程度',
-    riskCritical: '限界'
+    riskCritical: '限界',
+    unmetered: '未計測',
+    setRates: 'モデル料金を設定',
+    inputRatePrompt: '入力 ($ / 1M)',
+    outputRatePrompt: '出力 ($ / 1M)',
+    saveRates: '保存',
+    cancelRates: 'キャンセル',
+    ratePerMillion: '100万トークンあたりの料金'
   }
 })

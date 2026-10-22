@@ -8,6 +8,7 @@ describe('ModelPricingDirectory', () => {
     expect(rates.inputPerMillionUsd).toBe(3.0)
     expect(rates.outputPerMillionUsd).toBe(15.0)
     expect(rates.contextWindowTokens).toBe(200_000)
+    expect(ModelPricingDirectory.isUnmetered('claude-3-7-sonnet')).toBe(false)
   })
 
   it('calculates cost accurately with caching discount', () => {
@@ -28,6 +29,54 @@ describe('ModelPricingDirectory', () => {
     const rates = ModelPricingDirectory.resolveRates('ollama/llama-3.3')
     expect(rates.inputPerMillionUsd).toBe(0)
     expect(rates.outputPerMillionUsd).toBe(0)
+    expect(ModelPricingDirectory.isLocalModel('ollama/llama-3.3')).toBe(true)
+    expect(ModelPricingDirectory.isUnmetered('ollama/llama-3.3')).toBe(false)
+  })
+
+  it('identifies unmetered models honestly without fake fallback pricing', () => {
+    const unknownModel = 'gemini-4-unreleased-argon'
+    expect(ModelPricingDirectory.isUnmetered(unknownModel)).toBe(true)
+    const rates = ModelPricingDirectory.resolveRates(unknownModel)
+    expect(rates.inputPerMillionUsd).toBe(0)
+    expect(rates.outputPerMillionUsd).toBe(0)
+
+    const cost = ModelPricingDirectory.calculateCostUsd(
+      {
+        inputTokens: 10_000,
+        outputTokens: 2_000,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        totalTokens: 12_000
+      },
+      unknownModel
+    )
+    expect(cost).toBe(0)
+  })
+
+  it('updates rates dynamically via setModelRates', async () => {
+    const customModel = 'custom-user-finetune'
+    expect(ModelPricingDirectory.isUnmetered(customModel)).toBe(true)
+
+    const res = await ModelPricingDirectory.setModelRates(customModel, {
+      inputPerMillionUsd: 1.5,
+      outputPerMillionUsd: 6.0,
+      cacheReadPerMillionUsd: 0.15
+    })
+    expect(res.ok).toBe(true)
+    expect(ModelPricingDirectory.isUnmetered(customModel)).toBe(false)
+
+    const cost = ModelPricingDirectory.calculateCostUsd(
+      {
+        inputTokens: 1_000_000,
+        outputTokens: 500_000,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        totalTokens: 1_500_000
+      },
+      customModel
+    )
+    // 1M * 1.5 + 0.5M * 6.0 = 1.5 + 3.0 = 4.5
+    expect(cost).toBe(4.5)
   })
 })
 

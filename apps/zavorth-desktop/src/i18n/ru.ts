@@ -4107,6 +4107,13 @@ export const ru = defineLocale({
     burnRate: 'Скорость расхода',
     riskLow: 'Оптимально',
     riskModerate: 'Умеренно',
-    riskCritical: 'Критично'
+    riskCritical: 'Критично',
+    unmetered: 'Без тарифа',
+    setRates: 'Установить тарифы модели',
+    inputRatePrompt: 'Ввод ($ / 1M)',
+    outputRatePrompt: 'Вывод ($ / 1M)',
+    saveRates: 'Сохранить',
+    cancelRates: 'Отмена',
+    ratePerMillion: 'Тариф за 1 млн токенов'
   }
 })

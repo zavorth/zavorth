@@ -642,7 +642,16 @@ const desktopBridge = {
     getSessionSummary: (payload: { sessionId: string }) =>
       ipcRenderer.invoke('zavorth:tokenomics:get-session-summary', payload),
     getModelRates: (payload: { model: string }) =>
-      ipcRenderer.invoke('zavorth:tokenomics:get-model-rates', payload)
+      ipcRenderer.invoke('zavorth:tokenomics:get-model-rates', payload),
+    setModelRates: (payload: {
+      model: string
+      rates: {
+        inputPerMillionUsd: number
+        outputPerMillionUsd: number
+        cacheReadPerMillionUsd?: number
+        contextWindowTokens?: number
+      }
+    }) => ipcRenderer.invoke('zavorth:tokenomics:set-model-rates', payload)
   },
   bots: {
     list: () => ipcRenderer.invoke('zavorth:bots:list'),

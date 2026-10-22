@@ -4819,6 +4819,13 @@ export const en: Translations = {
     burnRate: 'Burn Rate',
     riskLow: 'Optimal',
     riskModerate: 'Moderate',
-    riskCritical: 'Critical'
+    riskCritical: 'Critical',
+    unmetered: 'Unmetered',
+    setRates: 'Set Model Rates',
+    inputRatePrompt: 'Input ($ / 1M)',
+    outputRatePrompt: 'Output ($ / 1M)',
+    saveRates: 'Save',
+    cancelRates: 'Cancel',
+    ratePerMillion: 'Rate per 1M tokens'
   }
 }

@@ -123,6 +123,13 @@ export const ko = defineLocale({
     burnRate: '소비 속도',
     riskLow: '최적',
     riskModerate: '보통',
-    riskCritical: '위험'
+    riskCritical: '위험',
+    unmetered: '요금 미책정',
+    setRates: '모델 요금 설정',
+    inputRatePrompt: '입력 ($ / 1M)',
+    outputRatePrompt: '출력 ($ / 1M)',
+    saveRates: '저장',
+    cancelRates: '취소',
+    ratePerMillion: '100만 토큰당 요금'
   },
 })

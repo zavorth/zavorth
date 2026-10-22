@@ -123,6 +123,13 @@ export const it = defineLocale({
     burnRate: 'Tasso di Consumo',
     riskLow: 'Ottimale',
     riskModerate: 'Moderato',
-    riskCritical: 'Critico'
+    riskCritical: 'Critico',
+    unmetered: 'Non tariffato',
+    setRates: 'Imposta tariffe modello',
+    inputRatePrompt: 'Input ($ / 1M)',
+    outputRatePrompt: 'Output ($ / 1M)',
+    saveRates: 'Salva',
+    cancelRates: 'Annulla',
+    ratePerMillion: 'Tariffa per 1M di token'
   },
 })

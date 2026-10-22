@@ -161,3 +161,9 @@ export function toggleReasoningExpanded(): void {
 export function openTokenomicsInspector(sessionId: string): void {
   openTokenomicsPreview(sessionId)
 }
+
+export function refreshReasoningCost(): void {
+  if (currentAggregate) {
+    $activeReasoningTelemetry.set(currentAggregate.toTelemetry())
+  }
+}

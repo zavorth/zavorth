@@ -3485,6 +3485,13 @@ export const ar = defineLocale({
     burnRate: 'معدل الاستهلاك',
     riskLow: 'مثالي',
     riskModerate: 'متوسط',
-    riskCritical: 'حرج'
+    riskCritical: 'حرج',
+    unmetered: 'غير محسوب',
+    setRates: 'تحديد أسعار النموذج',
+    inputRatePrompt: 'الإدخال ($ / 1M)',
+    outputRatePrompt: 'الإخراج ($ / 1M)',
+    saveRates: 'حفظ',
+    cancelRates: 'إلغاء',
+    ratePerMillion: 'السعر لكل 1M رمز'
   }
 })

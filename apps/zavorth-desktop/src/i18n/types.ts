@@ -4158,4 +4158,11 @@ export interface TokenomicsTranslations {
   riskLow: string
   riskModerate: string
   riskCritical: string
+  unmetered: string
+  setRates: string
+  inputRatePrompt: string
+  outputRatePrompt: string
+  saveRates: string
+  cancelRates: string
+  ratePerMillion: string
 }

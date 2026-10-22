@@ -3818,6 +3818,13 @@ export const zhHant = defineLocale({
     burnRate: '消耗速率',
     riskLow: '極佳',
     riskModerate: '適中',
-    riskCritical: '吃緊'
+    riskCritical: '吃緊',
+    unmetered: '未計量',
+    setRates: '設定模型費率',
+    inputRatePrompt: '輸入 ($ / 1M)',
+    outputRatePrompt: '輸出 ($ / 1M)',
+    saveRates: '儲存',
+    cancelRates: '取消',
+    ratePerMillion: '每百萬Token費率'
   }
 })

@@ -27,6 +27,7 @@ describe('tokenomics-ipc', () => {
     expect(mockHandlers.has('zavorth:tokenomics:record-turn')).toBe(true)
     expect(mockHandlers.has('zavorth:tokenomics:get-session-summary')).toBe(true)
     expect(mockHandlers.has('zavorth:tokenomics:get-model-rates')).toBe(true)
+    expect(mockHandlers.has('zavorth:tokenomics:set-model-rates')).toBe(true)
   })
 
   it('records turn and calculates session summary correctly', async () => {
@@ -75,7 +76,7 @@ describe('tokenomics-ipc', () => {
     expect(sumRes.summary.turnsCount).toBe(1)
   })
 
-  it('returns model pricing rates for given model', async () => {
+  it('returns model pricing rates for given model from dynamic catalog', async () => {
     registerTokenomicsIpc({ zavorthHome: tempDir })
     const ratesHandler = mockHandlers.get('zavorth:tokenomics:get-model-rates')!
 
@@ -83,5 +84,62 @@ describe('tokenomics-ipc', () => {
     expect(res.ok).toBe(true)
     expect(res.rates.inputPerMillionUsd).toBe(2.5)
     expect(res.rates.contextWindowTokens).toBe(128_000)
+    expect(res.isUnmetered).toBe(false)
+  })
+
+  it('marks unknown model as unmetered without fake fallback prices', async () => {
+    registerTokenomicsIpc({ zavorthHome: tempDir })
+    const ratesHandler = mockHandlers.get('zavorth:tokenomics:get-model-rates')!
+
+    const res = await ratesHandler(null, { model: 'gemini-4-experimental-unreleased-carbon' })
+    expect(res.ok).toBe(true)
+    expect(res.isUnmetered).toBe(true)
+    expect(res.rates.inputPerMillionUsd).toBe(0)
+    expect(res.rates.outputPerMillionUsd).toBe(0)
+  })
+
+  it('persists user rate overrides and resolves them immediately', async () => {
+    const customPricingPath = path.join(tempDir, 'custom-pricing.json')
+    registerTokenomicsIpc({ zavorthHome: tempDir, pricingPath: customPricingPath })
+
+    const setHandler = mockHandlers.get('zavorth:tokenomics:set-model-rates')!
+    const getHandler = mockHandlers.get('zavorth:tokenomics:get-model-rates')!
+
+    const setRes = await setHandler(null, {
+      model: 'gemini-4-carbon',
+      rates: {
+        inputPerMillionUsd: 1.15,
+        outputPerMillionUsd: 4.60,
+        cacheReadPerMillionUsd: 0.28,
+        contextWindowTokens: 500_000
+      }
+    })
+    expect(setRes.ok).toBe(true)
+    expect(setRes.rates.inputPerMillionUsd).toBe(1.15)
+
+    // Verify it was persisted to file
+    expect(fs.existsSync(customPricingPath)).toBe(true)
+    const fileContent = JSON.parse(fs.readFileSync(customPricingPath, 'utf8'))
+    expect(fileContent).toHaveLength(1)
+    expect(fileContent[0].modelId).toBe('gemini-4-carbon')
+
+    // Query it back
+    const getRes = await getHandler(null, { model: 'gemini-4-carbon' })
+    expect(getRes.ok).toBe(true)
+    expect(getRes.isUnmetered).toBe(false)
+    expect(getRes.rates.inputPerMillionUsd).toBe(1.15)
+    expect(getRes.rates.outputPerMillionUsd).toBe(4.60)
+    expect(getRes.rates.contextWindowTokens).toBe(500_000)
+  })
+
+  it('correctly handles local ollama models with zero cost', async () => {
+    registerTokenomicsIpc({ zavorthHome: tempDir })
+    const ratesHandler = mockHandlers.get('zavorth:tokenomics:get-model-rates')!
+
+    const res = await ratesHandler(null, { model: 'ollama/llama-3.3' })
+    expect(res.ok).toBe(true)
+    expect(res.isUnmetered).toBe(false)
+    expect(res.rates.inputPerMillionUsd).toBe(0)
+    expect(res.rates.outputPerMillionUsd).toBe(0)
   })
 })

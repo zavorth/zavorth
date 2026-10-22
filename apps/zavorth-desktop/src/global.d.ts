@@ -698,6 +698,20 @@ declare global {
         getModelRates: (payload: { model: string }) => Promise<{
           ok: boolean
           rates?: ModelPricingRates
+          isUnmetered?: boolean
+          error?: string
+        }>
+        setModelRates: (payload: {
+          model: string
+          rates: {
+            inputPerMillionUsd: number
+            outputPerMillionUsd: number
+            cacheReadPerMillionUsd?: number
+            contextWindowTokens?: number
+          }
+        }) => Promise<{
+          ok: boolean
+          rates?: ModelPricingRates
           error?: string
         }>
       }
