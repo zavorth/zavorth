@@ -58,10 +58,10 @@ export interface WebhookChannelDefinition {
   outboxDir: () => string;
   /** The channel's status-file resolver (its own config source). */
   statusFile: () => string;
-  /** Operator guidance rendered by describe() when unconfigured. */
-  setupHint: string;
-  /** Operator guidance rendered by describe() when configured. */
-  readyHint: string;
+  /** Operator guidance rendered by describe() when unconfigured (derived from the label by default). */
+  setupHint?: string;
+  /** Operator guidance rendered by describe() when configured (derived from the label by default). */
+  readyHint?: string;
   /** The UNIQUE delta: the platform payload -> the canonical inbound shape. */
   mapInbound: (webhookPayload: Record<string, unknown>) => WebhookInboundMessage | null;
 }
