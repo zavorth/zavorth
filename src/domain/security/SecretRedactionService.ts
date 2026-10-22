@@ -1,6 +1,30 @@
 import type { SensitiveDataFinding } from './SensitiveDataGuard.js';
 
+/**
+ * How a masked value is written back. A plain string replaces every match
+ * with the same text; a function decides per match, so a surface can keep a
+ * prefix hint without owning the secret formats.
+ */
+export type RedactionMarker = string | ((matched: string) => string);
+
+function applyMarker(marker: RedactionMarker, matched: string): string {
+  return typeof marker === 'function' ? marker(matched) : marker;
+}
+
 export const REDACTED_SECRET = '[redacted-secret]';
+
+/**
+ * Policy knobs a surface may adjust without owning the secret formats.
+ */
+export interface RedactionOptions {
+  /**
+   * Minimum length of the token BODY (the part after the prefix) that still
+   * counts as a secret. The central default is the bar that separates a real
+   * token from a word; a surface that also treats short, test-shaped strings
+   * as secrets lowers it. It can only lower the central bar, never raise it.
+   */
+  readonly minTokenBodyLength?: number;
+}
 
 export interface SecretTokenFormat {
   readonly name: string;
@@ -22,42 +46,42 @@ const TOKEN_FORMATS: readonly SecretTokenFormat[] = [
     name: 'slack-token',
     kind: 'provider-token',
     prefixes: ['xoxb-', 'xoxp-', 'xoxr-', 'xoxs-', 'xoxe-', 'xapp-'],
-    minLength: 20,
+    minLength: 12,
     alphabet: 'alphanumeric-dash',
   },
   {
     name: 'github-token',
     kind: 'provider-token',
     prefixes: ['ghp_', 'gho_', 'ghu_', 'github_pat_'],
-    minLength: 20,
+    minLength: 12,
     alphabet: 'alphanumeric-underscore',
   },
   {
     name: 'huggingface-token',
     kind: 'provider-token',
     prefixes: ['hf_'],
-    minLength: 20,
+    minLength: 12,
     alphabet: 'alphanumeric-underscore',
   },
   {
     name: 'gitlab-token',
     kind: 'provider-token',
     prefixes: ['glpat-'],
-    minLength: 20,
+    minLength: 12,
     alphabet: 'alphanumeric-dash',
   },
   {
     name: 'openai-style-token',
     kind: 'provider-token',
     prefixes: ['sk-'],
-    minLength: 20,
+    minLength: 12,
     alphabet: 'token-segment',
   },
   {
     name: 'google-api-key',
     kind: 'provider-token',
     prefixes: ['AIza'],
-    minLength: 30,
+    minLength: 20,
     alphabet: 'alphanumeric-underscore',
   },
   {
@@ -78,10 +102,15 @@ const TOKEN_FORMATS: readonly SecretTokenFormat[] = [
 
 const BEARER_MIN_LENGTH = 20;
 const HEX_SECRET_MIN_LENGTH = 32;
+const BASE64_SECRET_MIN_LENGTH = 40;
 const CREDENTIAL_URL_SCHEME_DELIMITER = '://';
 
 function isAlphanumeric(character: string): boolean {
   return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') || (character >= '0' && character <= '9');
+}
+
+function isBase64Character(character: string): boolean {
+  return isAlphanumeric(character) || character === '+' || character === '/';
 }
 
 function isHexCharacter(character: string): boolean {
@@ -112,7 +141,7 @@ function isAlphabetCharacter(character: string, alphabet: SecretTokenFormat['alp
 
 const DISCORD_TOKEN_SEGMENT_LENGTHS: readonly [number, number, number] = [24, 6, 27];
 
-function redactSegmentedTokens(text: string): string {
+function redactSegmentedTokens(text: string, marker: RedactionMarker): string {
   let result = text;
   let scanIndex = 0;
   while (scanIndex < result.length) {
@@ -145,16 +174,21 @@ function redactSegmentedTokens(text: string): string {
       scanIndex = thirdEnd;
       continue;
     }
-    result = result.slice(0, scanIndex) + REDACTED_SECRET + result.slice(thirdEnd);
-    scanIndex += REDACTED_SECRET.length;
+    const segmentedReplacement = applyMarker(marker, result.slice(scanIndex, thirdEnd));
+    result = result.slice(0, scanIndex) + segmentedReplacement + result.slice(thirdEnd);
+    scanIndex += segmentedReplacement.length;
   }
   return result;
 }
 
-function redactTokenFormats(text: string): string {
+function redactTokenFormats(text: string, marker: RedactionMarker, minTokenBodyLength?: number): string {
   let result = text;
   for (const format of TOKEN_FORMATS) {
     for (const prefix of format.prefixes) {
+      // A surface may lower the bar for this format, never raise it.
+      const threshold = minTokenBodyLength === undefined
+        ? format.minLength
+        : Math.min(format.minLength, prefix.length + minTokenBodyLength);
       let searchFrom = 0;
       for (;;) {
         const prefixIndex = result.indexOf(prefix, searchFrom);
@@ -168,9 +202,10 @@ function redactTokenFormats(text: string): string {
           tokenEnd += 1;
         }
         const tokenLength = tokenEnd - prefixIndex;
-        if (tokenLength >= format.minLength) {
-          result = result.slice(0, prefixIndex) + REDACTED_SECRET + result.slice(tokenEnd);
-          searchFrom = prefixIndex + REDACTED_SECRET.length;
+        if (tokenLength >= threshold) {
+          const tokenReplacement = applyMarker(marker, result.slice(prefixIndex, tokenEnd));
+          result = result.slice(0, prefixIndex) + tokenReplacement + result.slice(tokenEnd);
+          searchFrom = prefixIndex + tokenReplacement.length;
         } else {
           searchFrom = tokenEnd;
         }
@@ -180,7 +215,35 @@ function redactTokenFormats(text: string): string {
   return result;
 }
 
-function redactHexSecrets(text: string): string {
+function redactBase64Blobs(text: string, marker: RedactionMarker): string {
+  let result = text;
+  let scanIndex = 0;
+  while (scanIndex < result.length) {
+    const character = result.charAt(scanIndex);
+    if (!isBase64Character(character) || !isWordBoundaryBefore(result, scanIndex)) {
+      scanIndex += 1;
+      continue;
+    }
+    let runEnd = scanIndex + 1;
+    while (runEnd < result.length && isBase64Character(result.charAt(runEnd))) {
+      runEnd += 1;
+    }
+    while (runEnd < result.length && result.charAt(runEnd) === '=') {
+      runEnd += 1;
+    }
+    const runLength = runEnd - scanIndex;
+    if (runLength >= BASE64_SECRET_MIN_LENGTH) {
+      const replacement = applyMarker(marker, result.slice(scanIndex, runEnd));
+      result = result.slice(0, scanIndex) + replacement + result.slice(runEnd);
+      scanIndex += replacement.length;
+    } else {
+      scanIndex = runEnd;
+    }
+  }
+  return result;
+}
+
+function redactHexSecrets(text: string, marker: RedactionMarker): string {
   let result = text;
   let scanIndex = 0;
   while (scanIndex < result.length) {
@@ -195,8 +258,9 @@ function redactHexSecrets(text: string): string {
     }
     const runLength = runEnd - scanIndex;
     if (runLength >= HEX_SECRET_MIN_LENGTH) {
-      result = result.slice(0, scanIndex) + REDACTED_SECRET + result.slice(runEnd);
-      scanIndex += REDACTED_SECRET.length;
+      const replacement = applyMarker(marker, result.slice(scanIndex, runEnd));
+      result = result.slice(0, scanIndex) + replacement + result.slice(runEnd);
+      scanIndex += replacement.length;
     } else {
       scanIndex = runEnd;
     }
@@ -204,7 +268,7 @@ function redactHexSecrets(text: string): string {
   return result;
 }
 
-function redactBearerTokens(text: string): string {
+function redactBearerTokens(text: string, marker: RedactionMarker): string {
   let result = text;
   let searchFrom = 0;
   for (;;) {
@@ -221,8 +285,9 @@ function redactBearerTokens(text: string): string {
     }
     const tokenLength = tokenEnd - whitespaceEnd;
     if (tokenLength >= BEARER_MIN_LENGTH) {
-      result = result.slice(0, whitespaceEnd) + REDACTED_SECRET + result.slice(tokenEnd);
-      searchFrom = whitespaceEnd + REDACTED_SECRET.length;
+      const bearerReplacement = applyMarker(marker, result.slice(whitespaceEnd, tokenEnd));
+      result = result.slice(0, whitespaceEnd) + bearerReplacement + result.slice(tokenEnd);
+      searchFrom = whitespaceEnd + bearerReplacement.length;
     } else {
       searchFrom = whitespaceEnd;
     }
@@ -257,12 +322,11 @@ function isSensitiveAssignmentKey(key: string): boolean {
     'secret',
     'token',
     'cookie',
-    'bot',
   ];
   return keySegments.some((segment) => normalized.endsWith(segment) || normalized === segment || normalized.endsWith(segment.replace('_', '')));
 }
 
-function redactAssignments(text: string): string {
+function redactAssignments(text: string, marker: RedactionMarker): string {
   let result = text;
   let scanIndex = 0;
   while (scanIndex < result.length) {
@@ -306,8 +370,13 @@ function redactAssignments(text: string): string {
     const minLength = keyName.toLowerCase().includes('pass') ? 6 : 8;
     if (valueLength >= minLength) {
       const assignmentEnd = isQuoted && valueEnd < result.length ? valueEnd + 1 : valueEnd;
-      result = result.slice(0, keyStart) + `${keyName}=${REDACTED_SECRET}` + result.slice(assignmentEnd);
-      scanIndex = keyStart + keyName.length + REDACTED_SECRET.length + 1;
+      const valueReplacement = applyMarker(marker, result.slice(valueStart, valueEnd));
+      // The separator and the quotes are kept: a consumer that unmasks the
+      // value later (the credential vault) must find the original shape.
+      const separator = result.slice(at, valueStart - (isQuoted ? 1 : 0));
+      const quotePair = isQuoted ? quote : '';
+      result = result.slice(0, keyStart) + `${keyName}${separator}${quotePair}${valueReplacement}${quotePair}` + result.slice(assignmentEnd);
+      scanIndex = keyStart + keyName.length + valueReplacement.length + 1;
     } else {
       scanIndex = valueEnd;
     }
@@ -315,7 +384,7 @@ function redactAssignments(text: string): string {
   return result;
 }
 
-function redactPrivateKeyBlocks(text: string): string {
+function redactPrivateKeyBlocks(text: string, marker: RedactionMarker): string {
   const BEGIN_MARKER = '-----BEGIN';
   const END_MARKER = '-----END';
   const PRIVATE_KEY_SUFFIX = 'PRIVATE KEY-----';
@@ -331,13 +400,15 @@ function redactPrivateKeyBlocks(text: string): string {
     const endKeyIndex = result.indexOf(PRIVATE_KEY_SUFFIX, endMarkerIndex);
     if (endKeyIndex < 0) break;
     const blockEnd = endKeyIndex + PRIVATE_KEY_SUFFIX.length;
-    result = result.slice(0, beginIndex) + REDACTED_SECRET + result.slice(blockEnd);
-    searchFrom = beginIndex + REDACTED_SECRET.length;
+    const matched = result.slice(beginIndex, blockEnd);
+    const replacement = applyMarker(marker, matched);
+    result = result.slice(0, beginIndex) + replacement + result.slice(blockEnd);
+    searchFrom = beginIndex + replacement.length;
   }
   return result;
 }
 
-function redactCredentialUrls(text: string): string {
+function redactCredentialUrls(text: string, marker: RedactionMarker): string {
   let result = text;
   let searchFrom = 0;
   for (;;) {
@@ -359,29 +430,70 @@ function redactCredentialUrls(text: string): string {
     while (hostEnd < result.length && result.charAt(hostEnd) !== '/' && result.charAt(hostEnd) !== ' ' && result.charAt(hostEnd) !== '\t' && result.charAt(hostEnd) !== '\n') {
       hostEnd += 1;
     }
-    result = result.slice(0, afterScheme) + REDACTED_SECRET + result.slice(hostStart);
-    searchFrom = afterScheme + REDACTED_SECRET.length;
+    const credentialReplacement = applyMarker(marker, result.slice(afterScheme, hostStart));
+    result = result.slice(0, afterScheme) + credentialReplacement + result.slice(hostStart);
+    searchFrom = afterScheme + credentialReplacement.length;
   }
   return result;
 }
 
-export function redactSecretText(text: string): string {
+export function redactSecretText(
+  text: string,
+  marker: RedactionMarker = REDACTED_SECRET,
+  options: RedactionOptions = {},
+): string {
   let result = String(text || '');
-  result = redactPrivateKeyBlocks(result);
-  result = redactTokenFormats(result);
-  result = redactSegmentedTokens(result);
-  result = redactBearerTokens(result);
-  result = redactHexSecrets(result);
-  result = redactAssignments(result);
-  result = redactCredentialUrls(result);
+  result = redactPrivateKeyBlocks(result, marker);
+  result = redactTokenFormats(result, marker, options.minTokenBodyLength);
+  result = redactSegmentedTokens(result, marker);
+  result = redactBearerTokens(result, marker);
+  result = redactHexSecrets(result, marker);
+  result = redactBase64Blobs(result, marker);
+  result = redactAssignments(result, marker);
+  result = redactCredentialUrls(result, marker);
   return result;
+}
+
+/**
+ * Whether a text holds something that must not travel further.
+ *
+ * The detector is deliberately more sensitive than the redactor: a value that
+ * is too short to be redacted can still be a secret, and a detector that
+ * misses one is a leak. It therefore also reports an assignment whose key
+ * names a credential, even when the value is too short to be masked.
+ */
+export function looksLikeSecret(text: string, options: RedactionOptions = {}): boolean {
+  const original = String(text || '');
+  if (!original) return false;
+  if (redactSecretText(original, PROBE_MARKER, options) !== original) {
+    return true;
+  }
+  return mentionsSensitiveAssignmentKey(original);
+}
+
+/** Marker used to probe a text without changing its shape. */
+const PROBE_MARKER = '\u0000';
+
+const ASSIGNMENT_KEYWORD_PATTERN = /([A-Za-z_][A-Za-z0-9_.-]*)\s*[:=]\s*["']?[^\s"']*/g;
+
+function mentionsSensitiveAssignmentKey(text: string): boolean {
+  for (const match of text.matchAll(ASSIGNMENT_KEYWORD_PATTERN)) {
+    const key = match[1];
+    if (key && isSensitiveAssignmentKey(key)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function detectSecretKinds(text: string): SensitiveDataFinding['kind'][] {
   const original = String(text || '');
   const kinds: SensitiveDataFinding['kind'][] = [];
-  const recordKindWhenChanged = (step: (input: string) => string, kind: SensitiveDataFinding['kind']): void => {
-    if (step(original) !== original) {
+  const recordKindWhenChanged = (
+    step: (input: string, marker: RedactionMarker) => string,
+    kind: SensitiveDataFinding['kind'],
+  ): void => {
+    if (step(original, REDACTED_SECRET) !== original) {
       kinds.push(kind);
     }
   };

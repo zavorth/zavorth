@@ -1,4 +1,5 @@
 import * as crypto from 'node:crypto';
+import { redactSecretText } from './SecretRedactionService.js';
 
 export interface ZavorthVaultToken {
   id: string;
@@ -24,19 +25,7 @@ export class ZavorthCredentialMasker {
   private readonly reverseLookup = new Map<string, string>();
   private readonly tokenMetadata = new Map<string, ZavorthVaultToken>();
 
-  private static readonly SECRET_PATTERNS: RegExp[] = [
-    // OpenAI / Anthropic / Gemini / Generic API Keys
-    /(?:sk-[a-zA-Z0-9_-]{20,})/g,
-    /(?:AIzaSy[a-zA-Z0-9_-]{33})/g,
-    /(?:ghp_[a-zA-Z0-9]{36})/g,
-    /(?:github_pat_[a-zA-Z0-9_-]{50,})/g,
-    /(?:xox[baprs]-[0-9a-zA-Z-]{10,})/g,
-    /(?:Bearer\s+[a-zA-Z0-9\-._~+/]+=*)/gi,
-    // Private keys
-    /-----BEGIN [A-Z ]+PRIVATE KEY-----[a-zA-Z0-9\s+/=\r\n]+-----END [A-Z ]+PRIVATE KEY-----/g,
-    // Key/Password assignments: (password|apiKey|secret|token)\s*[:=]\s*["']?([^"' \s\n]+)["']?
-    /(?:password|passwd|api_key|apikey|secret_key|access_token|refresh_token|private_key)\s*[:=]\s*["']?([^\s"'`]{8,})["']?/gi,
-  ];
+
 
   /**
    * Registers a known secret into the vault and returns its placeholder.
@@ -88,26 +77,23 @@ export class ZavorthCredentialMasker {
       }
     }
 
-    // 2. Scan and mask regex secret patterns
-    for (const pattern of ZavorthCredentialMasker.SECRET_PATTERNS) {
-      pattern.lastIndex = 0;
-      result = result.replace(pattern, (match: string, ...rest: unknown[]) => {
-        const potentialCapture = typeof rest[0] === 'string' ? rest[0] : undefined;
-        const rawSecret = potentialCapture || match;
-        // Don't mask if it's already a vault placeholder
-        if (typeof rawSecret === 'string' && rawSecret.startsWith('<zv-vault:')) {
-          return match;
-        }
-
-        const placeholder = this.registerSecret(rawSecret, 'detected-credential');
-        const idMatch = placeholder.match(/<zv-vault:(.*)>/);
-        if (idMatch && idMatch[1]) {
-          tokensFound.push(idMatch[1]);
-        }
-
-        return potentialCapture ? match.replace(potentialCapture, placeholder) : placeholder;
-      });
-    }
+    // 2. Mask the secret formats the central redaction service owns. The
+    //    marker receives the matched secret, registers it in the vault and
+    //    returns its placeholder, so the formats live in one place while
+    //    this surface keeps deciding what to do with a secret it finds.
+    result = redactSecretText(result, (matched) => {
+      // A vault placeholder is a reference, not a secret: masking it again
+      // would register the reference and lose the secret behind it.
+      if (matched.startsWith('<zv-vault:')) {
+        return matched;
+      }
+      const placeholder = this.registerSecret(matched, 'detected-credential');
+      const idMatch = placeholder.match(/<zv-vault:(.*)>/);
+      if (idMatch && idMatch[1]) {
+        tokensFound.push(idMatch[1]);
+      }
+      return placeholder;
+    });
 
     const uniqueTokens: string[] = [];
     for (const tok of tokensFound) {

@@ -12,6 +12,7 @@
  * Strictly typed (Zero any) and EN-First.
  */
 
+import { redactSecretText } from '../../domain/security/SecretRedactionService.js';
 import { spawn, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -635,13 +636,11 @@ export class CliAsyncInvocationService {
   }
 
   private redactSensitiveText(text: string): string {
-    return text
-      .replace(/\b(xox[baprs]-[A-Za-z0-9-]{12})\b/g, 'xox-[redacted]')
-      .replace(/\b(gh[pousr]_[A-Za-z0-9_]{12})\b/g, 'gh_[redacted]')
-      .replace(/\b([A-Za-z0-9+/]{40}={0,2})\b/g, '[redacted-secret-like-token]')
-      .replace(
-        /\b([A-Z0-9_]*(?:api[_-]?key|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL)[A-Z0-9_]*)\s*[:=]\s*([^\s"'`,;]+)/gi,
-        '$1=[redacted]',
-      );
+    return redactSecretText(text, (matched) => {
+      if (/^xox[baprs]-/i.test(matched)) return 'xox-[redacted]';
+      if (/^gh[pousr]_/i.test(matched)) return 'gh_[redacted]';
+      if (/^[A-Za-z0-9+/]+={0,2}$/.test(matched)) return '[redacted-secret-like-token]';
+      return '[redacted]';
+    });
   }
 }

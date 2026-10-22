@@ -8,6 +8,7 @@
  */
 
 import fs from 'node:fs';
+import { detectSecretKinds } from '../../../security/SecretRedactionService.js';
 import path from 'node:path';
 
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
@@ -101,15 +102,12 @@ const WHY_BY_ORIGIN: Record<MemoryPrivacyOrigin, string> = {
 };
 
 /** Patterns that suggest secret-like content without echoing values. */
-const SECRET_PATTERNS: RegExp[] = [
-  /\b(api[_-]?key|secret|password|passwd|token|bearer|private[_-]?key|credential)\b/i,
-  /\bsk-[a-zA-Z0-9]{10,}\b/,
-  /\bAIza[0-9A-Za-z_-]{20,}\b/,
-  /-----BEGIN[ A-Z]+PRIVATE KEY-----/,
-  /\b[a-fA-F0-9]{40,}\b/,
-  /\bxox[baprs]-[0-9A-Za-z-]{10,}\b/i,
-  /\bghp_[0-9A-Za-z]{20,}\b/,
-];
+/**
+ * Content that merely NAMES a credential is classified here; the secret
+ * formats themselves are detected by the central redaction service.
+ */
+const SENSITIVE_KEYWORD_PATTERN =
+  /\b(api[_-]?key|secret|password|passwd|token|bearer|private[_-]?key|credential)\b/i;
 
 const SYSTEM_CRITICAL_MARKERS = [
   'system-critical',
@@ -647,9 +645,11 @@ export function detectSecretLike(raw: LooseMemoryItem): boolean {
   ].map((v) => String(v || ''));
   for (const blob of blobs) {
     if (!blob) continue;
-    for (const re of SECRET_PATTERNS) {
-      if (re.test(blob)) return true;
-    }
+    // The secret formats are owned by the central redaction service; the
+    // keyword scan stays here because it classifies content, it does not
+    // extract a secret.
+    if (SENSITIVE_KEYWORD_PATTERN.test(blob)) return true;
+    if (detectSecretKinds(blob).length > 0) return true;
   }
   return false;
 }
