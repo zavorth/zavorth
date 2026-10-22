@@ -6,6 +6,7 @@ import type { WebhookGateway } from '../../../../../src/gateways/WebhookGateway'
 import { config } from '../../../../../src/config/index';
 import path from 'node:path';
 import os from 'node:os';
+import './helpers/loadAllChannelPlugins.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

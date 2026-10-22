@@ -1,6 +1,7 @@
 import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory';
 import { ChannelLiveTransportRegistry } from '../../../../../src/gateways/ChannelLiveTransportRegistry';
 import { ChannelCompletenessService } from '../../../../../src/domain/channels/application/services/ChannelCompletenessService.js';
+import './helpers/loadAllChannelPlugins.js';
 
 describe('ChannelLiveTransportRegistry — all current + future channels', () => {
   it('densifies every factory-registered channel id', () => {

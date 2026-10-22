@@ -1,4 +1,5 @@
 import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
+import './helpers/loadAllChannelPlugins.js';
 
 /**
  * Import-safety lock for the channel gateway graph.
