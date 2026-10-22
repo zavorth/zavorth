@@ -30,6 +30,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -47,6 +48,13 @@ const REQUIRED_NAMESPACES = ['cli', 'common', 'desktop', 'trust-loop'];
 const REQUIRED_SECTIONS_ALL_LOCALES = ['diagnostics', 'setupStudio'];
 /** Locales whose catalog is repository-owned: their sections must be complete. */
 const CURATED_PAIR = ['en', 'pt'];
+/** Fingerprint baseline of the English operator copy. */
+const OPERATOR_FINGERPRINT_BASELINE = path.join(ROOT, 'config', 'i18n-operator-fingerprints.json');
+
+/** sha256 of a leaf, used to spot a copy change the locales were not refreshed for. */
+function leafFingerprint(value) {
+  return createHash('sha256').update(String(value), 'utf8').digest('hex');
+}
 const LEGACY_CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy');
 const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
 const CATALOGS_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs');
@@ -77,6 +85,7 @@ const REQUIRED_TRUST_LOOP_KEYS = [
 ];
 
 const wantJson = process.argv.includes('--json');
+const updateBaseline = process.argv.includes('--update-baseline');
 
 function flattenKeys(obj, prefix = '') {
   const keys = [];
@@ -310,6 +319,98 @@ function checkRequiredSectionsAcrossLocales() {
   return result;
 }
 
+/**
+ * Fingerprint gate for the operator copy.
+ *
+ * The completeness gate answers "does every locale carry the section?". It
+ * cannot answer "is the copy still the one the locales were translated
+ * from" - a changed English phrase passes the gate with the old wording in
+ * every other locale, which is worse than missing copy: the reader sees a
+ * stale sentence instead of an obvious fallback.
+ *
+ * The baseline holds the fingerprint of every English leaf of the operator
+ * sections. A changed, added or removed leaf fails the gate with the list of
+ * keys to review; refreshing the locales and the baseline closes it.
+ */
+function checkOperatorCopyFingerprints() {
+  const result = { changed: [], added: [], removed: [], loadError: null };
+  const { payloads, error } = loadAllLegacyPayloads();
+  if (error) {
+    result.loadError = error;
+    return result;
+  }
+  let baseline;
+  try {
+    baseline = JSON.parse(fs.readFileSync(OPERATOR_FINGERPRINT_BASELINE, 'utf8'));
+  } catch (err) {
+    result.loadError = `fingerprint baseline unreadable: ${err instanceof Error ? err.message : String(err)}`;
+    return result;
+  }
+  const baselineLeaves = baseline.leaves ?? {};
+  const currentLeaves = {};
+  for (const section of REQUIRED_SECTIONS_ALL_LOCALES) {
+    for (const [key, value] of Object.entries(flattenLeafMap(payloads.en?.[section] ?? {}))) {
+      currentLeaves[`${section}.${key}`] = leafFingerprint(value);
+    }
+  }
+  for (const [key, fingerprint] of Object.entries(currentLeaves)) {
+    if (!(key in baselineLeaves)) {
+      result.added.push(key);
+    } else if (baselineLeaves[key] !== fingerprint) {
+      result.changed.push(key);
+    }
+  }
+  for (const key of Object.keys(baselineLeaves)) {
+    if (!(key in currentLeaves)) {
+      result.removed.push(key);
+    }
+  }
+  return result;
+}
+
+/** Flattens a section into leaf key/value pairs. */
+function flattenLeafMap(section) {
+  const leaves = {};
+  const walk = (node, prefix) => {
+    if (typeof node === 'string') {
+      leaves[prefix] = node;
+      return;
+    }
+    if (!node || typeof node !== 'object' || Array.isArray(node)) {
+      return;
+    }
+    for (const [key, child] of Object.entries(node)) {
+      walk(child, prefix ? `${prefix}.${key}` : key);
+    }
+  };
+  walk(section, '');
+  return leaves;
+}
+
+/** Writes the current operator fingerprints as the reviewed baseline. */
+function updateOperatorFingerprintBaseline() {
+  const { payloads, error } = loadAllLegacyPayloads();
+  if (error) {
+    console.error(`i18n:check — cannot update the fingerprint baseline: ${error}`);
+    process.exit(1);
+  }
+  const leaves = {};
+  for (const section of REQUIRED_SECTIONS_ALL_LOCALES) {
+    for (const [key, value] of Object.entries(flattenLeafMap(payloads.en?.[section] ?? {}))) {
+      leaves[`${section}.${key}`] = leafFingerprint(value);
+    }
+  }
+  const payload = {
+    version: 1,
+    intent: 'Fingerprints of the English operator copy. A changed leaf means the locales carry a stale sentence; refresh them and update this file.',
+    sections: REQUIRED_SECTIONS_ALL_LOCALES,
+    leaves,
+  };
+  fs.mkdirSync(path.dirname(OPERATOR_FINGERPRINT_BASELINE), { recursive: true });
+  fs.writeFileSync(OPERATOR_FINGERPRINT_BASELINE, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  console.log(`i18n:check — operator fingerprint baseline updated (${Object.keys(leaves).length} leaves)`);
+}
+
 function walkCatalogFiles(dir) {
   const files = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -356,6 +457,10 @@ function collectCatalogDuplicateKeys() {
 }
 
 function main() {
+  if (updateBaseline) {
+    updateOperatorFingerprintBaseline();
+    return;
+  }
   const namespaces = {};
   const missingInPt = [];
   const missingTrustLoop = [];
@@ -375,6 +480,12 @@ function main() {
   const requiredSections = checkRequiredSectionsAcrossLocales();
   if (requiredSections.loadError) {
     loadErrors.push(`locales: ${requiredSections.loadError}`);
+  }
+  const operatorFingerprints = updateBaseline
+    ? { changed: [], added: [], removed: [], loadError: null }
+    : checkOperatorCopyFingerprints();
+  if (operatorFingerprints.loadError) {
+    loadErrors.push(`operator fingerprints: ${operatorFingerprints.loadError}`);
   }
 
   for (const ns of REQUIRED_NAMESPACES) {
@@ -417,7 +528,9 @@ function main() {
     loadErrors.length > 0
     || missingTrustLoop.length > 0
     || duplicateCatalogKeys.length > 0
-    || requiredSections.missing.length > 0;
+    || requiredSections.missing.length > 0
+    || operatorFingerprints.changed.length > 0
+    || operatorFingerprints.added.length > 0;
 
   const summary = {
     ok: !failed,
@@ -438,6 +551,13 @@ function main() {
       missingCount: requiredSections.missing.length,
       aiCoveredCount: requiredSections.aiCovered.length,
       missing: requiredSections.missing.slice(0, 200),
+    },
+    operatorCopyFingerprints: {
+      changedCount: operatorFingerprints.changed.length,
+      addedCount: operatorFingerprints.added.length,
+      removedCount: operatorFingerprints.removed.length,
+      changed: operatorFingerprints.changed.slice(0, 200),
+      added: operatorFingerprints.added.slice(0, 200),
     },
     missingInPt: missingInPt.slice(0, 200),
     missingTrustLoop,
@@ -469,6 +589,7 @@ function main() {
     console.log(`  load errors: ${loadErrors.length}`);
     console.log(`  duplicate catalog keys: ${duplicateCatalogKeys.length}`);
     console.log(`  required sections (curated pair ${requiredSections.curatedPair.join(', ')} must be complete, other locales are AI-covered): missing ${requiredSections.missing.length}, ai-covered ${requiredSections.aiCovered.length}`);
+    console.log(`  operator copy fingerprints: changed ${operatorFingerprints.changed.length}, added ${operatorFingerprints.added.length}, removed ${operatorFingerprints.removed.length}`);
 
     if (loadErrors.length) {
       console.log('\nLoad errors:');
@@ -498,6 +619,13 @@ function main() {
       if (requiredSections.missing.length > 50) {
         console.log(`  - and ${requiredSections.missing.length - 50} more`);
       }
+    }
+
+    if (operatorFingerprints.changed.length || operatorFingerprints.added.length) {
+      console.log('\nOperator copy changed since the locales were last refreshed:');
+      for (const k of operatorFingerprints.changed.slice(0, 50)) console.log(`  changed: ${k}`);
+      for (const k of operatorFingerprints.added.slice(0, 50)) console.log(`  added: ${k}`);
+      console.log('  refresh the locales, then run: node scripts/i18n-check.mjs --update-baseline');
     }
 
     console.log('\ngateway surface (curated pair, strict parity):');
