@@ -27,6 +27,7 @@ import { CrossSurfaceSatelliteBridgeService } from '../../../domain/surface/infr
 import { getDefaultInterruptSteeringController } from '../../../runtime/channel-core/InterruptSteeringController.js';
 import { bindSatelliteSteering } from '../../../runtime/channel-core/SatelliteInterruptBridge.js';
 import { globalCommandRegistry, initializeBuiltinCommands } from '../../../domain/commands/index.js';
+import { SparkRegistryService } from '../../../domain/sparks/application/services/SparkRegistryService.js';
 import type { ZavorthCliRuntime, ZavorthCliFlags, CliExecutionResult, CliWriter } from '../ZavorthCliContract.js';
 
 const globalSatelliteBridge = new CrossSurfaceSatelliteBridgeService();
@@ -88,6 +89,15 @@ export class UnifiedSlashCommandHandler {
    */
   static isSlashCommand(input: string): boolean {
     const trimmed = input.trim();
+    if (trimmed.startsWith('@')) {
+      const match = trimmed.match(/^@([a-zA-Z0-9_-]+)/);
+      if (match) {
+        initializeBuiltinCommands();
+        const registry = new SparkRegistryService();
+        return registry.getSpark(match[1]) !== null;
+      }
+      return false;
+    }
     if (!trimmed.startsWith('/')) return false;
     const cmd = splitSlashCommandTokens(trimmed.slice(1))[0]?.toLowerCase() ?? '';
     if ([
@@ -112,6 +122,7 @@ export class UnifiedSlashCommandHandler {
       'timeline', 'diagram', 'mermaid',
       'companion', 'pair', 'watchdog',
       'doctor',
+      'spark', 'sparks', 'bot', 'bots',
       'clear', 'reset'
     ].includes(cmd)) {
       return true;
@@ -130,12 +141,32 @@ export class UnifiedSlashCommandHandler {
     writer: CliWriter
   ): Promise<CliExecutionResult | null> {
     const trimmed = input.trim();
+    const currentSessionId = flags.sessionId || globalActiveSessionId;
+
+    if (trimmed.startsWith('@')) {
+      const match = trimmed.match(/^@([a-zA-Z0-9_-]+)(?:\s+([\s\S]*))?$/);
+      if (match) {
+        initializeBuiltinCommands();
+        const registry = new SparkRegistryService();
+        const spark = registry.getSpark(match[1]);
+        if (spark) {
+          const prompt = (match[2] ?? '').trim();
+          return await UnifiedSlashCommandHandler.dispatchRegistryCommand(
+            'spark',
+            ['run', spark.id, ...(prompt ? [prompt] : [])],
+            currentSessionId,
+            writer,
+          );
+        }
+      }
+      return null;
+    }
+
     if (!trimmed.startsWith('/')) return null;
 
     const parts = splitSlashCommandTokens(trimmed.slice(1));
     const command = (parts[0] ?? '').toLowerCase();
     const args = parts.slice(1);
-    const currentSessionId = flags.sessionId || globalActiveSessionId;
 
     initializeBuiltinCommands();
     if (globalCommandRegistry.hasAlias(command)) {

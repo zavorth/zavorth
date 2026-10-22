@@ -1,0 +1,173 @@
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as os from 'node:os';
+import { SparkRegistryService } from '../../../src/domain/sparks/application/services/SparkRegistryService.js';
+import { SparkCommandDescriptor } from '../../../src/domain/execution/infrastructure/commands/builtin/SparkCommandDescriptor.js';
+import { UnifiedSlashCommandHandler } from '../../../src/presentation/cli/commands/UnifiedSlashCommandHandler.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../../../src/domain/commands/index.js';
+import type { CliWriter, ZavorthCliRuntime, ZavorthCliFlags } from '../../../src/presentation/cli/ZavorthCliContract.js';
+
+describe('Marco 3: Chat-First Slash Commands & @mention Routing', () => {
+  let tempDir: string;
+  let registry: SparkRegistryService;
+  let descriptor: SparkCommandDescriptor;
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparks-slash-test-'));
+    registry = new SparkRegistryService({ storageRoot: tempDir });
+    descriptor = new SparkCommandDescriptor({ storageRoot: tempDir });
+  });
+
+  afterEach(() => {
+    try {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    } catch {
+      // Degrade gracefully
+    }
+  });
+
+  describe('SparkCommandDescriptor execution', () => {
+    it('executes list action (/sparks) returning seeded sparks', async () => {
+      const result = await descriptor.execute({ action: 'list' });
+      expect(result.success).toBe(true);
+      expect(result.formattedOutput).toContain('Zavorth Sparks');
+      expect(result.formattedOutput).toContain('architect');
+      expect(result.formattedOutput).toContain('coder');
+    });
+
+    it('executes info action for a specific spark', async () => {
+      const result = await descriptor.execute({ action: 'info', id: 'architect' });
+      expect(result.success).toBe(true);
+      expect(result.formattedOutput).toContain('System Architect');
+      expect(result.formattedOutput).toContain('SOUL.md Preview');
+    });
+
+    it('executes create action (/spark create tester QA)', async () => {
+      const result = await descriptor.execute({
+        action: 'create',
+        name: 'tester',
+        role: 'Automated QA Specialist',
+      });
+      expect(result.success).toBe(true);
+      expect(result.formattedOutput).toContain('created successfully');
+
+      const spark = descriptor.getRegistry().getSpark('tester');
+      expect(spark).not.toBeNull();
+      expect(spark?.role).toBe('Automated QA Specialist');
+    });
+
+    it('executes toggle action to switch swarm participation', async () => {
+      const initial = descriptor.getRegistry().getSpark('coder');
+      expect(initial?.swarmEnabled).toBe(true);
+
+      const toggled = await descriptor.execute({ action: 'toggle', id: 'coder' });
+      expect(toggled.success).toBe(true);
+      expect(toggled.formattedOutput).toContain('DISABLED');
+
+      const after = descriptor.getRegistry().getSpark('coder');
+      expect(after?.swarmEnabled).toBe(false);
+    });
+
+    it('executes run action targeting a spark with a task', async () => {
+      const result = await descriptor.execute({
+        action: 'run',
+        id: 'coder',
+        prompt: 'refactor database layer',
+      });
+      expect(result.success).toBe(true);
+      expect(result.formattedOutput).toContain('Target: Lead Coder');
+      expect(result.formattedOutput).toContain('refactor database layer');
+    });
+
+    it('supports positional shorthand args like ["coder", "fix", "bug"]', async () => {
+      const result = await descriptor.execute({
+        _: ['coder', 'fix', 'bug'],
+      });
+      expect(result.success).toBe(true);
+      expect(result.formattedOutput).toContain('Target: Lead Coder');
+      expect(result.formattedOutput).toContain('fix bug');
+    });
+  });
+
+  describe('SparkRegistryService mention resolution', () => {
+    it('resolves valid @spark mentions', () => {
+      const mention = registry.resolveMention('@architect Design the microservices layer');
+      expect(mention).not.toBeNull();
+      expect(mention?.spark.id).toBe('architect');
+      expect(mention?.strippedPrompt).toBe('Design the microservices layer');
+    });
+
+    it('handles colons in mentions gracefully (@coder: fix tests)', () => {
+      const mention = registry.resolveMention('@coder: fix tests');
+      expect(mention).not.toBeNull();
+      expect(mention?.spark.id).toBe('coder');
+      expect(mention?.strippedPrompt).toBe('fix tests');
+    });
+
+    it('returns null for non-existent spark mentions', () => {
+      const mention = registry.resolveMention('@nonexistent do something');
+      expect(mention).toBeNull();
+    });
+  });
+
+  describe('UnifiedSlashCommandHandler integration', () => {
+    it('recognizes /spark and /sparks commands', () => {
+      expect(UnifiedSlashCommandHandler.isSlashCommand('/sparks')).toBe(true);
+      expect(UnifiedSlashCommandHandler.isSlashCommand('/spark')).toBe(true);
+      expect(UnifiedSlashCommandHandler.isSlashCommand('/bot')).toBe(true);
+    });
+
+    it('recognizes @architect as a chat-first command', () => {
+      initializeBuiltinCommands();
+      expect(UnifiedSlashCommandHandler.isSlashCommand('@architect What is the plan?')).toBe(true);
+    });
+
+    it('handles /sparks execution directly through CLI fast-path', async () => {
+      initializeBuiltinCommands();
+      const outputLines: string[] = [];
+      const mockWriter: CliWriter = {
+        line: (text: string) => outputLines.push(text),
+        error: (text: string) => outputLines.push(`ERROR: ${text}`),
+        write: (text: string) => outputLines.push(text),
+      };
+      const mockRuntime: ZavorthCliRuntime = {};
+      const mockFlags: ZavorthCliFlags = {};
+
+      const result = await UnifiedSlashCommandHandler.handle(
+        '/sparks',
+        mockRuntime,
+        mockFlags,
+        mockWriter,
+      );
+
+      expect(result).not.toBeNull();
+      expect(result?.ok).toBe(true);
+      expect(outputLines.join('\n')).toContain('Zavorth Sparks');
+    });
+
+    it('handles @coder mention execution through chat-first handler', async () => {
+      initializeBuiltinCommands();
+      const outputLines: string[] = [];
+      const mockWriter: CliWriter = {
+        line: (text: string) => outputLines.push(text),
+        error: (text: string) => outputLines.push(`ERROR: ${text}`),
+        write: (text: string) => outputLines.push(text),
+      };
+      const mockRuntime: ZavorthCliRuntime = {};
+      const mockFlags: ZavorthCliFlags = {};
+
+      const result = await UnifiedSlashCommandHandler.handle(
+        '@coder implement Marco 3 unit tests',
+        mockRuntime,
+        mockFlags,
+        mockWriter,
+      );
+
+      expect(result).not.toBeNull();
+      expect(result?.ok).toBe(true);
+      expect(outputLines.join('\n')).toContain('Target: Lead Coder');
+      expect(outputLines.join('\n')).toContain('implement Marco 3 unit tests');
+    });
+  });
+});

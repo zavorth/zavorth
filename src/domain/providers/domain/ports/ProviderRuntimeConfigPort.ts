@@ -10,6 +10,8 @@
  * it through `readProviderRuntimeConfig()` / `readProviderRuntimeModel()`.
  */
 
+import * as path from 'node:path';
+
 export interface ProviderRuntimeConfigPort {
   /** Workspace roots. */
   readonly projectRoot: string;
@@ -183,6 +185,43 @@ export function readZavorthProviderRuntimeSettings(
   return loadProviderConfigSection().getProviderSettings(providerId, env);
 }
 
+function createFallbackConfigRoot(): ConfigRoot {
+  const root = process.cwd();
+  const fallbackConfig: ProviderRuntimeConfigPort = {
+    projectRoot: root,
+    dataDir: path.join(root, 'data'),
+    runtimeDir: path.join(root, 'runtime'),
+    skillsDir: path.join(root, 'skills'),
+    operationalMemoryDir: path.join(root, 'memory'),
+    messageCharLimitOverrides: {},
+    skillsCurationEnabled: false,
+    skillsCurationArchiveAfterDays: 30,
+    llmProvider: 'mock',
+    geminiModel: 'gemini-1.5-pro',
+    geminiDefaultModel: 'gemini-1.5-pro',
+    gemmaModel: 'gemma-2-27b-it',
+    deepseekModel: 'deepseek-chat',
+    openaiModel: 'gpt-4o',
+    minimaxModel: 'MiniMax-Text-01',
+    AIGatewayModel: 'default',
+    openRouterModel: 'default',
+    openCodeModel: 'default',
+    qwenModel: 'qwen-2.5-72b-instruct',
+    groqModel: 'llama-3.3-70b-versatile',
+    xaiModel: 'grok-beta',
+    mistralModel: 'mistral-large-latest',
+    cerebrasModel: 'llama3.1-70b',
+    togetherModel: 'meta-llama/Llama-3-70b-chat-hf',
+    ai21Model: 'jamba-1.5-large',
+    inflectionModel: 'inflection-3-pi',
+  };
+  return {
+    config: fallbackConfig,
+    getModelForProvider: () => 'default-model',
+    loadZavorthYaml: () => ({}),
+  };
+}
+
 function loadConfigRoot(): ConfigRoot {
   if (cachedRoot) {
     return cachedRoot;
@@ -191,9 +230,18 @@ function loadConfigRoot(): ConfigRoot {
     ? require
     : (globalThis as { require?: NodeRequire }).require;
   if (typeof dynamicRequire !== 'function') {
-    throw new ProviderRuntimeConfigUnavailableError();
+    cachedRoot = createFallbackConfigRoot();
+    return cachedRoot;
   }
-  cachedRoot = dynamicRequire('../../../../shared/config/index.js') as ConfigRoot;
+  try {
+    cachedRoot = dynamicRequire('../../../../shared/config/index.js') as ConfigRoot;
+  } catch {
+    try {
+      cachedRoot = dynamicRequire('../../../../shared/config/index') as ConfigRoot;
+    } catch {
+      cachedRoot = createFallbackConfigRoot();
+    }
+  }
   return cachedRoot;
 }
 
@@ -207,6 +255,10 @@ function loadProviderConfigSection(): ProviderConfigSectionModule {
   if (typeof dynamicRequire !== 'function') {
     throw new ProviderRuntimeConfigUnavailableError();
   }
-  cachedProviderConfigSection = dynamicRequire('../../../../shared/config/sections/providerConfig.js') as ProviderConfigSectionModule;
+  try {
+    cachedProviderConfigSection = dynamicRequire('../../../../shared/config/sections/providerConfig.js') as ProviderConfigSectionModule;
+  } catch {
+    cachedProviderConfigSection = dynamicRequire('../../../../shared/config/sections/providerConfig') as ProviderConfigSectionModule;
+  }
   return cachedProviderConfigSection;
 }

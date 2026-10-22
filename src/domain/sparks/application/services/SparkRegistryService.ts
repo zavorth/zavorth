@@ -127,6 +127,37 @@ export class SparkRegistryService {
     return existed;
   }
 
+  public toggleSwarm(id: string): SparkDefinition | null {
+    const existing = this.getSpark(id);
+    if (!existing) return null;
+    return this.updateSpark(id, { swarmEnabled: !existing.swarmEnabled });
+  }
+
+  public toPeerDescriptor(spark: SparkDefinition): AgentPeerDescriptor {
+    return this.toAgentPeerDescriptor(spark);
+  }
+
+  public resolveMention(rawText: string): { spark: SparkDefinition; strippedPrompt: string } | null {
+    const trimmed = rawText.trim();
+    const match = trimmed.match(/^@([a-zA-Z0-9_-]+):?(?:\s+([\s\S]*))?$/);
+    if (!match || !match[1]) {
+      return null;
+    }
+    const targetId = this.sanitizeId(match[1]);
+    const spark = this.getSpark(targetId);
+    if (!spark) {
+      return null;
+    }
+    let strippedPrompt = (match[2] ?? '').trim();
+    if (strippedPrompt.startsWith(':')) {
+      strippedPrompt = strippedPrompt.slice(1).trim();
+    }
+    return {
+      spark,
+      strippedPrompt,
+    };
+  }
+
   public toAgentPeerDescriptor(spark: SparkDefinition): AgentPeerDescriptor {
     return {
       agentId: spark.id,

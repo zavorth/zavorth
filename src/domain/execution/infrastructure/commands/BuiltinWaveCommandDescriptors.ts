@@ -19,6 +19,7 @@ import { defaultAutomationSchedulerCommandDescriptor } from './builtin/Automatio
 import { defaultDistributedRelayCommandDescriptor } from './builtin/DistributedRelayCommandDescriptor.js';
 import { defaultToolSearchCommandDescriptor } from './builtin/ToolSearchToolDescriptor.js';
 import { defaultProviderAuthoringCommandDescriptor } from './builtin/ProviderAuthoringCommandDescriptor.js';
+import { defaultSparkCommandDescriptor } from './builtin/SparkCommandDescriptor.js';
 
 let cachedDescriptors: readonly UniversalCommandDescriptor[] | null = null;
 
@@ -808,6 +809,7 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
     defaultDistributedRelayCommandDescriptor,
     defaultToolSearchCommandDescriptor,
     defaultProviderAuthoringCommandDescriptor,
+    defaultSparkCommandDescriptor,
   ];
 }
 

@@ -7,6 +7,7 @@ export * from './builtin/RedeemCommandDescriptor.js';
 export * from './builtin/ResourceBudgetCommandDescriptor.js';
 export * from './builtin/AutomationSchedulerCommandDescriptor.js';
 export * from './builtin/ProviderAuthoringCommandDescriptor.js';
+export * from './builtin/SparkCommandDescriptor.js';
 
 import { globalCommandRegistry } from './UniversalCommandRegistry.js';
 import { getBuiltinWaveCommandDescriptors } from './BuiltinWaveCommandDescriptors.js';
