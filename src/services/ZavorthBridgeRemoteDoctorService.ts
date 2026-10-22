@@ -2,7 +2,6 @@ import {
   TerminalSidecarService,
   type TerminalSidecarSnapshot,
 } from '../domain/surface/infrastructure/terminal/TerminalSidecarService.js';
-import { RemoteModeManager, type RemoteModeResult } from './RemoteModeManager.js';
 
 import fs from 'fs';
 import path from 'path';
@@ -27,8 +26,7 @@ ZavorthBridgeRemotePlaybookService,
 import { errorMessage } from '../utils/errorLike.js';
 export type ZavorthBridgeRemoteDoctorActionKey =
   | 'launch-zavorth-bridge-app'
-  | 'start-sidecar'
-  | 'activate-remote-mode';
+  | 'start-sidecar';
 
 export type ZavorthBridgeRemoteDoctorAction = {
   key: ZavorthBridgeRemoteDoctorActionKey;
@@ -58,13 +56,11 @@ export type ZavorthBridgeRemoteDoctorReport = {
 
 type NativeLike = Pick<ZavorthBridgeRemoteNativeService, 'getStatus'>;
 type SidecarLike = Pick<TerminalSidecarService, 'start'>;
-type RemoteModeLike = Pick<RemoteModeManager, 'activate'>;
 type LauncherLike = Pick<ZavorthBridgeAppLauncherService, 'launch'>;
 
 type ZavorthBridgeRemoteDoctorServiceOptions = {
   nativeService?: NativeLike;
   sidecarService?: SidecarLike;
-  remoteModeManager?: RemoteModeLike;
   appLauncher?: LauncherLike;
   reportFilePath?: string;
   historyFilePath?: string;
@@ -77,7 +73,6 @@ type ZavorthBridgeRemoteDoctorServiceOptions = {
 export class ZavorthBridgeRemoteDoctorService {
   private readonly nativeService: NativeLike;
   private readonly sidecarService: SidecarLike;
-  private readonly remoteModeManager: RemoteModeLike;
   private readonly appLauncher: LauncherLike;
   private readonly reportFilePath: string;
   private readonly historyFilePath: string;
@@ -89,7 +84,6 @@ export class ZavorthBridgeRemoteDoctorService {
   constructor(options: ZavorthBridgeRemoteDoctorServiceOptions = {}) {
     this.nativeService = options.nativeService || new ZavorthBridgeRemoteNativeService();
     this.sidecarService = options.sidecarService || new TerminalSidecarService();
-    this.remoteModeManager = options.remoteModeManager || new RemoteModeManager();
     this.appLauncher = options.appLauncher || new ZavorthBridgeAppLauncherService();
     this.reportFilePath = options.reportFilePath || config.zavorthBridgeRemoteDoctorReportFile;
     this.historyFilePath = options.historyFilePath || config.zavorthBridgeRemoteDoctorHistoryFile;
@@ -128,9 +122,6 @@ export class ZavorthBridgeRemoteDoctorService {
         if (actionKey === 'start-sidecar') {
           actions.push(await this.tryStartSidecar());
           continue;
-        }
-        if (actionKey === 'activate-remote-mode') {
-          actions.push(await this.tryActivateRemoteMode());
         }
       }
     }
@@ -221,28 +212,6 @@ export class ZavorthBridgeRemoteDoctorService {
       logger.warn('[Zavorth Bridge Remote Doctor] operation failed', error);
     return {
         key: 'start-sidecar',
-        attempted: true,
-        changed: false,
-        ok: false,
-        message: errorMessage(error),
-      };
-  }
-  }
-
-  private async tryActivateRemoteMode(): Promise<ZavorthBridgeRemoteDoctorAction> {
-    try {
-      const result: RemoteModeResult = await this.remoteModeManager.activate();
-      return {
-        key: 'activate-remote-mode',
-        attempted: true,
-        changed: Boolean(result.changed || result.active),
-        ok: Boolean(result.ok && result.active),
-        message: result.message,
-      };
-    } catch (error: unknown) {
-      logger.warn('[Zavorth Bridge Remote Doctor] operation failed', error);
-    return {
-        key: 'activate-remote-mode',
         attempted: true,
         changed: false,
         ok: false,

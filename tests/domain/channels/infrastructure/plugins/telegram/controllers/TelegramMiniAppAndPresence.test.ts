@@ -156,7 +156,6 @@ describe('Telegram Mini App & Operator Presence (F11.6)', () => {
 
       const service = new TelegramOpsRuntimeCommandService({
         zavorthControlService: mockZavorthControlService as unknown as any,
-        remoteModeManager: {} as any,
         wslControl: {} as any,
         supervisedRuntimeService: {} as any,
         autoRepairService: {} as any,
@@ -217,7 +216,6 @@ describe('Telegram Mini App & Operator Presence (F11.6)', () => {
 
       const service = new TelegramOpsRuntimeCommandService({
         zavorthControlService: mockZavorthControlService as unknown as any,
-        remoteModeManager: {} as any,
         wslControl: {} as any,
         supervisedRuntimeService: {} as any,
         autoRepairService: {} as any,

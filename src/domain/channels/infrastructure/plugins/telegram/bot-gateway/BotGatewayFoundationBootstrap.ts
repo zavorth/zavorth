@@ -21,7 +21,6 @@ import { AiStudioExecutor } from '../../../../../../execution/AiStudioExecutor.j
 import { GeminiManagedAgentExecutor } from '../../../../../../execution/GeminiManagedAgentExecutor.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
-import { RemoteModeManager } from '../../../../../../services/RemoteModeManager.js';
 import { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
 import { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
 import { WslControlService } from '../../../../../../services/WslControlService.js';
@@ -65,7 +64,6 @@ type BotGatewayFoundationTarget = {
   videoHandler: VideoHandler;
   zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore;
   echoOutputStage: EchoOutputStageService;
-  remoteModeManager: RemoteModeManager;
   hostIdentityService: HostIdentityService;
   zavorthBridgeControlService: ZavorthBridgeControlService;
   zavorthBridgePromptService: ZavorthBridgePromptService;
@@ -128,7 +126,6 @@ export function initializeBotGatewayFoundation(
     audioHandler: gateway.audioHandler,
     preferenceStore: gateway.zavorthBridgePreferenceStore,
   });
-  gateway.remoteModeManager = new RemoteModeManager();
   gateway.hostIdentityService = new HostIdentityService();
   gateway.zavorthBridgeControlService = new ZavorthBridgeControlService();
   gateway.zavorthBridgePromptService = new ZavorthBridgePromptService(logRepo);

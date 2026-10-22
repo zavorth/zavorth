@@ -53,16 +53,6 @@ export class ZavorthBridgeRemotePlaybookService {
         escalation = report.repairPolicy.flappingLikely ? 'There are signs of flapping; investigate sidecar logs and avoid retry loops.'
           : null;
         break;
-      case 'remote_mode_inactive':
-        title = 'ZavorthBridge remote mode inactive';
-        urgency = 'warning';
-        manualSteps.push('Enable remote mode and confirm that the local session remains accessible.');
-        retryGuidance = report.repairPolicy.cooldownActive
-          ? report.repairPolicy.reason || 'Wait for cooldown before insisting.'
-          : 'Run `npm run zavorthBridge:remote:doctor -- --repair` or use `--force` if you are knowingly accepting the risk.';
-        escalation = report.repairPolicy.flappingLikely ? 'Remote mode is unstable; review power policy and automatic restore.'
-          : null;
-        break;
       default:
         title = 'ZavorthBridge remote with pending items';
         urgency = 'warning';

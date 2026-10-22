@@ -1,8 +1,6 @@
 import { Context } from 'grammy';
 import { config } from '@zavorth/config/index.js';
 import { ZavorthControlService } from '@zavorth/services/ZavorthControlService.js';
-import { RemoteModeManager } from '@zavorth/services/RemoteModeManager.js';
-import type { RemoteModeCommand, RemoteModeResult } from '@zavorth/services/RemoteModeManager.js';
 import { RuntimeAccessManifestService } from '@zavorth/runtime/access/RuntimeAccessManifestService.js';
 import { RuntimeBootstrapService } from '@zavorth/runtime/access/RuntimeBootstrapService.js';
 import { collapseWhitespace } from '../../../../../../i18n/caseInsensitiveReplace.js';
@@ -35,7 +33,6 @@ export type TelegramOpsRuntimeMaintenanceCommand = {
 
 export type TelegramOpsRuntimeCommandServiceDeps = {
   zavorthControlService: ZavorthControlService;
-  remoteModeManager: RemoteModeManager;
   wslControl: WslControlService;
   supervisedRuntimeService: SupervisedRuntimeService;
   autoRepairService: AutoRepairService;
@@ -57,35 +54,6 @@ export class TelegramOpsRuntimeCommandService {
       deps.runtimeBootstrapService || new RuntimeBootstrapService();
     this.runtimeOfficialRemoteAccessService =
       deps.runtimeOfficialRemoteAccessService || new RuntimeOfficialRemoteAccessService();
-  }
-
-  /**
-   * Slash-only (agent-first). Free-text NLU phrases are not supported.
-   * Examples: /remote on|off|status
-   */
-  public parseRemoteModeCommand(rawText: string): RemoteModeCommand | null {
-    const normalized = collapseWhitespace(rawText
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, ''));
-
-    if (!normalized.startsWith('/')) {
-      return null;
-    }
-
-    const parts = normalized.split(' ').filter(Boolean);
-    if ((parts.length === 1 && parts[0] === '/remote') || (parts.length === 2 && parts[0] === '/remote' && ['status', 'check'].includes(parts[1]))) {
-      return 'status';
-    }
-    if (parts.length === 2 && parts[0] === '/remote' && ['on', 'activate'].includes(parts[1])) {
-      return 'activate';
-    }
-    if (parts.length === 2 && parts[0] === '/remote' && ['off', 'deactivate', 'restore'].includes(parts[1])) {
-      return 'restore';
-    }
-
-    return null;
   }
 
   /**
@@ -407,48 +375,6 @@ export class TelegramOpsRuntimeCommandService {
         status: result.status,
       },
     });
-  }
-
-  public async handleRemoteMode(ctx: Context, mode: RemoteModeCommand): Promise<void> {
-    try {
-      const result =
-        mode === 'activate'
-          ? await this.deps.remoteModeManager.activate()
-          : mode === 'restore'
-            ? await this.deps.remoteModeManager.restore()
-            : await this.deps.remoteModeManager.status();
-
-      await ctx.reply(this.formatRemoteModeReply(result, mode));
-    } catch (error: unknown) {
-      const err = asErrorLike(error);
-      await ctx.reply(`I could not adjust remote mode right now.\n\nReason: ${error instanceof Error ? err.message : String(error)}`);
-    }
-  }
-
-  public formatRemoteModeReply(result: RemoteModeResult, mode: string): string {
-    const lines: string[] = [];
-
-    if (mode === 'activate') {
-      lines.push('Remote mode activated.', 'Now the notebook is more prepared for Zavorth to operate remotely.');
-    } else if (mode === 'restore') {
-      lines.push('Remote mode deactivated.', 'Main notebook settings have been restored.');
-    } else {
-      lines.push(result.active ? 'Remote mode is active.' : 'Remote mode is inactive.');
-    }
-
-    if (result.message) {
-      lines.push(result.message);
-    }
-
-    if (result.appliedAt) {
-      lines.push(`Last change: ${result.appliedAt}`);
-    }
-
-    if (result.warnings?.length) {
-      lines.push(`Warnings: ${result.warnings.join(' | ')}`);
-    }
-
-    return lines.join('\n');
   }
 
   public async handleZavorthControl(ctx: Context): Promise<void> {

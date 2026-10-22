@@ -1,9 +1,7 @@
 import { Context } from 'grammy';
 import type { ZavorthBridgeControlAction } from '@zavorth/services/ZavorthBridgeControlService.js';
-import type { RemoteModeCommand as ParsedRemoteModeCommand } from '@zavorth/services/RemoteModeManager.js';
 import { t } from './i18n.js';
 
-type RemoteModeCommand = ParsedRemoteModeCommand | null;
 type RuntimeMaintenanceCommand = {
   action: 'changes' | 'autorepair' | 'reload';
   dryRun?: boolean;
@@ -25,9 +23,7 @@ type ZavorthBridgeControlCommand = {
  */
 export type TelegramPriorityCommandServiceDeps = {
   opsController: {
-    parseRemoteModeCommand: (text: string) => RemoteModeCommand;
     parseRuntimeMaintenanceCommand: (text: string) => RuntimeMaintenanceCommand;
-    handleRemoteMode: (ctx: Context, command: ParsedRemoteModeCommand) => Promise<void>;
     handleChanges: (ctx: Context) => Promise<void>;
     handleAutoRepair: (ctx: Context, args: string) => Promise<void>;
     handleSelfUpdate: (ctx: Context, args: string) => Promise<void>;
@@ -54,7 +50,6 @@ export class TelegramPriorityCommandService {
       return false;
     }
 
-    const remoteModeCommand = this.deps.opsController.parseRemoteModeCommand(trimmed);
     const runtimeMaintenanceCommand =
       this.deps.opsController.parseRuntimeMaintenanceCommand(trimmed);
     const zavorthBridgePromptCommand = this.deps.zavorthBridgeController.parsePromptCommand(trimmed);
@@ -63,18 +58,12 @@ export class TelegramPriorityCommandService {
     if (
       this.deps.securityLock.isLocked()
       && (
-        remoteModeCommand
-        || runtimeMaintenanceCommand
+        runtimeMaintenanceCommand
         || zavorthBridgePromptCommand
         || zavorthBridgeControlCommand
       )
     ) {
       await ctx.reply(t('security.locked'));
-      return true;
-    }
-
-    if (remoteModeCommand) {
-      await this.deps.opsController.handleRemoteMode(ctx, remoteModeCommand);
       return true;
     }
 

@@ -285,7 +285,6 @@ export interface ZavorthBridgeMobileAccessSnapshot {
   remainingMs: number | null;
   requiresPassword: boolean;
   startedSidecar: boolean;
-  activatedRemoteMode: boolean;
   summary: string;
   recommendedAction: string;
 }

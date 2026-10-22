@@ -423,7 +423,6 @@ export class OperationsHealthChannelSnapshotSupport {
         remainingMs: null,
         requiresPassword: false,
         startedSidecar: false,
-        activatedRemoteMode: false,
         summary: 'No mobile ZavorthBridge access is active on this host.',
         recommendedAction: '/agmobile start',
       };
@@ -440,7 +439,6 @@ export class OperationsHealthChannelSnapshotSupport {
       remainingMs: lease.remainingMs,
       requiresPassword: lease.requiresPassword,
       startedSidecar: lease.startedSidecar,
-      activatedRemoteMode: lease.activatedRemoteMode,
       summary:
         lease.status === 'active'
           ? `Mobile ZavorthBridge access is active through ${lease.mode === 'public' ? 'public URL' : 'LAN'}.`

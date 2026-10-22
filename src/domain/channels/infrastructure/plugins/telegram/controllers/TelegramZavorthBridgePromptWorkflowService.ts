@@ -225,7 +225,6 @@ export class TelegramZavorthBridgePromptWorkflowService {
     const lines = ['I could not start this request in ZavorthBridge.'];
     lines.push(`Stopped at stage: ${result.step}`);
     if (result.selectedModel) lines.push(`Requested model: ${result.selectedModel}`);
-    if (typeof result.remoteModeActive === 'boolean') lines.push(`Remote mode: ${result.remoteModeActive ? 'active' : 'inactive'}`);
     if (typeof result.sessionAccessible === 'boolean') lines.push(`Session accessible: ${result.sessionAccessible ? 'yes' : 'no'}`);
     if (result.desktopName) lines.push(`Current desktop: ${result.desktopName}`);
     if (result.sessionMessage) lines.push(result.sessionMessage);

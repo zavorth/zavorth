@@ -183,9 +183,6 @@ export class TelegramZavorthBridgeControlService {
     if (typeof result.sessionAccessible === 'boolean') {
       lines.push(`Session accessible: ${result.sessionAccessible ? 'yes' : 'no'}`);
     }
-    if (typeof result.remoteModeActive === 'boolean') {
-      lines.push(`Remote mode: ${result.remoteModeActive ? 'active' : 'inactive'}`);
-    }
     if (result.errorMessage) {
       lines.push(`Reason: ${result.errorMessage}`);
     }
@@ -209,11 +206,7 @@ export class TelegramZavorthBridgeControlService {
     if (!result.processFound || !result.windowFound) {
       return 'ZavorthBridge closed or main window not found';
     }
-    if (result.remoteModeActive === false) {
-      return 'ready for local use; for remote use, enable /remote on';
-    }
     if (
-      result.remoteModeActive === true &&
       result.sessionAccessible === true &&
       result.processFound &&
       result.windowFound

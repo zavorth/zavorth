@@ -263,8 +263,6 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     mailboxLegacyPath:
       process.env.ZAVORTH_MAILBOX_PATH ||
       dataPath('agent-bridge', 'mailbox', 'legacy', 'caixa_zavorthBridge.txt'),
-    remoteModeScriptPath: path.resolve(projectRoot, 'scripts', 'remote-mode.ps1'),
-    remoteModeStateFile: runtimePath('remote-mode-state.json'),
     operatorModeStateFile: runtimePath('operator-mode-state.json'),
     dailyReportStateFile: runtimePath('daily-report-state.json'),
     operationalModeStateFile: runtimePath('operational-mode-state.json'),

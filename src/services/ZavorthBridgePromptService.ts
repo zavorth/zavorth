@@ -48,7 +48,6 @@ export type ZavorthBridgePromptStartResult = {
   errorMessage: string | null;
   logFile: string | null;
   diagnostics: Record<string, unknown> | null;
-  remoteModeActive?: boolean | null;
   sessionAccessible?: boolean | null;
   desktopName?: string | null;
   sessionMessage?: string | null;
@@ -127,7 +126,6 @@ export class ZavorthBridgePromptService {
         errorMessage: 'Prompt vazio.',
         logFile: null,
         diagnostics: null,
-        remoteModeActive: null,
         sessionAccessible: null,
         desktopName: null,
         sessionMessage: null,
@@ -209,7 +207,6 @@ export class ZavorthBridgePromptService {
           ...(this.asDiagnostics(modelResult.diagnostics) || {}),
           ...(promptPreflight.diagnostics || {}),
         },
-        remoteModeActive: promptPreflight.remoteModeActive,
         sessionAccessible: promptPreflight.sessionAccessible,
         desktopName: promptPreflight.desktopName,
         sessionMessage: promptPreflight.sessionMessage,
@@ -254,7 +251,6 @@ export class ZavorthBridgePromptService {
           ...(promptPreflight.diagnostics || {}),
           surfaceProbe: readySurface.diagnostics || null,
         },
-        remoteModeActive: promptPreflight.remoteModeActive,
         sessionAccessible: promptPreflight.sessionAccessible,
         desktopName: promptPreflight.desktopName,
         sessionMessage: promptPreflight.sessionMessage,
@@ -311,7 +307,6 @@ export class ZavorthBridgePromptService {
         ...(promptPreflight.diagnostics || {}),
         surfaceProbe: readySurface.diagnostics || null,
       },
-      remoteModeActive: promptPreflight.remoteModeActive,
       sessionAccessible: promptPreflight.sessionAccessible,
       desktopName: promptPreflight.desktopName,
       sessionMessage: promptPreflight.sessionMessage,
@@ -584,7 +579,6 @@ export class ZavorthBridgePromptService {
       errorMessage: result.errorMessage || 'Failed to prepare the selected model in ZavorthBridge.',
       logFile: result.logFile,
       diagnostics: this.asDiagnostics(result.diagnostics),
-      remoteModeActive: result.remoteModeActive ?? null,
       sessionAccessible: result.sessionAccessible ?? null,
       desktopName: result.desktopName ?? null,
       sessionMessage: result.sessionMessage ?? null,

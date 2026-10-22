@@ -54,7 +54,7 @@ const createTask = (): Task => ({
 const createStartResult = (overrides: Partial<ZavorthBridgePromptStartResult> = {}): ZavorthBridgePromptStartResult => ({
   ok: true,
   taskId: 'task-123',
-  stage: 'prompt_sent',
+  step: 'prompt_sent',
   verified: true,
   promptText: 'responda teste',
   selectedModel: 'gemini-3.1-flash',
@@ -70,7 +70,6 @@ const createStartResult = (overrides: Partial<ZavorthBridgePromptStartResult> = 
   errorMessage: null,
   logFile: null,
   diagnostics: null,
-  remoteModeActive: false,
   sessionAccessible: true,
   desktopName: 'Default',
   sessionMessage: null,
@@ -97,7 +96,7 @@ describe('ZavorthBridgePromptService', () => {
     const result = await service.start(createTask(), 'gemini-3.1-flash', '   ');
 
     expect(result.ok).toBe(false);
-    expect(result.stage).toBe('validation');
+    expect(result.step).toBe('validation');
     expect(result.errorCode).toBe('prompt_required');
   });
 
@@ -106,7 +105,7 @@ describe('ZavorthBridgePromptService', () => {
     service.controlService = {
       setModel: jest.fn().mockResolvedValue({
         ok: false,
-        stage: 'set-model',
+        phase: 'set-model',
         verified: false,
         selectedModel: null,
         modelKey: null,
@@ -117,7 +116,6 @@ describe('ZavorthBridgePromptService', () => {
         errorMessage: 'Troca recusada.',
         logFile: 'ag.log',
         diagnostics: { attempt: 1 },
-        remoteModeActive: false,
         sessionAccessible: true,
         desktopName: 'Default',
         sessionMessage: null,
@@ -127,7 +125,7 @@ describe('ZavorthBridgePromptService', () => {
     const result = await service.start(createTask(), 'gemini-3.1-flash', 'responda oi');
 
     expect(result.ok).toBe(false);
-    expect(result.stage).toBe('set-model');
+    expect(result.step).toBe('set-model');
     expect(result.errorCode).toBe('model_switch_failed');
     expect(result.logFile).toBe('ag.log');
   });
@@ -137,7 +135,7 @@ describe('ZavorthBridgePromptService', () => {
     service.controlService = {
       setModel: jest.fn().mockResolvedValue({
         ok: true,
-        stage: 'set-model',
+        phase: 'set-model',
         verified: true,
         selectedModel: 'gemini-3.1-flash',
         modelKey: 'gemini-3.1-flash',
@@ -154,7 +152,7 @@ describe('ZavorthBridgePromptService', () => {
     const result = await service.start(createTask(), 'gemini-3.1-flash', 'responda oi');
 
     expect(result.ok).toBe(false);
-    expect(result.stage).toBe('bridge');
+    expect(result.step).toBe('bridge');
     expect(result.errorCode).toBe('bridge_offline');
     expect(result.selectedModel).toBe('gemini-3.1-flash');
   });
@@ -173,7 +171,7 @@ describe('ZavorthBridgePromptService', () => {
     service.controlService = {
       setModel: jest.fn().mockResolvedValue({
         ok: true,
-        stage: 'set-model',
+        phase: 'set-model',
         verified: true,
         selectedModel: 'gemini-3.1-flash',
         modelKey: 'gemini-3.1-flash',
@@ -187,7 +185,6 @@ describe('ZavorthBridgePromptService', () => {
         processId: 321,
         windowTitle: 'ZavorthBridge',
         diagnostics: { promptField: true },
-        remoteModeActive: false,
         sessionAccessible: true,
         desktopName: 'Default',
         sessionMessage: null,
@@ -215,7 +212,7 @@ describe('ZavorthBridgePromptService', () => {
     const result = await service.start(createTask(), 'gemini-3.1-flash', 'responda oi');
 
     expect(result.ok).toBe(true);
-    expect(result.stage).toBe('prompt_sent');
+    expect(result.step).toBe('prompt_sent');
     expect(result.companionInstanceId).toBe('instance-9');
     expect(service.automator.pasteAndSubmit).toHaveBeenCalled();
     expect(saveSession).toHaveBeenCalledWith(
@@ -269,7 +266,7 @@ describe('ZavorthBridgePromptService', () => {
     );
 
     expect(result.ok).toBe(false);
-    expect(result.stage).toBe('permission_prompt');
+    expect(result.step).toBe('permission_prompt');
     expect(result.errorCode).toBe('permission_prompt_visible');
   });
 
@@ -293,7 +290,7 @@ describe('ZavorthBridgePromptService', () => {
       targetInstanceId: 'bridge-1',
       processId: 321,
       expectedModel: 'gemini-3.1-flash',
-      stage: 'send',
+      phase: 'send',
     });
 
     expect(result.ready).toBe(true);
@@ -319,7 +316,7 @@ describe('ZavorthBridgePromptService', () => {
     const result = await service.waitForCompletion(createStartResult(), 0);
 
     expect(result.ok).toBe(false);
-    expect(result.stage).toBe('timeout');
+    expect(result.step).toBe('timeout');
     expect(result.errorCode).toBe('prompt_timeout');
   });
 });

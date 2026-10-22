@@ -6,8 +6,6 @@ import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { ZavorthControlService } from '../../../../../../services/ZavorthControlService.js';
 import { DailyReportService } from '../../../../../../services/DailyReportService.js';
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
-import { RemoteModeManager } from '../../../../../../services/RemoteModeManager.js';
-import type { RemoteModeCommand, RemoteModeResult } from '../../../../../../services/RemoteModeManager.js';
 import { RuntimeDiagnosticsService } from '../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { RuntimeAccessManifestService } from '../../../../../../runtime/access/RuntimeAccessManifestService.js';
 import { RuntimeBootstrapService } from '../../../../../../runtime/access/RuntimeBootstrapService.js';
@@ -64,7 +62,6 @@ export class TelegramOpsController {
     zavorthControlService: ZavorthControlService,
     dailyReportService: DailyReportService,
     operatorModeService: OperatorModeService,
-    remoteModeManager: RemoteModeManager,
     runtimeDiagnostics: RuntimeDiagnosticsService,
     wslControl: WslControlService,
     supervisedRuntimeService: SupervisedRuntimeService = new SupervisedRuntimeService(),
@@ -94,7 +91,6 @@ export class TelegramOpsController {
     });
     this.runtimeCommands = new TelegramOpsRuntimeCommandService({
       zavorthControlService,
-      remoteModeManager,
       wslControl,
       supervisedRuntimeService,
       autoRepairService,
@@ -322,10 +318,6 @@ export class TelegramOpsController {
     await this.insightCommands.handleModels(ctx);
   }
 
-  public parseRemoteModeCommand(rawText: string): RemoteModeCommand | null {
-    return this.runtimeCommands.parseRemoteModeCommand(rawText);
-  }
-
   public parseRuntimeMaintenanceCommand(
     rawText: string,
   ): TelegramOpsRuntimeMaintenanceCommand | null {
@@ -355,10 +347,6 @@ export class TelegramOpsController {
 
   public async handleAutoRepair(ctx: Context, args: string): Promise<void> {
     await this.runtimeCommands.handleAutoRepair(ctx, args);
-  }
-
-  public async handleRemoteMode(ctx: Context, mode: RemoteModeCommand): Promise<void> {
-    await this.runtimeCommands.handleRemoteMode(ctx, mode);
   }
 
   public formatSystemStatusReply(snapshot: {
@@ -458,10 +446,6 @@ export class TelegramOpsController {
 
   public formatCapabilitiesReply(): string {
     return this.insightCommands.formatCapabilitiesReply();
-  }
-
-  public formatRemoteModeReply(result: RemoteModeResult, mode: string): string {
-    return this.runtimeCommands.formatRemoteModeReply(result, mode);
   }
 
   public formatOperatorModeReply(

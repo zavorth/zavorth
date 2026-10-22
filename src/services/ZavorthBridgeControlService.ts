@@ -7,7 +7,6 @@ import { ZavorthBridgeCompanionBridge } from '../agents/ZavorthBridgeCompanionBr
 import { ZavorthBridgePreferenceStore } from '../agents/ZavorthBridgePreferenceStore.js';
 import { ZavorthBridgeWindowAutomator } from '../agents/ZavorthBridgeWindowAutomator.js';
 import type { AutomationDiagnostics } from '../agents/ZavorthBridgeWindowAutomator.js';
-import { RemoteModeManager } from './RemoteModeManager.js';
 import { loadOptionalDependency } from './OptionalCapabilityGuard.js';
 import { WindowsSessionService, type WindowsSessionStatus } from './WindowsSessionService.js';
 import { asErrorLike } from '../utils/errorLike.js';
@@ -57,7 +56,6 @@ export type ZavorthBridgeControlResult = {
   errorMessage: string | null;
   logFile: string | null;
   diagnostics: AutomationDiagnostics | Record<string, unknown> | null;
-  remoteModeActive?: boolean | null;
   sessionAccessible?: boolean | null;
   desktopName?: string | null;
   sessionMessage?: string | null;
@@ -72,7 +70,6 @@ type ResolvedAllowedModel = AllowedModelEntry & {
 type ZavorthBridgeInteractionPreflight = {
   ok: boolean;
   action: ZavorthBridgeControlAction | 'prompt';
-  remoteModeActive: boolean | null;
   sessionAccessible: boolean | null;
   desktopName: string | null;
   sessionMessage: string | null;
@@ -89,14 +86,12 @@ export class ZavorthBridgeControlService {
   private bridge: ZavorthBridgeCompanionBridge;
   private preferenceStore: ZavorthBridgePreferenceStore;
   private automator: ZavorthBridgeWindowAutomator;
-  private remoteModeManager: RemoteModeManager;
   private windowsSessionService: WindowsSessionService;
 
   constructor() {
     this.bridge = new ZavorthBridgeCompanionBridge();
     this.preferenceStore = new ZavorthBridgePreferenceStore();
     this.automator = new ZavorthBridgeWindowAutomator();
-    this.remoteModeManager = new RemoteModeManager();
     this.windowsSessionService = new WindowsSessionService();
   }
 
@@ -106,20 +101,17 @@ export class ZavorthBridgeControlService {
   }
 
   public async status(): Promise<ZavorthBridgeControlResult> {
-    const [statusResult, remoteModeStatus, sessionStatus] = await Promise.all([
+    const [statusResult, sessionStatus] = await Promise.all([
       this.runScript('status'),
-      this.remoteModeManager.status().catch(() => null),
       this.readWindowsSessionStatus(),
     ]);
 
     return this.decorateResult(statusResult, {
-      remoteModeActive: remoteModeStatus?.active ?? null,
       sessionAccessible: sessionStatus?.accessible ?? null,
       desktopName: sessionStatus?.desktopName ?? null,
       sessionMessage: sessionStatus?.message ?? null,
       diagnostics: {
         ...(this.asDiagnostics(statusResult.diagnostics) || {}),
-        remoteModeActive: remoteModeStatus?.active ?? null,
         sessionAccessible: sessionStatus?.accessible ?? null,
         desktopName: sessionStatus?.desktopName ?? null,
       },
@@ -158,7 +150,6 @@ export class ZavorthBridgeControlService {
         errorMessage: `Model not allowed: ${input}`,
         logFile: null,
         diagnostics: null,
-        remoteModeActive: null,
         sessionAccessible: null,
         desktopName: null,
         sessionMessage: null,
@@ -219,16 +210,12 @@ export class ZavorthBridgeControlService {
     action: ZavorthBridgeControlAction | 'prompt',
     preferredProcessId?: number,
   ): Promise<ZavorthBridgeInteractionPreflight> {
-    const [remoteModeStatus, sessionStatus] = await Promise.all([
-      this.remoteModeManager.status().catch(() => null),
-      this.readWindowsSessionStatus(),
-    ]);
+    const sessionStatus = await this.readWindowsSessionStatus();
 
     if (sessionStatus && !sessionStatus.accessible) {
       return {
         ok: false,
         action,
-        remoteModeActive: remoteModeStatus?.active ?? null,
         sessionAccessible: false,
         desktopName: sessionStatus.desktopName ?? null,
         sessionMessage: sessionStatus.message,
@@ -236,7 +223,6 @@ export class ZavorthBridgeControlService {
         windowTitle: null,
         statusResult: null,
         diagnostics: {
-          remoteModeActive: remoteModeStatus?.active ?? null,
           sessionAccessible: false,
           desktopName: sessionStatus.desktopName ?? null,
         },
@@ -245,8 +231,7 @@ export class ZavorthBridgeControlService {
           sessionStatus.desktopName && sessionStatus.desktopName !== 'Default'
             ? `Windows session is not on the interactive desktop (desktop current: ${sessionStatus.desktopName}).`
             : sessionStatus.message || 'Windows session is not accessible for ZavorthBridge automation.',
-        message: remoteModeStatus?.active === false ? 'Enable remote mode with /remote on and keep the session unlocked before using ZavorthBridge remotely.'
-          : 'Desbloqueie a Windows session before usar o ZavorthBridge.',
+        message: 'Desbloqueie a Windows session before usar o ZavorthBridge.',
       };
     }
 
@@ -267,7 +252,6 @@ export class ZavorthBridgeControlService {
       return {
         ok: false,
         action,
-        remoteModeActive: remoteModeStatus?.active ?? null,
         sessionAccessible: sessionStatus?.accessible ?? null,
         desktopName: sessionStatus?.desktopName ?? null,
         sessionMessage: sessionStatus?.message ?? null,
@@ -289,7 +273,6 @@ export class ZavorthBridgeControlService {
     return {
         ok: false,
         action,
-        remoteModeActive: remoteModeStatus?.active ?? null,
         sessionAccessible: sessionStatus?.accessible ?? null,
         desktopName: sessionStatus?.desktopName ?? null,
         sessionMessage: sessionStatus?.message ?? null,
@@ -309,7 +292,6 @@ export class ZavorthBridgeControlService {
     return {
       ok: true,
       action,
-      remoteModeActive: remoteModeStatus?.active ?? null,
       sessionAccessible: sessionStatus?.accessible ?? null,
       desktopName: sessionStatus?.desktopName ?? null,
       sessionMessage: sessionStatus?.message ?? null,
@@ -318,14 +300,12 @@ export class ZavorthBridgeControlService {
       statusResult: effectiveResult,
       diagnostics: {
         ...(this.asDiagnostics(effectiveResult.diagnostics) || {}),
-        remoteModeActive: remoteModeStatus?.active ?? null,
         sessionAccessible: sessionStatus?.accessible ?? null,
         desktopName: sessionStatus?.desktopName ?? null,
       },
       errorCode: null,
       errorMessage: null,
-      message: remoteModeStatus?.active === false ? 'Session accessible, but remote mode is inactive. For use away from the trusted network, prefer /remote on.'
-        : sessionStatus?.message || 'Session accessible and ZavorthBridge window ready.',
+      message: sessionStatus?.message || 'Session accessible and ZavorthBridge window ready.',
     };
   }
 
@@ -377,11 +357,10 @@ export class ZavorthBridgeControlService {
 
   private decorateResult(
     result: ZavorthBridgeControlResult,
-    preflight: Pick<ZavorthBridgeInteractionPreflight, 'remoteModeActive' | 'sessionAccessible' | 'desktopName' | 'sessionMessage' | 'diagnostics'>,
+    preflight: Pick<ZavorthBridgeInteractionPreflight, 'sessionAccessible' | 'desktopName' | 'sessionMessage' | 'diagnostics'>,
   ): ZavorthBridgeControlResult {
     return {
       ...result,
-      remoteModeActive: preflight.remoteModeActive ?? result.remoteModeActive ?? null,
       sessionAccessible: preflight.sessionAccessible ?? result.sessionAccessible ?? null,
       desktopName: preflight.desktopName ?? result.desktopName ?? null,
       sessionMessage: preflight.sessionMessage ?? result.sessionMessage ?? null,

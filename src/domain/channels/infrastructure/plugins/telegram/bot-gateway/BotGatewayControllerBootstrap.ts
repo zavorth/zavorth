@@ -50,7 +50,6 @@ import type { VideoHandler } from '../../../../../../domain/channels/infrastruct
 import type { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
 import type { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import type { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
-import type { RemoteModeManager } from '../../../../../../services/RemoteModeManager.js';
 import type { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
 import type { ZavorthBridgePromptService } from '../../../../../../services/ZavorthBridgePromptService.js';
 import type { WslControlService } from '../../../../../../services/WslControlService.js';
@@ -87,7 +86,6 @@ type BotGatewayControllerTarget = {
   zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore;
   zavorthBridgeControlService: ZavorthBridgeControlService;
   zavorthBridgePromptService: ZavorthBridgePromptService;
-  remoteModeManager: RemoteModeManager;
   runtimeDiagnostics: RuntimeDiagnosticsService;
   wslControl: WslControlService;
   capabilityLifecycleService: CapabilityLifecycleService;
@@ -180,7 +178,6 @@ export function initializeBotGatewayControllers(
     gateway.zavorthControlService,
     gateway.dailyReportService,
     gateway.operatorModeService,
-    gateway.remoteModeManager,
     gateway.runtimeDiagnostics,
     gateway.wslControl,
     undefined,

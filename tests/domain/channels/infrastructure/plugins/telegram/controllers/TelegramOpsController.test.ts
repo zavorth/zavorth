@@ -33,12 +33,6 @@ interface MockOperatorModeService {
   disable: jest.Mock;
 }
 
-interface MockRemoteModeManager {
-  activate: jest.Mock;
-  restore: jest.Mock;
-  status: jest.Mock;
-}
-
 interface MockRuntimeDiagnostics {
   writeSnapshot: jest.Mock;
 }
@@ -91,7 +85,6 @@ interface MockControllerDeps {
   dashboardService?: MockDashboardService;
   dailyReportService?: MockDailyReportService;
   operatorModeService?: MockOperatorModeService;
-  remoteModeManager?: MockRemoteModeManager;
   runtimeDiagnostics?: MockRuntimeDiagnostics;
   wslControl?: MockWslControl;
   supervisedRuntimeService?: MockSupervisedRuntimeService;
@@ -189,12 +182,6 @@ describe('TelegramOpsController', () => {
           note: 'Deactivated via Telegram.',
         }),
         ...overrides.operatorModeService,
-      },
-      {
-        activate: jest.fn().mockResolvedValue({ active: true, message: 'activated' }),
-        restore: jest.fn().mockResolvedValue({ active: false, message: 'restaurado' }),
-        status: jest.fn().mockResolvedValue({ active: false, message: 'inativo' }),
-        ...overrides.remoteModeManager,
       },
       {
         writeSnapshot: jest.fn().mockReturnValue({
@@ -783,24 +770,6 @@ describe('TelegramOpsController', () => {
 
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Ubuntu-24.04'));
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Use /wsl on to start');
-  });
-
-  it('parses and handles remote mode commands', async () => {
-    const ctx = {
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { reply: jest.Mock };
-    const activate = jest.fn().mockResolvedValue({ active: true, message: 'Modo remoto ligado.' });
-    const controller = createController({
-      remoteModeManager: {
-        activate,
-      },
-    });
-
-    expect(controller.parseRemoteModeCommand('/remote on')).toBe('activate');
-    await controller.handleRemoteMode(ctx as unknown as Parameters<typeof controller.handleRemoteMode>[0], 'activate');
-
-    expect(activate).toHaveBeenCalled();
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Remote mode activated.');
   });
 
   it('reports and toggles operator mode', async () => {

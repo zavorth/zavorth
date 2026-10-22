@@ -430,7 +430,7 @@ describe('TelegramZavorthBridgeController', () => {
     expect(ctx.reply).toHaveBeenCalledWith('Done. ZavorthBridge model confirmed: gemini-3.1-flash.');
   });
 
-  it('formats ZavorthBridge status replies with readiness and remote mode details', async () => {
+  it('formats ZavorthBridge status replies with readiness details', async () => {
     const controller = createController({
       zavorthBridgeControlService: {
         status: jest.fn().mockResolvedValue({
@@ -441,7 +441,6 @@ describe('TelegramZavorthBridgeController', () => {
           processFound: true,
           windowFound: true,
           sessionAccessible: true,
-          remoteModeActive: true,
           selectedModel: 'gemini-3.1-flash',
           errorMessage: null})}});
     const ctx = createContext();
@@ -449,7 +448,7 @@ describe('TelegramZavorthBridgeController', () => {
     await controller.handleControl(ctx, 'status');
 
     expect(ctx.reply).toHaveBeenCalledWith(
-      ['ZavorthBridge status: ready for remote use.', 'Model: gemini-3.1-flash', 'Session accessible: yes', 'Remote mode: active'].join('\n'),
+      ['ZavorthBridge status: ready for remote use.', 'Model: gemini-3.1-flash', 'Session accessible: yes'].join('\n'),
     );
   });
 

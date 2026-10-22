@@ -27,7 +27,6 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
               lastSyncedHandoff: null,
               capabilities: [],
             },
-            remoteMode: { active: false, changed: false, message: 'inativo' },
             session: { accessible: true, lockedLikely: false, desktopName: 'Default', message: 'ok' },
             access: {
               localUrl: null,
@@ -61,7 +60,6 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
               lastSyncedHandoff: null,
               capabilities: [],
             },
-            remoteMode: { active: true, changed: true, message: 'ativo' },
             session: { accessible: true, lockedLikely: false, desktopName: 'Default', message: 'ok' },
             access: {
               localUrl: 'http://192.168.0.10:4747',
@@ -75,8 +73,8 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
           initialIncidents: {
             primaryCode: 'sidecar_http_unhealthy',
             severity: 'error',
-            codes: ['sidecar_http_unhealthy', 'sidecar_unready', 'remote_mode_inactive'],
-            autoRepairableActions: ['start-sidecar', 'activate-remote-mode'],
+            codes: ['sidecar_http_unhealthy', 'sidecar_unready'],
+            autoRepairableActions: ['start-sidecar'],
           },
           finalIncidents: {
             primaryCode: 'healthy',
@@ -126,7 +124,6 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
               lastSyncedHandoff: null,
               capabilities: [],
             },
-            remoteMode: { active: false, changed: false, message: 'inativo' },
             session: { accessible: true, lockedLikely: false, desktopName: 'Default', message: 'ok' },
             access: {
               localUrl: null,
@@ -149,7 +146,6 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
               lastSyncedHandoff: null,
               capabilities: [],
             },
-            remoteMode: { active: false, changed: false, message: 'inativo' },
             session: { accessible: true, lockedLikely: false, desktopName: 'Default', message: 'ok' },
             access: {
               localUrl: null,
@@ -163,14 +159,14 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
           initialIncidents: {
             primaryCode: 'sidecar_http_unhealthy',
             severity: 'error',
-            codes: ['sidecar_http_unhealthy', 'sidecar_unready', 'bridge_offline', 'remote_mode_inactive'],
-            autoRepairableActions: ['launch-zavorth-bridge-app', 'start-sidecar', 'activate-remote-mode'],
+            codes: ['sidecar_http_unhealthy', 'sidecar_unready', 'bridge_offline'],
+            autoRepairableActions: ['launch-zavorth-bridge-app', 'start-sidecar'],
           },
           finalIncidents: {
             primaryCode: 'sidecar_http_unhealthy',
             severity: 'error',
-            codes: ['sidecar_http_unhealthy', 'sidecar_unready', 'bridge_offline', 'remote_mode_inactive'],
-            autoRepairableActions: ['launch-zavorth-bridge-app', 'start-sidecar', 'activate-remote-mode'],
+            codes: ['sidecar_http_unhealthy', 'sidecar_unready', 'bridge_offline'],
+            autoRepairableActions: ['launch-zavorth-bridge-app', 'start-sidecar'],
           },
           repairPolicy: {
             cooldownActive: false,
@@ -223,10 +219,9 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
         sidecarReady: true,
         sidecarHealthOk: false,
         bridgeOnline: true,
-        remoteModeActive: false,
         sessionAccessible: true,
-        incidentSeverity: 'warning' as const,
-        primaryIncidentCode: 'remote_mode_inactive' as const,
+        incidentSeverity: 'error' as const,
+        primaryIncidentCode: 'sidecar_http_unhealthy' as const,
       },
       {
         checkedAt: '2026-03-29T13:04:00.000Z',
@@ -240,10 +235,9 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
         sidecarReady: true,
         sidecarHealthOk: false,
         bridgeOnline: true,
-        remoteModeActive: false,
         sessionAccessible: true,
-        incidentSeverity: 'warning' as const,
-        primaryIncidentCode: 'remote_mode_inactive' as const,
+        incidentSeverity: 'error' as const,
+        primaryIncidentCode: 'sidecar_http_unhealthy' as const,
       },
       {
         checkedAt: '2026-03-29T13:00:00.000Z',
@@ -257,20 +251,19 @@ describe('ZavorthBridgeRemoteDoctorHistoryService', () => {
         sidecarReady: true,
         sidecarHealthOk: false,
         bridgeOnline: true,
-        remoteModeActive: false,
         sessionAccessible: true,
-        incidentSeverity: 'warning' as const,
-        primaryIncidentCode: 'remote_mode_inactive' as const,
+        incidentSeverity: 'error' as const,
+        primaryIncidentCode: 'sidecar_http_unhealthy' as const,
       },
     ];
 
     const policy = service.recommendRepairPolicy(
       history,
       {
-        primaryCode: 'remote_mode_inactive',
-        severity: 'warning',
-        codes: ['remote_mode_inactive'],
-        autoRepairableActions: ['activate-remote-mode'],
+        primaryCode: 'sidecar_http_unhealthy',
+        severity: 'error',
+        codes: ['sidecar_http_unhealthy'],
+        autoRepairableActions: ['start-sidecar'],
       },
       {
         now: new Date('2026-03-29T13:10:00.000Z'),

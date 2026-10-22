@@ -21,7 +21,6 @@ export type ZavorthBridgeAccessLeaseRecord = {
   baseUrl: string | null;
   requiresPassword: boolean;
   startedSidecar: boolean;
-  activatedRemoteMode: boolean;
   startedPublicTunnel: boolean;
   note: string | null;
 };
@@ -42,7 +41,6 @@ export type ZavorthBridgeAccessLeaseSnapshot = {
   baseUrl: string | null;
   requiresPassword: boolean;
   startedSidecar: boolean;
-  activatedRemoteMode: boolean;
   startedPublicTunnel: boolean;
   note: string | null;
 };
@@ -118,7 +116,6 @@ export class ZavorthBridgeAccessLeaseService {
     baseUrl?: string | null;
     requiresPassword: boolean;
     startedSidecar?: boolean;
-    activatedRemoteMode?: boolean;
     startedPublicTunnel?: boolean;
     note?: string | null;
     ttlMs?: number | null;
@@ -140,7 +137,6 @@ export class ZavorthBridgeAccessLeaseService {
       baseUrl: String(input.baseUrl || '').trim() || null,
       requiresPassword: input.requiresPassword === true,
       startedSidecar: input.startedSidecar === true,
-      activatedRemoteMode: input.activatedRemoteMode === true,
       startedPublicTunnel: input.startedPublicTunnel === true,
       note: String(input.note || '').trim() || null,
     });
@@ -203,7 +199,6 @@ export class ZavorthBridgeAccessLeaseService {
         baseUrl: String(parsed.baseUrl || '').trim() || null,
         requiresPassword: parsed.requiresPassword === true,
         startedSidecar: parsed.startedSidecar === true,
-        activatedRemoteMode: parsed.activatedRemoteMode === true,
         startedPublicTunnel: parsed.startedPublicTunnel === true,
         note: String(parsed.note || '').trim() || null,
       };
@@ -260,7 +255,6 @@ export class ZavorthBridgeAccessLeaseService {
       baseUrl: lease.baseUrl,
       requiresPassword: lease.requiresPassword,
       startedSidecar: lease.startedSidecar,
-      activatedRemoteMode: lease.activatedRemoteMode,
       startedPublicTunnel: lease.startedPublicTunnel,
       note: lease.note,
     };
@@ -283,7 +277,6 @@ export class ZavorthBridgeAccessLeaseService {
       baseUrl: null,
       requiresPassword: false,
       startedSidecar: false,
-      activatedRemoteMode: false,
       startedPublicTunnel: false,
       note: null,
     };

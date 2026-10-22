@@ -749,7 +749,7 @@ describe('ZavorthControlService', () => {
           },
           zavorthBridge: {
             available: true,
-            latestIncident: 'remote_mode_inactive',
+            latestIncident: 'sidecar_unready',
             latestSeverity: 'warning',
             flappingLikely: false,
             repairedRuns: 1,
