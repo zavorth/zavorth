@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-22T21:08:14.786Z",
+  "generatedAt": "2026-10-22T23:36:35.806Z",
   "intent": "Test ratchet baseline. Total test blocks must not decrease and unapproved .skip is forbidden.",
   "totalTestFiles": 3402,
-  "totalTestCount": 21521,
+  "totalTestCount": 21524,
   "counts": {
     "tests/acp/AcpClientBridge.test.ts": 4,
     "tests/acp/ZavorthAcpOfficialSdkClient.test.ts": 3,
@@ -625,7 +625,6 @@
     "tests/domain/channels/application/normalizeChannelId.test.ts": 3,
     "tests/domain/channels/application/onboarding/ChannelMeshOnboardingGate.test.ts": 4,
     "tests/domain/channels/application/plugins/ChannelPluginCatalogContract.test.ts": 8,
-    "tests/domain/channels/application/plugins/ChannelPluginLoader.test.ts": 5,
     "tests/domain/channels/application/plugins/ChannelPluginManifest.test.ts": 10,
     "tests/domain/channels/application/plugins/defineChannelPlugin.test.ts": 7,
     "tests/domain/channels/application/policies/ChannelMeshApprovalFlow.test.ts": 10,
@@ -3406,6 +3405,7 @@
     "tests/zavorth-control/ChannelControlUi.test.ts": 4,
     "tests/zavorth-control/RuntimeRefreshChannels.test.ts": 2,
     "tests/zavorth-control/wizardSettings.test.ts": 4,
-    "tests/zavorth-control/zavorthControl/ControlWebSocketTicketWiring.test.ts": 2
+    "tests/zavorth-control/zavorthControl/ControlWebSocketTicketWiring.test.ts": 2,
+    "tests/domain/channels/application/capabilities/ChannelCapabilityAdoption.test.ts": 8
   }
 }
