@@ -41,7 +41,7 @@ const MODE_PERMISSIONS: Record<OperationalMode, ModePermissions> = {
     canWrite: true,
     canExecuteCommands: true,
     canDelete: false,
-    canAccessNetwork: true,
+    canAccessNetwork: false,
     canUseSudo: false,
     requiresConfirmation: false,
   },
