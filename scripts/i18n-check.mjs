@@ -7,8 +7,13 @@
  *   en key must exist in pt and every pt key must still exist in en, both on
  *   the legacy catalogs and on the materialized gateway surface.
  * - Registry locales beyond the curated pair are best-effort (AI-generated on
- *   demand, machine-cached): key absence is tolerated and intentionally NOT
- *   gated here; resolution falls back to English per key.
+ *   demand, machine-cached) for the general catalogs: key absence there is
+ *   tolerated and resolution falls back to English per key.
+ * - The required operator sections are the exception: every locale must carry
+ *   every key of those sections. Their tolerated gap budget defaults to zero,
+ *   so a new key that only lands in English fails the gate instead of showing
+ *   English inside a translated surface. A deliberate exception is passed as
+ *   --allow-ai-covered=N, which keeps the debt visible in the invocation.
  * - Catalog integrity: no object literal under catalogs/ may declare the same
  *   key twice (the typecheck reports this as TS1117); enforced across every
  *   catalog source file by the duplicate-key guard below.
@@ -86,6 +91,25 @@ const REQUIRED_TRUST_LOOP_KEYS = [
 
 const wantJson = process.argv.includes('--json');
 const updateBaseline = process.argv.includes('--update-baseline');
+
+/**
+ * Tolerated key gap for the required operator sections in non-curated locales.
+ * Zero by default: the shipped locales carry these sections completely, and a
+ * gap means an operator sees English inside a translated surface.
+ */
+const AI_COVERED_BUDGET = readAiCoveredBudget(process.argv);
+
+function readAiCoveredBudget(argv) {
+  const flag = argv.find((arg) => arg.startsWith('--allow-ai-covered='));
+  if (!flag) return 0;
+  const raw = flag.slice('--allow-ai-covered='.length);
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isInteger(parsed) || parsed < 0 || String(parsed) !== raw) {
+    console.error(`i18n:check — --allow-ai-covered expects a non-negative integer, received "${raw}"`);
+    process.exit(1);
+  }
+  return parsed;
+}
 
 function flattenKeys(obj, prefix = '') {
   const keys = [];
@@ -531,11 +555,14 @@ function main() {
     }
   }
 
+  const aiCoveredOverBudget = Math.max(0, requiredSections.aiCovered.length - AI_COVERED_BUDGET);
+
   const failed =
     loadErrors.length > 0
     || missingTrustLoop.length > 0
     || duplicateCatalogKeys.length > 0
     || requiredSections.missing.length > 0
+    || aiCoveredOverBudget > 0
     || operatorFingerprints.changed.length > 0
     || operatorFingerprints.added.length > 0;
 
@@ -557,7 +584,10 @@ function main() {
       localeCount: Object.keys(requiredSections.locales).length,
       missingCount: requiredSections.missing.length,
       aiCoveredCount: requiredSections.aiCovered.length,
+      aiCoveredBudget: AI_COVERED_BUDGET,
+      aiCoveredOverBudget,
       missing: requiredSections.missing.slice(0, 200),
+      aiCovered: requiredSections.aiCovered.slice(0, 200),
     },
     operatorCopyFingerprints: {
       changedCount: operatorFingerprints.changed.length,
@@ -595,7 +625,7 @@ function main() {
     console.log(`  missing required trust-loop (en): ${missingTrustLoop.length}`);
     console.log(`  load errors: ${loadErrors.length}`);
     console.log(`  duplicate catalog keys: ${duplicateCatalogKeys.length}`);
-    console.log(`  required sections (curated pair ${requiredSections.curatedPair.join(', ')} must be complete, other locales are AI-covered): missing ${requiredSections.missing.length}, ai-covered ${requiredSections.aiCovered.length}`);
+    console.log(`  required sections (curated pair ${requiredSections.curatedPair.join(', ')} must be complete, other locales complete up to a budget of ${AI_COVERED_BUDGET}): missing ${requiredSections.missing.length}, ai-covered ${requiredSections.aiCovered.length}`);
     console.log(`  operator copy fingerprints: changed ${operatorFingerprints.changed.length}, added ${operatorFingerprints.added.length}, removed ${operatorFingerprints.removed.length}`);
 
     if (loadErrors.length) {
@@ -626,6 +656,14 @@ function main() {
       if (requiredSections.missing.length > 50) {
         console.log(`  - and ${requiredSections.missing.length - 50} more`);
       }
+    }
+    if (aiCoveredOverBudget > 0) {
+      console.log(`\nRequired sections missing keys in shipped locales beyond the budget of ${AI_COVERED_BUDGET}:`);
+      for (const k of requiredSections.aiCovered.slice(0, 50)) console.log(`  - ${k}`);
+      if (requiredSections.aiCovered.length > 50) {
+        console.log(`  - and ${requiredSections.aiCovered.length - 50} more`);
+      }
+      console.log('  translate the keys into every shipped locale, then re-run; a deliberate temporary gap needs --allow-ai-covered=N');
     }
 
     if (operatorFingerprints.changed.length || operatorFingerprints.added.length) {
