@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -50,4 +50,62 @@ export function readChannelPluginCatalogRaw(options: ReadChannelPluginCatalogOpt
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`Channel plugin catalog at "${filePath}" is not valid JSON: ${reason}`);
   }
+}
+
+export interface UpdateChannelPluginCatalogOptions extends ReadChannelPluginCatalogOptions {
+  /**
+   * Pure mutation over the parsed catalog document. Return the SAME document
+   * object with the desired changes (enable/disable/primary flips).
+   */
+  mutate: (document: { version: number; plugins: Array<Record<string, unknown>> }) => void;
+  /** Injectable atomic writer seam (defaults to tmp-file + rename). */
+  persist?: (filePath: string, contents: string) => void;
+}
+
+export function resolveChannelPluginCatalogPath(options: ReadChannelPluginCatalogOptions = {}): string {
+  const explicitPath = options.catalogPath
+    || process.env.ZAVORTH_CHANNEL_PLUGIN_CATALOG
+    || DEFAULT_CHANNEL_PLUGIN_CATALOG_PATH;
+  return path.isAbsolute(explicitPath) ? explicitPath : path.resolve(process.cwd(), explicitPath);
+}
+
+/**
+ * Read → mutate → atomically persist the declarative catalog (P8/S4
+ * hot-swap). The file is the single activation source: a runtime toggle
+ * lands on disk FIRST (crash-safe: a restart replays the same decision),
+ * then the caller reloads it into the registry. Atomic persist = write to a
+ * sibling temp file + rename, so a crash mid-write never truncates the
+ * catalog. Validation (schema + single-primary) stays in the registry's
+ * loadChannelPluginCatalog — the file layer never guesses policy.
+ */
+export function updateChannelPluginCatalog(options: UpdateChannelPluginCatalogOptions): unknown {
+  const filePath = resolveChannelPluginCatalogPath(options);
+  const document = readChannelPluginCatalogRaw({ ...options, catalogPath: filePath }) as {
+    version: number;
+    plugins: Array<Record<string, unknown>>;
+  };
+  if (!document || !Array.isArray(document.plugins)) {
+    throw new Error(`Channel plugin catalog at "${filePath}" has no plugins array; refusing to mutate.`);
+  }
+  options.mutate(document);
+
+  const contents = `${JSON.stringify(document, null, 2)}\n`;
+  const persist = options.persist ?? defaultAtomicPersist;
+  try {
+    persist(filePath, contents);
+  } catch (error: unknown) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Channel plugin catalog at "${filePath}" could not be persisted: ${reason}`);
+  }
+  return document;
+}
+
+function defaultAtomicPersist(filePath: string, contents: string): void {
+  const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+  const dir = path.dirname(filePath);
+  if (!existsSync(dir)) {
+    mkdirSync(dir, { recursive: true });
+  }
+  writeFileSync(tmpPath, contents, 'utf8');
+  renameSync(tmpPath, filePath);
 }

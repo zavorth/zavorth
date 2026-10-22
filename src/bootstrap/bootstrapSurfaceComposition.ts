@@ -16,6 +16,12 @@ import { ServiceTokens } from './ServiceTokens.js';
 import { registerSurfaceRuntimeFactories } from './surfaceRuntimeFactories.js';
 import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
 import { getChannelPluginRegistry } from '../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
+import { buildChannelGatewayBootWiring } from '../domain/channels/infrastructure/gateway/channelGatewayBoot.js';
+import {
+  composeChannelSwapPorts,
+  configureChannelPluginHotSwapService,
+} from '../domain/channels/infrastructure/gateway/ChannelPluginHotSwapService.js';
+import { getSystemLifecycleBus } from '../domain/governance/infrastructure/lifecycle/SystemLifecycleBus.js';
 import type { IBotGateway, ISurfaceGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import { logger } from '../logger.js';
 import type {
@@ -185,6 +191,17 @@ export function composeSurfaceRuntime(
   }
 
   sharedGatewayChannelRegistry.setRuntimeAdapters(buildRuntimeChannelAdapters({ ...gateways }, true));
+
+  // P8/S4: the runtime hot-swap service — enable/disable/reload a channel
+  // plugin WITHOUT restarting the agent. Composed from the SAME wiring the
+  // boot uses (zero second lifecycle path); state publications ride the
+  // shared lifecycle bus exactly like the boot's own channel starts.
+  configureChannelPluginHotSwapService(composeChannelSwapPorts({
+    wiring: gateways as unknown as Parameters<typeof buildChannelGatewayBootWiring>[0],
+    publishState: (publication) => {
+      void getSystemLifecycleBus().publish('capability:state', publication);
+    },
+  }));
 
   foundation.logRepo.log(
     'info',

@@ -26,18 +26,24 @@ export class ChannelGatewayFactory {
     if (!registration) {
       return null;
     }
+    // P8/S4 fail-closed: a plugin disabled in the declarative catalog serves
+    // no traffic — the runtime toggle cuts construction for every consumer.
+    if (!registration.enabled) {
+      return null;
+    }
     const baseOptions = ChannelGatewayFactory.buildBaseOptions(options);
     const gateway = registration.module.createGateway(baseOptions) as unknown as Record<string, unknown>;
     ChannelGatewayFactory.enrichLiveGateway(gateway, registration.id, baseOptions);
     return gateway as unknown as WebhookGateway;
   }
 
-  /** Construct every registered plugin gateway (catalog-unaware legacy sweep). */
+  /** Construct every ENABLED plugin gateway (P8/S4: the toggle cuts the sweep too). */
   static createAll(options?: Partial<WebhookGatewayOptions>): ChannelGatewayRegistry {
     const registry = new ChannelGatewayRegistry();
     const baseOptions = ChannelGatewayFactory.buildBaseOptions(options);
 
     for (const registration of getChannelPluginRegistry().listChannelPlugins()) {
+      if (!registration.enabled) continue;
       try {
         const gateway = registration.module.createGateway(baseOptions) as unknown as Record<string, unknown>;
         ChannelGatewayFactory.enrichLiveGateway(gateway, registration.id, baseOptions);
@@ -59,6 +65,7 @@ export class ChannelGatewayFactory {
     const baseOptions = ChannelGatewayFactory.buildBaseOptions(options);
 
     for (const registration of getChannelPluginRegistry().listChannelPlugins()) {
+      if (!registration.enabled) continue;
       if (!registration.configured) continue;
       try {
         const gateway = registration.module.createGateway(baseOptions) as unknown as Record<string, unknown>;
