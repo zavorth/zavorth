@@ -8,7 +8,7 @@
 import type { ErrorCodeKey } from '@/lib/error-surface'
 import type { TipId } from '@/lib/tips/catalog'
 
-export type BundledLocale = 'en' | 'zh' | 'zh-hant' | 'ja' | 'ar' | 'ru' | 'pt'
+export type BundledLocale = 'en' | 'zh' | 'zh-hant' | 'ja' | 'ar' | 'ru' | 'pt' | 'es' | 'de' | 'fr' | 'it' | 'ko'
 
 // Dynamic locales resolved on demand through the Zavorth localization backend
 // (AI synthesis with disk persistence). Bundled locales ship in the app;
@@ -4023,6 +4023,7 @@ export interface Translations {
   workbench: WorkbenchTranslations
   capabilities?: CapabilitiesTranslations
   bots?: BotsTranslations
+  sessions?: SessionLifecycleTranslations
   governance: GovernanceTranslations
 }
 
@@ -4109,4 +4110,21 @@ export interface CapabilitiesTranslations {
   runTest: string
   emptyTitle: string
   emptyDescription: string
+}
+
+export interface SessionLifecycleTranslations {
+  exportBundle: string
+  importBundle: string
+  exporting: string
+  importing: string
+  bundleExportSuccess: string
+  bundleImportSuccess: string
+  bundleError: string
+  offlineQueueTitle: string
+  offlineQueuePending: (count: number) => string
+  offlineQueueSyncing: string
+  offlineQueueSynced: string
+  retryFailedJobs: string
+  clearQueue: string
+  sessionSnapshotTitle: string
 }

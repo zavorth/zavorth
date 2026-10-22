@@ -614,6 +614,28 @@ const desktopBridge = {
     synthesizeSkill: (payload: { name: string; description: string; instructions: string }) =>
       ipcRenderer.invoke('zavorth:capabilities:synthesize-skill', payload)
   },
+  localization: {
+    translate: (payload: { locale: string; entries: Record<string, string> }) =>
+      ipcRenderer.invoke('zavorth:localization:translate', payload)
+  },
+  sessionBundles: {
+    exportBundle: (payload: { bundleData: unknown; targetPath?: string }) =>
+      ipcRenderer.invoke('zavorth:session:export-bundle', payload),
+    importBundle: (payload?: { sourcePath?: string }) =>
+      ipcRenderer.invoke('zavorth:session:import-bundle', payload)
+  },
+  offlineQueue: {
+    listJobs: (payload?: { sessionId?: string }) =>
+      ipcRenderer.invoke('zavorth:queue:list-jobs', payload),
+    enqueueJob: (payload: { sessionId: string; prompt: string; turnIndex?: number }) =>
+      ipcRenderer.invoke('zavorth:queue:enqueue-job', payload),
+    updateJobStatus: (payload: { jobId: string; status: 'syncing' | 'delivered' | 'failed'; error?: string }) =>
+      ipcRenderer.invoke('zavorth:queue:update-job-status', payload),
+    retryJob: (payload: { jobId: string }) =>
+      ipcRenderer.invoke('zavorth:queue:retry-job', payload),
+    clearJobs: (payload?: { sessionId?: string; onlyCompleted?: boolean }) =>
+      ipcRenderer.invoke('zavorth:queue:clear-jobs', payload)
+  },
   bots: {
     list: () => ipcRenderer.invoke('zavorth:bots:list'),
     get: (id: string) => ipcRenderer.invoke('zavorth:bots:get', id),

@@ -30,6 +30,7 @@ import { triggerHaptic } from '@/lib/haptics'
 import { isSubmitEnter } from '@/lib/ime'
 import { PROFILE_SWATCHES } from '@/lib/profile-color'
 import { exportSession } from '@/lib/session-export'
+import { exportSessionBundle } from '@/store/session-lifecycle'
 import { activeGateway } from '@/store/gateway'
 import { notify, notifyError } from '@/store/notifications'
 import { $projectTree, moveSessionToProject, projectIdForCwd, projectRootCwd } from '@/store/projects'
@@ -355,6 +356,26 @@ function useSessionActions({
       onSelect: () => {
         triggerHaptic('selection')
         void exportSession(sessionId, { profile, title })
+      }
+    }),
+    spec({
+      disabled: !sessionId,
+      icon: 'archive',
+      label: t.sessions?.exportBundle ?? 'Export .zsession Bundle',
+      onSelect: () => {
+        triggerHaptic('selection')
+        void exportSessionBundle({
+          sessionId,
+          title: title ?? 'Session',
+          workspaceCwd: '',
+          model: 'default',
+          createdAt: Date.now(),
+          turnCount: 0,
+          messageCount: 0,
+          snapshotCount: 0,
+          messages: [],
+          checkpoints: []
+        })
       }
     })
   ]

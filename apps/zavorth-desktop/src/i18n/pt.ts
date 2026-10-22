@@ -9,7 +9,9 @@ export const pt = defineLocale({
       messaging: 'Mensagens',
       artifacts: 'Artefatos',
       capabilities: 'Capacidades',
-      cron: 'Tarefas Agendadas'
+      cron: 'Tarefas Agendadas',
+      bots: 'Bots Soberanos',
+      sessions: 'Ciclo de Sessões'
     }
   },
 
@@ -81,6 +83,23 @@ export const pt = defineLocale({
     addToSwarm: 'Adicionar ao Enxame',
     editPersona: 'Editar Persona',
     deletePersona: 'Excluir Persona'
+  },
+
+  sessions: {
+    exportBundle: 'Exportar Pacote .zsession',
+    importBundle: 'Importar Pacote .zsession',
+    exporting: 'Empacotando sessão…',
+    importing: 'Desempacotando sessão…',
+    bundleExportSuccess: 'Pacote de sessão exportado com sucesso',
+    bundleImportSuccess: 'Sessão restaurada com sucesso a partir do pacote',
+    bundleError: 'Erro ao processar pacote de sessão',
+    offlineQueueTitle: 'Fila de Mensagens Offline',
+    offlineQueuePending: (count: number) => `${count} mensagem(ns) pendentes na fila`,
+    offlineQueueSyncing: 'Sincronizando mensagens com o núcleo…',
+    offlineQueueSynced: 'Todas as mensagens foram entregues com sucesso',
+    retryFailedJobs: 'Reintentar Mensagens com Falha',
+    clearQueue: 'Limpar Fila',
+    sessionSnapshotTitle: 'Snapshots e Checkpoints'
   },
 
   updates: {

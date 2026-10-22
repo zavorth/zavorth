@@ -2841,7 +2841,10 @@ export const en: Translations = {
       skills: 'Capabilities',
       messaging: 'Messaging',
       artifacts: 'Artifacts',
-      cron: 'Scheduled jobs'
+      cron: 'Scheduled jobs',
+      capabilities: 'Capabilities',
+      bots: 'Sovereign Bots',
+      sessions: 'Session Lifecycle'
     },
     searchAria: 'Search sessions',
     searchPlaceholder: 'Search sessions…',
@@ -4752,6 +4755,22 @@ export const en: Translations = {
     addToSwarm: 'Add to Swarm',
     editPersona: 'Edit Persona',
     deletePersona: 'Delete Persona'
+  },
+  sessions: {
+    exportBundle: 'Export .zsession Bundle',
+    importBundle: 'Import .zsession Bundle',
+    exporting: 'Packaging session…',
+    importing: 'Unpacking session…',
+    bundleExportSuccess: 'Session bundle successfully exported',
+    bundleImportSuccess: 'Session successfully restored from bundle',
+    bundleError: 'Error processing session bundle',
+    offlineQueueTitle: 'Offline Message Queue',
+    offlineQueuePending: (count: number) => `${count} pending message(s) queued`,
+    offlineQueueSyncing: 'Syncing messages with core engine…',
+    offlineQueueSynced: 'All messages successfully delivered',
+    retryFailedJobs: 'Retry Failed Messages',
+    clearQueue: 'Clear Queue',
+    sessionSnapshotTitle: 'Snapshots & Checkpoints'
   },
   governance: {
     "toolApproval": {

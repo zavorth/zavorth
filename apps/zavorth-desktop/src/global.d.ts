@@ -17,6 +17,7 @@ import type { QuickEntryStatePush, QuickEntryStatus, QuickEntrySubmitPayload } f
 import type { ScreenshotApi } from '../electron/command-screenshot-types'
 import type { BotPersona } from './domain/bot/BotPersona'
 import type { UniversalCapabilityItem, SandboxTestResult } from './domain/capability/CapabilityModel'
+import type { SessionBundlePayload, SessionBundleManifest, OfflineQueueJob } from './domain/session/SessionBundleModel'
 
 export {}
 
@@ -619,6 +620,58 @@ declare global {
         synthesizeSkill: (payload: { name: string; description: string; instructions: string }) => Promise<{
           ok: boolean
           path?: string
+          error?: string
+        }>
+      }
+      localization?: {
+        translate: (payload: { locale: string; entries: Record<string, string> }) => Promise<{
+          ok: boolean
+          data?: {
+            locale: string
+            translations: Record<string, string>
+          }
+          error?: string
+        }>
+      }
+      sessionBundles?: {
+        exportBundle: (payload: { bundleData: unknown; targetPath?: string }) => Promise<{
+          ok: boolean
+          filePath?: string
+          manifest?: SessionBundleManifest
+          sha256Hash?: string
+          error?: string
+        }>
+        importBundle: (payload?: { sourcePath?: string }) => Promise<{
+          ok: boolean
+          filePath?: string
+          payload?: SessionBundlePayload
+          error?: string
+        }>
+      }
+      offlineQueue?: {
+        listJobs: (payload?: { sessionId?: string }) => Promise<{
+          ok: boolean
+          jobs?: OfflineQueueJob[]
+          error?: string
+        }>
+        enqueueJob: (payload: { sessionId: string; prompt: string; turnIndex?: number }) => Promise<{
+          ok: boolean
+          job?: OfflineQueueJob
+          error?: string
+        }>
+        updateJobStatus: (payload: { jobId: string; status: 'syncing' | 'delivered' | 'failed'; error?: string }) => Promise<{
+          ok: boolean
+          job?: OfflineQueueJob
+          error?: string
+        }>
+        retryJob: (payload: { jobId: string }) => Promise<{
+          ok: boolean
+          job?: OfflineQueueJob
+          error?: string
+        }>
+        clearJobs: (payload?: { sessionId?: string; onlyCompleted?: boolean }) => Promise<{
+          ok: boolean
+          removedCount?: number
           error?: string
         }>
       }

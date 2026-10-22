@@ -191,6 +191,17 @@ function isStringsApiResponse(value: unknown): value is StringsApiResponse {
 }
 
 async function fetchTranslatedBatch(tag: string, entries: FlatStrings): Promise<FlatStrings | null> {
+  if (typeof window !== 'undefined' && window.zavorthDesktop?.localization?.translate) {
+    try {
+      const ipcRes = await window.zavorthDesktop.localization.translate({ locale: tag, entries })
+      if (ipcRes.ok && ipcRes.data?.translations && Object.keys(ipcRes.data.translations).length > 0) {
+        return ipcRes.data.translations
+      }
+    } catch {
+      // Fall back to REST API
+    }
+  }
+
   let response: StringsApiResponse
 
   try {

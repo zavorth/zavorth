@@ -137,7 +137,20 @@ export function localeConfigValue(locale: Locale): string {
   return LOCALE_OPTIONS.find(item => item.id === locale)?.configValue ?? DEFAULT_LOCALE
 }
 
-export const BUNDLED_LOCALES: readonly BundledLocale[] = ['en', 'pt', 'zh', 'zh-hant', 'ja', 'ar', 'ru']
+export const BUNDLED_LOCALES: readonly BundledLocale[] = [
+  'en',
+  'pt',
+  'es',
+  'zh',
+  'zh-hant',
+  'ja',
+  'ar',
+  'ru',
+  'de',
+  'fr',
+  'it',
+  'ko'
+]
 
 export function isBundledLocale(value: unknown): value is BundledLocale {
   return typeof value === 'string' && (BUNDLED_LOCALES as readonly string[]).includes(value as BundledLocale)
