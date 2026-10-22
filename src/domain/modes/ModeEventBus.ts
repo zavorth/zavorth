@@ -37,10 +37,19 @@ export interface ModeEvent<T extends ModeEventType = ModeEventType> {
 export type ModeEventHandler = (event: ModeEvent) => void;
 export type Unsubscribe = () => void;
 
+/** Bounded replay window: reconnecting consumers sync from here (§14.7). */
+const DEFAULT_EVENT_HISTORY = 1000;
+
 export class ModeEventBus {
   private sequence = 0;
   private readonly byType = new Map<ModeEventType, Set<ModeEventHandler>>();
   private readonly all: Set<ModeEventHandler> = new Set();
+  private readonly history: ModeEvent[] = [];
+  private readonly historyLimit: number;
+
+  constructor(historyLimit: number = DEFAULT_EVENT_HISTORY) {
+    this.historyLimit = Math.max(1, historyLimit);
+  }
 
   publish<T extends ModeEventType>(
     type: T,
@@ -55,9 +64,19 @@ export class ModeEventBus {
       occurredAt,
       payload,
     };
+    this.history.push(event);
+    if (this.history.length > this.historyLimit) this.history.shift();
     for (const handler of this.byType.get(type) ?? []) handler(event);
     for (const handler of this.all) handler(event);
     return event;
+  }
+
+  /**
+   * Replay for reconnection (§14.7): every event published after `sequence`.
+   * Combined with getState this makes a lost connection fully recoverable.
+   */
+  eventsSince(sequence: number): ModeEvent[] {
+    return this.history.filter((event) => event.sequence > sequence);
   }
 
   subscribe<T extends ModeEventType>(type: T, handler: (event: ModeEvent<T>) => void): Unsubscribe {

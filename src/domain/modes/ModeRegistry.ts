@@ -25,9 +25,21 @@ export interface RegisterOptions {
   allowCoreRegistration?: boolean;
 }
 
+/** Catalog-level events the registry emits; sessionId '' means broadcast. */
+export interface ModeRegistryEvents {
+  onCreated(spec: ModeSpec): void;
+  onUpdated(previous: ModeSpec, next: ModeSpec): void;
+  onStatusChanged(spec: ModeSpec, from: ModeSpec['status'], to: ModeSpec['status']): void;
+}
+
 export class ModeRegistry {
   private readonly versions = new Map<string, Map<number, Registration>>();
   private readonly composedCache = new Map<string, ModeSpec>();
+  private readonly events: ModeRegistryEvents | undefined;
+
+  constructor(events?: ModeRegistryEvents) {
+    this.events = events;
+  }
 
   /**
    * Register a spec. Full chain resolution + validation happens here; a spec
@@ -56,10 +68,26 @@ export class ModeRegistry {
     this.assertNoHandoffCycle(composed);
 
     const registration: Registration = { spec: composed, registeredAt: Date.now() };
+    const existing = byVersion.size > 0 ? this.newestOf(byVersion) : undefined;
     byVersion.set(spec.version, registration);
     this.versions.set(id, byVersion);
     this.composedCache.delete(id);
+
+    if (this.events) {
+      if (!existing) {
+        this.events.onCreated(composed);
+      } else {
+        this.events.onUpdated(existing.spec, composed);
+        if (existing.spec.status !== composed.status) {
+          this.events.onStatusChanged(composed, existing.spec.status, composed.status);
+        }
+      }
+    }
     return composed;
+  }
+
+  private newestOf(byVersion: Map<number, Registration>): Registration | undefined {
+    return [...byVersion.values()].sort((a, b) => b.spec.version - a.spec.version)[0];
   }
 
   /** Get the newest active version of a mode, or an explicitly pinned one. */

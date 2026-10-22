@@ -15,6 +15,7 @@ import {
   type ModeSpec,
 } from './ModeSpec.js';
 import { isCoreMode, modeNamespace, namespaceForSource, parseModeId } from './ModeId.js';
+import { isKnownCapability } from './CapabilityCatalog.js';
 import { TIER_RANK, parseSecurityTier, type SecurityTier } from './SecurityTier.js';
 
 /** Parse raw input against the strict schema. Unknown fields are rejected. */
@@ -185,12 +186,23 @@ export function validateSpec(spec: ModeSpec, ctx: ValidationContext): void {
     );
   }
 
-  // R5 — allow/deny contradiction.
+  // R5 — allow/deny contradiction, and both must speak the stable capability
+  // vocabulary (§8.7): an unknown capability id is CAPABILITY_MISSING, never
+  // a silent no-op grant.
   const contradiction = spec.capabilities.allow.filter((c) => spec.capabilities.deny.includes(c));
   if (contradiction.length > 0) {
     throw new ModeSpecError(
       ModeErrorCode.InvalidSpec,
       `capabilities both allowed and denied: ${contradiction.join(', ')}`,
+    );
+  }
+  const unknownCapabilities = [...spec.capabilities.allow, ...spec.capabilities.deny].filter(
+    (c) => !isKnownCapability(c),
+  );
+  if (unknownCapabilities.length > 0) {
+    throw new ModeSpecError(
+      ModeErrorCode.CapabilityMissing,
+      `unknown capabilities: ${unknownCapabilities.join(', ')}`,
     );
   }
 

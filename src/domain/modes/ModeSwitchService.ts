@@ -108,6 +108,7 @@ export class ModeSwitchService {
    * never a silent mutation: the actual change lands at the turn boundary.
    */
   requestSwitch(command: ModeCommand): ModeSwitchResult {
+    this.sweepExpired(command.sessionId);
     const state = this.requireState(command.sessionId);
     if (command.expectedVersion !== state.version) {
       throw new ModeSpecError(
@@ -217,6 +218,7 @@ export class ModeSwitchService {
     if (!staged || !staged.approvalRequired) {
       throw new ModeSpecError(ModeErrorCode.InvalidSpec, `no pending approval "${requestId}"`);
     }
+    this.sweepExpired(staged.sessionId);
     const state = this.requireState(staged.sessionId);
     if (!state.pendingSwitch || state.pendingSwitch.requestId !== requestId) {
       throw new ModeSpecError(ModeErrorCode.InvalidSpec, `approval "${requestId}" no longer pending`);
@@ -252,6 +254,7 @@ export class ModeSwitchService {
 
   /** Cancel a staged/pending switch. */
   cancel(sessionId: string, actor: string): ModeSwitchResult {
+    this.sweepExpired(sessionId);
     const state = this.requireState(sessionId);
     const pending = state.pendingSwitch;
     if (!pending) {
@@ -275,6 +278,7 @@ export class ModeSwitchService {
    * (§12.5). Idempotent: nothing staged, nothing happens.
    */
   applyPendingAtTurnBoundary(sessionId: string): ModeState {
+    this.sweepExpired(sessionId);
     const state = this.requireState(sessionId);
     const pending = state.pendingSwitch;
     if (!pending) return state;
@@ -314,23 +318,32 @@ export class ModeSwitchService {
   }
 
   getState(sessionId: string): ModeState {
+    this.sweepExpired(sessionId);
     return this.requireState(sessionId);
   }
 
-  /** Expire stale pending approvals (§12.7 APPROVAL_TIMEOUT — no switch). */
+  /**
+   * Expire stale pending approvals (§12.7 APPROVAL_TIMEOUT — no switch).
+   * Hosts may sweep everything; every service call also sweeps its own
+   * session lazily, so expiry is observed without any timer dependency.
+   */
   expireApprovals(now: Date = new Date()): number {
     let expired = 0;
     for (const sessionId of [...this.sessions]) {
-      const state = this.store.get(sessionId);
-      if (!state) continue;
-      const pending = state.pendingSwitch;
-      if (!pending || !pending.approvalRequired || pending.approved) continue;
-      if (Date.parse(pending.expiresAt) > now.getTime()) continue;
-      this.requests.delete(pending.requestId);
-      this.clearPending(sessionId, state);
-      expired++;
+      expired += this.sweepExpired(sessionId, now);
     }
     return expired;
+  }
+
+  private sweepExpired(sessionId: string, now: Date = new Date()): number {
+    const state = this.store.get(sessionId);
+    if (!state) return 0;
+    const pending = state.pendingSwitch;
+    if (!pending || !pending.approvalRequired || pending.approved) return 0;
+    if (Date.parse(pending.expiresAt) > now.getTime()) return 0;
+    this.requests.delete(pending.requestId);
+    this.clearPending(sessionId, state);
+    return 1;
   }
 
   private clearPending(sessionId: string, state: ModeState): void {
