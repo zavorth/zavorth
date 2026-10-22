@@ -199,6 +199,35 @@ function renderRoute(
   );
 }
 
+/**
+ * One line about the model catalog cache. A missing or stale catalog makes
+ * the route unresolvable for a reason that has nothing to do with the model,
+ * so the report names it instead of leaving the operator guessing.
+ */
+function renderCatalogHealth(snapshot: ModelRuntimeSnapshot, locale?: string): string {
+  const i18n = getI18nService();
+  const catalog = snapshot.catalog;
+  const stateKey = !catalog.exists
+    ? 'diagnostics.modelRuntime.catalogMissing'
+    : catalog.current
+      ? 'diagnostics.modelRuntime.catalogCurrent'
+      : 'diagnostics.modelRuntime.catalogStale';
+  const age = catalog.ageMs === null
+    ? '-'
+    : i18n.t('diagnostics.modelRuntime.catalogAge', {
+      locale,
+      vars: { age: Math.round((catalog.ageMs / 3_600_000) * 10) / 10 },
+    });
+  return i18n.t('diagnostics.modelRuntime.catalogLine', {
+    locale,
+    vars: {
+      state: i18n.t(stateKey, { locale }),
+      version: catalog.version ?? '-',
+      age,
+    },
+  });
+}
+
 function renderSurfaceLines(
   surface: ModelRuntimeSurfaceMetric,
   locale?: string,
@@ -248,6 +277,7 @@ export function renderModelRuntimeDiagnosticsReport(
     '',
     i18n.t('diagnostics.modelRuntime.route', { locale }),
     ...renderRoute(snapshot, locale),
+    `  ${renderCatalogHealth(snapshot, locale)}`,
   ];
 
   lines.push('', i18n.t('diagnostics.modelRuntime.providerPlugins', { locale }));

@@ -186,6 +186,11 @@ export interface LegacyDiagnosticsTranslations {
     routeCredential: string;
     routeCapabilities: string;
     routeEvidence: string;
+    catalogLine: string;
+    catalogCurrent: string;
+    catalogStale: string;
+    catalogMissing: string;
+    catalogAge: string;
     evidenceItem: string;
     evidenceItemExpires: string;
     providerPlugins: string;

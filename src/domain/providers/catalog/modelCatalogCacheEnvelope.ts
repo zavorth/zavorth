@@ -1,4 +1,6 @@
 import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 
 /**
  * Model catalog cache envelope (hardening phase E).
@@ -68,6 +70,50 @@ export function isCurrentModelCatalogCache(raw: string): boolean {
   }
 }
 
+/** Where the catalog cache lives by default. */
+export function defaultModelCatalogCachePath(): string {
+  return path.join(os.homedir(), '.cache', 'zavorth', 'models.json');
+}
+
+/**
+ * Health of the on-disk catalog cache, as the diagnostics report it: the
+ * operator needs to know whether the catalog is there and current, because a
+ * missing cache makes the route unresolvable for a reason that has nothing
+ * to do with the model.
+ */
+export type ModelCatalogCacheHealth = {
+  cachePath: string;
+  exists: boolean;
+  ageMs: number | null;
+  version: string | null;
+  current: boolean;
+};
+
+/** Reads the health of the catalog cache file. */
+export function readModelCatalogCacheHealth(
+  cachePath: string,
+  now: () => number = Date.now,
+): ModelCatalogCacheHealth {
+  try {
+    const stats = fs.statSync(cachePath);
+    const version = readModelCatalogCacheVersion(cachePath);
+    return {
+      cachePath,
+      exists: true,
+      ageMs: Math.max(0, now() - stats.mtimeMs),
+      version,
+      current: version === MODEL_CATALOG_CACHE_VERSION,
+    };
+  } catch {
+    return {
+      cachePath,
+      exists: false,
+      ageMs: null,
+      version: null,
+      current: false,
+    };
+  }
+}
 /**
  * Reads the format version of a cache file without parsing the whole
  * document: the version is the first field of the envelope, so a short read

@@ -23,6 +23,7 @@ import { DynamicModelCatalogService, type ProviderDefinition } from './DynamicMo
 import type { ModelCatalogSource } from './ModelCatalogSource.js';
 import {
   MODEL_CATALOG_CACHE_VERSION,
+  defaultModelCatalogCachePath,
   readModelCatalogCacheVersion,
   writeModelCatalogCache,
 } from './modelCatalogCacheEnvelope.js';
@@ -73,7 +74,7 @@ export class RemoteModelCatalogSyncService {
   }
 
   public getCachePath(): string {
-    return this.cachePathOverride ?? path.join(os.homedir(), '.cache', 'zavorth', 'models.json');
+    return this.cachePathOverride ?? defaultModelCatalogCachePath();
   }
 
   /**

@@ -32,6 +32,11 @@ import {
   type LlmRuntimeTelemetrySnapshot,
 } from './LlmRuntimeTelemetryService.js';
 import { getFabricResilienceRuntime } from '../fabric/FabricResilienceRuntime.js';
+import {
+  defaultModelCatalogCachePath,
+  readModelCatalogCacheHealth,
+  type ModelCatalogCacheHealth,
+} from '../../catalog/modelCatalogCacheEnvelope.js';
 import type {
   FabricResilienceEvent,
   FabricResilienceTelemetry,
@@ -85,6 +90,8 @@ export type ModelRuntimeSnapshot = {
     preferredProviderError: string | null;
   };
   route: ModelRuntimeRouteDiagnostic;
+  /** Health of the on-disk model catalog: the route can fail because of it. */
+  catalog: ModelCatalogCacheHealth;
   providerPlugins: ModelRuntimeProviderPluginEntry[];
   circuitBreakers: HotPathBreakerSnapshot[];
   fabricResilience: {
@@ -194,6 +201,7 @@ export class ModelRuntimeDiagnosticsService {
         preferredProviderError,
       },
       route: this.describeRoute(input),
+      catalog: this.describeCatalogHealth(),
       providerPlugins: this.listProviderPlugins(),
       circuitBreakers: this.circuitBreaker.snapshot(),
       fabricResilience: this.fabricResilienceSummary(),
@@ -201,6 +209,32 @@ export class ModelRuntimeDiagnosticsService {
       surfaces: this.surfaceMetrics(),
       contextPressure: this.engine.listContextPressureSnapshots(),
     };
+  }
+
+  /**
+   * Health of the on-disk model catalog.
+   *
+   * A missing or stale catalog makes the route unresolvable for a reason
+   * that has nothing to do with the model, so the report says so instead of
+   * leaving the operator with "choose an installed model".
+   */
+  private describeCatalogHealth(): ModelCatalogCacheHealth {
+    try {
+      return readModelCatalogCacheHealth(this.catalogCachePath());
+    } catch {
+      return {
+        cachePath: this.catalogCachePath(),
+        exists: false,
+        ageMs: null,
+        version: null,
+        current: false,
+      };
+    }
+  }
+
+  /** Path of the catalog cache this installation reads. */
+  private catalogCachePath(): string {
+    return defaultModelCatalogCachePath();
   }
 
   /** Fabric resilience view: newest events (bounded) plus type counts. */
