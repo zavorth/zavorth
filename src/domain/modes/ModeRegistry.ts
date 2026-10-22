@@ -10,7 +10,7 @@
 import { ModeErrorCode, ModeSpecError, type ModeSpec } from './ModeSpec.js';
 import { isCoreMode, parseModeId, type ModeId } from './ModeId.js';
 import type { SecurityTier } from './SecurityTier.js';
-import { parseModeSpec, resolveSpecChain, type SpecLookup } from './ModeSpecValidator.js';
+import { parseModeSpec, resolveSpecChain, validateSpec, type SpecLookup } from './ModeSpecValidator.js';
 
 export interface Registration {
   readonly spec: ModeSpec;
@@ -66,6 +66,15 @@ export class ModeRegistry {
 
     const composed = resolveSpecChain(spec, this.asLookup());
     this.assertNoHandoffCycle(composed);
+    // The creator's authority ceiling gates registration (§8.3 R7): a custom
+    // mode may never claim more than its creator can hold.
+    if (options.creatorCeiling) {
+      validateSpec(composed, {
+        allowCoreRegistration: options.allowCoreRegistration === true,
+        creatorCeiling: options.creatorCeiling,
+        lookup: this.asLookup(),
+      });
+    }
 
     const registration: Registration = { spec: composed, registeredAt: Date.now() };
     const existing = byVersion.size > 0 ? this.newestOf(byVersion) : undefined;
