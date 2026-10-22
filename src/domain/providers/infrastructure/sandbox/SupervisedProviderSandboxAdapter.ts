@@ -40,6 +40,7 @@ import {
   SupervisedProcessProviderExecutor,
 } from './SupervisedProcessProviderExecutor.js';
 import type { ProviderSandboxExecutor } from './ProviderSandboxExecutorPort.js';
+import { ProviderEgressAllowlist, ProviderEgressProxy } from './ProviderEgressProxy.js';
 
 /**
  * The environment the plugin process inherits.
@@ -124,6 +125,7 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
   private runtimeId: string | null = null;
   private requirementSatisfied = false;
   private degradationReason: string | null = null;
+  private egressProxy: { proxy: ProviderEgressProxy; url: string } | null = null;
 
   constructor(options: SupervisedProviderSandboxOptions) {
     this.options = options;
@@ -205,11 +207,13 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
     };
   }
 
-  /** Ends the session and terminates the plugin process. */
+  /** Ends the session, the gatekeeper and the plugin process. */
   public close(): void {
     const session = this.session;
     this.session = null;
     this.starting = null;
+    this.egressProxy?.proxy.close();
+    this.egressProxy = null;
     if (!session) {
       return;
     }
@@ -220,6 +224,29 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
   private nextCallId(): string {
     this.callCounter += 1;
     return `call-${this.callCounter}`;
+  }
+
+  /**
+   * Starts the egress gatekeeper of this plugin.
+   *
+   * The plugin's only door is a local proxy that lets through exactly what
+   * the plugin declared: the endpoint in its manifest and, when it asked for
+   * the local network, the local hosts. The plugin's own `fetch` uses the door
+   * through the environment, so no plugin has to change a line.
+   */
+  private async startEgressProxy(env: NodeJS.ProcessEnv): Promise<void> {
+    if (this.egressProxy) {
+      env['ZAVORTH_PROVIDER_EGRESS_PROXY'] = this.egressProxy.url;
+      return;
+    }
+    const allowlist = new ProviderEgressAllowlist({
+      baseUrl: this.options.baseUrl,
+      permissions: this.options.permissions,
+    });
+    const proxy = new ProviderEgressProxy((host) => allowlist.isAllowedHost(host));
+    const url = await proxy.start();
+    this.egressProxy = { proxy, url };
+    env['ZAVORTH_PROVIDER_EGRESS_PROXY'] = url;
   }
 
   private async send(
@@ -347,6 +374,7 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
     for (const name of this.options.credentialEnvNames) {
       env[name] = credential;
     }
+    await this.startEgressProxy(env);
 
     return ProviderPluginSession.start({
       providerId: this.options.providerId,

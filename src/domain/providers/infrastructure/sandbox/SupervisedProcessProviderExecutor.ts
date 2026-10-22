@@ -58,7 +58,10 @@ export class SupervisedProcessProviderExecutor implements ProviderSandboxExecuto
       process.execPath,
       [...host.execArgs, host.hostPath, request.pluginPath],
       {
-        env: request.env,
+        // The egress proxy is the only door the plugin is given: the
+        // environment points its own `fetch` at it, so the plugin reaches
+        // only what it declared.
+        env: this.withEgressProxy(request),
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true,
       },
@@ -71,6 +74,25 @@ export class SupervisedProcessProviderExecutor implements ProviderSandboxExecuto
       onExit: (listener) => {
         child.on('close', (code) => listener(typeof code === 'number' ? code : null));
       },
+    };
+  }
+
+  /**
+   * The environment variables that route the plugin's own `fetch` through the
+   * egress proxy, when the platform started one for this session.
+   */
+  private withEgressProxy(request: ProviderSandboxSpawnRequest): NodeJS.ProcessEnv {
+    const proxyUrl = request.env['ZAVORTH_PROVIDER_EGRESS_PROXY'];
+    if (!proxyUrl) {
+      return request.env;
+    }
+    return {
+      ...request.env,
+      HTTP_PROXY: proxyUrl,
+      HTTPS_PROXY: proxyUrl,
+      ALL_PROXY: proxyUrl,
+      NO_PROXY: '',
+      NODE_USE_ENV_PROXY: '1',
     };
   }
 }

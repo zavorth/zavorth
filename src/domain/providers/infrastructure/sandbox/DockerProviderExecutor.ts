@@ -39,17 +39,27 @@ export type DockerProviderExecutorDeps = {
   runtime?: DockerSandboxRuntime;
   /** The root of the compiled runtime, mounted read-only for the plugin host. */
   runtimeRoot?: string | null;
+  /**
+   * The gVisor mode: the same container, executed by the runsc runtime — a
+   * user-space kernel between the plugin and the host's kernel. It is offered
+   * only where runsc is installed, and the registry degrades silently when it
+   * is not: the operator never configures anything.
+   */
+  gvisor?: boolean;
 };
 
 export class DockerProviderExecutor implements ProviderSandboxExecutor {
-  public readonly id = 'docker';
+  public readonly id: string;
   public readonly isolation: ExecutionIsolationRequirement = 'container';
   private readonly runtime: DockerSandboxRuntime;
   private readonly runtimeRoot: string | null;
+  private readonly gvisor: boolean;
 
   constructor(deps: DockerProviderExecutorDeps = {}) {
     this.runtime = deps.runtime ?? new DockerSandboxRuntime();
     this.runtimeRoot = deps.runtimeRoot ?? null;
+    this.gvisor = deps.gvisor === true;
+    this.id = this.gvisor ? 'gvisor' : 'docker';
   }
 
   public async isAvailable(): Promise<boolean> {
@@ -57,6 +67,9 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
       return false;
     }
     if (!this.findHost(this.runtimeRoot)) {
+      return false;
+    }
+    if (this.gvisor && !this.runtime.isGvisorActive()) {
       return false;
     }
     const status = this.runtime.getStatus('javascript');
@@ -73,7 +86,7 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
       );
     }
     const hostPath = this.resolveHostPath(runtimeRoot);
-    const envFile = this.writeEnvFile(request);
+    const envFile = this.writeEnvFile({ ...request, env: this.withEgressProxy(request.env) });
     const invocation = this.buildInvocation(request, runtimeRoot, hostPath.relative, envFile.path);
     const child = spawnCommand(invocation.command, invocation.args, {
       // The docker CLI is the platform's own process, so it inherits the host
@@ -140,14 +153,33 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
     ];
     args.splice(beforeImage, 0, ...extras);
     this.applyNetwork(args, request);
+    this.applyRuntime(args);
     return { command: invocation.command, args };
+  }
+
+  /** The gVisor mode runs the same container through the runsc runtime. */
+  private applyRuntime(args: string[]): void {
+    if (!this.gvisor) {
+      return;
+    }
+    const index = args.indexOf('--runtime');
+    if (index >= 0) {
+      args[index + 1] = 'runsc';
+      return;
+    }
+    const imageIndex = args.indexOf(this.runtime.getImageForLanguage('javascript'));
+    const beforeImage = imageIndex >= 0 ? imageIndex : args.length;
+    args.splice(beforeImage, 0, '--runtime', 'runsc');
   }
 
   /**
    * Replaces the platform's default network with the one the endpoint needs.
    *
-   * A local endpoint lives on the host's loopback: the container reaches it
-   * through the host network. A remote endpoint goes through the bridge.
+   * When the egress proxy guards the session, the container uses the host
+   * network: the only reachable door is the proxy itself, which enforces the
+   * declared allowlist. Without the proxy, a local endpoint lives on the
+   * host's loopback (the host network) and a remote one goes through the
+   * bridge.
    */
   private applyNetwork(args: string[], request: ProviderSandboxSpawnRequest): void {
     const network = this.resolveNetwork(request);
@@ -160,6 +192,9 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
   }
 
   private resolveNetwork(request: ProviderSandboxSpawnRequest): string {
+    if (request.env['ZAVORTH_PROVIDER_EGRESS_PROXY']) {
+      return 'host';
+    }
     const baseUrl = String(request.baseUrl || '');
     let hostname = '';
     try {
@@ -173,6 +208,25 @@ export class DockerProviderExecutor implements ProviderSandboxExecutor {
       || hostname.endsWith('.localhost')
       || hostname.endsWith('.local');
     return local ? 'host' : 'bridge';
+  }
+
+  /**
+   * The environment variables that route the plugin's own `fetch` through the
+   * egress proxy, when the platform started one for this session.
+   */
+  private withEgressProxy(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+    const proxyUrl = env['ZAVORTH_PROVIDER_EGRESS_PROXY'];
+    if (!proxyUrl) {
+      return env;
+    }
+    return {
+      ...env,
+      HTTP_PROXY: proxyUrl,
+      HTTPS_PROXY: proxyUrl,
+      ALL_PROXY: proxyUrl,
+      NO_PROXY: '',
+      NODE_USE_ENV_PROXY: '1',
+    };
   }
 
   private resolveHostPath(runtimeRoot: string): { relative: string; absolute: string } {

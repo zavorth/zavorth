@@ -195,6 +195,7 @@ let executorRegistry: ProviderSandboxExecutorRegistry | null = null;
 export function getProviderSandboxExecutorRegistry(): ProviderSandboxExecutorRegistry {
   if (!executorRegistry) {
     executorRegistry = new ProviderSandboxExecutorRegistry([
+      new DockerProviderExecutor({ runtimeRoot: resolveCompiledRuntimeRoot(), gvisor: true }),
       new DockerProviderExecutor({ runtimeRoot: resolveCompiledRuntimeRoot() }),
       new SupervisedProcessProviderExecutor(),
     ]);

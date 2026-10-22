@@ -1,10 +1,11 @@
 # Sandboxed provider execution — decision record and plan
 
-Status: **phases 1 to 4 implemented** (the manifest declares the sandbox
-profile and the capabilities, they are validated at publication and surfaced
-in the status; the plugin answers over a stdio protocol from a process of its
-own; the platform decides whether it may run; the runtime behind it is a
-pluggable executor).
+Status: **phases 1 to 4 implemented, plus the egress gatekeeper and the
+gVisor runtime** (the manifest declares the sandbox profile and the
+capabilities, they are validated at publication and surfaced in the status;
+the plugin answers over a stdio protocol from a process of its own; the
+platform decides whether it may run; the runtime behind it is a pluggable
+executor; the plugin's own network calls can only reach what it declared).
 Scope: how a third-party or agent-authored provider plugin executes, given the
 platform already owns sandboxes, effects, posture and approvals.
 
@@ -341,6 +342,28 @@ A new runtime — a microvm, a private cluster, an enterprise sandbox — is one
 more executor in the registry. The protocol, the session, the decision and
 the provider domain do not change.
 
+### The egress gatekeeper (the follow-up, implemented)
+
+The plugin declares what it needs to reach; the proxy is the enforcement.
+`ProviderEgressProxy` is a local HTTP proxy, bound to the loopback interface
+on an ephemeral port, that lives as long as the plugin session. The plugin's
+own `fetch` uses it through the environment (`HTTPS_PROXY` +
+`NODE_USE_ENV_PROXY`), so **no plugin changes a line**: the allowlist is the
+endpoint in its manifest and, when it asked for the local network, the local
+hosts. Every call to a host it did not declare is refused with a 403.
+
+- In the child process, the door is given by convention (the environment)
+  and guarded by the gate (no raw sockets); in the container, the network is
+  the host's and the proxy is the only door that answers.
+- The cost is one local hop on a call that already crosses the internet
+  (~1 ms on a 100-500 ms provider call), and the hop is measured with the
+  rest.
+
+The gVisor runtime is the same container executed by `runsc` — a user-space
+kernel between the plugin and the host's kernel. It is offered only where
+`runsc` is installed; when it is not, the registry degrades silently and the
+operator never configures anything.
+
 ### The measured extra hop (phase 2 and 3)
 
 The hop is measured, not assumed: the supervised test runs the same call
@@ -461,9 +484,19 @@ box.
   container gets the host network (a local endpoint) or the bridge (a remote
   one), and the declared targets are not enforced inside the container. An
   allowlist needs an egress proxy, which the platform does not have.
-- The `gvisor` and `firecracker` runtimes are **not implemented**: the
-  registry accepts them the day they exist as executors, and the isolation
-  ladder already knows the `microvm` tier.
+  **Update:** the gatekeeper exists now — see "The egress gatekeeper". In the
+  child process the door is given by convention (the environment points the
+  plugin's `fetch` at the proxy, and the gate already forbids raw sockets); in
+  the container it is the enforcement. A plugin that deliberately bypasses
+  the proxy env inside a container without `--network none` would still have
+  the host's network — the hard, network-level isolation is what a
+  `--network none` + proxy-only topology would add.
+- The `gvisor` runtime is **implemented** (the docker executor in the runsc
+  mode) and offered only where runsc is installed; the registry degrades
+  silently when it is not. The `firecracker` runtime is **not implemented**:
+  it needs a microVM orchestrator (the rootfs, the kernel image, the stdio
+  through the VM), which is a project of its own and cannot be born
+  ready-configured on a normal machine.
 - The credential reaches the plugin through the **process environment**, under
   the env var names the manifest declares, and the plugin process gets a
   curated environment. It is not delivered per call: the plugin still reads it
