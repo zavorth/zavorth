@@ -4,6 +4,7 @@ import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { SystemConfigTool } from '../domain/ecosystem/tools/SystemConfigTool.js';
 import { SystemIntrospectTool } from '../domain/ecosystem/tools/SystemIntrospectTool.js';
 import { UiExtensionTool } from '../domain/ecosystem/tools/UiExtensionTool.js';
+import { SandboxSelectTool } from '../domain/ecosystem/tools/SandboxSelectTool.js';
 import { SubAgentTool } from '../domain/ecosystem/tools/SubAgentTool.js';
 import { SelfmodTool } from '../domain/ecosystem/tools/SelfmodTool.js';
 import { createRealAgenticSubAgentExecutionHandler } from '../domain/execution/infrastructure/agent/RealAgenticSubAgentExecutor.js';
@@ -32,6 +33,7 @@ export type SelfConfigWiring = {
   readonly tool: SystemConfigTool;
   readonly introspectTool: SystemIntrospectTool;
   readonly uiExtensionTool: UiExtensionTool;
+  readonly sandboxSelectTool: SandboxSelectTool;
   readonly subAgentTool: SubAgentTool;
   readonly selfmodTool: SelfmodTool;
   readonly selfHealingCoordinator: AutonomousSelfHealingCoordinator;
@@ -106,6 +108,22 @@ export function wireSelfConfigToolRuntime(
       'Registers, unregisters, lists, and inspects dynamic UI extension components across Desktop and Web Dashboard slots (desktop.sidebar, desktop.card, desktop.modal, dashboard.tab, dashboard.widget).',
   });
 
+  // P8/S8 — LLM-decide-o-sandbox: the declarative mold catalog the agent
+  // reads (honest capabilities + live availability + hints), its choice
+  // validated by the SelectionPlane/GrantKernel gates. Subagents ride the
+  // same request path through run_sandbox_code's mold parameter.
+  const sandboxSelectTool = new SandboxSelectTool();
+  toolRegistry.register(sandboxSelectTool, {
+    toolName: 'sandbox_select',
+    surface: 'native-tool',
+    capabilities: ['sandbox', 'selection'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description:
+      'Lists the declarative sandbox mold catalog and validates the LLM-chosen mold through the '
+      + 'SelectionPlane constraint gate and the GrantKernel grant gate, returning the prepared sandbox.',
+  });
+
   const selfHealingCoordinator = AutonomousSelfHealingCoordinator.getInstance({
     lifecycleBus,
     projectRoot,
@@ -165,6 +183,7 @@ export function wireSelfConfigToolRuntime(
     tool,
     introspectTool,
     uiExtensionTool,
+    sandboxSelectTool,
     subAgentTool,
     selfmodTool,
     selfHealingCoordinator,
