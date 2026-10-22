@@ -12,7 +12,7 @@ import { ModeResolver } from './ModeResolver.js';
 import { ModePolicyComposer } from './ModePolicyComposer.js';
 import { ModeEventBus } from './ModeEventBus.js';
 import { InMemorySessionModeStore, type SessionModeStore } from './SessionModeStore.js';
-import { ModeSwitchService, type ModePolicyProvider } from './ModeSwitchService.js';
+import { ModeSwitchService, type ModeApprovalSubmitter, type ModePolicyProvider } from './ModeSwitchService.js';
 import {
   loadRepositoryIntoRegistry,
   type ModeRepository,
@@ -40,6 +40,8 @@ export interface ModeRuntimeOptions {
   readonly repository?: ModeRepository;
   readonly bus?: ModeEventBus;
   readonly store?: SessionModeStore;
+  /** Central approval binding; without it, approvals stay in-domain. */
+  readonly approvalSubmitter?: ModeApprovalSubmitter;
 }
 
 export function createModeRuntime(options: ModeRuntimeOptions): ModeRuntime {
@@ -71,6 +73,7 @@ export function createModeRuntime(options: ModeRuntimeOptions): ModeRuntime {
     bus,
     store,
     policies: options.policies,
+    approvalSubmitter: options.approvalSubmitter,
   });
 
   const repository = options.repository;

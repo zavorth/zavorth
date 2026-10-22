@@ -77,12 +77,28 @@ import type { PermissionRequest } from '../../../../../../contracts/PermissionRe
 import type { NaturalConversationIngressMetadata } from './support/BotGatewayMessageProcessing.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import type { ProductObservabilityService } from '../../../../../../observability/ProductObservabilityService.js';
+import {
+  InMemoryCentralApprovalPort,
+  LegacyAuthorityBridge,
+  LegacyModeCommandAdapter,
+  ModeApprovalGateway,
+  ModeDivergenceLog,
+  ModeShadowSync,
+  ModeTurnBoundaryHook,
+  createModeRuntime,
+  legacyToTier,
+  tierToLegacy,
+  type LegacyModeSink,
+  type ModeRuntime,
+} from '../../../../../modes/index.js';
 
 type BotGatewayControllerTarget = {
   bot: Bot;
   parser: ChannelCommandParser;
   auditLogger: AuditLogger;
   executionGateway: ExecutionGateway;
+  /** The one mode runtime this gateway composes (modes §5.3). */
+  modeRuntime?: ModeRuntime;
   zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore;
   zavorthBridgeControlService: ZavorthBridgeControlService;
   zavorthBridgePromptService: ZavorthBridgePromptService;
@@ -165,6 +181,45 @@ export function initializeBotGatewayControllers(
   // Wire the default surface-bridge binding before the first reply so every
   // transport consumer resolves the surface ops port through the registry.
   registerDefaultChannelSurfaceOps();
+
+  // Mode system mount (modes §12/§14.5, MIGRATION-MAP steps 1–2): the gateway
+  // composes ONE mode runtime. The legacy tier remains the user authority and
+  // the dual-write sink, so every existing ModeGuard check keeps enforcing
+  // exactly what the modern composer computes; divergences are observed, and
+  // the /mode command routes through ModeSwitchService with central
+  // approvals — never through a gateway-local mutation.
+  const modeDivergenceLog = new ModeDivergenceLog();
+  const modeLegacySink: LegacyModeSink = {
+    getTier: () => legacyToTier(gateway.executionGateway.getModeManager().getMode()),
+    setTier: (tier, actor) => {
+      gateway.executionGateway.getModeManager().setMode(tierToLegacy(tier));
+      void actor;
+    },
+  };
+  const modeAuthority = new LegacyAuthorityBridge(modeLegacySink, modeDivergenceLog);
+  const modeCentral = new InMemoryCentralApprovalPort();
+  const modeApprovalGateway = new ModeApprovalGateway(modeCentral, {
+    decide: (requestId, decision) => modeRuntime.switchService.decide(requestId, decision),
+  });
+  const modeRuntime = createModeRuntime({
+    policies: modeAuthority,
+    approvalSubmitter: modeApprovalGateway.submitter,
+  });
+  modeApprovalGateway.attach();
+  const modeCommands = new LegacyModeCommandAdapter({
+    registry: modeRuntime.registry,
+    switchService: modeRuntime.switchService,
+    authority: modeAuthority,
+    central: modeCentral,
+  });
+  modeCommands.attachAuthorityApprovals();
+  const modeShadow = new ModeShadowSync(modeRuntime.bus, modeLegacySink, modeDivergenceLog);
+  modeShadow.attach();
+  gateway.modeRuntime = modeRuntime;
+  gateway.executionGateway.setModeTurnBoundary(
+    new ModeTurnBoundaryHook(modeRuntime.switchService, modeDivergenceLog),
+  );
+
   gateway.operatorModeService = resolveOrRegister(
     ServiceTokens.OperatorSurfaceModeService,
     () => new OperatorModeService(),
@@ -185,6 +240,8 @@ export function initializeBotGatewayControllers(
     undefined,
     productObservabilityService,
     gateway.capabilityLifecycleService,
+    undefined,
+    modeCommands,
   );
   gateway.providerController = new TelegramProviderController();
   const deepSearchService = new DeepSearchService(logRepo);

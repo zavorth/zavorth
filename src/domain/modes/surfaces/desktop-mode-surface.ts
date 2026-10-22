@@ -48,8 +48,8 @@ export class DesktopModeSurface extends BaseModeSurface {
   }
 
   /** Inline approval shortcut for the desktop dialog (§12.1). */
-  approveInline(requestId: string, actor: string): ModeState {
-    const result = this.approve(requestId, { approved: true, actor });
+  async approveInline(requestId: string, actor: string): Promise<ModeState> {
+    const result = await this.approve(requestId, { approved: true, actor });
     return result.state;
   }
 }

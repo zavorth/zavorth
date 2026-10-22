@@ -88,17 +88,17 @@ function world() {
 }
 
 describe('arbitrary future surfaces (contract openness, §14.4/§14.7)', () => {
-  it('lists the same catalog as every built-in surface', () => {
+  it('lists the same catalog as every built-in surface', async () => {
     const w = world();
     const ids = w.voice.listModes().map((m) => m.id).sort();
     expect(ids).toEqual(['core/build', 'core/orchestrator', 'core/plan']);
     expect(w.plugin.listModes().map((m) => m.id).sort()).toEqual(ids);
   });
 
-  it('a spoken switch through the invented surface flows like any other', () => {
+  it('a spoken switch through the invented surface flows like any other', async () => {
     const w = world();
     w.service.activate('s1', 'core/plan', { actor: 'user:voice' });
-    const result = w.voice.requestSwitch(w.voice.hearSwitch('s1', 'please switch to the build mode'));
+    const result = await w.voice.requestSwitch(w.voice.hearSwitch('s1', 'please switch to the build mode'));
     expect(result.status).toBe('pending');
     expect(result.state.pendingSwitch?.target).toBe('core/build');
     w.voice.approve(result.requestId, { approved: true, actor: 'user:voice' });
@@ -107,7 +107,7 @@ describe('arbitrary future surfaces (contract openness, §14.4/§14.7)', () => {
     expect(w.plugin.getState('s1').currentMode).toBe('core/build');
   });
 
-  it('the plugin surface receives session-scoped events identically', () => {
+  it('the plugin surface receives session-scoped events identically', async () => {
     const w = world();
     w.service.activate('s1', 'core/build', { actor: 'user:voice' });
     const seen: string[] = [];
@@ -116,7 +116,7 @@ describe('arbitrary future surfaces (contract openness, §14.4/§14.7)', () => {
     expect(seen).toEqual(['mode.switch.requested']);
   });
 
-  it('the contract carries no Telegram/CLI-specific surface knowledge', () => {
+  it('the contract carries no Telegram/CLI-specific surface knowledge', async () => {
     // The base class exposes only the §14.2 contract; nothing channel-shaped.
     const contract: (keyof BaseModeSurface)[] = [
       'surfaceId', 'listModes', 'getState', 'requestSwitch', 'approve', 'cancel',

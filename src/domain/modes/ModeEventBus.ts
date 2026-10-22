@@ -17,7 +17,16 @@ export interface ModeEventPayloads {
   'mode.disabled': { modeId: string };
   'mode.archived': { modeId: string };
   'mode.switch.requested': { requestId: string; from: string; to: string; requestedBy: string; reason?: string };
-  'mode.switch.pending': { requestId: string; from: string; to: string; approvalRequired: true; expiresAt: string };
+  'mode.switch.pending': {
+    requestId: string;
+    from: string;
+    to: string;
+    approvalRequired: true;
+    expiresAt: string;
+    /** Tier before the switch and the tier the target composes to. */
+    fromTier: string;
+    toTier: string;
+  };
   'mode.switch.approved': { requestId: string; to: string; actor: string };
   'mode.switch.rejected': { requestId: string; to: string; actor: string };
   'mode.switch.cancelled': { requestId: string; to: string | null; actor: string };

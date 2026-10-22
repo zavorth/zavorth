@@ -130,7 +130,7 @@ describe('json-file mode repository (§17)', () => {
 });
 
 describe('registry catalog events', () => {
-  it('emits mode.created / mode.updated / mode.disabled on the shared bus', () => {
+  it('emits mode.created / mode.updated / mode.disabled on the shared bus', async () => {
     const bus = new ModeEventBus();
     const seen: string[] = [];
     bus.subscribeAll((event) => seen.push(`${event.type}:${event.sessionId}`));
@@ -152,7 +152,7 @@ describe('registry catalog events', () => {
 });
 
 describe('event replay (§14.7 reconnection)', () => {
-  it('eventsSince returns everything after a sequence, bounded by the window', () => {
+  it('eventsSince returns everything after a sequence, bounded by the window', async () => {
     const bus = new ModeEventBus(3);
     for (let i = 0; i < 5; i++) {
       bus.publish('mode.changed', `s${i}`, { from: null, to: 'core/build', actor: 'user:test' });
@@ -170,7 +170,7 @@ describe('lazy approval expiry', () => {
     });
     const service = runtime.switchService;
     service.activate('s1', 'core/plan', { actor: 'user:test' });
-    const result = service.requestSwitch({
+    const result = await service.requestSwitch({
       type: 'switch',
       sessionId: 's1',
       targetModeId: 'core/build',

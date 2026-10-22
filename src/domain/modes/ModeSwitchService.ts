@@ -32,6 +32,25 @@ export interface ModePolicyProvider {
 
 export const DEFAULT_APPROVAL_TTL_MS = 10 * 60 * 1000;
 
+/** Context the approval submitter needs to file the right central proposal. */
+export interface ModeApprovalSubmitterContext {
+  readonly sessionId: string;
+  readonly from: string;
+  readonly to: string;
+  readonly fromTier: string;
+  readonly toTier: string;
+}
+
+/**
+ * Port the host binds to a central approval system. When the switch service
+ * parks an escalation as pending approval, this submitter files it — its
+ * failure rolls the pending back and propagates (atomic, fail-closed).
+ */
+export type ModeApprovalSubmitter = (
+  pending: PendingSwitchView,
+  context: ModeApprovalSubmitterContext,
+) => Promise<void>;
+
 interface StagedSwitch {
   readonly requestId: string;
   readonly sessionId: string;
@@ -50,6 +69,7 @@ export class ModeSwitchService {
   private readonly bus: ModeEventBus;
   private readonly store: SessionModeStore;
   private readonly policies: ModePolicyProvider;
+  private readonly approvalSubmitter: ModeApprovalSubmitter | undefined;
   private requestCounter = 0;
   private readonly requests = new Map<string, StagedSwitch>();
   private readonly idempotent = new Map<string, ModeSwitchResult>();
@@ -62,12 +82,15 @@ export class ModeSwitchService {
     bus: ModeEventBus;
     store: SessionModeStore;
     policies: ModePolicyProvider;
+    /** Central approval binding; without it, approvals stay in-domain. */
+    approvalSubmitter?: ModeApprovalSubmitter;
   }) {
     this.resolver = deps.resolver;
     this.composer = deps.composer;
     this.bus = deps.bus;
     this.store = deps.store;
     this.policies = deps.policies;
+    this.approvalSubmitter = deps.approvalSubmitter;
   }
   /** First binding — no transition rules, publishes activation. */
   activate(
@@ -107,7 +130,7 @@ export class ModeSwitchService {
    * Request a switch. Outcome is pending-approval, staged, or committed —
    * never a silent mutation: the actual change lands at the turn boundary.
    */
-  requestSwitch(command: ModeCommand): ModeSwitchResult {
+  async requestSwitch(command: ModeCommand): Promise<ModeSwitchResult> {
     this.sweepExpired(command.sessionId);
     const state = this.requireState(command.sessionId);
     if (command.expectedVersion !== state.version) {
@@ -191,12 +214,34 @@ export class ModeSwitchService {
       reason: staged.reason,
     });
     if (approvalRequired) {
+      const fromTier = state.effective?.tier ?? 'read-only';
+      const toTier = targetEffective.tier;
+      // The approval submitter (when bound to a central approval system) takes
+      // part in the parking transaction: if submission fails, the request is
+      // rolled back and the error propagates — never a half-registered pending.
+      if (this.approvalSubmitter) {
+        try {
+          await this.approvalSubmitter(pendingView, {
+            sessionId: command.sessionId,
+            from: state.currentMode as string,
+            to: staged.target,
+            fromTier,
+            toTier,
+          });
+        } catch (error) {
+          this.requests.delete(requestId);
+          this.clearPending(command.sessionId, nextState);
+          throw error;
+        }
+      }
       this.bus.publish('mode.switch.pending', command.sessionId, {
         requestId,
         from: state.currentMode as string,
         to: staged.target,
         approvalRequired: true,
         expiresAt: staged.expiresAt,
+        fromTier,
+        toTier,
       });
     }
 

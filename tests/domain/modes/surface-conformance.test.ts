@@ -44,7 +44,7 @@ function world() {
 }
 
 describe('surface conformance (PLAN §14.7)', () => {
-  it('every surface lists the same mode set from the same registry', () => {
+  it('every surface lists the same mode set from the same registry', async () => {
     const w = world();
     const ids = w.cli.listModes().map((m) => m.id).sort();
     for (const surface of [w.desktop, w.web, w.telegram]) {
@@ -53,10 +53,10 @@ describe('surface conformance (PLAN §14.7)', () => {
     expect(ids).toEqual(['core/build', 'core/orchestrator', 'core/plan']);
   });
 
-  it('a switch requested through desktop reflects on telegram, cli and web', () => {
+  it('a switch requested through desktop reflects on telegram, cli and web', async () => {
     const w = world();
     w.service.activate('s1', 'core/plan', { actor: 'user:desktop' });
-    const result = w.desktop.requestSwitch({
+    const result = await w.desktop.requestSwitch({
       type: 'switch',
       sessionId: 's1',
       targetModeId: 'core/build',
@@ -82,11 +82,11 @@ describe('surface conformance (PLAN §14.7)', () => {
     }
   });
 
-  it('approval granted through telegram reflects on desktop', () => {
+  it('approval granted through telegram reflects on desktop', async () => {
     const w = world();
     w.service.activate('s1', 'core/plan', { actor: 'user:telegram' });
     const command = w.telegram.parseModeCommand('s1', '/mode core/build plano aprovado');
-    const result = w.telegram.requestSwitch(command);
+    const result = await w.telegram.requestSwitch(command);
     expect(result.status).toBe('pending');
     expect(w.desktop.getState('s1').pendingSwitch?.approvalRequired).toBe(true);
 
@@ -96,10 +96,10 @@ describe('surface conformance (PLAN §14.7)', () => {
     expect(w.desktop.hud('s1').label).toBe('Build');
   });
 
-  it('a rejection on one surface switches nowhere on any surface', () => {
+  it('a rejection on one surface switches nowhere on any surface', async () => {
     const w = world();
     w.service.activate('s1', 'core/plan', { actor: 'user:web' });
-    const result = w.web.requestSwitch({
+    const result = await w.web.requestSwitch({
       type: 'switch',
       sessionId: 's1',
       targetModeId: 'core/build',
@@ -117,7 +117,7 @@ describe('surface conformance (PLAN §14.7)', () => {
     }
   });
 
-  it('surfaces receive the same session-scoped events — and none from other sessions', () => {
+  it('surfaces receive the same session-scoped events — and none from other sessions', async () => {
     const w = world();
     w.service.activate('s1', 'core/plan', { actor: 'user:test' });
     w.service.activate('s2', 'core/build', { actor: 'user:other' });
@@ -146,7 +146,7 @@ describe('surface conformance (PLAN §14.7)', () => {
     expect(received.telegram).toEqual(received.cli);
   });
 
-  it('a lost event is recoverable through getState (§14.7)', () => {
+  it('a lost event is recoverable through getState (§14.7)', async () => {
     const w = world();
     w.service.activate('s1', 'core/build', { actor: 'user:test' });
     // No subscription at all — the state is still the truth.
@@ -154,15 +154,13 @@ describe('surface conformance (PLAN §14.7)', () => {
     expect(w.web.statePayload('s1')).toMatchObject({ currentMode: 'core/build', effectiveTier: 'execute' });
   });
 
-  it('denied permission surfaces the reserved code from the domain', () => {
+  it('denied permission surfaces the reserved code from the domain', async () => {
     const w = world();
     w.service.activate('s1', 'core/plan', { actor: 'user:test' });
-    expect(() =>
-      w.cli.requestSwitch(w.cli.parseCommand('s1', '/mode switch core/plan')),
-    ).toThrow(ModeErrorCode.TransitionNotAllowed);
+    await expect(w.cli.requestSwitch(w.cli.parseCommand('s1', '/mode switch core/plan'))).rejects.toThrow(ModeErrorCode.TransitionNotAllowed);
   });
 
-  it('telegram has no switch logic of its own — it only builds ModeCommands', () => {
+  it('telegram has no switch logic of its own — it only builds ModeCommands', async () => {
     const w = world();
     w.service.activate('s1', 'core/plan', { actor: 'user:test' });
     const command = w.telegram.parseModeCommand('s1', '/mode core/build');
@@ -175,7 +173,7 @@ describe('surface conformance (PLAN §14.7)', () => {
     expect(w.telegram.getState('s1').pendingSwitch?.target).toBe('core/build');
   });
 
-  it('cli renders the shared state, including a pending switch', () => {
+  it('cli renders the shared state, including a pending switch', async () => {
     const w = world();
     w.service.activate('s1', 'core/plan', { actor: 'user:test' });
     expect(w.cli.renderCurrent('s1')).toBe('/mode current: core/plan [read-only]');

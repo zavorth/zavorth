@@ -24,6 +24,7 @@ export * from './ModeSwitchService.js';
 export * from './ModeSurfaceAdapter.js';
 export * from './ModeRepository.js';
 export * from './ModeRuntime.js';
+export * from './integration/index.js';
 export { CORE_PLAN_SPEC } from './native/core-plan.js';
 export { CORE_BUILD_SPEC } from './native/core-build.js';
 export { CORE_ORCHESTRATOR_SPEC } from './native/core-orchestrator.js';

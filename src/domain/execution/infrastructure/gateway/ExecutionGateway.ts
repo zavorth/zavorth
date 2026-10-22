@@ -50,6 +50,11 @@ type ExecutionGatewayRuntime = {
   hookPipelineService?: Pick<ToolHookPipelineService, 'run'>;
   middlewareChain?: MiddlewareChainPort;
   killswitch?: Pick<IProcessKillswitch, 'emergencyStopAll'>;
+  /**
+   * Mode system turn seam: called once a turn completes, before the next one
+   * starts, so staged mode switches commit at the turn boundary (modes §12.5).
+   */
+  modeTurnBoundary?: { afterTurnCompletion(sessionId: string | null | undefined): Promise<unknown> };
 };
 
 export interface GatewayDecision {
@@ -81,6 +86,7 @@ export class ExecutionGateway {
   private telemetryRuntime: TelemetryRuntimeService | null;
   private defaultWorkspace: string | null;
   private hookPipeline: Pick<ToolHookPipelineService, 'run'>;
+  private modeTurnBoundary: { afterTurnCompletion(sessionId: string | null | undefined): Promise<unknown> } | null;
   private correlationTraceService: ZavorthCorrelationTraceService;
   private middlewareChain: MiddlewareChainPort | null;
 
@@ -105,6 +111,7 @@ export class ExecutionGateway {
     this.telemetryRuntime = telemetryRuntime || null;
     this.defaultWorkspace = resolveExecutionGatewayWorkspace(runtime.defaultWorkspace, null);
     this.hookPipeline = runtime.hookPipelineService || new ToolHookPipelineService();
+    this.modeTurnBoundary = runtime.modeTurnBoundary ?? null;
     this.correlationTraceService = new ZavorthCorrelationTraceService();
     this.middlewareChain = runtime.middlewareChain ?? null;
     this.middlewareChain?.register({
@@ -131,6 +138,16 @@ export class ExecutionGateway {
 
   public setHostIdentityService(service: HostIdentityService): void {
     this.hostIdentityService = service;
+  }
+
+  /**
+   * Late wiring for the mode turn seam (the mode runtime composes after the
+   * gateway exists, because it reads the legacy tier through this gateway).
+   */
+  public setModeTurnBoundary(
+    hook: { afterTurnCompletion(sessionId: string | null | undefined): Promise<unknown> } | null,
+  ): void {
+    this.modeTurnBoundary = hook;
   }
 
   public async submit(task: Task, plan: Plan, dryRun: boolean = false, options: { signal?: AbortSignal | null } = {}): Promise<GatewayDecision> {
@@ -578,6 +595,22 @@ export class ExecutionGateway {
         },
       );
       decision.reason = reason;
+    }
+
+    // Mode system turn boundary (modes §12.5): commit any staged mode switch
+    // now that the turn finished — the next turn runs under the new mode.
+    // The hook is fail-closed by contract; this guard only makes sure a mode
+    // problem can never take the execution result down with it.
+    if (this.modeTurnBoundary) {
+      try {
+        await this.modeTurnBoundary.afterTurnCompletion(decision.correlation.sessionId);
+      } catch (modeError) {
+        this.logRepo.log(
+          'warn',
+          'ExecutionGateway',
+          `[ModeTurnBoundary] switch commit failed: ${modeError instanceof Error ? modeError.message : String(modeError)}`,
+        );
+      }
     }
 
     return decision;

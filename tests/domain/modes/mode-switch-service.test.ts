@@ -62,7 +62,7 @@ function switchCommand(sessionId: string, target: string, over: Partial<ModeComm
 }
 
 describe('mode switch service (PLAN §12)', () => {
-  it('activates a session on a mode and publishes activation events', () => {
+  it('activates a session on a mode and publishes activation events', async () => {
     const { service, events } = harness();
     const state = service.activate('s1', 'core/plan', { actor: 'user:test' });
     expect(state.currentMode).toBe('core/plan');
@@ -71,11 +71,11 @@ describe('mode switch service (PLAN §12)', () => {
     expect(events).toEqual(['mode.activated', 'mode.changed', 'mode.effective_changed']);
   });
 
-  it('stages a downgrade without approval and commits at the turn boundary', () => {
+  it('stages a downgrade without approval and commits at the turn boundary', async () => {
     const { service } = harness();
     service.activate('s1', 'core/build', { actor: 'user:test' });
     // build → plan is a downgrade: no approval, staged only.
-    const result = service.requestSwitch(switchCommand('s1', 'core/plan'));
+    const result = await service.requestSwitch(switchCommand('s1', 'core/plan'));
     expect(result.status).toBe('staged');
     expect(result.approvalRequired).toBe(false);
     // Nothing changed until the boundary.
@@ -86,10 +86,10 @@ describe('mode switch service (PLAN §12)', () => {
     expect(committed.effective?.tier).toBe(SecurityTier.ReadOnly);
   });
 
-  it('plan → build escalates: pending approval, then approved, then boundary', () => {
+  it('plan → build escalates: pending approval, then approved, then boundary', async () => {
     const { service, events } = harness();
     service.activate('s1', 'core/plan', { actor: 'user:test' });
-    const result = service.requestSwitch(switchCommand('s1', 'core/build'));
+    const result = await service.requestSwitch(switchCommand('s1', 'core/build'));
     expect(result.status).toBe('pending');
     expect(result.code).toBe('APPROVAL_REQUIRED');
     expect(result.state.pendingSwitch?.approvalRequired).toBe(true);
@@ -108,10 +108,10 @@ describe('mode switch service (PLAN §12)', () => {
     expect(events).toContain('mode.effective_changed');
   });
 
-  it('rejection never switches', () => {
+  it('rejection never switches', async () => {
     const { service } = harness();
     service.activate('s1', 'core/plan', { actor: 'user:test' });
-    const result = service.requestSwitch(switchCommand('s1', 'core/build'));
+    const result = await service.requestSwitch(switchCommand('s1', 'core/build'));
     const rejected = service.decide(result.requestId, { approved: false, actor: 'user:test' });
     expect(rejected.status).toBe('rejected');
     expect(service.getState('s1').currentMode).toBe('core/plan');
@@ -120,10 +120,10 @@ describe('mode switch service (PLAN §12)', () => {
     expect(service.applyPendingAtTurnBoundary('s1').currentMode).toBe('core/plan');
   });
 
-  it('approval expiry clears the pending switch without switching (APPROVAL_TIMEOUT)', () => {
+  it('approval expiry clears the pending switch without switching (APPROVAL_TIMEOUT)', async () => {
     const { service } = harness({ ttlMs: 50 });
     service.activate('s1', 'core/plan', { actor: 'user:test' });
-    const result = service.requestSwitch(switchCommand('s1', 'core/build'));
+    const result = await service.requestSwitch(switchCommand('s1', 'core/build'));
     expect(result.status).toBe('pending');
     const expired = service.expireApprovals(new Date(Date.now() + 1000));
     expect(expired).toBe(1);
@@ -131,68 +131,66 @@ describe('mode switch service (PLAN §12)', () => {
     expect(service.applyPendingAtTurnBoundary('s1').currentMode).toBe('core/plan');
   });
 
-  it('refuses transitions outside the current mode handoff (TRANSITION_NOT_ALLOWED)', () => {
+  it('refuses transitions outside the current mode handoff (TRANSITION_NOT_ALLOWED)', async () => {
     const { service } = harness();
     service.activate('s1', 'core/plan', { actor: 'user:test' });
-    expect(() => service.requestSwitch(switchCommand('s1', 'user/ghost'))).toThrow(ModeErrorCode.ModeNotFound);
+    await expect(service.requestSwitch(switchCommand('s1', 'user/ghost'))).rejects.toThrow(ModeErrorCode.ModeNotFound);
     // core/plan only hands off to build/orchestrator; a made-up target inside
     // the registry is not enough — registry has only the trio, so build the
     // violation with an allowed-but-missing id:
-    expect(() => service.requestSwitch(switchCommand('s1', 'core/nonexistent'))).toThrow(ModeErrorCode.ModeNotFound);
+    await expect(service.requestSwitch(switchCommand('s1', 'core/nonexistent'))).rejects.toThrow(ModeErrorCode.ModeNotFound);
     // Registered target outside handoff: plan → plan (self) is not in its own
     // allowed targets.
-    expect(() => service.requestSwitch(switchCommand('s1', 'core/plan'))).toThrow(ModeErrorCode.TransitionNotAllowed);
+    await expect(service.requestSwitch(switchCommand('s1', 'core/plan'))).rejects.toThrow(ModeErrorCode.TransitionNotAllowed);
   });
 
-  it('stale expectedVersion fails with VERSION_CONFLICT (§12.6)', () => {
+  it('stale expectedVersion fails with VERSION_CONFLICT (§12.6)', async () => {
     const { service } = harness();
     service.activate('s1', 'core/build', { actor: 'user:test' });
     service.requestSwitch(switchCommand('s1', 'core/plan'));
     service.applyPendingAtTurnBoundary('s1'); // version is now 2
-    expect(() => service.requestSwitch(switchCommand('s1', 'core/build', { expectedVersion: 1 }))).toThrow(
+    await expect(service.requestSwitch(switchCommand('s1', 'core/build', { expectedVersion: 1 }))).rejects.toThrow(
       ModeErrorCode.VersionConflict,
     );
   });
 
-  it('one switch at a time: a second request hits PENDING_AT_TURN_BOUNDARY', () => {
+  it('one switch at a time: a second request hits PENDING_AT_TURN_BOUNDARY', async () => {
     const { service } = harness();
     service.activate('s1', 'core/build', { actor: 'user:test' });
     service.requestSwitch(switchCommand('s1', 'core/plan'));
-    expect(() => service.requestSwitch(switchCommand('s1', 'core/orchestrator'))).toThrow(
+    await expect(service.requestSwitch(switchCommand('s1', 'core/orchestrator'))).rejects.toThrow(
       ModeErrorCode.PendingAtTurnBoundary,
     );
   });
 
-  it('idempotency: the same key replays the same result', () => {
+  it('idempotency: the same key replays the same result', async () => {
     const { service } = harness();
     service.activate('s1', 'core/build', { actor: 'user:test' });
-    const first = service.requestSwitch(switchCommand('s1', 'core/plan', { idempotencyKey: 'same' }));
-    const replay = service.requestSwitch(switchCommand('s1', 'core/plan', { idempotencyKey: 'same' }));
+    const first = await service.requestSwitch(switchCommand('s1', 'core/plan', { idempotencyKey: 'same' }));
+    const replay = await service.requestSwitch(switchCommand('s1', 'core/plan', { idempotencyKey: 'same' }));
     expect(replay).toBe(first);
   });
 
-  it('auto switches need an auto handoff edge and no escalation (§12.3)', () => {
+  it('auto switches need an auto handoff edge and no escalation (§12.3)', async () => {
     const { service } = harness();
     service.activate('s1', 'core/plan', { actor: 'user:test' });
     // core/plan declares handoff.auto = false: auto switch is refused.
-    expect(() =>
-      service.requestSwitch(switchCommand('s1', 'core/build', { auto: true, requestedBy: 'system:auto' })),
-    ).toThrow(ModeErrorCode.TransitionNotAllowed);
+    await expect(service.requestSwitch(switchCommand('s1', 'core/build', { auto: true, requestedBy: 'system:auto' }))).rejects.toThrow(ModeErrorCode.TransitionNotAllowed);
   });
 
-  it('cancel clears a pending request and publishes mode.switch.cancelled', () => {
+  it('cancel clears a pending request and publishes mode.switch.cancelled', async () => {
     const { service, events } = harness();
     service.activate('s1', 'core/plan', { actor: 'user:test' });
-    const result = service.requestSwitch(switchCommand('s1', 'core/build'));
+    const result = await service.requestSwitch(switchCommand('s1', 'core/build'));
     const cancelled = service.cancel('s1', 'user:test');
     expect(cancelled.status).toBe('cancelled');
     expect(events).toContain('mode.switch.cancelled');
     expect(service.getState('s1').pendingSwitch).toBeNull();
   });
 
-  it('requires an active session before any switch request', () => {
+  it('requires an active session before any switch request', async () => {
     const { service } = harness();
-    expect(() => service.requestSwitch(switchCommand('s1', 'core/build'))).toThrow(ModeSpecError);
+    await expect(service.requestSwitch(switchCommand('s1', 'core/build'))).rejects.toThrow(ModeSpecError);
     expect(() => service.getState('s1')).toThrow(ModeSpecError);
   });
 });

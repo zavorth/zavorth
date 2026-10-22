@@ -16,8 +16,8 @@ export interface ModeSurfaceAdapter {
   readonly surfaceId: string;
   listModes(): ModeView[];
   getState(sessionId: string): ModeState;
-  requestSwitch(command: ModeCommand): ModeSwitchResult;
-  approve(requestId: string, decision: ModeApprovalDecision): ModeSwitchResult;
+  requestSwitch(command: ModeCommand): Promise<ModeSwitchResult>;
+  approve(requestId: string, decision: ModeApprovalDecision): Promise<ModeSwitchResult>;
   cancel(sessionId: string, actor: string): ModeSwitchResult;
   applyPendingAtTurnBoundary(sessionId: string): ModeState;
   subscribe(sessionId: string, handler: (event: ModeEvent) => void): Unsubscribe;
@@ -41,11 +41,11 @@ export abstract class BaseModeSurface implements ModeSurfaceAdapter {
     return this.switchService.getState(sessionId);
   }
 
-  requestSwitch(command: ModeCommand): ModeSwitchResult {
+  async requestSwitch(command: ModeCommand): Promise<ModeSwitchResult> {
     return this.switchService.requestSwitch(command);
   }
 
-  approve(requestId: string, decision: ModeApprovalDecision): ModeSwitchResult {
+  async approve(requestId: string, decision: ModeApprovalDecision): Promise<ModeSwitchResult> {
     return this.switchService.decide(requestId, decision);
   }
 
