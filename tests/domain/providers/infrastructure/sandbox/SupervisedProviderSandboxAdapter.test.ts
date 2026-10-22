@@ -16,8 +16,61 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   SupervisedProviderSandboxAdapter,
+  type SupervisedProviderSandboxOptions,
 } from '../../../../../src/domain/providers/infrastructure/sandbox/SupervisedProviderSandboxAdapter.js';
 import { ProviderSandboxExecutionError } from '../../../../../src/domain/providers/infrastructure/sandbox/ProviderSandboxPort.js';
+import {
+  ProviderSandboxRuntimeDecisionService,
+  type ProviderSandboxLifecyclePort,
+} from '../../../../../src/domain/providers/infrastructure/sandbox/ProviderSandboxRuntimeDecision.js';
+
+/** A decision service that lets the plugin run: the gate has its own test. */
+function permissiveDecisionService(): ProviderSandboxRuntimeDecisionService {
+  const lifecycle: ProviderSandboxLifecyclePort = {
+    plan: () => ({
+      selectedRuntime: 'docker',
+      status: 'ready',
+      approvalRequired: false,
+      approvalReason: null,
+      notices: [],
+      canRunNow: true,
+      reason: 'The lifecycle plan selected the docker runtime.',
+    }),
+  };
+  return new ProviderSandboxRuntimeDecisionService({
+    lifecycle,
+    approval: {
+      requestApproval: () => 'approval-test',
+      isApproved: () => true,
+      isPending: () => false,
+    },
+    lease: { activeLease: () => null },
+  });
+}
+
+/** A decision service that waits for the operator. */
+function pendingDecisionService(): ProviderSandboxRuntimeDecisionService {
+  const lifecycle: ProviderSandboxLifecyclePort = {
+    plan: () => ({
+      selectedRuntime: 'docker',
+      status: 'ready',
+      approvalRequired: false,
+      approvalReason: null,
+      notices: [],
+      canRunNow: true,
+      reason: 'The lifecycle plan selected the docker runtime.',
+    }),
+  };
+  return new ProviderSandboxRuntimeDecisionService({
+    lifecycle,
+    approval: {
+      requestApproval: () => 'approval-pending',
+      isApproved: () => false,
+      isPending: () => true,
+    },
+    lease: { activeLease: () => null },
+  });
+}
 import type { ChatMessage } from '../../../../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
 
 const CREDENTIAL_ENV = 'ZAVORTH_SANDBOX_TEST_KEY';
@@ -102,6 +155,8 @@ function createAdapter(
     providerId: string;
     credentialEnvNames: string[];
     timeoutMs: number;
+    decisionService: ProviderSandboxRuntimeDecisionService;
+    permissions: Array<{ kind: string; scope: string; reason: string; required: boolean }>;
   }> = {},
 ): SupervisedProviderSandboxAdapter {
   return new SupervisedProviderSandboxAdapter({
@@ -114,6 +169,11 @@ function createAdapter(
     secretRef: null,
     isolation: 'container',
     isolationBasis: 'test.sandbox-profile',
+    permissions: (overrides.permissions ?? [
+      { kind: 'network.local', scope: 'local', reason: 'reaches the runtime', required: true },
+    ]) as SupervisedProviderSandboxOptions['permissions'],
+    sandboxProfile: 'local-exec',
+    decisionService: overrides.decisionService ?? permissiveDecisionService(),
     timeoutMs: overrides.timeoutMs ?? 60_000,
   });
 }
@@ -134,6 +194,14 @@ async function loadFixturePlugin(pluginPath: string): Promise<FixtureModule> {
     throw new Error(`The fixture plugin "${pluginPath}" did not export a CommonJS module.`);
   }
   return imported.default;
+}
+
+function median(samples: number[]): number {
+  const sorted = [...samples].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
+    : (sorted[middle] ?? 0);
 }
 
 describe('supervised provider plugin', () => {
@@ -212,26 +280,89 @@ describe('supervised provider plugin', () => {
     }
   }, 90_000);
 
+  it('refuses to run while the operator decision is pending', async () => {
+    const { pluginDir, pluginPath } = writePlugin(ECHO_PLUGIN);
+    const adapter = createAdapter(pluginPath, pluginDir, {
+      decisionService: pendingDecisionService(),
+      permissions: [
+        { kind: 'network.local', scope: 'local', reason: 'reaches the runtime', required: true },
+        { kind: 'shell.exec', scope: 'local', reason: 'runs a helper command', required: true },
+      ],
+    });
+    try {
+      await expect(adapter.chat(MESSAGES)).rejects.toThrow(/waits for an operator decision/);
+    } finally {
+      adapter.close();
+    }
+  }, 90_000);
+
+  it('measures the extra hop of the streamed response', async () => {
+    const { pluginDir, pluginPath } = writePlugin(ECHO_PLUGIN);
+    const moduleNamespace = await loadFixturePlugin(pluginPath);
+    const inProcessProvider = moduleNamespace.providerPlugin.create({});
+
+    const samples = 20;
+    const inProcessSamples: number[] = [];
+    for (let index = 0; index < samples; index += 1) {
+      const started = Date.now();
+      let count = 0;
+      for await (const _event of inProcessProvider.streamChat(MESSAGES)) {
+        count += 1;
+      }
+      expect(count).toBe(5);
+      inProcessSamples.push(Date.now() - started);
+    }
+
+    const adapter = createAdapter(pluginPath, pluginDir);
+    try {
+      await adapter.streamChat(MESSAGES);
+      const supervisedSamples: number[] = [];
+      for (let index = 0; index < samples; index += 1) {
+        const started = Date.now();
+        let count = 0;
+        for await (const _event of adapter.streamChat(MESSAGES)) {
+          count += 1;
+        }
+        expect(count).toBe(5);
+        supervisedSamples.push(Date.now() - started);
+      }
+      const inProcessMs = median(inProcessSamples);
+      const supervisedMs = median(supervisedSamples);
+      const overhead = supervisedMs - inProcessMs;
+      console.log(
+        `[sandbox stream latency] in-process ${inProcessMs.toFixed(2)}ms | supervised ${supervisedMs.toFixed(2)}ms `
+        + `| extra hop ${overhead.toFixed(2)}ms per streamed response (5 events)`,
+      );
+      expect(overhead).toBeLessThan(5_000);
+    } finally {
+      adapter.close();
+    }
+  }, 120_000);
+
   it('measures the extra hop of the supervised path', async () => {
     const { pluginDir, pluginPath } = writePlugin(ECHO_PLUGIN);
     const moduleNamespace = await loadFixturePlugin(pluginPath);
     const inProcessProvider = moduleNamespace.providerPlugin.create({});
 
     const samples = 20;
-    const inProcessStart = Date.now();
+    const inProcessSamples: number[] = [];
     for (let index = 0; index < samples; index += 1) {
+      const started = Date.now();
       await inProcessProvider.chat(MESSAGES);
+      inProcessSamples.push(Date.now() - started);
     }
-    const inProcessMs = (Date.now() - inProcessStart) / samples;
+    const inProcessMs = median(inProcessSamples);
 
     const adapter = createAdapter(pluginPath, pluginDir);
     try {
       await adapter.chat(MESSAGES);
-      const supervisedStart = Date.now();
+      const supervisedSamples: number[] = [];
       for (let index = 0; index < samples; index += 1) {
+        const started = Date.now();
         await adapter.chat(MESSAGES);
+        supervisedSamples.push(Date.now() - started);
       }
-      const supervisedMs = (Date.now() - supervisedStart) / samples;
+      const supervisedMs = median(supervisedSamples);
       const overhead = supervisedMs - inProcessMs;
       // The measurement is reported, not asserted on a tight bound: the number
       // that matters is the one recorded in the architecture document.

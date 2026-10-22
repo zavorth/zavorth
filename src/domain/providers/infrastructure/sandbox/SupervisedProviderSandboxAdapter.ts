@@ -27,9 +27,14 @@ import {
 } from '../../../../contracts/providers/ProviderPluginProtocolContract.js';
 import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
 import { logger } from '../../../../logger.js';
+import type {
+  ZavorthPackagePermission,
+  ZavorthPackageSandboxProfile,
+} from '../../../ecosystem/application/contracts/ZavorthPackageManifest.js';
 import type { ProviderSandboxDescription, ProviderSandboxPort } from './ProviderSandboxPort.js';
 import { ProviderSandboxExecutionError } from './ProviderSandboxPort.js';
 import { ProviderPluginSession } from './ProviderPluginSession.js';
+import type { ProviderSandboxRuntimeDecisionService } from './ProviderSandboxRuntimeDecision.js';
 
 /**
  * The environment the plugin process inherits.
@@ -72,6 +77,12 @@ export type SupervisedProviderSandboxOptions = {
   isolation: ExecutionIsolationRequirement;
   /** Why the platform chose this runtime. */
   isolationBasis: string;
+  /** The capabilities the plugin declared. */
+  permissions?: ZavorthPackagePermission[];
+  /** The sandbox profile the plugin declared. */
+  sandboxProfile?: ZavorthPackageSandboxProfile | null;
+  /** The platform's decision service: it says whether the plugin may run. */
+  decisionService: ProviderSandboxRuntimeDecisionService;
   /** The call timeout in milliseconds. */
   timeoutMs?: number;
 };
@@ -102,6 +113,7 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
   private session: ProviderPluginSession | null = null;
   private starting: Promise<ProviderPluginSession> | null = null;
   private callCounter = 0;
+  private approvalId: string | null = null;
 
   constructor(options: SupervisedProviderSandboxOptions) {
     this.options = options;
@@ -156,6 +168,12 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
       for await (const response of session.stream(frame)) {
         if (response.type === 'stream.event') {
           yield response.payload;
+          continue;
+        }
+        if (response.type === 'stream.batch') {
+          for (const event of response.payload) {
+            yield event;
+          }
         }
       }
     } catch (error: unknown) {
@@ -243,7 +261,52 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
     return this.session;
   }
 
+  /**
+   * Asks the platform whether the plugin may run.
+   *
+   * The decision is the platform's own: the declared capabilities become an
+   * effect, the effect gets a risk, and the posture decides whether the
+   * operator has to answer. A plugin that declares nothing outside the
+   * ordinary runs without a prompt; anything else waits for the operator, and
+   * a standing grant answers for good.
+   */
+  private assertRuntimeDecision(): void {
+    const decision = this.options.decisionService.decide({
+      providerId: this.options.providerId,
+      sandboxProfile: this.options.sandboxProfile ?? null,
+      permissions: this.options.permissions ?? [],
+      isolation: this.options.isolation,
+      baseUrl: this.options.baseUrl,
+      workspaceId: this.options.pluginDir,
+      credentialEnvNames: this.options.credentialEnvNames,
+      approvalId: this.approvalId,
+    });
+    this.approvalId = decision.approvalId;
+    for (const notice of decision.notices) {
+      logger.info(`[ProviderSandbox] ${notice}`);
+    }
+    if (decision.posture === 'blocked') {
+      throw new ProviderSandboxExecutionError(
+        'sandbox_blocked',
+        `The provider "${this.options.providerId}" is blocked by the platform policy: ${decision.postureReason}`,
+      );
+    }
+    if (decision.approvalRequired) {
+      throw new ProviderSandboxExecutionError(
+        'approval_required',
+        `The provider "${this.options.providerId}" waits for an operator decision `
+        + `(approval "${decision.approvalId ?? 'unknown'}"): ${decision.postureReason}`,
+      );
+    }
+    logger.info(
+      `[ProviderSandbox] The provider "${this.options.providerId}" runs in the ${decision.runtime} runtime `
+      + `(planned ${decision.plannedRuntime}, risk ${decision.risk}, posture ${decision.posture}).`,
+    );
+  }
+
   private async startSession(): Promise<ProviderPluginSession> {
+    this.assertRuntimeDecision();
+
     const credential = ProviderCredentialResolver.resolve({
       secretRef: this.options.secretRef ?? null,
       envKey: this.options.credentialEnvNames[0] ?? null,

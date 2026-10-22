@@ -1,9 +1,10 @@
 # Sandboxed provider execution — decision record and plan
 
-Status: **phases 1 and 2 implemented** (the manifest declares the sandbox
+Status: **phases 1 to 3 implemented** (the manifest declares the sandbox
 profile and the capabilities, they are validated at publication and surfaced
 in the status; the plugin answers over a stdio protocol from a process of its
-own). Phase 3 is still proposed.
+own; the platform decides whether it may run and which runtime it uses).
+Phase 4 is still proposed.
 Scope: how a third-party or agent-authored provider plugin executes, given the
 platform already owns sandboxes, effects, posture and approvals.
 
@@ -95,15 +96,24 @@ posture machinery.
 
 #### The decisions phase 2 took
 
+The decisions of phase 3 are in the same table: the credential out of the
+effect, the plan in preview mode, the cached plan and the capabilities the
+platform never gives.
+
 | Decision | Alternatives | Why | Cost to reverse |
 |---|---|---|---|
 | The **host that speaks the protocol lives in the platform**, not in the artifact | the artifact ships its own host | one implementation, typechecked and unit-tested; the artifact stays a plain plugin module, so the in-process and the supervised mode load *the same file* and the parity is structural | Low: the artifact would need a generated host, and the plugin contract would change |
 | The **protocol is newline-delimited JSON, validated with Zod on both sides** | a binary protocol, or JSON without validation | the pipe is already the boundary; JSON is inspectable when a plugin misbehaves; Zod keeps an unknown frame from being interpreted loosely | Low: the framing is one module |
+| The streamed events are **batched per tick** into one frame | one frame per event | the pipe is the expensive part of the hop and a provider answers in bursts; the batching keeps the latency of the first token without paying the hop per chunk | Low: one more frame type in the protocol |
 | The **credential crosses through the process environment**, under the env var names the manifest declares, and never through the protocol | the credential in the request payload | the authored plugin keeps reading the environment it already reads, so no plugin has to be rewritten; the protocol carries no secret at all | Medium: per-call delivery changes the plugin contract |
 | The plugin process gets a **curated environment**, not the host one | the full environment | the credential of another provider must not be readable from inside the sandbox | Low: the allowlist is one list |
 | A plugin that declares a profile is **never imported by the runtime** | importing it and then calling it supervised | the plugin's code must not enter the runtime process at all, not even to be discarded | Low: the discovery and the loader read the manifest instead of the module |
 | The session is **one plugin process per provider instance**, started lazily | one process per call | the spawn is the expensive part; the hop, not the spawn, is what the measurement has to show | Low: the session lifetime is the adapter's business |
 | The session **owns the spawn** instead of going through `executeSupervisedProcess` | the platform's one-shot process runner | the protocol needs a live session (writes on stdin, frames read as they arrive); the one-shot runner collects stdout at the end and cannot stream | Low: the session is the executor seam; the container adapter plugs into the same session |
+| The **credential is not part of the effect** | reading the credential as a secret access | the platform delivers it inside the sandbox, to the endpoint the plugin was declared for; the generic "secret and egress" rule is about an agent exfiltrating a secret, which is not this shape | Medium: the delivery would have to become a per-call protocol field |
+| The lifecycle plan is asked in **preview** mode | asking the plan to start the runtime | the provider path asks which runtime fits; the executor starts it, and the runtime-start approval belongs to the executor | Low: one flag |
+| The plan's answer is **cached for a minute** | asking on every session | the probe of the runtimes costs half a second and the availability does not change by the call | Low: the cache is one field |
+| The capabilities the platform **never** gives to a provider raise the risk to critical | denying them by name | the platform's posture refuses a critical operation; the capability list is the only provider-specific rule | Low: a set of kinds |
 
 ### Consequences
 
@@ -119,8 +129,9 @@ posture machinery.
 **Negative**
 
 - A sandboxed provider is reached through a proxy: every call and every
-  streamed token crosses a boundary. The plain call was measured (~2.15 ms of
-  extra hop); the streamed cost is still to be measured with a real provider.
+  streamed token crosses a boundary. The hop was measured (sub-millisecond for
+  a plain call, ~1 ms for a streamed response of five events, with the
+  batching of the protocol).
 - The credential has to be handed to the sandbox instead of being read from
   the environment by the plugin. In phase 2 it is handed at the process
   boundary, under the declared env var names — the plugin still reads it from
@@ -295,42 +306,81 @@ the discovery and the loader read its manifest and register a supervised
 provider. The plugin's code only runs in its own process — the test proves it
 by comparing the pid the plugin recorded with the pid of the runtime.
 
-### The measured extra hop (phase 2)
+### The measured extra hop (phase 2 and 3)
 
 The hop is measured, not assumed: the supervised test runs the same call
-in-process and supervised, twenty times each, and reports the difference.
+in-process and supervised, twenty times each, and reports the **median** of
+the difference.
 
-| Measurement | Value |
-|---|---|
-| in-process, per call | ~0.00 ms |
-| supervised, per call | ~2.15 ms |
-| **extra hop** | **~2.15 ms** |
+| Measurement | In-process | Supervised | Extra hop |
+|---|---|---|---|
+| a plain call | ~0.00 ms | ~0.00 ms | **sub-millisecond** |
+| a streamed response (5 events) | ~0.00 ms | ~1.00 ms | **~1 ms** |
 
-Measured on the development machine (Windows, plugin process spawn included in
-the first call only). The number is a measurement of *this* machine, not a
-promise: the cost of the hop is one JSON round trip through a pipe, and the
-pipe is the cheapest boundary the platform has. What the number does **not**
-cover is the streamed response, where the hop is paid per event instead of per
-call — that is the number phase 3 has to measure with a real provider.
+Measured on the development machine (Windows, Node 24). The number is a
+measurement of *this* machine, not a promise: the cost of the hop is one JSON
+round trip through a pipe.
+
+**What the hop is.** The runtime writes the request frame to the pipe, the
+plugin's process wakes up, does the work and writes the answer back, and the
+runtime reads it. That is one round trip, and it is paid **per call**, not per
+process: the plugin process is started once and kept, so the expensive part
+(the spawn) is paid once per session, not once per call.
+
+**Why it is not a problem for streaming.** The pipe is the expensive part, and
+a provider answers in bursts. The host therefore batches the events that
+arrive in the same tick into a single frame (`stream.batch`), so a burst
+crosses the boundary once instead of once per chunk. Measured without the
+batching, the same streamed response cost ~4 ms; with it, ~1 ms. The consumer
+sees the same events in the same order either way — the batching is inside
+the protocol, not in the caller's shape.
 
 
 ---
 
 ## 4. Not asking the operator every time
 
-1. The profile is translated into an `Effect` (network egress to the declared
-   hosts, plus the reads/writes the profile allows).
+1. The declared capabilities become an `Effect` (the platform's model of what
+   an action touches: the egress to the declared endpoint, the writes, the
+   processes, the sends).
 2. `inferEffectRisk` gives the level; `ApprovalPostureResolver` decides
    `allow` / `requires_approval` / `blocked` from the level, the profile and
    the operator's autonomy level.
-3. `allow` → no prompt at all. This is the normal case for a `network-only`
-   provider: a narrow box does not need a human.
+3. `allow` → no prompt at all. This is the normal case: a plugin whose
+   declared capabilities are all *ordinary* — the network kinds and the
+   credential it was handed — needs no human, because the box is narrow.
 4. `requires_approval` → one card, and the operator's standing grant (the
    lease the posture resolver already accepts) makes the answer durable. The
    operator can also say "always allow this provider" once.
+5. `blocked` → the plugin never runs. A capability the platform never gives to
+   a provider (the agent's memory, the session state, the screen) raises the
+   risk to critical, and the platform's posture refuses a critical operation.
+
+The credential is deliberately **not** part of the effect. The platform
+delivers it to the sandbox, under the env var names the manifest declares, and
+it goes to the endpoint the plugin was declared for. The generic effect rule
+that forbids "read a secret and reach the network" is about an agent
+exfiltrating a secret, which is not this shape; the delivery itself stays in
+the receipt and in the effect metadata.
 
 No new prompt, no new approval flow: the platform's own machinery, with a
 narrower box making `allow` the common case.
+
+### The decision, as it runs (phase 3, implemented)
+
+| Step | System | What it decides |
+|---|---|---|
+| the capabilities become an effect | `Effect` / `inferEffectRisk` | what the plugin touches and how risky that is |
+| the posture | `ApprovalPostureResolver` | `allow` / `requires_approval` / `blocked` |
+| the standing grant | the grant vault (the platform's own leases) | whether the operator already answered for good |
+| the runtime | `ZavorthSandboxLifecycleManager.plan` | which runtime the platform would use, and the operator-facing notices |
+| the decision window | the unified approval harness | the card the operator decides on |
+
+The plan is asked in **preview** mode: the provider path asks which runtime
+fits the declared requirement, it does not ask the platform to start a heavy
+runtime — the executor does that, and the runtime-start approval belongs to
+it. The answer is cached for a minute, because the probe of the runtimes
+costs half a second and the availability does not change by the call.
 
 ---
 
@@ -342,29 +392,35 @@ Each phase is one commit, independently reversible, with its own test strategy.
 |---|---|---|---|---|
 | 1 | **done** | The manifest declares the **sandbox profile** and the **capabilities** (the platform's package vocabulary); both are validated at publication (Zod, on the promoted bytes) and surfaced in the status. The capability gate becomes the profile's specification: the source has to stay inside the declaration. | unit: profile derivation (hosted / local / private / unknown kind), the gate refusing an undeclared capability, the manifest round-trip through the package adapter, the publication refusing an invalid declaration | low — no runtime change |
 | 2 | **done** | The plugin becomes a **command that answers over a stdio protocol** (newline-delimited JSON, validated on both sides). The session is executed through the platform's `ExecutionRequest` / `ExecutionResult` contract, and the provider domain talks to it through `ProviderSandboxPort` (in-process adapter and supervised adapter). A plugin that declares a profile is never imported by the runtime. | contract: the same provider answers identically in-process and supervised; the streaming events arrive in order; a plugin that crashes surfaces as a failed call and the next call starts a fresh plugin; the credential reaches the plugin through the environment and never through the protocol; the discovery proves the plugin code ran in another pid; the extra hop is measured | medium — the plugin contract gains the proxy form; the measurement is in the document |
-| 3 | proposed | The **lifecycle manager** owns the runtime: the plan selects it (`auto`), produces the approval and the notices; the profile maps to the effect and the risk, so a narrow profile resolves `allow` and the standing grant makes it durable. | contract: a narrow profile resolves `allow` with no prompt; an out-of-profile one resolves `requires_approval`; a granted standing grant removes the prompt | low |
+| 3 | **done** | The **lifecycle manager owns the runtime**: the plan says which runtime the platform would use and produces the operator-facing notices, and the declared capabilities become an effect whose risk the posture reads. A narrow profile resolves `allow` and nobody is asked; a profile outside the ordinary asks once; the standing grant makes the answer durable; a capability the platform never gives blocks the plugin. | contract: a narrow profile resolves `allow` with no prompt; an out-of-profile one resolves `requires_approval` and opens the window; a granted standing grant removes the prompt; a forbidden capability resolves `blocked`; the adapter refuses to start the session while the decision is pending | low |
 | 4 (on demand) | proposed | The `gvisor` / `firecracker` adapters for the `microvm` requirement | contract: the same port, the same behaviour, a different executor | high — credential injection and egress per adapter |
 
-Phase 2 measured the latency of the extra hop for a plain call (~2.15 ms on the
-development machine, see the measurement above). The streamed response is the
-number phase 3 still has to take with a real provider: the hop is paid per
-event there, not per call. If the streaming cost is unacceptable, the
-supervised process stays the default and the container is offered only to the
-plugins that need a real box.
+Phase 2 measured the latency of the extra hop, and phase 3 measured the
+streamed one and removed the per-event cost with the batching of the
+protocol (see the measurement above). If the streaming cost still matters
+for a provider that streams token by token, the supervised process stays the
+default and the container is offered only to the plugins that need a real
+box.
 
 
 ---
 
 ## 6. Honest limits
 
-- The extra hop is measured for a **plain call** (~2.15 ms on the development
-  machine). The **streamed** response is not measured yet: there the hop is
-  paid per event, and only a real provider can tell whether that matters.
+- The extra hop is measured for a **plain call** (sub-millisecond on the
+  development machine) and for a **streamed response** (~1 ms for five events,
+  with the batching of the protocol). The numbers are a measurement of this
+  machine, not a promise: the hop is one round trip through a pipe, paid per
+  call and amortized per burst in a stream.
 - Phase 2 executes the plugin in a **child process**, not in a container. The
   declared isolation requirement (`container`) is recorded in the execution
   request, and the process is the boundary that exists today. The container
-  runtime arrives with phase 3; until then the requirement is declared, not
-  enforced.
+  runtime arrives with phase 4; until then the requirement is declared, not
+  enforced. Phase 3 makes the platform *decide* which runtime it would use
+  and record it, but the executor that satisfies it is still the process.
+- The lifecycle plan reports the runtime it would choose and whether that
+  runtime can run here; the provider path does not start it. The container and
+  microvm executors are phase 4.
 - The credential reaches the plugin through the **process environment**, under
   the env var names the manifest declares, and the plugin process gets a
   curated environment. It is not delivered per call: the plugin still reads it

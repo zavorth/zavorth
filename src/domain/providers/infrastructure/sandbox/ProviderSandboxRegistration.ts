@@ -10,6 +10,8 @@ import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js'
 import type { ProviderPluginContext, ProviderPluginMetadata } from '../plugin/ProviderPluginSeam.js';
 import { SupervisedProviderSandboxAdapter } from './SupervisedProviderSandboxAdapter.js';
 import type { ProviderSandboxPlan } from './ProviderSandboxRuntimePolicy.js';
+import type { ProviderSandboxRuntimeDecisionService } from './ProviderSandboxRuntimeDecision.js';
+import { getProviderSandboxRuntimeDecisionService } from './ProviderSandboxRuntimeDecisionProvider.js';
 
 /**
  * The env var names that carry the credential inside the plugin process.
@@ -36,9 +38,11 @@ export function createSupervisedProviderRegistration(input: {
   metadata: ProviderPluginMetadata;
   plan: ProviderSandboxPlan;
   manifestEnvVars?: unknown;
+  decisionService?: ProviderSandboxRuntimeDecisionService | null;
   timeoutMs?: number;
 }): { metadata: ProviderPluginMetadata; createProvider: (context: ProviderPluginContext) => ILlmProvider } {
   const credentialEnvNames = collectCredentialEnvNames(input.manifestEnvVars, input.metadata);
+  const decisionService = input.decisionService ?? getProviderSandboxRuntimeDecisionService();
   return {
     metadata: {
       ...input.metadata,
@@ -55,6 +59,9 @@ export function createSupervisedProviderRegistration(input: {
       secretRef: input.metadata.secretRef ?? null,
       isolation: input.plan.isolation,
       isolationBasis: input.plan.basis,
+      permissions: input.plan.permissions,
+      sandboxProfile: input.plan.sandboxProfile,
+      decisionService,
       ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {}),
     }),
   };

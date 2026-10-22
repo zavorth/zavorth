@@ -1,0 +1,179 @@
+/**
+ * The default wiring of the provider sandbox runtime decision.
+ *
+ * The decision service itself is pure and takes its ports by injection. This
+ * module binds those ports to the platform's own systems: the sandbox
+ * lifecycle manager (which runtime, which notices) and the unified approval
+ * harness (the decision window).
+ */
+
+import { randomUUID } from 'node:crypto';
+import { ZavorthSandboxLifecycleManager } from '../../../../services/ZavorthSandboxLifecycleManager.js';
+import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import { GrantVaultSqliteStore } from '../../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
+import { logger } from '../../../../logger.js';
+import type { ApprovalPostureActiveLease } from '../../../../domain/governance/posture/ApprovalPostureContract.js';
+import {
+  PROVIDER_SANDBOX_RUN_CAPABILITY,
+  ProviderSandboxRuntimeDecisionService,
+  type ProviderSandboxApprovalPort,
+  type ProviderSandboxLeasePort,
+  type ProviderSandboxLifecycleOutcome,
+  type ProviderSandboxLifecyclePort,
+} from './ProviderSandboxRuntimeDecision.js';
+
+/** The action registered with the unified approval harness. */
+export const PROVIDER_SANDBOX_RUN_ACTION = 'provider.sandbox.run';
+
+/**
+ * The runtime availability is a slowly changing fact: the plan probes the
+ * runtimes, which costs half a second. The answer is cached for a minute, so
+ * a provider call does not pay the probe on every session.
+ */
+const LIFECYCLE_PLAN_CACHE_MS = 60_000;
+
+function createLifecyclePort(): ProviderSandboxLifecyclePort {
+  // The manager is built on the first plan: it owns the control plane, and
+  // registering a provider must not pay for the runtime inventory.
+  let manager: ZavorthSandboxLifecycleManager | null = null;
+  let cached: { at: number; outcome: ProviderSandboxLifecycleOutcome } | null = null;
+  return {
+    plan(request) {
+      const now = Date.now();
+      if (cached && now - cached.at < LIFECYCLE_PLAN_CACHE_MS) {
+        return cached.outcome;
+      }
+      if (!manager) {
+        manager = new ZavorthSandboxLifecycleManager();
+      }
+      // The provider path asks the plan which runtime fits the declared
+      // requirement; it does not ask it to start a heavy runtime. The
+      // executor does that, and the runtime-start approval belongs to it.
+      const plan = manager.plan({
+        text: `Run the provider plugin "${request.providerId}" in the sandbox runtime.`,
+        live: false,
+        sourceSurface: 'provider-sandbox',
+        ...(request.approvalId ? { approvalId: request.approvalId } : {}),
+      });
+      const outcome: ProviderSandboxLifecycleOutcome = {
+        selectedRuntime: plan.selectedRuntime,
+        status: plan.status,
+        approvalRequired: plan.approval.required,
+        approvalReason: plan.approval.reason,
+        notices: [plan.notices.beforeUse, plan.notices.afterUse].filter((notice) => notice.length > 0),
+        canRunNow: plan.runtimeState.canRunNow,
+        reason: plan.approval.reason
+          ?? `The lifecycle plan selected the ${plan.selectedRuntime} runtime (${plan.runtimeState.status}).`,
+      };
+      cached = { at: now, outcome };
+      return outcome;
+    },
+  };
+}
+
+function createApprovalPort(): ProviderSandboxApprovalPort {
+  return {
+    requestApproval(input): string {
+      const harness = getUnifiedApprovalHarness();
+      const approvalId = `provider-sandbox:${input.providerId}:${randomUUID()}`;
+      harness.registerPendingApproval({
+        approvalId,
+        actionName: PROVIDER_SANDBOX_RUN_ACTION,
+        sessionId: input.sessionId || 'default',
+        riskLevel: input.riskLevel,
+      });
+      return approvalId;
+    },
+    isApproved(approvalId: string): boolean {
+      if (!approvalId) {
+        return false;
+      }
+      const receipt = getUnifiedApprovalHarness().getReceipt(approvalId);
+      return receipt?.choice === 'allow';
+    },
+    isPending(approvalId: string): boolean {
+      if (!approvalId) {
+        return false;
+      }
+      return getUnifiedApprovalHarness().getPendingApproval(approvalId) !== null;
+    },
+  };
+}
+
+let decisionService: ProviderSandboxRuntimeDecisionService | null = null;
+
+/**
+ * The standing grants of the platform.
+ *
+ * A grant is read from the platform's own grant vault: the operator's answer
+ * outlives the process. A vault that cannot be read yields no grant, which
+ * means the operator is asked again — the safe side of the failure.
+ */
+function createLeasePort(): ProviderSandboxLeasePort {
+  return {
+    activeLease(input): ApprovalPostureActiveLease | null {
+      try {
+        const store = GrantVaultSqliteStore.getDefaultStore();
+        const leases = store.findLeaseForSubjectToolWorkspace(
+          input.providerId,
+          PROVIDER_SANDBOX_RUN_CAPABILITY,
+          input.workspaceId,
+        );
+        const now = Date.now();
+        const valid = leases.filter((lease) => {
+          if (lease.revokedAt) {
+            return false;
+          }
+          const expiresAt = new Date(lease.expiresAt).getTime();
+          return !Number.isNaN(expiresAt) && expiresAt > now;
+        });
+        const lease = valid[valid.length - 1];
+        if (!lease) {
+          return null;
+        }
+        return {
+          leaseId: lease.leaseId,
+          subjectId: lease.subjectId,
+          workspaceId: lease.workspaceId,
+          toolQualifiedName: lease.toolQualifiedName,
+          durationMs: Math.max(
+            0,
+            new Date(lease.expiresAt).getTime() - new Date(lease.createdAt).getTime(),
+          ),
+          expiresAt: lease.expiresAt,
+          riskClass: lease.riskClassAtGrant,
+        };
+      } catch (error: unknown) {
+        logger.warn(
+          `[ProviderSandbox] The standing grants could not be read: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return null;
+      }
+    },
+  };
+}
+
+/**
+ * The decision service of this process.
+ *
+ * The provider plugins are registered by the loaders, which run before any
+ * composition root can inject a dependency; the service is therefore resolved
+ * lazily and shared, exactly like the other process-wide platform services.
+ */
+export function getProviderSandboxRuntimeDecisionService(): ProviderSandboxRuntimeDecisionService {
+  if (!decisionService) {
+    decisionService = new ProviderSandboxRuntimeDecisionService({
+      lifecycle: createLifecyclePort(),
+      approval: createApprovalPort(),
+      lease: createLeasePort(),
+    });
+  }
+  return decisionService;
+}
+
+/** Replaces the decision service. Used by the composition root and by tests. */
+export function setProviderSandboxRuntimeDecisionService(
+  service: ProviderSandboxRuntimeDecisionService | null,
+): void {
+  decisionService = service;
+}

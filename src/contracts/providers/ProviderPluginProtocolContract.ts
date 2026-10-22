@@ -176,6 +176,40 @@ export const providerPluginRequestFrameSchema = z.discriminatedUnion('type', [
 
 export type ProviderPluginRequestFrame = z.infer<typeof providerPluginRequestFrameSchema>;
 
+const streamEventSchema = z.object({
+  type: z.enum(['start', 'delta', 'tool_call_delta', 'done']),
+  delta: z.string().optional(),
+  accumulated: z.string().optional(),
+  chunkIndex: z.number().optional(),
+  toolCallDelta: z
+    .object({
+      index: z.number(),
+      id: z.string().optional(),
+      name: z.string().optional(),
+      argumentsDelta: z.string().optional(),
+      arguments: z.string().optional(),
+    })
+    .optional(),
+  response: z
+    .object({
+      content: z.string().nullable(),
+      toolCalls: z.array(toolCallSchema),
+      finishReason: z.string(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
+      tokens: z
+        .object({
+          input: z.number(),
+          output: z.number(),
+          cacheRead: z.number().optional(),
+          cacheWrite: z.number().optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+  done: z.boolean().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
 export const providerPluginResponseFrameSchema = z.discriminatedUnion('type', [
   z.object({
     v: z.literal(1),
@@ -206,39 +240,13 @@ export const providerPluginResponseFrameSchema = z.discriminatedUnion('type', [
     v: z.literal(1),
     type: z.literal('stream.event'),
     id: z.string().min(1),
-    payload: z.object({
-      type: z.enum(['start', 'delta', 'tool_call_delta', 'done']),
-      delta: z.string().optional(),
-      accumulated: z.string().optional(),
-      chunkIndex: z.number().optional(),
-      toolCallDelta: z
-        .object({
-          index: z.number(),
-          id: z.string().optional(),
-          name: z.string().optional(),
-          argumentsDelta: z.string().optional(),
-          arguments: z.string().optional(),
-        })
-        .optional(),
-      response: z
-        .object({
-          content: z.string().nullable(),
-          toolCalls: z.array(toolCallSchema),
-          finishReason: z.string(),
-          metadata: z.record(z.string(), z.unknown()).optional(),
-          tokens: z
-            .object({
-              input: z.number(),
-              output: z.number(),
-              cacheRead: z.number().optional(),
-              cacheWrite: z.number().optional(),
-            })
-            .optional(),
-        })
-        .optional(),
-      done: z.boolean().optional(),
-      metadata: z.record(z.string(), z.unknown()).optional(),
-    }),
+    payload: streamEventSchema,
+  }),
+  z.object({
+    v: z.literal(1),
+    type: z.literal('stream.batch'),
+    id: z.string().min(1),
+    payload: z.array(streamEventSchema),
   }),
   z.object({
     v: z.literal(1),

@@ -132,17 +132,36 @@ async function serveStream(
     return;
   }
 
+  // The events are batched per tick: the pipe is the expensive part of the
+  // hop, and a provider answers in bursts. One frame per tick keeps the
+  // latency of the first token without paying the hop for every chunk.
+  const pending: LlmStreamEvent[] = [];
+  let flushScheduled = false;
+  const flush = (): void => {
+    flushScheduled = false;
+    if (pending.length === 0) {
+      return;
+    }
+    const batch = pending.splice(0, pending.length);
+    writeFrame({ v: 1, type: 'stream.batch', id, payload: batch });
+  };
+
   const events: LlmStreamEvent[] = [];
   try {
     for await (const event of provider.streamChat(messages, tools, options)) {
       events.push(event);
-      writeFrame({ v: 1, type: 'stream.event', id, payload: event });
+      pending.push(event);
+      if (!flushScheduled) {
+        flushScheduled = true;
+        setImmediate(flush);
+      }
     }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     writeError(id, 'stream_failed', message);
     return;
   }
+  flush();
   writeFrame({ v: 1, type: 'chat.result', id, payload: buildFinalResponse(events) });
 }
 
