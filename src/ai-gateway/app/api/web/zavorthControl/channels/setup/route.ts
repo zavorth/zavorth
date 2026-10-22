@@ -183,12 +183,13 @@ function redactLocalPath(value: string): string {
 }
 
 function redactPathLikeString(value: string): string {
-    return redactSecretText(value, (matched) => (/^AIza/i.test(matched) ? '[redacted-api-key]' : '[redacted-token]'));
+  return value
+    .replace(/[A-Za-z]:\\[^\n\r]+/g, (match) => redactLocalPath(match))
+    .replace(/\/(?:Users|home|var|tmp|opt|workspace)\/[^\n\r\s]+/gi, (match) => redactLocalPath(match));
 }
 
 function redactSecretLikeString(value: string): string {
-  return value
-    .replace(/AIzaSy[A-Za-z0-9_-]{20,}/g, "[redacted-api-key]")
-    .replace(/\b(sk|xox[baprs]|gh[pousr])_[A-Za-z0-9_=-]{20,}\b/g, "[redacted-token]")
-    .replace(/\b[A-Fa-f0-9]{32,}\b/g, "[redacted-token]");
+  return redactSecretText(value, (matched) => (
+    /^AIza/i.test(matched) ? '[redacted-api-key]' : '[redacted-token]'
+  ));
 }

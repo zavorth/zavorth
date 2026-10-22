@@ -172,5 +172,5 @@ function sanitizeMessage(message: string, secrets: Array<string | null | undefin
   for (const secret of secrets.map((entry) => String(entry || '')).filter(Boolean)) {
     output = output.split(secret).join('[redacted]');
   }
-    return redactSecretText(output, '[redacted]');
+  return redactSecretText(output, '[redacted]');
 }
