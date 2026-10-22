@@ -39,10 +39,28 @@ interface RegistryRecord {
   module: ChannelPluginModule;
 }
 
+/**
+ * Hot-swap session (Phase P8/S4): a fail-closed registration window in which
+ * re-declaring an already-registered plugin id REPLACES it instead of
+ * throwing. Cache-busted module re-imports (runtime reload) declare their
+ * plugins again; the session makes that idempotent and reversible — commit
+ * keeps the new registrations, rollback restores the exact pre-session state.
+ */
+export interface ChannelPluginHotSwapSession {
+  /** Keep the swapped-in registrations. */
+  commit(): void;
+  /** Restore the exact registration state captured when the session opened. */
+  rollback(): void;
+  /** True until commit or rollback runs. */
+  readonly isOpen: boolean;
+}
+
 export class ChannelPluginRegistry {
   private readonly records = new Map<string, RegistryRecord>();
   private catalog: ChannelPluginCatalog | null = null;
   private readonly catalogEntries = new Map<string, ChannelPluginCatalogEntry>();
+  /** Open hot-swap session (at most one — concurrent swaps fail closed). */
+  private hotSwapSnapshot: Map<string, RegistryRecord> | null = null;
 
   /**
    * Register a full-form plugin (validated manifest + module). Duplicate ids
@@ -53,10 +71,68 @@ export class ChannelPluginRegistry {
       throw new Error('ChannelPluginRegistry.registerChannelPlugin requires a validated ChannelPlugin (use defineChannelPlugin).');
     }
     const id = this.normalizeId(plugin.manifest.id);
-    if (this.records.has(id)) {
+    if (this.records.has(id) && !this.hotSwapSnapshot) {
       throw new Error(`Channel plugin "${id}" is already registered; duplicate plugin registration is a contract violation.`);
     }
     this.records.set(id, { tier: 'plugin', manifest: plugin.manifest, module: plugin.module });
+  }
+
+  /**
+   * Unregister a plugin (P8/S4 hot-swap). Fail-closed: an ENABLED catalog
+   * entry pins its plugin — disable the plugin through the declarative
+   * catalog first, otherwise the next catalog load would report drift.
+   */
+  public unregisterChannelPlugin(id: string): void {
+    const normalized = this.normalizeId(id);
+    if (!this.records.has(normalized)) {
+      throw new Error(`Channel plugin "${normalized}" is not registered.`);
+    }
+    const entry = this.catalogEntries.get(normalized);
+    if (entry && entry.enabled) {
+      throw new Error(
+        `Channel plugin "${normalized}" is enabled in the declarative catalog; disable it before unregistering (fail-closed: unregistering an enabled plugin would strand its catalog entry).`,
+      );
+    }
+    this.records.delete(normalized);
+  }
+
+  /**
+   * Open a hot-swap session (P8/S4): inside the window, re-declaring an
+   * existing plugin id replaces it; commit keeps the result, rollback
+   * restores the exact pre-session registrations. One session at a time.
+   */
+  public beginHotSwapSession(): ChannelPluginHotSwapSession {
+    if (this.hotSwapSnapshot) {
+      throw new Error('A channel plugin hot-swap session is already open; concurrent swaps are a contract violation.');
+    }
+    const snapshot = new Map(this.records);
+    this.hotSwapSnapshot = snapshot;
+    let open = true;
+    const close = (): Map<string, RegistryRecord> | null => {
+      const captured = this.hotSwapSnapshot;
+      this.hotSwapSnapshot = null;
+      open = false;
+      return captured;
+    };
+    return {
+      commit: () => {
+        if (!open) return;
+        close();
+      },
+      rollback: () => {
+        if (!open) return;
+        const captured = close();
+        if (captured) {
+          this.records.clear();
+          for (const [key, value] of captured) {
+            this.records.set(key, value);
+          }
+        }
+      },
+      get isOpen(): boolean {
+        return open;
+      },
+    };
   }
 
   /**

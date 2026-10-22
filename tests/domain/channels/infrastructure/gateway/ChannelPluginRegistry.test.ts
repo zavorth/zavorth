@@ -156,3 +156,83 @@ describe('ChannelPluginRegistry (P8/S0 unified registry)', () => {
     expect(parsed.plugins.find((entry) => entry.primary)?.id).toBe('telegram');
   });
 });
+
+describe('ChannelPluginRegistry hot-swap (P8/S4 — runtime enable/disable/reload primitives)', () => {
+  let registry: ChannelPluginRegistry;
+
+  beforeEach(() => {
+    resetChannelPluginRegistry();
+    registry = new ChannelPluginRegistry();
+  });
+
+  it('unregisters a disabled plugin and forgets its identity', () => {
+    registry.registerChannelPlugin(makePlugin('alpha'));
+    registry.registerChannelPlugin(makePlugin('beta'));
+    registry.loadChannelPluginCatalog(catalog([
+      { id: 'alpha', enabled: false, primary: false },
+      { id: 'beta', enabled: true, primary: true },
+    ]));
+    registry.unregisterChannelPlugin('alpha');
+    expect(registry.resolveChannelPlugin('alpha')).toBeNull();
+    expect(registry.resolveChannelPlugin('beta')).not.toBeNull();
+  });
+
+  it('refuses to unregister an ENABLED plugin (fail-closed — would strand its catalog entry)', () => {
+    registry.registerChannelPlugin(makePlugin('alpha'));
+    registry.registerChannelPlugin(makePlugin('beta'));
+    registry.loadChannelPluginCatalog(catalog([
+      { id: 'alpha', enabled: true, primary: true },
+      { id: 'beta', enabled: true, primary: false },
+    ]));
+    expect(() => registry.unregisterChannelPlugin('alpha')).toThrow(/disable it before unregistering/);
+    expect(() => registry.unregisterChannelPlugin('beta')).toThrow(/disable it before unregistering/);
+    expect(registry.resolveChannelPlugin('alpha')).not.toBeNull();
+  });
+
+  it('refuses to unregister an unknown plugin with a precise error', () => {
+    expect(() => registry.unregisterChannelPlugin('ghost')).toThrow(/not registered/);
+  });
+
+  it('replaces an existing registration inside a hot-swap session and commits it', () => {
+    registry.registerChannelPlugin(makePlugin('alpha'));
+    const originalModule = registry.resolveChannelPlugin('alpha')?.module;
+    const session = registry.beginHotSwapSession();
+    expect(session.isOpen).toBe(true);
+    // A cache-busted re-import re-declares the same id — replace, not throw.
+    registry.registerChannelPlugin(makePlugin('alpha'));
+    session.commit();
+    expect(session.isOpen).toBe(false);
+    const swapped = registry.resolveChannelPlugin('alpha');
+    expect(swapped).not.toBeNull();
+    expect(swapped?.module).not.toBe(originalModule);
+  });
+
+  it('rolls the registration state back exactly when the swapped-in import fails', () => {
+    registry.registerChannelPlugin(makePlugin('alpha'));
+    const originalModule = registry.resolveChannelPlugin('alpha')?.module;
+    const session = registry.beginHotSwapSession();
+    registry.registerChannelPlugin(makePlugin('alpha')); // replacement
+    registry.registerChannelPlugin(makePlugin('fresh')); // newly added by the bad import
+    session.rollback();
+    expect(registry.resolveChannelPlugin('fresh')).toBeNull();
+    expect(registry.resolveChannelPlugin('alpha')?.module).toBe(originalModule);
+    // The registry is writable again after rollback (session closed).
+    registry.registerChannelPlugin(makePlugin('gamma'));
+    expect(registry.resolveChannelPlugin('gamma')).not.toBeNull();
+  });
+
+  it('keeps duplicate registration a contract violation OUTSIDE a session', () => {
+    registry.registerChannelPlugin(makePlugin('alpha'));
+    expect(() => registry.registerChannelPlugin(makePlugin('alpha'))).toThrow(/already registered/);
+  });
+
+  it('fails closed on concurrent hot-swap sessions', () => {
+    const first = registry.beginHotSwapSession();
+    expect(() => registry.beginHotSwapSession()).toThrow(/already open/);
+    first.commit();
+    const second = registry.beginHotSwapSession();
+    expect(second.isOpen).toBe(true);
+    second.rollback();
+    expect(() => registry.beginHotSwapSession()).not.toThrow();
+  });
+});
