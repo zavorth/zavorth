@@ -9,6 +9,7 @@ import {
   registerBootstrapFoundationServices,
   resolveBootstrapFoundationFromContainer,
 } from './bootstrapFoundationComposition.js';
+import { attachCompanionToScheduler, registerCompanionServices } from './companionComposition.js';
 import { composeSurfaceRuntime, registerShutdownHandlers, startChannelGateways, startZavorthControlSurface, startRuntimeWatchers } from './bootstrapSurface.js';
 import { createBootstrapSupervisor, printBootstrapBanner, runInitialRuntimeMaintenance } from './bootstrapSupervisor.js';
 
@@ -40,6 +41,7 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
       runtimeLogMaintenanceService,
     );
   registerBootstrapFoundationServices(foundation);
+  registerCompanionServices();
 
   composeOperatorSurface({
     logRepo: foundation.logRepo,
@@ -52,6 +54,7 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
   const botGateway = await startZavorthControlSurface(foundation, supervisor);
   const runtimeServices = await startRemoteRuntimeServices(foundation, supervisor);
   const surfaceRuntime = composeSurfaceRuntime(foundation, botGateway);
+  attachCompanionToScheduler();
   await startRuntimeWatchers(foundation, surfaceRuntime);
 
   if (supervisor.supervisedIpcEnabled) {
