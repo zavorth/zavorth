@@ -8,8 +8,10 @@ import { logger } from '../../../../logger.js';
 const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'));
 import { ProviderRegistry } from '../adapters/ProviderRegistry.js';
 import type { ProviderPlugin, ProviderPluginFactory } from './ProviderPlugin.js';
-import { ProviderPluginSeam } from '../plugin/ProviderPluginSeam.js';
+import { ProviderPluginSeam, type ProviderPluginMetadata } from '../plugin/ProviderPluginSeam.js';
 import { providerPluginSandboxSchema } from '../plugin/ProviderPluginManifestSchema.js';
+import { planProviderSandbox } from '../sandbox/ProviderSandboxRuntimePolicy.js';
+import { createSupervisedProviderRegistration } from '../sandbox/ProviderSandboxRegistration.js';
 import { PackageManifestAdapterService } from '../../../../services/package-manifests/PackageManifestAdapterService.js';
 import type { ZavorthPackageManifest } from '../../../../contracts/package/ZavorthPackageManifest.js';
 import { toProviderProtocol } from '../../../../contracts/runtime/model/index.js';
@@ -129,6 +131,66 @@ async function loadDiskProviderPlugins(
           throw new Error(`No entrypoint module found in "${pluginDir}" (tried ${candidateFiles.join(', ')})`);
         }
 
+        // The sandbox declaration is optional for a plugin that does not carry
+        // one, but a plugin that declares one has to declare it in the
+        // platform's vocabulary: an invalid declaration fails the load.
+        const declaresSandbox =
+          manifestRaw.sandboxProfile !== undefined || manifestRaw.permissions !== undefined;
+        const sandbox = declaresSandbox
+          ? providerPluginSandboxSchema.parse({
+              sandboxProfile: manifestRaw.sandboxProfile,
+              permissions: manifestRaw.permissions,
+            })
+          : null;
+        const plan = planProviderSandbox({
+          sandboxProfile: sandbox?.sandboxProfile ?? null,
+          permissions: sandbox?.permissions ?? null,
+        });
+
+        if (plan.runtime === 'supervised-process') {
+          // The plugin declares a sandbox profile: its code never enters this
+          // process, so the module is not imported here.
+          const metadata: ProviderPluginMetadata = {
+            id: providerId,
+            label: String(manifestRaw.label || providerId),
+            protocol: toProviderProtocol(String(manifestRaw.protocol || 'openai_compatible'))
+              ?? 'openai_compatible',
+            baseUrl: manifestRaw.baseUrl ? String(manifestRaw.baseUrl) : null,
+            credentialEnv: manifestRaw.credentialEnv ? String(manifestRaw.credentialEnv) : null,
+            secretRef: manifestRaw.secretRef ? String(manifestRaw.secretRef) : null,
+            defaultModel: String(manifestRaw.defaultModel || 'default'),
+          };
+          const registration = createSupervisedProviderRegistration({
+            providerId,
+            pluginDir,
+            pluginPath: entrypoint,
+            metadata,
+            plan,
+            manifestEnvVars: manifestRaw.envVars,
+          });
+          ProviderPluginSeam.register(registration);
+          registerPlugin({
+            manifest: {
+              name: providerId,
+              aliases: Array.isArray(manifestRaw.aliases) ? manifestRaw.aliases.map(String) : [],
+              description: String(manifestRaw.description || ''),
+              baseUrl: metadata.baseUrl ?? undefined,
+              defaultModel: metadata.defaultModel,
+              sandboxProfile: plan.sandboxProfile ?? undefined,
+              permissions: plan.permissions,
+            },
+            create: (target) => registration.createProvider({
+              baseUrl: target.baseUrl || metadata.baseUrl,
+              credentialEnv: metadata.credentialEnv,
+            }),
+          });
+          result.loaded.push(providerId);
+          logger.info(
+            `[PluginLoader] Loaded provider plugin "${providerId}" from "${pluginDir}" (supervised ${plan.basis}).`,
+          );
+          continue;
+        }
+
         let imported: Record<string, unknown>;
         if (customImportModule) {
           imported = await customImportModule(entrypoint);
@@ -188,18 +250,6 @@ async function loadDiskProviderPlugins(
             }) as unknown) as ILlmProvider;
           },
         });
-
-        // The sandbox declaration is optional for a plugin that does not carry
-        // one, but a plugin that declares one has to declare it in the
-        // platform's vocabulary: an invalid declaration fails the load.
-        const declaresSandbox =
-          manifestRaw.sandboxProfile !== undefined || manifestRaw.permissions !== undefined;
-        const sandbox = declaresSandbox
-          ? providerPluginSandboxSchema.parse({
-              sandboxProfile: manifestRaw.sandboxProfile,
-              permissions: manifestRaw.permissions,
-            })
-          : null;
 
         // Also register into in-memory ProviderRegistry
         registerPlugin({

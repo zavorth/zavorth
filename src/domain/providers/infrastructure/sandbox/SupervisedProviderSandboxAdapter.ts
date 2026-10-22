@@ -1,0 +1,305 @@
+/**
+ * The supervised provider sandbox adapter.
+ *
+ * It serves a provider whose code runs in another process: the plugin is
+ * spawned as a command and answers over the provider plugin protocol. The
+ * adapter owns the session lifecycle — it starts the plugin on the first
+ * call, keeps it for the next ones, and replaces it when it dies.
+ *
+ * A plugin that crashes surfaces as a failed call: the error reaches the
+ * caller, the session is discarded, and the next call starts a fresh plugin.
+ * The runtime never dies with the plugin.
+ */
+
+import type { ExecutionIsolationRequirement } from '../../../../contracts/runtime/ExecutionContract.js';
+import type {
+  ChatMessage,
+  LlmResponse,
+  LlmStreamEvent,
+  ProviderChatOptions,
+  ToolDefinition,
+} from '../../domain/ports/ILanguageModelProvider.js';
+import {
+  PROVIDER_PLUGIN_PROTOCOL_VERSION,
+  type ProviderPluginRequestFrame,
+  type ProviderPluginResponseFrame,
+  type ProviderPluginWireOptions,
+} from '../../../../contracts/providers/ProviderPluginProtocolContract.js';
+import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
+import { logger } from '../../../../logger.js';
+import type { ProviderSandboxDescription, ProviderSandboxPort } from './ProviderSandboxPort.js';
+import { ProviderSandboxExecutionError } from './ProviderSandboxPort.js';
+import { ProviderPluginSession } from './ProviderPluginSession.js';
+
+/**
+ * The environment the plugin process inherits.
+ *
+ * The plugin gets a curated environment, never the host one: the credential
+ * of another provider must not be readable from inside the sandbox. The
+ * entries below are the ones a Node process needs to run at all.
+ */
+const PASSTHROUGH_ENV_KEYS = [
+  'PATH',
+  'HOME',
+  'USERPROFILE',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'TEMP',
+  'TMP',
+  'SystemRoot',
+  'SystemDrive',
+  'ComSpec',
+  'PATHEXT',
+  'NODE_PATH',
+  'LANG',
+  'LC_ALL',
+  'TZ',
+] as const;
+
+export type SupervisedProviderSandboxOptions = {
+  providerId: string;
+  /** The plugin entrypoint the host loads. */
+  pluginPath: string;
+  /** The plugin directory, used as the workspace of the execution request. */
+  pluginDir: string;
+  baseUrl: string | null;
+  defaultModel: string;
+  /** The env var names that carry the credential inside the plugin process. */
+  credentialEnvNames: string[];
+  /** The vault reference of the credential (the durable pointer). */
+  secretRef?: string | null;
+  /** The isolation the plugin declared. */
+  isolation: ExecutionIsolationRequirement;
+  /** Why the platform chose this runtime. */
+  isolationBasis: string;
+  /** The call timeout in milliseconds. */
+  timeoutMs?: number;
+};
+
+function toWireOptions(options?: ProviderChatOptions): ProviderPluginWireOptions | undefined {
+  if (!options) {
+    return undefined;
+  }
+  return {
+    ...(options.modelName !== undefined ? { modelName: options.modelName } : {}),
+    ...(options.providerNativeTools !== undefined ? { providerNativeTools: options.providerNativeTools } : {}),
+    ...(options.reasoningEffort !== undefined ? { reasoningEffort: options.reasoningEffort } : {}),
+    ...(options.maxTokens !== undefined ? { maxTokens: options.maxTokens } : {}),
+    ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
+    ...(options.enablePromptCache !== undefined ? { enablePromptCache: options.enablePromptCache } : {}),
+    ...(options.constrainedDecoding !== undefined ? { constrainedDecoding: options.constrainedDecoding } : {}),
+    ...(options.sessionId !== undefined ? { sessionId: options.sessionId } : {}),
+    ...(options.multimodalFallbackRequired !== undefined
+      ? { multimodalFallbackRequired: options.multimodalFallbackRequired }
+      : {}),
+    ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+  };
+}
+
+export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
+  public readonly name: string;
+  private readonly options: SupervisedProviderSandboxOptions;
+  private session: ProviderPluginSession | null = null;
+  private starting: Promise<ProviderPluginSession> | null = null;
+  private callCounter = 0;
+
+  constructor(options: SupervisedProviderSandboxOptions) {
+    this.options = options;
+    this.name = options.providerId;
+  }
+
+  public async chat(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: ProviderChatOptions,
+  ): Promise<LlmResponse> {
+    const wireOptions = toWireOptions(options);
+    const frame: ProviderPluginRequestFrame = {
+      v: 1,
+      type: 'chat',
+      id: this.nextCallId(),
+      payload: {
+        messages,
+        ...(tools ? { tools } : {}),
+        ...(wireOptions ? { options: wireOptions } : {}),
+      },
+    };
+    const response = await this.send(frame, options?.signal);
+    if (response.type !== 'chat.result') {
+      throw new ProviderSandboxExecutionError(
+        'unexpected_frame',
+        `The provider plugin answered a chat with an unexpected frame (${response.type}).`,
+      );
+    }
+    return response.payload;
+  }
+
+  public async *streamChat(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: ProviderChatOptions,
+  ): AsyncIterable<LlmStreamEvent> {
+    const wireOptions = toWireOptions(options);
+    const frame: ProviderPluginRequestFrame = {
+      v: 1,
+      type: 'streamChat',
+      id: this.nextCallId(),
+      payload: {
+        messages,
+        ...(tools ? { tools } : {}),
+        ...(wireOptions ? { options: wireOptions } : {}),
+      },
+    };
+    const session = await this.ensureSession();
+    const abort = this.bindAbort(session, options?.signal);
+    try {
+      for await (const response of session.stream(frame)) {
+        if (response.type === 'stream.event') {
+          yield response.payload;
+        }
+      }
+    } catch (error: unknown) {
+      this.discardIfBroken(session);
+      throw error;
+    } finally {
+      abort.dispose();
+    }
+  }
+
+  public describe(): ProviderSandboxDescription {
+    return {
+      runtime: 'supervised-process',
+      isolation: this.options.isolation,
+      command: this.options.pluginPath,
+      pluginDir: this.options.pluginDir,
+    };
+  }
+
+  /** Ends the session and terminates the plugin process. */
+  public close(): void {
+    const session = this.session;
+    this.session = null;
+    this.starting = null;
+    if (!session) {
+      return;
+    }
+    session.close();
+    this.logReceipt(session, session.isUsable);
+  }
+
+  private nextCallId(): string {
+    this.callCounter += 1;
+    return `call-${this.callCounter}`;
+  }
+
+  private async send(
+    frame: ProviderPluginRequestFrame,
+    signal?: AbortSignal,
+  ): Promise<ProviderPluginResponseFrame> {
+    const session = await this.ensureSession();
+    const abort = this.bindAbort(session, signal);
+    try {
+      return await session.request(frame);
+    } catch (error: unknown) {
+      this.discardIfBroken(session);
+      throw error;
+    } finally {
+      abort.dispose();
+    }
+  }
+
+  private bindAbort(
+    session: ProviderPluginSession,
+    signal: AbortSignal | undefined,
+  ): { dispose: () => void } {
+    if (!signal) {
+      return { dispose: () => undefined };
+    }
+    const onAbort = (): void => {
+      session.terminate(
+        new ProviderSandboxExecutionError('aborted', 'The provider call was aborted by the caller.'),
+      );
+    };
+    if (signal.aborted) {
+      onAbort();
+      return { dispose: () => undefined };
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+    return {
+      dispose: () => signal.removeEventListener('abort', onAbort),
+    };
+  }
+
+  private async ensureSession(): Promise<ProviderPluginSession> {
+    if (this.session && this.session.isUsable) {
+      return this.session;
+    }
+    if (!this.starting) {
+      this.starting = this.startSession().finally(() => {
+        this.starting = null;
+      });
+    }
+    this.session = await this.starting;
+    return this.session;
+  }
+
+  private async startSession(): Promise<ProviderPluginSession> {
+    const credential = ProviderCredentialResolver.resolve({
+      secretRef: this.options.secretRef ?? null,
+      envKey: this.options.credentialEnvNames[0] ?? null,
+    });
+    const env: NodeJS.ProcessEnv = {};
+    for (const key of PASSTHROUGH_ENV_KEYS) {
+      const value = process.env[key];
+      if (value !== undefined) {
+        env[key] = value;
+      }
+    }
+    env['ZAVORTH_PROVIDER_BASE_URL'] = this.options.baseUrl ?? '';
+    env['ZAVORTH_PROVIDER_MODEL'] = this.options.defaultModel;
+    env['ZAVORTH_PROVIDER_PROTOCOL'] = PROVIDER_PLUGIN_PROTOCOL_VERSION;
+    for (const name of this.options.credentialEnvNames) {
+      env[name] = credential;
+    }
+
+    return ProviderPluginSession.start({
+      providerId: this.options.providerId,
+      pluginPath: this.options.pluginPath,
+      pluginDir: this.options.pluginDir,
+      context: {
+        providerName: this.options.providerId,
+        baseUrl: this.options.baseUrl,
+        credentialEnv: this.options.credentialEnvNames[0] ?? null,
+        defaultModel: this.options.defaultModel,
+      },
+      env,
+      isolation: { requirement: this.options.isolation, basis: this.options.isolationBasis },
+      timeoutMs: this.options.timeoutMs ?? 120_000,
+    });
+  }
+
+  private discardIfBroken(session: ProviderPluginSession): void {
+    if (session.isUsable) {
+      return;
+    }
+    if (this.session === session) {
+      this.session = null;
+    }
+    session.close();
+    this.logReceipt(session, false);
+  }
+
+  /**
+   * Records the execution receipt of the session.
+   *
+   * The receipt is the platform's own vocabulary for "what ran": the command,
+   * the timing, the exit code and the stderr of the plugin process.
+   */
+  private logReceipt(session: ProviderPluginSession, success: boolean): void {
+    const receipt = session.buildExecutionResult(success, success ? null : 'the provider plugin session ended.');
+    logger.info(
+      `[ProviderSandbox] Provider "${this.name}" session ended after ${String(receipt.timing?.durationMs ?? 0)}ms `
+      + `(exit ${String(receipt.metadata['exitCode'])}).`,
+    );
+  }
+}
