@@ -22,7 +22,6 @@ export {
   listChannelIdAliases,
   normalizeChannelId,
 } from '../../domain/channels/domain/normalizeChannelId.js';
-export * from './application/plugins/defineChannel.js';
 // Channel plugin system (P8/S0): contract, catalog, factory.
 export * from './application/plugins/ChannelPluginManifest.js';
 export * from './application/plugins/ChannelPluginContract.js';

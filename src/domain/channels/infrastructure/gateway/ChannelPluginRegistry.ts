@@ -5,6 +5,27 @@ import {
 } from '../../application/plugins/ChannelPluginCatalogContract.js';
 import type { ChannelPlugin, ChannelPluginModule } from '../../application/plugins/ChannelPluginContract.js';
 import type { ChannelPluginManifest } from '../../application/plugins/ChannelPluginManifest.js';
+import { ChannelCapabilityAdoptionService } from '../../application/capabilities/ChannelCapabilityAdoptionService.js';
+import { logger } from '../../../../logger.js';
+
+/**
+ * Adoption port: registration is adoption. The registry hands every
+ * successfully registered plugin to this port so the channel is born fed
+ * (surface profile + complete declared evidence + optional live probe).
+ * Injected for tests; production composes the application service.
+ */
+export interface ChannelCapabilityAdopterPort {
+  adopt(plugin: ChannelPlugin): unknown;
+  probeAtLoad(channelId: string): Promise<unknown>;
+}
+
+export interface ChannelPluginRegistryOptions {
+  /**
+   * Adoption port. `undefined` composes the production adoption service;
+   * `null` disables adoption explicitly for isolated registry unit tests.
+   */
+  readonly capabilityAdopter?: ChannelCapabilityAdopterPort | null;
+}
 
 /**
  * ChannelPluginRegistry (Phase P8/S2) — the SINGLE unified registry of
@@ -61,6 +82,15 @@ export class ChannelPluginRegistry {
   private readonly catalogEntries = new Map<string, ChannelPluginCatalogEntry>();
   /** Open hot-swap session (at most one — concurrent swaps fail closed). */
   private hotSwapSnapshot: Map<string, RegistryRecord> | null = null;
+  /** Adoption port — resolved lazily so isolated registries never open storage. */
+  private capabilityAdopter: ChannelCapabilityAdopterPort | null;
+  private readonly adoptionDisabled: boolean;
+  private readonly pendingProbes = new Set<Promise<void>>();
+
+  public constructor(options: ChannelPluginRegistryOptions = {}) {
+    this.adoptionDisabled = options.capabilityAdopter === null;
+    this.capabilityAdopter = options.capabilityAdopter ?? null;
+  }
 
   /**
    * Register a full-form plugin (validated manifest + module). Duplicate ids
@@ -75,6 +105,7 @@ export class ChannelPluginRegistry {
       throw new Error(`Channel plugin "${id}" is already registered; duplicate plugin registration is a contract violation.`);
     }
     this.records.set(id, { tier: 'plugin', manifest: plugin.manifest, module: plugin.module });
+    this.adoptCapabilities(plugin);
   }
 
   /**
@@ -232,6 +263,59 @@ export class ChannelPluginRegistry {
     this.records.clear();
     this.catalog = null;
     this.catalogEntries.clear();
+  }
+
+  private resolveAdopter(): ChannelCapabilityAdopterPort | null {
+    if (this.adoptionDisabled) {
+      return null;
+    }
+    if (!this.capabilityAdopter) {
+      this.capabilityAdopter = new ChannelCapabilityAdoptionService();
+    }
+    return this.capabilityAdopter;
+  }
+
+  /**
+   * Registration IS adoption: the plugin's declared surface and capabilities
+   * are adopted before any message can be rendered, and its live probe runs
+   * once at load. Adoption is fail-soft by contract — a storage or profile
+   * failure never strands a registered plugin, but it is never silent.
+   */
+  private adoptCapabilities(plugin: ChannelPlugin): void {
+    const adopter = this.resolveAdopter();
+    if (!adopter) {
+      return;
+    }
+    try {
+      adopter.adopt(plugin);
+    } catch (error: unknown) {
+      logger.warn('[ChannelPluginRegistry] capability adoption failed; plugin stays registered', {
+        pluginId: plugin.manifest.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    const channelId = String(plugin.manifest.id || '').trim().toLowerCase();
+    const probe: Promise<void> = Promise.resolve()
+      .then(() => adopter.probeAtLoad(channelId))
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        logger.warn('[ChannelPluginRegistry] capability probe at load failed', {
+          pluginId: channelId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      })
+      .finally(() => {
+        this.pendingProbes.delete(probe);
+      });
+    this.pendingProbes.add(probe);
+  }
+
+  /** Settles every in-flight load-time probe (tests, bootstrap diagnostics). */
+  public async whenCapabilityProbesSettled(): Promise<void> {
+    while (this.pendingProbes.size > 0) {
+      await Promise.all([...this.pendingProbes]);
+    }
   }
 
   private safeIsConfigured(module: { isConfigured?: () => boolean }): boolean {

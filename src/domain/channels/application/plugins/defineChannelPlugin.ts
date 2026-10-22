@@ -11,13 +11,13 @@ import type {
 } from './ChannelPluginContract.js';
 
 /**
- * defineChannelPlugin (Phase P8/S0) — the canonical factory for channel
- * plugins. Validates the manifest fail-closed, normalizes the assembly, and
- * returns the immutable plugin handed to the unified registry.
+ * defineChannelPlugin (Phase P8/S0) — the canonical (and only) factory for
+ * channel plugins. Validates the manifest fail-closed, normalizes the
+ * assembly, and returns the immutable plugin handed to the unified registry.
  *
- * This is the full-form sibling of the legacy `defineChannel` seed (which
- * remains exported for the transition): transports migrate to THIS factory
- * in P8/S2, one per phase, until the legacy form disappears.
+ * A plugin may declare its surface profile and a live capability probe. The
+ * registry adopts both at registration, so the channel is born fed — there is
+ * no manual wiring step and no per-channel table.
  */
 export function defineChannelPlugin(options: DefineChannelPluginOptions): ChannelPlugin {
   if (!options || typeof options !== 'object') {
@@ -54,10 +54,61 @@ export function defineChannelPlugin(options: DefineChannelPluginOptions): Channe
     }
   }
 
+  const surface = options.surface;
+  if (surface !== undefined) {
+    validateSurfaceDeclaration(manifest.id, surface);
+  }
+
+  const capabilityProbe = options.capabilityProbe;
+  if (capabilityProbe !== undefined && typeof capabilityProbe !== 'function') {
+    throw new Error(`Channel plugin "${manifest.id}" capabilityProbe must be a function.`);
+  }
+
   return Object.freeze({
     manifest,
     module,
     ...(hooks ? { hooks } : {}),
     ...(commandSurface ? { commandSurface } : {}),
+    ...(surface ? { surface } : {}),
+    ...(capabilityProbe ? { capabilityProbe } : {}),
   });
+}
+
+/**
+ * Fail-closed validation of a surface declaration: shape only — semantic
+ * resolution (unknown preset, unsupported limits) belongs to the adoption
+ * pipeline, which reports it without breaking plugin registration.
+ */
+function validateSurfaceDeclaration(pluginId: string, surface: unknown): void {
+  if (!surface || typeof surface !== 'object') {
+    throw new Error(`Channel plugin "${pluginId}" surface must be an object.`);
+  }
+  const declaration = surface as Record<string, unknown>;
+  if (declaration.preset !== undefined && (typeof declaration.preset !== 'string' || !declaration.preset.trim())) {
+    throw new Error(`Channel plugin "${pluginId}" surface.preset must be a non-empty string.`);
+  }
+  if (declaration.renderTarget !== undefined
+    && (typeof declaration.renderTarget !== 'string' || !declaration.renderTarget.trim())) {
+    throw new Error(`Channel plugin "${pluginId}" surface.renderTarget must be a non-empty string.`);
+  }
+  if (declaration.affordances !== undefined
+    && (!declaration.affordances || typeof declaration.affordances !== 'object' || Array.isArray(declaration.affordances))) {
+    throw new Error(`Channel plugin "${pluginId}" surface.affordances must be an object.`);
+  }
+  if (declaration.limits !== undefined) {
+    if (!declaration.limits || typeof declaration.limits !== 'object' || Array.isArray(declaration.limits)) {
+      throw new Error(`Channel plugin "${pluginId}" surface.limits must be an object.`);
+    }
+    for (const [key, value] of Object.entries(declaration.limits as Record<string, unknown>)) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+        throw new Error(
+          `Channel plugin "${pluginId}" surface.limits.${key} must be a positive finite number.`,
+        );
+      }
+    }
+  }
+  if (declaration.metadata !== undefined
+    && (!declaration.metadata || typeof declaration.metadata !== 'object' || Array.isArray(declaration.metadata))) {
+    throw new Error(`Channel plugin "${pluginId}" surface.metadata must be an object.`);
+  }
 }

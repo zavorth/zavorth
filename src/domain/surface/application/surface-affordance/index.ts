@@ -11,6 +11,7 @@ export {
   getSurfaceProfile,
   listSurfaceProfiles,
   resolveSurfaceProfileForChannel,
+  findSurfaceProfileForChannel,
   resetSurfaceProfileRegistryForTests,
   isAffordanceEnabled,
   getAffordanceLimits,

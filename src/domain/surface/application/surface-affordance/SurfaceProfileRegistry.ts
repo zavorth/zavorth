@@ -462,31 +462,61 @@ export function listSurfaceProfiles(): SurfaceProfile[] {
 export function resolveSurfaceProfileForChannel(
   channel: SurfaceChannelId | string,
 ): SurfaceProfile {
-  const normalized = normalizeChannelId(String(channel));
-  const channelId = normalized ?? 'plain';
+  const profile = findSurfaceProfileForChannel(channel);
+  if (profile) {
+    return profile;
+  }
+  // Nothing declared this surface: the neutral structured-text profile keeps
+  // the channel's own identity so callers can see what answered, while the
+  // rendering channel stays 'plain' (no native renderer exists yet).
+  const rawKey = String(channel || '').trim().toLowerCase();
+  const channelId = normalizeChannelId(rawKey) ?? 'plain';
+  return buildProfileFromInput({
+    id: rawKey || channelId,
+    channel: channelId,
+    label: rawKey || channelId,
+    preset: 'chat-basic',
+  });
+}
 
-  // Custom registration by exact profile id or channel id first.
-  const customById = customProfiles.get(String(channel)) ?? customProfiles.get(channelId);
+/**
+ * Registered-profile lookup (no fallback): custom registrations (channel
+ * plugins and surface owners) first, then the built-in declarations. Returns
+ * null when nothing declared this surface — callers fail closed instead of
+ * inventing capabilities.
+ */
+export function findSurfaceProfileForChannel(
+  channel: SurfaceChannelId | string,
+): SurfaceProfile | null {
+  const raw = String(channel || '').trim();
+  if (!raw) {
+    return null;
+  }
+  const rawKey = raw.toLowerCase();
+
+  // Literal id first: a registered profile owns its exact id, including ids
+  // that are not among the built-in channel surfaces.
+  const customById = customProfiles.get(raw) ?? customProfiles.get(rawKey);
   if (customById) {
     return customById;
   }
-  for (const profile of customProfiles.values()) {
-    if (profile.channel === channelId) {
-      return profile;
+
+  const normalized = normalizeChannelId(rawKey);
+  if (normalized) {
+    for (const profile of customProfiles.values()) {
+      if (profile.channel === normalized) {
+        return profile;
+      }
+    }
+    const builtin = builtinProfiles.get(normalized);
+    if (builtin) {
+      return builtin;
     }
   }
 
-  const builtin = builtinProfiles.get(channelId);
-  if (builtin) {
-    return builtin;
-  }
-
-  return buildProfileFromInput({
-    id: channelId,
-    channel: channelId,
-    label: String(channel || channelId),
-    preset: 'chat-basic',
-  });
+  // Built-in ids that are not channel surfaces (for example presentation
+  // helpers) still resolve by their own id.
+  return builtinProfiles.get(rawKey) ?? null;
 }
 
 /**

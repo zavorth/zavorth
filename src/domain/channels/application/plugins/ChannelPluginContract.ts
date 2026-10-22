@@ -1,5 +1,13 @@
 import type { WebhookGatewayOptions } from '../../../../gateways/WebhookGateway.js';
 import type { SurfacePlatformDescriptor } from '../../../../gateways/ChannelGatewayRegistry.js';
+import type {
+  SurfaceAffordanceMap,
+  SurfaceProfile,
+  SurfaceProfilePresetId,
+  SurfaceRenderTarget,
+} from '../../../../contracts/surface/SurfaceAffordanceContract.js';
+import type { ChannelCapabilityNativeMode } from '../../../../contracts/channel/ChannelCapabilityContract.js';
+import type { ChannelCapabilityProbeFn } from '../capabilities/ChannelCapabilityEvidenceStore.js';
 import type { ChannelPluginManifest } from './ChannelPluginManifest.js';/**
  * ChannelPluginContract (Phase P8/S0) — the full plugin assembly a channel
  * contributes: a validated manifest (identity + honest capabilities), a
@@ -63,6 +71,37 @@ export interface ChannelPlugin {
   readonly module: ChannelPluginModule;
   readonly hooks?: ChannelPluginHooks;
   readonly commandSurface?: ChannelPluginCommandSurface;
+  /**
+   * Surface declaration: what this channel can RENDER. When present, the
+   * adoption pipeline registers the profile and adopts every affordance as
+   * declared evidence at registration time — a channel is born fed, with no
+   * manual wiring step. When absent the channel adopts the surface profile
+   * already registered for its id (or the neutral structured-text surface),
+   * so capability adoption is never skipped.
+   */
+  readonly surface?: ChannelPluginSurfaceDeclaration;
+  /**
+   * Optional live, read-only capability probe contributed by the plugin.
+   * Registered and run once at adoption (best-effort); readings become
+   * 'probed' evidence. Only the layer that owns a live client can provide
+   * one — plugins that cannot introspect declare nothing and their declared
+   * evidence stays honest.
+   */
+  readonly capabilityProbe?: ChannelCapabilityProbeFn;
+}
+
+/**
+ * Declarative surface profile contribution. Every field is a declaration,
+ * never a channel name: the adoption pipeline derives the profile from it and
+ * the core never consults a per-channel table.
+ */
+export interface ChannelPluginSurfaceDeclaration {
+  readonly preset?: SurfaceProfilePresetId;
+  readonly affordances?: SurfaceAffordanceMap;
+  readonly limits?: Partial<SurfaceProfile['limits']>;
+  readonly renderTarget?: SurfaceRenderTarget | string;
+  readonly nativeMode?: ChannelCapabilityNativeMode;
+  readonly metadata?: Record<string, unknown>;
 }
 
 /** Normalization options for the plugin factory. */
@@ -71,4 +110,6 @@ export interface DefineChannelPluginOptions {
   module: ChannelPluginModule;
   hooks?: ChannelPluginHooks;
   commandSurface?: ChannelPluginCommandSurface;
+  surface?: ChannelPluginSurfaceDeclaration;
+  capabilityProbe?: ChannelCapabilityProbeFn;
 }

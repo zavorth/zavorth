@@ -3,7 +3,9 @@
  *
  * Proves, at runtime, the complete circuit demanded by the zero-builtins
  * directive:
- *   1. A dynamic channel registers via defineChannel() declaring inline-buttons.
+ *   1. A dynamic channel registers as a plugin declaring inline-buttons; the
+ *      registry adopts it (surface profile + complete declared evidence) at
+ *      registration — the channel is born fed.
  *   2. A canonical user event enters the chokepoint
  *      CentralChannelRuntimeService.receiveCanonicalEvent.
  *   3. The transversal interceptors run (Trigger Policy + Actor Access RBAC),
@@ -24,7 +26,8 @@ import type {
   CanonicalActorIdentity,
   CanonicalAgentResponse,
 } from '../../../../src/domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
-import { defineChannel } from '../../../../src/domain/channels/application/plugins/defineChannel.js';
+import { defineChannelPlugin } from '../../../../src/domain/channels/application/plugins/defineChannelPlugin.js';
+import { ChannelPluginRegistry } from '../../../../src/domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
 import {
   renderSurfaceResponseForMode,
   renderSurfaceResponseForTarget,
@@ -37,26 +40,50 @@ describe('E2E living proof: agnostic ingress -> interceptors -> agentic reply ->
     // 1. REGISTRATION: a dynamic channel declaring inline-button capability.
     // ------------------------------------------------------------------
     const channelId = `e2e-capability-channel-${Date.now()}`;
-    const sendCalls: Array<{ target: unknown; content: unknown; options: unknown }> = [];
-    const channel = defineChannel({
-      id: channelId,
-      label: 'E2E Capability Channel',
-      isPublicSurface: true,
-      maxMessageLength: 4096,
-      supportsInteractiveApprovals: true,
-      affordances: {
-        inline_buttons: true,
-        button_rows: true,
-        url_button: true,
+    const channelPlugin = defineChannelPlugin({
+      manifest: {
+        id: channelId,
+        label: 'E2E Capability Channel',
+        manifestVersion: 1,
+        capabilities: {
+          sendMessage: true,
+          editMessages: true,
+          reactToMessages: false,
+          interactiveApprovals: true,
+          mediaAttachments: false,
+          webhookIngress: false,
+          sessionManagement: false,
+        },
+        limits: { maxMessageLength: 4096 },
       },
-      send: async (target: unknown, content: unknown, options: unknown) => {
-        sendCalls.push({ target, content, options });
-        return { delivered: true };
+      module: {
+        descriptor: {
+          id: channelId,
+          label: 'E2E Capability Channel',
+          category: 'channels',
+          riskPosture: 'external-gated',
+          isPublicSurface: true,
+          maxMessageLength: 4096,
+          supportsMedia: false,
+          supportsInteractiveApprovals: true,
+          probeReadiness: async () => ({ ready: true, status: 'pass', mode: 'live' }),
+          sensory: { modalities: ['streaming_text', 'interactive_cards', 'headless_signals'] },
+        },
+        createGateway: () => ({}),
+        isConfigured: () => true,
       },
-      probe: async () => ({ ready: true, status: 'pass', mode: 'live' }),
+      surface: {
+        preset: 'chat-basic',
+        affordances: { inline_buttons: true, button_rows: true, url_button: true },
+        limits: { maxTextLength: 4096 },
+        nativeMode: 'inline_keyboard',
+      },
     });
-    expect(channel.id).toBe(channelId);
-    expect(String(channel.sensory.modalities)).toContain('interactive_cards');
+    const registry = new ChannelPluginRegistry();
+    registry.registerChannelPlugin(channelPlugin);
+    await registry.whenCapabilityProbesSettled();
+    expect(channelPlugin.manifest.id).toBe(channelId);
+    expect(String(channelPlugin.module.descriptor?.sensory.modalities)).toContain('interactive_cards');
 
     // ------------------------------------------------------------------
     // 2. INGRESS: interceptor spies injected into the REAL runtime service.
@@ -164,6 +191,5 @@ describe('E2E living proof: agnostic ingress -> interceptors -> agentic reply ->
     // ------------------------------------------------------------------
     // eslint-disable-next-line no-console
     console.log('[E2E] final rendered payload:', JSON.stringify(rendered, null, 2));
-    expect(sendCalls).toEqual([]);
   });
 });

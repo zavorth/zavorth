@@ -415,6 +415,13 @@ export interface ChannelSurfaceOpsPort {
   /** Resolve the surface profile for a channel (= resolveSurfaceProfileForChannel). */
   resolveProfileForChannel(channel: string): SurfaceProfile;
 
+  /**
+   * Registered-profile lookup WITHOUT fallback (= findSurfaceProfileForChannel).
+   * Null means nothing declared this surface; callers fail closed instead of
+   * inventing capabilities.
+   */
+  findProfileForChannel(channel: string): SurfaceProfile | null;
+
   /** Register a custom surface profile in the surface registry (= registerSurfaceProfile). */
   registerProfile(input: RegisterSurfaceProfileInput): SurfaceProfile;
 
