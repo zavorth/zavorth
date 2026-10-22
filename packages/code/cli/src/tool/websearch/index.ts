@@ -318,3 +318,4 @@ function formatHits(hits: SearchHit[]): string {
     h.snippet ? `  ${h.snippet}` : "",
   ].filter(Boolean).join("\n")).join("\n\n")
 }
+

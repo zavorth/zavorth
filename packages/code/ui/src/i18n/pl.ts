@@ -54,7 +54,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Wprowadzanie zmian",
   "ui.sessionTurn.status.runningCommands": "Uruchamianie poleceń",
   "ui.sessionTurn.status.thinking": "Myślenie",
-  "ui.sessionTurn.status.thinkingWithTopic": "Myślenie ? {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Myślenie - {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Zbieranie myśli",
   "ui.sessionTurn.status.consideringNextSteps": "Rozważanie kolejnych kroków",
 
@@ -156,7 +156,6 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Kopiuj błąd",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
-,
   "ui.inlineSandbox.initializing": "Inicjalizacja środowiska widżetu...",
   "ui.inlineSandbox.loadingComponents": "Ładowanie komponentów wizualnych...",
   "ui.inlineSandbox.preparingView": "Przygotowywanie dynamicznego interaktywnego widoku...",

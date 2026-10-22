@@ -157,7 +157,6 @@ export const dict = {
   "ui.toolErrorCard.copyError": "오류 복사",
   "ui.message.duration.seconds": "{{count}}초",
   "ui.message.duration.minutesSeconds": "{{minutes}}분 {{seconds}}초",
-,
   "ui.inlineSandbox.initializing": "위젯 환경을 초기화하는 중...",
   "ui.inlineSandbox.loadingComponents": "시각적 구성 요소를 불러오는 중...",
   "ui.inlineSandbox.preparingView": "동적 인터랙티브 보기를 준비하는 중...",

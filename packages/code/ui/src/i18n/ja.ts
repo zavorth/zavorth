@@ -156,7 +156,6 @@ export const dict = {
   "ui.toolErrorCard.copyError": "エラーをコピー",
   "ui.message.duration.seconds": "{{count}}秒",
   "ui.message.duration.minutesSeconds": "{{minutes}}分 {{seconds}}秒",
-,
   "ui.inlineSandbox.initializing": "ウィジェット環境を初期化中...",
   "ui.inlineSandbox.loadingComponents": "ビジュアルコンポーネントを読み込み中...",
   "ui.inlineSandbox.preparingView": "動的インタラクティブビューを準備中...",

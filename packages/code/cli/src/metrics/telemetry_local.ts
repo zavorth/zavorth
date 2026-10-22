@@ -1,7 +1,7 @@
 import { Effect, Schema, Context, Layer } from "effect"
 import { Bus } from "@/bus"
 import { Flag } from "@/flag/flag"
-import { Client } from "@/storage"
+import { Client } from "@/storage/db"
 import { ModelCall, ToolCall, AgentRequest } from "./event"
 import { json, eq } from "drizzle-orm"
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core"

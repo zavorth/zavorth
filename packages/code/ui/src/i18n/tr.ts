@@ -61,7 +61,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Düzenlemeler yapılıyor",
   "ui.sessionTurn.status.runningCommands": "Komutlar çalıştırılıyor",
   "ui.sessionTurn.status.thinking": "Düşünüyor",
-  "ui.sessionTurn.status.thinkingWithTopic": "Düşünüyor ? {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Düşünüyor - {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Düşünceler toplanıyor",
   "ui.sessionTurn.status.consideringNextSteps": "Sonraki adımlar değerlendiriliyor",
 
@@ -163,7 +163,6 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Hatayı kopyala",
   "ui.message.duration.seconds": "{{count}}sn",
   "ui.message.duration.minutesSeconds": "{{minutes}}dk {{seconds}}sn",
-,
   "ui.inlineSandbox.initializing": "Widget ortamı başlatılıyor...",
   "ui.inlineSandbox.loadingComponents": "Görsel bileşenler yükleniyor...",
   "ui.inlineSandbox.preparingView": "Dinamik etkileşimli görünüm hazırlanıyor...",

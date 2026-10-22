@@ -59,7 +59,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Pravljenje izmjena",
   "ui.sessionTurn.status.runningCommands": "Pokretanje komandi",
   "ui.sessionTurn.status.thinking": "Razmišljanje",
-  "ui.sessionTurn.status.thinkingWithTopic": "Razmišljanje ? {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Razmišljanje - {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Sređivanje misli",
   "ui.sessionTurn.status.consideringNextSteps": "Razmatranje sljedećih koraka",
 
@@ -161,7 +161,6 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Kopiraj grešku",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
-,
   "ui.inlineSandbox.initializing": "Inicijalizacija okruženja widgeta...",
   "ui.inlineSandbox.loadingComponents": "Učitavanje vizuelnih komponenti...",
   "ui.inlineSandbox.preparingView": "Priprema dinamičkog interaktivnog prikaza...",

@@ -41,6 +41,7 @@ export const Info = z
     template: z.promise(z.string()).or(z.string()),
     subtask: z.boolean().optional(),
     hints: z.array(z.string()),
+
   })
   .meta({
     ref: "Command",

@@ -34,6 +34,7 @@ STOP what you are doing and take a DIFFERENT approach:
 Do NOT repeat the same text or action again.
 </system-reminder>`
 
+
 export const RECOVERY_PROMPT_STRONG = `<system-reminder>
 CRITICAL: You are STILL stuck in a loop after a previous recovery attempt.
 

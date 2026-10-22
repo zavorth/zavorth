@@ -362,6 +362,7 @@ describe("voice", () => {
       const speechFrame = new Int16Array(256)
       for (let i = 0; i < 256; i++) {
         speechFrame[i] = Math.floor(Math.sin((2 * Math.PI * 440 * i) / 16000) * 16000)
+
       }
 
       // Feed 1 second of speech (62 frames * 256 samples = ~1s at 16kHz)

@@ -54,6 +54,7 @@ export const claudeCommandDirectories = Effect.fn("ConfigPaths.claudeCommandDire
       ? yield* afs.up({
           targets: [".claude"],
           start: directory,
+
           stop: worktree,
         })
       : []),

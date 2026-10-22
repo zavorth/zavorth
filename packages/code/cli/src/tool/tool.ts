@@ -14,6 +14,7 @@ export interface Metadata {
 export type Context<M extends Metadata = Metadata> = {
   sessionID: SessionID
   messageID: MessageID
+
   agent: string
   actorID?: string
   taskId?: string

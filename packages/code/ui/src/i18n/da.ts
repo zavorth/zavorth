@@ -54,7 +54,7 @@ export const dict = {
   "ui.sessionTurn.status.makingEdits": "Laver ændringer",
   "ui.sessionTurn.status.runningCommands": "Kører kommandoer",
   "ui.sessionTurn.status.thinking": "Tænker",
-  "ui.sessionTurn.status.thinkingWithTopic": "Tænker ? {{topic}}",
+  "ui.sessionTurn.status.thinkingWithTopic": "Tænker - {{topic}}",
   "ui.sessionTurn.status.gatheringThoughts": "Samler tanker",
   "ui.sessionTurn.status.consideringNextSteps": "Overvejer næste skridt",
 
@@ -156,7 +156,6 @@ export const dict = {
   "ui.toolErrorCard.copyError": "Kopier fejl",
   "ui.message.duration.seconds": "{{count}}s",
   "ui.message.duration.minutesSeconds": "{{minutes}}m {{seconds}}s",
-,
   "ui.inlineSandbox.initializing": "Initialiserer widget-miljøet...",
   "ui.inlineSandbox.loadingComponents": "Indlæser visuelle komponenter...",
   "ui.inlineSandbox.preparingView": "Forbereder dynamisk interaktiv visning...",

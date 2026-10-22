@@ -161,7 +161,6 @@ export const dict = {
   "ui.toolErrorCard.copyError": "複製錯誤",
   "ui.message.duration.seconds": "{{count}}秒",
   "ui.message.duration.minutesSeconds": "{{minutes}}分 {{seconds}}秒",
-,
   "ui.inlineSandbox.initializing": "正在初始化元件環境...",
   "ui.inlineSandbox.loadingComponents": "正在載入視覺元件...",
   "ui.inlineSandbox.preparingView": "正在準備動態互動檢視...",

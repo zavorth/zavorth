@@ -115,6 +115,7 @@ export interface Interface {
    *
    * Honors the same gates as the live tick: returns early when not started,
    * killed, or loading.
+
    */
   readonly tickOnce: () => Effect.Effect<void>
 }

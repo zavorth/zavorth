@@ -208,10 +208,11 @@ function renderCandidate(c: Candidate, label: number): string {
     c.toolCalls.length === 0
       ? "(no tool calls — final answer / text only)"
       : c.toolCalls
-          .map((t) => ` ? ${t.toolName}(${JSON.stringify(t.input)})`)
+          .map((t) => `  - ${t.toolName}(${JSON.stringify(t.input)})`)
           .join("\n")
   const reasoning = c.reasoning.trim() ? c.reasoning.trim() : "(no reasoning emitted)"
   const text = c.text.trim() ? c.text.trim() : "(no text emitted)"
+
   return [
     `### Candidate ${label}`,
     `Reasoning:\n${reasoning}`,

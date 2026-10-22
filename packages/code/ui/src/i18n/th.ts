@@ -158,7 +158,6 @@ export const dict = {
   "ui.toolErrorCard.copyError": "คัดลอกข้อผิดพลาด",
   "ui.message.duration.seconds": "{{count}}วิ",
   "ui.message.duration.minutesSeconds": "{{minutes}}นาที {{seconds}}วิ",
-,
   "ui.inlineSandbox.initializing": "กำลังเตรียมสภาพแวดล้อมของวิดเจ็ต...",
   "ui.inlineSandbox.loadingComponents": "กำลังโหลดส่วนประกอบภาพ...",
   "ui.inlineSandbox.preparingView": "กำลังเตรียมมุมมองแบบโต้ตอบแบบไดนามิก...",

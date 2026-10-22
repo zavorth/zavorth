@@ -464,6 +464,7 @@ export const dict = {
   "tui.ritual.streak": "連続 · {{days}} 日",
   "tui.ritual.streak_one": "連続 · 1 日",
   "tui.ritual.enabled": "連続記録を表示",
+
   "tui.ritual.disabled": "連続記録を非表示",
   "tui.command.ritual.streak.title": "連続記録の表示切替",
   "tui.voice.chip_idle": "[ 🎙  音声 ]",

@@ -82,6 +82,7 @@ function migrations(dir: string): Journal {
 }
 
 export const Client = lazy(() => {
+
   log.info("opening database", { path: Path })
 
   const db = init(Path)

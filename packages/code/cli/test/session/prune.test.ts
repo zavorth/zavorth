@@ -354,6 +354,7 @@ describe("SessionPrune.fireCheckpoints writer-failure retry", () => {
         // three fires land before the cap. Enqueue count goes 3→6.
         harness.outcomes.push("failure", "failure", "failure")
         for (let i = 0; i < 3; i++) {
+
           yield* svc.fireCheckpoints({ sessionID: info.id, model, tokens: makeTokens(), promptOps })
           yield* Effect.sleep(100)
         }
