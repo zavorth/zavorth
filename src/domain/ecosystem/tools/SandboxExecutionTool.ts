@@ -195,10 +195,12 @@ export class SandboxExecutionTool extends BaseTool {
     throw new Error(
       policy.allowFallback === true
         ? 'Execution blocked: policy requires MicroVM (Firecracker) isolation with container fallback authorized, ' +
-          'but Docker+gVisor is unavailable on this host as well. Install Firecracker or configure Docker with gVisor.'
+          'but Docker+gVisor is unavailable on this host as well. Governed fix: propose the container box through ' +
+          'system_config (subsystem "sandbox", operation "provision") and install Firecracker for the MicroVM tier.'
         : 'Execution blocked: policy requires MicroVM (Firecracker) isolation and the container downgrade is blocked ' +
           'by default (allowFallback not declared). Install Firecracker, or authorize the fallback explicitly via ' +
-          'ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK.',
+          'ZAVORTH_ALLOW_SANDBOX_ISOLATION_FALLBACK. The container box itself can be provisioned at runtime through ' +
+          'system_config (subsystem "sandbox").',
     );
   }
 
@@ -207,7 +209,10 @@ export class SandboxExecutionTool extends BaseTool {
     if (!dockerStatus.daemonReachable && !dockerStatus.canRun) {
       throw new Error(
         `Sandbox blocked: policy required a Docker container (gVisor), ` +
-        `but the strong runtime is not ready on this host. Detail: ${dockerStatus.detail}`,
+        `but the strong runtime is not ready on this host. Detail: ${dockerStatus.detail} ` +
+        `Governed fix: ask the operator to approve provisioning via system_config ` +
+        `(subsystem "sandbox", operation "provision", language "${language}") — the box is pulled, ` +
+        `probed and receipted at runtime, no manual installation.`,
       );
     }
     return this.dockerSandbox;
