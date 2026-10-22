@@ -89,7 +89,6 @@ import {
   legacyToTier,
   tierToLegacy,
   type LegacyModeSink,
-  type ModeRuntime,
 } from '../../../../../modes/index.js';
 
 type BotGatewayControllerTarget = {
@@ -97,8 +96,6 @@ type BotGatewayControllerTarget = {
   parser: ChannelCommandParser;
   auditLogger: AuditLogger;
   executionGateway: ExecutionGateway;
-  /** The one mode runtime this gateway composes (modes §5.3). */
-  modeRuntime?: ModeRuntime;
   zavorthBridgePreferenceStore: ZavorthBridgePreferenceStore;
   zavorthBridgeControlService: ZavorthBridgeControlService;
   zavorthBridgePromptService: ZavorthBridgePromptService;
@@ -215,7 +212,6 @@ export function initializeBotGatewayControllers(
   modeCommands.attachAuthorityApprovals();
   const modeShadow = new ModeShadowSync(modeRuntime.bus, modeLegacySink, modeDivergenceLog);
   modeShadow.attach();
-  gateway.modeRuntime = modeRuntime;
   gateway.executionGateway.setModeTurnBoundary(
     new ModeTurnBoundaryHook(modeRuntime.switchService, modeDivergenceLog),
   );

@@ -80,6 +80,7 @@ export const TELEGRAM_PRIVATE_BINDINGS: TelegramCommandBinding[] = [
   { command: '/dailyreport', kinds: ['private-only'], description: 'Daily report', execute: async (d, ctx, args) => { await d.opsController.handleDailyReport(ctx, args); return true; } },
   { command: '/profile', kinds: ['private-only'], description: 'Profile management', execute: async (d, ctx, args) => { await d.opsController.handleProfile(ctx, args); return true; } },
   { command: '/operator', kinds: ['private-only'], description: 'Operator mode', execute: async (d, ctx, args) => { await d.opsController.handleOperatorMode(ctx, args); return true; } },
+  { command: '/modes', kinds: ['private-only'], description: 'Unified mode system (state, switch, authority)', execute: async (d, ctx, args) => { await d.opsController.handleOperationalMode(ctx, args); return true; } },
   { command: '/audit', kinds: ['private-only'], description: 'Audit trail', execute: async (d, ctx, args) => { await d.opsController.handleAudit(ctx, args); return true; } },
   { command: '/cleanup', kinds: ['private-only'], description: 'Cleanup workspace files', execute: async (d, ctx) => { await d.securityController.handleCleanup(ctx); return true; } },
   { command: '/clear', kinds: ['private-only'], description: 'Clear session security state', execute: async (d, ctx) => { await d.securityController.handleClear(ctx); return true; } },
