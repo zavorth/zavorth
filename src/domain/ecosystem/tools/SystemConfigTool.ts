@@ -98,7 +98,7 @@ export function computeSemanticDiff(
 export class SystemConfigTool extends BaseTool {
   public readonly name = 'system_config';
   public readonly description =
-    'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM providers & models), "channels" (messaging adapters), and "task_routes".';
+    'Inspects, proposes, and applies configuration changes across system subsystems under the unified governance harness. Subsystems include: "extensions" (dynamic runtime mods, plugins, tools, MCP), "governance" (safety approval posture: balanced, strict, autonomous), "trust" (grants and reputation ledger), "providers" (LLM providers & models), "channels" (runtime channel lifecycle: enable, disable, reload any registered channel plugin — persisted crash-safe, transport swapped at runtime, no restart), and "task_routes".';
 
   public readonly metadata = {
     [TOOL_DECLARATIVE_METADATA_KEY]: {

@@ -1,107 +1,67 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import type {
   SelfConfigDescription,
   SelfConfigSubsystem,
   SelfConfigValidation,
 } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
+import { getChannelPluginRegistry } from '../../../../../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
+import {
+  getChannelPluginHotSwapService,
+  type ChannelPluginHotSwapService,
+} from '../../../../../domain/channels/infrastructure/gateway/ChannelPluginHotSwapService.js';
 import { logger } from '../../../../../logger.js';
 
-export interface ChannelRecord {
-  channelId: string;
-  name: string;
-  enabled: boolean;
-  webhookUrl?: string;
-  tokenConfigured: boolean;
-  metadata?: Record<string, unknown>;
-}
-
 export interface ChannelsConfigSubsystemOptions {
-  readonly persistencePath?: string;
-  readonly initialChannels?: readonly ChannelRecord[];
+  /**
+   * P8/S5: the runtime hot-swap service seam. The default resolves the
+   * composed process singleton; tests inject a stub. Absent service = the
+   * describe view still reads the unified registry (identity truth), but
+   * apply/restore fail closed with a precise error.
+   */
+  readonly hotSwapService?: () => ChannelPluginHotSwapService | null;
 }
 
+/**
+ * ChannelsConfigSubsystem (P8/S5 — delegate form).
+ *
+ * This subsystem is the "channels" surface of system_config. It owns NO
+ * channel state: identity comes from the unified plugin registry, activation
+ * from the declarative catalog on disk (through the hot-swap service, which
+ * persists and revalidates it), and the live-transport view from the
+ * hot-swap wiring. The pre-S5 version kept a stale hardcoded five-channel
+ * map with its own persistence file — a second truth that never reached the
+ * real channels; it is extinct.
+ */
 export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
   public readonly id = 'channels';
   public readonly sensitivity = 'sensitive' as const;
 
-  private readonly persistencePath: string;
-  private channels: Map<string, ChannelRecord> = new Map([
-    [
-      'telegram',
-      {
-        channelId: 'telegram',
-        name: 'Telegram Bot',
-        enabled: true,
-        tokenConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
-      },
-    ],
-    [
-      'discord',
-      {
-        channelId: 'discord',
-        name: 'Discord Gateway',
-        enabled: true,
-        tokenConfigured: Boolean(process.env.DISCORD_BOT_TOKEN),
-      },
-    ],
-    [
-      'whatsapp',
-      {
-        channelId: 'whatsapp',
-        name: 'WhatsApp Cloud / Baileys',
-        enabled: true,
-        tokenConfigured: Boolean(process.env.WHATSAPP_TOKEN),
-      },
-    ],
-    [
-      'web',
-      {
-        channelId: 'web',
-        name: 'Web Realtime Surface',
-        enabled: true,
-        tokenConfigured: true,
-      },
-    ],
-    [
-      'cli',
-      {
-        channelId: 'cli',
-        name: 'Command Line Interface',
-        enabled: true,
-        tokenConfigured: true,
-      },
-    ],
-  ]);
+  private readonly resolveHotSwap: () => ChannelPluginHotSwapService | null;
 
   constructor(options?: ChannelsConfigSubsystemOptions) {
-    this.persistencePath =
-      options?.persistencePath ??
-      path.resolve(process.cwd(), 'data', 'operational-memory', 'selfconfig', 'channels.json');
-
-    if (options?.initialChannels) {
-      for (const c of options.initialChannels) {
-        this.channels.set(c.channelId, { ...c });
-      }
-    }
-
-    this.loadPersistedState();
+    this.resolveHotSwap = options?.hotSwapService ?? getChannelPluginHotSwapService;
   }
 
   public describe(): SelfConfigDescription {
-    const list = Array.from(this.channels.values()).map((c) => ({
-      channelId: c.channelId,
-      name: c.name,
-      enabled: c.enabled,
-      webhookUrl: c.webhookUrl,
-      tokenConfigured: c.tokenConfigured,
+    const hotSwap = this.safeHotSwap();
+    const runningById = new Map(
+      (hotSwap?.listSwappablePlugins() ?? []).map((view) => [view.id, view.running]),
+    );
+    const list = getChannelPluginRegistry().listChannelPlugins().map((registration) => ({
+      channelId: registration.id,
+      name: registration.manifest?.label ?? registration.id,
+      enabled: registration.enabled,
+      primary: registration.primary,
+      configured: registration.configured,
+      running: runningById.get(registration.id) ?? registration.enabled,
     }));
 
     return {
-      summary: 'Configures external communication channels, webhook bindings, and credential states without exposing tokens.',
+      summary:
+        'Runtime channel activation through the declarative plugin catalog: enable/disable any registered channel plugin (persisted crash-safe, transport stopped/started at runtime). Credentials are referenced by env-ref in each plugin manifest; tokens are never stored here.',
       state: {
         totalChannels: list.length,
         enabledChannels: list.filter((c) => c.enabled).length,
+        runningChannels: list.filter((c) => c.running).length,
         channels: list,
       },
       changeSchema: {
@@ -110,28 +70,13 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
         properties: {
           operation: {
             type: 'string',
-            enum: ['set', 'remove', 'enable', 'disable'],
-            description: 'The operation to perform on channel configuration.',
+            enum: ['enable', 'disable', 'reload'],
+            description:
+              'Runtime lifecycle operation through the channel hot-swap service: enable = activate in the declarative catalog + start transport; disable = stop transport + deactivate; reload = cache-busted re-import of the plugin module (code swap, activation untouched).',
           },
           channelId: {
             type: 'string',
-            description: 'Channel identifier (e.g. telegram, discord, whatsapp, slack).',
-          },
-          name: {
-            type: 'string',
-            description: 'Human-readable display name for the channel.',
-          },
-          webhookUrl: {
-            type: 'string',
-            description: 'Webhook endpoint URL for push deliveries.',
-          },
-          enabled: {
-            type: 'boolean',
-            description: 'Whether the channel is active.',
-          },
-          botToken: {
-            type: 'string',
-            description: 'Optional bot token/secret to configure (persisted securely without logging).',
+            description: 'Registered channel plugin id (see state.channels for the live list).',
           },
         },
         additionalProperties: false,
@@ -144,160 +89,101 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
     const operation = typeof change.operation === 'string' ? change.operation.trim() : '';
     const channelId = typeof change.channelId === 'string' ? change.channelId.trim() : '';
 
-    if (!['set', 'remove', 'enable', 'disable'].includes(operation)) {
-      errors.push(`Invalid operation "${operation}". Allowed: set, remove, enable, disable.`);
+    if (operation !== 'enable' && operation !== 'disable' && operation !== 'reload') {
+      errors.push(`Invalid operation "${operation}". Allowed: enable, disable, reload.`);
     }
-
     if (!channelId) {
       errors.push('Field "channelId" is required and cannot be empty.');
-    }
-
-    if (operation === 'set') {
-      if (change.name !== undefined && typeof change.name !== 'string') {
-        errors.push('Field "name" must be a string.');
-      }
-      if (change.webhookUrl !== undefined && typeof change.webhookUrl !== 'string') {
-        errors.push('Field "webhookUrl" must be a string.');
-      }
-      if (change.enabled !== undefined && typeof change.enabled !== 'boolean') {
-        errors.push('Field "enabled" must be a boolean.');
-      }
+    } else if (!getChannelPluginRegistry().resolveChannelPlugin(channelId)) {
+      errors.push(
+        `Channel "${channelId}" is not a registered plugin. Call system_introspect (category "channel") for the live list of registered channel plugins.`,
+      );
     }
 
     return errors.length > 0 ? { ok: false, errors } : { ok: true };
   }
 
-  public apply(change: Record<string, unknown>): Record<string, unknown> {
+  public async apply(change: Record<string, unknown>): Promise<Record<string, unknown>> {
     const validation = this.validate(change);
     if (!validation.ok) {
       throw new Error(`Validation failed: ${validation.errors.join('; ')}`);
     }
 
-    const operation = String(change.operation).trim();
+    const operation = String(change.operation).trim() as 'enable' | 'disable' | 'reload';
     const channelId = String(change.channelId).trim();
+    const hotSwap = this.requireHotSwap();
 
-    if (operation === 'remove') {
-      const existed = this.channels.delete(channelId);
-      this.savePersistedState();
-      return { success: true, channelId, removed: existed };
-    }
+    const result = operation === 'enable'
+      ? await hotSwap.enableChannelPlugin(channelId, { requestedBy: 'system_config' })
+      : operation === 'disable'
+        ? await hotSwap.disableChannelPlugin(channelId, { requestedBy: 'system_config' })
+        : await hotSwap.reloadChannelPlugin(channelId, { requestedBy: 'system_config' });
 
-    if (operation === 'enable' || operation === 'disable') {
-      const current = this.channels.get(channelId);
-      if (!current) {
-        throw new Error(`Channel "${channelId}" not found.`);
-      }
-      current.enabled = operation === 'enable';
-      this.channels.set(channelId, current);
-      this.savePersistedState();
-      return { success: true, channelId, enabled: current.enabled };
-    }
-
-    const current = this.channels.get(channelId) || {
+    logger.info('[ChannelsConfigSubsystem] Channel lifecycle applied through the hot-swap service', {
       channelId,
-      name: channelId,
-      enabled: true,
-      tokenConfigured: false,
-    };
-
-    if (typeof change.name === 'string') {
-      current.name = change.name;
-    }
-    if (typeof change.webhookUrl === 'string') {
-      current.webhookUrl = change.webhookUrl;
-    }
-    if (typeof change.enabled === 'boolean') {
-      current.enabled = change.enabled;
-    }
-    if (typeof change.botToken === 'string' && change.botToken.trim()) {
-      current.tokenConfigured = true;
-      const envKey = `${channelId.toUpperCase()}_BOT_TOKEN`;
-      process.env[envKey] = change.botToken.trim();
-    }
-
-    this.channels.set(channelId, current);
-    this.savePersistedState();
-
-    logger.info('[ChannelsConfigSubsystem] Updated channel configuration', {
-      channelId,
-      enabled: current.enabled,
-      tokenConfigured: current.tokenConfigured,
+      operation,
+      state: result.state,
     });
 
     return {
       success: true,
       channelId,
-      name: current.name,
-      enabled: current.enabled,
-      tokenConfigured: current.tokenConfigured,
+      operation,
+      state: result.state,
+      message: result.message,
+      ...(result.moduleUrl ? { moduleUrl: result.moduleUrl } : {}),
     };
   }
 
   public snapshot(): Record<string, unknown> {
-    const serialized: Record<string, ChannelRecord> = {};
-    for (const [k, v] of this.channels.entries()) {
-      serialized[k] = { ...v };
-    }
-    return serialized;
+    // The activation truth for rollback: the unified registry view of the
+    // declarative catalog (the catalog file on disk is the real store).
+    return {
+      plugins: getChannelPluginRegistry().listChannelPlugins().map((registration) => ({
+        id: registration.id,
+        enabled: registration.enabled,
+      })),
+    };
   }
 
-  public restore(snapshot: Record<string, unknown>): void {
-    this.channels.clear();
-    for (const [k, v] of Object.entries(snapshot)) {
-      if (v && typeof v === 'object') {
-        this.channels.set(k, { ...(v as ChannelRecord) });
+  public async restore(snapshot: Record<string, unknown>): Promise<void> {
+    const plugins = Array.isArray(snapshot.plugins)
+      ? (snapshot.plugins as Array<{ id?: unknown; enabled?: unknown }>)
+      : [];
+    const hotSwap = this.requireHotSwap();
+    for (const entry of plugins) {
+      const id = typeof entry.id === 'string' ? entry.id : '';
+      const enabled = entry.enabled === true;
+      const current = getChannelPluginRegistry().isChannelPluginEnabled(id);
+      if (!id || current === enabled) continue;
+      // Rollback path: flip back through the same runtime service.
+      if (enabled) {
+        await hotSwap.enableChannelPlugin(id, { requestedBy: 'system_config:rollback' });
+      } else {
+        await hotSwap.disableChannelPlugin(id, { requestedBy: 'system_config:rollback' });
       }
     }
-    this.savePersistedState();
   }
 
   public healthcheck(): boolean {
-    return this.channels.size > 0;
+    return getChannelPluginRegistry().listChannelPlugins().length > 0;
   }
 
-  private loadPersistedState(): void {
+  private safeHotSwap(): ChannelPluginHotSwapService | null {
     try {
-      if (!fs.existsSync(this.persistencePath)) {
-        return;
-      }
-      const raw = fs.readFileSync(this.persistencePath, 'utf8');
-      const parsed = JSON.parse(raw) as unknown;
-      if (Array.isArray(parsed)) {
-        for (const item of parsed) {
-          if (item && typeof item === 'object' && typeof item.channelId === 'string') {
-            const existing = this.channels.get(item.channelId);
-            this.channels.set(item.channelId, {
-              ...existing,
-              ...item,
-            });
-          }
-        }
-      }
-    } catch (error: unknown) {
-      logger.warn('[ChannelsConfigSubsystem] Failed to load persisted state', {
-        path: this.persistencePath,
-        error: error instanceof Error ? error.message : String(error),
-      });
+      return this.resolveHotSwap();
+    } catch {
+      return null;
     }
   }
 
-  private savePersistedState(): void {
-    try {
-      fs.mkdirSync(path.dirname(this.persistencePath), { recursive: true });
-      const records = Array.from(this.channels.values()).map((c) => ({
-        channelId: c.channelId,
-        name: c.name,
-        enabled: c.enabled,
-        webhookUrl: c.webhookUrl,
-        tokenConfigured: c.tokenConfigured,
-        metadata: c.metadata,
-      }));
-      fs.writeFileSync(this.persistencePath, JSON.stringify(records, null, 2), 'utf8');
-    } catch (error: unknown) {
-      logger.warn('[ChannelsConfigSubsystem] Failed to save persisted state', {
-        path: this.persistencePath,
-        error: error instanceof Error ? error.message : String(error),
-      });
+  private requireHotSwap(): ChannelPluginHotSwapService {
+    const hotSwap = this.safeHotSwap();
+    if (!hotSwap) {
+      throw new Error(
+        'Channel runtime hot-swap service is not composed; channel activation changes are unavailable in this process (boot the agent runtime first).',
+      );
     }
+    return hotSwap;
   }
 }

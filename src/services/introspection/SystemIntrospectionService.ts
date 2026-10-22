@@ -19,6 +19,8 @@ import { EcosystemExtensionsSubsystem } from '../../domain/governance/infrastruc
 import { ToolHookPipelineService } from '../ToolHookPipelineService.js';
 import { PluginDiscoveryService } from '../PluginDiscoveryService.js';
 import { UiExtensionRegistry } from '../ui-extensions/UiExtensionRegistry.js';
+import { getChannelPluginRegistry } from '../../domain/channels/infrastructure/gateway/ChannelPluginRegistry.js';
+import { getChannelPluginHotSwapService } from '../../domain/channels/infrastructure/gateway/ChannelPluginHotSwapService.js';
 import { config } from '../../config/index.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
@@ -30,17 +32,55 @@ export interface SystemIntrospectionServiceOptions {
   readonly pathPolicy?: SelfModificationPathPolicyService;
   readonly pluginDiscovery?: PluginDiscoveryService;
   readonly projectRoot?: string;
+  /**
+   * P8/S5: live channel-plugin activation state (unified registry + hot-swap
+   * runtime). Injectable seam; the default reader resolves the process-wide
+   * registry and, when composed, the hot-swap service's live-transport view.
+   */
+  readonly channelPluginStateReader?: () => ReadonlyArray<ChannelPluginStateSnapshot>;
+}
+
+/** P8/S5: the unified-registry activation truth for one channel plugin. */
+export interface ChannelPluginStateSnapshot {
+  readonly id: string;
+  readonly label: string;
+  readonly enabled: boolean;
+  readonly primary: boolean;
+  readonly configured: boolean;
+  readonly running: boolean;
+}
+
+/**
+ * P8/S5 default activation reader: the unified plugin registry is the
+ * identity truth; the composed hot-swap service holds the live-transport
+ * view (absent before composition — a configured+enabled plugin is then
+ * nominally serving, which is the honest pre-boot answer).
+ */
+function defaultChannelPluginStateReader(): ReadonlyArray<ChannelPluginStateSnapshot> {
+  const registry = getChannelPluginRegistry();
+  const hotSwap = getChannelPluginHotSwapService();
+  const runningById = new Map(
+    (hotSwap?.listSwappablePlugins() ?? []).map((view) => [view.id, view.running]),
+  );
+  return registry.listChannelPlugins().map((registration) => ({
+    id: registration.id,
+    label: registration.manifest?.label ?? registration.id,
+    enabled: registration.enabled,
+    primary: registration.primary,
+    configured: registration.configured,
+    running: runningById.get(registration.id) ?? registration.enabled,
+  }));
 }
 
 export class SystemIntrospectionService {
   private static instance: SystemIntrospectionService | null = null;
-
   private readonly subsystemRegistry: SubsystemRegistry;
   private readonly channelRegistry: ChannelGatewayRegistry;
   private readonly taskRouteStore: TaskRouteStoreService;
   private readonly pathPolicy: SelfModificationPathPolicyService;
   private readonly pluginDiscovery: PluginDiscoveryService;
   private readonly projectRoot: string;
+  private readonly channelPluginStateReader: () => ReadonlyArray<ChannelPluginStateSnapshot>;
 
   constructor(options: SystemIntrospectionServiceOptions = {}) {
     this.projectRoot = options.projectRoot || process.cwd();
@@ -53,6 +93,7 @@ export class SystemIntrospectionService {
       new PluginDiscoveryService({
         projectRoot: this.projectRoot,
       });
+    this.channelPluginStateReader = options.channelPluginStateReader || defaultChannelPluginStateReader;
   }
 
   public static getInstance(): SystemIntrospectionService {
@@ -64,6 +105,14 @@ export class SystemIntrospectionService {
 
   public static setInstanceForTesting(inst: SystemIntrospectionService | null): void {
     SystemIntrospectionService.instance = inst;
+  }
+  private readChannelPluginStates(): ReadonlyArray<ChannelPluginStateSnapshot> {
+    try {
+      return this.channelPluginStateReader();
+    } catch {
+      // Fail-soft: introspection never breaks because one seam is absent.
+      return [];
+    }
   }
 
   public collectAllResources(): readonly IIntrospectableResource[] {
@@ -91,9 +140,16 @@ export class SystemIntrospectionService {
       });
     }
 
-    // 2. Inspect Channels dynamically
+    // 2. Inspect Channels dynamically (P8/S5: merged with the unified
+    //    plugin-registry activation truth — the agent reads live ground
+    //    truth: which channels are declared, enabled, running, failing).
     try {
+      const pluginStates = this.readChannelPluginStates();
+      const pluginStateById = new Map(pluginStates.map((state) => [state.id, state]));
+      const describedIds = new Set<string>();
+
       for (const desc of this.channelRegistry.listPlatformDescriptors()) {
+        describedIds.add(desc.id);
         let readiness: CapabilityReadinessState = 'operational';
         const missingRequirements: string[] = [];
 
@@ -134,11 +190,24 @@ export class SystemIntrospectionService {
           }
         }
 
+        const pluginState = pluginStateById.get(desc.id) ?? null;
+        // The declarative catalog is the activation authority (P8/S0/S4):
+        // a plugin disabled there serves nothing — report it as such, and
+        // let the more severe of the two states win.
+        if (pluginState && !pluginState.enabled) {
+          readiness = 'disabled_by_policy';
+          missingRequirements.length = 0;
+          missingRequirements.push('Disabled in the declarative channel catalog (enable via channel lifecycle / system_config).');
+        } else if (pluginState && !pluginState.configured && readiness === 'operational') {
+          readiness = 'unconfigured';
+          missingRequirements.push('Plugin reports itself as not configured (missing credentials or bridge).');
+        }
+
         resources.push({
           id: desc.id,
           category: 'channel',
           readiness,
-          summary: desc.label,
+          summary: pluginState?.label || desc.label,
           missingRequirements: missingRequirements.length > 0 ? missingRequirements : undefined,
           configSchema: {
             type: 'object',
@@ -154,6 +223,43 @@ export class SystemIntrospectionService {
             supportsMedia: desc.supportsMedia,
             supportsInteractiveApprovals: desc.supportsInteractiveApprovals,
             modalities: desc.sensory?.modalities ?? [],
+            ...(pluginState
+              ? {
+                  pluginEnabled: pluginState.enabled,
+                  pluginPrimary: pluginState.primary,
+                  pluginConfigured: pluginState.configured,
+                  pluginRunning: pluginState.running,
+                }
+              : {}),
+          },
+        });
+      }
+
+      // P8/S5: plugins registered in the unified registry but absent from
+      // this registry's descriptors (the kit-declared simple family on a
+      // default-constructed channel registry) are still REAL channels — the
+      // agent must see them.
+      for (const state of pluginStates) {
+        if (describedIds.has(state.id)) continue;
+        const readiness: CapabilityReadinessState = state.enabled
+          ? (state.configured ? 'operational' : 'unconfigured')
+          : 'disabled_by_policy';
+        resources.push({
+          id: state.id,
+          category: 'channel',
+          readiness,
+          summary: state.label,
+          missingRequirements: readiness === 'unconfigured'
+            ? ['Plugin reports itself as not configured (missing credentials or bridge).']
+            : readiness === 'disabled_by_policy'
+              ? ['Disabled in the declarative channel catalog (enable via channel lifecycle / system_config).']
+              : undefined,
+          metadata: {
+            pluginEnabled: state.enabled,
+            pluginPrimary: state.primary,
+            pluginConfigured: state.configured,
+            pluginRunning: state.running,
+            transportType: 'webhook-plugin',
           },
         });
       }
