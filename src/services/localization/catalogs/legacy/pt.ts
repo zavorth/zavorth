@@ -1308,49 +1308,49 @@ export const legacy_pt: LegacyCatalogSection = {
     wizard: {
         steps: {
           security: {
-            title: 'Aviso de segurança',
-            detail: 'prévia, aprovação e evidência seguem ativas',
+            title: 'Aviso de seguran├ºa',
+            detail: 'pr├®via, aprova├º├úo e evid├¬ncia seguem ativas',
           },
           existingConfig: {
-            title: 'Configuração existente',
+            title: 'Configura├º├úo existente',
             detailDetected: 'detectada',
-            detailFresh: 'configuração nova',
+            detailFresh: 'configura├º├úo nova',
           },
           setupMode: {
-            title: 'Modo de configuração',
-            detailPreview: 'apenas prévia',
+            title: 'Modo de configura├º├úo',
+            detailPreview: 'apenas pr├®via',
             detailInteractive: 'interativo',
           },
           provider: { title: 'Provedor de modelo', },
           channels: { title: 'Canais', },
           webSearch: {
             title: 'Busca na web',
-            detailNotInspected: 'não inspecionado',
+            detailNotInspected: 'n├úo inspecionado',
           },
           skills: {
             title: 'Status das skills',
-            detail: '{eligible} elegíveis, {missing} faltando',
-            detailNotInspected: 'não inspecionado',
+            detail: '{eligible} eleg├¡veis, {missing} faltando',
+            detailNotInspected: 'n├úo inspecionado',
           },
           hooks: {
-            title: 'Modelos de automação',
+            title: 'Modelos de automa├º├úo',
             detailConfigured: 'configurados',
-            detailLater: 'disponíveis depois',
+            detailLater: 'dispon├¡veis depois',
           },
           gateway: { title: 'Runtime do gateway', },
           controlUi: {
             title: 'ZavorthControl',
-            detailNotInspected: 'não inspecionado',
+            detailNotInspected: 'n├úo inspecionado',
           },
           memory: { title: 'Escopo do Mnemos', },
           trust: {
-            title: 'Modo de confiança',
+            title: 'Modo de confian├ºa',
             detailWarnings: '{count} aviso(s)',
             detailGoverned: 'governado',
           },
           doctor: {
             title: 'Doctor',
-            detail: 'roda depois da configuração',
+            detail: 'roda depois da configura├º├úo',
           },
           hatch: {
             title: 'Agente de hatch',
@@ -1359,26 +1359,195 @@ export const legacy_pt: LegacyCatalogSection = {
         },
         pageTitle: {
           overview: 'Caminho de Comandos',
-          provider: 'Núcleo de Modelo',
+          provider: 'N├║cleo de Modelo',
           channels: 'Ponte de Canais',
           skills: 'Varredura de Habilidades',
           hatch: 'Primeiro Despertar',
         },
         pageIntent: {
-          overview: 'Revise toda a configuração antes que algo seja gravado.',
-          provider: 'Escolha o cérebro do modelo, edite o modelo exato e rode um teste ao vivo.',
-          channels: 'Prepare as superfícies de controle remoto sem enviar mensagens.',
-          skills: 'Verifique a superfície local de ferramentas antes do agente começar.',
-          hatch: 'Inicie a primeira conversa ao vivo quando a configuração estiver boa.',
+          overview: 'Revise toda a configura├º├úo antes que algo seja gravado.',
+          provider: 'Escolha o c├®rebro do modelo, edite o modelo exato e rode um teste ao vivo.',
+          channels: 'Prepare as superf├¡cies de controle remoto sem enviar mensagens.',
+          skills: 'Verifique a superf├¡cie local de ferramentas antes do agente come├ºar.',
+          hatch: 'Inicie a primeira conversa ao vivo quando a configura├º├úo estiver boa.',
         },
         secretLabel: {
           providerSecret: 'provedor',
           searchSecret: 'busca',
           telegramBotToken: 'telegram',
-          telegramAllowedUserIds: 'usuários do telegram',
+          telegramAllowedUserIds: 'usu├írios do telegram',
           discordBotToken: 'discord',
           slackBotToken: 'slack',
           emailSmtpUrl: 'smtp de email',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Segurança',
+          'current-config': 'Configuração atual',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Governança de skills',
+          'model-check': 'Verificação do modelo',
+          'communication-surfaces': 'Superfícies de comunicação',
+          'web-search': 'Busca na web',
+          'ability-readiness': 'Prontidão de habilidades',
+          'runtime-service': 'Serviço de runtime',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Iniciar o agente',
+        },
+        prompt: {
+          accepted: 'Entendo que o Zavorth deve rodar com limites de confiança explícitos. Continuar...',
+          homeChoice: 'Onde o Zavorth deve guardar o home desta instância...',
+          setupMode: 'Modo de configuração',
+          configHandling: 'Como o First Light deve tratar a configuração existente...',
+          skillsGovernanceMode: 'Como o Zavorth deve tratar as skills importadas...',
+          wakeDetectorMode: 'Ativar a configuração da palavra de ativação Echo...',
+          modelChoice: 'Modelo padrão',
+          configureSkills: 'Revisar agora as ferramentas auxiliares opcionais...',
+          memoryMode: 'Modo de memória',
+          vaultScope: 'Escopo da varredura de memória',
+          enableHooks: 'Preparar os modelos de automação... (desativados até você revisá-los e ativá-los)',
+          hatchMode: 'Como você quer iniciar o agente depois da configuração...',
+          selectedModelProvider: 'Provedor de modelo/autenticação',
+          browseAll: 'Mais superfícies de comunicação...',
+          selectedSearchProvider: 'Provedor de busca na web',
+        },
+        cancelled: 'First Light cancelado. Nada foi alterado.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Usar home isolado ao lado deste projeto',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Escolher um caminho de home personalizado', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'recomendado',
+            },
+            safe: {
+              label: 'Seguro',
+              hint: 'aprovações mais restritivas',
+            },
+            advanced: {
+              label: 'Avançado',
+              hint: 'mostrar mais controles depois',
+            },
+            'blank-slate': {
+              label: 'Começo limpo',
+              hint: 'agente mínimo; ative cada capacidade',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Manter os valores atuais',
+              hint: 'recomendado',
+            },
+            review: { label: 'Revisar e atualizar', },
+            reset: {
+              label: 'Zerar antes da configuração',
+              hint: 'prévia até aplicar',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Casual',
+              hint: 'recomendado para uso pessoal; importações rápidas, bloqueios rígidos permanecem',
+            },
+            governed: {
+              label: 'Governado',
+              hint: 'revisão empresarial mais restritiva para risco, licença e auditoria',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Detector local padrão',
+              hint: 'opt-in por sessão; local primeiro; recomendado',
+            },
+            'custom-command': {
+              label: 'Comando de detector personalizado',
+              hint: 'use seu próprio processo local/API',
+            },
+            disabled: {
+              label: 'Manter desligado',
+              hint: 'configure depois com zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Informar o modelo manualmente', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'metadados locais (preferências, aprovações e sinais de uso)',
+              hint: 'recomendado',
+            },
+            'local-summary': {
+              label: 'resumos locais (resumos curtos de projeto/contexto)',
+              hint: 'mais contexto',
+            },
+            off: {
+              label: 'Desligado (não usar Mnemos durante a configuração)',
+              hint: 'sem memória na configuração agora',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Pular por enquanto (não varrer arquivos na configuração)',
+              hint: 'mais seguro',
+            },
+            documents: { label: 'Documentos (varrer documentos do usuário para contexto local)', },
+            downloads: { label: 'Downloads (varrer arquivos baixados para contexto local)', },
+            custom: { label: 'Caminho personalizado (escolha uma pasta manualmente)', },
+            'whole-pc': {
+              label: 'PC inteiro (varredura ampla; sensível)',
+              hint: 'não recomendado',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'a configuração não inicia processos persistentes', },
+            skip: { label: 'Pular por enquanto', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Iniciar no Terminal',
+              hint: 'recomendado',
+            },
+            browser: { label: 'Iniciar no ZavorthControl', },
+            later: { label: 'Iniciar depois', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Mais provedores...', }, },
+          browseAll: {
+            continue: { label: 'Continuar com as superfícies selecionadas', },
+            all: { label: 'Ver todas as superfícies nativas', },
+            none: {
+              label: 'Configurar depois',
+              hint: 'mantenha as superfícies remotas desativadas por enquanto',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'contexto local/modelo',
+              hint: 'recomendado primeiro; sem web externa',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'busca web gerenciada; exige chave',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'chave da API do Google Search',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'busca web da xAI; exige chave',
+            },
+            'more-search': {
+              label: 'Mais provedores de busca...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Pular por enquanto',
+              hint: 'mantém o agente local-first',
+            },
+          },
         },
     },
   },

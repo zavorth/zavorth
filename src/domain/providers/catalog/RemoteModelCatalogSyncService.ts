@@ -17,7 +17,6 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import * as os from 'os';
 import { logger } from '../../../logger.js';
 import { DynamicModelCatalogService, type ProviderDefinition } from './DynamicModelCatalogService.js';
 import type { ModelCatalogSource } from './ModelCatalogSource.js';

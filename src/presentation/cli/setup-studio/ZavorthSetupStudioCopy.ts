@@ -12,6 +12,13 @@
 import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
 import type { LegacySetupStudioTranslations } from '../../../services/localization/contracts/localeServicesContracts.js';
 
+type WizardStepKey = keyof LegacySetupStudioTranslations['wizard']['steps'];
+
+/** Every valid path of one wizard step (the step shapes differ). */
+type SetupStudioWizardStepKey = {
+  [K in WizardStepKey]: `setupStudio.wizard.steps.${K}.${Extract<keyof LegacySetupStudioTranslations['wizard']['steps'][K], string>}`;
+}[WizardStepKey];
+
 export type SetupStudioCopyKey =
   | 'setupStudio.firstLight'
   | 'setupStudio.skillVerification'
@@ -23,7 +30,16 @@ export type SetupStudioCopyKey =
   | `setupStudio.sections.${keyof LegacySetupStudioTranslations['sections']}`
   | `setupStudio.applied.${keyof LegacySetupStudioTranslations['applied']}`
   | `setupStudio.security.${keyof LegacySetupStudioTranslations['security']}`
-  | `setupStudio.hatch.${keyof LegacySetupStudioTranslations['hatch']}`;
+  | `setupStudio.hatch.${keyof LegacySetupStudioTranslations['hatch']}`
+  | SetupStudioWizardStepKey
+  | `setupStudio.wizard.pageTitle.${keyof LegacySetupStudioTranslations['wizard']['pageTitle']}`
+  | `setupStudio.wizard.pageIntent.${keyof LegacySetupStudioTranslations['wizard']['pageIntent']}`
+  | `setupStudio.wizard.secretLabel.${keyof LegacySetupStudioTranslations['wizard']['secretLabel']}`
+  | `setupStudio.wizard.panelTitle.${string}`
+  | `setupStudio.wizard.prompt.${string}`
+  | 'setupStudio.wizard.cancelled'
+  | `setupStudio.wizard.option.${string}.${string}.label`
+  | `setupStudio.wizard.option.${string}.${string}.hint`;
 
 /** Resolves one setup-studio string in the active locale. */
 export function setupStudioCopy(

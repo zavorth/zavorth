@@ -1380,80 +1380,249 @@ export const legacy_en: LegacyCatalogSection = {
       mnemosBroadScope: 'Mnemos may be configured with a broad scope.',
     },
     wizard: {
-      steps: {
-        security: {
-          title: 'Security disclaimer',
-          detail: 'preview, approval and evidence stay enabled',
+        steps: {
+          security: {
+            title: 'Security disclaimer',
+            detail: 'preview, approval and evidence stay enabled',
+          },
+          existingConfig: {
+            title: 'Existing config',
+            detailDetected: 'detected',
+            detailFresh: 'fresh setup',
+          },
+          setupMode: {
+            title: 'Setup mode',
+            detailPreview: 'preview only',
+            detailInteractive: 'interactive',
+          },
+          provider: { title: 'Model provider', },
+          channels: { title: 'Channels', },
+          webSearch: {
+            title: 'Web/search',
+            detailNotInspected: 'not inspected',
+          },
+          skills: {
+            title: 'Skills status',
+            detail: '{eligible} eligible, {missing} missing',
+            detailNotInspected: 'not inspected',
+          },
+          hooks: {
+            title: 'Automation templates',
+            detailConfigured: 'configured',
+            detailLater: 'available later',
+          },
+          gateway: { title: 'Gateway runtime', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'not inspected',
+          },
+          memory: { title: 'Mnemos scope', },
+          trust: {
+            title: 'Trust mode',
+            detailWarnings: '{count} warning(s)',
+            detailGoverned: 'governed',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'runs after setup',
+          },
+          hatch: {
+            title: 'Hatch agent',
+            detail: 'first LLM/tool probe',
+          },
         },
-        existingConfig: {
-          title: 'Existing config',
-          detailDetected: 'detected',
-          detailFresh: 'fresh setup',
+        pageTitle: {
+          overview: 'Command Path',
+          provider: 'Model Core',
+          channels: 'Channel Bridge',
+          skills: 'Ability scan',
+          hatch: 'First Wake',
         },
-        setupMode: {
-          title: 'Setup mode',
-          detailPreview: 'preview only',
-          detailInteractive: 'interactive',
+        pageIntent: {
+          overview: 'Review the whole setup before anything is written.',
+          provider: 'Choose the model brain, edit the exact model, and run a live ping.',
+          channels: 'Prepare remote control surfaces without sending messages.',
+          skills: 'Verify the local tool surface before the agent starts working.',
+          hatch: 'Start the first live conversation once the setup feels right.',
         },
-        provider: { title: 'Model provider' },
-        channels: { title: 'Channels' },
-        webSearch: {
-          title: 'Web/search',
-          detailNotInspected: 'not inspected',
+        secretLabel: {
+          providerSecret: 'provider',
+          searchSecret: 'search',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'tg users',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'email smtp',
         },
-        skills: {
-          title: 'Skills status',
-          detail: '{eligible} eligible, {missing} missing',
-          detailNotInspected: 'not inspected',
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Security',
+          'current-config': 'Current config',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Skill governance',
+          'model-check': 'Model check',
+          'communication-surfaces': 'Communication surfaces',
+          'web-search': 'Web search',
+          'ability-readiness': 'Ability readiness',
+          'runtime-service': 'Runtime service',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Start the agent',
         },
-        hooks: {
-          title: 'Automation templates',
-          detailConfigured: 'configured',
-          detailLater: 'available later',
+        prompt: {
+          accepted: 'I understand Zavorth should run with explicit trust boundaries. Continue...',
+          homeChoice: 'Where should Zavorth store this instance home...',
+          setupMode: 'Setup mode',
+          configHandling: 'How should First Light handle existing config...',
+          skillsGovernanceMode: 'How should Zavorth handle imported skills...',
+          wakeDetectorMode: 'Enable Echo wake word setup...',
+          modelChoice: 'Default model',
+          configureSkills: 'Review optional tool helpers now...',
+          memoryMode: 'Memory mode',
+          vaultScope: 'Memory scan scope',
+          enableHooks: 'Prepare automation templates... (disabled until you review and enable them)',
+          hatchMode: 'How do you want to start your agent after setup...',
+          selectedModelProvider: 'Model/auth provider',
+          browseAll: 'More communication surfaces...',
+          selectedSearchProvider: 'Web/search provider',
         },
-        gateway: { title: 'Gateway runtime' },
-        controlUi: {
-          title: 'ZavorthControl',
-          detailNotInspected: 'not inspected',
+        cancelled: 'First Light cancelled. Nothing was changed.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Use isolated home beside this project',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Choose a custom home path', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'recommended',
+            },
+            safe: {
+              label: 'Safe',
+              hint: 'stricter approvals',
+            },
+            advanced: {
+              label: 'Advanced',
+              hint: 'show more controls later',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'minimal agent; opt in to each capability',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Keep current values',
+              hint: 'recommended',
+            },
+            review: { label: 'Review and update', },
+            reset: {
+              label: 'Reset before setup',
+              hint: 'preview until apply',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Casual',
+              hint: 'recommended for personal use; fast imports, hard blockers remain',
+            },
+            governed: {
+              label: 'Governed',
+              hint: 'stricter enterprise review for risk, license and audit',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Default local detector',
+              hint: 'opt-in per session; local first; recommended',
+            },
+            'custom-command': {
+              label: 'Custom detector command',
+              hint: 'use your own local/API bridge process',
+            },
+            disabled: {
+              label: 'Keep off',
+              hint: 'configure later with zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Enter model manually', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'local metadata (preferences, approvals and usage signals)',
+              hint: 'recommended',
+            },
+            'local-summary': {
+              label: 'local summaries (short project/context summaries)',
+              hint: 'more context',
+            },
+            off: {
+              label: 'Off (do not use Mnemos during setup)',
+              hint: 'no memory setup now',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Skip for now (do not scan files during setup)',
+              hint: 'safest',
+            },
+            documents: { label: 'Documents (scan user documents for local context)', },
+            downloads: { label: 'Downloads (scan downloaded files for local context)', },
+            custom: { label: 'Custom path (choose one folder manually)', },
+            'whole-pc': {
+              label: 'Whole PC (broad scan; sensitive)',
+              hint: 'not recommended',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'setup will not start persistent processes', },
+            skip: { label: 'Skip for now', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Hatch in Terminal',
+              hint: 'recommended',
+            },
+            browser: { label: 'Hatch in ZavorthControl', },
+            later: { label: 'Hatch later', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'More providers...', }, },
+          browseAll: {
+            continue: { label: 'Continue with selected surfaces', },
+            all: { label: 'Browse all native surfaces', },
+            none: {
+              label: 'Configure later',
+              hint: 'keep remote surfaces disabled for now',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'local/model context',
+              hint: 'recommended first; no external web',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'managed web search; requires key',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API key',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI web search; requires key',
+            },
+            'more-search': {
+              label: 'More search providers...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Skip for now',
+              hint: 'keep the agent local-first',
+            },
+          },
         },
-        memory: { title: 'Mnemos scope' },
-        trust: {
-          title: 'Trust mode',
-          detailWarnings: '{count} warning(s)',
-          detailGoverned: 'governed',
-        },
-        doctor: {
-          title: 'Doctor',
-          detail: 'runs after setup',
-        },
-        hatch: {
-          title: 'Hatch agent',
-          detail: 'first LLM/tool probe',
-        },
-      },
-      pageTitle: {
-        overview: 'Command Path',
-        provider: 'Model Core',
-        channels: 'Channel Bridge',
-        skills: 'Ability scan',
-        hatch: 'First Wake',
-      },
-      pageIntent: {
-        overview: 'Review the whole setup before anything is written.',
-        provider: 'Choose the model brain, edit the exact model, and run a live ping.',
-        channels: 'Prepare remote control surfaces without sending messages.',
-        skills: 'Verify the local tool surface before the agent starts working.',
-        hatch: 'Start the first live conversation once the setup feels right.',
-      },
-      secretLabel: {
-        providerSecret: 'provider',
-        searchSecret: 'search',
-        telegramBotToken: 'telegram',
-        telegramAllowedUserIds: 'tg users',
-        discordBotToken: 'discord',
-        slackBotToken: 'slack',
-        emailSmtpUrl: 'email smtp',
-      },
     },
     sections: {
       securityWarning: 'Security warning',

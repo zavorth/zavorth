@@ -368,6 +368,18 @@ export interface LegacySetupStudioTranslations {
       slackBotToken: string;
       emailSmtpUrl: string;
     };
+    /** Panel titles of the interactive wizard. */
+    panelTitle: Record<string, string>;
+    /** One prompt per named step of the interactive wizard. */
+    prompt: Record<string, string>;
+    /** Copy shown when the operator leaves the wizard. */
+    cancelled: string;
+    /**
+     * Option labels and hints of the interactive wizard, per step. The
+     * options are data (one entry per choice), so the shape is open; the code
+     * reaches them through the typed key union.
+     */
+    option: Record<string, Record<string, { label?: string; hint?: string }>>;
   };
   sections: {
     securityWarning: string;
