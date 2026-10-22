@@ -274,6 +274,7 @@
     "test:quick": "node --experimental-vm-modules node_modules/jest/bin/jest.js --maxWorkers=50% --passWithNoTests --bail=1",
     "test:safe": "node --max-old-space-size=4096 --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --no-coverage",
     "test:smoke:flows": "node scripts/smoke-suite.mjs",
+  "test:docker:smoke": "node scripts/zavorth-docker-smoke.mjs",
     "test:target": "node --max-old-space-size=8192 node_modules/jest/bin/jest.js",
     "test:trust": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/services/trust/",
     "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testPathPattern=tests/(unit|services|domain)",

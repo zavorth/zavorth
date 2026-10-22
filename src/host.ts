@@ -24,7 +24,13 @@ import {
 
 const DEFAULT_WORKER_EXTENSION = path.extname(__filename) === '.ts' ? '.ts' : '.js';
 const DEFAULT_WORKER_SCRIPT = path.resolve(__dirname, `index${DEFAULT_WORKER_EXTENSION}`);
-const DEFAULT_BACKUPS_DIR = path.resolve(__dirname, '..', 'data', 'self-heal', 'backups');
+// P8/S6 (born-in-Docker): the backups live under the PERSISTENT data root,
+// never beside the compiled output. Resolving from __dirname put them at
+// dist/data/... in compiled runs — unwritable under a read-only container
+// rootfs and invisible to the /data volume. projectRoot (cwd in production
+// containers) keeps source runs and compiled runs on the same truth.
+const HOST_DATA_ROOT = path.resolve(config.projectRoot || process.cwd(), 'data');
+const DEFAULT_BACKUPS_DIR = path.resolve(HOST_DATA_ROOT, 'self-heal', 'backups');
 const DEFAULT_MANIFEST_PATH = path.resolve(DEFAULT_BACKUPS_DIR, 'manifest.json');
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 60_000;
 const DEFAULT_HEARTBEAT_MISS_LIMIT = 3;

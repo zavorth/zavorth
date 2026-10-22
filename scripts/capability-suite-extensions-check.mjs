@@ -94,7 +94,7 @@ function checkArtifacts() {
     'examples/extensions/hello-ecosystem/plugin.json',
     'examples/extensions/hello-ecosystem/index.js',
     'deploy/docker-compose.prod.yml',
-    'deploy/production.Dockerfile',
+    'Dockerfile',
     'deploy/README.md',
     'ops/recovery/DisasterRecoveryPlan.md',
     'ops/production/host-hardening.sh',

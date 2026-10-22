@@ -1,0 +1,42 @@
+# Zavorth — SIBLING SANDBOX BOXES, OPT-IN OVERRIDE (P8/S6 "caixinhas irmãs").
+#
+# Usage (explicit, never default):
+#   docker compose \
+#     -f deploy/docker-compose.prod.yml \
+#     -f deploy/docker-compose.sandbox.yml \
+#     up
+#
+# What this adds on top of the hardened production compose:
+#   - the HOST Docker socket (/var/run/docker.sock) mounted into the runtime,
+#     so the governed sandbox executor (S7/S8 provider sandboxes, subagent
+#     boxes) can spawn SIBLING containers through the host daemon;
+#   - the docker group added to the non-root runtime user (group_add keeps
+#     USER zavorth — root is never restored);
+#   - an isolated bridge network for the sibling boxes (zavorth_sandbox_net)
+#     so spawned boxes never share the default bridge with other stacks.
+#
+# SECURITY TRUTH (read before enabling): the Docker socket is ROOT-EQUIVALENT
+# on the host. Mounting it means a compromised agent can control every
+# container on the host. That is exactly why it lives in this opt-in file,
+# gated by an explicit operator decision, and never in the default compose.
+
+services:
+  zavorth:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Non-root stays: the socket group grants ONLY socket access.
+    group_add:
+      - "${DOCKER_GID:-999}"
+    environment:
+      # The sandbox executor resolves the daemon explicitly; the mounted
+      # socket is the only path in (no TCP daemon exposure).
+      DOCKER_HOST: unix:///var/run/docker.sock
+      ZAVORTH_SANDBOX_SIBLINGS_ENABLED: "1"
+    networks:
+      - default
+      - sandbox_siblings
+
+networks:
+  sandbox_siblings:
+    driver: bridge
+    internal: false
