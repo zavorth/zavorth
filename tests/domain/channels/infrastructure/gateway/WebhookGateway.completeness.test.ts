@@ -1,9 +1,10 @@
 import { GatewayEventBus } from '../../../../../src/gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager';
-import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/MatrixGateway';
+import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/registerChannelGateways';
 import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory';
 import path from 'node:path';
 import os from 'node:os';
+import './helpers/loadAllChannelPlugins.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -67,11 +68,11 @@ describe('WebhookGateway shared completeness bar', () => {
     expect(gateway.continuitySessionKey('u1', 's1')).toBe('matrix:u1:s1');
   });
 
-  it('factory createFromId returns gateways with completeness for all ids', () => {
+  it('factory createGateway returns gateways with completeness for all ids', () => {
     const policyManager = openPolicyManager();
     jest.spyOn(policyManager, 'verifyAccess').mockResolvedValue(true);
     for (const id of ChannelGatewayFactory.listSupportedChannelIds()) {
-      const gateway = ChannelGatewayFactory.createFromId(id, {
+      const gateway = ChannelGatewayFactory.createGateway(id, {
         eventBus: new GatewayEventBus(),
         policyManager,
       });

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ChannelGatewayFactory } from '../../../../../src/gateways/ChannelGatewayFactory.js';
 import { config } from '../../../../../src/config/index.js';
+import './helpers/loadAllChannelPlugins.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -18,7 +19,7 @@ describe('WebhookGatewaysRealImplementation', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-test-${channelId}-`));
     tmpDirs.push(root);
 
-    return ChannelGatewayFactory.createFromId(channelId, {
+    return ChannelGatewayFactory.createGateway(channelId, {
       eventBus: asPartial({ emit: jest.fn() }),
       policyManager: asPartial({ verifyAccess: jest.fn(async () => true) }),
       outboxDir: path.join(root, 'outbox'),

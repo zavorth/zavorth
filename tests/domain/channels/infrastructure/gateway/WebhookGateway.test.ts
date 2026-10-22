@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { config } from '../../../../../src/config/index.js';
-import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/MatrixGateway.js';
+import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/registerChannelGateways.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

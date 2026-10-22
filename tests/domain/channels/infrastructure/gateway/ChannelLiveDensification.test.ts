@@ -5,7 +5,7 @@ import { SlackGateway } from '../../../../../src/domain/channels/infrastructure/
 import { WhatsAppGateway } from '../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppGateway';
 import { SignalGateway } from '../../../../../src/domain/channels/infrastructure/plugins/signal/SignalGateway';
 import { TeamsGateway } from '../../../../../src/domain/channels/infrastructure/plugins/teams/TeamsGateway';
-import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/MatrixGateway';
+import { MatrixGateway } from '../../../../../src/domain/channels/infrastructure/plugins/simple/registerChannelGateways';
 import { applyLiveGatewayWebhookCompat } from '../../../../../src/gateways/liveGatewayWebhookCompat';
 import { config } from '../../../../../src/config/index';
 import path from 'node:path';

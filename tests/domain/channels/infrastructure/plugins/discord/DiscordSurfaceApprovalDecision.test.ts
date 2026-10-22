@@ -12,7 +12,7 @@ import {
 } from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordChannel.js';
 // Conformance fixture: this Discord-subject suite also proves the CENTRAL
 // numbered-approval ingress through a real simple-family gateway.
-import { MatrixGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/simple/MatrixGateway.js';
+import { MatrixGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/simple/registerChannelGateways.js';
 import type { LogRepository } from '../../../../../../src/storage/LogRepository.js';
 import {
   registerPendingSurfaceApproval,

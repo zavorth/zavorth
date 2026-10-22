@@ -229,7 +229,7 @@ describe('Channel live API integration (all factory channels)', () => {
       });
 
       try {
-        const gateway = ChannelGatewayFactory.createFromId(id, {
+        const gateway = ChannelGatewayFactory.createGateway(id, {
           eventBus: new GatewayEventBus(),
           policyManager: openPolicy(),
           fetchImpl: asPartial(fetchImpl),
@@ -284,7 +284,7 @@ describe('Channel live API integration (all factory channels)', () => {
   it('email densified path queues without raw SMTP network', async () => {
     const restore = injectCredentials('email');
     try {
-      const gateway = ChannelGatewayFactory.createFromId('email', {
+      const gateway = ChannelGatewayFactory.createGateway('email', {
         eventBus: new GatewayEventBus(),
         policyManager: openPolicy(),
         fetchImpl: asPartial(jest.fn(async () => new Response('should-not-be-called', { status: 500 }))),

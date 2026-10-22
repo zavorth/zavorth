@@ -39,6 +39,8 @@ export interface WebhookChannelDefinition {
   label: string;
   /** Optional manifest credential (a reference to the env var that holds it). */
   envRef?: string;
+  /** Full credential list override (env-ref references only). */
+  credentials?: Array<{ name: string; envRef: string; required: boolean }>;
   /** Optional credential display name (defaults to 'webhook'). */
   credentialName?: string;
   /** Honest capability overrides; webhook archetype defaults apply. */
@@ -48,6 +50,8 @@ export interface WebhookChannelDefinition {
     mediaAttachments?: boolean;
   };
   maxMessageLength?: number;
+  /** The channel's transport mode (defaults to 'webhook'). */
+  mode?: WebhookGatewayMode;
   /** The channel's configuration predicate (its own config source). */
   isConfigured: () => boolean;
   /** The channel's outbox directory resolver (its own config source). */
@@ -79,7 +83,7 @@ export function defineWebhookChannel(definition: WebhookChannelDefinition): Defi
     public readonly id = id;
     public readonly name = definition.label;
     public readonly type = 'async' as const;
-    public readonly mode: WebhookGatewayMode = 'webhook';
+    public readonly mode: WebhookGatewayMode = definition.mode ?? 'webhook';
 
     constructor(options: WebhookGatewayOptions) {
       super({
@@ -95,7 +99,9 @@ export function defineWebhookChannel(definition: WebhookChannelDefinition): Defi
         ...this.buildDefaultDescribe(),
         webhookPath: `/api/webhooks/${id}`,
         doctorCommand: `/channels doctor ${id}`,
-        operatorNextStep: configured ? definition.readyHint : definition.setupHint,
+        operatorNextStep: configured
+          ? (definition.readyHint ?? `${definition.label} configured. Ready to send messages.`)
+          : (definition.setupHint ?? `Configure the ${definition.label} credentials to enable.`),
       };
     }
 
@@ -147,17 +153,19 @@ export function defineWebhookChannel(definition: WebhookChannelDefinition): Defi
         sessionManagement: false,
       },
       ...(definition.maxMessageLength ? { limits: { maxMessageLength: definition.maxMessageLength } } : {}),
-      ...(definition.envRef
-        ? {
-            credentials: [
-              {
-                name: definition.credentialName ?? 'webhook',
-                envRef: definition.envRef,
-                required: true,
-              },
-            ],
-          }
-        : {}),
+      ...(definition.credentials && definition.credentials.length
+        ? { credentials: definition.credentials }
+        : definition.envRef
+          ? {
+              credentials: [
+                {
+                  name: definition.credentialName ?? 'webhook',
+                  envRef: definition.envRef,
+                  required: true,
+                },
+              ],
+            }
+          : {}),
     },
     module: {
       createGateway: (options) => new GeneratedWebhookGateway(options as WebhookGatewayOptions),

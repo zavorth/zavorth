@@ -6,23 +6,24 @@ export * from './signal/SignalChannelAdapter.js';
 export * from './slack/SlackChannelAdapter.js';
 export * from './teams/TeamsChannelAdapter.js';
 export * from './whatsapp/WhatsAppChannelAdapter.js';
-export * from './simple/ClickClackGateway.js';
-export * from './simple/FeishuGateway.js';
-export * from './simple/GoogleChatGateway.js';
-export * from './simple/GoogleMeetGateway.js';
-export * from './simple/HomeAssistantGateway.js';
-export * from './simple/IrcGateway.js';
-export * from './simple/LineGateway.js';
-export * from './simple/MatrixGateway.js';
 export { MattermostGateway } from './simple/registerChannelGateways.js';
-export * from './simple/NextcloudTalkGateway.js';
-export * from './simple/NostrGateway.js';
-export * from './simple/QQGateway.js';
-export * from './simple/SmsGateway.js';
-export * from './simple/SynologyChatGateway.js';
-export * from './simple/TwitchGateway.js';
-export * from './simple/VoiceCallGateway.js';
-export * from './simple/WeComGateway.js';
-export * from './simple/WeixinGateway.js';
-export * from './simple/YuanbaoGateway.js';
-export * from './simple/ZaloGateway.js';
+export {
+  MatrixGateway,
+  LineGateway,
+  GoogleChatGateway,
+  FeishuGateway,
+  IrcGateway,
+  QQGateway,
+  ZaloGateway,
+  WeComGateway,
+  WeixinGateway,
+  YuanbaoGateway,
+  SmsGateway,
+  HomeAssistantGateway,
+  VoiceCallGateway,
+  GoogleMeetGateway,
+  TwitchGateway,
+  NextcloudTalkGateway,
+  SynologyChatGateway,
+  ClickClackGateway,
+  NostrGateway,} from './simple/registerChannelGateways.js';
