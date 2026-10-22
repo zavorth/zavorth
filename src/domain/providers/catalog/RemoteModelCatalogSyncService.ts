@@ -150,6 +150,14 @@ export class RemoteModelCatalogSyncService {
   }
 
   private writeCache(cachePath: string, providers: Map<string, ProviderDefinition>): void {
+    if (providers.size === 0) {
+      // A refresh that produced nothing must never wipe the cache that is
+      // already on disk: an empty catalog is a failure, not a state.
+      logger.warn('[RemoteModelCatalogSync] Refusing to write an empty catalog; keeping the existing cache.', {
+        cachePath,
+      });
+      return;
+    }
     fs.mkdirSync(path.dirname(cachePath), { recursive: true });
     const payload: Record<string, ProviderDefinition> = {};
     for (const [id, definition] of providers) {

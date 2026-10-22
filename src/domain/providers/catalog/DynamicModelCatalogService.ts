@@ -197,25 +197,26 @@ export class DynamicModelCatalogService {
    * catalog comes from.
    */
   static ensureFreshCatalog(
-    options: { force?: boolean; source: ModelCatalogSource },
+    options: { force?: boolean; source: ModelCatalogSource; cachePath?: string },
   ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
     if (options.force) {
       const pending = this.freshCatalogInFlight;
       const settled = pending ? pending.then(() => undefined, () => undefined) : Promise.resolve();
-      return settled.then(() => this.runExclusiveCatalogSync(options.source, true));
+      return settled.then(() => this.runExclusiveCatalogSync(options.source, true, options.cachePath));
     }
     if (this.freshCatalogInFlight) {
       return this.freshCatalogInFlight;
     }
-    return this.runExclusiveCatalogSync(options.source, false);
+    return this.runExclusiveCatalogSync(options.source, false, options.cachePath);
   }
 
   /** Runs one sync while holding the in-flight slot, so callers coalesce. */
   private static runExclusiveCatalogSync(
     source: ModelCatalogSource,
     force: boolean,
+    cachePath?: string,
   ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
-    const inFlight = this.runCatalogSync(source, force);
+    const inFlight = this.runCatalogSync(source, force, cachePath);
     this.freshCatalogInFlight = inFlight;
     const releaseSlot = (): void => {
       if (this.freshCatalogInFlight === inFlight) {
@@ -230,10 +231,11 @@ export class DynamicModelCatalogService {
   private static async runCatalogSync(
     source: ModelCatalogSource,
     force: boolean,
+    cachePath?: string,
   ): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
     try {
       const { RemoteModelCatalogSyncService } = await import('./RemoteModelCatalogSyncService.js');
-      const sync = new RemoteModelCatalogSyncService({ source });
+      const sync = new RemoteModelCatalogSyncService({ source, cachePath });
       const result = await sync.sync({ force });
       return {
         status: result.status,

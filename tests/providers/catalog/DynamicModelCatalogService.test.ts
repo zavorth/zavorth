@@ -1,4 +1,7 @@
 import { describe, it, expect } from '@jest/globals';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { DynamicModelCatalogService } from '../../../src/domain/providers/catalog/DynamicModelCatalogService.js';
 import { DynamicCostEstimator } from '../../../src/services/pricing/DynamicCostEstimator.js';
 
@@ -72,15 +75,21 @@ describe('DynamicModelCatalogService', () => {
   });
 
   it('should share one in-flight ensureFreshCatalog across concurrent callers', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-catalog-'));
+    const cachePath = path.join(dir, 'models.json');
     const source: ModelCatalogSource = {
       id: 'test-source',
       fetchCatalog: async () => ({ providers: new Map(), modelCount: 0 }),
     };
-    const a = DynamicModelCatalogService.ensureFreshCatalog({ source });
-    const b = DynamicModelCatalogService.ensureFreshCatalog({ source });
-    expect(a).toBe(b);
-    const [ra, rb] = await Promise.all([a, b]);
-    expect(ra).toEqual(rb);
-    expect(['fresh', 'synced', 'failed']).toContain(ra.status);
+    try {
+      const a = DynamicModelCatalogService.ensureFreshCatalog({ source, cachePath });
+      const b = DynamicModelCatalogService.ensureFreshCatalog({ source, cachePath });
+      expect(a).toBe(b);
+      const [ra, rb] = await Promise.all([a, b]);
+      expect(ra).toEqual(rb);
+      expect(['fresh', 'synced', 'failed']).toContain(ra.status);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
