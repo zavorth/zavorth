@@ -14,7 +14,10 @@
         "description": "Output help in JSON format",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "version",
@@ -31,7 +34,10 @@
         "description": "Output version in JSON format",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "status",
@@ -48,7 +54,10 @@
         "description": "Output status in JSON format",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "doctor",
@@ -64,7 +73,10 @@
         "description": "Output diagnostics in JSON format",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "commands",
@@ -81,7 +93,10 @@
         "description": "Output command catalog in machine-readable JSON schema format",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "providers",
@@ -127,7 +142,16 @@
         "description": "Check readiness and resume diagnostics",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [
+      "list",
+      "add",
+      "doctor",
+      "author",
+      "secret"
+    ],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "package",
@@ -163,7 +187,10 @@
         "description": "Emit machine-readable JSON (search)",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "channels",
@@ -184,7 +211,10 @@
         "description": "Apply configuration changes",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "connect",
@@ -213,7 +243,10 @@
         "description": "Test connection immediately",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "locale",
@@ -240,7 +273,10 @@
         "description": "Target user ID",
         "valueType": "string"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "completions",
@@ -266,7 +302,10 @@
         "description": "Confirm installation without prompting",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "setup",
@@ -297,7 +336,10 @@
         "description": "Run interactive wizard",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "chat",
@@ -321,7 +363,10 @@
         "description": "Attach or resume a specific session ID",
         "valueType": "string"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "attach",
@@ -335,7 +380,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "skin",
@@ -352,7 +400,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "actions",
@@ -366,7 +417,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "atlas",
@@ -380,7 +434,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "autonomy",
@@ -394,7 +451,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "background",
@@ -408,7 +468,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "backup",
@@ -422,7 +485,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "board",
@@ -438,7 +504,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "certify",
@@ -452,7 +521,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "commitments",
@@ -466,7 +538,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "config",
@@ -480,7 +555,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "cron",
@@ -494,7 +572,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "daily",
@@ -508,7 +589,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "daemon",
@@ -522,7 +606,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "deploy",
@@ -536,7 +623,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "devices",
@@ -550,7 +640,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "directory",
@@ -564,7 +657,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "dns",
@@ -578,7 +674,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "docs",
@@ -592,7 +691,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "exec-policy",
@@ -606,7 +708,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "health",
@@ -620,7 +725,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "goals",
@@ -634,7 +742,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "hooks",
@@ -648,7 +759,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "host",
@@ -662,7 +776,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "infer",
@@ -676,7 +793,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "mcp",
@@ -690,7 +810,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "memory",
@@ -706,7 +829,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "message",
@@ -720,7 +846,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "mnemos",
@@ -734,7 +863,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "workflows",
@@ -750,7 +882,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "learn",
@@ -764,7 +899,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "tools",
@@ -778,7 +916,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "gateway",
@@ -792,7 +933,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "node",
@@ -806,7 +950,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "nodes",
@@ -820,7 +967,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "pairing",
@@ -834,7 +984,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "plugins",
@@ -850,7 +1003,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "proxy",
@@ -864,7 +1020,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "qr",
@@ -878,7 +1037,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "reset",
@@ -892,7 +1054,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "sandbox",
@@ -906,7 +1071,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "satellite",
@@ -920,7 +1088,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "state",
@@ -934,7 +1105,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "secrets",
@@ -948,7 +1122,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "sessions",
@@ -962,7 +1139,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "skills",
@@ -978,7 +1158,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "system",
@@ -992,7 +1175,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "swarm",
@@ -1006,7 +1192,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "tasks",
@@ -1022,21 +1211,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
-  },
-  {
-    "id": "uninstall",
-    "aliases": [],
-    "summary": "Cleanly uninstall and de-register services",
-    "category": "system",
-    "jsonCapable": true,
-    "flags": [
-      {
-        "name": "json",
-        "description": "Machine-readable output",
-        "valueType": "boolean"
-      }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "webhooks",
@@ -1050,7 +1228,10 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   },
   {
     "id": "xai",
@@ -1064,6 +1245,68 @@
         "description": "Machine-readable output",
         "valueType": "boolean"
       }
-    ]
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
+  },
+  {
+    "id": "widget",
+    "aliases": [],
+    "summary": "Scaffold PrismUI HTML/CSS/JS widgets.",
+    "category": "operations",
+    "jsonCapable": false,
+    "flags": [
+      {
+        "name": "name",
+        "description": "Widget name identifier",
+        "valueType": "string"
+      },
+      {
+        "name": "template",
+        "description": "Prism template ID",
+        "valueType": "string"
+      },
+      {
+        "name": "output",
+        "description": "Output directory",
+        "valueType": "string"
+      },
+      {
+        "name": "global",
+        "description": "Scaffold into canvas templates",
+        "valueType": "boolean"
+      }
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
+  },
+  {
+    "id": "prompt",
+    "aliases": [],
+    "summary": "Generate PrismUI system prompts and template guidelines.",
+    "category": "operations",
+    "jsonCapable": true,
+    "flags": [
+      {
+        "name": "output",
+        "description": "Output markdown or json file",
+        "valueType": "string"
+      },
+      {
+        "name": "templates",
+        "description": "Filter templates (comma-separated)",
+        "valueType": "string"
+      },
+      {
+        "name": "format",
+        "description": "Format (markdown | json)",
+        "valueType": "string"
+      }
+    ],
+    "subcommands": [],
+    "riskLevel": "safe_mutation",
+    "requiresApproval": false
   }
 ]
