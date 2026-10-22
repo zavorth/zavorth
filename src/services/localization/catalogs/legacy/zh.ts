@@ -45,6 +45,11 @@ export const legacy_zh: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] {modality} 无法故障转移（{reason}；已考虑: {considered}）。',
       fabricRoutingAdvisory: '[{seq}] 路由提示: {note}。',
       fabricRetryIn: '，{seconds} 秒后重试',
+      catalogLine: '目录缓存: {state} (版本 {version}, 存在时长 {age}h)',
+      catalogCurrent: '最新',
+      catalogStale: '过期',
+      catalogMissing: '缺失',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -512,6 +517,346 @@ export const legacy_zh: LegacyCatalogSection = {
       apiKeyTooShort: '{key} 看起来太短了。',
       telegramMissingAllowlist: 'Telegram 已有令牌，但缺少允许用户名单。',
       mnemosBroadScope: 'Mnemos 的作用范围可能配置得过于宽泛。',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: '安全提示',
+            detail: '预览、审批和证据保持启用',
+          },
+          existingConfig: {
+            title: '现有配置',
+            detailDetected: '已检测',
+            detailFresh: '全新设置',
+          },
+          setupMode: {
+            title: '设置模式',
+            detailPreview: '仅预览',
+            detailInteractive: '交互式',
+          },
+          provider: { title: '模型供应商', },
+          channels: { title: '渠道', },
+          webSearch: {
+            title: '网络/搜索',
+            detailNotInspected: '未检查',
+          },
+          skills: {
+            title: '技能状态',
+            detail: '可用 {eligible}，缺失 {missing}',
+            detailNotInspected: '未检查',
+          },
+          hooks: {
+            title: '自动化模板',
+            detailConfigured: '已配置',
+            detailLater: '稍后可用',
+          },
+          gateway: { title: '网关运行时', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: '未检查',
+          },
+          memory: { title: 'Mnemos 范围', },
+          trust: {
+            title: '信任模式',
+            detailWarnings: '警告 {count} 项',
+            detailGoverned: '受治理',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: '设置完成后运行',
+          },
+          hatch: {
+            title: '孵化代理',
+            detail: '首次 LLM/工具探测',
+          },
+        },
+        pageTitle: {
+          overview: '命令路径',
+          provider: '模型核心',
+          channels: '渠道桥梁',
+          skills: '能力扫描',
+          hatch: 'First Wake',
+        },
+        pageIntent: {
+          overview: '在写入任何内容之前，先审阅整个设置。',
+          provider: '选择模型大脑，编辑确切的模型，并运行一次实时探活。',
+          channels: '在不发送消息的情况下准备远程操控界面。',
+          skills: '在代理开始工作之前，核实本地工具状况。',
+          hatch: '等您对设置满意后，开始第一次实时对话。',
+        },
+        secretLabel: {
+          providerSecret: '供应商',
+          searchSecret: '搜索',
+          telegramBotToken: 'Telegram',
+          telegramAllowedUserIds: 'Telegram 用户',
+          discordBotToken: 'Discord',
+          slackBotToken: 'Slack',
+          emailSmtpUrl: '电子邮件 SMTP',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: '安全',
+          'current-config': '当前配置',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': '技能治理',
+          'model-check': '模型检查',
+          'communication-surfaces': '通信界面',
+          'web-search': '网络搜索',
+          'ability-readiness': '能力就绪度',
+          'runtime-service': '运行时服务',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': '启动代理',
+        },
+        prompt: {
+          accepted: '我了解 Zavorth 应在明确的信任边界下运行。继续...',
+          homeChoice: 'Zavorth 应将此实例的主目录存放在哪里...',
+          setupMode: '设置模式',
+          configHandling: 'First Light 应如何处理现有配置...',
+          skillsGovernanceMode: 'Zavorth 应如何处理导入的技能...',
+          wakeDetectorMode: '启用 Echo 唤醒词设置...',
+          modelChoice: '默认模型',
+          configureSkills: '现在审阅可选的工具辅助程序...',
+          memoryMode: '记忆模式',
+          vaultScope: '记忆扫描范围',
+          enableHooks: '准备自动化模板...（在您审阅并启用之前保持关闭）',
+          hatchMode: '设置完成后您希望如何启动代理...',
+          selectedModelProvider: '模型/认证供应商',
+          browseAll: '更多通信界面...',
+          selectedSearchProvider: '网络/搜索供应商',
+        },
+        cancelled: 'First Light 已取消。未更改任何内容。',
+        option: {
+          homeChoice: {
+            default: {
+              label: '在本项目旁使用隔离主目录',
+              hint: '.zavorth-home',
+            },
+            custom: { label: '选择自定义主目录路径', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: '推荐',
+            },
+            safe: {
+              label: '安全',
+              hint: '更严格的审批',
+            },
+            advanced: {
+              label: '高级',
+              hint: '稍后显示更多控件',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: '最小代理；每项功能需自行启用',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: '保留当前值',
+              hint: '推荐',
+            },
+            review: { label: '审阅并更新', },
+            reset: {
+              label: '设置前重置',
+              hint: '应用前仅预览',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: '宽松',
+              hint: '适合个人使用；快速导入，硬阻断保留',
+            },
+            governed: {
+              label: '受治理',
+              hint: '针对风险、许可和审计的更严格企业审查',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: '默认本地检测器',
+              hint: '每次会话可选；本地优先；推荐',
+            },
+            'custom-command': {
+              label: '自定义检测命令',
+              hint: '使用您自己的本地/API 桥接进程',
+            },
+            disabled: {
+              label: '保持关闭',
+              hint: '稍后使用 zavorth echo wake setup 配置',
+            },
+          },
+          modelChoice: { manual: { label: '手动输入模型', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: '本地元数据（偏好、审批和使用信号）',
+              hint: '推荐',
+            },
+            'local-summary': {
+              label: '本地摘要（简短的项目/上下文摘要）',
+              hint: '更多上下文',
+            },
+            off: {
+              label: '关闭（设置期间不使用 Mnemos）',
+              hint: '暂不设置记忆',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: '暂时跳过（设置期间不扫描文件）',
+              hint: '最安全',
+            },
+            documents: { label: '文档（扫描用户文档以获取本地上下文）', },
+            downloads: { label: '下载（扫描下载的文件以获取本地上下文）', },
+            custom: { label: '自定义路径（手动选择一个文件夹）', },
+            'whole-pc': {
+              label: '整台电脑（广泛扫描；敏感）',
+              hint: '不推荐',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: '设置不会启动常驻进程', },
+            skip: { label: '暂时跳过', },
+          },
+          hatchMode: {
+            terminal: {
+              label: '在 Terminal 中孵化',
+              hint: '推荐',
+            },
+            browser: { label: '在 ZavorthControl 中孵化', },
+            later: { label: '稍后孵化', },
+          },
+          selectedModelProvider: { 'more-providers': { label: '更多供应商...', }, },
+          browseAll: {
+            continue: { label: '使用所选界面继续', },
+            all: { label: '浏览所有原生界面', },
+            none: {
+              label: '稍后配置',
+              hint: '暂时保持远程界面关闭',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: '本地/模型上下文',
+              hint: '首选推荐；不访问外部网络',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: '托管式网络搜索；需要密钥',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API 密钥',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI 网络搜索；需要密钥',
+            },
+            'more-search': {
+              label: '更多搜索供应商...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: '暂时跳过',
+              hint: '保持代理本地优先',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: '工作区: {value}',
+            home: '主目录: {root}（{source}，{mode}）',
+            gateway: '网关: {state}（通过回环）',
+            localDetected: '已检测到本地',
+            notInstalled: '未安装',
+            profile: '配置档案: {state}',
+            env: '{file}: {state}',
+            provider: '供应商: {value}',
+            channels: '渠道: {value}',
+          },
+          homeSelection: {
+            selected: '已选择的 ZAVORTH_HOME: {home}',
+            keeping: '保持当前主目录模式: {source}',
+            write: '仅在最终确认后，设置才会写入所选内容。',
+            switch: '您稍后可用以下命令切换: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: '宽松：普通个人技能导入的提示更少。',
+            governed: '受治理：面向团队、法务/合规或敏感工作区的更严格审查。',
+            both: '两种模式都会针对信息外泄、破坏性脚本、不安全路径和受限许可保持硬阻断启用。',
+            switch: '您稍后可用以下命令切换: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: '已选择：受治理。',
+            governedDetail: '技能导入将需要更严格的风险/许可审查和更清晰的审计证据。',
+            casual: '已选择：宽松。',
+            casualDetail: 'Zavorth 保持日常导入顺畅，但不会绕过硬性安全或许可阻断。',
+          },
+          modelCheck: {
+            noneSelected: '尚未选择模型。',
+            needsProvider: 'Zavorth 仍可准备本地设置，但在实际使用之前 LLM 任务需要供应商。',
+            runProviders: '运行：zavorth providers',
+            configured: '供应商“{provider}”已为设置配置完成。',
+            consent: '实时验证仍仅在明确同意后运行。',
+            noAuth: '供应商“{provider}”未配置认证。',
+            mayFail: '在添加 {key} 之前，代理可能会失败。',
+            providerKey: '供应商密钥',
+            runProvidersOrRepeat: '运行：zavorth providers，或携带密钥重新运行设置。',
+          },
+          channels: {
+            pairing: '入站渠道的安全默认为配对：未知发送者应先进行配对或进入允许列表。',
+            policy: '远程渠道只能通过策略、范围和证据来触发工具。',
+            boundaries: '对于共享或公开的收件箱，请保持信任边界独立。',
+            common: '常用界面：',
+            telegram: 'Telegram：机器人令牌 + 用户允许列表。',
+            discord: 'Discord：机器人令牌和已批准的服务器/频道范围。',
+            slack: 'Slack：带频道允许列表的机器人/Socket 令牌。',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat：桥接或 API 凭据加配对。',
+            control: 'ZavorthControl：用于审批、差异对比和证据的本地可视化控制平面。',
+          },
+          webSearch: {
+            intro: '网络搜索让 Zavorth 在 LLM 需要最新资料时上网查询。',
+            apiKey: '部分供应商需要 API 密钥；本地/模型上下文可让代理保持本地优先。',
+            verifiable: '搜索适配器必须返回可验证的 URL 或引用，结果才会被当作网络证据。',
+          },
+          webSearchProvider: {
+            skipped: '已跳过网络搜索。',
+            modelOnly: 'Zavorth 将只使用模型知识、本地文件和已配置的工具。',
+            local: '已选择本地/模型上下文。',
+            localDetail: '此供应商不会发出外部网络请求。',
+            selected: '已选择 {provider}。',
+            keyCaptured: '已通过机密字段捕获密钥。',
+            noKey: '未提供密钥；该供应商可配置，但尚未生效。',
+          },
+          skills: {
+            eligible: '可用：{count}',
+            missing: '缺失的要求：{count}',
+            unsupported: '此操作系统不支持：{count}',
+            blocked: '被策略阻断：{count}',
+          },
+          automation: {
+            willPrepare: '自动化模板将在 .zavorth/hooks 中准备就绪。',
+            disabled: '现在不会准备自动化模板。',
+            review: '模板在您审阅并启用之前保持关闭。',
+            can: '它们可以创建本地 Mnemos 摘要、证据以及受治理的通知发件箱条目。',
+            never: '它们绝不会直接运行 Shell 命令。',
+            setupLater: '稍后设置：zavorth hooks',
+          },
+          gateway: {
+            runtime: '运行时：{runtime}',
+            state: '网关：{state}',
+            notDetected: '未检测到',
+            start: '启动：{command}',
+            control: '控制：{url}',
+            token: '令牌：{status}',
+          },
+          controlUi: {
+            url: '网页界面：{url}',
+            token: '令牌：{status}',
+            open: '打开：{command}',
+            docs: '文档：{command}',
+          },
+        },
     },
   },
   telegram: {

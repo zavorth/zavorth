@@ -48,6 +48,11 @@ export const legacy_vi: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Không thể chuyển tuyến cho {modality} ({reason}; đã cân nhắc: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Gợi ý định tuyến: {note}.',
       fabricRetryIn: ', thử lại sau {seconds} giây',
+      catalogLine: 'Bộ nhớ đệm danh mục: {state} (phiên bản {version}, tuổi {age}h)',
+      catalogCurrent: 'hiện hành',
+      catalogStale: 'cũ',
+      catalogMissing: 'thiếu',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -515,6 +520,346 @@ export const legacy_vi: LegacyCatalogSection = {
       apiKeyTooShort: '{key} có vẻ quá ngắn.',
       telegramMissingAllowlist: 'Telegram có token nhưng không có danh sách người dùng được phép.',
       mnemosBroadScope: 'Mnemos có thể được cấu hình với phạm vi quá rộng.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Cảnh báo an ninh',
+            detail: 'chế độ xem trước, phê duyệt và chứng cứ vẫn được bật',
+          },
+          existingConfig: {
+            title: 'Cấu hình sẵn có',
+            detailDetected: 'đã phát hiện',
+            detailFresh: 'thiết lập mới hoàn toàn',
+          },
+          setupMode: {
+            title: 'Chế độ thiết lập',
+            detailPreview: 'chỉ xem trước',
+            detailInteractive: 'tương tác',
+          },
+          provider: { title: 'Nhà cung cấp mô hình', },
+          channels: { title: 'Kênh truyền', },
+          webSearch: {
+            title: 'Web/tìm kiếm',
+            detailNotInspected: 'chưa được kiểm tra',
+          },
+          skills: {
+            title: 'Trạng thái kỹ năng',
+            detail: '{eligible} đủ điều kiện, còn thiếu {missing}',
+            detailNotInspected: 'chưa được kiểm tra',
+          },
+          hooks: {
+            title: 'Mẫu tự động hóa',
+            detailConfigured: 'đã cấu hình',
+            detailLater: 'sẽ dùng được sau',
+          },
+          gateway: { title: 'Môi trường chạy của cổng kết nối', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'chưa được kiểm tra',
+          },
+          memory: { title: 'Phạm vi Mnemos', },
+          trust: {
+            title: 'Chế độ tin cậy',
+            detailWarnings: '{count} cảnh báo',
+            detailGoverned: 'đang được giám sát',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'chạy sau khi thiết lập',
+          },
+          hatch: {
+            title: 'Chạy Hatch cho agent',
+            detail: 'lần chạy thử LLM/công cụ đầu tiên',
+          },
+        },
+        pageTitle: {
+          overview: 'Đường dẫn lệnh',
+          provider: 'Nhân mô hình',
+          channels: 'Cầu nối kênh',
+          skills: 'Quét kỹ năng',
+          hatch: 'Thức tỉnh lần đầu',
+        },
+        pageIntent: {
+          overview: 'Xem lại toàn bộ thiết lập trước khi có bất cứ thứ gì được ghi xuống.',
+          provider: 'Chọn bộ não của mô hình, sửa chính xác tên mô hình, rồi chạy thử ping trực tiếp.',
+          channels: 'Chuẩn bị các kênh điều khiển từ xa mà chưa gửi đi tin nhắn nào.',
+          skills: 'Kiểm tra bộ công cụ trên máy trước khi agent bắt tay vào việc.',
+          hatch: 'Bắt đầu cuộc trò chuyện trực tiếp đầu tiên khi bạn thấy thiết lập đã sẵn sàng.',
+        },
+        secretLabel: {
+          providerSecret: 'nhà cung cấp',
+          searchSecret: 'tìm kiếm',
+          telegramBotToken: 'Telegram',
+          telegramAllowedUserIds: 'người dùng tg',
+          discordBotToken: 'Discord',
+          slackBotToken: 'Slack',
+          emailSmtpUrl: 'email SMTP',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'An ninh',
+          'current-config': 'Cấu hình hiện tại',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Giám sát kỹ năng',
+          'model-check': 'Kiểm tra mô hình',
+          'communication-surfaces': 'Các kênh giao tiếp',
+          'web-search': 'Tìm kiếm web',
+          'ability-readiness': 'Mức sẵn sàng của kỹ năng',
+          'runtime-service': 'Dịch vụ thời gian chạy',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Chạy agent',
+        },
+        prompt: {
+          accepted: 'Tôi hiểu rằng Zavorth sẽ chạy với ranh giới tin cậy được khai báo rõ ràng. Tiếp tục...',
+          homeChoice: 'Zavorth nên lưu home cho bản cài đặt này ở đâu...',
+          setupMode: 'Chế độ thiết lập',
+          configHandling: 'First Light nên xử lý cấu hình sẵn có như thế nào...',
+          skillsGovernanceMode: 'Zavorth nên xử lý các kỹ năng được nhập vào như thế nào...',
+          wakeDetectorMode: 'Bật thiết lập từ khóa đánh thức của Echo...',
+          modelChoice: 'Mô hình mặc định',
+          configureSkills: 'Xem lại các công cụ trợ giúp không bắt buộc ngay bây giờ...',
+          memoryMode: 'Chế độ bộ nhớ',
+          vaultScope: 'Phạm vi quét bộ nhớ',
+          enableHooks: 'Chuẩn bị mẫu tự động hóa... (sẽ bị tắt cho đến khi bạn xem lại và bật)',
+          hatchMode: 'Sau khi thiết lập xong, bạn muốn khởi động agent theo cách nào...',
+          selectedModelProvider: 'Nhà cung cấp mô hình/xác thực',
+          browseAll: 'Kênh giao tiếp khác...',
+          selectedSearchProvider: 'Nhà cung cấp web/tìm kiếm',
+        },
+        cancelled: 'First Light đã bị hủy. Không có gì bị thay đổi.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Dùng home tách biệt cạnh dự án này',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Chọn đường dẫn home riêng', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'được khuyến nghị',
+            },
+            safe: {
+              label: 'An toàn',
+              hint: 'phê duyệt chặt hơn',
+            },
+            advanced: {
+              label: 'Nâng cao',
+              hint: 'hiện thêm tùy chọn điều khiển về sau',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'agent tối giản; tự chọn bật từng khả năng',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Giữ nguyên giá trị hiện tại',
+              hint: 'được khuyến nghị',
+            },
+            review: { label: 'Xem lại và cập nhật', },
+            reset: {
+              label: 'Đặt lại trước khi thiết lập',
+              hint: 'chỉ xem trước cho đến khi áp dụng',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Nới lỏng',
+              hint: 'khuyến nghị cho mục đích cá nhân; nhập nhanh, nút chặn mạnh vẫn giữ nguyên',
+            },
+            governed: {
+              label: 'Giám sát nghiêm',
+              hint: 'xem xét chặt hơn chuẩn doanh nghiệp về rủi ro, bản quyền và nhật ký kiểm toán',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Trình dò mặc định trên máy',
+              hint: 'từ chối hay cho theo từng phiên; ưu tiên trên máy trước; được khuyến nghị',
+            },
+            'custom-command': {
+              label: 'Lệnh trình dò tùy chỉnh',
+              hint: 'dùng tiến trình nối máy/API do bạn tự thiết lập',
+            },
+            disabled: {
+              label: 'Giữ tắt',
+              hint: 'cấu hình sau bằng zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Nhập mô hình bằng tay', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'dữ liệu mô tả trên máy (tùy chọn, phê duyệt và tín hiệu sử dụng)',
+              hint: 'được khuyến nghị',
+            },
+            'local-summary': {
+              label: 'bản tóm tắt trên máy (tóm tắt ngắn về dự án/bối cảnh)',
+              hint: 'nhiều bối cảnh hơn',
+            },
+            off: {
+              label: 'Tắt (không dùng Mnemos khi thiết lập)',
+              hint: 'chưa thiết lập bộ nhớ ngay lúc này',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Bỏ qua lúc này (không quét tệp khi thiết lập)',
+              hint: 'an toàn nhất',
+            },
+            documents: { label: 'Tài liệu (quét tài liệu người dùng để lấy bối cảnh trên máy)', },
+            downloads: { label: 'Tải xuống (quét các tệp đã tải để lấy bối cảnh trên máy)', },
+            custom: { label: 'Đường dẫn tùy chỉnh (tự chọn một thư mục)', },
+            'whole-pc': {
+              label: 'Toàn máy (quét rộng; nhạy cảm)',
+              hint: 'không khuyến nghị',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'thiết lập sẽ không khởi động tiến trình thường trực', },
+            skip: { label: 'Bỏ qua lúc này', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Hatch trong Terminal',
+              hint: 'được khuyến nghị',
+            },
+            browser: { label: 'Hatch trong ZavorthControl', },
+            later: { label: 'Hatch sau', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Nhà cung cấp khác...', }, },
+          browseAll: {
+            continue: { label: 'Tiếp tục với các kênh đã chọn', },
+            all: { label: 'Duyệt toàn bộ kênh gốc', },
+            none: {
+              label: 'Cấu hình sau',
+              hint: 'giữ các kênh từ xa đang tắt ngay lúc này',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'bối cảnh trên máy/mô hình',
+              hint: 'khuyến nghị chọn đầu tiên; không cần web bên ngoài',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'tìm kiếm web có quản lý; cần key',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API key',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'tìm kiếm web của xAI; cần key',
+            },
+            'more-search': {
+              label: 'Nhà cung cấp tìm kiếm khác...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Bỏ qua lúc này',
+              hint: 'giữ agent ưu tiên chạy trên máy người dùng',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Không gian làm việc: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'Cổng kết nối: {state} qua loopback',
+            localDetected: 'đã thấy bản cục bộ',
+            notInstalled: 'chưa được cài đặt',
+            profile: 'Hồ sơ: {state}',
+            env: '{file}: {state}',
+            provider: 'Nhà cung cấp: {value}',
+            channels: 'Kênh: {value}',
+          },
+          homeSelection: {
+            selected: 'Đã chọn ZAVORTH_HOME: {home}',
+            keeping: 'Giữ nguyên chế độ home hiện tại: {source}',
+            write: 'Thiết lập chỉ ghi lựa chọn này sau khi bạn xác nhận lần cuối.',
+            switch: 'Sau này có thể đổi bằng: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Nới lỏng: ít câu hỏi hơn khi nhập kỹ năng dùng cá nhân thông thường.',
+            governed: 'Giám sát nghiêm: xem xét chặt hơn cho nhóm, bộ phận pháp lý/tuân thủ, hoặc khu vực làm việc nhạy cảm.',
+            both: 'Cả hai chế độ vẫn giữ nút chặn mạnh chống rò rỉ dữ liệu, script phá hoại, đường dẫn không an toàn và bản quyền có hạn chế.',
+            switch: 'Sau này có thể đổi bằng: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Đã chọn: Giám sát nghiêm.',
+            governedDetail: 'Nhập kỹ năng sẽ phải qua kiểm tra rủi ro/bản quyền chặt hơn và chứng cứ kiểm toán rõ ràng hơn.',
+            casual: 'Đã chọn: Nới lỏng.',
+            casualDetail: 'Zavorth giữ việc nhập hằng ngày suôn sẻ, nhưng không né các nút chặn mạnh về an ninh hay bản quyền.',
+          },
+          modelCheck: {
+            noneSelected: 'Chưa chọn mô hình nào cả.',
+            needsProvider: 'Zavorth vẫn chuẩn bị được thiết lập trên máy, nhưng các tác vụ LLM cần nhà cung cấp trước khi dùng trực tiếp.',
+            runProviders: 'Chạy: zavorth providers',
+            configured: 'Nhà cung cấp "{provider}" đã được cấu hình cho thiết lập này.',
+            consent: 'Xác minh trực tiếp vẫn chỉ chạy sau khi bạn đồng ý rõ ràng.',
+            noAuth: 'Chưa cấu hình xác thực cho nhà cung cấp "{provider}".',
+            mayFail: 'Agent có thể lỗi cho đến khi thêm được {key}.',
+            providerKey: 'khóa của nhà cung cấp',
+            runProvidersOrRepeat: 'Chạy: zavorth providers hoặc thiết lập lại với key.',
+          },
+          channels: {
+            pairing: 'An toàn của kênh đến mặc định dùng ghép đôi: người gửi lạ cần được ghép đôi hoặc cho phép trước.',
+            policy: 'Kênh từ xa chỉ kích hoạt công cụ khi có chính sách, phạm vi và chứng cứ.',
+            boundaries: 'Với hộp thư dùng chung hoặc công khai, hãy tách riêng ranh giới tin cậy.',
+            common: 'Các kênh phổ biến:',
+            telegram: 'Telegram: bot token + danh sách người dùng được phép.',
+            discord: 'Discord: bot token và phạm vi máy chủ/kênh đã được duyệt.',
+            slack: 'Slack: bot token/socket kèm danh sách kênh được phép.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: cần bộ nối máy/API hoặc thông tin xác thực, kèm ghép đôi.',
+            control: 'ZavorthControl: bàn điều khiển trực quan trên máy để phê duyệt, đối chiếu khác biệt và lưu chứng cứ.',
+          },
+          webSearch: {
+            intro: 'Tìm kiếm web giúp Zavorth tra cứu trực tuyến khi LLM cần nguồn dữ liệu mới.',
+            apiKey: 'Một số nhà cung cấp cần API key; bối cảnh trên máy/mô hình giữ cho agent ưu tiên máy của bạn trước.',
+            verifiable: 'Bộ nối tìm kiếm phải trả về URL hoặc trích dẫn kiểm chứng được thì kết quả mới được coi là chứng cứ web.',
+          },
+          webSearchProvider: {
+            skipped: 'Đã bỏ qua tìm kiếm web.',
+            modelOnly: 'Zavorth sẽ chỉ dùng kiến thức của mô hình, tệp trên máy và công cụ đã cấu hình.',
+            local: 'Đã chọn bối cảnh trên máy/mô hình.',
+            localDetail: 'Nhà cung cấp này không tạo yêu cầu web bên ngoài nào.',
+            selected: 'Đã chọn {provider}.',
+            keyCaptured: 'Đã nhận key qua trường thông tin bảo mật.',
+            noKey: 'Chưa có key; nhà cung cấp này cấu hình được nhưng chưa chạy trực tiếp.',
+          },
+          skills: {
+            eligible: 'Đủ điều kiện: {count}',
+            missing: 'Thiếu điều kiện: {count}',
+            unsupported: 'Không được hỗ trợ trên OS này: {count}',
+            blocked: 'Bị chính sách chặn: {count}',
+          },
+          automation: {
+            willPrepare: 'Mẫu tự động hóa sẽ được chuẩn bị trong .zavorth/hooks.',
+            disabled: 'Lúc này sẽ không chuẩn bị mẫu tự động hóa nào.',
+            review: 'Các mẫu bị khóa tắt cho đến khi bạn xem lại và bật.',
+            can: 'Chúng tạo ra được bản tóm tắt Mnemos trên máy, chứng cứ và mục hàng gửi thông báo được giám sát.',
+            never: 'Chúng không bao giờ chạy lệnh shell trực tiếp.',
+            setupLater: 'Thiết lập sau: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Môi trường chạy: {runtime}',
+            state: 'Cổng kết nối: {state}',
+            notDetected: 'chưa phát hiện',
+            start: 'Khởi động: {command}',
+            control: 'Điều khiển: {url}',
+            token: 'Mã truy cập: {status}',
+          },
+          controlUi: {
+            url: 'Giao diện web: {url}',
+            token: 'Mã truy cập: {status}',
+            open: 'Mở: {command}',
+            docs: 'Tài liệu: {command}',
+          },
+        },
     },
   },
   telegram: {

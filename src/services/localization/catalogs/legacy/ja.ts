@@ -45,6 +45,11 @@ export const legacy_ja: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] {modality} のフェイルオーバーは利用できません ({reason}、検討対象: {considered})。',
       fabricRoutingAdvisory: '[{seq}] ルーティング通知: {note}。',
       fabricRetryIn: '、{seconds}秒後に再試行',
+      catalogLine: 'カタログキャッシュ: {state} (バージョン {version}, 経過時間 {age}h)',
+      catalogCurrent: '最新',
+      catalogStale: '期限切れ',
+      catalogMissing: '不在',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -512,6 +517,346 @@ export const legacy_ja: LegacyCatalogSection = {
       apiKeyTooShort: '{key} は短すぎるようです。',
       telegramMissingAllowlist: 'Telegram にトークンはありますが、許可ユーザー一覧がありません。',
       mnemosBroadScope: 'Mnemos のスコープが広すぎる可能性があります。',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'セキュリティに関する注意',
+            detail: 'プレビュー、承認、証跡は常に有効のまま',
+          },
+          existingConfig: {
+            title: '既存の設定',
+            detailDetected: '検出済み',
+            detailFresh: '新規セットアップ',
+          },
+          setupMode: {
+            title: 'セットアップモード',
+            detailPreview: 'プレビューのみ',
+            detailInteractive: '対話',
+          },
+          provider: { title: 'モデルプロバイダー', },
+          channels: { title: 'チャネル', },
+          webSearch: {
+            title: 'ウェブ/検索',
+            detailNotInspected: '未確認',
+          },
+          skills: {
+            title: 'スキルの状態',
+            detail: '利用可能 {eligible}、不足 {missing}',
+            detailNotInspected: '未確認',
+          },
+          hooks: {
+            title: '自動化テンプレート',
+            detailConfigured: '設定済み',
+            detailLater: '後で利用可能',
+          },
+          gateway: { title: 'ゲートウェイランタイム', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: '未確認',
+          },
+          memory: { title: 'Mnemos の範囲', },
+          trust: {
+            title: '信頼モード',
+            detailWarnings: '警告 {count} 件',
+            detailGoverned: '統制',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'セットアップ後に実行',
+          },
+          hatch: {
+            title: 'ハッチエージェント',
+            detail: '最初の LLM/ツール探査',
+          },
+        },
+        pageTitle: {
+          overview: 'コマンドパス',
+          provider: 'モデルコア',
+          channels: 'チャネルブリッジ',
+          skills: '能力スキャン',
+          hatch: 'First Wake',
+        },
+        pageIntent: {
+          overview: '何かが書き込まれる前に、セットアップ全体を確認します。',
+          provider: 'モデルの頭脳を選び、正確なモデル名を編集し、実際に Ping を実行します。',
+          channels: 'メッセージを送信せずに、リモート操作サーフェスを準備します。',
+          skills: 'エージェントが動き始める前に、ローカルツールの状態を確認します。',
+          hatch: 'セットアップに満足したら、最初の実際の対話を開始します。',
+        },
+        secretLabel: {
+          providerSecret: 'プロバイダー',
+          searchSecret: '検索',
+          telegramBotToken: 'Telegram',
+          telegramAllowedUserIds: 'Telegram ユーザー',
+          discordBotToken: 'Discord',
+          slackBotToken: 'Slack',
+          emailSmtpUrl: 'メール SMTP',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'セキュリティ',
+          'current-config': '現在の設定',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'スキルガバナンス',
+          'model-check': 'モデルチェック',
+          'communication-surfaces': '通信サーフェス',
+          'web-search': 'ウェブ検索',
+          'ability-readiness': '能力の準備状況',
+          'runtime-service': 'ランタイムサービス',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'エージェントを起動',
+        },
+        prompt: {
+          accepted: 'Zavorth は明示的な信頼境界のもとで動作することを理解しました。続行します...',
+          homeChoice: 'Zavorth がこのインスタンスのホームをどこに保存すべきか...',
+          setupMode: 'セットアップモード',
+          configHandling: 'First Light は既存の設定をどう扱うべきか...',
+          skillsGovernanceMode: 'Zavorth はインポートしたスキルをどう扱うべきか...',
+          wakeDetectorMode: 'Echo ウェイクワードのセットアップを有効にしますか...',
+          modelChoice: 'デフォルトモデル',
+          configureSkills: '任意のツールヘルパーを今確認しますか...',
+          memoryMode: 'メモリモード',
+          vaultScope: 'メモリスキャンの範囲',
+          enableHooks: '自動化テンプレートを準備します...（確認して有効化するまで無効のまま）',
+          hatchMode: 'セットアップ後、エージェントをどう開始しますか...',
+          selectedModelProvider: 'モデル/認証プロバイダー',
+          browseAll: 'その他の通信サーフェス...',
+          selectedSearchProvider: 'ウェブ/検索プロバイダー',
+        },
+        cancelled: 'First Light をキャンセルしました。何も変更されていません。',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'このプロジェクトの隣に分離ホームを作成',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'カスタムホームパスを選択', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: '推奨',
+            },
+            safe: {
+              label: '安全',
+              hint: 'より厳格な承認',
+            },
+            advanced: {
+              label: '詳細',
+              hint: '後でより多くの操作を表示',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: '最小構成のエージェント。各機能は任意で有効化',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: '現在の値を保持',
+              hint: '推奨',
+            },
+            review: { label: '確認して更新', },
+            reset: {
+              label: 'セットアップ前にリセット',
+              hint: '適用までプレビュー',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'カジュアル',
+              hint: '個人利用に推奨。高速インポート、重大なブロッカーは維持',
+            },
+            governed: {
+              label: '統制',
+              hint: 'リスク・ライセンス・監査に対するより厳格なエンタープライズ審査',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'デフォルトのローカル検出器',
+              hint: 'セッションごとに任意。ローカル優先。推奨',
+            },
+            'custom-command': {
+              label: 'カスタム検出コマンド',
+              hint: '自前のローカル/API ブリッジプロセスを使用',
+            },
+            disabled: {
+              label: 'オフのまま',
+              hint: '後で zavorth echo wake setup で設定',
+            },
+          },
+          modelChoice: { manual: { label: 'モデルを手動入力', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'ローカルメタデータ（設定、承認、利用シグナル）',
+              hint: '推奨',
+            },
+            'local-summary': {
+              label: 'ローカル要約（短いプロジェクト/コンテキスト要約）',
+              hint: 'より多くのコンテキスト',
+            },
+            off: {
+              label: 'オフ（セットアップ中は Mnemos を使用しない）',
+              hint: '今はメモリを設定しない',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: '今はスキップ（セットアップ中はファイルをスキャンしない）',
+              hint: '最も安全',
+            },
+            documents: { label: 'ドキュメント（ユーザーのドキュメントをスキャンしてローカルコンテキストを取得）', },
+            downloads: { label: 'ダウンロード（ダウンロードしたファイルをスキャンしてローカルコンテキストを取得）', },
+            custom: { label: 'カスタムパス（フォルダを 1 つ手動で選択）', },
+            'whole-pc': {
+              label: 'PC 全体（広範なスキャン。要配慮）',
+              hint: '非推奨',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'セットアップは常駐プロセスを開始しません', },
+            skip: { label: '今はスキップ', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Terminal でハッチ',
+              hint: '推奨',
+            },
+            browser: { label: 'ZavorthControl でハッチ', },
+            later: { label: 'ハッチは後で', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'その他のプロバイダー...', }, },
+          browseAll: {
+            continue: { label: '選択したサーフェスで続行', },
+            all: { label: 'すべてのネイティブサーフェスを参照', },
+            none: {
+              label: '後で設定',
+              hint: '今のところリモートサーフェスは無効のまま',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'ローカル/モデルコンテキスト',
+              hint: 'まず推奨。外部ウェブなし',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: '管理されたウェブ検索。キーが必要',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search の API キー',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI のウェブ検索。キーが必要',
+            },
+            'more-search': {
+              label: 'その他の検索プロバイダー...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: '今はスキップ',
+              hint: 'エージェントはローカル優先のまま',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'ワークスペース: {value}',
+            home: 'ホーム: {root}（{source}、{mode}）',
+            gateway: 'ゲートウェイ: {state}（ループバック経由）',
+            localDetected: 'ローカルを検出',
+            notInstalled: '未インストール',
+            profile: 'プロファイル: {state}',
+            env: '{file}: {state}',
+            provider: 'プロバイダー: {value}',
+            channels: 'チャネル: {value}',
+          },
+          homeSelection: {
+            selected: '選択した ZAVORTH_HOME: {home}',
+            keeping: '現在のホームモードを維持: {source}',
+            write: 'セットアップは最終確認の後にのみ選択を書き込みます。',
+            switch: '後で切り替え可能: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'カジュアル: 通常の個人スキルインポートのプロンプトが少なくなります。',
+            governed: '統制: チーム、法務/コンプライアンス、機密性の高いワークスペース向けのより厳格な審査。',
+            both: 'どちらのモードでも、情報持ち出し、破壊的なスクリプト、安全でないパス、制限されたライセンスに対する重大なブロッカーは有効のままです。',
+            switch: '後で切り替え可能: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: '選択: 統制。',
+            governedDetail: 'スキルのインポートには、より厳格なリスク/ライセンス審査とより明確な監査証跡が必要になります。',
+            casual: '選択: カジュアル。',
+            casualDetail: 'Zavorth は日常的なインポートをスムーズに保ちますが、重大なセキュリティやライセンスのブロッカーは迂回しません。',
+          },
+          modelCheck: {
+            noneSelected: 'まだモデルが選択されていません。',
+            needsProvider: 'Zavorth はローカルセットアップを準備できますが、実際の使用には LLM タスクにプロバイダーが必要です。',
+            runProviders: '実行: zavorth providers',
+            configured: 'プロバイダー「{provider}」はセットアップ用に設定されています。',
+            consent: '実際の検証は、明示的な同意後のみ実行されます。',
+            noAuth: 'プロバイダー「{provider}」に認証が設定されていません。',
+            mayFail: '{key} が追加されるまでエージェントは失敗する可能性があります。',
+            providerKey: 'プロバイダーキー',
+            runProvidersOrRepeat: '実行: zavorth providers、またはキーを指定してセットアップをやり直してください。',
+          },
+          channels: {
+            pairing: '受信チャネルの安全はデフォルトでペアリングです。不明な送信者は先にペアリングまたは許可リストに登録してください。',
+            policy: 'リモートチャネルがツールを起動できるのは、ポリシー・スコープ・証跡を通じてのみです。',
+            boundaries: '共有または公開の受信トレイでは、信頼境界を分けてください。',
+            common: '主なサーフェス:',
+            telegram: 'Telegram: ボットトークン + ユーザー許可リスト。',
+            discord: 'Discord: ボットトークンと承認されたギルド/チャネルスコープ。',
+            slack: 'Slack: ボット/ソケットトークンとチャネル許可リスト。',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: ブリッジまたは API 認証情報とペアリング。',
+            control: 'ZavorthControl: 承認・差分・証跡のためのローカルのビジュアルコントロールプレーン。',
+          },
+          webSearch: {
+            intro: 'ウェブ検索を使うと、LLM が最新のソースを必要としたときに Zavorth はオンラインで調べられます。',
+            apiKey: '一部のプロバイダーは API キーが必要です。ローカル/モデルコンテキストならエージェントはローカル優先のままです。',
+            verifiable: '検索アダプターは、結果がウェブ証跡として扱われる前に、検証可能な URL または出典を返す必要があります。',
+          },
+          webSearchProvider: {
+            skipped: 'ウェブ検索はスキップされました。',
+            modelOnly: 'Zavorth はモデルの知識、ローカルファイル、設定済みツールのみを使用します。',
+            local: 'ローカル/モデルコンテキストを選択しました。',
+            localDetail: 'このプロバイダーは外部へのウェブリクエストを行いません。',
+            selected: '{provider} を選択しました。',
+            keyCaptured: 'キーはシークレットフィールド経由で取得されました。',
+            noKey: 'キーが未入力です。このプロバイダーは設定可能ですが、まだ有効ではありません。',
+          },
+          skills: {
+            eligible: '利用可能: {count}',
+            missing: '不足している要件: {count}',
+            unsupported: 'この OS で未対応: {count}',
+            blocked: 'ポリシーによりブロック: {count}',
+          },
+          automation: {
+            willPrepare: '自動化テンプレートは .zavorth/hooks に準備されます。',
+            disabled: '今は自動化テンプレートを準備しません。',
+            review: 'テンプレートは、確認して有効化するまで無効のままです。',
+            can: 'ローカルの Mnemos 要約、証跡、統制された通知アウトボックスのエントリを作成できます。',
+            never: 'シェルコマンドを直接実行することはありません。',
+            setupLater: '後で設定: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'ランタイム: {runtime}',
+            state: 'ゲートウェイ: {state}',
+            notDetected: '未検出',
+            start: '開始: {command}',
+            control: '操作: {url}',
+            token: 'トークン: {status}',
+          },
+          controlUi: {
+            url: 'Web UI: {url}',
+            token: 'トークン: {status}',
+            open: '開く: {command}',
+            docs: 'ドキュメント: {command}',
+          },
+        },
     },
   },
   telegram: {

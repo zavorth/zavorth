@@ -45,6 +45,11 @@ export const legacy_ar: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] التحويل غير متاح لـ {modality} ({reason}؛ المُراعى: {considered}).',
       fabricRoutingAdvisory: '[{seq}] توصية توجيه: {note}.',
       fabricRetryIn: '، إعادة المحاولة بعد {seconds} ث',
+      catalogLine: 'ذاكرة الكتالوج المؤقتة: {state} (الإصدار {version}، العمر {age}h)',
+      catalogCurrent: 'حديث',
+      catalogStale: 'قديم',
+      catalogMissing: 'غير موجود',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -344,6 +349,346 @@ export const legacy_ar: LegacyCatalogSection = {
       apiKeyTooShort: 'يبدو أن {key} قصير جداً.',
       telegramMissingAllowlist: 'لدى Telegram رمز، لكن لا توجد قائمة مستخدمين مسموح لهم.',
       mnemosBroadScope: 'قد يكون Mnemos مُهيّأ بنطاق واسع جداً.',
+    },
+    wizard: {
+      steps: {
+        security: {
+          title: 'إخلاء مسؤولية أمني',
+          detail: 'المعاينة والموافقة والأدلة تبقى مفعّلة',
+        },
+        existingConfig: {
+          title: 'الإعداد الحالي',
+          detailDetected: 'تم اكتشافه',
+          detailFresh: 'إعداد جديد',
+        },
+        setupMode: {
+          title: 'وضع الإعداد',
+          detailPreview: 'معاينة فقط',
+          detailInteractive: 'تفاعلي',
+        },
+        provider: { title: 'مزوّد النموذج', },
+        channels: { title: 'القنوات', },
+        webSearch: {
+          title: 'الويب/البحث',
+          detailNotInspected: 'لم يُفحص',
+        },
+        skills: {
+          title: 'حالة المهارات',
+          detail: '{eligible} مؤهلة، {missing} مفقودة',
+          detailNotInspected: 'لم يُفحص',
+        },
+        hooks: {
+          title: 'قوالب الأتمتة',
+          detailConfigured: 'مهيأة',
+          detailLater: 'متاحة لاحقًا',
+        },
+        gateway: { title: 'بيئة تشغيل البوابة', },
+        controlUi: {
+          title: 'ZavorthControl',
+          detailNotInspected: 'لم يُفحص',
+        },
+        memory: { title: 'نطاق Mnemos', },
+        trust: {
+          title: 'وضع الثقة',
+          detailWarnings: '{count} تحذير(ات)',
+          detailGoverned: 'منظّم',
+        },
+        doctor: {
+          title: 'Doctor',
+          detail: 'يعمل بعد الإعداد',
+        },
+        hatch: {
+          title: 'أول إطلاق للوكيل',
+          detail: 'أول اختبار اتصال للنموذج/الأدوات',
+        },
+      },
+      pageTitle: {
+        overview: 'مسار الأوامر',
+        provider: 'نواة النموذج',
+        channels: 'جسر القنوات',
+        skills: 'فحص القدرات',
+        hatch: 'الاستيقاظ الأول',
+      },
+      pageIntent: {
+        overview: 'راجع الإعداد بالكامل قبل كتابة أي شيء.',
+        provider: 'اختر دماغ النموذج، عدّل النموذج المحدد بدقة، وشغّل اختبار اتصال مباشرًا.',
+        channels: 'جهّز واجهات التحكم عن بُعد دون إرسال أي رسائل.',
+        skills: 'تحقق من واجهة الأدوات المحلية قبل أن يبدأ الوكيل العمل.',
+        hatch: 'ابدأ أول محادثة حية عندما يبدو الإعداد مناسبًا.',
+      },
+      secretLabel: {
+        providerSecret: 'المزوّد',
+        searchSecret: 'البحث',
+        telegramBotToken: 'تلغرام',
+        telegramAllowedUserIds: 'مستخدمو tg',
+        discordBotToken: 'ديسكورد',
+        slackBotToken: 'سلاك',
+        emailSmtpUrl: 'بريد smtp',
+      },
+      panelTitle: {
+        zavorth: 'ZAVORTH',
+        security: 'الأمان',
+        'current-config': 'الإعداد الحالي',
+        'zavorth-home': 'Zavorth Home',
+        'skill-governance': 'حوكمة المهارات',
+        'model-check': 'فحص النموذج',
+        'communication-surfaces': 'واجهات التواصل',
+        'web-search': 'البحث على الويب',
+        'ability-readiness': 'جاهزية القدرات',
+        'runtime-service': 'خدمة وقت التشغيل',
+        zavorthcontrol: 'ZavorthControl',
+        'start-the-agent': 'شغّل الوكيل',
+      },
+      prompt: {
+        accepted: 'أفهم أن Zavorth يجب أن يعمل بحدود ثقة صريحة. تابع...',
+        homeChoice: 'أين يجب أن يخزّن Zavorth الدليل الرئيسي لهذا المثال...',
+        setupMode: 'وضع الإعداد',
+        configHandling: 'كيف يجب أن يتعامل First Light مع الإعداد الحالي...',
+        skillsGovernanceMode: 'كيف يجب أن يتعامل Zavorth مع المهارات المستوردة...',
+        wakeDetectorMode: 'تفعيل إعداد كلمة الاستيقاظ عبر Echo...',
+        modelChoice: 'النموذج الافتراضي',
+        configureSkills: 'راجع مساعدات الأدوات الاختيارية الآن...',
+        memoryMode: 'وضع الذاكرة',
+        vaultScope: 'نطاق فحص الذاكرة',
+        enableHooks: 'تجهيز قوالب الأتمتة... (معطّلة حتى تراجعها وتفعّلها)',
+        hatchMode: 'كيف تريد تشغيل وكيلك بعد الإعداد...',
+        selectedModelProvider: 'مزوّد النموذج/المصادقة',
+        browseAll: 'واجهات تواصل أخرى...',
+        selectedSearchProvider: 'مزوّد الويب/البحث',
+      },
+      cancelled: 'أُلغي First Light. لم يتغير أي شيء.',
+      option: {
+        homeChoice: {
+          default: {
+            label: 'استخدم مجلدًا رئيسيًا معزولًا بجوار هذا المشروع',
+            hint: '.zavorth-home',
+          },
+          custom: { label: 'اختر مسارًا رئيسيًا مخصصًا', },
+        },
+        setupMode: {
+          quickstart: {
+            label: 'QuickStart',
+            hint: 'موصى به',
+          },
+          safe: {
+            label: 'آمن',
+            hint: 'موافقات أكثر صرامة',
+          },
+          advanced: {
+            label: 'متقدم',
+            hint: 'اعرض خيارات تحكم أكثر لاحقًا',
+          },
+          'blank-slate': {
+            label: 'Blank Slate',
+            hint: 'وكيل بسيط؛ فعّل كل قدرة بالاشتراك',
+          },
+        },
+        configHandling: {
+          keep: {
+            label: 'الإبقاء على القيم الحالية',
+            hint: 'موصى به',
+          },
+          review: { label: 'مراجعة وتحديث', },
+          reset: {
+            label: 'إعادة التعيين قبل الإعداد',
+            hint: 'معاينة حتى التطبيق',
+          },
+        },
+        skillsGovernanceMode: {
+          casual: {
+            label: 'مرن',
+            hint: 'موصى به للاستخدام الشخصي؛ استيراد سريع، وتبقى العوائق الصارمة',
+          },
+          governed: {
+            label: 'منظّم',
+            hint: 'مراجعة مؤسسية أكثر صرامة للمخاطر والتراخيص والتدقيق',
+          },
+        },
+        wakeDetectorMode: {
+          'default-local': {
+            label: 'الكاشف المحلي الافتراضي',
+            hint: 'اختياري لكل جلسة؛ محلي أولًا؛ موصى به',
+          },
+          'custom-command': {
+            label: 'أمر كاشف مخصص',
+            hint: 'استخدم جسرًا محليًا/API خاصًا بك',
+          },
+          disabled: {
+            label: 'أبقه مغلقًا',
+            hint: 'اضبطها لاحقًا عبر zavorth echo wake setup',
+          },
+        },
+        modelChoice: { manual: { label: 'أدخل النموذج يدويًا', }, },
+        memoryMode: {
+          'local-metadata': {
+            label: 'بيانات وصفية محلية (التفضيلات والموافقات وإشارات الاستخدام)',
+            hint: 'موصى به',
+          },
+          'local-summary': {
+            label: 'ملخصات محلية (ملخصات قصيرة للمشروع/السياق)',
+            hint: 'سياق أكثر',
+          },
+          off: {
+            label: 'مغلق (عدم استخدام Mnemos أثناء الإعداد)',
+            hint: 'لا إعداد للذاكرة الآن',
+          },
+        },
+        vaultScope: {
+          skip: {
+            label: 'التخطي الآن (عدم فحص الملفات أثناء الإعداد)',
+            hint: 'الأكثر أمانًا',
+          },
+          documents: { label: 'المستندات (فحص مستندات المستخدم للسياق المحلي)', },
+          downloads: { label: 'التنزيلات (فحص الملفات المنزّلة للسياق المحلي)', },
+          custom: { label: 'مسار مخصص (اختيار مجلد واحد يدويًا)', },
+          'whole-pc': {
+            label: 'الحاسوب كاملًا (فحص واسع؛ حسّاس)',
+            hint: 'غير موصى به',
+          },
+        },
+        gatewayAction: {
+          restart: { hint: 'لن يبدأ الإعداد عمليات دائمة', },
+          skip: { label: 'التخطي الآن', },
+        },
+        hatchMode: {
+          terminal: {
+            label: 'التشغيل في Terminal',
+            hint: 'موصى به',
+          },
+          browser: { label: 'التشغيل في ZavorthControl', },
+          later: { label: 'التشغيل لاحقًا', },
+        },
+        selectedModelProvider: { 'more-providers': { label: 'مزوّدون آخرون...', }, },
+        browseAll: {
+          continue: { label: 'المتابعة بالواجهات المحددة', },
+          all: { label: 'استعراض كل الواجهات الأصلية', },
+          none: {
+            label: 'الإعداد لاحقًا',
+            hint: 'أبقِ الواجهات عن بُعد معطّلة الآن',
+          },
+        },
+        selectedSearchProvider: {
+          local: {
+            label: 'سياق محلي/نموذج',
+            hint: 'موصى به أولًا؛ لا ويب خارجي',
+          },
+          brave: {
+            label: 'Brave Search',
+            hint: 'بحث ويب مُدار؛ يتطلب مفتاحًا',
+          },
+          google: {
+            label: 'Google Search',
+            hint: 'مفتاح Google Search API',
+          },
+          grok: {
+            label: 'Grok',
+            hint: 'بحث ويب من xAI؛ يتطلب مفتاحًا',
+          },
+          'more-search': {
+            label: 'مزوّدو بحث آخرون...',
+            hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+          },
+          skip: {
+            label: 'التخطي الآن',
+            hint: 'أبقِ الوكيل محليًا أولًا',
+          },
+        },
+      },
+      panel: {
+        existingConfig: {
+          workspace: 'مساحة العمل: {value}',
+          home: 'Home: {root} ({source}, {mode})',
+          gateway: 'البوابة: {state} عبر loopback',
+          localDetected: 'محلي مكتشف',
+          notInstalled: 'غير مثبّت',
+          profile: 'الملف الشخصي: {state}',
+          env: '{file}: {state}',
+          provider: 'المزوّد: {value}',
+          channels: 'القنوات: {value}',
+        },
+        homeSelection: {
+          selected: 'ZAVORTH_HOME المحدَّد: {home}',
+          keeping: 'الإبقاء على وضع Home الحالي: {source}',
+          write: 'لا يكتب الإعداد الاختيار إلا بعد التأكيد النهائي.',
+          switch: 'يمكنك التبديل لاحقًا باستخدام: zavorth home switch --home <path> --apply',
+        },
+        governanceIntro: {
+          casual: 'مرِن: مطالبات أقل عند استيراد المهارات الشخصية العادية.',
+          governed: 'محكوم: مراجعة أكثر صرامة للفرق، أو للشؤون القانونية والالتزام، أو لمساحات العمل الحساسة.',
+          both: 'يُبقي كلا الوضعين الحواجز الصعبة مفعّلة تجاه تسريب البيانات، والبرمجيات النصية المدمِّرة، والمسارات غير الآمنة، والتراخيص المقيدة.',
+          switch: 'يمكنك التبديل لاحقًا باستخدام: zavorth skills governance governed --apply',
+        },
+        governanceSelection: {
+          governed: 'تم الاختيار: محكوم.',
+          governedDetail: 'سيتطلب استيراد المهارات مراجعة مخاطر/تراخيص أكثر صرامة وأدلة تدقيق أوضح.',
+          casual: 'تم الاختيار: مرِن.',
+          casualDetail: 'يُبقي Zavorth الاستيراد اليومي سلسًا، لكنه لا يتجاوز حواجز الأمان أو التراخيص الصعبة.',
+        },
+        modelCheck: {
+          noneSelected: 'لم يتم اختيار أي نموذج بعد.',
+          needsProvider: 'ما زال بإمكان Zavorth تجهيز الإعداد المحلي، لكن مهام LLM تحتاج إلى مزوّد قبل الاستخدام المباشر.',
+          runProviders: 'نفِّذ: zavorth providers',
+          configured: 'المزوّد "{provider}" مُهيَّأ للإعداد.',
+          consent: 'لا يُجرى التحقق المباشر إلا بعد موافقة صريحة.',
+          noAuth: 'لا توجد مصادقة مُعدَّة للمزوّد "{provider}".',
+          mayFail: 'قد يفشل الوكيل حتى تتم إضافة {key}.',
+          providerKey: 'مفتاح المزوّد',
+          runProvidersOrRepeat: 'نفِّذ: zavorth providers، أو أعد الإعداد مع مفتاح.',
+        },
+        channels: {
+          pairing: 'أمان القنوات الواردة يعتمد الاقتران افتراضيًا: ينبغي أن يُقرَن المرسلون غير المعروفين أو يُدرَجون في القائمة المسموحة أولًا.',
+          policy: 'لا يمكن للقنوات البعيدة تفعيل الأدوات إلا من خلال السياسة والنطاق والأدلة.',
+          boundaries: 'بالنسبة لصناديق البريد المشتركة أو العامة، احفظ حدود الثقة منفصلة.',
+          common: 'الواجهات الشائعة:',
+          telegram: 'Telegram: رمز بوت + قائمة مستخدمين مسموحين.',
+          discord: 'Discord: رمز بوت ونطاق خوادم/قنوات معتمد.',
+          slack: 'Slack: رمز بوت/socket مع قائمة قنوات مسموحة.',
+          others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: بيانات اعتماد جسر أو API مع الاقتران.',
+          control: 'ZavorthControl: واجهة تحكم مرئية محلية للاعتمادات والفروق والأدلة.',
+        },
+        webSearch: {
+          intro: 'يتيح البحث في الويب لـ Zavorth الاستعلام عبر الإنترنت عندما يحتاج LLM مصادر حديثة.',
+          apiKey: 'يحتاج بعض المزوّدين إلى مفتاح API؛ والسياق المحلي/النموذجي يُبقي الوكيل محليًا أولًا.',
+          verifiable: 'يجب أن تُعيد محوّلات البحث روابط أو استشهادات قابلة للتحقق قبل اعتبار النتائج دليلًا من الويب.',
+        },
+        webSearchProvider: {
+          skipped: 'يتم تخطي البحث في الويب.',
+          modelOnly: 'سيعتمد Zavorth على معرفة النموذج والملفات المحلية والأدوات المُهيَّأة فقط.',
+          local: 'تم اختيار السياق المحلي/النموذجي.',
+          localDetail: 'لا يُرسل هذا المزوّد أي طلب ويب خارجي.',
+          selected: 'تم اختيار {provider}.',
+          keyCaptured: 'تم التقاط مفتاح عبر حقل سرّي.',
+          noKey: 'لم يُقدَّم أي مفتاح؛ هذا المزوّد قابل للتهيئة ولم يصبح جاهزًا بعد.',
+        },
+        skills: {
+          eligible: 'مؤهل: {count}',
+          missing: 'متطلبات مفقودة: {count}',
+          unsupported: 'غير مدعوم على هذا النظام: {count}',
+          blocked: 'محجوب بموجب السياسة: {count}',
+        },
+        automation: {
+          willPrepare: 'ستُجهَّز قوالب الأتمتة في .zavorth/hooks.',
+          disabled: 'لن تُجهَّز أي قوالب أتمتة الآن.',
+          review: 'تبقى القوالب معطلة حتى تراجعها وتفعّلها.',
+          can: 'يمكنها إنشاء ملخصات Mnemos محلية وأدلة ومدخلات في صندوق إرسال إشعارات محكوم.',
+          never: 'لا تُنفّذ أوامر shell مباشرةً أبدًا.',
+          setupLater: 'الإعداد لاحقًا: zavorth hooks',
+        },
+        gateway: {
+          runtime: 'بيئة التشغيل: {runtime}',
+          state: 'البوابة: {state}',
+          notDetected: 'غير مكتشف',
+          start: 'البدء: {command}',
+          control: 'التحكم: {url}',
+          token: 'الرمز المميز: {status}',
+        },
+        controlUi: {
+          url: 'واجهة الويب: {url}',
+          token: 'الرمز المميز: {status}',
+          open: 'الفتح: {command}',
+          docs: 'الوثائق: {command}',
+        },
+      },
     },
   },
   telegram: {

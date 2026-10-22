@@ -45,6 +45,11 @@ export const legacy_zh_hant: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] {modality} 無法故障轉移（{reason}；已考慮: {considered}）。',
       fabricRoutingAdvisory: '[{seq}] 路由建議: {note}。',
       fabricRetryIn: '，{seconds} 秒後重試',
+      catalogLine: '目錄快取: {state} (版本 {version}, 存在時長 {age}h)',
+      catalogCurrent: '最新',
+      catalogStale: '過期',
+      catalogMissing: '缺失',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -512,6 +517,346 @@ export const legacy_zh_hant: LegacyCatalogSection = {
       apiKeyTooShort: '{key} 看起來太短了。',
       telegramMissingAllowlist: 'Telegram 已有權杖，但缺少允許的使用者名單。',
       mnemosBroadScope: 'Mnemos 的作用範圍可能設定得過於寬泛。',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: '安全須知',
+            detail: '預覽、核准與證據會保持啟用',
+          },
+          existingConfig: {
+            title: '現有設定',
+            detailDetected: '已偵測到',
+            detailFresh: '全新設定',
+          },
+          setupMode: {
+            title: '設定模式',
+            detailPreview: '僅供預覽',
+            detailInteractive: '互動式',
+          },
+          provider: { title: '模型供應商', },
+          channels: { title: '頻道', },
+          webSearch: {
+            title: '網路/搜尋',
+            detailNotInspected: '未檢查',
+          },
+          skills: {
+            title: '技能狀態',
+            detail: '合格 {eligible} 項，缺少 {missing} 項',
+            detailNotInspected: '未檢查',
+          },
+          hooks: {
+            title: '自動化範本',
+            detailConfigured: '已設定',
+            detailLater: '稍後再啟用',
+          },
+          gateway: { title: '閘道執行環境', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: '未檢查',
+          },
+          memory: { title: 'Mnemos 範圍', },
+          trust: {
+            title: '信任模式',
+            detailWarnings: '{count} 個警告',
+            detailGoverned: '受管制',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: '設定完成後執行',
+          },
+          hatch: {
+            title: '為 agent 執行 Hatch',
+            detail: '第一次試探 LLM/工具',
+          },
+        },
+        pageTitle: {
+          overview: '指令路徑',
+          provider: '模型核心',
+          channels: '頻道橋接',
+          skills: '能力掃描',
+          hatch: '初次甦醒',
+        },
+        pageIntent: {
+          overview: '在任何東西寫入之前，先完整檢視整個設定。',
+          provider: '選定模型的核心，修改確切的模型名稱，並跑一次即時 ping。',
+          channels: '在不送出任何訊息的前提下，備妥遠端控制介面。',
+          skills: '在 agent 開始工作之前，先確認本機的工具集合。',
+          hatch: '等設定都就緒了，再展開第一次實際對話。',
+        },
+        secretLabel: {
+          providerSecret: '供應商',
+          searchSecret: '搜尋',
+          telegramBotToken: 'Telegram',
+          telegramAllowedUserIds: 'tg 使用者',
+          discordBotToken: 'Discord',
+          slackBotToken: 'Slack',
+          emailSmtpUrl: '電子郵件 SMTP',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: '安全',
+          'current-config': '目前設定',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': '技能治理',
+          'model-check': '模型檢查',
+          'communication-surfaces': '通訊介面',
+          'web-search': '網路搜尋',
+          'ability-readiness': '能力備妥狀態',
+          'runtime-service': '執行環境服務',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': '啟動 agent',
+        },
+        prompt: {
+          accepted: '我了解 Zavorth 會在明確界定的信任邊界內執行。繼續...',
+          homeChoice: 'Zavorth 該把這個實體的 Home 放在哪裡...',
+          setupMode: '設定模式',
+          configHandling: 'First Light 該如何處理既有的設定...',
+          skillsGovernanceMode: 'Zavorth 該如何處理匯入的技能...',
+          wakeDetectorMode: '啟用 Echo 的喚醒詞設定...',
+          modelChoice: '預設模型',
+          configureSkills: '現在檢視選用的工具助理...',
+          memoryMode: '記憶模式',
+          vaultScope: '記憶掃描範圍',
+          enableHooks: '準備自動化範本...（在您檢視並啟用之前會保持停用）',
+          hatchMode: '設定完成後，您想以哪種方式啟動 agent...',
+          selectedModelProvider: '模型/驗證供應商',
+          browseAll: '更多通訊介面...',
+          selectedSearchProvider: '網路/搜尋供應商',
+        },
+        cancelled: 'First Light 已取消。沒有任何變更。',
+        option: {
+          homeChoice: {
+            default: {
+              label: '在此專案旁使用獨立的 Home',
+              hint: '.zavorth-home',
+            },
+            custom: { label: '選擇自訂 Home 路徑', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: '建議',
+            },
+            safe: {
+              label: '安全',
+              hint: '核准把關更嚴',
+            },
+            advanced: {
+              label: '進階',
+              hint: '稍後顯示更多控制項',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: '極簡 agent；各項能力都需自行開啟',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: '維持現有值',
+              hint: '建議',
+            },
+            review: { label: '檢視並更新', },
+            reset: {
+              label: '重設後再設定',
+              hint: '套用前僅供預覽',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: '寬鬆',
+              hint: '建議用於私人用途；匯入快速，硬性封鎖仍然保留',
+            },
+            governed: {
+              label: '受管制',
+              hint: '針對風險、授權與稽核進行更嚴格的企業級審查',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: '預設本機偵測器',
+              hint: '每次工作階段自行勾選；本機優先；建議',
+            },
+            'custom-command': {
+              label: '自訂偵測指令',
+              hint: '使用您自己的本機/API 橋接程序',
+            },
+            disabled: {
+              label: '保持關閉',
+              hint: '稍後可用 zavorth echo wake setup 設定',
+            },
+          },
+          modelChoice: { manual: { label: '手動輸入模型', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: '本機中繼資料（偏好設定、核准與使用跡象）',
+              hint: '建議',
+            },
+            'local-summary': {
+              label: '本機摘要（專案/情境的簡短摘要）',
+              hint: '更多情境',
+            },
+            off: {
+              label: '關閉（設定過程中不使用 Mnemos）',
+              hint: '現在先不設定記憶',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: '暫時跳過（設定過程中不掃描檔案）',
+              hint: '最安全',
+            },
+            documents: { label: '文件（掃描使用者文件以取得本機情境）', },
+            downloads: { label: '下載項目（掃描已下載的檔案以取得本機情境）', },
+            custom: { label: '自訂路徑（手動選擇一個資料夾）', },
+            'whole-pc': {
+              label: '整台電腦（大範圍掃描；敏感）',
+              hint: '不建議',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: '設定過程不會啟動常駐程序', },
+            skip: { label: '暫時跳過', },
+          },
+          hatchMode: {
+            terminal: {
+              label: '在 Terminal 執行 Hatch',
+              hint: '建議',
+            },
+            browser: { label: '在 ZavorthControl 執行 Hatch', },
+            later: { label: '稍後再 Hatch', },
+          },
+          selectedModelProvider: { 'more-providers': { label: '更多供應商...', }, },
+          browseAll: {
+            continue: { label: '以選取的介面繼續', },
+            all: { label: '瀏覽全部原生介面', },
+            none: {
+              label: '稍後設定',
+              hint: '遠端介面暫時保持停用',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: '本機/模型情境',
+              hint: '建議優先使用；不連外部網路',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: '託管的網路搜尋；需要金鑰',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API 金鑰',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI 網路搜尋；需要金鑰',
+            },
+            'more-search': {
+              label: '更多搜尋供應商...',
+              hint: 'Kimi、MiniMax、Ollama、Perplexity、Tavily、Firecrawl',
+            },
+            skip: {
+              label: '暫時跳過',
+              hint: '讓 agent 維持本機優先',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: '工作區：{value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: '閘道：{state}，透過 loopback',
+            localDetected: '偵測到本機版本',
+            notInstalled: '尚未安裝',
+            profile: '設定檔：{state}',
+            env: '{file}：{state}',
+            provider: '供應商：{value}',
+            channels: '頻道：{value}',
+          },
+          homeSelection: {
+            selected: '已選擇 ZAVORTH_HOME：{home}',
+            keeping: '維持目前的 Home 模式：{source}',
+            write: '設定會在最終確認之後才寫入此選擇。',
+            switch: '之後可用以下指令切換：zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: '寬鬆：一般個人的技能匯入只需要較少確認。',
+            governed: '受管制：針對團隊、法務/合規或敏感工作區執行更嚴格審查。',
+            both: '兩種模式都會保留針對資料外洩、破壞性腳本、不安全路徑與受限授權的硬性封鎖。',
+            switch: '之後可用以下指令切換：zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: '已選擇：受管制。',
+            governedDetail: '技能匯入將需要更嚴格的風險/授權審查，以及更清楚的稽核證據。',
+            casual: '已選擇：寬鬆。',
+            casualDetail: 'Zavorth 讓日常匯入保持順暢，但不會繞過任何安全或授權的硬性封鎖。',
+          },
+          modelCheck: {
+            noneSelected: '尚未選擇任何模型。',
+            needsProvider: 'Zavorth 仍可先備妥本機設定，但 LLM 工作需要先有供應商才能實際使用。',
+            runProviders: '執行：zavorth providers',
+            configured: '供應商「{provider}」已完成設定。',
+            consent: '實際驗證仍只在您明確同意後才會執行。',
+            noAuth: '供應商「{provider}」尚未設定任何驗證。',
+            mayFail: '在加入 {key} 之前，agent 可能會失敗。',
+            providerKey: '供應商金鑰',
+            runProvidersOrRepeat: '執行：zavorth providers，或帶著金鑰重新執行設定。',
+          },
+          channels: {
+            pairing: '外來頻道的安全性預設採用配對：不明的傳送者應先完成配對或列入允許清單。',
+            policy: '遠端頻道只有在有政策、範圍與證據的情況下才能觸發工具。',
+            boundaries: '若信箱為共用或公開，請務必把信任邊界分開。',
+            common: '常用介面：',
+            telegram: 'Telegram：機器人權杖 + 允許的使用者清單。',
+            discord: 'Discord：機器人權杖與核准的伺服器/頻道範圍。',
+            slack: 'Slack：機器人/Socket 權杖搭配允許的頻道清單。',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat：需要橋接程序或 API 憑證，並完成配對。',
+            control: 'ZavorthControl：本機的視覺化控制面板，用於核准、變更比對與證據。',
+          },
+          webSearch: {
+            intro: '網路搜尋讓 Zavorth 在 LLM 需要最新來源時上網查證。',
+            apiKey: '有些供應商需要 API 金鑰；本機/模型情境可讓 agent 保持本機優先。',
+            verifiable: '搜尋轉接器必須回傳可驗證的 URL 或引用，結果才會被視為網路證據。',
+          },
+          webSearchProvider: {
+            skipped: '已跳過網路搜尋。',
+            modelOnly: 'Zavorth 只會使用模型知識、本機檔案與已設定的工具。',
+            local: '已選擇本機/模型情境。',
+            localDetail: '這個供應商不會發出任何外部網路請求。',
+            selected: '已選擇 {provider}。',
+            keyCaptured: '金鑰已透過機密欄位取得。',
+            noKey: '未提供金鑰；這個供應商可以設定，但尚未實際啟用。',
+          },
+          skills: {
+            eligible: '合格：{count}',
+            missing: '缺少的需求：{count}',
+            unsupported: '此作業系統不支援：{count}',
+            blocked: '被政策封鎖：{count}',
+          },
+          automation: {
+            willPrepare: '自動化範本會準備在 .zavorth/hooks。',
+            disabled: '現在將不準備任何自動化範本。',
+            review: '範本保持停用，直到您檢視並啟用為止。',
+            can: '它們可以建立本機的 Mnemos 摘要、證據，以及受管制的通知寄件匣項目。',
+            never: '它們絕不會直接執行 shell 指令。',
+            setupLater: '稍後設定：zavorth hooks',
+          },
+          gateway: {
+            runtime: '執行環境：{runtime}',
+            state: '閘道：{state}',
+            notDetected: '未偵測到',
+            start: '啟動：{command}',
+            control: '控制：{url}',
+            token: '權杖：{status}',
+          },
+          controlUi: {
+            url: '網頁介面：{url}',
+            token: '權杖：{status}',
+            open: '開啟：{command}',
+            docs: '文件：{command}',
+          },
+        },
     },
   },
   telegram: {

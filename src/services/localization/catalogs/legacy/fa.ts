@@ -48,6 +48,11 @@ export const legacy_fa: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] انتقال برای {modality} ممکن نیست ({reason}؛ بررسی‌شده: {considered}).',
       fabricRoutingAdvisory: '[{seq}] توصیه مسیریابی: {note}.',
       fabricRetryIn: '، تلاش دوباره پس از {seconds} ث',
+      catalogLine: 'کش کاتالوگ: {state} (نسخه {version}، عمر {age}h)',
+      catalogCurrent: 'به‌روز',
+      catalogStale: 'قدیمی',
+      catalogMissing: 'غایب',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -347,6 +352,346 @@ export const legacy_fa: LegacyCatalogSection = {
       apiKeyTooShort: 'به نظر می‌رسد {key} بیش از حد کوتاه باشد.',
       telegramMissingAllowlist: 'تلگرام توکن دارد، اما فهرست کاربران مجاز ندارد.',
       mnemosBroadScope: 'ممکن است Mnemos با دامنه‌ای بیش از حد گسترده پیکربندی شده باشد.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'هشدار امنیتی',
+            detail: 'پیش‌نمایش، تأیید و شواهد فعال می‌مانند',
+          },
+          existingConfig: {
+            title: 'پیکربندی موجود',
+            detailDetected: 'شناسایی شد',
+            detailFresh: 'راه‌اندازی تازه',
+          },
+          setupMode: {
+            title: 'حالت راه‌اندازی',
+            detailPreview: 'فقط پیش‌نمایش',
+            detailInteractive: 'تعاملی',
+          },
+          provider: { title: 'فراهم‌کنندهٔ مدل', },
+          channels: { title: 'کانال‌ها', },
+          webSearch: {
+            title: 'وب/جست‌وجو',
+            detailNotInspected: 'بازرسی نشده',
+          },
+          skills: {
+            title: 'وضعیت مهارت‌ها',
+            detail: '{eligible} واجدشرایط، {missing} جاافتاده',
+            detailNotInspected: 'بازرسی نشده',
+          },
+          hooks: {
+            title: 'قالب‌های خودکارسازی',
+            detailConfigured: 'پیکربندی شده',
+            detailLater: 'بعداً در دسترس',
+          },
+          gateway: { title: 'زمان اجرای گیت‌وی', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'بازرسی نشده',
+          },
+          memory: { title: 'گسترهٔ Mnemos', },
+          trust: {
+            title: 'حالت اعتماد',
+            detailWarnings: '{count} هشدار',
+            detailGoverned: 'مدیریت‌شده',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'پس از راه‌اندازی اجرا می‌شود',
+          },
+          hatch: {
+            title: 'راه‌اندازی عامل',
+            detail: 'اولین آزمون LLM/ابزار',
+          },
+        },
+        pageTitle: {
+          overview: 'مسیر فرمان‌ها',
+          provider: 'هستهٔ مدل',
+          channels: 'پل کانال‌ها',
+          skills: 'اسکن توانایی‌ها',
+          hatch: 'بیداری اول',
+        },
+        pageIntent: {
+          overview: 'پیش از نوشتن هر چیز، کل راه‌اندازی را مرور کنید.',
+          provider: 'مغز مدل را انتخاب کنید، مدل دقیق را ویرایش کنید و یک پینگ زنده اجرا کنید.',
+          channels: 'سطوح کنترل از راه دور را بدون ارسال پیام آماده کنید.',
+          skills: 'پیش از شروع کار عامل، سطح ابزارهای محلی را بررسی کنید.',
+          hatch: 'وقتی راه‌اندازی درست به نظر رسید، نخستین گفت‌وگوی زنده را شروع کنید.',
+        },
+        secretLabel: {
+          providerSecret: 'فراهم‌کننده',
+          searchSecret: 'جست‌وجو',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'کاربران tg',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'smtp ایمیل',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'امنیت',
+          'current-config': 'پیکربندی جاری',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'حاکمیت مهارت‌ها',
+          'model-check': 'بررسی مدل',
+          'communication-surfaces': 'سطوح ارتباطی',
+          'web-search': 'جست‌وجوی وب',
+          'ability-readiness': 'آمادگی توانایی‌ها',
+          'runtime-service': 'سرویس اجرا',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'راه‌اندازی عامل',
+        },
+        prompt: {
+          accepted: 'درک می‌کنم که Zavorth باید با مرزهای اعتماد مشخص اجرا شود. ادامه...',
+          homeChoice: 'Zavorth باید home این نمونه را کجا نگه دارد...',
+          setupMode: 'حالت راه‌اندازی',
+          configHandling: 'First Light با پیکربندی موجود چطور رفتار کند...',
+          skillsGovernanceMode: 'Zavorth با مهارت‌های واردشده چطور رفتار کند...',
+          wakeDetectorMode: 'راه‌اندازی واژهٔ بیداری Echo فعال شود...',
+          modelChoice: 'مدل پیش‌فرض',
+          configureSkills: 'اکنون کمک‌کننده‌های ابزار اختیاری را مرور کنید...',
+          memoryMode: 'حالت حافظه',
+          vaultScope: 'گسترهٔ پویش حافظه',
+          enableHooks: 'آماده‌سازی قالب‌های خودکارسازی... (تا زمانی که بررسی و فعالشان کنید، غیرفعال می‌مانند)',
+          hatchMode: 'بعد از راه‌اندازی، عامل را چطور شروع می‌کنید...',
+          selectedModelProvider: 'فراهم‌کنندهٔ مدل/احراز هویت',
+          browseAll: 'سطوح ارتباطی بیشتر...',
+          selectedSearchProvider: 'فراهم‌کنندهٔ وب/جست‌وجو',
+        },
+        cancelled: 'First Light لغو شد. هیچ چیز تغییر نکرد.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'استفاده از یک home جداشده در کنار این پروژه',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'انتخاب مسیر سفارشی home', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'توصیه‌شده',
+            },
+            safe: {
+              label: 'ایمن',
+              hint: 'تأییدهای سختگیرانه‌تر',
+            },
+            advanced: {
+              label: 'پیشرفته',
+              hint: 'کنترل‌های بیشتر بعداً نشان داده می‌شوند',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'عامل حداقلی؛ هر قابلیت را جداگانه روشن کنید',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'مقادیر فعلی را نگه دار',
+              hint: 'توصیه‌شده',
+            },
+            review: { label: 'مرور و به‌روزرسانی', },
+            reset: {
+              label: 'بازنشانی پیش از راه‌اندازی',
+              hint: 'پیش‌نمایش تا زمان اعمال',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'ساده',
+              hint: 'توصیه‌شده برای استفادهٔ شخصی؛ واردکردن سریع، مسدودکننده‌های سخت باقی می‌مانند',
+            },
+            governed: {
+              label: 'مدیریت‌شده',
+              hint: 'بازبینی سختگیرانهٔ سازمانی برای ریسک، مجوز و ممیزی',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'آشکارساز محلی پیش‌فرض',
+              hint: 'انتخاب برای هر نشست؛ اول محلی؛ توصیه‌شده',
+            },
+            'custom-command': {
+              label: 'فرمان آشکارساز سفارشی',
+              hint: 'از فرایند پل محلی/API خودتان استفاده کنید',
+            },
+            disabled: {
+              label: 'خاموش بماند',
+              hint: 'بعداً با zavorth echo wake setup پیکربندی کنید',
+            },
+          },
+          modelChoice: { manual: { label: 'مدل را دستی وارد کنید', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'فرادادهٔ محلی (ترجیحات، تأییدها و سیگنال‌های استفاده)',
+              hint: 'توصیه‌شده',
+            },
+            'local-summary': {
+              label: 'خلاصه‌های محلی (خلاصه‌های کوتاه پروژه/زمینه)',
+              hint: 'زمینهٔ بیشتر',
+            },
+            off: {
+              label: 'خاموش (در راه‌اندازی از Mnemos استفاده نکن)',
+              hint: 'الان حافظه پیکربندی نمی‌شود',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'فعلاً رد کن (در راه‌اندازی فایل‌ها را پویش نکن)',
+              hint: 'ایمن‌ترین',
+            },
+            documents: { label: 'اسناد (پویش اسناد کاربر برای زمینهٔ محلی)', },
+            downloads: { label: 'دانلودها (پویش فایل‌های دانلودشده برای زمینهٔ محلی)', },
+            custom: { label: 'مسیر سفارشی (یک پوشه را خودتان انتخاب کنید)', },
+            'whole-pc': {
+              label: 'کل رایانه (پویش گسترده؛ حساس)',
+              hint: 'توصیه نمی‌شود',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'راه‌اندازی فرایند دائمی را شروع نمی‌کند', },
+            skip: { label: 'فعلاً رد کن', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'راه‌اندازی در Terminal',
+              hint: 'توصیه‌شده',
+            },
+            browser: { label: 'راه‌اندازی در ZavorthControl', },
+            later: { label: 'بعداً راه‌اندازی کن', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'فراهم‌کننده‌های بیشتر...', }, },
+          browseAll: {
+            continue: { label: 'ادامه با سطوح انتخاب‌شده', },
+            all: { label: 'مرور همهٔ سطوح بومی', },
+            none: {
+              label: 'بعداً پیکربندی کنید',
+              hint: 'سطوح راه دور فعلاً خاموش بمانند',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'زمینهٔ محلی/مدل',
+              hint: 'اول توصیه‌شده؛ بدون وب بیرونی',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'جست‌وجوی وب مدیریت‌شده؛ کلید لازم است',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'کلید API Google Search',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'جست‌وجوی وب xAI؛ کلید لازم است',
+            },
+            'more-search': {
+              label: 'فراهم‌کننده‌های جست‌وجوی بیشتر...',
+              hint: 'Kimi، MiniMax، Ollama، Perplexity، Tavily، Firecrawl',
+            },
+            skip: {
+              label: 'فعلاً رد کن',
+              hint: 'عامل را محلی نگه دار',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'فضای کار: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'گیت‌وی: {state} از طریق loopback',
+            localDetected: 'شناسایی محلی',
+            notInstalled: 'نصب نشده',
+            profile: 'پروفایل: {state}',
+            env: '{file}: {state}',
+            provider: 'فراهم‌کننده: {value}',
+            channels: 'کانال‌ها: {value}',
+          },
+          homeSelection: {
+            selected: 'ZAVORTH_HOME انتخاب‌شده: {home}',
+            keeping: 'حالت فعلی home حفظ می‌شود: {source}',
+            write: 'راه‌اندازی انتخاب را فقط پس از تأیید نهایی می‌نویسد.',
+            switch: 'بعداً می‌توانید با این دستور تغییر دهید: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'ساده: برای واردکردن مهارت‌های شخصی عادی، پرسش‌های کمتر.',
+            governed: 'مدیریت‌شده: بازبینی سختگیرانه‌تر برای تیم‌ها، امور حقوقی/انطباق یا فضاهای کاری حساس.',
+            both: 'هر دو حالت، مسدودکننده‌های سخت برای خروج داده، اسکریپت‌های مخرب، مسیرهای نا‌امن و مجوزهای محدود را فعال نگه می‌دارند.',
+            switch: 'بعداً می‌توانید با این دستور تغییر دهید: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'انتخاب شد: مدیریت‌شده.',
+            governedDetail: 'واردکردن مهارت‌ها بازبینی سخت‌گیرانه‌تر ریسک/مجوز و شواهد ممیزی روشن‌تر خواهد خواست.',
+            casual: 'انتخاب شد: ساده.',
+            casualDetail: 'Zavorth واردکردن‌های روزمره را روان نگه می‌دارد، اما مسدودکننده‌های سخت امنیتی یا مجوز را دور نمی‌زند.',
+          },
+          modelCheck: {
+            noneSelected: 'هنوز مدلی انتخاب نشده است.',
+            needsProvider: 'Zavorth هنوز می‌تواند راه‌اندازی محلی را آماده کند، اما کارهای LLM پیش از استفادهٔ زنده به فراهم‌کننده نیاز دارند.',
+            runProviders: 'اجرا کنید: zavorth providers',
+            configured: 'فراهم‌کنندهٔ "{provider}" برای راه‌اندازی پیکربندی شده است.',
+            consent: 'اعتبارسنجی زنده هم فقط پس از رضایت روشن اجرا می‌شود.',
+            noAuth: 'برای فراهم‌کنندهٔ "{provider}" احراز هویتی پیکربندی نشده است.',
+            mayFail: 'عامل تا زمانی که {key} اضافه شود ممکن است شکست بخورد.',
+            providerKey: 'کلید فراهم‌کننده',
+            runProvidersOrRepeat: 'اجرا کنید: zavorth providers یا راه‌اندازی را با کلید از نو اجرا کنید.',
+          },
+          channels: {
+            pairing: 'امنیت کانال‌های ورودی به‌طور پیش‌فرض بر جفت‌سازی است: فرستندگان ناشناس باید اول جفت شوند یا مجاز شوند.',
+            policy: 'کانال‌های راه دور فقط از طریق سیاست، گستره و شواهد می‌توانند ابزارها را فعال کنند.',
+            boundaries: 'برای صندوق‌های ورودی اشتراکی یا عمومی، مرزهای اعتماد را جدا نگه دارید.',
+            common: 'سطوح رایج:',
+            telegram: 'Telegram: توکن ربات + فهرست کاربران.',
+            discord: 'Discord: توکن ربات و گسترهٔ تأییدشدهٔ گیلد/کانال.',
+            slack: 'Slack: توکن ربات/سوکت با فهرست مجاز کانال‌ها.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: اعتبارنامهٔ پل یا API به‌همراه جفت‌سازی.',
+            control: 'ZavorthControl: صفحهٔ کنترل بصری محلی برای تأییدها، دیف‌ها و شواهد.',
+          },
+          webSearch: {
+            intro: 'جست‌وجوی وب به Zavorth اجازه می‌دهد وقتی LLM به منابع به‌روز نیاز دارد از اینترنت جست‌وجو کند.',
+            apiKey: 'برخی فراهم‌کننده‌ها کلید API می‌خواهند؛ زمینهٔ محلی/مدل عامل را محلی نگه می‌دارد.',
+            verifiable: 'آداپتورهای جست‌وجو باید پیش از اینکه نتیجه‌ها شاهد وب شمرده شوند، URL یا ارجاع‌های قابل‌تأیید برگردانند.',
+          },
+          webSearchProvider: {
+            skipped: 'جست‌وجوی وب رد شد.',
+            modelOnly: 'Zavorth فقط از دانش مدل، فایل‌های محلی و ابزارهای پیکربندی‌شده استفاده می‌کند.',
+            local: 'زمینهٔ محلی/مدل انتخاب شد.',
+            localDetail: 'این فراهم‌کننده هیچ درخواست وب بیرونی نمی‌فرستد.',
+            selected: '{provider} انتخاب شد.',
+            keyCaptured: 'یک کلید از طریق فیلد مخفی دریافت شد.',
+            noKey: 'کلیدی داده نشد؛ این فراهم‌کننده قابل‌پیکربندی است، ولی هنوز زنده نیست.',
+          },
+          skills: {
+            eligible: 'واجدشرایط: {count}',
+            missing: 'الزامات جاافتاده: {count}',
+            unsupported: 'روی این OS پشتیبانی نمی‌شود: {count}',
+            blocked: 'مسدود به‌وسیلهٔ سیاست: {count}',
+          },
+          automation: {
+            willPrepare: 'قالب‌های خودکارسازی در .zavorth/hooks آماده می‌شوند.',
+            disabled: 'الان هیچ قالب خودکارسازی آماده نمی‌شود.',
+            review: 'قالب‌ها خاموش می‌مانند تا آنها را بررسی و فعال کنید.',
+            can: 'می‌توانند خلاصه‌های محلی Mnemos، شواهد و ثبت‌های صندوق خروجی اعلان مدیریت‌شده بسازند.',
+            never: 'هیچ‌وقت مستقیماً فرمان پوسته اجرا نمی‌کنند.',
+            setupLater: 'راه‌اندازی بعداً: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'زمان اجرا: {runtime}',
+            state: 'گیت‌وی: {state}',
+            notDetected: 'شناسایی نشد',
+            start: 'شروع: {command}',
+            control: 'کنترل: {url}',
+            token: 'توکن: {status}',
+          },
+          controlUi: {
+            url: 'رابط وب: {url}',
+            token: 'توکن: {status}',
+            open: 'بازکردن: {command}',
+            docs: 'مستندات: {command}',
+          },
+        },
     },
   },
   telegram: {

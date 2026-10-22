@@ -48,6 +48,11 @@ export const legacy_th: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] ไม่สามารถสลับสำหรับ {modality} ได้ ({reason}; ที่พิจารณา: {considered})',
       fabricRoutingAdvisory: '[{seq}] คำแนะนำการกำหนดเส้นทาง: {note}',
       fabricRetryIn: ', ลองใหม่ในอีก {seconds} วินาที',
+      catalogLine: 'แคชแคตตาล็อก: {state} (เวอร์ชัน {version}, อายุ {age}h)',
+      catalogCurrent: 'ปัจจุบัน',
+      catalogStale: 'ล้าสมัย',
+      catalogMissing: 'ไม่มี',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -515,6 +520,346 @@ export const legacy_th: LegacyCatalogSection = {
       apiKeyTooShort: '{key} ดูสั้นเกินไป',
       telegramMissingAllowlist: 'Telegram มีโทเคนแต่ไม่มีรายชื่อผู้ใช้ที่อนุญาต',
       mnemosBroadScope: 'Mnemos อาจถูกตั้งค่าด้วยขอบเขตที่กว้างเกินไป',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'ข้อควรระวังด้านความปลอดภัย',
+            detail: 'การแสดงตัวอย่าง การอนุมัติ และหลักฐานยังคงเปิดใช้อยู่',
+          },
+          existingConfig: {
+            title: 'การตั้งค่าที่มีอยู่เดิม',
+            detailDetected: 'ตรวจพบแล้ว',
+            detailFresh: 'ตั้งค่าใหม่ตั้งแต่ต้น',
+          },
+          setupMode: {
+            title: 'โหมดการตั้งค่า',
+            detailPreview: 'แสดงตัวอย่างเท่านั้น',
+            detailInteractive: 'แบบโต้ตอบ',
+          },
+          provider: { title: 'ผู้ให้บริการโมเดล', },
+          channels: { title: 'ช่องทาง', },
+          webSearch: {
+            title: 'เว็บ/การค้นหา',
+            detailNotInspected: 'ยังไม่ได้ตรวจสอบ',
+          },
+          skills: {
+            title: 'สถานะความสามารถ',
+            detail: 'นำมาใช้ได้ {eligible} รายการ ยังขาด {missing} รายการ',
+            detailNotInspected: 'ยังไม่ได้ตรวจสอบ',
+          },
+          hooks: {
+            title: 'เทมเพลตการทำงานอัตโนมัติ',
+            detailConfigured: 'ตั้งค่าแล้ว',
+            detailLater: 'จะพร้อมใช้ภายหลัง',
+          },
+          gateway: { title: 'รันไทม์ของเกตเวย์', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'ยังไม่ได้ตรวจสอบ',
+          },
+          memory: { title: 'ขอบเขตของ Mnemos', },
+          trust: {
+            title: 'โหมดความเชื่อมั่น',
+            detailWarnings: 'มีคำเตือน {count} รายการ',
+            detailGoverned: 'อยู่ภายใต้การกำกับ',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'จะรันหลังจากตั้งค่าเสร็จ',
+          },
+          hatch: {
+            title: 'ฟักตัวเอเจนต์ (Hatch)',
+            detail: 'การทดสอบ LLM/เครื่องมือครั้งแรก',
+          },
+        },
+        pageTitle: {
+          overview: 'เส้นทางคำสั่ง',
+          provider: 'แกนโมเดล',
+          channels: 'สะพานช่องทาง',
+          skills: 'การสแกนความสามารถ',
+          hatch: 'การตื่นครั้งแรก',
+        },
+        pageIntent: {
+          overview: 'ตรวจทุกส่วนของการตั้งค่าให้ครบก่อนที่จะมีการเขียนอะไรลงจริง',
+          provider: 'เลือกสมองของโมเดล แก้ไขชื่อโมเดลแบบตรงตัว แล้วทดสอบ ping จริง',
+          channels: 'เตรียมพื้นที่ควบคุมระยะไกลโดยยังไม่ส่งข้อความใดออกไป',
+          skills: 'ตรวจชุดเครื่องมือในเครื่องให้เรียบร้อยก่อนที่เอเจนต์จะเริ่มลงมือ',
+          hatch: 'เมื่อรู้สึกว่าตั้งค่าพร้อมแล้ว ค่อยเริ่มบทสนทนาจริงครั้งแรก',
+        },
+        secretLabel: {
+          providerSecret: 'ผู้ให้บริการ',
+          searchSecret: 'การค้นหา',
+          telegramBotToken: 'Telegram',
+          telegramAllowedUserIds: 'ผู้ใช้ tg',
+          discordBotToken: 'Discord',
+          slackBotToken: 'Slack',
+          emailSmtpUrl: 'อีเมล SMTP',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'ความปลอดภัย',
+          'current-config': 'การตั้งค่าปัจจุบัน',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'การกำกับดูแลความสามารถ',
+          'model-check': 'การตรวจสอบโมเดล',
+          'communication-surfaces': 'พื้นที่การสื่อสาร',
+          'web-search': 'การค้นหาเว็บ',
+          'ability-readiness': 'ความพร้อมของความสามารถ',
+          'runtime-service': 'บริการรันไทม์',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'เริ่มการทำงานของเอเจนต์',
+        },
+        prompt: {
+          accepted: 'รับทราบแล้วว่า Zavorth จะทำงานภายในขอบเขตความเชื่อมั่นที่ระบุไว้ชัดเจน ดำเนินการต่อ...',
+          homeChoice: 'Zavorth ควรเก็บโฮมของอินสแตนซ์นี้ไว้ที่ไหน...',
+          setupMode: 'โหมดการตั้งค่า',
+          configHandling: 'First Light ควรจัดการการตั้งค่าที่มีอยู่เดิมอย่างไร...',
+          skillsGovernanceMode: 'Zavorth ควรจัดการความสามารถที่นำเข้ามาอย่างไร...',
+          wakeDetectorMode: 'เปิดใช้การตั้งค่าคำปลุกของ Echo...',
+          modelChoice: 'โมเดลเริ่มต้น',
+          configureSkills: 'ทบทวนเครื่องมือเสริมที่ไม่จำเป็นต้องใช้ก็ได้ตอนนี้หรือไม่...',
+          memoryMode: 'โหมดความจำ',
+          vaultScope: 'ขอบเขตการสแกนความจำ',
+          enableHooks: 'เตรียมเทมเพลตการทำงานอัตโนมัติ... (จะยังปิดอยู่จนกว่าคุณจะทบทวนและเปิดใช้)',
+          hatchMode: 'ต้องการเริ่มเอเจนต์หลังตั้งค่าเสร็จอย่างไร...',
+          selectedModelProvider: 'ผู้ให้บริการโมเดล/การยืนยันตัวตน',
+          browseAll: 'พื้นที่การสื่อสารแบบอื่น...',
+          selectedSearchProvider: 'ผู้ให้บริการเว็บ/การค้นหา',
+        },
+        cancelled: 'ยกเลิก First Light แล้ว ไม่มีอะไรเปลี่ยนแปลง',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'ใช้โฮมแยกต่างหากข้างโปรเจกต์นี้',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'เลือกพาธโฮมแบบกำหนดเอง', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'แนะนำ',
+            },
+            safe: {
+              label: 'ปลอดภัย',
+              hint: 'การอนุมัติเข้มงวดขึ้น',
+            },
+            advanced: {
+              label: 'ขั้นสูง',
+              hint: 'จะแสดงตัวควบคุมเพิ่มเติมช่วงหลัง',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'เอเจนต์แบบน้อยที่สุด; ต้องเลือกเปิดใช้แต่ละความสามารถเอง',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'คงค่าปัจจุบันไว้',
+              hint: 'แนะนำ',
+            },
+            review: { label: 'ทบทวนและอัปเดต', },
+            reset: {
+              label: 'ล้างค่าใหม่ก่อนตั้งค่า',
+              hint: 'เห็นเป็นตัวอย่างจนกว่าจะกดใช้งาน',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'แบบหลวม',
+              hint: 'แนะนำสำหรับใช้งานส่วนตัว; นำเข้าเร็ว แต่กลไกบล็อกแบบแข็งยังอยู่',
+            },
+            governed: {
+              label: 'แบบกำกับดูแล',
+              hint: 'ระดับองค์กรตรวจรับความเสี่ยง ใบอนุญาต และงานตรวจสอบย้อนกลับเข้มขึ้น',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'ตัวตรวจจับแบบท้องถิ่นค่าเริ่มต้น',
+              hint: 'ยินยอมเองในแต่ละเซสชัน; เน้นท้องถิ่นก่อน; แนะนำ',
+            },
+            'custom-command': {
+              label: 'คำสั่งตัวตรวจจับแบบกำหนดเอง',
+              hint: 'ใช้กระบวนการเชื่อมแบบท้องถิ่น/API ของคุณเอง',
+            },
+            disabled: {
+              label: 'ปล่อยปิดไว้',
+              hint: 'ตั้งค่าภายหลังด้วย zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'ป้อนโมเดลด้วยตนเอง', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'ข้อมูลโครงสร้างแบบท้องถิ่น (ค่าปรับแต่ง การอนุมัติ และสัญญาณการใช้งาน)',
+              hint: 'แนะนำ',
+            },
+            'local-summary': {
+              label: 'บทสรุปแบบท้องถิ่น (บทสรุปสั้นของโปรเจกต์/บริบท)',
+              hint: 'ได้บริบทมากขึ้น',
+            },
+            off: {
+              label: 'ปิด (ไม่ใช้ Mnemos ระหว่างตั้งค่า)',
+              hint: 'ยังไม่ตั้งค่าความจำในตอนนี้',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'ข้ามไว้ก่อน (ไม่สแกนไฟล์ระหว่างตั้งค่า)',
+              hint: 'ปลอดภัยที่สุด',
+            },
+            documents: { label: 'เอกสาร (สแกนเอกสารของผู้ใช้เพื่อบริบทแบบท้องถิ่น)', },
+            downloads: { label: 'โฟลเดอร์ดาวน์โหลด (สแกนไฟล์ที่ดาวน์โหลดมาเพื่อบริบทแบบท้องถิ่น)', },
+            custom: { label: 'พาธที่กำหนดเอง (เลือกโฟลเดอร์เดียวด้วยตนเอง)', },
+            'whole-pc': {
+              label: 'ทั้งเครื่อง (สแกนกว้าง; ละเอียดอ่อน)',
+              hint: 'ไม่แนะนำ',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'การตั้งค่าจะไม่เริ่มกระบวนการถาวร', },
+            skip: { label: 'ข้ามไว้ก่อน', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'ฟักตัวใน Terminal',
+              hint: 'แนะนำ',
+            },
+            browser: { label: 'ฟักตัวใน ZavorthControl', },
+            later: { label: 'ฟักตัวภายหลัง', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'ผู้ให้บริการรายอื่นเพิ่มเติม...', }, },
+          browseAll: {
+            continue: { label: 'ดำเนินการต่อด้วยพื้นที่ที่เลือกไว้', },
+            all: { label: 'ทบทวนข้อมูลมาพร้อมระบบทั้งหมด', },
+            none: {
+              label: 'ตั้งค่าภายหลัง',
+              hint: 'ปล่อยช่องทางระยะไกลยังปิดไว้ก่อน',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'บริบทแบบท้องถิ่น/โมเดล',
+              hint: 'แนะนำให้เลือกก่อน; ไม่เข้าเว็บภายนอก',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'ค้นเว็บแบบมีผู้บริหารจัดการ; ต้องใช้คีย์',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API key',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'ค้นเว็บของ xAI; ต้องใช้คีย์',
+            },
+            'more-search': {
+              label: 'ผู้ให้บริการค้นหารายอื่นเพิ่มเติม...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'ข้ามไว้ก่อน',
+              hint: 'ให้เอเจนต์ยังเน้นใช้แหล่งข้อมูลในเครื่องเป็นหลัก',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'พื้นที่ทำงาน: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'เกตเวย์: {state} ผ่าน loopback',
+            localDetected: 'ตรวจพบที่ท้องถิ่นแล้ว',
+            notInstalled: 'ยังไม่ได้ติดตั้ง',
+            profile: 'โปรไฟล์: {state}',
+            env: '{file}: {state}',
+            provider: 'ผู้ให้บริการ: {value}',
+            channels: 'ช่องทาง: {value}',
+          },
+          homeSelection: {
+            selected: 'เลือก ZAVORTH_HOME แล้ว: {home}',
+            keeping: 'ยังคงโหมดโฮมปัจจุบันเดิมไว้: {source}',
+            write: 'การตั้งค่าจะเขียนค่าที่เลือกนี้หลังจากการยืนยันขั้นสุดท้ายเท่านั้น',
+            switch: 'สลับภายหลังได้ด้วย: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'แบบหลวม: ถามน้อยลงสำหรับการนำเข้าความสามารถเพื่อใช้ส่วนตัวปกติ',
+            governed: 'แบบกำกับดูแล: ตรวจรับเข้มขึ้นสำหรับทีม งานด้านกฎหมาย/การปฏิบัติตามข้อกำหนด หรือพื้นที่ทำงานที่ละเอียดอ่อน',
+            both: 'ทั้งสองโหมดยังคงบล็อกแบบแข็งไว้สำหรับการหลุดข้อมูล สคริปต์ทำลาย พาธที่ไม่ปลอดภัย และใบอนุญาตที่จำกัด',
+            switch: 'สลับภายหลังได้ด้วย: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'เลือกแบบกำกับดูแลอยู่',
+            governedDetail: 'การนำเข้าความสามารถจะต้องผ่านการตรวจรับความเสี่ยง/ใบอนุญาตที่เข้มขึ้นและหลักฐานตรวจสอบที่ชัดเจนยิ่งขึ้น',
+            casual: 'เลือกแบบหลวมอยู่',
+            casualDetail: 'Zavorth ให้การนำเข้าประจำวันลื่นไหล แต่ไม่ละเลยกลไกบล็อกด้านความปลอดภัยหรือใบอนุญาต',
+          },
+          modelCheck: {
+            noneSelected: 'ยังไม่ได้เลือกโมเดลใดเลย',
+            needsProvider: 'Zavorth เตรียมการตั้งค่าในเครื่องได้อยู่ แต่งาน LLM ต้องมีผู้ให้บริการก่อนจึงจะใช้งานจริงได้',
+            runProviders: 'รัน: zavorth providers',
+            configured: 'ตั้งค่าผู้ให้บริการ "{provider}" ไว้สำหรับขั้นตอนนี้แล้ว',
+            consent: 'การตรวจสอบแบบใช้งานจริงยังคงรันเฉพาะเมื่อคุณยืนยันชัดเจนเท่านั้น',
+            noAuth: 'ผู้ให้บริการ "{provider}" ยังไม่ได้ตั้งค่าการยืนยันตัวตน',
+            mayFail: 'เอเจนต์อาจล้มเหลวจนกว่าจะเพิ่ม {key}',
+            providerKey: 'คีย์ผู้ให้บริการ',
+            runProvidersOrRepeat: 'รัน: zavorth providers หรือตั้งค่าซ้ำอีกครั้งโดยระบุคีย์',
+          },
+          channels: {
+            pairing: 'ค่าปลอดภัยเริ่มต้นของช่องทางขาเข้าคือการจับคู่: ผู้ส่งที่ไม่รู้จักควรถูกจับคู่หรืออยู่ในรายชื่อที่อนุญาตก่อน',
+            policy: 'ช่องทางระยะไกลจะเรียกใช้เครื่องมือได้ผ่านนโยบาย ขอบเขต และหลักฐานเท่านั้น',
+            boundaries: 'สำหรับกล่องข้อความที่ใช้ร่วมกันหรือสาธารณะ ให้แยกขอบเขตความเชื่อมั่นออกจากกัน',
+            common: 'ช่องทางที่ใช้บ่อย:',
+            telegram: 'Telegram: โทเคนของบอท + รายชื่อผู้ใช้ที่อนุญาต',
+            discord: 'Discord: โทเคนของบอทและขอบเขตเซิร์ฟเวอร์/ช่องที่ได้รับอนุมัติ',
+            slack: 'Slack: โทเคนบอท/ซ็อกเก็ตพร้อมรายชื่อช่องที่อนุญาต',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: ใช้ตัวเชื่อมหรือข้อมูลยืนยัน API พร้อมการจับคู่',
+            control: 'ZavorthControl: ชั้นควบคุมแบบภาพบนเครื่องสำหรับการอนุมัติ การเปรียบเทียบการเปลี่ยนแปลง และหลักฐาน',
+          },
+          webSearch: {
+            intro: 'การค้นเว็บช่วยให้ Zavorth ค้นหาข้อมูลออนไลน์ได้เมื่อ LLM ต้องการแหล่งข้อมูลล่าสุด',
+            apiKey: 'บางผู้ให้บริการต้องใช้คีย์ API; บริบทแบบท้องถิ่น/โมเดลจะให้เอเจนต์ยังทำงานบนเครื่องคุณเป็นหลัก',
+            verifiable: 'ตัวเชื่อมค้นหาต้องคืน URL หรือการอ้างอิงที่ตรวจสอบได้ก่อนจึงผลลัพธ์จะถูกนับเป็นหลักฐานบนเว็บ',
+          },
+          webSearchProvider: {
+            skipped: 'ข้ามการค้นเว็บไปแล้ว',
+            modelOnly: 'Zavorth จะใช้เฉพาะความรู้ของโมเดล ไฟล์ในเครื่อง และเครื่องมือที่ตั้งไว้',
+            local: 'เลือกบริบทแบบท้องถิ่น/โมเดลอยู่',
+            localDetail: 'ผู้ให้บริการนี้ยังไม่ยิงคำขอออกเว็บภายนอกเลย',
+            selected: 'เลือก {provider} แล้ว',
+            keyCaptured: 'รับคีย์ผ่านช่องกรอกข้อมูลลับแล้ว',
+            noKey: 'ยังไม่ได้ระบุคีย์; ผู้ให้บริการนี้ตั้งค่าได้ แต่ยังไม่พร้อมใช้งานจริง',
+          },
+          skills: {
+            eligible: 'ใช้ได้: {count}',
+            missing: 'สิ่งที่ยังขาด: {count}',
+            unsupported: 'ไม่รองรับบน OS นี้: {count}',
+            blocked: 'ถูกนโยบายบล็อก: {count}',
+          },
+          automation: {
+            willPrepare: 'เทมเพลตงานอัตโนมัติจะถูกเตรียมไว้ใน .zavorth/hooks',
+            disabled: 'ตอนนี้จะไม่เตรียมเทมเพลตงานอัตโนมัติใดๆ',
+            review: 'เทมเพลตจะยังปิดอยู่จนกว่าคุณจะทบทวนและเปิดใช้',
+            can: 'เทมเพลตเหล่านี้สร้างบทสรุป Mnemos ในเครื่อง หลักฐาน และรายการถังขาออกการแจ้งเตือนแบบกำกับดูแลได้',
+            never: 'และไม่รันคำสั่ง shell โดยตรงเด็ดขาด',
+            setupLater: 'ตั้งค่าภายหลัง: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'รันไทม์: {runtime}',
+            state: 'เกตเวย์: {state}',
+            notDetected: 'ยังไม่ตรวจพบ',
+            start: 'สตาร์ท: {command}',
+            control: 'ควบคุม: {url}',
+            token: 'โทเคน: {status}',
+          },
+          controlUi: {
+            url: 'หน้าเว็บ: {url}',
+            token: 'โทเคน: {status}',
+            open: 'เปิด: {command}',
+            docs: 'เอกสารประกอบ: {command}',
+          },
+        },
     },
   },
   telegram: {

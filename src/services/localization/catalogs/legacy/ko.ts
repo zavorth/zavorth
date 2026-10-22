@@ -45,6 +45,11 @@ export const legacy_ko: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] {modality} 페일오버를 사용할 수 없습니다 ({reason}, 검토 대상: {considered}).',
       fabricRoutingAdvisory: '[{seq}] 라우팅 권고: {note}.',
       fabricRetryIn: ', {seconds}초 후 재시도',
+      catalogLine: '카탈로그 캐시: {state} (버전 {version}, 경과 시간 {age}h)',
+      catalogCurrent: '최신',
+      catalogStale: '오래됨',
+      catalogMissing: '없음',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -512,6 +517,346 @@ export const legacy_ko: LegacyCatalogSection = {
       apiKeyTooShort: '{key}이(가) 너무 짧아 보입니다.',
       telegramMissingAllowlist: 'Telegram에 토큰은 있지만 허용 사용자 목록이 없습니다.',
       mnemosBroadScope: 'Mnemos의 범위가 너무 넓게 설정되었을 수 있습니다.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: '보안 안내',
+            detail: '미리보기, 승인, 증거는 항상 활성화 상태로 유지됩니다',
+          },
+          existingConfig: {
+            title: '기존 설정',
+            detailDetected: '감지됨',
+            detailFresh: '새 설정',
+          },
+          setupMode: {
+            title: '설정 모드',
+            detailPreview: '미리보기 전용',
+            detailInteractive: '대화형',
+          },
+          provider: { title: '모델 공급자', },
+          channels: { title: '채널', },
+          webSearch: {
+            title: '웹/검색',
+            detailNotInspected: '미확인',
+          },
+          skills: {
+            title: '스킬 상태',
+            detail: '사용 가능 {eligible}, 누락 {missing}',
+            detailNotInspected: '미확인',
+          },
+          hooks: {
+            title: '자동화 템플릿',
+            detailConfigured: '설정됨',
+            detailLater: '나중에 사용 가능',
+          },
+          gateway: { title: '게이트웨이 런타임', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: '미확인',
+          },
+          memory: { title: 'Mnemos 범위', },
+          trust: {
+            title: '신뢰 모드',
+            detailWarnings: '경고 {count}건',
+            detailGoverned: '통제형',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: '설정 후 실행',
+          },
+          hatch: {
+            title: '해치 에이전트',
+            detail: '첫 LLM/도구 점검',
+          },
+        },
+        pageTitle: {
+          overview: '명령 경로',
+          provider: '모델 코어',
+          channels: '채널 브리지',
+          skills: '능력 스캔',
+          hatch: 'First Wake',
+        },
+        pageIntent: {
+          overview: '무엇이든 기록되기 전에 전체 설정을 확인합니다.',
+          provider: '모델 브레인을 선택하고, 정확한 모델을 편집하고, 실제 핑을 실행합니다.',
+          channels: '메시지를 보내지 않고 원격 조작 서페이스를 준비합니다.',
+          skills: '에이전트가 작동하기 전에 로컬 도구 상태를 확인합니다.',
+          hatch: '설정이 만족스러우면 첫 실제 대화를 시작합니다.',
+        },
+        secretLabel: {
+          providerSecret: '공급자',
+          searchSecret: '검색',
+          telegramBotToken: 'Telegram',
+          telegramAllowedUserIds: 'Telegram 사용자',
+          discordBotToken: 'Discord',
+          slackBotToken: 'Slack',
+          emailSmtpUrl: '이메일 SMTP',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: '보안',
+          'current-config': '현재 설정',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': '스킬 거버넌스',
+          'model-check': '모델 점검',
+          'communication-surfaces': '커뮤니케이션 서페이스',
+          'web-search': '웹 검색',
+          'ability-readiness': '능력 준비도',
+          'runtime-service': '런타임 서비스',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': '에이전트 시작',
+        },
+        prompt: {
+          accepted: 'Zavorth가 명시적인 신뢰 경계로 실행되어야 함을 이해했습니다. 계속...',
+          homeChoice: 'Zavorth가 이 인스턴스 홈을 어디에 저장할지...',
+          setupMode: '설정 모드',
+          configHandling: 'First Light가 기존 설정을 어떻게 처리할지...',
+          skillsGovernanceMode: 'Zavorth가 가져온 스킬을 어떻게 처리할지...',
+          wakeDetectorMode: 'Echo 웨이크워드 설정을 활성화할까요...',
+          modelChoice: '기본 모델',
+          configureSkills: '선택적 도구 헬퍼를 지금 검토할까요...',
+          memoryMode: '메모리 모드',
+          vaultScope: '메모리 스캔 범위',
+          enableHooks: '자동화 템플릿을 준비합니다... (검토 후 활성화할 때까지 비활성화됨)',
+          hatchMode: '설정 후 에이전트를 어떻게 시작할까요...',
+          selectedModelProvider: '모델/인증 공급자',
+          browseAll: '더 많은 커뮤니케이션 서페이스...',
+          selectedSearchProvider: '웹/검색 공급자',
+        },
+        cancelled: 'First Light가 취소되었습니다. 아무것도 변경되지 않았습니다.',
+        option: {
+          homeChoice: {
+            default: {
+              label: '이 프로젝트 옆에 격리된 홈 사용',
+              hint: '.zavorth-home',
+            },
+            custom: { label: '사용자 지정 홈 경로 선택', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: '추천',
+            },
+            safe: {
+              label: '안전',
+              hint: '더 엄격한 승인',
+            },
+            advanced: {
+              label: '고급',
+              hint: '나중에 더 많은 제어 표시',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: '최소 에이전트, 각 기능은 직접 선택',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: '현재 값 유지',
+              hint: '추천',
+            },
+            review: { label: '검토 및 업데이트', },
+            reset: {
+              label: '설정 전 초기화',
+              hint: '적용 전까지 미리보기',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: '캐주얼',
+              hint: '개인 사용에 추천, 빠른 가져오기, 강한 차단은 유지',
+            },
+            governed: {
+              label: '통제형',
+              hint: '위험·라이선스·감사에 대한 더 엄격한 기업 심사',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: '기본 로컬 감지기',
+              hint: '세션별 선택, 로컬 우선, 추천',
+            },
+            'custom-command': {
+              label: '사용자 지정 감지 명령',
+              hint: '자신의 로컬/API 브리지 프로세스 사용',
+            },
+            disabled: {
+              label: '끄기 유지',
+              hint: '나중에 zavorth echo wake setup으로 설정',
+            },
+          },
+          modelChoice: { manual: { label: '모델 직접 입력', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: '로컬 메타데이터(환경설정, 승인, 사용 신호)',
+              hint: '추천',
+            },
+            'local-summary': {
+              label: '로컬 요약(짧은 프로젝트/컨텍스트 요약)',
+              hint: '더 많은 컨텍스트',
+            },
+            off: {
+              label: '끄기(설정 중에는 Mnemos 사용 안 함)',
+              hint: '지금은 메모리 설정 안 함',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: '지금 건너뛰기(설정 중 파일 스캔 안 함)',
+              hint: '가장 안전',
+            },
+            documents: { label: '문서(로컬 컨텍스트를 위해 사용자 문서 스캔)', },
+            downloads: { label: '다운로드(로컬 컨텍스트를 위해 다운로드한 파일 스캔)', },
+            custom: { label: '사용자 지정 경로(폴더 하나를 직접 선택)', },
+            'whole-pc': {
+              label: 'PC 전체(광범위한 스캔, 민감함)',
+              hint: '권장하지 않음',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: '설정은 상주 프로세스를 시작하지 않음', },
+            skip: { label: '지금 건너뛰기', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Terminal에서 해치',
+              hint: '추천',
+            },
+            browser: { label: 'ZavorthControl에서 해치', },
+            later: { label: '해치 나중에', },
+          },
+          selectedModelProvider: { 'more-providers': { label: '공급자 더 보기...', }, },
+          browseAll: {
+            continue: { label: '선택한 서페이스로 계속', },
+            all: { label: '모든 네이티브 서페이스 탐색', },
+            none: {
+              label: '나중에 설정',
+              hint: '원격 서페이스는 지금 비활성화 유지',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: '로컬/모델 컨텍스트',
+              hint: '먼저 추천, 외부 웹 없음',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: '관리형 웹 검색, 키 필요',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API 키',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI 웹 검색, 키 필요',
+            },
+            'more-search': {
+              label: '검색 공급자 더 보기...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: '지금 건너뛰기',
+              hint: '에이전트는 로컬 우선 유지',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: '워크스페이스: {value}',
+            home: '홈: {root} ({source}, {mode})',
+            gateway: '게이트웨이: {state} (루프백 경유)',
+            localDetected: '로컬 감지됨',
+            notInstalled: '설치되지 않음',
+            profile: '프로필: {state}',
+            env: '{file}: {state}',
+            provider: '공급자: {value}',
+            channels: '채널: {value}',
+          },
+          homeSelection: {
+            selected: '선택한 ZAVORTH_HOME: {home}',
+            keeping: '현재 홈 모드 유지: {source}',
+            write: '설정은 최종 확인 후에만 선택을 기록합니다.',
+            switch: '나중에 전환 가능: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: '캐주얼: 일반적인 개인 스킬 가져오기는 프롬프트가 더 적습니다.',
+            governed: '통제형: 팀, 법무/컴플라이언스 또는 민감한 작업 공간을 위한 더 엄격한 심사입니다.',
+            both: '두 모드 모두 정보 유출, 파괴적 스크립트, 안전하지 않은 경로, 제한된 라이선스에 대한 강한 차단을 유지합니다.',
+            switch: '나중에 전환 가능: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: '선택: 통제형.',
+            governedDetail: '스킬 가져오기에 더 엄격한 리스크/라이선스 심사와 명확한 감사 증거가 요구됩니다.',
+            casual: '선택: 캐주얼.',
+            casualDetail: 'Zavorth는 일상적인 가져오기를 원활하게 유지하지만, 강한 보안이나 라이선스 차단은 우회하지 않습니다.',
+          },
+          modelCheck: {
+            noneSelected: '아직 모델이 선택되지 않았습니다.',
+            needsProvider: 'Zavorth는 로컬 설정을 준비할 수 있지만, 실사용 전에 LLM 작업에 공급자가 필요합니다.',
+            runProviders: '실행: zavorth providers',
+            configured: '공급자 "{provider}"가 설정을 위해 구성되었습니다.',
+            consent: '실제 검증은 명시적 동의 후에만 실행됩니다.',
+            noAuth: '공급자 "{provider}"에 인증이 설정되지 않았습니다.',
+            mayFail: '{key}가 추가될 때까지 에이전트가 실패할 수 있습니다.',
+            providerKey: '공급자 키',
+            runProvidersOrRepeat: '실행: zavorth providers 또는 키를 넣고 설정을 다시 실행하세요.',
+          },
+          channels: {
+            pairing: '수신 채널 안전은 기본적으로 페어링입니다. 알 수 없는 발신자는 먼저 페어링되거나 허용 목록에 등록되어야 합니다.',
+            policy: '원격 채널은 정책, 범위, 증거를 통해서만 도구를 트리거할 수 있습니다.',
+            boundaries: '공유되거나 공개된 수신함에서는 신뢰 경계를 분리하세요.',
+            common: '주요 서페이스:',
+            telegram: 'Telegram: 봇 토큰 + 사용자 허용 목록.',
+            discord: 'Discord: 봇 토큰과 승인된 길드/채널 범위.',
+            slack: 'Slack: 봇/소켓 토큰과 채널 허용 목록.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: 브리지 또는 API 자격증명과 페어링.',
+            control: 'ZavorthControl: 승인, 차이점, 증거를 위한 로컬 시각 조정 평면.',
+          },
+          webSearch: {
+            intro: '웹 검색을 사용하면 LLM이 최신 소스를 필요로 할 때 Zavorth가 온라인에서 찾아볼 수 있습니다.',
+            apiKey: '일부 공급자는 API 키가 필요합니다. 로컬/모델 컨텍스트는 에이전트를 로컬 우선으로 유지합니다.',
+            verifiable: '검색 어댑터는 결과가 웹 증거로 취급되기 전에 검증 가능한 URL이나 출처를 반환해야 합니다.',
+          },
+          webSearchProvider: {
+            skipped: '웹 검색이 건너뛰어졌습니다.',
+            modelOnly: 'Zavorth는 모델 지식, 로컬 파일, 구성된 도구만 사용합니다.',
+            local: '로컬/모델 컨텍스트가 선택되었습니다.',
+            localDetail: '이 공급자는 외부 웹 요청을 하지 않습니다.',
+            selected: '{provider} 선택됨.',
+            keyCaptured: '키는 시크릿 필드를 통해 수집되었습니다.',
+            noKey: '키가 제공되지 않았습니다. 이 공급자는 설정 가능하지만 아직 활성화되지 않았습니다.',
+          },
+          skills: {
+            eligible: '사용 가능: {count}',
+            missing: '누락된 요구사항: {count}',
+            unsupported: '이 OS에서 미지원: {count}',
+            blocked: '정책으로 차단됨: {count}',
+          },
+          automation: {
+            willPrepare: '자동화 템플릿은 .zavorth/hooks에 준비됩니다.',
+            disabled: '지금은 자동화 템플릿을 준비하지 않습니다.',
+            review: '템플릿은 검토 후 활성화할 때까지 비활성화 상태로 유지됩니다.',
+            can: '로컬 Mnemos 요약, 증거, 통제된 알림 발신함 항목을 만들 수 있습니다.',
+            never: '셸 명령을 직접 실행하지 않습니다.',
+            setupLater: '나중에 설정: zavorth hooks',
+          },
+          gateway: {
+            runtime: '런타임: {runtime}',
+            state: '게이트웨이: {state}',
+            notDetected: '감지되지 않음',
+            start: '시작: {command}',
+            control: '제어: {url}',
+            token: '토큰: {status}',
+          },
+          controlUi: {
+            url: '웹 UI: {url}',
+            token: '토큰: {status}',
+            open: '열기: {command}',
+            docs: '문서: {command}',
+          },
+        },
     },
   },
   telegram: {

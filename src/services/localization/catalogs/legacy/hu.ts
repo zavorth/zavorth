@@ -58,6 +58,11 @@ export const legacy_hu: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Átváltás nem érhető el a(z) {modality} számára ({reason}; megfontolt: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Útvonalterv: {note}.',
       fabricRetryIn: ', újrapróbálkozás {seconds} mp múlva',
+      catalogLine: 'Katalógus-gyorsítótár: {state} (verzió {version}, kor {age}h)',
+      catalogCurrent: 'aktuális',
+      catalogStale: 'elavult',
+      catalogMissing: 'hiányzik',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -353,6 +358,346 @@ export const legacy_hu: LegacyCatalogSection = {
       apiKeyTooShort: 'A(z) {key} túl rövidnek tűnik.',
       telegramMissingAllowlist: 'A Telegramnak van tokenje, de nincs engedélyezett felhasználói listája.',
       mnemosBroadScope: 'A Mnemos túl széles hatókörrel lehet beállítva.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Biztonsági figyelmeztetés',
+            detail: 'az előnézet, a jóváhagyás és a bizonyíték továbbra is aktív',
+          },
+          existingConfig: {
+            title: 'Meglévő konfiguráció',
+            detailDetected: 'észlelve',
+            detailFresh: 'tiszta telepítés',
+          },
+          setupMode: {
+            title: 'Telepítési mód',
+            detailPreview: 'csak előnézet',
+            detailInteractive: 'interaktív',
+          },
+          provider: { title: 'Modellszolgáltató', },
+          channels: { title: 'Csatornák', },
+          webSearch: {
+            title: 'Web/keresés',
+            detailNotInspected: 'nem ellenőrizve',
+          },
+          skills: {
+            title: 'Készségek állapota',
+            detail: '{eligible} jogosult, {missing} hiányzik',
+            detailNotInspected: 'nem ellenőrizve',
+          },
+          hooks: {
+            title: 'Automatizálási sablonok',
+            detailConfigured: 'konfigurálva',
+            detailLater: 'később elérhető',
+          },
+          gateway: { title: 'Átjáró futtatókörnyezete', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'nem ellenőrizve',
+          },
+          memory: { title: 'Mnemos hatókör', },
+          trust: {
+            title: 'Bizalmi mód',
+            detailWarnings: '{count} figyelmeztetés',
+            detailGoverned: 'szabályozott',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'lefut a telepítés után',
+          },
+          hatch: {
+            title: 'Ügynök kikeltetése',
+            detail: 'első LLM-/eszközpróba',
+          },
+        },
+        pageTitle: {
+          overview: 'Parancsútvonal',
+          provider: 'Modellmag',
+          channels: 'Csatornahíd',
+          skills: 'Képességvizsgálat',
+          hatch: 'Első ébredés',
+        },
+        pageIntent: {
+          overview: 'Tekintsd át a teljes beállítást, mielőtt bármi kerülne lemezre.',
+          provider: 'Válaszd ki a modellagyat, pontosítsd a modellt, és futtass élő pinget.',
+          channels: 'Készítsd elő a távoli vezérlőfelületeket, üzenetküldés nélkül.',
+          skills: 'Ellenőrizd a helyi eszközfelületet, mielőtt az ügynök munkába áll.',
+          hatch: 'Indítsd el az első élő beszélgetést, ha a beállítás jónak tűnik.',
+        },
+        secretLabel: {
+          providerSecret: 'szolgáltató',
+          searchSecret: 'keresés',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'tg-felhasználók',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'e-mail smtp',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Biztonság',
+          'current-config': 'Jelenlegi konfiguráció',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Készségszabályozás',
+          'model-check': 'Modellvizsgálat',
+          'communication-surfaces': 'Kommunikációs felületek',
+          'web-search': 'Webkeresés',
+          'ability-readiness': 'Képességkészenlét',
+          'runtime-service': 'Futtatói szolgáltatás',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Ügynök indítása',
+        },
+        prompt: {
+          accepted: 'Értem, hogy a Zavorth kifejezett bizalmi keretekkel fusson. Folytatás...',
+          homeChoice: 'Hol tárolja a Zavorth e példány otthonát...',
+          setupMode: 'Telepítési mód',
+          configHandling: 'Hogyan kezelje a First Light a meglévő konfigurációt...',
+          skillsGovernanceMode: 'Hogyan kezelje a Zavorth az importált készségeket...',
+          wakeDetectorMode: 'Echo ébresztőfelismerés beállítása...',
+          modelChoice: 'Alapértelmezett modell',
+          configureSkills: 'Tekintsd át most az opcionális eszközsegédeket...',
+          memoryMode: 'Memóriamód',
+          vaultScope: 'Memóriaszkenner hatóköre',
+          enableHooks: 'Automatizálási sablonok előkészítése... (letiltva, amíg át nem nézed és nem engedélyezed őket)',
+          hatchMode: 'Hogyan induljon az ügynök a telepítés után...',
+          selectedModelProvider: 'Modell-/hitelesítésszolgáltató',
+          browseAll: 'További kommunikációs felületek...',
+          selectedSearchProvider: 'Web-/keresésszolgáltató',
+        },
+        cancelled: 'First Light megszakítva. Semmi sem változott.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Izolált otthon használata a projekt mellett',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Egyéni otthoni útvonal választása', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'ajánlott',
+            },
+            safe: {
+              label: 'Biztonságos',
+              hint: 'szigorúbb jóváhagyások',
+            },
+            advanced: {
+              label: 'Haladó',
+              hint: 'több vezérlő megjelenítése később',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'minimális ügynök; minden képességet külön kell engedélyezni',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Jelenlegi értékek megtartása',
+              hint: 'ajánlott',
+            },
+            review: { label: 'Áttekintés és frissítés', },
+            reset: {
+              label: 'Alaphelyzet a telepítés előtt',
+              hint: 'előnézet az alkalmazásig',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Könnyed',
+              hint: 'személyes használathoz ajánlott; gyors importok, a kemény tiltások megmaradnak',
+            },
+            governed: {
+              label: 'Szabályozott',
+              hint: 'szigorúbb vállalati ellenőrzés a kockázat, a licenc és az audit szempontjából',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Alapértelmezett helyi felismerő',
+              hint: 'munkamenetenként engedélyezendő; először a helyi; ajánlott',
+            },
+            'custom-command': {
+              label: 'Egyéni felismerőparancs',
+              hint: 'saját helyi/API-hídfolyamat használata',
+            },
+            disabled: {
+              label: 'Maradjon kikapcsolva',
+              hint: 'később állítható be: zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Modell kézi megadása', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'helyi metaadatok (beállítások, jóváhagyások és használati jelek)',
+              hint: 'ajánlott',
+            },
+            'local-summary': {
+              label: 'helyi összefoglalók (rövid projekt-/kontextusösszefoglalók)',
+              hint: 'több kontextus',
+            },
+            off: {
+              label: 'Ki (a Mnemos nem használható a telepítés alatt)',
+              hint: 'most nincs memóriabeállítás',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Most kihagyás (fájlokat nem olvasunk a telepítés alatt)',
+              hint: 'legbiztonságosabb',
+            },
+            documents: { label: 'Dokumentumok (felhasználói dokumentumok olvasása helyi kontextusért)', },
+            downloads: { label: 'Letöltések (letöltött fájlok olvasása helyi kontextusért)', },
+            custom: { label: 'Egyéni útvonal (egy mappa kézi kiválasztása)', },
+            'whole-pc': {
+              label: 'Teljes gép (széles átvizsgálás; érzékeny)',
+              hint: 'nem ajánlott',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'a telepítés nem indít tartós folyamatokat', },
+            skip: { label: 'Most kihagyás', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Kikeltetés a Terminalban',
+              hint: 'ajánlott',
+            },
+            browser: { label: 'Kikeltetés a ZavorthControlban', },
+            later: { label: 'Kikeltetés később', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'További szolgáltatók...', }, },
+          browseAll: {
+            continue: { label: 'Folytatás a kijelölt felületekkel', },
+            all: { label: 'Összes natív felület böngészése', },
+            none: {
+              label: 'Beállítás később',
+              hint: 'a távoli felületek egyelőre maradjanak letiltva',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'helyi/modell kontextus',
+              hint: 'először ez ajánlott; külső web nélkül',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'kezelt webes keresés; kulcs kell hozzá',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API-kulcs',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI webes keresés; kulcs kell hozzá',
+            },
+            'more-search': {
+              label: 'További keresésszolgáltatók...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Most kihagyás',
+              hint: 'az ügynök maradjon helyi-központú',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Munkaterület: {value}',
+            home: 'Otthon: {root} ({source}, {mode})',
+            gateway: 'Átjáró: {state} loopbackon keresztül',
+            localDetected: 'helyi észlelve',
+            notInstalled: 'nincs telepítve',
+            profile: 'Profil: {state}',
+            env: '{file} állapota: {state}',
+            provider: 'Szolgáltató: {value}',
+            channels: 'Csatornák: {value}',
+          },
+          homeSelection: {
+            selected: 'Kiválasztott ZAVORTH_HOME: {home}',
+            keeping: 'A jelenlegi otthonmód marad: {source}',
+            write: 'A telepítés a választást csak a végleges megerősítés után írja ki.',
+            switch: 'Később a következővel válthatsz: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Könnyed: kevesebb kérdezés a normál személyes készségimportoknál.',
+            governed: 'Szabályozott: szigorúbb ellenőrzés csapatok, jogi/megfelelőségi vagy érzékeny munkaterületek esetén.',
+            both: 'Mindkét mód továbbra is aktívan tartja a kemény tiltásokat adatkiszivárgás, romboló szkriptek, nem biztonságos útvonalak és korlátozott licencek esetén.',
+            switch: 'Később a következővel válthatsz: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Kiválasztva: Szabályozott.',
+            governedDetail: 'A készségimportok szigorúbb kockázati/licencellenőrzést és világosabb auditbizonyítékot igényelnek majd.',
+            casual: 'Kiválasztva: Könnyed.',
+            casualDetail: 'A Zavorth gördülékenyen tartja a napi importokat, de nem kerüli ki a kemény biztonsági vagy licencbeli tiltásokat.',
+          },
+          modelCheck: {
+            noneSelected: 'Még nem lett modell kiválasztva.',
+            needsProvider: 'A Zavorth így is előkészítheti a helyi telepítést, de az élő LLM-feladatokhoz előbb szolgáltató kell.',
+            runProviders: 'Futtasd: zavorth providers',
+            configured: 'A(z) „{provider}” szolgáltató a telepítésre be van állítva.',
+            consent: 'Az élő ellenőrzés is csak kifejezett hozzájárulás után fut.',
+            noAuth: 'Nincs hitelesítés beállítva a(z) „{provider}” szolgáltatóhoz.',
+            mayFail: 'Az ügynök elbukhat, amíg a(z) {key} nincs megadva.',
+            providerKey: 'a szolgáltatói kulcs',
+            runProvidersOrRepeat: 'Futtasd: zavorth providers, vagy ismételd meg a telepítést kulccsal.',
+          },
+          channels: {
+            pairing: 'A bejövő csatornák biztonsága alapból párosítás: az ismeretlen feladókat először párosítani vagy fehérlistázni kell.',
+            policy: 'A távoli csatornák csak szabályzat, hatókör és bizonyíték útján válthatnak ki eszközöket.',
+            boundaries: 'Megosztott vagy nyilvános beérkező dobozoknál tartsd külön a bizalmi határokat.',
+            common: 'Gyakori felületek:',
+            telegram: 'Telegram: bottoken + felhasználói fehérlista.',
+            discord: 'Discord: bottoken és jóváhagyott szerver-/csatornahatókör.',
+            slack: 'Slack: bot/socket token csatornafehérlistával.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: híd- vagy API-hitelesítő adatok, párosítással.',
+            control: 'ZavorthControl: helyi vizuális vezérlősík jóváhagyásokhoz, diffekhez és bizonyítékokhoz.',
+          },
+          webSearch: {
+            intro: 'A webes kereséssel a Zavorth online tud utánanézni, amikor az LLM-nek aktuális forrás kell.',
+            apiKey: 'Néhány szolgáltatónak API-kulcs kell; a helyi/modell kontextus megtartja az ügynök helyi-központúságát.',
+            verifiable: 'A keresőadaptereknek ellenőrizhető URL-eket vagy hivatkozásokat kell visszaadniuk, mielőtt az eredmények webes bizonyítékként kezelhetők.',
+          },
+          webSearchProvider: {
+            skipped: 'A webes keresés ki lett hagyva.',
+            modelOnly: 'A Zavorth csak modelltudást, helyi fájlokat és beállított eszközöket használ.',
+            local: 'helyi/modell kontextus kiválasztva.',
+            localDetail: 'Ez a szolgáltató nem bocsát ki külső webes kérést.',
+            selected: '{provider} kiválasztva.',
+            keyCaptured: 'Kulcs titkos mezőn keresztül került rögzítésre.',
+            noKey: 'Nincs kulcs megadva; ez a szolgáltató beállítható, de még nem élő.',
+          },
+          skills: {
+            eligible: 'Jogosult: {count}',
+            missing: 'Hiányzó követelmények: {count}',
+            unsupported: 'Ezen az OS-en nem támogatott: {count}',
+            blocked: 'Szabályzat által letiltva: {count}',
+          },
+          automation: {
+            willPrepare: 'Az automatizálási sablonok a .zavorth/hooks helyen készülnek elő.',
+            disabled: 'Most nem készül elő automatizálási sablon.',
+            review: 'A sablonok letiltva maradnak, amíg át nem nézed és engedélyezed őket.',
+            can: 'Helyi Mnemos-összefoglalókat, bizonyítékokat és szabályozott értesítési kimenő bejegyzéseket hozhatnak létre.',
+            never: 'Közvetlenül soha nem futtatnak shellparancsokat.',
+            setupLater: 'Későbbi beállítás: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Futtatókörnyezet: {runtime}',
+            state: 'Átjáró: {state}',
+            notDetected: 'nem észlelt',
+            start: 'Indítás: {command}',
+            control: 'Vezérlés: {url}',
+            token: 'Jogkivonat: {status}',
+          },
+          controlUi: {
+            url: 'Webes felület: {url}',
+            token: 'Jogkivonat: {status}',
+            open: 'Megnyitás: {command}',
+            docs: 'Dokumentáció: {command}',
+          },
+        },
     },
   },
 };

@@ -48,6 +48,11 @@ export const legacy_hi: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] {modality} के लिए फ़ेलओवर अनुपलब्ध ({reason}; विचार किए गए: {considered})।',
       fabricRoutingAdvisory: '[{seq}] रूटिंग सलाह: {note}।',
       fabricRetryIn: ', {seconds} सेकंड बाद पुनः प्रयास',
+      catalogLine: 'कैटलॉग कैश: {state} (संस्करण {version}, आयु {age}h)',
+      catalogCurrent: 'वर्तमान',
+      catalogStale: 'पुराना',
+      catalogMissing: 'अनुपलब्ध',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -347,6 +352,346 @@ export const legacy_hi: LegacyCatalogSection = {
       apiKeyTooShort: '{key} बहुत छोटा लगता है।',
       telegramMissingAllowlist: 'Telegram के पास टोकन है, पर अनुमत उपयोगकर्ता सूची नहीं।',
       mnemosBroadScope: 'Mnemos बहुत व्यापक दायरे के साथ कॉन्फ़िगर हो सकता है।',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'सुरक्षा अस्वीकरण',
+            detail: 'प्रीव्यू, स्वीकृति और सबूत चालू रहेंगे',
+          },
+          existingConfig: {
+            title: 'मौजूदा कॉन्फ़िग',
+            detailDetected: 'मिला',
+            detailFresh: 'नया सेटअप',
+          },
+          setupMode: {
+            title: 'सेटअप मोड',
+            detailPreview: 'सिर्फ़ प्रीव्यू',
+            detailInteractive: 'इंटरैक्टिव',
+          },
+          provider: { title: 'मॉडल प्रोवाइडर', },
+          channels: { title: 'चैनल', },
+          webSearch: {
+            title: 'वेब/खोज',
+            detailNotInspected: 'जाँचा नहीं गया',
+          },
+          skills: {
+            title: 'स्किल स्थिति',
+            detail: '{eligible} योग्य, {missing} गायब',
+            detailNotInspected: 'जाँचा नहीं गया',
+          },
+          hooks: {
+            title: 'ऑटोमेशन टेम्पलेट',
+            detailConfigured: 'कॉन्फ़िगर है',
+            detailLater: 'बाद में उपलब्ध',
+          },
+          gateway: { title: 'गेटवे रनटाइम', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'जाँचा नहीं गया',
+          },
+          memory: { title: 'Mnemos दायरा', },
+          trust: {
+            title: 'ट्रस्ट मोड',
+            detailWarnings: '{count} चेतावनी',
+            detailGoverned: 'प्रशासित',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'सेटअप के बाद चलता है',
+          },
+          hatch: {
+            title: 'एजेंट शुरुआत',
+            detail: 'पहला LLM/टूल परीक्षण',
+          },
+        },
+        pageTitle: {
+          overview: 'कमांड पथ',
+          provider: 'मॉडल कोर',
+          channels: 'चैनल ब्रिज',
+          skills: 'क्षमता स्कैन',
+          hatch: 'पहला वेक',
+        },
+        pageIntent: {
+          overview: 'कुछ भी लिखे जाने से पहले पूरे सेटअप की समीक्षा करें।',
+          provider: 'मॉडल ब्रेन चुनें, सटीक मॉडल बदलें और एक लाइव पिंग चलाएँ।',
+          channels: 'बिना मैसेज भेजे रिमोट कंट्रोल सतहें तैयार करें।',
+          skills: 'एजेंट के काम शुरू करने से पहले लोकल टूल सतह की जाँच करें।',
+          hatch: 'जब सेटअप सही लगे, पहली लाइव बातचीत शुरू करें।',
+        },
+        secretLabel: {
+          providerSecret: 'प्रोवाइडर',
+          searchSecret: 'खोज',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'tg उपयोगकर्ता',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'ईमेल smtp',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'सुरक्षा',
+          'current-config': 'मौजूदा कॉन्फ़िग',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'स्किल गवर्नेंस',
+          'model-check': 'मॉडल जाँच',
+          'communication-surfaces': 'कम्युनिकेशन सतहें',
+          'web-search': 'वेब खोज',
+          'ability-readiness': 'क्षमता तैयारी',
+          'runtime-service': 'रनटाइम सेवा',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'एजेंट शुरू करें',
+        },
+        prompt: {
+          accepted: 'समझ गया कि Zavorth स्पष्ट ट्रस्ट सीमाओं के साथ चलेगा। जारी रखें...',
+          homeChoice: 'Zavorth इस इंस्टेंस का होम कहाँ रखेगा...',
+          setupMode: 'सेटअप मोड',
+          configHandling: 'First Light मौजूदा कॉन्फ़िग के साथ क्या करेगा...',
+          skillsGovernanceMode: 'Zavorth इम्पोर्ट किए गए स्किल के साथ कैसा व्यवहार करेगा...',
+          wakeDetectorMode: 'Echo वेक वर्ड सेटअप चालू करें...',
+          modelChoice: 'डिफ़ॉल्ट मॉडल',
+          configureSkills: 'वैकल्पिक टूल हेल्पर अभी देखें...',
+          memoryMode: 'मेमोरी मोड',
+          vaultScope: 'मेमोरी स्कैन दायरा',
+          enableHooks: 'ऑटोमेशन टेम्पलेट तैयार करें... (आपकी समीक्षा और सक्रिय स्वीकृति तक बंद)',
+          hatchMode: 'सेटअप के बाद एजेंट कैसे शुरू करेंगे...',
+          selectedModelProvider: 'मॉडल/प्रमाणन प्रोवाइडर',
+          browseAll: 'और कम्युनिकेशन सतहें...',
+          selectedSearchProvider: 'वेब/खोज प्रोवाइडर',
+        },
+        cancelled: 'First Light रद्द हुआ। कुछ नहीं बदला।',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'इस प्रोजेक्ट के पास अलग होम इस्तेमाल करें',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'अपना होम पथ चुनें', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'सुझाया गया',
+            },
+            safe: {
+              label: 'सुरक्षित',
+              hint: 'कड़ी स्वीकृतियाँ',
+            },
+            advanced: {
+              label: 'एडवांस',
+              hint: 'बाद में और कंट्रोल दिखेंगे',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'न्यूनतम एजेंट; हर क्षमता खुद चालू करें',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'मौजूदा मान रखें',
+              hint: 'सुझाया गया',
+            },
+            review: { label: 'समीक्षा और अपडेट', },
+            reset: {
+              label: 'सेटअप से पहले रीसेट करें',
+              hint: 'स्वीकृति तक प्रीव्यू',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'हल्का',
+              hint: 'निजी इस्तेमाल के लिए सुझाया; तेज़ इम्पोर्ट, कड़े अवरोध लागू रहेंगे',
+            },
+            governed: {
+              label: 'प्रशासित',
+              hint: 'रिस्क, लाइसेंस और ऑडिट हेतु कड़ा एंटरप्राइज़ रिव्यू',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'डिफ़ॉल्ट लोकल डिटेक्टर',
+              hint: 'हर सेशन में चुनें; पहले लोकल; सुझाया गया',
+            },
+            'custom-command': {
+              label: 'अपना डिटेक्टर कमांड',
+              hint: 'अपनी लोकल/API ब्रिज प्रोसेस इस्तेमाल करें',
+            },
+            disabled: {
+              label: 'बंद रखें',
+              hint: 'बाद में सेट करें: zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'मॉडल खुद डालें', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'लोकल मेटाडेटा (प्राथमिकताएँ, स्वीकृतियाँ और इस्तेमाल संकेत)',
+              hint: 'सुझाया गया',
+            },
+            'local-summary': {
+              label: 'लोकल समरी (छोटे प्रोजेक्ट/संदर्भ समरी)',
+              hint: 'अधिक संदर्भ',
+            },
+            off: {
+              label: 'बंद (सेटअप के दौरान Mnemos का उपयोग नहीं)',
+              hint: 'अभी मेमोरी सेटअप नहीं',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'अभी छोड़ें (सेटअप के दौरान फ़ाइलें स्कैन नहीं)',
+              hint: 'सबसे सुरक्षित',
+            },
+            documents: { label: 'दस्तावेज़ (लोकल संदर्भ के लिए उपयोगकर्ता दस्तावेज़ स्कैन करें)', },
+            downloads: { label: 'डाउनलोड (लोकल संदर्भ के लिए डाउनलोड की गई फ़ाइलें स्कैन करें)', },
+            custom: { label: 'अपना पथ (एक फ़ोल्डर खुद चुनें)', },
+            'whole-pc': {
+              label: 'पूरा PC (व्यापक स्कैन; संवेदनशील)',
+              hint: 'सुझाया नहीं',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'सेटअप स्थायी प्रोसेस शुरू नहीं करेगा', },
+            skip: { label: 'अभी छोड़ें', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Terminal में शुरू करें',
+              hint: 'सुझाया गया',
+            },
+            browser: { label: 'ZavorthControl में शुरू करें', },
+            later: { label: 'बाद में शुरू करें', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'और प्रोवाइडर...', }, },
+          browseAll: {
+            continue: { label: 'चुनी हुई सतहों के साथ जारी रखें', },
+            all: { label: 'सभी नेटिव सतहें ब्राउज़ करें', },
+            none: {
+              label: 'बाद में सेट करें',
+              hint: 'रिमोट सतहें अभी बंद रखें',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'लोकल/मॉडल संदर्भ',
+              hint: 'पहले यही सुझाया; कोई बाहरी वेब नहीं',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'प्रबंधित वेब खोज; की ज़रूरी',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API की',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI वेब खोज; की ज़रूरी',
+            },
+            'more-search': {
+              label: 'और खोज प्रोवाइडर...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'अभी छोड़ें',
+              hint: 'एजेंट लोकल-फ़र्स्ट रखें',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'वर्कस्पेस: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'गेटवे: {state} loopback के ज़रिए',
+            localDetected: 'लोकल मिला',
+            notInstalled: 'इंस्टॉल नहीं',
+            profile: 'प्रोफ़ाइल: {state}',
+            env: '{file}: {state}',
+            provider: 'प्रोवाइडर: {value}',
+            channels: 'चैनल: {value}',
+          },
+          homeSelection: {
+            selected: 'चयनित ZAVORTH_HOME: {home}',
+            keeping: 'मौजूदा होम मोड रखा गया: {source}',
+            write: 'सेटअप, फ़ाइनल पुष्टि के बाद ही चयन लिखेगा।',
+            switch: 'बाद में स्विच करें: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'हल्का: आम निजी स्किल इम्पोर्ट के लिए कम प्रॉम्प्ट।',
+            governed: 'प्रशासित: टीमों, कानूनी/कंप्लायंस या संवेदनशील वर्कस्पेस के लिए कड़ा रिव्यू।',
+            both: 'दोनों मोड में डेटा बाहर जाना, विध्वंसक स्क्रिप्ट, असुरक्षित पथ और प्रतिबंधित लाइसेंस के लिए कड़े अवरोध लागू रहते हैं।',
+            switch: 'बाद में स्विच करें: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'चयनित: प्रशासित।',
+            governedDetail: 'स्किल इम्पोर्ट को अब कड़ा रिस्क/लाइसेंस रिव्यू और साफ़ ऑडिट सबूत चाहिए होगा।',
+            casual: 'चयनित: हल्का।',
+            casualDetail: 'Zavorth रोज़ के इम्पोर्ट सहज रखेगा, लेकिन कड़ी सुरक्षा या लाइसेंस अवरोध नहीं टालेगा।',
+          },
+          modelCheck: {
+            noneSelected: 'अभी कोई मॉडल चुना नहीं गया।',
+            needsProvider: 'Zavorth लोकल सेटअप तैयार कर सकता है, पर लाइव उपयोग से पहले LLM कामों के लिए प्रोवाइडर चाहिए।',
+            runProviders: 'चलाएँ: zavorth providers',
+            configured: '"{provider}" प्रोवाइडर सेटअप के लिए कॉन्फ़िगर है।',
+            consent: 'लाइव सत्यापन भी केवल साफ़ सहमति के बाद चलेगा।',
+            noAuth: '"{provider}" के लिए कोई प्रमाणन कॉन्फ़िगर नहीं।',
+            mayFail: '{key} जुड़ने तक एजेंट असफल हो सकता है।',
+            providerKey: 'प्रोवाइडर की',
+            runProvidersOrRepeat: 'चलाएँ: zavorth providers या की के साथ सेटअप फिर से चलाएँ।',
+          },
+          channels: {
+            pairing: 'आने वाले चैनलों की सुरक्षा डिफ़ॉल्ट रूप से पेयरिंग पर है: अनजान भेजने वालों को पहले पेयर या अनुमति सूची में डाला जाए।',
+            policy: 'रिमोट चैनल टूल केवल नीति, दायरा और सबूत से ट्रिगर कर सकते हैं।',
+            boundaries: 'साझा या सार्वजनिक इनबॉक्स पर ट्रस्ट सीमाएँ अलग रखें।',
+            common: 'सामान्य सतहें:',
+            telegram: 'Telegram: बॉट टोकन + उपयोगकर्ता अनुमति सूची।',
+            discord: 'Discord: बॉट टोकन और मंज़ूर गिल्ड/चैनल दायरा।',
+            slack: 'Slack: बॉट/सॉकेट टोकन चैनल अनुमति सूची के साथ।',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: ब्रिज या API क्रेडेंशियल और पेयरिंग।',
+            control: 'ZavorthControl: स्वीकृतियों, डिफ़ और सबूत के लिए लोकल विज़ुअल कंट्रोल केंद्र।',
+          },
+          webSearch: {
+            intro: 'वेब खोज से Zavorth ऑनलाइन जानकारी ढूंढ सकता है जब LLM को ताज़ा स्रोत चाहिए।',
+            apiKey: 'कुछ प्रोवाइडर को API की चाहिए; लोकल/मॉडल संदर्भ एजेंट को लोकल-फ़र्स्ट रखेगा।',
+            verifiable: 'खोज एडाप्टरों को वेब सबूत माने जाने से पहले सत्यापन-योग्य URL या साइटेशन देने होंगे।',
+          },
+          webSearchProvider: {
+            skipped: 'वेब खोज छोड़ी गई।',
+            modelOnly: 'Zavorth केवल मॉडल ज्ञान, लोकल फ़ाइलें और कॉन्फ़िगर किए गए टूल उपयोग करेगा।',
+            local: 'लोकल/मॉडल संदर्भ चुना गया।',
+            localDetail: 'यह प्रोवाइडर कोई बाहरी वेब रिक्वेस्ट नहीं भेजता।',
+            selected: '{provider} चुना गया।',
+            keyCaptured: 'एक की सीक्रेट फ़ील्ड के ज़रिए लिया गया।',
+            noKey: 'कोई की नहीं दी गई; यह प्रोवाइडर सेट किया जा सकता है, अभी लाइव नहीं।',
+          },
+          skills: {
+            eligible: 'योग्य: {count}',
+            missing: 'गायब ज़रूरतें: {count}',
+            unsupported: 'इस OS पर असमर्थित: {count}',
+            blocked: 'नीति द्वारा ब्लॉक: {count}',
+          },
+          automation: {
+            willPrepare: 'ऑटोमेशन टेम्पलेट .zavorth/hooks में तैयार होंगे।',
+            disabled: 'अभी कोई ऑटोमेशन टेम्पलेट नहीं तैयार होगा।',
+            review: 'आपकी समीक्षा और स्वीकृति तक टेम्पलेट बंद रहेंगे।',
+            can: 'ये लोकल Mnemos समरी, सबूत और प्रशासित नोटिफ़िकेशन आउटबॉक्स प्रविष्टियाँ बना सकते हैं।',
+            never: 'ये सीधे शेल कमांड कभी नहीं चलाते।',
+            setupLater: 'बाद में सेटअप: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'रनटाइम: {runtime}',
+            state: 'गेटवे: {state}',
+            notDetected: 'नहीं मिला',
+            start: 'शुरू करें: {command}',
+            control: 'कंट्रोल: {url}',
+            token: 'टोकन: {status}',
+          },
+          controlUi: {
+            url: 'वेब UI: {url}',
+            token: 'टोकन: {status}',
+            open: 'खोलें: {command}',
+            docs: 'डॉक्स: {command}',
+          },
+        },
     },
   },
   telegram: {

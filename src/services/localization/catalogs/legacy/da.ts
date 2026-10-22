@@ -58,6 +58,11 @@ export const legacy_da: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Failover er ikke tilgængelig for {modality} ({reason}; overvejet: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Routingvejledning: {note}.',
       fabricRetryIn: ', nyt forsøg om {seconds} s',
+      catalogLine: 'Katalogcache: {state} (version {version}, alder {age}h)',
+      catalogCurrent: 'aktuel',
+      catalogStale: 'forældet',
+      catalogMissing: 'mangler',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -353,6 +358,346 @@ export const legacy_da: LegacyCatalogSection = {
       apiKeyTooShort: '{key} ser ud til at være for kort.',
       telegramMissingAllowlist: 'Telegram har en token, men ingen liste over tilladte brugere.',
       mnemosBroadScope: 'Mnemos kan være konfigureret med et for bredt omfang.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Sikkerhedsadvarsel',
+            detail: 'forhåndsvisning, godkendelse og beviser forbliver aktiveret',
+          },
+          existingConfig: {
+            title: 'Eksisterende konfiguration',
+            detailDetected: 'fundet',
+            detailFresh: 'ny opsætning',
+          },
+          setupMode: {
+            title: 'Opsætningstilstand',
+            detailPreview: 'kun forhåndsvisning',
+            detailInteractive: 'interaktiv',
+          },
+          provider: { title: 'Modeludbyder', },
+          channels: { title: 'Kanaler', },
+          webSearch: {
+            title: 'Web/søgning',
+            detailNotInspected: 'ikke inspiceret',
+          },
+          skills: {
+            title: 'Status for færdigheder',
+            detail: '{eligible} kvalificerede, {missing} mangler',
+            detailNotInspected: 'ikke inspiceret',
+          },
+          hooks: {
+            title: 'Automatiseringsskabeloner',
+            detailConfigured: 'konfigureret',
+            detailLater: 'tilgængelige senere',
+          },
+          gateway: { title: 'Gateway-runtime', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'ikke inspiceret',
+          },
+          memory: { title: 'Mnemos-omfang', },
+          trust: {
+            title: 'Tillidstilstand',
+            detailWarnings: '{count} advarsel(er)',
+            detailGoverned: 'styret',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'kører efter opsætning',
+          },
+          hatch: {
+            title: 'Udklækning af agenten',
+            detail: 'første LLM/værktøjstest',
+          },
+        },
+        pageTitle: {
+          overview: 'Kommandostien',
+          provider: 'Modelkerne',
+          channels: 'Kanalbro',
+          skills: 'Evneskanning',
+          hatch: 'Førsteopvågning',
+        },
+        pageIntent: {
+          overview: 'Gennemgå hele opsætningen, før noget skrives.',
+          provider: 'Vælg modelhjernen, rediger den præcise model, og kør et live ping.',
+          channels: 'Forbered fjernstyrede kontrolflader uden at sende beskeder.',
+          skills: 'Verificér det lokale værktøjslag, før agenten begynder at arbejde.',
+          hatch: 'Start den første live samtale, når opsætningen føles rigtig.',
+        },
+        secretLabel: {
+          providerSecret: 'udbyder',
+          searchSecret: 'søgning',
+          telegramBotToken: 'Telegram',
+          telegramAllowedUserIds: 'tg-brugere',
+          discordBotToken: 'Discord',
+          slackBotToken: 'Slack',
+          emailSmtpUrl: 'e-mail smtp',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Sikkerhed',
+          'current-config': 'Nuværende konfiguration',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Færdighedsstyring',
+          'model-check': 'Modeltjek',
+          'communication-surfaces': 'Kommunikationsflader',
+          'web-search': 'Websøgning',
+          'ability-readiness': 'Klarhed af evner',
+          'runtime-service': 'Runtime-tjeneste',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Start agenten',
+        },
+        prompt: {
+          accepted: 'Jeg forstår, at Zavorth skal køre med tydelige tillidsgrænser. Fortsæt...',
+          homeChoice: 'Hvor skal Zavorth gemme hjemmemappen for denne instans...',
+          setupMode: 'Opsætningstilstand',
+          configHandling: 'Hvordan skal First Light håndtere eksisterende konfiguration...',
+          skillsGovernanceMode: 'Hvordan skal Zavorth håndtere importerede færdigheder...',
+          wakeDetectorMode: 'Aktivér Echo wake word-opsætning...',
+          modelChoice: 'Standardmodel',
+          configureSkills: 'Gennemgå nu de valgfrie værktøjshjælpere...',
+          memoryMode: 'Hukommelsestilstand',
+          vaultScope: 'Omfang af hukommelsesscanning',
+          enableHooks: 'Forbered automatiseringsskabeloner... (deaktiveret, indtil du gennemgår og aktiverer dem)',
+          hatchMode: 'Hvordan vil du starte din agent efter opsætningen...',
+          selectedModelProvider: 'Model-/autentificeringsudbyder',
+          browseAll: 'Flere kommunikationsflader...',
+          selectedSearchProvider: 'Web-/søgeudbyder',
+        },
+        cancelled: 'First Light blev annulleret. Intet blev ændret.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Brug en adskilt hjemmemappe ved siden af dette projekt',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Vælg en brugerdefineret hjemmesti', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'anbefalet',
+            },
+            safe: {
+              label: 'Sikker',
+              hint: 'strengere godkendelser',
+            },
+            advanced: {
+              label: 'Avanceret',
+              hint: 'viser flere kontroller senere',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'minimalistisk agent; tilmeld hver evne individuelt',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Behold nuværende værdier',
+              hint: 'anbefalet',
+            },
+            review: { label: 'Gennemgå og opdater', },
+            reset: {
+              label: 'Nulstil før opsætning',
+              hint: 'forhåndsvisning indtil anvendelse',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Afslappet',
+              hint: 'anbefalet til privat brug; hurtig import, hårde blokeringer bliver',
+            },
+            governed: {
+              label: 'Styret',
+              hint: 'strengere virksomhedsgennemgang af risiko, licens og revision',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Standard lokal detektor',
+              hint: 'tilmelding pr. session; lokalt først; anbefalet',
+            },
+            'custom-command': {
+              label: 'Brugerdefineret detektorkommando',
+              hint: 'brug din egen lokal/API-bro-proces',
+            },
+            disabled: {
+              label: 'Hold slukket',
+              hint: 'konfigurer senere med zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Indtast modellen manuelt', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'lokal metadata (præferencer, godkendelser og brugssignaler)',
+              hint: 'anbefalet',
+            },
+            'local-summary': {
+              label: 'lokale resuméer (korte projekt-/kontekstresuméer)',
+              hint: 'mere kontekst',
+            },
+            off: {
+              label: 'Fra (undlad at bruge Mnemos under opsætningen)',
+              hint: 'ingen hukommelsesopsætning nu',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Spring over indtil videre (undlad at scanne filer under opsætningen)',
+              hint: 'sikrest',
+            },
+            documents: { label: 'Dokumenter (scan brugerens dokumenter for lokal kontekst)', },
+            downloads: { label: 'Downloadet (scan downloadede filer for lokal kontekst)', },
+            custom: { label: 'Brugerdefineret sti (vælg manuelt én mappe)', },
+            'whole-pc': {
+              label: 'Hele computeren (bred scanning; følsomt)',
+              hint: 'anbefales ikke',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'opsætningen starter ikke vedvarende processer', },
+            skip: { label: 'Spring over indtil videre', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Start i Terminal',
+              hint: 'anbefalet',
+            },
+            browser: { label: 'Start i ZavorthControl', },
+            later: { label: 'Start senere', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Flere udbydere...', }, },
+          browseAll: {
+            continue: { label: 'Fortsæt med de valgte flader', },
+            all: { label: 'Navigér alle indbyggede flader', },
+            none: {
+              label: 'Konfigurér senere',
+              hint: 'hold fjernstyrede flader deaktiveret indtil videre',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'lokal/modelkontekst',
+              hint: 'anbefales først; ingen ekstern web',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'styret websøgning; kræver nøgle',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API-nøgle',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'websøgning via xAI; kræver nøgle',
+            },
+            'more-search': {
+              label: 'Flere søgeudbydere...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Spring over indtil videre',
+              hint: 'hold agenten lokalt først',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Arbejdsområde: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'Gateway: {state} via loopback',
+            localDetected: 'lokal installation fundet',
+            notInstalled: 'ikke installeret',
+            profile: 'Profil: {state}',
+            env: '{file}: {state}',
+            provider: 'Udbyder: {value}',
+            channels: 'Kanaler: {value}',
+          },
+          homeSelection: {
+            selected: 'Valgt ZAVORTH_HOME: {home}',
+            keeping: 'Beholder nuværende Home-tilstand: {source}',
+            write: 'Opsætningen skriver kun valget efter endelig bekræftelse.',
+            switch: 'Du kan skifte senere med: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Afslappet: færre bekræftelser ved almindelig personlig færdighedsimport.',
+            governed: 'Reguleret: skrapere gennemgang til teams, jura/compliance eller følsomme arbejdsområder.',
+            both: 'Begge tilstande holder hårde blokeringer aktive mod dataudtræk, ødelæggende scripts, usikre stier og begrænsede licenser.',
+            switch: 'Du kan skifte senere med: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Valgt: Reguleret.',
+            governedDetail: 'Færdighedsimport kræver skrappere risiko-/licensgennemgang og tydeligere revisionsbeviser.',
+            casual: 'Valgt: Afslappet.',
+            casualDetail: 'Zavorth holder den daglige import smidig, men omgår ikke hårde sikkerheds- eller licensblokeringer.',
+          },
+          modelCheck: {
+            noneSelected: 'Ingen model er valgt endnu.',
+            needsProvider: 'Zavorth kan stadig forberede lokal opsætning, men LLM-opgaver kræver en udbyder før rigtig brug.',
+            runProviders: 'Kør: zavorth providers',
+            configured: 'Udbyderen "{provider}" er konfigureret til opsætning.',
+            consent: 'Faktisk validering kører kun efter eksplicit samtykke.',
+            noAuth: 'Ingen godkendelse er konfigureret til udbyderen "{provider}".',
+            mayFail: 'Agenten kan fejle, indtil {key} tilføjes.',
+            providerKey: 'udbydernøglen',
+            runProvidersOrRepeat: 'Kør: zavorth providers, eller gentag opsætningen med en nøgle.',
+          },
+          channels: {
+            pairing: 'Sikkerhed for indgående kanaler er som standard paring: ukendte afsendere skal først parres eller føjes til listen over tilladte afsendere.',
+            policy: 'Fjernkanaler må kun udløse værktøjer gennem politik, omfang og beviser.',
+            boundaries: 'Ved delte eller offentlige indbakker skal tillidsgrænser holdes adskilt.',
+            common: 'Almindelige flader:',
+            telegram: 'Telegram: bot-token + liste over tilladte brugere.',
+            discord: 'Discord: bot-token og godkendt server-/kanalomfang.',
+            slack: 'Slack: bot-/socket-token med kanaltilladelsesliste.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: bridge- eller API-adgangsdata plus paring.',
+            control: 'ZavorthControl: lokal visuel kontrolflade til godkendelser, forskelle og beviser.',
+          },
+          webSearch: {
+            intro: 'Websøgning lader Zavorth slå ting op online, når LLM skal bruge aktuelle kilder.',
+            apiKey: 'Nogle udbydere kræver en API-nøgle; lokal-/modelkontekst holder agenten lokalt som udgangspunkt.',
+            verifiable: 'Søgeadaptere skal returnere verificerbare URL\'er eller citater, før resultaterne behandles som webbeviser.',
+          },
+          webSearchProvider: {
+            skipped: 'Websøgning springes over.',
+            modelOnly: 'Zavorth bruger kun modelviden, lokale filer og konfigurerede værktøjer.',
+            local: 'lokal-/modelkontekst valgt.',
+            localDetail: 'Denne udbyder laver ingen ekstern webanmodning.',
+            selected: '{provider} valgt.',
+            keyCaptured: 'En nøgle blev registreret via et hemmeligt felt.',
+            noKey: 'Ingen nøgle blev angivet; denne udbyder kan konfigureres, men er ikke aktiv endnu.',
+          },
+          skills: {
+            eligible: 'Berettigede: {count}',
+            missing: 'Manglende krav: {count}',
+            unsupported: 'Ikke understøttet på dette OS: {count}',
+            blocked: 'Blokeret af politik: {count}',
+          },
+          automation: {
+            willPrepare: 'Automatiseringsskabeloner klargøres i .zavorth/hooks.',
+            disabled: 'Ingen automatiseringsskabeloner klargøres nu.',
+            review: 'Skabelonerne forbliver deaktiveret, indtil du gennemgår og aktiverer dem.',
+            can: 'De kan oprette lokale Mnemos-oversigter, beviser og poster i en reguleret underretningsudboks.',
+            never: 'De kører aldrig shell-kommandoer direkte.',
+            setupLater: 'Opsæt senere: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Kørselsmiljø: {runtime}',
+            state: 'Gateway: {state}',
+            notDetected: 'ikke fundet',
+            start: 'Start: {command}',
+            control: 'Styring: {url}',
+            token: 'Token: {status}',
+          },
+          controlUi: {
+            url: 'Web-UI: {url}',
+            token: 'Token: {status}',
+            open: 'Åbn: {command}',
+            docs: 'Dokumentation: {command}',
+          },
+        },
     },
   },
 };

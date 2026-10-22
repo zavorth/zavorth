@@ -135,6 +135,9 @@ function loadLegacyCatalog(locale) {
     {
       cwd: ROOT,
       encoding: 'utf8',
+      // A single locale payload can outgrow the default 1 MB buffer once the
+      // operator copy grows; a truncated read would fail as a parse error.
+      maxBuffer: 64 * 1024 * 1024,
       env: { ...process.env, I18N_CHECK_CATALOG_PATH: catalogPath },
     },
   );
@@ -237,6 +240,10 @@ function loadAllLegacyPayloads() {
     {
       cwd: ROOT,
       encoding: 'utf8',
+      // Every locale is materialized in one payload, so the default 1 MB
+      // buffer truncated the read and the gate could not see the catalogs it
+      // is meant to check.
+      maxBuffer: 64 * 1024 * 1024,
       env: { ...process.env, I18N_CHECK_LEGACY_DIR: LEGACY_CATALOGS_DIR },
     },
   );

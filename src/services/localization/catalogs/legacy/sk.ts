@@ -58,6 +58,11 @@ export const legacy_sk: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Prehodenie nie je dostupné pre {modality} ({reason}; zvažované: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Odporúčanie smerovania: {note}.',
       fabricRetryIn: ', nový pokus o {seconds} s',
+      catalogLine: 'Vyrovnávacia pamäť katalógu: {state} (verzia {version}, vek {age}h)',
+      catalogCurrent: 'aktuálny',
+      catalogStale: 'zastaraný',
+      catalogMissing: 'chýba',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -353,6 +358,346 @@ export const legacy_sk: LegacyCatalogSection = {
       apiKeyTooShort: '{key} vyzerá príliš krátko.',
       telegramMissingAllowlist: 'Telegram má token, ale nemá zoznam povolených používateľov.',
       mnemosBroadScope: 'Mnemos môže byť nastavený s príliš širokým rozsahom.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Bezpečnostné upozornenie',
+            detail: 'náhľad, schvaľovanie a dôkazy zostávajú zapnuté',
+          },
+          existingConfig: {
+            title: 'Existujúca konfigurácia',
+            detailDetected: 'zistená',
+            detailFresh: 'čisté nové nastavenie',
+          },
+          setupMode: {
+            title: 'Režim nastavenia',
+            detailPreview: 'iba náhľad',
+            detailInteractive: 'interaktívny',
+          },
+          provider: { title: 'Poskytovateľ modelu', },
+          channels: { title: 'Kanály', },
+          webSearch: {
+            title: 'Web/vyhľadávanie',
+            detailNotInspected: 'bez kontroly',
+          },
+          skills: {
+            title: 'Stav schopností',
+            detail: 'spôsobilých: {eligible}, chýbajúcich: {missing}',
+            detailNotInspected: 'bez kontroly',
+          },
+          hooks: {
+            title: 'Šablóny automatizácie',
+            detailConfigured: 'nastavené',
+            detailLater: 'dostupné neskôr',
+          },
+          gateway: { title: 'Runtime brány', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'bez kontroly',
+          },
+          memory: { title: 'Rozsah Mnemos', },
+          trust: {
+            title: 'Režim dôvery',
+            detailWarnings: 'Varovania: {count}',
+            detailGoverned: 'riadený',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'spustí sa po nastavení',
+          },
+          hatch: {
+            title: 'Hatch agenta',
+            detail: 'prvé preverenie LLM/nástrojov',
+          },
+        },
+        pageTitle: {
+          overview: 'Príkazová cesta',
+          provider: 'Jadro modelu',
+          channels: 'Most kanálov',
+          skills: 'Prehliadka schopností',
+          hatch: 'Prvé zobudenie',
+        },
+        pageIntent: {
+          overview: 'Prezrite si celé nastavenie skôr, než sa čokoľvek zapíše.',
+          provider: 'Vyberte mozog modelu, upravte presný názov modelu a spustite skúšobný ping.',
+          channels: 'Pripravte diaľkové ovládacie plochy bez odosielania správ.',
+          skills: 'Skontrolujte miestnu paletu nástrojov skôr, než agent začne pracovať.',
+          hatch: 'Rozbehnete prvú živú konverzáciu, keď budete so nastavením spokojní.',
+        },
+        secretLabel: {
+          providerSecret: 'poskytovateľ',
+          searchSecret: 'vyhľadávanie',
+          telegramBotToken: 'Telegram',
+          telegramAllowedUserIds: 'používatelia tg',
+          discordBotToken: 'Discord',
+          slackBotToken: 'Slack',
+          emailSmtpUrl: 'email SMTP',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Zabezpečenie',
+          'current-config': 'Aktuálna konfigurácia',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Riadenie schopností',
+          'model-check': 'Kontrola modelu',
+          'communication-surfaces': 'Komunikačné plochy',
+          'web-search': 'Webové vyhľadávanie',
+          'ability-readiness': 'Pripravenosť schopností',
+          'runtime-service': 'Služba runtime',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Spustenie agenta',
+        },
+        prompt: {
+          accepted: 'Rozumiem, že Zavorth má bežať s jasne vymedzenými hranicami dôvery. Pokračovať...',
+          homeChoice: 'Kde má Zavorth uložiť home tejto inštancie...',
+          setupMode: 'Režim nastavenia',
+          configHandling: 'Ako má First Light naložiť s existujúcou konfiguráciou...',
+          skillsGovernanceMode: 'Ako má Zavorth naložiť s importovanými schopnosťami...',
+          wakeDetectorMode: 'Zapnúť nastavenie Echo aktivačného slova...',
+          modelChoice: 'Predvolený model',
+          configureSkills: 'Pozrieť si teraz voliteľných pomocníkov nástrojov...',
+          memoryMode: 'Režim pamäti',
+          vaultScope: 'Rozsah skenovania pamäti',
+          enableHooks: 'Pripraviť šablóny automatizácie... (ostávajú vypnuté, kým ich neprezeráte a nezapnete)',
+          hatchMode: 'Ako chcete po nastavení spustiť agenta...',
+          selectedModelProvider: 'Poskytovateľ modelu a overenia',
+          browseAll: 'Ďalšie komunikačné plochy...',
+          selectedSearchProvider: 'Poskytovateľ webu a vyhľadávania',
+        },
+        cancelled: 'First Light bolo prerušené. Nič sa nezmenilo.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Použiť izolovaný home vedľa tohto projektu',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Vybrať vlastnú cestu k home', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'odporúčané',
+            },
+            safe: {
+              label: 'Bezpečný',
+              hint: 'striktejšie schvaľovanie',
+            },
+            advanced: {
+              label: 'Rozšírený',
+              hint: 'neskôr zobrazí viac ovládacích prvkov',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'minimálny agent; jednotlivé schopnosti si aktivujte osobitne',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Zachovať súčasné hodnoty',
+              hint: 'odporúčané',
+            },
+            review: { label: 'Skontrolovať a aktualizovať', },
+            reset: {
+              label: 'Vynulovať pred nastavením',
+              hint: 'náhľad až do potvrdenia',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Voľný',
+              hint: 'na súkromné použitie odporúčané; rýchle importy, tvrdé blokácie ostávajú',
+            },
+            governed: {
+              label: 'Riadený',
+              hint: 'striktejšia firemná kontrola rizík, licencií a auditu',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Predvolený miestny detektor',
+              hint: 'súhlas pri každej relácii; najprv miestne; odporúčané',
+            },
+            'custom-command': {
+              label: 'Vlastný príkaz detektoru',
+              hint: 'použite vlastný miestny/API most',
+            },
+            disabled: {
+              label: 'Nechať vypnuté',
+              hint: 'nastavte neskôr príkazom zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Zadať model ručne', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'miestne metadáta (predvoľby, schválenia a signály používania)',
+              hint: 'odporúčané',
+            },
+            'local-summary': {
+              label: 'miestne súhrny (krátke súhrny projektu/kontextu)',
+              hint: 'viac kontextu',
+            },
+            off: {
+              label: 'Vypnuté (nepoužívať Mnemos počas nastavenia)',
+              hint: 'bez nastavenia pamäti',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Zatiaľ preskočiť (neskenovať súbory počas nastavenia)',
+              hint: 'najbezpečnejšie',
+            },
+            documents: { label: 'Dokumenty (skenovať používateľské dokumenty pre miestny kontext)', },
+            downloads: { label: 'Stiahnuté (skenovať stiahnuté súbory pre miestny kontext)', },
+            custom: { label: 'Vlastná cesta (ručne vybrať jeden priečinok)', },
+            'whole-pc': {
+              label: 'Celý počítač (široký sken; citlivé)',
+              hint: 'neodporúčané',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'nastavenie nespustí trvalé procesy', },
+            skip: { label: 'Zatiaľ preskočiť', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Hatch v rozhraní Terminal',
+              hint: 'odporúčané',
+            },
+            browser: { label: 'Hatch v ZavorthControl', },
+            later: { label: 'Hatch neskôr', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Ďalší poskytovatelia...', }, },
+          browseAll: {
+            continue: { label: 'Pokračovať s vybranými plochami', },
+            all: { label: 'Prezrieť všetky natívne plochy', },
+            none: {
+              label: 'Nastaviť neskôr',
+              hint: 'diaľkové plochy zatiaľ nechajte vypnuté',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'miestny/modelový kontext',
+              hint: 'odporúčané hneď na začiatku; žiadny externý web',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'spravované webové vyhľadávanie; vyžaduje kľúč',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'kľúč k Google Search API',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'webové vyhľadávanie xAI; vyžaduje kľúč',
+            },
+            'more-search': {
+              label: 'Ďalší poskytovatelia vyhľadávania...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Zatiaľ preskočiť',
+              hint: 'nechať agenta viazať sa na miestne zdroje',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Pracovný priestor: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'Brána: {state} cez lokálnu spätnú slučku',
+            localDetected: 'zistená miestna brána',
+            notInstalled: 'nie je nainštalovaná',
+            profile: 'Profil: {state}',
+            env: '{file}: {state}',
+            provider: 'Poskytovateľ: {value}',
+            channels: 'Kanály: {value}',
+          },
+          homeSelection: {
+            selected: 'Vybraný ZAVORTH_HOME: {home}',
+            keeping: 'Súčasný režim home zostáva zachovaný: {source}',
+            write: 'Nastavenie zapíše tento výber až po finálnom potvrdení.',
+            switch: 'Neskôr môžete prepnúť príkazom: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Voľný: menej potvrdení pri bežnom osobnom importe schopností.',
+            governed: 'Riadený: striktejšia kontrola pre tímy, právne/compliance oddelenia alebo citlivé pracovné priestory.',
+            both: 'Obe režimy ponechávajú aktívne tvrdé blokácie proti exfiltrácii, deštruktívnym skriptom, nebezpečným cestám a obmedzeným licenciám.',
+            switch: 'Neskôr môžete prepnúť príkazom: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Vybrané: Riadený.',
+            governedDetail: 'Importy schopností budú vyžadovať striktejšiu kontrolu rizík a licencií a jasnejšie dôkazy pre audit.',
+            casual: 'Vybrané: Voľný.',
+            casualDetail: 'Zavorth udrží bežné importy plynulé, ale neobchádza tvrdé blokácie bezpečnosti ani licencií.',
+          },
+          modelCheck: {
+            noneSelected: 'Zatiaľ nebol vybraný žiadny model.',
+            needsProvider: 'Zavorth síce vie pripraviť miestne nastavenie, ale úlohy LLM potrebujú pred skutočným používaním poskytovateľa.',
+            runProviders: 'Spustiť: zavorth providers',
+            configured: 'Poskytovateľ „{provider}" je pre nastavenie pripravený.',
+            consent: 'Živé overenie sa aj tak spustí až po výslovnom súhlase.',
+            noAuth: 'Pre poskytovateľa „{provider}" nie je nastavené žiadne overenie.',
+            mayFail: 'Agent môže zlyhávať, kým nebude pridaný {key}.',
+            providerKey: 'kľúč poskytovateľa',
+            runProvidersOrRepeat: 'Spustiť: zavorth providers, alebo zopakujte nastavenie s kľúčom.',
+          },
+          channels: {
+            pairing: 'Bezpečnosť prichádzajúcich kanálov sa volí párovanie: neznámi odosielatelia majú byť najprv spárovaní alebo zaradení do zoznamu povolených.',
+            policy: 'Vzdialené kanály môžu spúšťať nástroje len cez pravidlá, rozsah a dôkazy.',
+            boundaries: 'Pri zdieľaných alebo verejných schránkach udržujte hranice dôvery oddelené.',
+            common: 'Bežné plochy:',
+            telegram: 'Telegram: token bota + zoznam povolených používateľov.',
+            discord: 'Discord: token bota a schválený rozsah servera/kanálov.',
+            slack: 'Slack: token bota/socket s povolenými kanálmi.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: poverenia mosta alebo API plus párovanie.',
+            control: 'ZavorthControl: miestna vizuálna riadiaca vrstva pre schvaľovania, rozdiely a dôkazy.',
+          },
+          webSearch: {
+            intro: 'Webové vyhľadávanie umožňuje Zavorthu hľadať na internete, keď LLM potrebuje aktuálne zdroje.',
+            apiKey: 'Niektorí poskytovatelia potrebujú kľúč API; miestny/modelový kontext necháva agenta viazať sa na miestne zdroje.',
+            verifiable: 'Vyhľadávacie adaptéry musia vrátiť overiteľné adresy alebo citácie, kým sa výsledky považujú za webové dôkazy.',
+          },
+          webSearchProvider: {
+            skipped: 'Webové vyhľadávanie sa preskočilo.',
+            modelOnly: 'Zavorth použije iba znalosti modelu, miestne súbory a nastavené nástroje.',
+            local: 'Vybraný miestny/modelový kontext.',
+            localDetail: 'Tento poskytovateľ neodosiela žiadne externé webové požiadavky.',
+            selected: 'Vybrané: {provider}.',
+            keyCaptured: 'Kľúč bol zachytený v poli pre tajné kľúče.',
+            noKey: 'Kľúč nebol zadaný; tento poskytovateľ je nastaviteľný, zatiaľ nie je aktívny.',
+          },
+          skills: {
+            eligible: 'Spôsobilé: {count}',
+            missing: 'Chýbajúce požiadavky: {count}',
+            unsupported: 'Nepodporované na tomto OS: {count}',
+            blocked: 'Blokované pravidlami: {count}',
+          },
+          automation: {
+            willPrepare: 'Šablóny automatizácie sa pripravia v .zavorth/hooks.',
+            disabled: 'Teraz sa nepripraví žiadna šablóna automatizácie.',
+            review: 'Šablóny ostávajú vypnuté, kým si ich neprezeráte a nezapnete.',
+            can: 'Dokážu vytvárať miestne súhrny Mnemos, dôkazy a riadené položky odchodnej schránky upozornení.',
+            never: 'Nikdy nespúšťajú príkazy shellu priamo.',
+            setupLater: 'Nastaviť neskôr: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Spúšťacie prostredie: {runtime}',
+            state: 'Brána: {state}',
+            notDetected: 'nezistená',
+            start: 'Spustenie: {command}',
+            control: 'Ovládanie: {url}',
+            token: 'Prístupový token: {status}',
+          },
+          controlUi: {
+            url: 'Webové rozhranie: {url}',
+            token: 'Prístupový token: {status}',
+            open: 'Otvoriť: {command}',
+            docs: 'Dokumentácia: {command}',
+          },
+        },
     },
   },
 };

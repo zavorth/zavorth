@@ -58,6 +58,11 @@ export const legacy_fi: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Vaihto ei ole mahdollinen moduulille {modality} ({reason}; harkitut: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Reititysneuvo: {note}.',
       fabricRetryIn: ', uusi yritys {seconds} s kuluttua',
+      catalogLine: 'Katalogin välimuisti: {state} (versio {version}, ikä {age}h)',
+      catalogCurrent: 'ajantasainen',
+      catalogStale: 'vanhentunut',
+      catalogMissing: 'puuttuu',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -353,6 +358,346 @@ export const legacy_fi: LegacyCatalogSection = {
       apiKeyTooShort: '{key} vaikuttaa liian lyhyeltä.',
       telegramMissingAllowlist: 'Telegramilla on tunnus, mutta ei luetteloa sallituista käyttäjistä.',
       mnemosBroadScope: 'Mnemos on ehkä määritetty liian laajalla alueella.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Tietoturvahuomautus',
+            detail: 'esikatselu, hyväksyntä ja todisteet pysyvät käytössä',
+          },
+          existingConfig: {
+            title: 'Olemassa olevat asetukset',
+            detailDetected: 'havaittu',
+            detailFresh: 'puhdas asennus',
+          },
+          setupMode: {
+            title: 'Asennustila',
+            detailPreview: 'vain esikatselu',
+            detailInteractive: 'interaktiivinen',
+          },
+          provider: { title: 'Mallipalveluntarjoaja', },
+          channels: { title: 'Kanavat', },
+          webSearch: {
+            title: 'Verkko/haku',
+            detailNotInspected: 'ei tarkastettu',
+          },
+          skills: {
+            title: 'Taitojen tila',
+            detail: '{eligible} kelpaa, {missing} puuttuu',
+            detailNotInspected: 'ei tarkastettu',
+          },
+          hooks: {
+            title: 'Automaatiopohjat',
+            detailConfigured: 'määritetty',
+            detailLater: 'käytettävissä myöhemmin',
+          },
+          gateway: { title: 'Gateway-suoritusympäristö', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'ei tarkastettu',
+          },
+          memory: { title: 'Mnemos-laajuus', },
+          trust: {
+            title: 'Luottamustila',
+            detailWarnings: '{count} varoitus(ta)',
+            detailGoverned: 'hallittu',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'ajetaan asennuksen jälkeen',
+          },
+          hatch: {
+            title: 'Agentin käynnistys',
+            detail: 'ensimmäinen LLM/työkalukoe',
+          },
+        },
+        pageTitle: {
+          overview: 'Komentopolku',
+          provider: 'Malliydin',
+          channels: 'Kanavasilta',
+          skills: 'Taitojen kartoitus',
+          hatch: 'Ensimmäinen herätys',
+        },
+        pageIntent: {
+          overview: 'Käy koko asennus läpi ennen kuin mitään kirjoitetaan.',
+          provider: 'Valitse mallin aivot, muokkaa tarkkaa mallia ja aja aito ping.',
+          channels: 'Valmistele etäohjauspinnat lähettämättä viestejä.',
+          skills: 'Varmista paikallinen työkalupinta ennen kuin agentti alkaa tehdä töitä.',
+          hatch: 'Aloita ensimmäinen aito keskustelu, kun asennus tuntuu oikealta.',
+        },
+        secretLabel: {
+          providerSecret: 'palveluntarjoaja',
+          searchSecret: 'haku',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'tg-käyttäjät',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'sähköpostin smtp',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Tietoturva',
+          'current-config': 'Nykyiset asetukset',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Taitojen hallinta',
+          'model-check': 'Mallin tarkistus',
+          'communication-surfaces': 'Viestintäpinnat',
+          'web-search': 'Verkkohaku',
+          'ability-readiness': 'Valmiudet',
+          'runtime-service': 'Suorituspalvelu',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Käynnistä agentti',
+        },
+        prompt: {
+          accepted: 'Ymmärrän, että Zavorth ajetaan eksplisiittisten luottamusrajojen sisällä. Jatka...',
+          homeChoice: 'Mihin Zavorth tallentaa tämän asennuksen home-kansion...',
+          setupMode: 'Asennustila',
+          configHandling: 'Miten First Light käsittelee olemassa olevat asetukset...',
+          skillsGovernanceMode: 'Miten Zavorth käsittelee tuodut taidot...',
+          wakeDetectorMode: 'Ota Echo-herätyssanan asennus käyttöön...',
+          modelChoice: 'Oletusmalli',
+          configureSkills: 'Käy läpi valinnaiset työkaluavustajat nyt...',
+          memoryMode: 'Muistitila',
+          vaultScope: 'Muistin skannauslaajuus',
+          enableHooks: 'Valmistele automaatiopohjat... (pois päältä, kunnes tarkistat ja otat ne käyttöön)',
+          hatchMode: 'Miten haluat käynnistää agentin asennuksen jälkeen...',
+          selectedModelProvider: 'Mallin/tunnistautumisen palveluntarjoaja',
+          browseAll: 'Lisää viestintäpintoja...',
+          selectedSearchProvider: 'Verkko-/hakupalveluntarjoaja',
+        },
+        cancelled: 'First Light peruutettiin. Mitään ei muutettu.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Käytä eristettyä home-kansiota projektin vieressä',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Valitse oma home-polku', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'suositeltu',
+            },
+            safe: {
+              label: 'Turvallinen',
+              hint: 'tiukemmat hyväksynnät',
+            },
+            advanced: {
+              label: 'Edistynyt',
+              hint: 'näyttää lisäasetukset myöhemmin',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'yksinkertainen agentti; jokainen kyky otetaan käyttöön erikseen',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Säilytä nykyiset arvot',
+              hint: 'suositeltu',
+            },
+            review: { label: 'Tarkista ja päivitä', },
+            reset: {
+              label: 'Nollaa ennen asennusta',
+              hint: 'esikatselu, kunnes vahvistetaan',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Vapaa',
+              hint: 'suositeltu henkilökohtaiseen käyttöön; nopeat tuonnit, ankarat estot säilyvät',
+            },
+            governed: {
+              label: 'Hallittu',
+              hint: 'tiukempi yritystason tarkastus: riski, lisenssi ja auditointi',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Paikallinen tunnistin oletuksena',
+              hint: 'valinta per istunto; ensin paikallinen; suositeltu',
+            },
+            'custom-command': {
+              label: 'Oma tunnistimen komento',
+              hint: 'käytä omaa paikallista/API-siltaprosessia',
+            },
+            disabled: {
+              label: 'Pidä poissa päältä',
+              hint: 'määritä myöhemmin komennolla zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Syötä malli manuaalisesti', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'paikalliset metatiedot (asetukset, hyväksynnät ja käyttösignaalit)',
+              hint: 'suositeltu',
+            },
+            'local-summary': {
+              label: 'paikalliset yhteenvedot (lyhyet projekti-/kontekstiyhteenvedot)',
+              hint: 'lisää kontekstia',
+            },
+            off: {
+              label: 'Pois (älä käytä Mnemosia asennuksen aikana)',
+              hint: 'ei muistin asennusta nyt',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Ohita toistaiseksi (älä skannaa tiedostoja asennuksen aikana)',
+              hint: 'turvallisin',
+            },
+            documents: { label: 'Asiakirjat (skannaa käyttäjän asiakirjat paikallista kontekstia varten)', },
+            downloads: { label: 'Lataukset (skannaa ladatut tiedostot paikallista kontekstia varten)', },
+            custom: { label: 'Oma polku (valitse yksi kansio itse)', },
+            'whole-pc': {
+              label: 'Koko kone (laaja skannaus; arkaluonteista)',
+              hint: 'ei suositella',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'asennus ei käynnistä pysyviä prosesseja', },
+            skip: { label: 'Ohita toistaiseksi', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Käynnistä terminaalissa',
+              hint: 'suositeltu',
+            },
+            browser: { label: 'Käynnistä ZavorthControlissa', },
+            later: { label: 'Käynnistä myöhemmin', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Lisää palveluntarjoajia...', }, },
+          browseAll: {
+            continue: { label: 'Jatka valituilla pinnoilla', },
+            all: { label: 'Selaa kaikki natiivipinnat', },
+            none: {
+              label: 'Määritä myöhemmin',
+              hint: 'etäpinnat pysyvät poissa päältä toistaiseksi',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'paikallinen/mallikonteksti',
+              hint: 'ensin suositeltu; ei ulkoista verkkoa',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'hallittu verkkohaku; vaatii avaimen',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API -avain',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI-verkkohaku; vaatii avaimen',
+            },
+            'more-search': {
+              label: 'Lisää hakupalveluntarjoajia...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Ohita toistaiseksi',
+              hint: 'agentti pysyy paikallisena',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Työtila: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'Gateway: {state} loopbackin kautta',
+            localDetected: 'havaittiin paikallinen',
+            notInstalled: 'ei asennettuna',
+            profile: 'Profiili: {state}',
+            env: '{file}: {state}',
+            provider: 'Palveluntarjoaja: {value}',
+            channels: 'Kanavat: {value}',
+          },
+          homeSelection: {
+            selected: 'Valittu ZAVORTH_HOME: {home}',
+            keeping: 'Säilytetään nykyinen home-tila: {source}',
+            write: 'Asennus kirjoittaa valinnan vasta lopullisen vahvistuksen jälkeen.',
+            switch: 'Voit vaihtaa myöhemmin komennolla: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Vapaa: vähemmän kehotteita tavallisiin henkilökohtaisiin taitojen tuonteihin.',
+            governed: 'Hallittu: tiukempi tarkastus tiimeille, juridiikalle/asetustenmukaisuudelle tai arkaluonteisille työtiloille.',
+            both: 'Molemmissa tiloissa ankarat estot pysyvät käytössä tietojenvuotoa, tuhoavia skriptejä, vaarallisia polkuja ja rajoitettuja lisenssejä vastaan.',
+            switch: 'Voit vaihtaa myöhemmin komennolla: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Valittu: Hallittu.',
+            governedDetail: 'Taitojen tuonteja varten tarvitaan tiukempi riski-/lisenssitarkastus ja selkeämpi auditointiaineisto.',
+            casual: 'Valittu: Vapaa.',
+            casualDetail: 'Zavorth pitää jokapäiväiset tuonnit sujuvina, mutta ei ohita ankaria tietoturva- tai lisenssiestoja.',
+          },
+          modelCheck: {
+            noneSelected: 'Mallia ei ole vielä valittu.',
+            needsProvider: 'Zavorth voi valmistella paikallisen asennuksen, mutta LLM-tehtävät vaativat palveluntarjoajan ennen aitoa käyttöä.',
+            runProviders: 'Suorita: zavorth providers',
+            configured: 'Palveluntarjoaja "{provider}" on määritetty asennusta varten.',
+            consent: 'Aito validointi ajetaan vain erillisellä suostumuksella.',
+            noAuth: 'Palveluntarjoajalle "{provider}" ei ole määritetty tunnistautumista.',
+            mayFail: 'Agentti voi epäonnistua, kunnes {key} lisätään.',
+            providerKey: 'palveluntarjoajan avain',
+            runProvidersOrRepeat: 'Suorita: zavorth providers tai toista asennus avaimella.',
+          },
+          channels: {
+            pairing: 'Saapuvien kanavien turvallisuus perustuu oletuksena paritukseen: tuntemattomien lähettäjien on ensin paritettava tai päästävä sallilistalle.',
+            policy: 'Etäkanavat voivat käynnistää työkaluja vain käytännön, laajuuden ja todisteiden kautta.',
+            boundaries: 'Jaetuissa tai julkisissa saapuvien viestien kansioissa pidä luottamusrajat erillään.',
+            common: 'Yleiset pinnat:',
+            telegram: 'Telegram: botin token + käyttäjäsallilista.',
+            discord: 'Discord: botin token ja hyväksytty guild-/kanavalaajuus.',
+            slack: 'Slack: botti-/socket-token kanavasallilistalla.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: silta- tai API-tunnukset sekä paritus.',
+            control: 'ZavorthControl: paikallinen visuaalinen ohjaustaso hyväksynnöille, diffeille ja todisteille.',
+          },
+          webSearch: {
+            intro: 'Verkkohaku mahdollistaa sen, että Zavorth selvittää asioita verkosta, kun LLM tarvitsee tuoreita lähteitä.',
+            apiKey: 'Joillakin palveluntarjoajilla tarvitaan API-avain; paikallinen/mallikonteksti pitää agentin paikallisena.',
+            verifiable: 'Hakuajureiden on palautettava todennettavissa olevia URL-osoitteita tai lähteitä, ennen kuin tuloksia pidetään web-todisteina.',
+          },
+          webSearchProvider: {
+            skipped: 'Verkkohaku ohitettiin.',
+            modelOnly: 'Zavorth käyttää vain mallitietoa, paikallisia tiedostoja ja määritettyjä työkaluja.',
+            local: 'Valittiin paikallinen/mallikonteksti.',
+            localDetail: 'Tämä palveluntarjoaja ei tee ulkoisia verkkopyyntöjä.',
+            selected: '{provider} valittu.',
+            keyCaptured: 'Avain saatiin salaisen kentän kautta.',
+            noKey: 'Avainta ei annettu; tämä palveluntarjoaja on määritettävissä, ei vielä käytössä.',
+          },
+          skills: {
+            eligible: 'Kelpaavia: {count}',
+            missing: 'Puuttuvat vaatimukset: {count}',
+            unsupported: 'Ei tuettu tässä käyttöjärjestelmässä: {count}',
+            blocked: 'Käytännön estämät: {count}',
+          },
+          automation: {
+            willPrepare: 'Automaatiopohjat valmistellaan kohteeseen .zavorth/hooks.',
+            disabled: 'Yhtään automaatiopohjaa ei valmistella nyt.',
+            review: 'Pohjat ovat poissa päältä, kunnes tarkistat ja otat ne käyttöön.',
+            can: 'Ne voivat luoda paikallisia Mnemos-yhteenvetoja, todisteita ja hallittuja lähtevien ilmoitusten merkintöjä.',
+            never: 'Ne eivät koskaan aja shell-komentoja suoraan.',
+            setupLater: 'Asennus myöhemmin: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Suoritusympäristö: {runtime}',
+            state: 'Gateway: {state}',
+            notDetected: 'ei havaittu',
+            start: 'Käynnistä: {command}',
+            control: 'Ohjaus: {url}',
+            token: 'Token: {status}',
+          },
+          controlUi: {
+            url: 'Web-käyttöliittymä: {url}',
+            token: 'Token: {status}',
+            open: 'Avaa: {command}',
+            docs: 'Dokumentaatio: {command}',
+          },
+        },
     },
   },
 };

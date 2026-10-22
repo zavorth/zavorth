@@ -58,6 +58,11 @@ export const legacy_phi: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Hindi available ang failover para sa {modality} ({reason}; sinuri: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Payo sa routing: {note}.',
       fabricRetryIn: ', subukan muli pagkalipas ng {seconds} segundo',
+      catalogLine: 'Cache ng katalog: {state} (bersyon {version}, edad {age}h)',
+      catalogCurrent: 'kasalukuyan',
+      catalogStale: 'luma',
+      catalogMissing: 'wala',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -353,6 +358,346 @@ export const legacy_phi: LegacyCatalogSection = {
       apiKeyTooShort: 'Mukhang masyadong maikli ang {key}.',
       telegramMissingAllowlist: 'May token ang Telegram, ngunit walang listahan ng mga pinapayagang user.',
       mnemosBroadScope: 'Maaaring malawak ang saklaw na nakatakda sa Mnemos.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Babala sa seguridad',
+            detail: 'mananatiling aktibo ang paunang tingin, pag-apruba, at ebidensya',
+          },
+          existingConfig: {
+            title: 'Dati nang pagsasaayos',
+            detailDetected: 'nakita',
+            detailFresh: 'bagong pagsasaayos',
+          },
+          setupMode: {
+            title: 'Modo ng paghahanda',
+            detailPreview: 'paunang tingin lamang',
+            detailInteractive: 'interaktibo',
+          },
+          provider: { title: 'Tagapagbigay ng modelo', },
+          channels: { title: 'Mga daluyan', },
+          webSearch: {
+            title: 'Web/paghahanap',
+            detailNotInspected: 'hindi tiningnan',
+          },
+          skills: {
+            title: 'Kalagayan ng mga kasanayan',
+            detail: '{eligible} karapat-dapat, {missing} kulang',
+            detailNotInspected: 'hindi tiningnan',
+          },
+          hooks: {
+            title: 'Mga template ng awtomasyon',
+            detailConfigured: 'nakasaayos na',
+            detailLater: 'magagamit mamaya',
+          },
+          gateway: { title: 'Runtime ng gateway', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'hindi tiningnan',
+          },
+          memory: { title: 'Saklaw ng Mnemos', },
+          trust: {
+            title: 'Modo ng tiwala',
+            detailWarnings: '{count} babala',
+            detailGoverned: 'may regulasyon',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'tumatakbo pagkatapos ng paghahanda',
+          },
+          hatch: {
+            title: 'Pagsibol ng ahente',
+            detail: 'unang pagsubok ng LLM/kasangkapan',
+          },
+        },
+        pageTitle: {
+          overview: 'Landas ng mga Utos',
+          provider: 'Ubod ng Modelo',
+          channels: 'Tulay ng mga Daluyan',
+          skills: 'Pagsukat ng mga Kakayahan',
+          hatch: 'Unang Gising',
+        },
+        pageIntent: {
+          overview: 'Suriin muna ang buong paghahanda bago may maisulat.',
+          provider: 'Piliin ang isip ng modelo, i-edit ang eksaktong modelo, at patakbuhin ang live na ping.',
+          channels: 'Ihanda ang mga remote na daluyan ng kontrol nang hindi nagpapadala ng mensahe.',
+          skills: 'Tiyakin ang lokal na mga kasangkapan bago simulan ng ahente ang trabaho.',
+          hatch: 'Simulan ang unang totoong usapan kapag tama na ang paghahanda sa iyong pakiramdam.',
+        },
+        secretLabel: {
+          providerSecret: 'tagapagbigay',
+          searchSecret: 'paghahanap',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'mga user ng tg',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'smtp ng email',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Seguridad',
+          'current-config': 'Kasalukuyang pagsasaayos',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Pamamahala ng mga kasanayan',
+          'model-check': 'Pagsusuri ng modelo',
+          'communication-surfaces': 'Mga daluyan ng komunikasyon',
+          'web-search': 'Paghahanap sa web',
+          'ability-readiness': 'Kahandaan ng mga kakayahan',
+          'runtime-service': 'Serbisyo ng runtime',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Pagsimula ng ahente',
+        },
+        prompt: {
+          accepted: 'Naiintindihan kong dapat tumakbo ang Zavorth nang may malinaw na hanggan ng tiwala. Ituloy...',
+          homeChoice: 'Saan itatago ng Zavorth ang home ng instansyang ito...',
+          setupMode: 'Modo ng paghahanda',
+          configHandling: 'Paano hahawakan ng First Light ang dating pagsasaayos...',
+          skillsGovernanceMode: 'Paano hahawakan ng Zavorth ang inangkat na mga kasanayan...',
+          wakeDetectorMode: 'Buksan ang pag-setup ng gising na salita ng Echo...',
+          modelChoice: 'Default na modelo',
+          configureSkills: 'Suriin ngayon ang mga katuwang na kasangkapan...',
+          memoryMode: 'Modo ng memorya',
+          vaultScope: 'Saklaw ng pag-scan ng memorya',
+          enableHooks: 'Ihanda ang mga template ng awtomasyon... (naka-off hanggang suriin at buksan mo ang mga ito)',
+          hatchMode: 'Paano mo gustong simulan ang ahente pagkatapos ng paghahanda...',
+          selectedModelProvider: 'Tagapagbigay ng modelo/awtentikasyon',
+          browseAll: 'Iba pang daluyan ng komunikasyon...',
+          selectedSearchProvider: 'Tagapagbigay ng web/paghahanap',
+        },
+        cancelled: 'Kanselado ang First Light. Walang nagbago.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Gumamit ng hiwalay na home katabi ng proyektong ito',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Pumili ng kustom na landas ng home', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'inirerekomenda',
+            },
+            safe: {
+              label: 'Ligtas',
+              hint: 'mas mahigpit na pag-apruba',
+            },
+            advanced: {
+              label: 'Mas mataas na antas',
+              hint: 'ipakita ang iba pang kontrol mamaya',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'pinakamaliit na ahente; isa-isang buksan ang bawat kakayahan',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Panatilihin ang kasalukuyang mga halaga',
+              hint: 'inirerekomenda',
+            },
+            review: { label: 'Suriin at i-update', },
+            reset: {
+              label: 'I-reset bago ang paghahanda',
+              hint: 'paunang tingin hanggang ilapat',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Maluwag',
+              hint: 'inirerekomenda para sa pansariling gamit; mabilis na pag-angkat, nananatili ang mahigpit na hadlang',
+            },
+            governed: {
+              label: 'May regulasyon',
+              hint: 'mas mahigpit na pagsusuri pang-akwitonal para sa panganib, lisensya at pag-audit',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Default na lokal na detektor',
+              hint: 'mag-opt-in kada sesyon; lokal muna; inirerekomenda',
+            },
+            'custom-command': {
+              label: 'Kustom na utos ng detektor',
+              hint: 'gamitin ang sariling prosesong tulay ng lokal/API',
+            },
+            disabled: {
+              label: 'Manatiling patay',
+              hint: 'i-configure mamaya gamit ang zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Ilagay nang mano-mano ang modelo', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'lokal na metadata (mga kagustuhan, pag-apruba at senyales ng paggamit)',
+              hint: 'inirerekomenda',
+            },
+            'local-summary': {
+              label: 'mga lokal na buod (maikling buod ng proyekto/konteksto)',
+              hint: 'mas maraming konteksto',
+            },
+            off: {
+              label: 'Patay (huwag gamitin ang Mnemos habang naghahanda)',
+              hint: 'walang pag-setup ng memorya ngayon',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Laktawan muna (huwag mag-scan ng mga file habang naghahanda)',
+              hint: 'pinakaligtas',
+            },
+            documents: { label: 'Mga Dokumento (mag-scan ng mga dokumento ng user para sa lokal na konteksto)', },
+            downloads: { label: 'Mga Download (mag-scan ng na-download na mga file para sa lokal na konteksto)', },
+            custom: { label: 'Kustom na landas (pipiliin ang isang folder nang mano-mano)', },
+            'whole-pc': {
+              label: 'Buong PC (malawak na scan; sensitibo)',
+              hint: 'hindi inirerekomenda',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'hindi magsisimula ang paghahanda ng mga tuluy-tuloy na proseso', },
+            skip: { label: 'Laktawan muna', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Pagsibol sa Terminal',
+              hint: 'inirerekomenda',
+            },
+            browser: { label: 'Pagsibol sa ZavorthControl', },
+            later: { label: 'Pagsibol mamaya', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Iba pang tagapagbigay...', }, },
+          browseAll: {
+            continue: { label: 'Ituloy sa napiling mga daluyan', },
+            all: { label: 'Tingnan lahat ng natibong daluyan', },
+            none: {
+              label: 'I-configure mamaya',
+              hint: 'panatilihing patay ang mga daluyang remote ngayon',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'lokal/konteksto ng modelo',
+              hint: 'muna ang inirerekomenda; walang panlabas na web',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'pinamamahalaang paghahanap sa web; kailangan ng susi',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'susi ng Google Search API',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'paghahanap sa web ng xAI; kailangan ng susi',
+            },
+            'more-search': {
+              label: 'Iba pang tagapagbigay ng paghahanap...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Laktawan muna',
+              hint: 'panatilihing lokal muna ang ahente',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Espasyo ng trabaho: {value}',
+            home: 'Home ng instansya: {root} ({source}, {mode})',
+            gateway: 'Gateway: {state} sa pamamagitan ng loopback',
+            localDetected: 'nakita ang lokal',
+            notInstalled: 'hindi naka-install',
+            profile: 'Propayl: {state}',
+            env: 'kalagayan ng {file}: {state}',
+            provider: 'Tagapagbigay: {value}',
+            channels: 'Mga daluyan: {value}',
+          },
+          homeSelection: {
+            selected: 'Napiling ZAVORTH_HOME: {home}',
+            keeping: 'Pinanatili ang kasalukuyang modo ng home: {source}',
+            write: 'Isusulat ng paghahanda ang pinili lamang pagkatapos ng panghuling kumpirmasyon.',
+            switch: 'Maaari mong palitan mamaya gamit ang: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Maluwag: mas kaunting pagtatanong para sa karaniwang pansariling pag-angkat ng mga kasanayan.',
+            governed: 'May regulasyon: mas mahigpit na pagsusuri para sa mga koponan, legal/pagsunod, o sensitibong lugar ng trabaho.',
+            both: 'Pananatilihing aktibo ng parehong modo ang mahigpit na hadlang para sa pagluwas ng data, mapanirang script, ligaw na landas at limitadong lisensya.',
+            switch: 'Maaari mong palitan mamaya gamit ang: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Napili: May regulasyon.',
+            governedDetail: 'Ang pag-angkat ng mga kasanayan ay mangangailangan ng mas mahigpit na pagsusuri sa panganib/lisensya at mas malinaw na ebidensya ng audit.',
+            casual: 'Napili: Maluwag.',
+            casualDetail: 'Nanatiling makinis ng Zavorth ang pang-araw-araw na pag-angkat, ngunit hindi nito nililusutan ang mahigpit na hadlang sa seguridad o lisensya.',
+          },
+          modelCheck: {
+            noneSelected: 'Wala pang napiling modelo.',
+            needsProvider: 'Kaya pa ring ihanda ng Zavorth ang lokal na paghahanda, pero kailangan ng tagapagbigay ang mga gawain ng LLM bago maging live.',
+            runProviders: 'Patakbuhin: zavorth providers',
+            configured: 'Nakasaayos na para sa paghahanda ang tagapagbigay na "{provider}".',
+            consent: 'Tumatakbo pa rin lamang ang live na pagpapatunay pagkatapos ng malinaw na pahintulot.',
+            noAuth: 'Walang awtentikasyong nakasaayos para sa tagapagbigay na "{provider}".',
+            mayFail: 'Maaaring mabigo ang ahente hanggang maidagdag ang {key}.',
+            providerKey: 'ang susi ng tagapagbigay',
+            runProvidersOrRepeat: 'Patakbuhin: zavorth providers, o ulitin ang paghahanda na may susi.',
+          },
+          channels: {
+            pairing: 'Para sa seguridad ng papasok na mga daluyan, ang simula ay pagtatambal: ang mga di-tiyak na nagpapadala ay dapat munang matambal o maisali sa tala ng pinapayagan.',
+            policy: 'Ang mga daluyang remote ay maaari lamang pumukaw ng mga kasangkapan sa pamamagitan ng patakaran, saklaw at ebidensya.',
+            boundaries: 'Para sa mga nakabahaging o pampublikong inbox, panatilihing hiwalay ang hanggan ng tiwala.',
+            common: 'Karaniwang mga daluyan:',
+            telegram: 'Telegram: token ng bot + tala ng pinapayagan na user.',
+            discord: 'Discord: token ng bot at aprubadong saklaw ng guild/channel.',
+            slack: 'Slack: token ng bot/socket na may tala ng pinapayagan na channel.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: kredensyal ng tulay o API plus pagtatambal.',
+            control: 'ZavorthControl: lokal na biswal na plano ng kontrol para sa mga pag-apruba, diff at ebidensya.',
+          },
+          webSearch: {
+            intro: 'Binibigyan ng paghahanap sa web ang Zavorth ng kakayahang maghanap online kapag nangangailangan ng mga kasalukuyang sanggunian ang LLM.',
+            apiKey: 'May ilang tagapagbigay na nangangailangan ng susi ng API; pinananatili ng lokal/konteksto ng modelo ang ahenteng lokal muna.',
+            verifiable: 'Dapat magbalik ang mga adaptor ng paghahanap ng mga URL o sitasyon na mapapatunayan bago ituring na ebidensya ng web ang mga resulta.',
+          },
+          webSearchProvider: {
+            skipped: 'Nilaktawan ang paghahanap sa web.',
+            modelOnly: 'Gagamit lamang ang Zavorth ng kaalaman ng modelo, lokal na mga file at nakaayos na mga kasangkapan.',
+            local: 'napili ang lokal/konteksto ng modelo.',
+            localDetail: 'Hindi gumagawa ng anumang panlabas na kahilingan sa web ang tagapagbigay na ito.',
+            selected: 'Napili ang {provider}.',
+            keyCaptured: 'Nakuha ang isang susi sa pamamagitan ng sekretong pook.',
+            noKey: 'Walang ibinigay na susi; nakaayos-ayos ang tagapagbigay na ito, hindi pa live.',
+          },
+          skills: {
+            eligible: 'Karapat-dapat: {count}',
+            missing: 'Kulang na kailangan: {count}',
+            unsupported: 'Hindi suportado sa OS na ito: {count}',
+            blocked: 'Binawalan ng patakaran: {count}',
+          },
+          automation: {
+            willPrepare: 'Ihahanda ang mga template ng awtomasyon sa .zavorth/hooks.',
+            disabled: 'Walang ihahandang template ng awtomasyon ngayon.',
+            review: 'Mananatiling patay ang mga template hanggang suriin mo at buksan ang mga ito.',
+            can: 'Maaari silang lumikha ng lokal na Mnemos na buod, ebidensya at mga entry ng outbox ng abiso na may regulasyon.',
+            never: 'Hindi kailanman direktang ipagtatakbuhin ng mga ito ang mga utos ng shell.',
+            setupLater: 'I-setup mamaya: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Uri ng runtime: {runtime}',
+            state: 'Kalagayan ng gateway: {state}',
+            notDetected: 'hindi natukoy',
+            start: 'Simulan: {command}',
+            control: 'Kontrol: {url}',
+            token: 'Kalagayan ng token: {status}',
+          },
+          controlUi: {
+            url: 'UI sa web: {url}',
+            token: 'Kalagayan ng token: {status}',
+            open: 'Buksan: {command}',
+            docs: 'Dokumento: {command}',
+          },
+        },
     },
   },
 };

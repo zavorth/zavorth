@@ -45,6 +45,11 @@ export const legacy_tr: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] {modality} için geçiş kullanılamıyor ({reason}; değerlendirilenler: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Yönlendirme uyarısı: {note}.',
       fabricRetryIn: ', {seconds} sn sonra yeniden denenecek',
+      catalogLine: 'Katalog önbelleği: {state} (sürüm {version}, yaş {age}h)',
+      catalogCurrent: 'güncel',
+      catalogStale: 'bayat',
+      catalogMissing: 'yok',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -512,6 +517,346 @@ export const legacy_tr: LegacyCatalogSection = {
       apiKeyTooShort: '{key} çok kısa görünüyor.',
       telegramMissingAllowlist: 'Telegram\'da belirteç var ama izinli kullanıcı listesi yok.',
       mnemosBroadScope: 'Mnemos çok geniş bir kapsamla yapılandırılmış olabilir.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Güvenlik sorumluluk reddi',
+            detail: 'önizleme, onaylama ve kanıt etkin kalır',
+          },
+          existingConfig: {
+            title: 'Mevcut yapılandırma',
+            detailDetected: 'algılandı',
+            detailFresh: 'sıfırdan kurulum',
+          },
+          setupMode: {
+            title: 'Kurulum modu',
+            detailPreview: 'yalnızca önizleme',
+            detailInteractive: 'etkileşimli',
+          },
+          provider: { title: 'Model Sağlayıcısı', },
+          channels: { title: 'Kanallar', },
+          webSearch: {
+            title: 'Web araması',
+            detailNotInspected: 'denetlenmedi',
+          },
+          skills: {
+            title: 'Yetenek durumu',
+            detail: '{eligible} uygun, {missing} eksik',
+            detailNotInspected: 'denetlenmedi',
+          },
+          hooks: {
+            title: 'Otomasyon şablonları',
+            detailConfigured: 'yapılandırıldı',
+            detailLater: 'daha sonra kullanılabilir',
+          },
+          gateway: { title: 'Ağ Geçidi Çalışma Zamanı', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'denetlenmedi',
+          },
+          memory: { title: 'Mnemos kapsamı', },
+          trust: {
+            title: 'Güven modu',
+            detailWarnings: '{count} uyarı',
+            detailGoverned: 'denetimli',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'kurulumdan sonra çalışır',
+          },
+          hatch: {
+            title: 'Ajanı başlat',
+            detail: 'ilk LLM/araç testi',
+          },
+        },
+        pageTitle: {
+          overview: 'Komut Yolu',
+          provider: 'Model Çekirdeği',
+          channels: 'Kanal Köprüsü',
+          skills: 'Yetenek Taraması',
+          hatch: 'İlk Uyanış',
+        },
+        pageIntent: {
+          overview: 'Hiçbir şey yazılmadan önce kurulumun tamamını gözden geçirin.',
+          provider: 'Model beynini seçin, tam modeli düzenleyin ve canlı bir ping çalıştırın.',
+          channels: 'Mesaj göndermeden uzak kontrol yüzeylerini hazırlayın.',
+          skills: 'Ajan çalışmaya başlamadan önce yerel araç yüzeyini doğrulayın.',
+          hatch: 'Kurulum doğru göründüğünde ilk canlı sohbeti başlatın.',
+        },
+        secretLabel: {
+          providerSecret: 'sağlayıcı',
+          searchSecret: 'arama',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'tg kullanıcıları',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'e-posta smtp',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Güvenlik',
+          'current-config': 'Mevcut Yapılandırma',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Yetenek Yönetimi',
+          'model-check': 'Model Kontrolü',
+          'communication-surfaces': 'İletişim Yüzeyleri',
+          'web-search': 'Web Araması',
+          'ability-readiness': 'Yetenek Hazırlığı',
+          'runtime-service': 'Runtime Servisi',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Ajanı Başlat',
+        },
+        prompt: {
+          accepted: 'Zavorth\'un açık güven sınırlarıyla çalışması gerektiğini anladım. Devam...',
+          homeChoice: 'Zavorth bu örneğin ana dizinini nerede saklasın...',
+          setupMode: 'Kurulum modu',
+          configHandling: 'First Light mevcut yapılandırmayı nasıl işlesin...',
+          skillsGovernanceMode: 'Zavorth içe aktarılan yeteneklere nasıl davransın...',
+          wakeDetectorMode: 'Echo uyanma sözcüğü kurulumunu etkinleştir...',
+          modelChoice: 'Varsayılan model',
+          configureSkills: 'İsteğe bağlı araç yardımcılarını şimdi gözden geçir...',
+          memoryMode: 'Bellek modu',
+          vaultScope: 'Bellek tarama kapsamı',
+          enableHooks: 'Otomasyon şablonları hazırla... (siz gözden geçirip etkinleştirene kadar devre dışı)',
+          hatchMode: 'Kurulumdan sonra ajanınızı nasıl başlatmak istersiniz...',
+          selectedModelProvider: 'Model/kimlik sağlayıcısı',
+          browseAll: 'Daha fazla iletişim yüzeyi...',
+          selectedSearchProvider: 'Web/arama sağlayıcısı',
+        },
+        cancelled: 'First Light iptal edildi. Hiçbir şey değiştirilmedi.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Bu projenin yanında izole bir ana dizin kullan',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Özel bir ana dizin yolu seç', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'önerilir',
+            },
+            safe: {
+              label: 'Güvenli',
+              hint: 'daha sıkı onaylar',
+            },
+            advanced: {
+              label: 'Gelişmiş',
+              hint: 'daha sonra daha fazla denetim göster',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'minimal ajan; her yeteneği tek tek etkinleştir',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Mevcut değerleri koru',
+              hint: 'önerilir',
+            },
+            review: { label: 'Gözden geçir ve güncelle', },
+            reset: {
+              label: 'Kurulumdan önce sıfırla',
+              hint: 'uygulanana kadar önizleme',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Serbest',
+              hint: 'kişisel kullanım için önerilir; hızlı içe aktarım, katı engellemeler yerinde kalır',
+            },
+            governed: {
+              label: 'Denetimli',
+              hint: 'risk, lisans ve denetim için daha sıkı kurumsal inceleme',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Varsayılan yerel algılayıcı',
+              hint: 'oturum başına etkinleştirme; önce yerel; önerilir',
+            },
+            'custom-command': {
+              label: 'Özel algılayıcı komutu',
+              hint: 'kendi yerel/API köprü işleminizi kullanın',
+            },
+            disabled: {
+              label: 'Kapalı bırak',
+              hint: 'daha sonra şu komutla yapılandır: zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Modeli elle gir', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'yerel meta veri (tercihler, onaylar ve kullanım sinyalleri)',
+              hint: 'önerilir',
+            },
+            'local-summary': {
+              label: 'yerel özetler (kısa proje/bağlam özetleri)',
+              hint: 'daha fazla bağlam',
+            },
+            off: {
+              label: 'Kapalı (kurulum sırasında Mnemos kullanma)',
+              hint: 'şimdi bellek kurulumu yok',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Şimdilik atla (kurulum sırasında dosya tarama)',
+              hint: 'en güvenli',
+            },
+            documents: { label: 'Belgeler (yerel bağlam için kullanıcı belgelerini tara)', },
+            downloads: { label: 'İndirilenler (yerel bağlam için indirilen dosyaları tara)', },
+            custom: { label: 'Özel yol (tek bir klasörü elle seç)', },
+            'whole-pc': {
+              label: 'Tüm bilgisayar (geniş tarama; hassas)',
+              hint: 'önerilmez',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'kurulum kalıcı süreçleri başlatmaz', },
+            skip: { label: 'Şimdilik atla', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Terminal aracılığıyla başlat',
+              hint: 'önerilir',
+            },
+            browser: { label: 'ZavorthControl üzerinden başlat', },
+            later: { label: 'Daha sonra başlat', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Daha fazla sağlayıcı...', }, },
+          browseAll: {
+            continue: { label: 'Seçilen yüzeylerle devam et', },
+            all: { label: 'Tüm yerleşik yüzeylere göz at', },
+            none: {
+              label: 'Daha sonra yapılandır',
+              hint: 'uzak yüzeyleri şimdilik devre dışı bırakın',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'yerel/model bağlamı',
+              hint: 'önce bu önerilir; harici web yok',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'yönetilen web araması; anahtar gerekir',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API anahtarı',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI web araması; anahtar gerekir',
+            },
+            'more-search': {
+              label: 'Daha fazla arama sağlayıcısı...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Şimdilik atla',
+              hint: 'ajanı önce-yerel tutun',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Çalışma alanı: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'Ağ geçidi: {state}, loopback aracılığıyla',
+            localDetected: 'yerel algılandı',
+            notInstalled: 'kurulu değil',
+            profile: 'Profil: {state}',
+            env: '{file}: {state}',
+            provider: 'Sağlayıcı: {value}',
+            channels: 'Kanallar: {value}',
+          },
+          homeSelection: {
+            selected: 'Seçilen ZAVORTH_HOME: {home}',
+            keeping: 'Mevcut ana dizin modu korunuyor: {source}',
+            write: 'Kurulum seçimi yalnızca son onaydan sonra yazar.',
+            switch: 'Daha sonra şununla geçiş yapabilirsiniz: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Serbest: normal kişisel yetenek içe aktarımlarında daha az soru.',
+            governed: 'Denetimli: ekipler, hukuk/uyum veya hassas çalışma alanları için daha sıkı inceleme.',
+            both: 'Her iki mod da veri sızdırma, yıkıcı betikler, güvensiz yollar ve kısıtlı lisanslarda katı engellemeleri etkin tutar.',
+            switch: 'Daha sonra şununla geçiş yapabilirsiniz: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Seçildi: Denetimli.',
+            governedDetail: 'Yetenek içe aktarımları daha sıkı risk/lisans incelemesi ve daha net denetim kanıtı gerektirecek.',
+            casual: 'Seçildi: Serbest.',
+            casualDetail: 'Zavorth günlük içe aktarımları akıcı tutar, ancak katı güvenlik veya lisans engellerini aşmaz.',
+          },
+          modelCheck: {
+            noneSelected: 'Henüz bir model seçilmedi.',
+            needsProvider: 'Zavorth yerel kurulumu yine de hazırlayabilir, ancak canlı kullanım için LLM görevleri bir sağlayıcı gerektirir.',
+            runProviders: 'Çalıştır: zavorth providers',
+            configured: 'Sağlayıcı "{provider}" kurulum için yapılandırıldı.',
+            consent: 'Canlı doğrulama yine yalnızca açık rıza sonrasında çalışır.',
+            noAuth: '"{provider}" sağlayıcısı için kimlik doğrulama yapılandırılmadı.',
+            mayFail: '{key} eklenene kadar ajan başarısız olabilir.',
+            providerKey: 'sağlayıcı anahtarı',
+            runProvidersOrRepeat: 'Çalıştır: zavorth providers veya bir anahtarla kurulumu yineleyin.',
+          },
+          channels: {
+            pairing: 'Gelen kanal güvenliği varsayılan olarak eşleştirmeyi kullanır: bilinmeyen gönderenler önce eşleştirilmeli veya izin listesine eklenmelidir.',
+            policy: 'Uzak kanallar araçları yalnızca politika, kapsam ve kanıt üzerinden tetikleyebilir.',
+            boundaries: 'Paylaşılan veya herkese açık gelen kutularında güven sınırlarını ayrı tutun.',
+            common: 'Yaygın yüzeyler:',
+            telegram: 'Telegram: bot token + kullanıcı izin listesi.',
+            discord: 'Discord: bot token ve onaylı sunucu/kanal kapsamı.',
+            slack: 'Slack: bot/soket tokeni ile kanal izin listesi.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: köprü ya da API kimlik bilgileri ve eşleştirme.',
+            control: 'ZavorthControl: onaylar, farklar ve kanıtlar için yerel görsel kontrol düzlemi.',
+          },
+          webSearch: {
+            intro: 'Web araması, LLM güncel kaynaklara ihtiyaç duyduğunda Zavorth\'un internette bilgi aramasını sağlar.',
+            apiKey: 'Bazı sağlayıcılar bir API anahtarı gerektirir; yerel/model bağlamı ajanı önce-yerel tutar.',
+            verifiable: 'Arama adaptörleri, sonuçlar web kanıtı olarak ele alınmadan önce doğrulanabilir URL\'ler veya alıntılar döndürmelidir.',
+          },
+          webSearchProvider: {
+            skipped: 'Web araması atlanıyor.',
+            modelOnly: 'Zavorth yalnızca model bilgisi, yerel dosyalar ve yapılandırılmış araçları kullanacak.',
+            local: 'yerel/model bağlamı seçildi.',
+            localDetail: 'Bu sağlayıcı harici bir web isteği gerçekleştirmez.',
+            selected: '{provider} seçildi.',
+            keyCaptured: 'Bir anahtar gizli alan aracılığıyla alındı.',
+            noKey: 'Anahtar sağlanmadı; bu sağlayıcı yapılandırılabilir, ancak henüz etkin değil.',
+          },
+          skills: {
+            eligible: 'Uygun: {count}',
+            missing: 'Eksik gereksinimler: {count}',
+            unsupported: 'Bu işletim sisteminde desteklenmiyor: {count}',
+            blocked: 'Politika tarafından engellendi: {count}',
+          },
+          automation: {
+            willPrepare: 'Otomasyon şablonları .zavorth/hooks içinde hazırlanacak.',
+            disabled: 'Şimdi hiçbir otomasyon şablonu hazırlanmayacak.',
+            review: 'Şablonlar, siz gözden geçirip etkinleştirene kadar devre dışı kalır.',
+            can: 'Bunlar yerel Mnemos özetleri, kanıtlar ve denetimli bildirim giden kutusu kayıtları oluşturabilir.',
+            never: 'Doğrudan hiçbir kabuk komutu çalıştırmazlar.',
+            setupLater: 'Daha sonra kurulum: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Çalışma zamanı: {runtime}',
+            state: 'Ağ geçidi: {state}',
+            notDetected: 'algılanmadı',
+            start: 'Başlat: {command}',
+            control: 'Kontrol: {url}',
+            token: 'Token: {status}',
+          },
+          controlUi: {
+            url: 'Web arayüzü: {url}',
+            token: 'Token: {status}',
+            open: 'Aç: {command}',
+            docs: 'Belgeler: {command}',
+          },
+        },
     },
   },
   telegram: {

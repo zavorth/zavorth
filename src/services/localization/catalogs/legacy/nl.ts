@@ -48,6 +48,11 @@ export const legacy_nl: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Failover niet beschikbaar voor {modality} ({reason}; overwogen: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Routeringsadvies: {note}.',
       fabricRetryIn: ', nieuwe poging over {seconds}s',
+      catalogLine: 'Cataloguscache: {state} (versie {version}, leeftijd {age}h)',
+      catalogCurrent: 'actueel',
+      catalogStale: 'verouderd',
+      catalogMissing: 'ontbreekt',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -515,6 +520,346 @@ export const legacy_nl: LegacyCatalogSection = {
       apiKeyTooShort: '{key} lijkt te kort.',
       telegramMissingAllowlist: 'Telegram heeft een token, maar geen lijst van toegestane gebruikers.',
       mnemosBroadScope: 'Mnemos is mogelijk met een te ruime scope geconfigureerd.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Beveiligingsdisclaimer',
+            detail: 'voorbeeld, goedkeuring en bewijs blijven ingeschakeld',
+          },
+          existingConfig: {
+            title: 'Bestaande configuratie',
+            detailDetected: 'gedetecteerd',
+            detailFresh: 'verse installatie',
+          },
+          setupMode: {
+            title: 'Installatiemodus',
+            detailPreview: 'alleen voorbeeld',
+            detailInteractive: 'interactief',
+          },
+          provider: { title: 'Modelaanbieder', },
+          channels: { title: 'Kanalen', },
+          webSearch: {
+            title: 'Webzoeken',
+            detailNotInspected: 'niet geïnspecteerd',
+          },
+          skills: {
+            title: 'Status van vaardigheden',
+            detail: '{eligible} geschikt, {missing} ontbreken',
+            detailNotInspected: 'niet geïnspecteerd',
+          },
+          hooks: {
+            title: 'Automatiseringssjablonen',
+            detailConfigured: 'geconfigureerd',
+            detailLater: 'later beschikbaar',
+          },
+          gateway: { title: 'Gateway-runtime', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'niet geïnspecteerd',
+          },
+          memory: { title: 'Mnemos-bereik', },
+          trust: {
+            title: 'Vertrouwensmodus',
+            detailWarnings: '{count} waarschuwing(en)',
+            detailGoverned: 'gereguleerd',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'wordt na de installatie uitgevoerd',
+          },
+          hatch: {
+            title: 'Agent starten',
+            detail: 'eerste LLM/hulpmiddeltest',
+          },
+        },
+        pageTitle: {
+          overview: 'Opdrachtpad',
+          provider: 'Modelkern',
+          channels: 'Kanaalbrug',
+          skills: 'Vermogensscan',
+          hatch: 'Eerste wekking',
+        },
+        pageIntent: {
+          overview: 'Bekijk de volledige configuratie voordat er iets wordt weggeschreven.',
+          provider: 'Kies het modelbrein, pas het exacte model aan en voer een live ping uit.',
+          channels: 'Bereid externe besturingsoppervlakken voor zonder berichten te versturen.',
+          skills: 'Controleer het lokale hulpmiddelenoppervlak voordat de agent aan de slag gaat.',
+          hatch: 'Start het eerste live gesprek zodra de configuratie goed voelt.',
+        },
+        secretLabel: {
+          providerSecret: 'aanbieder',
+          searchSecret: 'zoeken',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'tg-gebruikers',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'e-mail smtp',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Beveiliging',
+          'current-config': 'Huidige configuratie',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Beheer van vaardigheden',
+          'model-check': 'Modelcontrole',
+          'communication-surfaces': 'Communicatieoppervlakken',
+          'web-search': 'Webzoeken',
+          'ability-readiness': 'Gereedheid van vaardigheden',
+          'runtime-service': 'Runtimeservice',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Start de agent',
+        },
+        prompt: {
+          accepted: 'Ik begrijp dat Zavorth moet draaien met expliciete vertrouwensgrenzen. Verder...',
+          homeChoice: 'Waar moet Zavorth de home van deze instantie opslaan...',
+          setupMode: 'Installatiemodus',
+          configHandling: 'Hoe moet First Light met de bestaande configuratie omgaan...',
+          skillsGovernanceMode: 'Hoe moet Zavorth met geïmporteerde vaardigheden omgaan...',
+          wakeDetectorMode: 'Instelling voor Echo-wakewoord activeren...',
+          modelChoice: 'Standaardmodel',
+          configureSkills: 'Optionele hulpprogramma\'s nu bekijken...',
+          memoryMode: 'Geheugenmodus',
+          vaultScope: 'Bereik van geheugenscan',
+          enableHooks: 'Automatiseringssjablonen voorbereiden... (uitgeschakeld totdat je ze bekijkt en inschakelt)',
+          hatchMode: 'Hoe wil je je agent na de installatie starten...',
+          selectedModelProvider: 'Model-/auth-aanbieder',
+          browseAll: 'Meer communicatieoppervlakken...',
+          selectedSearchProvider: 'Web-/zoekaanbieder',
+        },
+        cancelled: 'First Light geannuleerd. Er is niets gewijzigd.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Gebruik een geïsoleerde home naast dit project',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Kies een aangepast pad voor de home', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'aanbevolen',
+            },
+            safe: {
+              label: 'Veilig',
+              hint: 'strengere goedkeuringen',
+            },
+            advanced: {
+              label: 'Geavanceerd',
+              hint: 'toon later meer bedieningsmogelijkheden',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'minimale agent; elke mogelijkheid handmatig inschakelen',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Huidige waarden behouden',
+              hint: 'aanbevolen',
+            },
+            review: { label: 'Bekijken en bijwerken', },
+            reset: {
+              label: 'Herstellen vóór de installatie',
+              hint: 'voorbeeld tot toepassen',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Soepel',
+              hint: 'aanbevolen voor persoonlijk gebruik; snelle imports, harde blokkades blijven',
+            },
+            governed: {
+              label: 'Gereguleerd',
+              hint: 'strengere zakelijke beoordeling van risico\'s, licenties en audit',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Standaard lokale detector',
+              hint: 'per sessie in te schakelen; lokaal eerst; aanbevolen',
+            },
+            'custom-command': {
+              label: 'Aangepast detectorcommando',
+              hint: 'gebruik je eigen lokale/API-brugproces',
+            },
+            disabled: {
+              label: 'Uit laten',
+              hint: 'configureer later met zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Model handmatig invoeren', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'lokale metadata (voorkeuren, goedkeuringen en gebruikssignalen)',
+              hint: 'aanbevolen',
+            },
+            'local-summary': {
+              label: 'lokale samenvattingen (korte project-/contextsamenvattingen)',
+              hint: 'meer context',
+            },
+            off: {
+              label: 'Uit (gebruik Mnemos niet tijdens de installatie)',
+              hint: 'geen geheugeninstelling nu',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Voorlopig overslaan (scan geen bestanden tijdens de installatie)',
+              hint: 'veiligst',
+            },
+            documents: { label: 'Documenten (scan gebruikersdocumenten voor lokale context)', },
+            downloads: { label: 'Downloads (scan gedownloade bestanden voor lokale context)', },
+            custom: { label: 'Aangepast pad (kies handmatig één map)', },
+            'whole-pc': {
+              label: 'Hele pc (brede scan; gevoelig)',
+              hint: 'niet aanbevolen',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'de installatie start geen persistente processen', },
+            skip: { label: 'Voorlopig overslaan', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Starten in de Terminal',
+              hint: 'aanbevolen',
+            },
+            browser: { label: 'Starten in ZavorthControl', },
+            later: { label: 'Later starten', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Meer aanbieders...', }, },
+          browseAll: {
+            continue: { label: 'Ga verder met gekozen oppervlakken', },
+            all: { label: 'Alle ingebouwde oppervlakken bekijken', },
+            none: {
+              label: 'Later configureren',
+              hint: 'houd externe oppervlakken voorlopig uitgeschakeld',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'lokale/model-context',
+              hint: 'eerst aanbevolen; geen extern web',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'beheerde webzoeker; vereist een sleutel',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Google Search API-sleutel',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'xAI-webzoeken; vereist een sleutel',
+            },
+            'more-search': {
+              label: 'Meer zoekaanbieders...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Voorlopig overslaan',
+              hint: 'houd de agent lokaal-eerst',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Werkruimte: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'Gateway: {state} via loopback',
+            localDetected: 'lokaal gedetecteerd',
+            notInstalled: 'niet geïnstalleerd',
+            profile: 'Profiel: {state}',
+            env: '{file}: {state}',
+            provider: 'Aanbieder: {value}',
+            channels: 'Kanalen: {value}',
+          },
+          homeSelection: {
+            selected: 'Geselecteerde ZAVORTH_HOME: {home}',
+            keeping: 'De huidige home-modus blijft behouden: {source}',
+            write: 'De installatie schrijft de keuze pas weg na definitieve bevestiging.',
+            switch: 'Je kunt later wisselen met: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Soepel: minder vragen bij normale persoonlijke vaardigheidsimports.',
+            governed: 'Gereguleerd: strengere beoordeling voor teams, juridisch/compliance of gevoelige werkruimten.',
+            both: 'Beide modi houden harde blokkades actief voor exfiltratie, destructieve scripts, onveilige paden en beperkte licenties.',
+            switch: 'Je kunt later wisselen met: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Geselecteerd: Gereguleerd.',
+            governedDetail: 'Vaardigheidsimports vereisen strengere risico-/licentiebeoordeling en duidelijkere auditbewijzen.',
+            casual: 'Geselecteerd: Soepel.',
+            casualDetail: 'Zavorth houdt dagelijkse imports soepel, maar omzeilt geen harde beveiligings- of licentieblokkades.',
+          },
+          modelCheck: {
+            noneSelected: 'Nog geen model geselecteerd.',
+            needsProvider: 'Zavorth kan nog steeds de lokale installatie voorbereiden, maar LLM-taken hebben voor live gebruik een aanbieder nodig.',
+            runProviders: 'Uitvoeren: zavorth providers',
+            configured: 'Aanbieder "{provider}" is geconfigureerd voor de installatie.',
+            consent: 'Live validatie draait nog steeds pas na uitdrukkelijke toestemming.',
+            noAuth: 'Er is geen authenticatie geconfigureerd voor aanbieder "{provider}".',
+            mayFail: 'De agent kan mislukken totdat {key} is toegevoegd.',
+            providerKey: 'de aanbiedersleutel',
+            runProvidersOrRepeat: 'Uitvoeren: zavorth providers of herhaal de installatie met een sleutel.',
+          },
+          channels: {
+            pairing: 'Veiligheid van binnenkomende kanalen gebruikt standaard koppeling: onbekende afzenders moeten eerst worden gekoppeld of op de toegangslijst gezet.',
+            policy: 'Externe kanalen kunnen hulpmiddelen alleen via beleid, bereik en bewijs activeren.',
+            boundaries: 'Houd voor gedeelde of openbare postvakken de vertrouwensgrenzen gescheiden.',
+            common: 'Veelgebruikte oppervlakken:',
+            telegram: 'Telegram: bot-token + toegangslijst voor gebruikers.',
+            discord: 'Discord: bot-token en goedgekeurd server-/kanaalbereik.',
+            slack: 'Slack: bot/socket-token met toegangslijst voor kanalen.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: brug- of API-referenties plus koppeling.',
+            control: 'ZavorthControl: lokaal visueel besturingsvlak voor goedkeuringen, diffs en bewijzen.',
+          },
+          webSearch: {
+            intro: 'Webzoeken laat Zavorth online dingen opzoeken wanneer het LLM actuele bronnen nodig heeft.',
+            apiKey: 'Sommige aanbieders hebben een API-sleutel nodig; lokale/modelcontext houdt de agent lokaal-eerst.',
+            verifiable: 'Zoekadapters moeten verifieerbare URLs of bronvermeldingen retourneren voordat resultaten als webbewijs worden behandeld.',
+          },
+          webSearchProvider: {
+            skipped: 'Webzoeken wordt overgeslagen.',
+            modelOnly: 'Zavorth gebruikt alleen modelkennis, lokale bestanden en geconfigureerde hulpmiddelen.',
+            local: 'lokale/model-context geselecteerd.',
+            localDetail: 'Deze aanbieder doet geen extern webverzoek.',
+            selected: '{provider} geselecteerd.',
+            keyCaptured: 'Er is een sleutel vastgelegd via een geheimveld.',
+            noKey: 'Er is geen sleutel opgegeven; deze aanbieder is configureerbaar, nog niet live.',
+          },
+          skills: {
+            eligible: 'Geschikt: {count}',
+            missing: 'Ontbrekende vereisten: {count}',
+            unsupported: 'Niet ondersteund op dit besturingssysteem: {count}',
+            blocked: 'Geblokkeerd door beleid: {count}',
+          },
+          automation: {
+            willPrepare: 'Automatiseringssjablonen worden voorbereid in .zavorth/hooks.',
+            disabled: 'Nu worden er geen automatiseringssjablonen voorbereid.',
+            review: 'Sjablonen blijven uitgeschakeld totdat je ze bekijkt en inschakelt.',
+            can: 'Ze kunnen lokale Mnemos-samenvattingen, bewijzen en gereguleerde meldings-outbox-items maken.',
+            never: 'Ze voeren nooit rechtstreeks shell-commando\'s uit.',
+            setupLater: 'Later instellen: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Runtime: {runtime}',
+            state: 'Gateway: {state}',
+            notDetected: 'niet gedetecteerd',
+            start: 'Start: {command}',
+            control: 'Besturing: {url}',
+            token: 'Token: {status}',
+          },
+          controlUi: {
+            url: 'Web-UI: {url}',
+            token: 'Token: {status}',
+            open: 'Openen: {command}',
+            docs: 'Documentatie: {command}',
+          },
+        },
     },
   },
   telegram: {

@@ -48,6 +48,11 @@ export const legacy_pl: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Przełączenie niedostępne dla {modality} ({reason}; rozważono: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Wskazówka trasowania: {note}.',
       fabricRetryIn: ', ponowna próba za {seconds} s',
+      catalogLine: 'Cache katalogu: {state} (wersja {version}, wiek {age}h)',
+      catalogCurrent: 'aktualny',
+      catalogStale: 'nieaktualny',
+      catalogMissing: 'brak',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -514,6 +519,346 @@ export const legacy_pl: LegacyCatalogSection = {
       apiKeyTooShort: '{key} wygląda na zbyt krótki.',
       telegramMissingAllowlist: 'Telegram ma token, ale nie ma listy dozwolonych użytkowników.',
       mnemosBroadScope: 'Mnemos może mieć zbyt szeroki zakres.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Zastrzeżenie dotyczące bezpieczeństwa',
+            detail: 'podgląd, zatwierdzanie i dowody pozostają włączone',
+          },
+          existingConfig: {
+            title: 'Istniejąca konfiguracja',
+            detailDetected: 'wykryto',
+            detailFresh: 'świeża konfiguracja',
+          },
+          setupMode: {
+            title: 'Tryb konfiguracji',
+            detailPreview: 'tylko podgląd',
+            detailInteractive: 'interaktywny',
+          },
+          provider: { title: 'Dostawca modelu', },
+          channels: { title: 'Kanały', },
+          webSearch: {
+            title: 'Wyszukiwanie w sieci',
+            detailNotInspected: 'niesprawdzone',
+          },
+          skills: {
+            title: 'Stan umiejętności',
+            detail: '{eligible} spełniają wymagania, {missing} brakuje',
+            detailNotInspected: 'niesprawdzone',
+          },
+          hooks: {
+            title: 'Szablony automatyzacji',
+            detailConfigured: 'skonfigurowano',
+            detailLater: 'dostępne później',
+          },
+          gateway: { title: 'Środowisko uruchomieniowe bramki', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'niesprawdzone',
+          },
+          memory: { title: 'Zakres Mnemos', },
+          trust: {
+            title: 'Tryb zaufania',
+            detailWarnings: '{count} ostrzeżeń',
+            detailGoverned: 'regulowany',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'uruchamia się po konfiguracji',
+          },
+          hatch: {
+            title: 'Uruchomienie agenta',
+            detail: 'pierwszy test LLM/narzędzi',
+          },
+        },
+        pageTitle: {
+          overview: 'Ścieżka poleceń',
+          provider: 'Rdzeń modelu',
+          channels: 'Most kanałów',
+          skills: 'Skan umiejętności',
+          hatch: 'Pierwsze przebudzenie',
+        },
+        pageIntent: {
+          overview: 'Przejrzyj całą konfigurację, zanim cokolwiek zostanie zapisane.',
+          provider: 'Wybierz mózg modelu, edytuj dokładny model i wykonaj realny ping.',
+          channels: 'Przygotuj zdalne powierzchnie sterowania bez wysyłania wiadomości.',
+          skills: 'Zweryfikuj lokalną warstwę narzędzi, zanim agent zacznie pracę.',
+          hatch: 'Uruchom pierwszą żywą rozmowę, gdy konfiguracja wyda się odpowiednia.',
+        },
+        secretLabel: {
+          providerSecret: 'dostawca',
+          searchSecret: 'wyszukiwanie',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'użytkownicy tg',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'e-mail smtp',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Bezpieczeństwo',
+          'current-config': 'Bieżąca konfiguracja',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Zarządzanie umiejętnościami',
+          'model-check': 'Sprawdzenie modelu',
+          'communication-surfaces': 'Powierzchnie komunikacji',
+          'web-search': 'Wyszukiwanie w sieci',
+          'ability-readiness': 'Gotowość umiejętności',
+          'runtime-service': 'Usługa runtime',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Uruchom agenta',
+        },
+        prompt: {
+          accepted: 'Rozumiem, że Zavorth ma działać z jawnie określonymi granicami zaufania. Kontynuuj...',
+          homeChoice: 'Gdzie Zavorth ma przechowywać katalog domowy tej instancji...',
+          setupMode: 'Tryb konfiguracji',
+          configHandling: 'Jak First Light ma obsłużyć istniejącą konfigurację...',
+          skillsGovernanceMode: 'Jak Zavorth ma postępować z importowanymi umiejętnościami...',
+          wakeDetectorMode: 'Włączyć konfigurację frazy wybudzającej w Echo...',
+          modelChoice: 'Domyślny model',
+          configureSkills: 'Przejrzyj teraz opcjonalne pomocnicze narzędzia...',
+          memoryMode: 'Tryb pamięci',
+          vaultScope: 'Zakres skanowania pamięci',
+          enableHooks: 'Przygotuj szablony automatyzacji... (wyłączone do czasu przejrzenia i włączenia)',
+          hatchMode: 'Jak chcesz uruchomić swojego agenta po konfiguracji...',
+          selectedModelProvider: 'Dostawca modelu/uwierzytelniania',
+          browseAll: 'Więcej powierzchni komunikacji...',
+          selectedSearchProvider: 'Dostawca wyszukiwania w sieci',
+        },
+        cancelled: 'First Light anulowane. Nic nie zostało zmienione.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Użyj odizolowanego katalogu domowego obok tego projektu',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Wybierz własną ścieżkę katalogu domowego', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'zalecane',
+            },
+            safe: {
+              label: 'Bezpieczny',
+              hint: 'surowsze zatwierdzenia',
+            },
+            advanced: {
+              label: 'Zaawansowany',
+              hint: 'później pokaż więcej opcji sterowania',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'minimalny agent; każdą zdolność włączasz osobno',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Zachowaj bieżące wartości',
+              hint: 'zalecane',
+            },
+            review: { label: 'Przejrzyj i zaktualizuj', },
+            reset: {
+              label: 'Resetuj przed konfiguracją',
+              hint: 'podgląd do momentu zastosowania',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Swobodny',
+              hint: 'zalecane do użytku osobistego; szybkie importy, twarde blokady pozostają',
+            },
+            governed: {
+              label: 'Regulowany',
+              hint: 'surowsza korporacyjna weryfikacja pod kątem ryzyka, licencji i audytu',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Domyślny lokalny detektor',
+              hint: 'włączenie na sesję; najpierw lokalnie; zalecane',
+            },
+            'custom-command': {
+              label: 'Własne polecenie detektora',
+              hint: 'użyj własnego lokalnego procesu pomostowego/API',
+            },
+            disabled: {
+              label: 'Zostaw wyłączone',
+              hint: 'skonfiguruj później poleceniem zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Wprowadź model ręcznie', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'lokalne metadane (preferencje, zatwierdzenia i sygnały użycia)',
+              hint: 'zalecane',
+            },
+            'local-summary': {
+              label: 'lokalne podsumowania (krótkie podsumowania projektu/kontekstu)',
+              hint: 'więcej kontekstu',
+            },
+            off: {
+              label: 'Wyłączone (nie używaj Mnemos podczas konfiguracji)',
+              hint: 'teraz brak konfiguracji pamięci',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Pomiń na razie (nie skanuj plików podczas konfiguracji)',
+              hint: 'najbezpieczniejsze',
+            },
+            documents: { label: 'Dokumenty (skanuj dokumenty użytkownika pod kątem lokalnego kontekstu)', },
+            downloads: { label: 'Pobrania (skanuj pobrane pliki pod kątem lokalnego kontekstu)', },
+            custom: { label: 'Własna ścieżka (wybierz ręcznie jeden folder)', },
+            'whole-pc': {
+              label: 'Cały komputer (szerokie skanowanie; wrażliwe)',
+              hint: 'niezalecane',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'konfiguracja nie uruchomi trwałych procesów', },
+            skip: { label: 'Pomiń na razie', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Start przez Terminal',
+              hint: 'zalecane',
+            },
+            browser: { label: 'Start w ZavorthControl', },
+            later: { label: 'Uruchom później', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Więcej dostawców...', }, },
+          browseAll: {
+            continue: { label: 'Kontynuuj z wybranymi powierzchniami', },
+            all: { label: 'Przeglądaj wszystkie wbudowane powierzchnie', },
+            none: {
+              label: 'Skonfiguruj później',
+              hint: 'na razie pozostaw zdalne powierzchnie wyłączone',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'kontekst lokalny/modelu',
+              hint: 'zalecany na początku; bez zewnętrznej sieci',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'zarządzane wyszukiwanie w sieci; wymaga klucza',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'Klucz API Google Search',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'wyszukiwanie w sieci xAI; wymaga klucza',
+            },
+            'more-search': {
+              label: 'Więcej dostawców wyszukiwania...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Pomiń na razie',
+              hint: 'pozwól agentowi działać najpierw lokalnie',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Obszar roboczy: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'Bramka: {state} przez loopback',
+            localDetected: 'wykryto lokalnie',
+            notInstalled: 'nie zainstalowano',
+            profile: 'Profil: {state}',
+            env: '{file}: {state}',
+            provider: 'Dostawca: {value}',
+            channels: 'Kanały: {value}',
+          },
+          homeSelection: {
+            selected: 'Wybrany ZAVORTH_HOME: {home}',
+            keeping: 'Obecny tryb home zostaje zachowany: {source}',
+            write: 'Konfiguracja zapisuje wybór dopiero po ostatecznym potwierdzeniu.',
+            switch: 'Możesz później przełączyć za pomocą: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Swobodny: mniej zapytań przy zwykłych importach umiejętności na użytek osobisty.',
+            governed: 'Regulowany: surowsza weryfikacja dla zespołów, kwestii prawnych/zgodności lub wrażliwych obszarów roboczych.',
+            both: 'Oba tryby utrzymują twarde blokady dla eksfiltracji, destrukcyjnych skryptów, niebezpiecznych ścieżek i ograniczonych licencji.',
+            switch: 'Możesz później przełączyć za pomocą: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Wybrano: Regulowany.',
+            governedDetail: 'Importy umiejętności będą wymagały surowszej weryfikacji ryzyka/licencji oraz wyraźniejszych dowodów audytowych.',
+            casual: 'Wybrano: Swobodny.',
+            casualDetail: 'Zavorth utrzymuje sprawny codzienny import, ale nie omija twardych blokad bezpieczeństwa ani licencji.',
+          },
+          modelCheck: {
+            noneSelected: 'Nie wybrano jeszcze modelu.',
+            needsProvider: 'Zavorth może nadal przygotować konfigurację lokalną, ale zadania LLM wymagają dostawcy przed użyciem na żywo.',
+            runProviders: 'Uruchom: zavorth providers',
+            configured: 'Dostawca "{provider}" jest skonfigurowany dla konfiguracji.',
+            consent: 'Walidacja na żywo nadal uruchamia się dopiero po wyraźnej zgodzie.',
+            noAuth: 'Brak skonfigurowanego uwierzytelniania dla dostawcy "{provider}".',
+            mayFail: 'Agent może zawieść, dopóki nie zostanie dodany {key}.',
+            providerKey: 'klucz dostawcy',
+            runProvidersOrRepeat: 'Uruchom: zavorth providers lub powtórz konfigurację z kluczem.',
+          },
+          channels: {
+            pairing: 'Bezpieczeństwo kanałów przychodzących domyślnie opiera się na parowaniu: nieznani nadawcy powinni najpierw zostać sparowani lub dodani do listy dozwolonych.',
+            policy: 'Kanały zdalne mogą uruchamiać narzędzia wyłącznie przez politykę, zakres i dowody.',
+            boundaries: 'W przypadku udostępnionych lub publicznych skrzynek odbiorczych zachowuj oddzielne granice zaufania.',
+            common: 'Popularne powierzchnie:',
+            telegram: 'Telegram: token bota + lista dozwolonych użytkowników.',
+            discord: 'Discord: token bota i zatwierdzony zakres serwera/kanału.',
+            slack: 'Slack: token bota/gniazda z listą dozwolonych kanałów.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: dane dostępowe pomostu lub API oraz parowanie.',
+            control: 'ZavorthControl: lokalna wizualna płaszczyzna kontroli zatwierdzeń, różnic i dowodów.',
+          },
+          webSearch: {
+            intro: 'Wyszukiwanie w sieci pozwala Zavorth sprawdzać informacje online, gdy LLM potrzebuje aktualnych źródeł.',
+            apiKey: 'Niektórzy dostawcy wymagają klucza API; kontekst lokalny/modelowy sprawia, że agent działa najpierw lokalnie.',
+            verifiable: 'Adaptery wyszukiwania muszą zwracać weryfikowalne adresy URL lub cytowania, zanim wyniki zostaną potraktowane jako dowód z sieci.',
+          },
+          webSearchProvider: {
+            skipped: 'Wyszukiwanie w sieci jest pomijane.',
+            modelOnly: 'Zavorth użyje wyłącznie wiedzy modelu, plików lokalnych i skonfigurowanych narzędzi.',
+            local: 'Wybrano kontekst lokalny/modelowy.',
+            localDetail: 'Ten dostawca nie wykonuje żadnych zewnętrznych żądań internetowych.',
+            selected: 'Wybrano: {provider}.',
+            keyCaptured: 'Klucz został przechwycony za pośrednictwem pola sekretu.',
+            noKey: 'Nie podano klucza; ten dostawca jest konfigurowalny, ale jeszcze nie działa.',
+          },
+          skills: {
+            eligible: 'Spełniających wymagania: {count}',
+            missing: 'Brakujących wymagań: {count}',
+            unsupported: 'Nieobsługiwane w tym systemie operacyjnym: {count}',
+            blocked: 'Zablokowane przez politykę: {count}',
+          },
+          automation: {
+            willPrepare: 'Szablony automatyzacji zostaną przygotowane w .zavorth/hooks.',
+            disabled: 'Teraz nie zostaną przygotowane żadne szablony automatyzacji.',
+            review: 'Szablony pozostają wyłączone do czasu, aż je przejrzysz i włączysz.',
+            can: 'Mogą tworzyć lokalne podsumowania Mnemos, dowody oraz regulowane wpisy skrzynki nadawczej powiadomień.',
+            never: 'Bezpośrednio nigdy nie uruchamiają poleceń powłoki.',
+            setupLater: 'Konfiguracja później: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Środowisko uruchomieniowe: {runtime}',
+            state: 'Bramka: {state}',
+            notDetected: 'nie wykryto',
+            start: 'Uruchom: {command}',
+            control: 'Sterowanie: {url}',
+            token: 'Token: {status}',
+          },
+          controlUi: {
+            url: 'Interfejs webowy: {url}',
+            token: 'Token: {status}',
+            open: 'Otwórz: {command}',
+            docs: 'Dokumentacja: {command}',
+          },
+        },
     },
   },
   telegram: {

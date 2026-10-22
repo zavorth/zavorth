@@ -45,6 +45,11 @@ export const legacy_ru: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Переход недоступен для {modality} ({reason}; рассмотрено: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Рекомендация по маршрутизации: {note}.',
       fabricRetryIn: ', повтор через {seconds} с',
+      catalogLine: 'Кэш каталога: {state} (версия {version}, возраст {age}h)',
+      catalogCurrent: 'актуален',
+      catalogStale: 'устарел',
+      catalogMissing: 'отсутствует',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -512,6 +517,346 @@ export const legacy_ru: LegacyCatalogSection = {
       apiKeyTooShort: '{key} выглядит слишком коротким.',
       telegramMissingAllowlist: 'У Telegram есть токен, но нет списка разрешённых пользователей.',
       mnemosBroadScope: 'У Mnemos может быть настроен слишком широкий охват.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Заявление о безопасности',
+            detail: 'предпросмотр, подтверждение и сбор доказательств остаются включенными',
+          },
+          existingConfig: {
+            title: 'Существующая конфигурация',
+            detailDetected: 'обнаружено',
+            detailFresh: 'свежая настройка',
+          },
+          setupMode: {
+            title: 'Режим настройки',
+            detailPreview: 'только предпросмотр',
+            detailInteractive: 'интерактивный',
+          },
+          provider: { title: 'Поставщик модели', },
+          channels: { title: 'Каналы', },
+          webSearch: {
+            title: 'Поиск в интернете',
+            detailNotInspected: 'не проверено',
+          },
+          skills: {
+            title: 'Состояние навыков',
+            detail: '{eligible} подходят, {missing} отсутствуют',
+            detailNotInspected: 'не проверено',
+          },
+          hooks: {
+            title: 'Шаблоны автоматизации',
+            detailConfigured: 'настроено',
+            detailLater: 'доступно позже',
+          },
+          gateway: { title: 'Среда выполнения шлюза', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'не проверено',
+          },
+          memory: { title: 'Область действия Mnemos', },
+          trust: {
+            title: 'Режим доверия',
+            detailWarnings: '{count} предупреждений',
+            detailGoverned: 'регулируемый',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'запускается после настройки',
+          },
+          hatch: {
+            title: 'Запуск агента',
+            detail: 'первая проверка LLM/инструментов',
+          },
+        },
+        pageTitle: {
+          overview: 'Маршрут команд',
+          provider: 'Ядро модели',
+          channels: 'Мост каналов',
+          skills: 'Проверка способностей',
+          hatch: 'Первое пробуждение',
+        },
+        pageIntent: {
+          overview: 'Просмотрите всю конфигурацию, прежде чем что-либо будет записано.',
+          provider: 'Выберите модель-«мозг», отредактируйте точную модель и выполните пробный пинг.',
+          channels: 'Подготовьте удалённые поверхности управления, не отправляя сообщений.',
+          skills: 'Проверьте локальную поверхность инструментов, прежде чем агент начнёт работу.',
+          hatch: 'Начните первый живой диалог, когда конфигурация будет устраивать.',
+        },
+        secretLabel: {
+          providerSecret: 'поставщик',
+          searchSecret: 'поиск',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'пользователи tg',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'почта smtp',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Безопасность',
+          'current-config': 'Текущая конфигурация',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Управление навыками',
+          'model-check': 'Проверка модели',
+          'communication-surfaces': 'Поверхности связи',
+          'web-search': 'Поиск в интернете',
+          'ability-readiness': 'Готовность способностей',
+          'runtime-service': 'Служба рантайма',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Запустить агента',
+        },
+        prompt: {
+          accepted: 'Я понимаю, что Zavorth должна работать с явными границами доверия. Продолжить...',
+          homeChoice: 'Где Zavorth должна хранить домашний каталог этого экземпляра...',
+          setupMode: 'Режим настройки',
+          configHandling: 'Как First Light должна обработать существующую конфигурацию...',
+          skillsGovernanceMode: 'Как Zavorth должна обращаться с импортированными навыками...',
+          wakeDetectorMode: 'Включить настройку слова активации Echo...',
+          modelChoice: 'Модель по умолчанию',
+          configureSkills: 'Просмотрите дополнительные инструментальные помощники...',
+          memoryMode: 'Режим памяти',
+          vaultScope: 'Область сканирования памяти',
+          enableHooks: 'Подготовить шаблоны автоматизации... (отключены, пока вы не просмотрите и не включите их)',
+          hatchMode: 'Как вы хотите запустить своего агента после настройки...',
+          selectedModelProvider: 'Поставщик модели/аутентификации',
+          browseAll: 'Больше поверхностей связи...',
+          selectedSearchProvider: 'Поставщик веб-поиска',
+        },
+        cancelled: 'First Light отменена. Ничего не изменено.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Использовать изолированный домашний каталог рядом с этим проектом',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Укажите свой путь к домашнему каталогу', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'рекомендуется',
+            },
+            safe: {
+              label: 'Безопасный',
+              hint: 'более строгие подтверждения',
+            },
+            advanced: {
+              label: 'Расширенный',
+              hint: 'позже показать больше элементов управления',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'минимальный агент; каждую возможность включать отдельно',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Сохранить текущие значения',
+              hint: 'рекомендуется',
+            },
+            review: { label: 'Просмотреть и обновить', },
+            reset: {
+              label: 'Сбросить перед настройкой',
+              hint: 'предпросмотр до применения',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Свободный',
+              hint: 'рекомендуется для личного использования; быстрый импорт, жёсткие блокировки сохраняются',
+            },
+            governed: {
+              label: 'Регулируемый',
+              hint: 'более строгая корпоративная проверка рисков, лицензий и аудита',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Локальный детектор по умолчанию',
+              hint: 'включение на сессию; сначала локально; рекомендуется',
+            },
+            'custom-command': {
+              label: 'Своя команда детектора',
+              hint: 'используйте свой локальный/API-процесс-мост',
+            },
+            disabled: {
+              label: 'Оставить выключенным',
+              hint: 'настроить позже: zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Ввести модель вручную', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'локальные метаданные (предпочтения, подтверждения и сигналы использования)',
+              hint: 'рекомендуется',
+            },
+            'local-summary': {
+              label: 'локальные сводки (краткие сводки проекта/контекста)',
+              hint: 'больше контекста',
+            },
+            off: {
+              label: 'Выкл (не использовать Mnemos во время настройки)',
+              hint: 'настройка памяти сейчас не выполняется',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Пропустить пока (не сканировать файлы во время настройки)',
+              hint: 'самый безопасный',
+            },
+            documents: { label: 'Документы (сканировать документы пользователя для локального контекста)', },
+            downloads: { label: 'Загрузки (сканировать загруженные файлы для локального контекста)', },
+            custom: { label: 'Свой путь (вручную выбрать одну папку)', },
+            'whole-pc': {
+              label: 'Весь ПК (широкое сканирование; чувствительные данные)',
+              hint: 'не рекомендуется',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'настройка не запускает постоянные процессы', },
+            skip: { label: 'Пропустить пока', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Запуск через Terminal',
+              hint: 'рекомендуется',
+            },
+            browser: { label: 'Запуск в ZavorthControl', },
+            later: { label: 'Запустить позже', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Больше поставщиков...', }, },
+          browseAll: {
+            continue: { label: 'Продолжить с выбранными поверхностями', },
+            all: { label: 'Просмотреть все встроенные поверхности', },
+            none: {
+              label: 'Настроить позже',
+              hint: 'пока держите удалённые поверхности выключенными',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'локальный/модельный контекст',
+              hint: 'рекомендуется в первую очередь; без внешнего веба',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'управляемый веб-поиск; требуется ключ',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'API-ключ Google Search',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'веб-поиск xAI; требуется ключ',
+            },
+            'more-search': {
+              label: 'Больше поставщиков поиска...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Пропустить пока',
+              hint: 'пусть агент работает сначала локально',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Рабочая область: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'Шлюз: {state} через loopback',
+            localDetected: 'обнаружен локальный',
+            notInstalled: 'не установлено',
+            profile: 'Профиль: {state}',
+            env: '{file}: {state}',
+            provider: 'Поставщик: {value}',
+            channels: 'Каналы: {value}',
+          },
+          homeSelection: {
+            selected: 'Выбранный ZAVORTH_HOME: {home}',
+            keeping: 'Текущий режим домашнего каталога сохраняется: {source}',
+            write: 'Настройка записывает выбор только после окончательного подтверждения.',
+            switch: 'Позже можно переключиться с помощью: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Свободный: меньше промптов при обычном импорте навыков для личного использования.',
+            governed: 'Регулируемый: более строгая проверка для команд, юридических/комплаенс-задач или чувствительных рабочих пространств.',
+            both: 'В обоих режимах жёсткие блокировки остаются активными для эксфильтрации, деструктивных скриптов, небезопасных путей и ограниченных лицензий.',
+            switch: 'Позже можно переключиться с помощью: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Выбрано: Регулируемый.',
+            governedDetail: 'Импорт навыков потребует более строгой проверки рисков/лицензий и более ясных доказательств аудита.',
+            casual: 'Выбрано: Свободный.',
+            casualDetail: 'Zavorth сохраняет плавный ежедневный импорт, но не обходит жёсткие блокировки безопасности и лицензий.',
+          },
+          modelCheck: {
+            noneSelected: 'Модель ещё не выбрана.',
+            needsProvider: 'Zavorth всё ещё может подготовить локальную настройку, но для живого использования задач LLM нужен поставщик.',
+            runProviders: 'Выполнить: zavorth providers',
+            configured: 'Поставщик "{provider}" сконфигурирован для настройки.',
+            consent: 'Живая валидация по-прежнему запускается только после явного согласия.',
+            noAuth: 'Для поставщика "{provider}" не настроена аутентификация.',
+            mayFail: 'Агент может давать сбои, пока не будет добавлен {key}.',
+            providerKey: 'ключ поставщика',
+            runProvidersOrRepeat: 'Выполнить: zavorth providers или повторите настройку с ключом.',
+          },
+          channels: {
+            pairing: 'Безопасность входящих каналов по умолчанию использует сопоставление: неизвестных отправителей сначала следует добавить в список разрешённых или сопоставить.',
+            policy: 'Удалённые каналы могут запускать инструменты только через политику, область действия и доказательства.',
+            boundaries: 'Для общих или публичных входящих ящиков держите границы доверия раздельными.',
+            common: 'Распространённые поверхности:',
+            telegram: 'Telegram: токен бота + список разрешённых пользователей.',
+            discord: 'Discord: токен бота и одобренный охват серверов/каналов.',
+            slack: 'Slack: токен бота/сокета со списком разрешённых каналов.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: учётные данные моста или API плюс сопоставление.',
+            control: 'ZavorthControl: локальная визуальная плоскость управления для подтверждений, сравнения изменений и доказательств.',
+          },
+          webSearch: {
+            intro: 'Веб-поиск позволяет Zavorth искать информацию в интернете, когда LLM нужны актуальные источники.',
+            apiKey: 'Некоторым поставщикам нужен API-ключ; локальный/модельный контекст сохраняет работу агента по принципу «сначала локально».',
+            verifiable: 'Поисковые адаптеры должны возвращать проверяемые URL или ссылки на источники, прежде чем результаты будут считаться веб-доказательством.',
+          },
+          webSearchProvider: {
+            skipped: 'Веб-поиск пропущен.',
+            modelOnly: 'Zavorth будет использовать только знания модели, локальные файлы и настроенные инструменты.',
+            local: 'Выбран локальный/модельный контекст.',
+            localDetail: 'Этот поставщик не выполняет внешние веб-запросы.',
+            selected: 'Выбрано: {provider}.',
+            keyCaptured: 'Ключ был получен через поле секрета.',
+            noKey: 'Ключ не был предоставлен; этот поставщик настраивается, но пока не активен.',
+          },
+          skills: {
+            eligible: 'Подходящих: {count}',
+            missing: 'Отсутствующих требований: {count}',
+            unsupported: 'Не поддерживается в этой ОС: {count}',
+            blocked: 'Заблокировано политикой: {count}',
+          },
+          automation: {
+            willPrepare: 'Шаблоны автоматизации будут подготовлены в .zavorth/hooks.',
+            disabled: 'Сейчас шаблоны автоматизации готовиться не будут.',
+            review: 'Шаблоны остаются отключенными, пока вы их не просмотрите и не включите.',
+            can: 'Они могут создавать локальные сводки Mnemos, доказательства и регулируемые записи исходящего ящика уведомлений.',
+            never: 'Они никогда не выполняют команды оболочки напрямую.',
+            setupLater: 'Настройка позже: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Среда выполнения: {runtime}',
+            state: 'Шлюз: {state}',
+            notDetected: 'не обнаружено',
+            start: 'Запуск: {command}',
+            control: 'Управление: {url}',
+            token: 'Токен: {status}',
+          },
+          controlUi: {
+            url: 'Веб-интерфейс: {url}',
+            token: 'Токен: {status}',
+            open: 'Открыть: {command}',
+            docs: 'Документация: {command}',
+          },
+        },
     },
   },
   telegram: {

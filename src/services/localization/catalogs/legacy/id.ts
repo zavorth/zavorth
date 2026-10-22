@@ -48,6 +48,11 @@ export const legacy_id: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Failover tidak tersedia untuk {modality} ({reason}; yang dipertimbangkan: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Saran routing: {note}.',
       fabricRetryIn: ', coba lagi dalam {seconds} dtk',
+      catalogLine: 'Cache katalog: {state} (versi {version}, usia {age}h)',
+      catalogCurrent: 'terkini',
+      catalogStale: 'usang',
+      catalogMissing: 'hilang',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -347,6 +352,346 @@ export const legacy_id: LegacyCatalogSection = {
       apiKeyTooShort: '{key} terlihat terlalu pendek.',
       telegramMissingAllowlist: 'Telegram punya token, tetapi tidak punya daftar pengguna yang diizinkan.',
       mnemosBroadScope: 'Mnemos mungkin dikonfigurasi dengan cakupan yang terlalu luas.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Peringatan keamanan',
+            detail: 'pratinjau, persetujuan, dan bukti tetap aktif',
+          },
+          existingConfig: {
+            title: 'Konfigurasi yang ada',
+            detailDetected: 'terdeteksi',
+            detailFresh: 'penyiapan baru',
+          },
+          setupMode: {
+            title: 'Mode penyiapan',
+            detailPreview: 'hanya pratinjau',
+            detailInteractive: 'interaktif',
+          },
+          provider: { title: 'Penyedia model', },
+          channels: { title: 'Kanal', },
+          webSearch: {
+            title: 'Web/pencarian',
+            detailNotInspected: 'belum diperiksa',
+          },
+          skills: {
+            title: 'Status keahlian',
+            detail: '{eligible} memenuhi syarat, {missing} tidak ada',
+            detailNotInspected: 'belum diperiksa',
+          },
+          hooks: {
+            title: 'Templat otomasi',
+            detailConfigured: 'terkonfigurasi',
+            detailLater: 'tersedia nanti',
+          },
+          gateway: { title: 'Runtime gateway', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'belum diperiksa',
+          },
+          memory: { title: 'Cakupan Mnemos', },
+          trust: {
+            title: 'Mode kepercayaan',
+            detailWarnings: '{count} peringatan',
+            detailGoverned: 'tertata',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'berjalan setelah penyiapan',
+          },
+          hatch: {
+            title: 'Menetaskan agen',
+            detail: 'uji LLM/alat pertama',
+          },
+        },
+        pageTitle: {
+          overview: 'Jalur Perintah',
+          provider: 'Inti Model',
+          channels: 'Jembatan Kanal',
+          skills: 'Pemindaian kemampuan',
+          hatch: 'Kebangun pertama',
+        },
+        pageIntent: {
+          overview: 'Tinjau seluruh penyiapan sebelum ada yang ditulis.',
+          provider: 'Pilih otak model, sunting model persisnya, dan jalankan ping langsung.',
+          channels: 'Siapkan permukaan kendali jarak jauh tanpa mengirim pesan.',
+          skills: 'Verifikasi permukaan alat lokal sebelum agen mulai bekerja.',
+          hatch: 'Mulai percakapan langsung pertama setelah penyiapan terasa pas.',
+        },
+        secretLabel: {
+          providerSecret: 'penyedia',
+          searchSecret: 'pencarian',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'pengguna tg',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'smtp surel',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Keamanan',
+          'current-config': 'Konfigurasi saat ini',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Tata kelola keahlian',
+          'model-check': 'Pemeriksaan model',
+          'communication-surfaces': 'Permukaan komunikasi',
+          'web-search': 'Pencarian web',
+          'ability-readiness': 'Kesiapan kemampuan',
+          'runtime-service': 'Layanan runtime',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Mulai agen',
+        },
+        prompt: {
+          accepted: 'Paham bahwa Zavorth harus berjalan dengan batas kepercayaan yang tegas. Lanjut...',
+          homeChoice: 'Di mana Zavorth menyimpan home instans ini...',
+          setupMode: 'Mode penyiapan',
+          configHandling: 'Bagaimana First Light menangani konfigurasi yang ada...',
+          skillsGovernanceMode: 'Bagaimana Zavorth menangani keahlian yang diimpor...',
+          wakeDetectorMode: 'Aktifkan penyiapan kata bangun Echo...',
+          modelChoice: 'Model bawaan',
+          configureSkills: 'Tinjau pembantu alat opsional sekarang...',
+          memoryMode: 'Mode memori',
+          vaultScope: 'Cakupan pemindaian memori',
+          enableHooks: 'Siapkan templat otomasi... (dimatikan sampai kamu meninjaunya dan mengaktifkannya)',
+          hatchMode: 'Bagaimana kamu ingin agen mulai setelah penyiapan...',
+          selectedModelProvider: 'Penyedia model/autentikasi',
+          browseAll: 'Permukaan komunikasi lainnya...',
+          selectedSearchProvider: 'Penyedia web/pencarian',
+        },
+        cancelled: 'First Light dibatalkan. Tidak ada yang berubah.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Pakai home terisolasi di samping proyek ini',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Pilih jalur home kustom', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'direkomendasikan',
+            },
+            safe: {
+              label: 'Aman',
+              hint: 'persetujuan lebih ketat',
+            },
+            advanced: {
+              label: 'Lanjutan',
+              hint: 'tampilkan kontrol lain nanti',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'agen minimal; tiap kemampuan diaktifkan sendiri',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Pertahankan nilai saat ini',
+              hint: 'direkomendasikan',
+            },
+            review: { label: 'Tinjau dan perbarui', },
+            reset: {
+              label: 'Atur ulang sebelum penyiapan',
+              hint: 'pratinjau sampai diterapkan',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Santai',
+              hint: 'direkomendasikan untuk pemakaian pribadi; impor cepat, pembatas keras tetap ada',
+            },
+            governed: {
+              label: 'Tertata',
+              hint: 'telaah perusahaan lebih ketat untuk risiko, lisensi, dan audit',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Detektor lokal bawaan',
+              hint: 'ikut sertakan per sesi; lokal dulu; direkomendasikan',
+            },
+            'custom-command': {
+              label: 'Perintah detektor kustom',
+              hint: 'pakai proses jembatan lokal/API milikmu',
+            },
+            disabled: {
+              label: 'Tetap mati',
+              hint: 'atur nanti dengan zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Masukkan model secara manual', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'metadata lokal (preferensi, persetujuan, dan sinyal pemakaian)',
+              hint: 'direkomendasikan',
+            },
+            'local-summary': {
+              label: 'ringkasan lokal (ringkasan pendek proyek/konteks)',
+              hint: 'konteks lebih banyak',
+            },
+            off: {
+              label: 'Mati (jangan gunakan Mnemos selama penyiapan)',
+              hint: 'tanpa penyiapan memori sekarang',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Lewati dulu (jangan pindai berkas selama penyiapan)',
+              hint: 'paling aman',
+            },
+            documents: { label: 'Dokumen (pindai dokumen pengguna untuk konteks lokal)', },
+            downloads: { label: 'Unduhan (pindai berkas terunduh untuk konteks lokal)', },
+            custom: { label: 'Jalur kustom (pilih satu folder secara manual)', },
+            'whole-pc': {
+              label: 'Seluruh PC (pemindaian luas; sensitif)',
+              hint: 'tidak direkomendasikan',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'penyiapan tidak akan memulai proses permanen', },
+            skip: { label: 'Lewati dulu', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Menetaskan di Terminal',
+              hint: 'direkomendasikan',
+            },
+            browser: { label: 'Menetaskan di ZavorthControl', },
+            later: { label: 'Menetaskan nanti', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Penyedia lainnya...', }, },
+          browseAll: {
+            continue: { label: 'Lanjut dengan permukaan yang dipilih', },
+            all: { label: 'Telusuri semua permukaan natif', },
+            none: {
+              label: 'Konfigurasi nanti',
+              hint: 'biarkan permukaan jarak jauh mati dulu',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'konteks lokal/model',
+              hint: 'rekomendasi pertama; tanpa web eksternal',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'pencarian web terkelola; butuh kunci',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'kunci Google Search API',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'pencarian web xAI; butuh kunci',
+            },
+            'more-search': {
+              label: 'Penyedia pencarian lainnya...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Lewati dulu',
+              hint: 'biarkan agen tetap lokal dulu',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Ruang kerja: {value}',
+            home: 'Home instans: {root} ({source}, {mode})',
+            gateway: 'Gateway: {state} melalui loopback',
+            localDetected: 'terdeteksi lokal',
+            notInstalled: 'belum terpasang',
+            profile: 'Profil: {state}',
+            env: 'status {file}: {state}',
+            provider: 'Penyedia: {value}',
+            channels: 'Kanal: {value}',
+          },
+          homeSelection: {
+            selected: 'ZAVORTH_HOME yang dipilih: {home}',
+            keeping: 'Mode home saat ini dipertahankan: {source}',
+            write: 'Penyiapan menulis pilihan hanya setelah konfirmasi final.',
+            switch: 'Nanti bisa diganti dengan: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Santai: lebih sedikit konfirmasi untuk impor keahlian pribadi biasa.',
+            governed: 'Tertata: telaah lebih ketat untuk tim, hukum/kepatuhan, atau ruang kerja sensitif.',
+            both: 'Kedua mode tetap mengaktifkan pembatas keras untuk eksfiltrasi, skrip perusak, jalur berbahaya, dan lisensi terbatas.',
+            switch: 'Nanti bisa diganti dengan: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Dipilih: Tertata.',
+            governedDetail: 'Impor keahlian akan memerlukan telaah risiko/lisensi lebih ketat dan bukti audit lebih jelas.',
+            casual: 'Dipilih: Santai.',
+            casualDetail: 'Zavorth menjaga impor harian tetap lancar, tapi tidak melewati pembatas keamanan atau lisensi yang keras.',
+          },
+          modelCheck: {
+            noneSelected: 'Belum ada model yang dipilih.',
+            needsProvider: 'Zavorth tetap bisa menyiapkan penyiapan lokal, tapi tugas LLM butuh penyedia sebelum dipakai langsung.',
+            runProviders: 'Jalankan: zavorth providers',
+            configured: 'Penyedia "{provider}" terkonfigurasi untuk penyiapan.',
+            consent: 'Validasi langsung tetap hanya berjalan setelah persetujuan tegas.',
+            noAuth: 'Tidak ada autentikasi yang dikonfigurasi untuk penyedia "{provider}".',
+            mayFail: 'Agen bisa gagal sampai {key} ditambahkan.',
+            providerKey: 'kunci penyedia',
+            runProvidersOrRepeat: 'Jalankan: zavorth providers, atau ulangi penyiapan dengan kunci.',
+          },
+          channels: {
+            pairing: 'Keamanan kanal masuk bawaannya adalah pairing: pengirim tak dikenal sebaiknya dipasangkan atau diizinkan lebih dulu.',
+            policy: 'Kanal jarak jauh hanya bisa memicu alat melalui kebijakan, cakupan, dan bukti.',
+            boundaries: 'Untuk kotak masuk bersama atau publik, jaga batas kepercayaan tetap terpisah.',
+            common: 'Permukaan umum:',
+            telegram: 'Telegram: token bot + daftar izin pengguna.',
+            discord: 'Discord: token bot dan cakupan server/kanal yang disetujui.',
+            slack: 'Slack: token bot/socket dengan daftar izin kanal.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: kredensial bridge atau API plus pairing.',
+            control: 'ZavorthControl: bidang kendali visual lokal untuk persetujuan, diff, dan bukti.',
+          },
+          webSearch: {
+            intro: 'Pencarian web memungkinkan Zavorth mencari informasi daring saat LLM butuh sumber terkini.',
+            apiKey: 'Beberapa penyedia butuh kunci API; konteks lokal/model menjaga agen tetap lokal dulu.',
+            verifiable: 'Adaptor pencarian harus mengembalikan URL atau sitasi yang bisa diverifikasi sebelum hasil dianggap bukti web.',
+          },
+          webSearchProvider: {
+            skipped: 'Pencarian web dilewati.',
+            modelOnly: 'Zavorth hanya akan memakai pengetahuan model, berkas lokal, dan alat yang terkonfigurasi.',
+            local: 'konteks lokal/model dipilih.',
+            localDetail: 'Penyedia ini tidak melakukan permintaan web eksternal.',
+            selected: '{provider} dipilih.',
+            keyCaptured: 'Kunci ditangkap melalui bidang rahasia.',
+            noKey: 'Tidak ada kunci yang diberikan; penyedia ini bisa dikonfigurasi, belum aktif.',
+          },
+          skills: {
+            eligible: 'Memenuhi syarat: {count}',
+            missing: 'Ketentuan yang hilang: {count}',
+            unsupported: 'Tidak didukung di OS ini: {count}',
+            blocked: 'Diblokir kebijakan: {count}',
+          },
+          automation: {
+            willPrepare: 'Templat otomasi akan disiapkan di .zavorth/hooks.',
+            disabled: 'Tidak ada templat otomasi yang disiapkan sekarang.',
+            review: 'Templat tetap mati sampai kamu meninjaunya dan mengaktifkannya.',
+            can: 'Ia bisa membuat ringkasan Mnemos lokal, bukti, dan entri outbox notifikasi tertata.',
+            never: 'Ia tidak pernah menjalankan perintah shell secara langsung.',
+            setupLater: 'Penyiapan nanti: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Jenis runtime: {runtime}',
+            state: 'Status gateway: {state}',
+            notDetected: 'tidak terdeteksi',
+            start: 'Mulai: {command}',
+            control: 'Kendali: {url}',
+            token: 'Status token: {status}',
+          },
+          controlUi: {
+            url: 'Antarmuka web: {url}',
+            token: 'Status token: {status}',
+            open: 'Buka: {command}',
+            docs: 'Dok: {command}',
+          },
+        },
     },
   },
   telegram: {

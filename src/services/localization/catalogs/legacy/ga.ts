@@ -58,6 +58,11 @@ export const legacy_ga: LegacyCatalogSection = {
       fabricFailoverUnavailable: '[{seq}] Níl athrú ar fáil do {modality} ({reason}; breisithe: {considered}).',
       fabricRoutingAdvisory: '[{seq}] Moltaí ródála: {note}.',
       fabricRetryIn: ', iarracht eile i gceann {seconds} s',
+      catalogLine: 'Taisce chatalóg: {state} (leagan {version}, aois {age}h)',
+      catalogCurrent: 'reatha',
+      catalogStale: 'as dáta',
+      catalogMissing: 'in easnamh',
+      catalogAge: '{age}',
     },
   },
   errors: {
@@ -353,6 +358,346 @@ export const legacy_ga: LegacyCatalogSection = {
       apiKeyTooShort: 'Tá {key} i gcosú le bearr go leor.',
       telegramMissingAllowlist: 'Tá comhartha ag Telegram, ach níl liosta úsáideoirí ceadúnaithe aige.',
       mnemosBroadScope: 'Féadfadh Mnemos a bheith cumraithe le scóp ró-leathan.',
+    },
+    wizard: {
+        steps: {
+          security: {
+            title: 'Ráiteas slándála',
+            detail: 'fanann réamhamharc, ceadú agus fianaise cumasaithe',
+          },
+          existingConfig: {
+            title: 'Cumraíocht atá ann cheana',
+            detailDetected: 'braithiodh',
+            detailFresh: 'socrú úr',
+          },
+          setupMode: {
+            title: 'Mód socraithe',
+            detailPreview: 'réamhamharc amháin',
+            detailInteractive: 'idirghníomhach',
+          },
+          provider: { title: 'Soláthraí an mhúnla', },
+          channels: { title: 'Cainéil', },
+          webSearch: {
+            title: 'Gréasán/cuardach',
+            detailNotInspected: 'gan iniúchadh',
+          },
+          skills: {
+            title: 'Stádas scileanna',
+            detail: '{eligible} incháilithe, {missing} ar iarraidh',
+            detailNotInspected: 'gan iniúchadh',
+          },
+          hooks: {
+            title: 'Teimpléid uathoibriú',
+            detailConfigured: 'cumraithe',
+            detailLater: 'ar fáil ina dhiaidh sin',
+          },
+          gateway: { title: 'Am rith Gateway', },
+          controlUi: {
+            title: 'ZavorthControl',
+            detailNotInspected: 'gan iniúchadh',
+          },
+          memory: { title: 'Raon Mnemos', },
+          trust: {
+            title: 'Mód muiníne',
+            detailWarnings: '{count} rabhadh',
+            detailGoverned: 'rialaithe',
+          },
+          doctor: {
+            title: 'Doctor',
+            detail: 'ritheann tar éis an socrú',
+          },
+          hatch: {
+            title: 'Tosú an gníomhaire',
+            detail: 'an chéad fiosrú LLM/uirlisí',
+          },
+        },
+        pageTitle: {
+          overview: 'Conair na n-orduithe',
+          provider: 'Croí an mhúnla',
+          channels: 'Droichead na gcainéal',
+          skills: 'Scannáil na gcumas',
+          hatch: 'An chéad mhúscailt',
+        },
+        pageIntent: {
+          overview: 'Scrúdaigh an socrú uile sula scríobhtar aon ní.',
+          provider: 'Roghnaigh inchiall an mhúnla, cuir an múnla beacht in eagar, agus rith ping beo.',
+          channels: 'Ullmhaigh na dromchlaí rialaithe cianda gan teachtaireachtaí a sheoladh.',
+          skills: 'Bí cinnte faoi dhromchla na n-uirlisí áitiúla sular cuirfidh an gníomhaire tús leis an obair.',
+          hatch: 'Nuair a bhraitheann tú an socrú ceart, tosaigh an chéad chomhrá beo.',
+        },
+        secretLabel: {
+          providerSecret: 'soláthraí',
+          searchSecret: 'cuardach',
+          telegramBotToken: 'telegram',
+          telegramAllowedUserIds: 'úsáideoirí tg',
+          discordBotToken: 'discord',
+          slackBotToken: 'slack',
+          emailSmtpUrl: 'smtp ríomhphoist',
+        },
+        panelTitle: {
+          zavorth: 'ZAVORTH',
+          security: 'Slándáil',
+          'current-config': 'Cumraíocht reatha',
+          'zavorth-home': 'Zavorth Home',
+          'skill-governance': 'Rialachas scileanna',
+          'model-check': 'Seiceáil múnla',
+          'communication-surfaces': 'Dromchlaí cumarsáide',
+          'web-search': 'Cuardach Gréasáin',
+          'ability-readiness': 'Réidheacht cumas',
+          'runtime-service': 'Seirbhís am rith',
+          zavorthcontrol: 'ZavorthControl',
+          'start-the-agent': 'Tosaigh an gníomhaire',
+        },
+        prompt: {
+          accepted: 'Tuigim gur chóir Zavorth a rith le teorainneacha muiníne sonraithe. Ar aghaidh...',
+          homeChoice: 'Cén áit a stóróidh Zavorth home na suiteála seo...',
+          setupMode: 'Mód socraithe',
+          configHandling: 'Conas a láimhseálfaidh First Light an chumraíocht atá ann cheana...',
+          skillsGovernanceMode: 'Conas a láimhseálfaidh Zavorth na scileanna iompórtáilte...',
+          wakeDetectorMode: 'Cuir cumraíocht fhocal múscailt Echo i ngníomh...',
+          modelChoice: 'Múnla réamhshocraithe',
+          configureSkills: 'Athbhreithnigh cúntóirí uirlisí roghnacha anois...',
+          memoryMode: 'Mód cuimhne',
+          vaultScope: 'Raon scannála na cuimhne',
+          enableHooks: 'Ullmhaigh teimpléid uathoibriú... (múchta go dtí go ndéanann tú athbhreithniú orthu agus cuirfidh tú i ngníomh iad)',
+          hatchMode: 'Cén chaoi a thosóidh tú an gníomhaire tar éis an socrú...',
+          selectedModelProvider: 'Soláthraí múnla/fíordheimnithe',
+          browseAll: 'Tuilleadh dromchlaí cumarsáide...',
+          selectedSearchProvider: 'Soláthraí Gréasán/cuardach',
+        },
+        cancelled: 'Cuireadh deireadh le First Light. Níor athraíodh aon ní.',
+        option: {
+          homeChoice: {
+            default: {
+              label: 'Bain úsáid as home leithlisithe in aice leis an tionscadail seo',
+              hint: '.zavorth-home',
+            },
+            custom: { label: 'Roghnaigh cosán home saincheaptha', },
+          },
+          setupMode: {
+            quickstart: {
+              label: 'QuickStart',
+              hint: 'moltar',
+            },
+            safe: {
+              label: 'Sábháilte',
+              hint: 'ceaduithe níos doichte',
+            },
+            advanced: {
+              label: 'Ardleibhéal',
+              hint: 'taispeánfear níos mó rialaithe ina dhiaidh',
+            },
+            'blank-slate': {
+              label: 'Blank Slate',
+              hint: 'gníomhaire íostach; liostáil le gach cumas',
+            },
+          },
+          configHandling: {
+            keep: {
+              label: 'Coinnigh na luacha reatha',
+              hint: 'moltar',
+            },
+            review: { label: 'Athbhreithnigh agus nuashonraigh', },
+            reset: {
+              label: 'Athshocraigh roimh an socrú',
+              hint: 'réamhamharc go dtí gur cuirfear i bhfeidhm é',
+            },
+          },
+          skillsGovernanceMode: {
+            casual: {
+              label: 'Neamhfoirmiúil',
+              hint: 'moltar d\'úsáid phearsanta; iompórtálacha tapa, fanann na coscáin throma',
+            },
+            governed: {
+              label: 'Rialaithe',
+              hint: 'athbhreithniú fiontair níos doichte ar riosca, ceadúnas agus iniúchadh',
+            },
+          },
+          wakeDetectorMode: {
+            'default-local': {
+              label: 'Brathadóir áitiúil réamhshocraithe',
+              hint: 'liostáil in aghaidh an tséisiúin; áitiúil ar dtús; moltar',
+            },
+            'custom-command': {
+              label: 'Ordú brathadóra saincheaptha',
+              hint: 'bain úsáid as do phróiseas droichead áitiúil/API féin',
+            },
+            disabled: {
+              label: 'Coinnigh múchta',
+              hint: 'cumraigh ina dhiaidh sin le zavorth echo wake setup',
+            },
+          },
+          modelChoice: { manual: { label: 'Cuir isteach an múnla de láimh', }, },
+          memoryMode: {
+            'local-metadata': {
+              label: 'meiteashonraí áitiúla (roghanna, ceaduithe agus comharthaí úsáide)',
+              hint: 'moltar',
+            },
+            'local-summary': {
+              label: 'teanglanna áitiúla (teanglanna gearra thionscadal/comhthéacs)',
+              hint: 'tuilleadh comhthéacs',
+            },
+            off: {
+              label: 'As (ná bain úsáid as Mnemos le linn an socrú)',
+              hint: 'gan cuimhne a chumrú anois',
+            },
+          },
+          vaultScope: {
+            skip: {
+              label: 'Fág ar lár faoi láthair (ná scan comhaid le linn an socrú)',
+              hint: 'an ceann is sábháilte',
+            },
+            documents: { label: 'Cáipéisí (scan cáipéisí úsáideora do chomhthéacs áitiúil)', },
+            downloads: { label: 'Íoslódálacha (scan comhaid íoslódáilte do chomhthéacs áitiúil)', },
+            custom: { label: 'Cosán saincheaptha (roghnaigh fillteán amháin de láimh)', },
+            'whole-pc': {
+              label: 'Ríomhaire iomlán (scan leathan; íogair)',
+              hint: 'ní moltar',
+            },
+          },
+          gatewayAction: {
+            restart: { hint: 'ní thosóidh an socrú próisis leanúnacha', },
+            skip: { label: 'Fág ar lár faoi láthair', },
+          },
+          hatchMode: {
+            terminal: {
+              label: 'Tosaigh i dTerminal',
+              hint: 'moltar',
+            },
+            browser: { label: 'Tosaigh in ZavorthControl', },
+            later: { label: 'Tosaigh ina dhiaidh sin', },
+          },
+          selectedModelProvider: { 'more-providers': { label: 'Tuilleadh soláthraithe...', }, },
+          browseAll: {
+            continue: { label: 'Lean ar aghaidh le dromchlaí roghnaithe', },
+            all: { label: 'Brabhsáil na dromchlaí dúchais ar fad', },
+            none: {
+              label: 'Cumraigh ina dhiaidh sin',
+              hint: 'coinnigh dromchlaí cianda múchta faoi láthair',
+            },
+          },
+          selectedSearchProvider: {
+            local: {
+              label: 'comhthéacs áitiúil/múnla',
+              hint: 'moltar ar dtús; gan gréasán seachtrach',
+            },
+            brave: {
+              label: 'Brave Search',
+              hint: 'cuardach gréasáin faoi rialú; eochair riachtanach',
+            },
+            google: {
+              label: 'Google Search',
+              hint: 'eochair API Google Search',
+            },
+            grok: {
+              label: 'Grok',
+              hint: 'cuardach gréasáin xAI; eochair riachtanach',
+            },
+            'more-search': {
+              label: 'Tuilleadh soláthraithe cuardaigh...',
+              hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            },
+            skip: {
+              label: 'Fág ar lár faoi láthair',
+              hint: 'coinnigh an gníomhaire áitiúil ar dtús',
+            },
+          },
+        },
+        panel: {
+          existingConfig: {
+            workspace: 'Spás oibre: {value}',
+            home: 'Home: {root} ({source}, {mode})',
+            gateway: 'Gateway: {state} trí loopback',
+            localDetected: 'braithiodh áitiúil',
+            notInstalled: 'ní suiteáilte',
+            profile: 'Próifíl: {state}',
+            env: '{file}: {state}',
+            provider: 'Soláthraí: {value}',
+            channels: 'Cainéil: {value}',
+          },
+          homeSelection: {
+            selected: 'ZAVORTH_HOME roghnaithe: {home}',
+            keeping: 'Ag coinneáil modh home reatha: {source}',
+            write: 'Ní scríobhfaidh an socrú an rogha ach tar éis dearbhú deiridh.',
+            switch: 'Is féidir leat athrú ina dhiaidh sin le: zavorth home switch --home <path> --apply',
+          },
+          governanceIntro: {
+            casual: 'Neamhfoirmiúil: níos lú ceisteanna le haghaidh iompórtálacha scileanna pearsanta gnáthacha.',
+            governed: 'Rialaithe: athbhreithniú níos doichte do fhoirne, gnó dlí/fhreagrachta nó spásanna oibre íogaire.',
+            both: 'Coinníonn an dá mhód coscáin throma beo ar shcaoileadh amach sonraí, scripteanna millteacha, cosáin neamhshábháilte agus ceadúnais srianta.',
+            switch: 'Is féidir leat athrú ina dhiaidh sin le: zavorth skills governance governed --apply',
+          },
+          governanceSelection: {
+            governed: 'Roghnaithe: Rialaithe.',
+            governedDetail: 'Beidh gá le athbhreithniú riosca/ceadúnais níos doichte agus fianaise iniúchta níos soiléire le haghaidh iompórtálacha scileanna.',
+            casual: 'Roghnaithe: Neamhfoirmiúil.',
+            casualDetail: 'Coinníonn Zavorth iompórtálacha laethúla réidh, ach ní sheachnaíonn sé coscáin throma slándála nó ceadúnais.',
+          },
+          modelCheck: {
+            noneSelected: 'Ní roghnaíodh múnla fós.',
+            needsProvider: 'Is féidir le Zavorth an socrú áitiúil a ullmhú fós, ach beidh soláthraí de dhíth ar thascanna LLM sula n-úsáidfear go beo iad.',
+            runProviders: 'Rith: zavorth providers',
+            configured: 'Tá an soláthraí "{provider}" cumraithe don socrú.',
+            consent: 'Rithfidh an fhíordheimhniú beo amháin i ndiaidh toiliú sonraithe.',
+            noAuth: 'Níl aon fhíordheimhniú cumraithe le haghaidh soláthraí "{provider}".',
+            mayFail: 'D\'fhéadfadh an gníomhaire teip go dtí go gcuirfear {key} leis.',
+            providerKey: 'eochair an tsoláthraí',
+            runProvidersOrRepeat: 'Rith: zavorth providers nó déan an socrú arís le eochair.',
+          },
+          channels: {
+            pairing: 'Bíonn slándáil na gcainéal isteach bunaithe ar péireáil de réir réamhshocraithe: ba chóir seoltóirí anaithnid a phéireáil nó a chur ar an liosta ceadach ar dtús.',
+            policy: 'Is trí bheartas, raon agus fianaise amháin a féidir le cainéil cianda uirlisí a chur ag obair.',
+            boundaries: 'Le haghaidh boscaí roinnte nó poiblí, coimeád na teorainneacha muiníne scartha.',
+            common: 'Dromchlaí coitianta:',
+            telegram: 'Telegram: token bot + liosta úsáideoirí ceadaithe.',
+            discord: 'Discord: token bot agus raon guild/cainéal ceadaithe.',
+            slack: 'Slack: token bot/sóicéad le liosta cainéal ceadaithe.',
+            others: 'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: sonraí fíordheimhnithe droichead nó API le péireáil.',
+            control: 'ZavorthControl: ionad rialaithe amhairc áitiúil le haghaidh ceadanna, diffeanna agus fianaise.',
+          },
+          webSearch: {
+            intro: 'Le cuardach Gréasáin féadann Zavorth dul ar lorg cúrsaí ar líne nuair a bhíonn foinse reatha de dhíth ar an LLM.',
+            apiKey: 'Teastaíonn eochair API ó roinnt soláthraithe; cuireann comhthéacs áitiúil/múnla an gníomhaire áitiúil ar dtús.',
+            verifiable: 'Caithfidh na hoiriúnóirí cuardach URL nó tagairt ininiúchta a sheoladh ar ais sular glactar le torthaí mar fhianaise ar an ngréasán.',
+          },
+          webSearchProvider: {
+            skipped: 'Léimfear thar an gcuardach gréasáin.',
+            modelOnly: 'Bainfidh Zavorth úsáid as eolas an mhúnla, comhaid áitiúla agus uirlisí cumraithe amháin.',
+            local: 'Roghnaíodh comhthéacs áitiúil/múnla.',
+            localDetail: 'Ní sheolfaidh an soláthraí seo aon iarratas ar an ngréasán seachtrach.',
+            selected: 'Roghnaíodh {provider}.',
+            keyCaptured: 'Fuarthas eochair trí réimse rúnda.',
+            noKey: 'Níor tugadh aon eochair; is féidir an soláthraí seo a chumrú, ach níl sé beo go fóill.',
+          },
+          skills: {
+            eligible: 'Incháilithe: {count}',
+            missing: 'Riachtanais ar iarraidh: {count}',
+            unsupported: 'Gan tacaíocht ar an OS seo: {count}',
+            blocked: 'Coscáin le beartas: {count}',
+          },
+          automation: {
+            willPrepare: 'Ullmhófar teimpléid uathoibriú in .zavorth/hooks.',
+            disabled: 'Ní ullmhófar aon teimpléad uathoibriú anois.',
+            review: 'Fanfaidh na teimpléid múchta go dtí go ndéanann tú athbhreithniú orthu agus a ghníomhachtú orthu.',
+            can: 'Féadann siad teanglanna áitiúla Mnemos, fianaise agus iontrálacha a chruthú i mbosca amach fógraí rialaithe.',
+            never: 'Ní rithfidh siad orduithe blaosc go díreach riamh.',
+            setupLater: 'Cumraigh ina dhiaidh sin: zavorth hooks',
+          },
+          gateway: {
+            runtime: 'Am rith: {runtime}',
+            state: 'Gateway: {state}',
+            notDetected: 'níor braith',
+            start: 'Tosaigh: {command}',
+            control: 'Rialú: {url}',
+            token: 'Token: {status}',
+          },
+          controlUi: {
+            url: 'Comhéadan gréasáin: {url}',
+            token: 'Token: {status}',
+            open: 'Oscail: {command}',
+            docs: 'Doiciméadú: {command}',
+          },
+        },
     },
   },
 };
