@@ -8,7 +8,7 @@
  */
 
 import fs from 'node:fs';
-import { detectSecretKinds } from '../../../security/SecretRedactionService.js';
+import { detectSecretKinds, redactSecretText } from '../../../security/SecretRedactionService.js';
 import path from 'node:path';
 
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
@@ -656,14 +656,20 @@ export function detectSecretLike(raw: LooseMemoryItem): boolean {
 
 /** Redact secret-like substrings; never leave raw high-entropy tokens. */
 export function redactSecretLikeText(text: string): string {
-  let out = String(text || '');
-  out = out.replace(/sk-[a-zA-Z0-9]{10,}/g, '[redacted token]');
-  out = out.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[redacted api key]');
+  let out = redactSecretText(
+    String(text || ''),
+    (matched) => {
+      if (/^sk/i.test(matched)) return '[redacted token]';
+      if (/^AIza/i.test(matched)) return '[redacted api key]';
+      if (/^xox/i.test(matched)) return '[redacted slack token]';
+      if (/^gh/i.test(matched)) return '[redacted github token]';
+      return '[redacted token]';
+    },
+    { minTokenBodyLength: 10 }
+  );
   out = out.replace(/-----BEGIN[ A-Z]+PRIVATE KEY-----[\s\S]*?-----END[ A-Z]+PRIVATE KEY-----/g, '[redacted private key]');
   out = out.replace(/\b[a-fA-F0-9]{40,}\b/g, '[redacted hex]');
   out = out.replace(/(api[_-]?key|secret|password|token)\s*[:=]\s*\S+/gi, '$1=[redacted]');
-  out = out.replace(/\bxox[baprs]-[0-9A-Za-z-]{10,}/gi, '[redacted slack token]');
-  out = out.replace(/\bghp_[0-9A-Za-z]{20,}/g, '[redacted github token]');
   return sanitizeDisplay(out);
 }
 
