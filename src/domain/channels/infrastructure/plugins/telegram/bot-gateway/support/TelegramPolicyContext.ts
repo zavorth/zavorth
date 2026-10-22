@@ -1,7 +1,6 @@
 import { config } from '../../../../../../../config/index.js';
 import type { SurfacePolicyContext } from '../../../../../../../contracts/core/IMessageBroker.js';
-
-type ModeManagerLike = { isSufficientFor(operationType: string): boolean };
+import type { ModeManagerLike } from '../../../../../../../domain/security/OperationalMode.js';
 
 function isTelegramOwnerOrTrusted(userId: string | null): boolean {
   const roles = (config.telegramUserRoles[String(userId || '').trim()] || [])

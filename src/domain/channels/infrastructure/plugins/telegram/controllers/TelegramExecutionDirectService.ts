@@ -14,13 +14,10 @@ import {
   EXTERNAL_EXECUTOR_LABEL,
   getExternalExecutorTimeoutSeconds,
 } from '../../../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
+import type { ModeManagerLike } from '../../../../../../domain/security/OperationalMode.js';
 
 type StoreExecutionResultFn = (task: Task, result: unknown) => void;
 type FormatExecutionOutputFn = (label: string, workspace: string, result: unknown) => string;
-type ModeManagerLike = {
-  getMode(): string;
-  isSufficientFor(capability: string): boolean;
-};
 type PolicyEngineLike = {
   isCommandBlocked(command: string): boolean;
 };

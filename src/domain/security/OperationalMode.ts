@@ -17,6 +17,15 @@ export interface ModePermissions {
   requiresConfirmation: boolean;
 }
 
+/**
+ * Structural port for consumers that only need mode introspection and
+ * capability checks, avoiding a hard dependency on the concrete ModeManager.
+ */
+export type ModeManagerLike = {
+  getMode(): OperationalMode;
+  isSufficientFor(operationType: string): boolean;
+};
+
 const MODE_PERMISSIONS: Record<OperationalMode, ModePermissions> = {
   [OperationalMode.READ_ONLY]: {
     canRead: true,
