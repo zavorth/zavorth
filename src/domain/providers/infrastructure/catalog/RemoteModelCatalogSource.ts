@@ -34,13 +34,17 @@ type RemoteModelPayload = {
   reasoning?: boolean;
   reasoning_options?: ProviderDefinition['models'][string]['reasoning_options'];
   tool_call?: boolean;
+  structured_output?: boolean;
   temperature?: boolean;
   release_date?: string;
   last_updated?: string;
   modalities?: ModelModalities;
   open_weights?: boolean;
-  limit?: { context?: number; output?: number };
-  cost?: { input?: number; output?: number; cache_read?: number; cache_write?: number };
+  knowledge?: string;
+  status?: string;
+  interleaved?: { field?: string } | boolean;
+  limit?: { context?: number; output?: number; input?: number };
+  cost?: { input?: number; output?: number; cache_read?: number; cache_write?: number; reasoning?: number };
 };
 
 type RemoteProviderPayload = {
@@ -74,20 +78,37 @@ function toProviderDefinition(id: string, payload: RemoteProviderPayload): Provi
       reasoning: raw.reasoning,
       reasoning_options: raw.reasoning_options,
       tool_call: raw.tool_call,
+      structured_output: raw.structured_output,
       temperature: raw.temperature,
       open_weights: raw.open_weights,
+      knowledge: raw.knowledge,
+      status: raw.status,
+      interleaved_field:
+        typeof raw.interleaved === 'object' && raw.interleaved?.field
+          ? raw.interleaved.field
+          : raw.interleaved === true
+            ? 'reasoning_content'
+            : undefined,
       modalities: raw.modalities?.input !== undefined || raw.modalities?.output !== undefined
         ? { input: raw.modalities?.input ?? [], output: raw.modalities?.output ?? [] }
         : undefined,
       limit: raw.limit?.context !== undefined || raw.limit?.output !== undefined
-        ? { context: raw.limit?.context ?? 0, output: raw.limit?.output ?? 0 }
-        : undefined,
-      cost: raw.cost?.input !== undefined || raw.cost?.output !== undefined
         ? {
-          input: raw.cost?.input ?? 0,
-          output: raw.cost?.output ?? 0,
-          cache_read: raw.cost?.cache_read,
-          cache_write: raw.cost?.cache_write,
+          context: raw.limit?.context ?? 0,
+          output: raw.limit?.output ?? 0,
+          input: raw.limit?.input,
+        }
+        : undefined,
+      // A price without an input price cannot be priced, so the cost is
+      // anchored on the input price: "has a cost" and "has an input price"
+      // are the same statement for every consumer of the canonical shape.
+      cost: raw.cost?.input !== undefined
+        ? {
+          input: raw.cost.input,
+          output: raw.cost.output ?? 0,
+          cache_read: raw.cost.cache_read,
+          cache_write: raw.cost.cache_write,
+          reasoning: raw.cost.reasoning,
         }
         : undefined,
     };

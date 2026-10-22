@@ -1,18 +1,23 @@
 import { asErrorLike } from '../../utils/errorLike';
 /**
- * modelsDevSync.ts — Fetch model specs, pricing, and capabilities from models.dev
+ * modelsDevSync.ts — Pricing and capabilities for the gateway's model routes.
  *
- * models.dev (https://github.com/anomalyco/models.dev) is an open-source,
- * MIT-licensed database of AI model specifications consumed as an external
- * data source.
+ * The gateway used to reach models.dev on its own: its own HTTP client, its
+ * own wire types, its own provider map and its own cache. That was a second
+ * origin for the same data, and the two drifted apart — a field the runtime
+ * knew about could be missing in the gateway, and a fix to one path left the
+ * other untouched.
  *
- * API: https://models.dev/api.json
- * - 109 providers, 4,146+ models
- * - Data: pricing, capabilities, limits, modalities, metadata
+ * The origin is now the catalog source port (`ModelCatalogSource`). The
+ * gateway reads the canonical catalog shape — the same one the runtime uses
+ * — and keeps only what is its own business: which provider identifiers
+ * receive a model, where the result is stored, and when the refresh runs.
+ * Swapping the origin (a private mirror, a vendored snapshot) is one
+ * injected source, not a second implementation of the catalog.
  *
- * Resolution order (highest → lowest):
+ * Resolution order for a price (highest → lowest):
  *   1. User overrides (`pricing` namespace)
- *   2. models.dev sync (`models_dev_pricing` namespace)
+ *   2. Catalog sync (`models_dev_pricing` namespace)
  *   3. LiteLLM sync (`pricing_synced` namespace)
  *   4. Hardcoded defaults (`pricing.ts`)
  *
@@ -24,6 +29,11 @@ import { invalidateDbCache } from "./db/readCache";
 import { backupDbFile } from "./db/backup";
 import { safeParseInt } from "../shared/utils/safeParseInt.js";
 import { logger } from "@/shared/utils/logger";
+import type {
+  ModelCatalogSnapshot,
+  ModelCatalogSource,
+} from "../../domain/providers/catalog/ModelCatalogSource.js";
+import { createDefaultModelCatalogSource } from "../../domain/providers/infrastructure/catalog/defaultModelCatalogSource.js";
 
 // ─── Types ───────────────────────────────────────────────
 
@@ -79,68 +89,7 @@ interface SyncResult {
   error?: string;
 }
 
-// ─── models.dev API types (raw) ──────────────────────────
-
-interface ModelsDevCost {
-  input?: number;
-  output?: number;
-  reasoning?: number;
-  cache_read?: number;
-  cache_write?: number;
-  input_audio?: number;
-  output_audio?: number;
-}
-
-interface ModelsDevLimit {
-  context?: number;
-  input?: number;
-  output?: number;
-}
-
-interface ModelsDevModalities {
-  input?: string[];
-  output?: string[];
-}
-
-interface ModelsDevInterleaved {
-  field?: string;
-}
-
-interface ModelsDevModel {
-  id: string;
-  name: string;
-  family?: string;
-  attachment?: boolean;
-  reasoning?: boolean;
-  tool_call?: boolean;
-  structured_output?: boolean;
-  temperature?: boolean;
-  knowledge?: string;
-  release_date?: string;
-  last_updated?: string;
-  open_weights?: boolean;
-  status?: string;
-  cost?: ModelsDevCost;
-  limit?: ModelsDevLimit;
-  modalities?: ModelsDevModalities;
-  interleaved?: ModelsDevInterleaved | boolean;
-}
-
-interface ModelsDevProvider {
-  id: string;
-  name?: string;
-  env?: string[];
-  npm?: string;
-  api?: string;
-  doc?: string;
-  models: Record<string, ModelsDevModel>;
-}
-
-type ModelsDevData = Record<string, ModelsDevProvider>;
-
 // ─── Configuration ───────────────────────────────────────
-
-const MODELS_DEV_API_URL = "https://models.dev/api.json";
 
 const parsedInterval = safeParseInt(process.env.MODELS_DEV_SYNC_INTERVAL, 86400);
 const SYNC_INTERVAL_MS =
@@ -210,71 +159,65 @@ let lastSyncTime: string | null = null;
 let lastSyncModelCount = 0;
 let lastSyncCapabilityCount = 0;
 let activeSyncIntervalMs = SYNC_INTERVAL_MS;
-let cachedData: ModelsDevData | null = null;
-let cacheTime = 0;
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+let catalogSource: ModelCatalogSource | null = null;
 
-// ─── Core: Fetch ─────────────────────────────────────────
+// ─── Core: read the catalog ──────────────────────────────
 
 /**
- * Fetch raw data from models.dev API.
- * Uses in-memory cache with 24h TTL to avoid repeated fetches.
+ * Replaces the catalog origin. The gateway keeps consuming the same
+ * canonical shape; only the place the data comes from changes.
  */
-export async function fetchModelsDev(): Promise<ModelsDevData> {
-  // Return cached data if still fresh
-  if (cachedData && Date.now() - cacheTime < CACHE_TTL_MS) {
-    return cachedData;
-  }
+export function setModelCatalogSource(source: ModelCatalogSource | null): void {
+  catalogSource = source;
+}
 
-  const response = await fetch(MODELS_DEV_API_URL, {
-    signal: AbortSignal.timeout(30000),
-  });
-  if (!response.ok) {
-    throw new Error(`models.dev fetch failed [${response.status}]: ${response.statusText}`);
-  }
-  const text = await response.text();
-  try {
-    const data = JSON.parse(text) as ModelsDevData;
-    cachedData = data;
-    cacheTime = Date.now();
-    return data;
-  } catch (error: unknown) {throw new Error(`models.dev returned invalid JSON (${text.slice(0, 100)}...)`);
-  }
+/** The catalog origin in use. */
+export function getModelCatalogSource(): ModelCatalogSource {
+  catalogSource ??= createDefaultModelCatalogSource();
+  return catalogSource;
+}
+
+/**
+ * Reads the current catalog snapshot. The source owns the transport and the
+ * wire format, so a failed read is an error the caller can act on instead
+ * of a silent empty catalog.
+ */
+export async function fetchModelCatalogSnapshot(): Promise<ModelCatalogSnapshot> {
+  return getModelCatalogSource().fetchCatalog();
 }
 
 // ─── Transform: Pricing ──────────────────────────────────
 
 /**
- * Transform models.dev raw data → ZavorthGateway PricingByProvider format.
+ * Transform the canonical catalog → the gateway's pricing shape.
  *
- * models.dev costs are already in $/1M tokens (same as ZavorthGateway format).
- * Maps: cache_read → cached, cache_write → cache_creation.
+ * Costs are already in $/1M tokens. Maps: cache_read → cached,
+ * cache_write → cache_creation.
  */
-export function transformModelsDevToPricing(raw: ModelsDevData): PricingByProvider {
+export function transformCatalogToPricing(snapshot: ModelCatalogSnapshot): PricingByProvider {
   const result: PricingByProvider = {};
 
-  for (const [providerId, providerData] of Object.entries(raw)) {
+  for (const [providerId, provider] of snapshot.providers) {
     const ZavorthGatewayProviders = mapProviderId(providerId);
 
-    for (const [modelId, model] of Object.entries(providerData.models || {})) {
-      if (!model.cost) continue;
-
-      // Must have at least input pricing
-      if (model.cost.input == null) continue;
+    for (const [modelId, model] of Object.entries(provider.models ?? {})) {
+      const cost = model.cost;
+      // A model without an input price has no price at all.
+      if (!cost || cost.input == null) continue;
 
       const entry: PricingEntry = {
-        input: model.cost.input,
-        output: model.cost.output ?? 0,
+        input: cost.input,
+        output: cost.output ?? 0,
       };
 
-      if (model.cost.cache_read != null) {
-        entry.cached = model.cost.cache_read;
+      if (cost.cache_read != null) {
+        entry.cached = cost.cache_read;
       }
-      if (model.cost.cache_write != null) {
-        entry.cache_creation = model.cost.cache_write;
+      if (cost.cache_write != null) {
+        entry.cache_creation = cost.cache_write;
       }
-      if (model.cost.reasoning != null) {
-        entry.reasoning = model.cost.reasoning;
+      if (cost.reasoning != null) {
+        entry.reasoning = cost.reasoning;
       }
 
       // Write to ALL mapped ZavorthGateway providers
@@ -291,15 +234,15 @@ export function transformModelsDevToPricing(raw: ModelsDevData): PricingByProvid
 // ─── Transform: Capabilities ─────────────────────────────
 
 /**
- * Transform models.dev raw data → CapabilitiesByProvider format.
+ * Transform the canonical catalog → the gateway's capabilities shape.
  */
-export function transformModelsDevToCapabilities(raw: ModelsDevData): CapabilitiesByProvider {
+export function transformCatalogToCapabilities(snapshot: ModelCatalogSnapshot): CapabilitiesByProvider {
   const result: CapabilitiesByProvider = {};
 
-  for (const [providerId, providerData] of Object.entries(raw)) {
+  for (const [providerId, provider] of snapshot.providers) {
     const ZavorthGatewayProviders = mapProviderId(providerId);
 
-    for (const [modelId, model] of Object.entries(providerData.models || {})) {
+    for (const [modelId, model] of Object.entries(provider.models ?? {})) {
       const cap: CapabilityEntry = {
         tool_call: model.tool_call ?? null,
         reasoning: model.reasoning ?? null,
@@ -317,12 +260,7 @@ export function transformModelsDevToCapabilities(raw: ModelsDevData): Capabiliti
         limit_context: model.limit?.context ?? null,
         limit_input: model.limit?.input ?? null,
         limit_output: model.limit?.output ?? null,
-        interleaved_field:
-          typeof model.interleaved === "object" && model.interleaved?.field
-            ? model.interleaved.field
-            : model.interleaved === true
-              ? "reasoning_content"
-              : null,
+        interleaved_field: model.interleaved_field ?? null,
       };
 
       for (const omniProvider of ZavorthGatewayProviders) {
@@ -563,9 +501,9 @@ export async function syncModelsDev(opts?: {
   const syncCapabilities = opts?.syncCapabilities ?? true;
 
   try {
-    const raw = await fetchModelsDev();
-    const pricing = transformModelsDevToPricing(raw);
-    const capabilities = syncCapabilities ? transformModelsDevToCapabilities(raw) : {};
+    const snapshot = await fetchModelCatalogSnapshot();
+    const pricing = transformCatalogToPricing(snapshot);
+    const capabilities = syncCapabilities ? transformCatalogToCapabilities(snapshot) : {};
 
     const modelCount = Object.values(pricing).reduce(
       (sum, models) => sum + Object.keys(models).length,

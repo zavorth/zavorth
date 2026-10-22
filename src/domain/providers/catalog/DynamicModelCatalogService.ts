@@ -19,11 +19,15 @@ export interface ModelCost {
   output: number;
   cache_read?: number;
   cache_write?: number;
+  /** Price of a reasoning token, when the origin prices it separately. */
+  reasoning?: number;
 }
 
 export interface ModelLimit {
   context: number;
   output: number;
+  /** Maximum input tokens, when the origin states it separately. */
+  input?: number;
 }
 
 export interface ModelModalities {
@@ -49,6 +53,12 @@ export interface ModelDefinition {
   temperature?: boolean;
   open_weights?: boolean;
   modalities?: ModelModalities;
+  /** Knowledge cutoff date, when the origin states it. */
+  knowledge?: string;
+  /** Lifecycle status of the model (preview, stable, deprecated...). */
+  status?: string;
+  /** Field that carries the interleaved reasoning content, when the origin uses one. */
+  interleaved_field?: string;
   supportsImageCompression?: boolean;
   visionBilling?: VisionBillingRule;
   pageGeometry?: PageGeometry;

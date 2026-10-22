@@ -20,7 +20,7 @@ import * as path from 'node:path';
  */
 
 /** Format version of the on-disk catalog cache. Bump when the shape changes. */
-export const MODEL_CATALOG_CACHE_VERSION = 'model-catalog-cache/v1';
+export const MODEL_CATALOG_CACHE_VERSION = 'model-catalog-cache/v2';
 
 export type ModelCatalogCacheEnvelope = {
   version: string;
