@@ -131,4 +131,34 @@ export const pt = defineLocale({
       "viewDiff": "Ver Alterações"
     }
   }
+,
+  tokenomics: {
+    title: 'Inspetor de Raciocínio & Tokenomics',
+    reasoning: 'Rastreamento Interno de Raciocínio',
+    thinkingActive: 'Raciocinando…',
+    thinkingComplete: 'Raciocinado',
+    phaseAnalyzing: 'Analisando contexto',
+    phasePlanning: 'Planejando ações',
+    phaseExecuting: 'Executando ferramentas',
+    phaseReflecting: 'Refletindo sobre resultados',
+    phaseSynthesizing: 'Sintetizando resposta',
+    phaseIdle: 'Inativo',
+    tokens: 'Total de Tokens',
+    inputTokens: 'Tokens de Entrada',
+    outputTokens: 'Tokens de Saída',
+    cacheTokens: 'Tokens em Cache',
+    estimatedCost: 'Custo Estimado',
+    tokensPerSecond: 'Velocidade (TPS)',
+    contextWindow: 'Alocação da Janela de Contexto',
+    remainingCapacity: 'Capacidade Restante',
+    savingsCompaction: 'Tokens Economizados',
+    turnHistory: 'Histórico de Telemetria por Turno',
+    inspectDetails: 'Inspecionar Tokenomics na Barra Lateral',
+    collapseReasoning: 'Recolher rastreamento de raciocínio',
+    expandReasoning: 'Expandir rastreamento de raciocínio',
+    burnRate: 'Taxa de Consumo',
+    riskLow: 'Ideal',
+    riskModerate: 'Moderado',
+    riskCritical: 'Crítico'
+  },
 })

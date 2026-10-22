@@ -126,6 +126,10 @@ function previewTitle(tabId: string): string {
     return target.label || 'Capability'
   }
 
+  if (target.kind === 'tokenomics') {
+    return target.label || 'Tokenomics'
+  }
+
   const value = target.label || target.path || target.source || target.url
   const tail = value.split(/[\\/]/).filter(Boolean).at(-1)
 
@@ -193,6 +197,10 @@ function PreviewTabLead({ tabId }: { tabId: string }) {
 
   if (target.kind === 'capability') {
     return <ToolIcon className="opacity-70" name="tools" size="0.6875rem" />
+  }
+
+  if (target.kind === 'tokenomics') {
+    return <ToolIcon className="opacity-70" name="graph" size="0.6875rem" />
   }
 
   if (target.kind === 'url') {

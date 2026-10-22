@@ -2,8 +2,7 @@ import { ipcMain } from 'electron'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import * as os from 'node:os'
-import { BUILTIN_CATALOGS } from '../../../src/services/localization/catalogs/index.js'
-import type { SupportedLocale } from '../../../src/services/localization/localeContracts.js'
+import { pathToFileURL } from 'node:url'
 
 export interface LocalizationIpcOptions {
   storageDir?: string
@@ -55,6 +54,34 @@ function writePersistedTranslations(storageDir: string, locale: string, translat
   }
 }
 
+async function loadBuiltinCatalog(locale: string): Promise<Record<string, unknown> | null> {
+  const norm = String(locale || '').trim().toLowerCase()
+  if (!norm) return null
+
+  const candidates = [
+    path.resolve(__dirname, `../../../src/services/localization/catalogs/${norm}.ts`),
+    path.resolve(__dirname, `../../../src/services/localization/catalogs/${norm}.js`),
+    path.resolve(__dirname, `../src/i18n/${norm}.ts`),
+    path.resolve(__dirname, `../src/i18n/${norm}.js`)
+  ]
+
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const mod = (await import(pathToFileURL(candidate).href)) as Record<string, unknown>
+        const catalog = mod[norm] ?? mod.default ?? mod
+        if (catalog && typeof catalog === 'object') {
+          return catalog as Record<string, unknown>
+        }
+      }
+    } catch {
+      // Continue to next candidate
+    }
+  }
+
+  return null
+}
+
 /** Flatten a nested catalog into dot-notation string leaves */
 function flattenLeaves(node: unknown, prefix = ''): Record<string, string> {
   const out: Record<string, string> = {}
@@ -98,15 +125,17 @@ export function registerLocalizationIpc(options: LocalizationIpcOptions = {}): v
       }
 
       // 2. Check BUILTIN_CATALOGS from core Zavorth if locale is supported
-      const builtinCatalog = BUILTIN_CATALOGS[locale as SupportedLocale]
-      if (builtinCatalog && missingKeys.length > 0) {
-        const flattened = flattenLeaves(builtinCatalog)
-        for (const key of [...missingKeys]) {
-          if (flattened[key]) {
-            result[key] = flattened[key]
-            const index = missingKeys.indexOf(key)
-            if (index >= 0) {
-              missingKeys.splice(index, 1)
+      if (missingKeys.length > 0) {
+        const builtinCatalog = await loadBuiltinCatalog(locale)
+        if (builtinCatalog) {
+          const flattened = flattenLeaves(builtinCatalog)
+          for (const key of [...missingKeys]) {
+            if (flattened[key]) {
+              result[key] = flattened[key]
+              const index = missingKeys.indexOf(key)
+              if (index >= 0) {
+                missingKeys.splice(index, 1)
+              }
             }
           }
         }
@@ -115,28 +144,35 @@ export function registerLocalizationIpc(options: LocalizationIpcOptions = {}): v
       // 3. For any remaining missing keys, attempt On-Demand LLM translation
       if (missingKeys.length > 0) {
         try {
-          const { ZavorthOnDemandTranslationService } = await import('../../../src/services/localization/ZavorthOnDemandTranslationService.js')
-          const { ZavorthLlmTranslationBridge } = await import('../../../src/services/localization/ZavorthLlmTranslationBridge.js')
-          const { TranslationMemory } = await import('../../../src/services/localization/translation-memory.js')
-          const { TranslationCoverageCollector } = await import('../../../src/services/localization/coverage-metrics.js')
+          const svcFile = path.resolve(__dirname, '../../../src/services/localization/ZavorthOnDemandTranslationService.js')
+          const bridgeFile = path.resolve(__dirname, '../../../src/services/localization/ZavorthLlmTranslationBridge.js')
+          const tmFile = path.resolve(__dirname, '../../../src/services/localization/translation-memory.js')
+          const covFile = path.resolve(__dirname, '../../../src/services/localization/coverage-metrics.js')
 
-          const onDemand = new ZavorthOnDemandTranslationService({
-            providerBridge: new ZavorthLlmTranslationBridge(),
-            translationMemory: new TranslationMemory(),
-            coverageCollector: new TranslationCoverageCollector(),
-            storageDir: baseDir
-          })
+          if (fs.existsSync(svcFile) && fs.existsSync(bridgeFile)) {
+            const { ZavorthOnDemandTranslationService } = (await import(pathToFileURL(svcFile).href)) as any
+            const { ZavorthLlmTranslationBridge } = (await import(pathToFileURL(bridgeFile).href)) as any
+            const { TranslationMemory } = (await import(pathToFileURL(tmFile).href)) as any
+            const { TranslationCoverageCollector } = (await import(pathToFileURL(covFile).href)) as any
 
-          const batchToTranslate: Record<string, string> = {}
-          for (const key of missingKeys) {
-            batchToTranslate[key] = entries[key]
-          }
+            const onDemand = new ZavorthOnDemandTranslationService({
+              providerBridge: new ZavorthLlmTranslationBridge(),
+              translationMemory: new TranslationMemory(),
+              coverageCollector: new TranslationCoverageCollector(),
+              storageDir: baseDir
+            })
 
-          const synthesized = await onDemand.getOrTranslateStrings(locale as SupportedLocale, batchToTranslate)
-          if (synthesized && typeof synthesized === 'object') {
-            for (const [key, value] of Object.entries(synthesized)) {
-              if (typeof value === 'string' && value.trim()) {
-                result[key] = value
+            const batchToTranslate: Record<string, string> = {}
+            for (const key of missingKeys) {
+              batchToTranslate[key] = entries[key]
+            }
+
+            const synthesized = await onDemand.getOrTranslateStrings(locale, batchToTranslate)
+            if (synthesized && typeof synthesized === 'object') {
+              for (const [key, value] of Object.entries(synthesized)) {
+                if (typeof value === 'string' && value.trim()) {
+                  result[key] = value
+                }
               }
             }
           }

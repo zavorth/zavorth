@@ -146,14 +146,13 @@ describe('capabilities store', () => {
 
   it('toggles capability active state and syncs with IPC', async () => {
     const mockSetActive = vi.fn().mockResolvedValue({ ok: true })
-    // @ts-expect-error Mock window
     globalThis.window = {
       zavorthDesktop: {
         capabilities: {
           setActive: mockSetActive
         }
       }
-    }
+    } as unknown as Window & typeof globalThis
 
     $capabilitiesList.set(mockItems)
     const nextState = await toggleCapabilityActive('tool:read_file')
@@ -173,14 +172,13 @@ describe('capabilities store', () => {
       output: { status: 'ok' },
       timestamp: '2026-10-22T03:00:00Z'
     })
-    // @ts-expect-error Mock window
     globalThis.window = {
       zavorthDesktop: {
         capabilities: {
           testSandbox: mockTest
         }
       }
-    }
+    } as unknown as Window & typeof globalThis
 
     $capabilitiesList.set(mockItems)
     const res = await runSandboxTest('tool:read_file', { Path: '/test.ts' })

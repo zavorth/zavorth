@@ -23,7 +23,7 @@ export const SessionBundleMessageSchema = z.object({
   content: z.string(),
   createdAt: z.number().int().positive(),
   turnIndex: z.number().int().nonnegative().optional(),
-  toolCalls: z.array(z.record(z.unknown())).optional()
+  toolCalls: z.array(z.record(z.string(), z.unknown())).optional()
 })
 
 export type SessionBundleMessage = z.infer<typeof SessionBundleMessageSchema>

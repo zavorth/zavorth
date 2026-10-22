@@ -636,6 +636,14 @@ const desktopBridge = {
     clearJobs: (payload?: { sessionId?: string; onlyCompleted?: boolean }) =>
       ipcRenderer.invoke('zavorth:queue:clear-jobs', payload)
   },
+  tokenomics: {
+    recordTurn: (payload: { turn: unknown }) =>
+      ipcRenderer.invoke('zavorth:tokenomics:record-turn', payload),
+    getSessionSummary: (payload: { sessionId: string }) =>
+      ipcRenderer.invoke('zavorth:tokenomics:get-session-summary', payload),
+    getModelRates: (payload: { model: string }) =>
+      ipcRenderer.invoke('zavorth:tokenomics:get-model-rates', payload)
+  },
   bots: {
     list: () => ipcRenderer.invoke('zavorth:bots:list'),
     get: (id: string) => ipcRenderer.invoke('zavorth:bots:get', id),

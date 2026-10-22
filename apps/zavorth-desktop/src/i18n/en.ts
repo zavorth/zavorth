@@ -4791,5 +4791,34 @@ export const en: Translations = {
       "turnLabel": "Turn",
       "viewDiff": "View Changes"
     }
+  },
+  tokenomics: {
+    title: 'Tokenomics & Thinking Inspector',
+    reasoning: 'Internal Reasoning Trace',
+    thinkingActive: 'Reasoning…',
+    thinkingComplete: 'Reasoned',
+    phaseAnalyzing: 'Analyzing context',
+    phasePlanning: 'Planning actions',
+    phaseExecuting: 'Executing tools',
+    phaseReflecting: 'Reflecting',
+    phaseSynthesizing: 'Synthesizing response',
+    phaseIdle: 'Idle',
+    tokens: 'Total Tokens',
+    inputTokens: 'Input Tokens',
+    outputTokens: 'Output Tokens',
+    cacheTokens: 'Cache Read Tokens',
+    estimatedCost: 'Estimated Cost',
+    tokensPerSecond: 'Speed (TPS)',
+    contextWindow: 'Context Window Allocation',
+    remainingCapacity: 'Remaining Capacity',
+    savingsCompaction: 'Tokens Saved',
+    turnHistory: 'Turn Telemetry History',
+    inspectDetails: 'Inspect Tokenomics in Right Rail',
+    collapseReasoning: 'Collapse reasoning trace',
+    expandReasoning: 'Expand reasoning trace',
+    burnRate: 'Burn Rate',
+    riskLow: 'Optimal',
+    riskModerate: 'Moderate',
+    riskCritical: 'Critical'
   }
 }

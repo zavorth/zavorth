@@ -18,6 +18,7 @@ import type { ScreenshotApi } from '../electron/command-screenshot-types'
 import type { BotPersona } from './domain/bot/BotPersona'
 import type { UniversalCapabilityItem, SandboxTestResult } from './domain/capability/CapabilityModel'
 import type { SessionBundlePayload, SessionBundleManifest, OfflineQueueJob } from './domain/session/SessionBundleModel'
+import type { TurnTokenomics, ModelPricingRates } from './domain/tokenomics/TokenomicsModel'
 
 export {}
 
@@ -672,6 +673,31 @@ declare global {
         clearJobs: (payload?: { sessionId?: string; onlyCompleted?: boolean }) => Promise<{
           ok: boolean
           removedCount?: number
+          error?: string
+        }>
+      }
+      tokenomics?: {
+        recordTurn: (payload: { turn: TurnTokenomics }) => Promise<{
+          ok: boolean
+          error?: string
+        }>
+        getSessionSummary: (payload: { sessionId: string }) => Promise<{
+          ok: boolean
+          summary?: {
+            sessionId: string
+            totalInputTokens: number
+            totalOutputTokens: number
+            totalCacheReadTokens: number
+            totalTokens: number
+            totalCostUsd: number
+            totalSavedTokens: number
+            turnsCount: number
+          }
+          error?: string
+        }>
+        getModelRates: (payload: { model: string }) => Promise<{
+          ok: boolean
+          rates?: ModelPricingRates
           error?: string
         }>
       }

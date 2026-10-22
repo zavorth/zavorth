@@ -262,7 +262,7 @@ export const CapabilityInspectorPane: React.FC<CapabilityInspectorPaneProps> = (
                 </div>
               )}
 
-              {testResult.output && (
+              {testResult.output != null && (
                 <pre className="rounded-lg border border-white/5 bg-zinc-950/80 p-3 font-mono text-[11px] text-zinc-300 overflow-x-auto max-h-48">
                   {JSON.stringify(testResult.output, null, 2)}
                 </pre>

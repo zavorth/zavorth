@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { type BotPersona } from '@/domain/bot/BotPersona'
 import {
   $activeBot,
   $activeBotId,
@@ -18,6 +19,19 @@ import {
   synthesizeBot
 } from './bots'
 import { $previewTabs } from './preview'
+
+function makeBot(overrides: Partial<BotPersona> & { id: string; name: string; role: string; systemPrompt: string }): BotPersona {
+  return {
+    avatar: 'robot',
+    isolationMode: 'direct',
+    passiveInspectionEnabled: true,
+    scheduleRoutines: [],
+    metadata: {},
+    createdAt: '2026-10-22T00:00:00Z',
+    updatedAt: '2026-10-22T00:00:00Z',
+    ...overrides
+  }
+}
 
 describe('bots store', () => {
   const originalWindow = globalThis.window
@@ -39,30 +53,22 @@ describe('bots store', () => {
 
   it('filters bots by search query', () => {
     $botsList.set([
-      {
+      makeBot({
         id: 'database-specialist',
         name: 'Database Specialist',
         role: 'SQL Performance',
         avatar: 'database',
         systemPrompt: 'DB tuning',
-        isolationMode: 'direct',
-        passiveInspectionEnabled: true,
-        allowedTools: ['database_query'],
-        createdAt: '2026-10-22T00:00:00Z',
-        updatedAt: '2026-10-22T00:00:00Z'
-      },
-      {
+        allowedTools: ['database_query']
+      }),
+      makeBot({
         id: 'security-specialist',
         name: 'Security Specialist',
         role: 'Vulnerability Auditor',
         avatar: 'shield',
         systemPrompt: 'Audit code',
-        isolationMode: 'direct',
-        passiveInspectionEnabled: true,
-        allowedTools: ['grep_search'],
-        createdAt: '2026-10-22T00:00:00Z',
-        updatedAt: '2026-10-22T00:00:00Z'
-      }
+        allowedTools: ['grep_search']
+      })
     ])
 
     expect($filteredBots.get().length).toBe(2)
@@ -81,27 +87,23 @@ describe('bots store', () => {
 
   it('loads bots through IPC when window.zavorthDesktop is available', async () => {
     const mockList = vi.fn().mockResolvedValue([
-      {
+      makeBot({
         id: 'devops-bot',
         name: 'DevOps Bot',
         role: 'Kubernetes Specialist',
         avatar: 'cloud',
         systemPrompt: 'Orchestrate clusters',
-        isolationMode: 'docker',
-        passiveInspectionEnabled: true,
-        createdAt: '2026-10-22T00:00:00Z',
-        updatedAt: '2026-10-22T00:00:00Z'
-      }
+        isolationMode: 'docker'
+      })
     ])
 
-    // @ts-expect-error Mock window desktop bridge
     globalThis.window = {
       zavorthDesktop: {
         bots: {
           list: mockList
         }
       }
-    }
+    } as unknown as Window & typeof globalThis
 
     const bots = await loadBots()
     expect(mockList).toHaveBeenCalled()
@@ -113,21 +115,16 @@ describe('bots store', () => {
   it('synthesizes a new bot and updates the store', async () => {
     const mockSynthesize = vi.fn().mockResolvedValue({
       ok: true,
-      persona: {
+      persona: makeBot({
         id: 'synthesized-bot',
         name: 'Synthesized Bot',
         role: 'Custom Role',
         avatar: 'sparkle',
-        systemPrompt: 'Custom prompt',
-        isolationMode: 'direct',
-        passiveInspectionEnabled: true,
-        createdAt: '2026-10-22T00:00:00Z',
-        updatedAt: '2026-10-22T00:00:00Z'
-      }
+        systemPrompt: 'Custom prompt'
+      })
     })
     const mockSave = vi.fn().mockResolvedValue({ ok: true })
 
-    // @ts-expect-error Mock window desktop bridge
     globalThis.window = {
       zavorthDesktop: {
         bots: {
@@ -135,7 +132,7 @@ describe('bots store', () => {
           save: mockSave
         }
       }
-    }
+    } as unknown as Window & typeof globalThis
 
     const result = await synthesizeBot('Analyze rust memory leaks')
     expect(result.ok).toBe(true)
@@ -147,40 +144,31 @@ describe('bots store', () => {
 
   it('saves an existing bot and mutates list', async () => {
     const mockSave = vi.fn().mockResolvedValue({ ok: true })
-    // @ts-expect-error Mock window desktop bridge
     globalThis.window = {
       zavorthDesktop: {
         bots: {
           save: mockSave
         }
       }
-    }
+    } as unknown as Window & typeof globalThis
 
     $botsList.set([
-      {
+      makeBot({
         id: 'bot-1',
         name: 'Old Name',
         role: 'Old Role',
-        avatar: 'robot',
-        systemPrompt: 'Old prompt',
-        isolationMode: 'direct',
-        passiveInspectionEnabled: true,
-        createdAt: '2026-10-22T00:00:00Z',
-        updatedAt: '2026-10-22T00:00:00Z'
-      }
+        systemPrompt: 'Old prompt'
+      })
     ])
 
-    const res = await saveBot({
-      id: 'bot-1',
-      name: 'New Name',
-      role: 'Updated Role',
-      avatar: 'robot',
-      systemPrompt: 'Updated prompt',
-      isolationMode: 'direct',
-      passiveInspectionEnabled: true,
-      createdAt: '2026-10-22T00:00:00Z',
-      updatedAt: '2026-10-22T00:00:00Z'
-    })
+    const res = await saveBot(
+      makeBot({
+        id: 'bot-1',
+        name: 'New Name',
+        role: 'Updated Role',
+        systemPrompt: 'Updated prompt'
+      })
+    )
 
     expect(res.ok).toBe(true)
     expect($botsList.get()[0].name).toBe('New Name')
@@ -189,27 +177,22 @@ describe('bots store', () => {
 
   it('deletes a bot and resets active ID', async () => {
     const mockDelete = vi.fn().mockResolvedValue({ ok: true })
-    // @ts-expect-error Mock window desktop bridge
     globalThis.window = {
       zavorthDesktop: {
         bots: {
           delete: mockDelete
         }
       }
-    }
+    } as unknown as Window & typeof globalThis
 
     $botsList.set([
-      {
+      makeBot({
         id: 'bot-to-remove',
         name: 'Remove Me',
         role: 'Role',
         avatar: 'trash',
-        systemPrompt: 'Prompt',
-        isolationMode: 'direct',
-        passiveInspectionEnabled: true,
-        createdAt: '2026-10-22T00:00:00Z',
-        updatedAt: '2026-10-22T00:00:00Z'
-      }
+        systemPrompt: 'Prompt'
+      })
     ])
     $activeBotId.set('bot-to-remove')
 
@@ -220,17 +203,14 @@ describe('bots store', () => {
   })
 
   it('manages modal open/close states', () => {
-    openBotForgeModal({
-      id: 'edit-me',
-      name: 'Edit Me',
-      role: 'Role',
-      avatar: 'robot',
-      systemPrompt: 'Prompt',
-      isolationMode: 'direct',
-      passiveInspectionEnabled: true,
-      createdAt: '2026-10-22T00:00:00Z',
-      updatedAt: '2026-10-22T00:00:00Z'
-    })
+    openBotForgeModal(
+      makeBot({
+        id: 'edit-me',
+        name: 'Edit Me',
+        role: 'Role',
+        systemPrompt: 'Prompt'
+      })
+    )
 
     expect($botForgeModalOpen.get()).toBe(true)
     expect($editingBot.get()?.id).toBe('edit-me')
@@ -242,17 +222,12 @@ describe('bots store', () => {
 
   it('opens bot in Right Rail preview pane', () => {
     $botsList.set([
-      {
+      makeBot({
         id: 'bot-in-rail',
         name: 'Rail Specialist',
         role: 'Role',
-        avatar: 'robot',
-        systemPrompt: 'Prompt',
-        isolationMode: 'direct',
-        passiveInspectionEnabled: true,
-        createdAt: '2026-10-22T00:00:00Z',
-        updatedAt: '2026-10-22T00:00:00Z'
-      }
+        systemPrompt: 'Prompt'
+      })
     ])
 
     openBotInRail('bot-in-rail')

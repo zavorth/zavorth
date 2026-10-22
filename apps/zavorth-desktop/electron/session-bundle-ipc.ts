@@ -4,17 +4,13 @@ import * as path from 'node:path'
 import * as os from 'node:os'
 import {
   type BundlePackInput,
-  type PackedBundleResult,
-  SessionBundleCompressorService
-} from '../src/domain/session/SessionBundleCompressorService'
-import {
   type OfflineQueueJob,
-  type SessionBundlePayload
-} from '../src/domain/session/SessionBundleModel'
-import {
+  type PackedBundleResult,
+  type SessionBundlePayload,
   type UniversalOfflineQueuePort,
+  SessionBundleCompressorService,
   UniversalOfflineQueueService
-} from '../src/domain/session/UniversalOfflineQueueService'
+} from './session-bundle-ops'
 
 export interface SessionBundleIpcOptions {
   zavorthHome?: string

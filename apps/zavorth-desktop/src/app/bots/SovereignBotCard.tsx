@@ -78,7 +78,7 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
               'shrink-0 rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wide',
               bot.isolationMode === 'docker'
                 ? 'border-blue-500/30 bg-blue-500/10 text-blue-300'
-                : bot.isolationMode === 'sandbox'
+                : bot.isolationMode === 'temp-worktree'
                   ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
                   : 'border-white/10 bg-zinc-800/80 text-zinc-300'
             )}

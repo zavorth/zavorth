@@ -133,7 +133,10 @@ export function AgentsStudioView() {
       status: 'idle'
     }
 
-    const updated = activeGroup.addMember(newMember)
+    const updated: GroupChatAggregate = {
+      ...activeGroup,
+      members: [...activeGroup.members, newMember]
+    }
     setActiveGroup(updated)
     setActiveTab('group')
   }
@@ -535,21 +538,21 @@ export function AgentsStudioView() {
 
               {/* Message History Feed */}
               <div className="flex-1 overflow-y-auto space-y-3 rounded-xl border border-white/10 bg-zinc-900/30 p-4">
-                {activeGroup.history.map(msg => (
+                {activeGroup.messages.map((msg: GroupTurnMessage) => (
                   <div
                     key={msg.id}
                     className={cn(
                       'flex flex-col gap-1 rounded-lg p-3 text-xs border leading-relaxed',
                       msg.authorRole === 'user'
                         ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100 ml-8'
-                        : msg.authorRole === 'orchestrator'
+                        : msg.authorRole === 'system'
                           ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-200'
                           : 'border-white/5 bg-zinc-900/80 text-zinc-200 mr-8'
                     )}
                   >
                     <div className="flex items-center justify-between font-mono text-[10px] opacity-80">
                       <span className="font-semibold">{msg.authorName}</span>
-                      <span>Round {msg.round} • {new Date(msg.timestamp).toLocaleTimeString()}</span>
+                      <span>{new Date(msg.timestampMs).toLocaleTimeString()}</span>
                     </div>
                     <p className="whitespace-pre-wrap">{msg.content}</p>
                   </div>

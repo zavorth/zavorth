@@ -4024,6 +4024,7 @@ export interface Translations {
   capabilities?: CapabilitiesTranslations
   bots?: BotsTranslations
   sessions?: SessionLifecycleTranslations
+  tokenomics?: TokenomicsTranslations
   governance: GovernanceTranslations
 }
 
@@ -4127,4 +4128,34 @@ export interface SessionLifecycleTranslations {
   retryFailedJobs: string
   clearQueue: string
   sessionSnapshotTitle: string
+}
+
+export interface TokenomicsTranslations {
+  title: string
+  reasoning: string
+  thinkingActive: string
+  thinkingComplete: string
+  phaseAnalyzing: string
+  phasePlanning: string
+  phaseExecuting: string
+  phaseReflecting: string
+  phaseSynthesizing: string
+  phaseIdle: string
+  tokens: string
+  inputTokens: string
+  outputTokens: string
+  cacheTokens: string
+  estimatedCost: string
+  tokensPerSecond: string
+  contextWindow: string
+  remainingCapacity: string
+  savingsCompaction: string
+  turnHistory: string
+  inspectDetails: string
+  collapseReasoning: string
+  expandReasoning: string
+  burnRate: string
+  riskLow: string
+  riskModerate: string
+  riskCritical: string
 }

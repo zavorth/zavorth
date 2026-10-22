@@ -74,6 +74,7 @@ import { useRuntimeMessageRepository } from './runtime-repository'
 import { ScrollToBottomButton } from './scroll-to-bottom-button'
 import { useSessionView } from './session-view'
 import { SessionLifecycleBar } from './SessionLifecycleBar'
+import { ReasoningPill } from './ReasoningPill'
 import { SessionActionsMenu } from './sidebar/session-actions-menu'
 import { routedSessionIsLoading, threadLoadingState } from './thread-loading'
 import {
@@ -743,7 +744,7 @@ const ChatViewContent = memo(function ChatViewContent({
           />
           <SessionLifecycleBar
             currentSessionId={activeSessionId || selectedSessionId || undefined}
-            currentTitle={sessions.find(s => s.id === (activeSessionId || selectedSessionId))?.title}
+            currentTitle={sessions.find(s => s.id === (activeSessionId || selectedSessionId))?.title ?? undefined}
             currentModel={currentModel}
             workspaceCwd={currentCwd}
           />
@@ -768,6 +769,9 @@ const ChatViewContent = memo(function ChatViewContent({
           data-slot="composer-bounds"
           {...dropHandlers}
         >
+          <div className="px-4">
+            <ReasoningPill sessionId={activeSessionId || selectedSessionId || undefined} />
+          </div>
           <Thread
             clampToComposer={showChatBar}
             cwd={currentCwd}
