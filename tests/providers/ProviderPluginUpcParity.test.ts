@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PackageManifestAdapterService } from '../../src/services/package-manifests/PackageManifestAdapterService.js';
 import { ZavorthPackageManifestValidator } from '../../src/contracts/package/ZavorthPackageManifestValidator.js';
-import type { ProviderPlugin } from '../../src/domain/providers/infrastructure/plugins/ProviderPlugin.js';
+import type { ProviderPlugin, ProviderPluginDeclaration } from '../../src/domain/providers/infrastructure/plugins/ProviderPlugin.js';
 
 const PLUGINS_DIR = path.resolve(__dirname, '..', '..', 'src', 'domain', 'providers', 'infrastructure', 'plugins');
 
@@ -60,5 +60,32 @@ describe('Provider plugins UPC parity', () => {
     expect(back.baseUrl ?? null).toBe(plugin.manifest.baseUrl ?? null);
     expect(back.authType ?? 'none').toBe(plugin.manifest.authType ?? 'none');
     expect(back.defaultModel ?? null).toBe(plugin.manifest.defaultModel ?? null);
+    expect(back.sandboxProfile ?? null).toBe(plugin.manifest.sandboxProfile ?? null);
+    expect(back.permissions ?? []).toEqual(plugin.manifest.permissions ?? []);
+  });
+
+  it('carries the sandbox profile and the declared capabilities through the roundtrip', () => {
+    const declaration: ProviderPluginDeclaration = {
+      name: 'my-local-api',
+      aliases: ['my-local'],
+      description: 'A provider plugin bound to a local runtime',
+      envVars: ['MY_LOCAL_API_KEY'],
+      baseUrl: 'http://127.0.0.1:11434',
+      authType: 'api_key',
+      defaultModel: 'my-local-model',
+      sandboxProfile: 'local-exec',
+      permissions: [
+        { kind: 'network.local', scope: 'local', reason: 'reaches the runtime', required: true },
+        { kind: 'secret.read', scope: 'local', reason: 'reads its own credential', required: true },
+      ],
+    };
+
+    const upc = PackageManifestAdapterService.fromProviderPluginDeclaration(declaration);
+    expect(upc.permissions).toEqual(declaration.permissions);
+    expect(upc.policy?.sandboxProfile).toBe('local-exec');
+
+    const back = PackageManifestAdapterService.asProviderPlugin(upc);
+    expect(back.sandboxProfile).toBe('local-exec');
+    expect(back.permissions).toEqual(declaration.permissions);
   });
 });

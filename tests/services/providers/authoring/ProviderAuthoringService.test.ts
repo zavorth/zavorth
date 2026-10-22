@@ -323,6 +323,81 @@ describe('ProviderAuthoringService', () => {
     delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
   }, 90_000);
 
+  it('declares the sandbox profile and the capabilities in the drafted manifest', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const service = new ProviderAuthoringService({
+      llmChat: async () => ({ source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' }),
+      approval: makeFakeApprovalPort().port,
+    });
+
+    const drafted = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: path.join(root, 'quirky-api'),
+    });
+
+    const manifest = JSON.parse(fs.readFileSync(drafted.manifestPath, 'utf8')) as {
+      sandboxProfile?: string;
+      permissions?: Array<{ kind: string; scope: string }>;
+    };
+    // The fixture endpoint lives on the loopback interface, so the plugin is
+    // declared as a local runtime instead of a remote API.
+    expect(manifest.sandboxProfile).toBe('local-exec');
+    expect(manifest.permissions?.map((permission) => `${permission.kind}/${permission.scope}`)).toEqual([
+      'network.local/local',
+      'secret.read/local',
+    ]);
+
+    const candidates = service.listAuthoredCandidates({ providersRoot: root });
+    expect(candidates[0]?.sandboxProfile).toBe('local-exec');
+    expect(candidates[0]?.permissions.map((permission) => permission.kind)).toEqual([
+      'network.local',
+      'secret.read',
+    ]);
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
+  it('refuses to publish an artifact whose sandbox declaration is invalid', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const approval = makeFakeApprovalPort();
+    const service = new ProviderAuthoringService({
+      llmChat: async () => ({ source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```' }),
+      approval: approval.port,
+    });
+
+    const drafted = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: path.join(root, 'quirky-api'),
+    });
+    expect(drafted.approvalId).toBeTruthy();
+
+    const manifest = JSON.parse(fs.readFileSync(drafted.manifestPath, 'utf8')) as Record<string, unknown>;
+    manifest['sandboxProfile'] = 'not-a-platform-profile';
+    fs.writeFileSync(drafted.manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
+
+    approval.grant(drafted.approvalId as string);
+    await expect(service.activateAuthoredProvider({
+      providerId: 'quirky-api',
+      approvalId: drafted.approvalId as string,
+      pluginDir: path.join(root, 'quirky-api'),
+    })).rejects.toThrow('sandbox declaration is invalid');
+
+    // Nothing reached the providers root: the artifact stays unpublished.
+    expect(fs.existsSync(path.join(root, 'quirky-api', 'manifest.json'))).toBe(false);
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
   it('verifies the authored plugin in a separate process, not in the runtime process', async () => {
     process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
     const root = makeTempRoot();

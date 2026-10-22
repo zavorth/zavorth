@@ -1,11 +1,18 @@
 /**
- * Built-in provider plugin declaration: catalog metadata (name, aliases,
- * auth, env vars, default model) plus the factory that instantiates the
- * provider client. Disk and seam plugins are described separately.
+ * Provider plugin declaration: the catalog metadata of a provider plugin.
+ *
+ * The sandbox surface reuses the vocabulary the platform already owns for
+ * every package (`ZavorthPackageSandboxProfile` and the package permission
+ * kinds/scopes), so a provider plugin declares its capabilities exactly like
+ * any other package does. No parallel vocabulary is introduced.
  */
 
 import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js';
 import type { ProviderFactoryRuntimeTarget } from '../adapters/ProviderFactory.js';
+import type {
+  ZavorthPackagePermission,
+  ZavorthPackageSandboxProfile,
+} from '../../../ecosystem/application/contracts/ZavorthPackageManifest.js';
 
 export interface ProviderPluginDeclaration {
   name: string;
@@ -20,6 +27,14 @@ export interface ProviderPluginDeclaration {
   baseUrl?: string;
   authType?: 'api_key' | 'oauth' | 'aws_credentials' | 'none';
   defaultModel?: string;
+  /**
+   * The sandbox profile the plugin asks to run under. The platform resolves
+   * the runtime from the profile and the available backends; the plugin never
+   * names a runtime.
+   */
+  sandboxProfile?: ZavorthPackageSandboxProfile;
+  /** The capabilities the plugin declares. */
+  permissions?: ZavorthPackagePermission[];
 }
 
 export type ProviderPluginFactory = (target: ProviderFactoryRuntimeTarget) => ILlmProvider;

@@ -6,10 +6,18 @@
  * the filesystem, child processes, raw sockets, dynamic evaluation — is
  * refused before the code is ever compiled or loaded.
  *
+ * On top of that refusal, the policy checks the source against the
+ * capabilities the manifest declares: a plugin that reaches for the network
+ * or for the environment without declaring the matching permission is
+ * refused. The declaration is therefore the specification of the plugin, and
+ * the gate is what keeps the code inside it.
+ *
  * The verdict is fail-closed: an unknown or suspicious construct is a
  * violation, never a warning. The authoring loop feeds the violations back to
  * the agent, so a refusal is a repairable instruction rather than a dead end.
  */
+
+import type { ZavorthPackagePermissionKind } from '../../../ecosystem/application/contracts/ZavorthPackageManifest.js';
 
 /** Modules an authored provider plugin has no reason to touch. */
 const FORBIDDEN_MODULE_PATTERN =
@@ -28,9 +36,31 @@ const FORBIDDEN_PROCESS_PATTERN = /\bprocess\s*\.\s*(?:exit|kill|kill\s*\(|abort
 /** Direct environment tampering: the credential fallback must stay read-only. */
 const FORBIDDEN_ENV_WRITE_PATTERN = /\bprocess\s*\.\s*env\s*(?:\.|\[\s*['"][^'"]+['"]\s*\]\s*=)\s*[^=]/g;
 
+/** The ways an authored plugin can reach the network. */
+const NETWORK_USAGE_PATTERN =
+  /\bfetch\s*\(|\baxios\b|\bXMLHttpRequest\b|\bhttps?\s*\.\s*(?:request|get)\s*\(|\bnew\s+WebSocket\b|\bnet\s*\.\s*connect\s*\(|\bundici\b/g;
+
+/** The ways an authored plugin can read the environment (its credential). */
+const ENVIRONMENT_READ_PATTERN = /\bprocess\s*\.\s*env\b/g;
+
+/** The permission kinds that cover network access. */
+const NETWORK_PERMISSION_KINDS: ReadonlySet<ZavorthPackagePermissionKind> = new Set([
+  'network.http',
+  'network.websocket',
+  'network.external',
+  'network.local',
+]);
+
 export type ProviderAuthoringSourceVerdict =
   | { allowed: true }
   | { allowed: false; violations: string[] };
+
+/**
+ * The capabilities the manifest declares for the plugin under review.
+ */
+export type ProviderAuthoringDeclaredCapabilities = {
+  permissions: ReadonlyArray<{ kind: ZavorthPackagePermissionKind }>;
+};
 
 /**
  * Removes comments so the scan looks at code only. String literals are kept:
@@ -54,8 +84,16 @@ function collectMatches(source: string, pattern: RegExp): string[] {
 
 /**
  * Inspects an authored provider source against the capability policy.
+ *
+ * The source is checked against the capabilities the manifest declares: what
+ * the code does has to be covered by what the manifest asked for. The
+ * declaration is mandatory, so a source is never reviewed without the
+ * contract it has to respect.
  */
-export function inspectAuthoredProviderSource(source: string): ProviderAuthoringSourceVerdict {
+export function inspectAuthoredProviderSource(
+  source: string,
+  declared: ProviderAuthoringDeclaredCapabilities,
+): ProviderAuthoringSourceVerdict {
   const code = stripComments(String(source || ''));
   if (code.trim().length === 0) {
     return { allowed: false, violations: ['The authored source is empty.'] };
@@ -72,5 +110,37 @@ export function inspectAuthoredProviderSource(source: string): ProviderAuthoring
       .map((match) => `Writes to the environment (${match}); the credential fallback is read-only.`),
   ];
 
+  violations.push(...collectUndeclaredCapabilityViolations(code, declared));
+
   return violations.length > 0 ? { allowed: false, violations } : { allowed: true };
+}
+
+/**
+ * Compares the capabilities the code exercises with the capabilities the
+ * manifest declares. A capability the code uses but the manifest never asked
+ * for is a violation: the manifest is the contract the reviewer approves.
+ */
+function collectUndeclaredCapabilityViolations(
+  code: string,
+  declared: ProviderAuthoringDeclaredCapabilities,
+): string[] {
+  const declaredKinds = new Set(declared.permissions.map((permission) => permission.kind));
+  const violations: string[] = [];
+
+  const networkUse = collectMatches(code, NETWORK_USAGE_PATTERN);
+  if (networkUse.length > 0 && !Array.from(NETWORK_PERMISSION_KINDS).some((kind) => declaredKinds.has(kind))) {
+    violations.push(
+      `Reaches the network (${networkUse.join(', ')}) but the manifest declares no network permission ` +
+        `(network.http or network.local); the plugin must declare the capability it needs.`,
+    );
+  }
+
+  if (collectMatches(code, ENVIRONMENT_READ_PATTERN).length > 0 && !declaredKinds.has('secret.read')) {
+    violations.push(
+      'Reads the environment but the manifest declares no secret.read permission; ' +
+        'a plugin may only read the environment when it declares the credential capability.',
+    );
+  }
+
+  return violations;
 }

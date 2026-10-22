@@ -19,6 +19,10 @@
 
 import type { ILlmProvider } from '../../domain/ports/ILanguageModelProvider.js';
 import type { ProviderProtocol, ToolCallingMode } from '../../../../contracts/runtime/model/index.js';
+import type {
+  ZavorthPackagePermission,
+  ZavorthPackageSandboxProfile,
+} from '../../../ecosystem/application/contracts/ZavorthPackageManifest.js';
 import { ProviderFactory } from '../adapters/ProviderFactory.js';
 
 export type ProviderPluginCapabilities = {
@@ -57,6 +61,13 @@ export type ProviderPluginMetadata = {
   toolCalling?: ToolCallingMode;
   /** Streaming reach override: 'native' or 'unsupported'. */
   streamingMode?: 'native' | 'unsupported';
+  /**
+   * The sandbox profile the plugin declares. The platform resolves the
+   * runtime from it; the plugin never names a backend.
+   */
+  sandboxProfile?: ZavorthPackageSandboxProfile | null;
+  /** The capabilities the plugin declares. */
+  permissions?: ZavorthPackagePermission[];
 };
 
 export type ProviderPluginContext = {

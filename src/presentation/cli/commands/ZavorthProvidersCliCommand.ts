@@ -265,7 +265,12 @@ export async function handleZavorthProvidersCliCommand(params: {
         const lines = candidates.map((candidate) => {
           const state = candidate.published ? 'published' : 'awaiting decision';
           const rollback = candidate.rollbackAvailable ? ', rollback available' : '';
-          return ` ${TerminalTheme.symbols.dot} ${candidate.providerId}: ${candidate.baseUrl || 'no base url'} [${state}${rollback}]`;
+          const profile = ` sandbox=${candidate.sandboxProfile ?? 'undeclared'}`;
+          const capabilities = candidate.permissions.length > 0
+            ? ` perms=${candidate.permissions.map((permission) => `${permission.kind}/${permission.scope}`).join(',')}`
+            : ' perms=none';
+          return ` ${TerminalTheme.symbols.dot} ${candidate.providerId}: ${candidate.baseUrl || 'no base url'} `
+            + `[${state}${rollback}]${profile}${capabilities}`;
         });
         writer.line(lines.join('\n'));
         return { ok: true, handled: true, output: lines, error: null };
@@ -419,6 +424,15 @@ export async function handleZavorthProvidersCliCommand(params: {
         harnessPassedCount: outcome.harnessReport?.passedCount ?? null,
         harnessFailedCount: outcome.harnessReport?.failedCount ?? null,
         candidateDir: outcome.candidateDir,
+        profile: outcome.profile
+          ? {
+              sandboxProfile: outcome.profile.sandboxProfile,
+              permissions: outcome.profile.permissions.map((permission) => ({
+                kind: permission.kind,
+                scope: permission.scope,
+              })),
+            }
+          : null,
         channel: 'cli',
       });
       if (cardSpec) {

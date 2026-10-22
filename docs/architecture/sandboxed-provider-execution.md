@@ -1,6 +1,8 @@
 # Sandboxed provider execution — decision record and plan
 
-Status: **proposed** (nothing implemented yet; phase 1 is the first commit).
+Status: **phase 1 implemented** (the manifest declares the sandbox profile and
+the capabilities; they are validated at publication and surfaced in the
+status). Phases 2–4 are still proposed.
 Scope: how a third-party or agent-authored provider plugin executes, given the
 platform already owns sandboxes, effects, posture and approvals.
 
@@ -66,10 +68,17 @@ isolation requirement and the capability profile declared by the plugin, the
 runtime chosen by the platform, and the approval produced by the platform's own
 posture machinery.
 
-- The plugin manifest declares the **isolation requirement** (the platform's
-  `ExecutionIsolationRequirement`: `none` / `container` / `microvm`, absent =
-  unknown = fail closed) and the **capability profile** (`network-only` by
-  default) with the egress targets it needs.
+- The plugin manifest declares the **sandbox profile**
+  (`ZAVORTH_PACKAGE_SANDBOX_PROFILES`: `metadata-only` / `restricted` /
+  `networked` / `local-exec`) and the **capabilities** it needs (the package
+  permission kinds and scopes). It is the platform's package vocabulary, not a
+  new one.
+- The **isolation requirement** (`ExecutionIsolationRequirement`: `none` /
+  `container` / `microvm`) is the executor's vocabulary and is **derived by the
+  platform** from the declared profile when the runtime is chosen (phase 3).
+  The manifest carries one declaration; the platform owns the mapping. Two
+  isolation vocabularies in one manifest would be exactly the collision this
+  plan avoids.
 - The profile is validated at publication (the capability gate becomes the
   profile's specification) and enforced at runtime by the executor.
 - The runtime is chosen by `ZavorthSandboxLifecycleManager` with `auto`: the
@@ -111,7 +120,7 @@ posture machinery.
 
 | Decision | Cost |
 |---|---|
-| Profile and isolation requirement in the manifest | Low. Two manifest fields; advisory until an executor enforces them. |
+| The sandbox profile and the capabilities in the manifest | Low. Two manifest fields, in the platform's package vocabulary; advisory until an executor enforces them. |
 | `ProviderSandboxPort` | Low. One port; the in-process adapter is the previous behaviour. |
 | The plugin as a command with a stdio protocol | Medium. The proxy form stays available; reverting is one adapter swap, but the authored plugins keep the proxy shape. |
 | The runtime chosen by the lifecycle manager (`auto`) | Low. The runtime id is the platform's head; a provider can pin it. |
@@ -121,28 +130,63 @@ posture machinery.
 
 ## 2. The capability profile
 
-Declared by the plugin (the authoring agent writes it from the documentation),
-validated at publication, enforced at runtime.
+Declared by the plugin, validated at publication, enforced at runtime.
+
+The profile is **not a new vocabulary**. It is the platform's own *package*
+vocabulary, which already describes what a package may touch and how it runs:
+
+| Field | Vocabulary | Values |
+|---|---|---|
+| `sandboxProfile` | `ZAVORTH_PACKAGE_SANDBOX_PROFILES` | `metadata-only`, `restricted`, `networked`, `local-exec` |
+| `permissions[].kind` | `ZAVORTH_PACKAGE_PERMISSION_KINDS` | `network.http`, `network.local`, `network.external`, `secret.read`, `filesystem.read`, … |
+| `permissions[].scope` | `ZAVORTH_PACKAGE_PERMISSION_SCOPES` | `none`, `local`, `workspace`, `external`, `system` |
+
+The manifest of a provider plugin therefore reads like the manifest of any
+other package — the same fields, the same kinds, the same scopes:
 
 ```json
 {
   "id": "my-api",
-  "sandbox": {
-    "profile": "network-only",
-    "egress": ["api.example.com"],
-    "allowLoopback": false
-  }
+  "sandboxProfile": "networked",
+  "permissions": [
+    { "kind": "network.http", "scope": "external", "reason": "reaches the model endpoint", "required": true },
+    { "kind": "secret.read", "scope": "external", "reason": "reads its own credential", "required": true }
+  ]
 }
 ```
 
-| Profile | Allowed | Typical provider |
-|---|---|---|
-| `network-only` (default) | HTTPS egress to the declared hosts; no disk, no processes, no local network | a hosted API |
-| `network-and-files` | the above plus reads inside a declared directory | a provider that loads a local model file |
-| `trusted` | runs in-process, as today | a first-party or explicitly trusted plugin |
+### The derivation is agnostic to the kind of model
 
-The profile is not a new concept: it is the same vocabulary the platform
-already uses for actions, expressed for a long-lived plugin.
+The authoring flow derives the profile from **what the plugin needs** (one
+endpoint, one credential), not from what kind of model it talks to. A hosted
+API, a local runtime, a private cluster and a provider that does not exist yet
+all resolve to the same shape:
+
+| Endpoint | Profile | Permissions |
+|---|---|---|
+| `https://api.example.com` (hosted API) | `networked` | `network.http/external`, `secret.read/external` |
+| `http://127.0.0.1:11434` (local runtime) | `local-exec` | `network.local/local`, `secret.read/local` |
+| `http://10.0.0.5:8000` (private cluster) | `local-exec` | `network.local/local`, `secret.read/local` |
+| `https://api.brand-new-model.dev` (a kind that does not exist yet) | `networked` | `network.http/external`, `secret.read/external` |
+
+The local case is therefore expressible, not a special case: `network.local` is
+a platform permission, and a local runtime is declared as one. The plugin never
+names a runtime — the platform resolves the runtime from the profile and the
+available backends (phase 3).
+
+### The gate is the profile's specification
+
+The capability gate checks the source against the declaration: a plugin that
+reaches the network without a declared network permission, or that reads the
+environment without a declared `secret.read`, is refused before it is compiled
+or loaded. The declaration is what the reviewer approves, and the code has to
+stay inside it.
+
+The profile is validated at publication (Zod, on the bytes that get promoted)
+and surfaced in the status: `zavorth providers author list` shows the profile
+and the declared capabilities of every candidate, and the approval card shows
+them to the operator who decides the publication — the decision is about the
+code *and* about what the plugin is allowed to touch.
 
 ---
 
@@ -215,12 +259,12 @@ narrower box making `allow` the common case.
 
 Each phase is one commit, independently reversible, with its own test strategy.
 
-| Phase | What | Tests | Risk |
-|---|---|---|---|
-| 1 | The manifest declares the **isolation requirement** and the **capability profile**; both are validated at publication (Zod) and surfaced in the status. The capability gate becomes the profile's specification. | unit: profile validation, manifest round-trip, publication rejects a profile the source violates | low — no runtime change |
-| 2 | The plugin becomes a **command with a stdio protocol**, executed through `ExecutionRequest` / `ExecutionResult` (`SupervisedProcessExecution` first, then the container adapter). The provider domain talks to it through `ProviderSandboxPort`. | contract: the same provider answers identically in-process and supervised; the streaming events arrive in order; a plugin that crashes surfaces as a failed call, not a broken runtime | medium — the plugin contract gains the proxy form; the latency must be measured here |
-| 3 | The **lifecycle manager** owns the runtime: the plan selects it (`auto`), produces the approval and the notices; the profile maps to the effect and the risk, so a narrow profile resolves `allow` and the standing grant makes it durable. | contract: a narrow profile resolves `allow` with no prompt; an out-of-profile one resolves `requires_approval`; a granted standing grant removes the prompt | low |
-| 4 (on demand) | The `gvisor` / `firecracker` adapters for the `microvm` requirement | contract: the same port, the same behaviour, a different executor | high — credential injection and egress per adapter |
+| Phase | Status | What | Tests | Risk |
+|---|---|---|---|---|
+| 1 | **done** | The manifest declares the **sandbox profile** and the **capabilities** (the platform's package vocabulary); both are validated at publication (Zod, on the promoted bytes) and surfaced in the status. The capability gate becomes the profile's specification: the source has to stay inside the declaration. | unit: profile derivation (hosted / local / private / unknown kind), the gate refusing an undeclared capability, the manifest round-trip through the package adapter, the publication refusing an invalid declaration | low — no runtime change |
+| 2 | proposed | The plugin becomes a **command with a stdio protocol**, executed through `ExecutionRequest` / `ExecutionResult` (`SupervisedProcessExecution` first, then the container adapter). The provider domain talks to it through `ProviderSandboxPort`. | contract: the same provider answers identically in-process and supervised; the streaming events arrive in order; a plugin that crashes surfaces as a failed call, not a broken runtime | medium — the plugin contract gains the proxy form; the latency must be measured here |
+| 3 | proposed | The **lifecycle manager** owns the runtime: the plan selects it (`auto`), produces the approval and the notices; the profile maps to the effect and the risk, so a narrow profile resolves `allow` and the standing grant makes it durable. | contract: a narrow profile resolves `allow` with no prompt; an out-of-profile one resolves `requires_approval`; a granted standing grant removes the prompt | low |
+| 4 (on demand) | proposed | The `gvisor` / `firecracker` adapters for the `microvm` requirement | contract: the same port, the same behaviour, a different executor | high — credential injection and egress per adapter |
 
 Phase 2 carries the one unknown that must be measured, not assumed: **the
 latency of the extra hop**, for a plain call and for a streamed response. If
@@ -235,8 +279,12 @@ and the container is offered only to the plugins that need a real box.
 - The latency of the extra hop is **not measured yet**. Everything above says
   "measure it" on purpose: a number here would be a guess.
 - A sandboxed provider cannot read a file the profile does not declare, and
-  cannot reach `127.0.0.1` unless the profile allows loopback. That is the
-  point, but it is a behaviour change for local providers.
+  cannot reach `127.0.0.1` unless the profile declares `network.local`. The
+  local case is expressible (`local-exec` + `network.local/local`), but until
+  phase 3 an executor enforces it, the declaration is still advisory.
+- Phase 1 is a **declaration, not an enforcement**: the gate checks the source
+  statically (no privileged module, no undeclared capability), and the runtime
+  still runs the plugin in-process. The enforcement is phase 2/3.
 - The credential moves from "the plugin reads an environment variable" to "the
   platform hands it to the sandbox". The plugin can no longer read it at
   leisure; it receives it per call. The supervised execution contract carries
@@ -251,6 +299,10 @@ and the container is offered only to the plugins that need a real box.
   execution still goes through the supervised adapters, and the plan's actions
   (`start_runtime`, `execute_in_sandbox`, `cleanup_owned_resources`) are what
   the caller follows.
+- The platform still carries **parallel vocabularies** for the same axes (four
+  risk ladders, three backend lists, two side-effect models). Phase 1 did not
+  add a fifth: the capability profile reuses the package vocabulary. The
+  remaining duplication is real and is not resolved by this plan.
 
 ---
 

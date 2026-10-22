@@ -58,7 +58,7 @@ async function runJob(jobPath: string): Promise<void> {
   try {
     const requireModule = createRequire(path.join(process.cwd(), 'package.json'));
     const moduleNamespace = requireModule(job.pluginPath) as {
-      providerPlugin?: { create?: (target: unknown) => unknown };
+      providerPlugin?: { create?: (target: unknown) => unknown; manifest?: unknown };
     };
     const create = moduleNamespace.providerPlugin?.create;
     if (typeof create !== 'function') {

@@ -9,6 +9,7 @@ const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'));
 import { ProviderRegistry } from '../adapters/ProviderRegistry.js';
 import type { ProviderPlugin, ProviderPluginFactory } from './ProviderPlugin.js';
 import { ProviderPluginSeam } from '../plugin/ProviderPluginSeam.js';
+import { providerPluginSandboxSchema } from '../plugin/ProviderPluginManifestSchema.js';
 import { PackageManifestAdapterService } from '../../../../services/package-manifests/PackageManifestAdapterService.js';
 import type { ZavorthPackageManifest } from '../../../../contracts/package/ZavorthPackageManifest.js';
 import { toProviderProtocol } from '../../../../contracts/runtime/model/index.js';
@@ -188,6 +189,18 @@ async function loadDiskProviderPlugins(
           },
         });
 
+        // The sandbox declaration is optional for a plugin that does not carry
+        // one, but a plugin that declares one has to declare it in the
+        // platform's vocabulary: an invalid declaration fails the load.
+        const declaresSandbox =
+          manifestRaw.sandboxProfile !== undefined || manifestRaw.permissions !== undefined;
+        const sandbox = declaresSandbox
+          ? providerPluginSandboxSchema.parse({
+              sandboxProfile: manifestRaw.sandboxProfile,
+              permissions: manifestRaw.permissions,
+            })
+          : null;
+
         // Also register into in-memory ProviderRegistry
         registerPlugin({
           manifest: {
@@ -196,6 +209,9 @@ async function loadDiskProviderPlugins(
             description: String(manifestRaw.description || ''),
             baseUrl: baseUrl || undefined,
             defaultModel,
+            ...(sandbox
+              ? { sandboxProfile: sandbox.sandboxProfile, permissions: sandbox.permissions }
+              : {}),
           },
           create: (target) => {
             return ProviderPluginSeam.get(providerId)!.createProvider({

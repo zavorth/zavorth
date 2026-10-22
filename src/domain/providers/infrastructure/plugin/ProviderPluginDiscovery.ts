@@ -11,6 +11,10 @@ import {
   type ProviderPluginContext,
 } from './ProviderPluginSeam.js';
 import { toProviderProtocol } from '../../../../contracts/runtime/model/index.js';
+import {
+  providerPluginPermissionSchema,
+  providerPluginSandboxProfileSchema,
+} from './ProviderPluginManifestSchema.js';
 
 const manifestSchema = z.object({
   id: z.string().trim().min(1).optional(),
@@ -23,6 +27,8 @@ const manifestSchema = z.object({
   main: z.string().trim().min(1).optional(),
   aliases: z.array(z.string()).optional(),
   description: z.string().optional(),
+  sandboxProfile: providerPluginSandboxProfileSchema.optional(),
+  permissions: z.array(providerPluginPermissionSchema).optional(),
   capabilities: z
     .object({
       chat: z.boolean().optional(),
@@ -135,6 +141,8 @@ function toSeamPlugin(
       capabilities: manifest.capabilities,
       toolCalling: manifest.toolCalling,
       streamingMode: manifest.streamingMode,
+      ...(manifest.sandboxProfile ? { sandboxProfile: manifest.sandboxProfile } : {}),
+      ...(manifest.permissions && manifest.permissions.length > 0 ? { permissions: manifest.permissions } : {}),
     },
     createProvider,
     ...(isAvailable ? { isAvailable } : {}),

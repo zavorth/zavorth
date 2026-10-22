@@ -95,6 +95,8 @@ export class ProviderAuthorTool implements IZavorthTool {
           harnessPassed: outcome.harnessReport?.allPassed ?? false,
           harnessPassedCount: outcome.harnessReport?.passedCount ?? 0,
           candidateDir: outcome.candidateDir,
+          sandboxProfile: outcome.profile?.sandboxProfile ?? null,
+          permissions: outcome.profile?.permissions.map((permission) => `${permission.kind}/${permission.scope}`) ?? [],
         },
       };
     } catch (error: unknown) {

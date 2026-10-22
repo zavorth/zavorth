@@ -20,6 +20,11 @@ export type ProviderAuthoringApprovalCardInput = {
   harnessFailedCount?: number | null;
   /** Path of the drafted artifact awaiting the decision. */
   candidateDir?: string | null;
+  /** The sandbox profile and the capabilities the candidate declares. */
+  profile?: {
+    sandboxProfile: string;
+    permissions: Array<{ kind: string; scope: string }>;
+  } | null;
   channel?: string | null;
   locale?: string | null;
 };
@@ -41,6 +46,17 @@ export function buildProviderAuthoringApprovalCardSpec(
   if (input.candidateDir) {
     lines.push({ kind: 'raw', text: `Drafted artifact: ${input.candidateDir}` });
   }
+  if (input.profile) {
+    // The operator approves the capabilities, not only the code: the sandbox
+    // profile and the declared permissions are part of the decision.
+    const capabilities = input.profile.permissions
+      .map((permission) => `${permission.kind}/${permission.scope}`)
+      .join(', ');
+    lines.push({
+      kind: 'raw',
+      text: `Sandbox profile: ${input.profile.sandboxProfile}. Capabilities: ${capabilities || 'none'}.`,
+    });
+  }
 
   return {
     subject: `provider/author/${providerId}`,
@@ -55,6 +71,8 @@ export function buildProviderAuthoringApprovalCardSpec(
       harnessPassedCount: input.harnessPassedCount ?? null,
       harnessFailedCount: input.harnessFailedCount ?? null,
       candidateDir: input.candidateDir ?? null,
+      sandboxProfile: input.profile?.sandboxProfile ?? null,
+      permissions: input.profile?.permissions.map((permission) => `${permission.kind}/${permission.scope}`) ?? [],
     },
   };
 }

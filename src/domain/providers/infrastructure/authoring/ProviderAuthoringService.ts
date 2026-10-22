@@ -29,7 +29,13 @@ import type { ChatMessage } from '../../../../providers/ILlmProvider.js';
 import { type UniversalContractHarnessReport } from '../../../../providers/harness/UniversalProviderContractHarness.js';
 import { loadDiskProviderPlugins } from '../../../../providers/plugins/PluginLoader.js';
 import { ProviderCredentialResolver } from '../../application/services/ProviderCredentialResolver.js';
+import type {
+  ZavorthPackagePermission,
+  ZavorthPackageSandboxProfile,
+} from '../../../ecosystem/application/contracts/ZavorthPackageManifest.js';
 import { inspectAuthoredProviderSource } from './ProviderAuthoringSourcePolicy.js';
+import { deriveProviderPluginProfile, type ProviderPluginProfile } from './ProviderAuthoringProfile.js';
+import { providerPluginSandboxSchema } from '../plugin/ProviderPluginManifestSchema.js';
 import { ProviderAuthoringPublicationLock } from './ProviderAuthoringPublicationLock.js';
 import { validatePluginEntrypointPath } from '../../../security/PluginEntrypointSecurity.js';
 import { logger } from '../../../../logger.js';
@@ -130,6 +136,10 @@ export interface ProviderAuthoringCandidate {
   published: boolean;
   /** An archived version exists, so the change can be rolled back. */
   rollbackAvailable: boolean;
+  /** The sandbox profile the draft asks to run under. */
+  sandboxProfile: ZavorthPackageSandboxProfile | null;
+  /** The capabilities the draft declares. */
+  permissions: ZavorthPackagePermission[];
 }
 
 export interface ProviderAuthoringResult {
@@ -145,6 +155,8 @@ export interface ProviderAuthoringResult {
   harnessReport: UniversalContractHarnessReport | null;
   /** Decision window that authorizes the activation, when one was opened. */
   approvalId?: string;
+  /** The sandbox profile and the capabilities the drafted plugin declares. */
+  profile?: ProviderPluginProfile | null;
   message: string;
 }
 
@@ -234,6 +246,17 @@ export class ProviderAuthoringService {
     }
     const brief: ProviderAuthoringBrief = briefParse.data;
 
+    // The declared capability of the plugin under construction. It is derived
+    // from what the plugin needs (one endpoint, one credential) and not from
+    // the kind of model it talks to, so a local runtime, a private cluster and
+    // a hosted API all resolve to the same shape.
+    const requestedProfile = deriveProviderPluginProfile({
+      baseUrl: input.baseUrl,
+      authType: 'api_key',
+      envVars: [apiKeyEnv],
+      ...(secretRef ? { secretRef } : {}),
+    });
+
     const pluginDir = input.targetDir
       ? path.resolve(input.targetDir)
       : path.join(defaultProvidersRoot(), providerId);
@@ -278,9 +301,12 @@ export class ProviderAuthoringService {
 
       // Capability gate before anything is compiled or loaded: the authored
       // code must not reach for the filesystem, child processes or dynamic
-      // evaluation. The violations go back to the agent so it can repair the
-      // source instead of failing blind.
-      const sourceVerdict = inspectAuthoredProviderSource(source);
+      // evaluation, and what it does reach for must be covered by the
+      // capabilities the manifest declares. The violations go back to the
+      // agent so it can repair the source instead of failing blind.
+      const sourceVerdict = inspectAuthoredProviderSource(source, {
+        permissions: requestedProfile.permissions,
+      });
       if (!sourceVerdict.allowed) {
         history.push({
           iteration,
@@ -333,6 +359,7 @@ export class ProviderAuthoringService {
         manifest: workerOutcome.manifest,
         apiKeyEnv,
         secretRef,
+        requestedBaseUrl: input.baseUrl,
         docsHash,
         history,
         report,
@@ -374,13 +401,23 @@ export class ProviderAuthoringService {
       if (!fs.existsSync(manifestPath)) {
         continue;
       }
-      let manifest: { baseUrl?: unknown; defaultModel?: unknown; secretRef?: unknown };
+      let manifest: {
+        baseUrl?: unknown;
+        defaultModel?: unknown;
+        secretRef?: unknown;
+        sandboxProfile?: unknown;
+        permissions?: unknown;
+      };
       try {
         manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as typeof manifest;
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         throw new Error(`Provider candidate "${providerId}" has an unreadable manifest: ${message}`);
       }
+      const sandbox = providerPluginSandboxSchema.safeParse({
+        sandboxProfile: manifest.sandboxProfile,
+        permissions: manifest.permissions,
+      });
       candidates.push({
         providerId,
         candidateDir,
@@ -389,6 +426,8 @@ export class ProviderAuthoringService {
         hasCredentialReference: Boolean(manifest.secretRef),
         published: fs.existsSync(path.join(providersRoot, providerId, 'manifest.json')),
         rollbackAvailable: fs.existsSync(path.join(authoringRoot, providerId, 'previous', 'manifest.json')),
+        sandboxProfile: sandbox.success ? sandbox.data.sandboxProfile : null,
+        permissions: sandbox.success ? sandbox.data.permissions : [],
       });
     }
     return candidates.sort((a, b) => a.providerId.localeCompare(b.providerId));
@@ -456,6 +495,12 @@ export class ProviderAuthoringService {
         for (const entry of fs.readdirSync(candidateDir)) {
           fs.cpSync(path.join(candidateDir, entry), path.join(stagingDir, entry), { recursive: true });
         }
+
+        // The staged bytes are the ones that get promoted, so the sandbox
+        // declaration is validated on the staged manifest: an artifact that
+        // declares an unknown profile or an unknown permission never reaches
+        // the providers root.
+        this.assertSandboxDeclaration(providerId, path.join(stagingDir, 'manifest.json'));
 
         // 2. Archive the current version with a rename: the live directory
         //    disappears in one atomic step.
@@ -755,6 +800,36 @@ export class ProviderAuthoringService {
    * approval decision window. Nothing is published here: the candidate waits
    * for an operator decision, and `activateAuthoredProvider` publishes it.
    */
+  /**
+   * Refuses an artifact whose sandbox declaration does not hold the platform
+   * vocabulary. The publication fails closed: the plugin stays unpublished
+   * instead of being loaded with a half-understood capability set.
+   */
+  private assertSandboxDeclaration(providerId: string, manifestPath: string): void {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as unknown;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        `Provider "${providerId}" cannot be activated: the manifest is unreadable (${message}).`,
+      );
+    }
+    const record = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+    const parsed = providerPluginSandboxSchema.safeParse({
+      sandboxProfile: record['sandboxProfile'],
+      permissions: record['permissions'],
+    });
+    if (!parsed.success) {
+      const issues = parsed.error.issues
+        .map((issue) => `${issue.path.join('.') || 'manifest'}: ${issue.message}`)
+        .join('; ');
+      throw new Error(
+        `Provider "${providerId}" cannot be activated: the sandbox declaration is invalid (${issues}).`,
+      );
+    }
+  }
+
   private draft(args: {
     providerId: string;
     label?: string;
@@ -764,6 +839,7 @@ export class ProviderAuthoringService {
     manifest: Record<string, unknown>;
     apiKeyEnv: string;
     secretRef?: string;
+    requestedBaseUrl?: string;
     docsHash: string | null;
     history: ProviderAuthoringIterationLog[];
     report: UniversalContractHarnessReport;
@@ -773,6 +849,18 @@ export class ProviderAuthoringService {
     fs.rmSync(candidateDir, { recursive: true, force: true });
     fs.mkdirSync(candidateDir, { recursive: true });
 
+    // The manifest is the declaration the reviewer approves: it carries the
+    // sandbox profile and the capabilities the plugin asked for, derived from
+    // the endpoint the plugin actually calls.
+    const effectiveBaseUrl =
+      typeof args.manifest.baseUrl === 'string' ? args.manifest.baseUrl : args.requestedBaseUrl;
+    const profile = deriveProviderPluginProfile({
+      baseUrl: effectiveBaseUrl,
+      authType: 'api_key',
+      envVars: [args.apiKeyEnv],
+      ...(args.secretRef ? { secretRef: args.secretRef } : {}),
+    });
+
     const manifestContent = {
       id: args.providerId,
       label: args.label ?? args.providerId,
@@ -781,6 +869,8 @@ export class ProviderAuthoringService {
       baseUrl: typeof args.manifest.baseUrl === 'string' ? args.manifest.baseUrl : undefined,
       defaultModel: typeof args.manifest.defaultModel === 'string' ? args.manifest.defaultModel : undefined,
       authType: 'api_key',
+      sandboxProfile: profile.sandboxProfile,
+      permissions: profile.permissions,
       main: 'index.cjs',
     };
     const manifestPath = path.join(candidateDir, 'manifest.json');
@@ -822,6 +912,7 @@ export class ProviderAuthoringService {
       entrypointPath,
       registered: false,
       harnessReport: args.report,
+      profile,
       ...(approvalId ? { approvalId } : {}),
       message: approvalId
         ? `Provider "${args.providerId}" drafted and verified (harness ${args.report.passedCount} checks passed). ` +

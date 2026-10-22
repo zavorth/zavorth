@@ -265,10 +265,19 @@ export class PackageManifestAdapterService {
       },
       compatibility: null,
       capabilities: [],
-      permissions: [],
+      permissions: [...(manifest.permissions ?? [])],
       entrypoint: null,
       lifecycle: null,
-      policy: null,
+      policy: manifest.sandboxProfile
+        ? {
+            defaultTrust: 'review',
+            requiresApproval: true,
+            allowNetworkByDefault: false,
+            allowFilesystemWriteByDefault: false,
+            allowProcessSpawnByDefault: false,
+            sandboxProfile: manifest.sandboxProfile,
+          }
+        : null,
       settingsSchema: null,
       governance: null,
       activation: null,
@@ -355,6 +364,8 @@ export class PackageManifestAdapterService {
       baseUrl: manifest.provider?.baseUrl ?? undefined,
       authType: manifest.provider?.authType ?? 'none',
       defaultModel: manifest.provider?.defaultModel ?? undefined,
+      ...(manifest.policy?.sandboxProfile ? { sandboxProfile: manifest.policy.sandboxProfile } : {}),
+      permissions: [...(manifest.permissions ?? [])],
     };
   }
 }
