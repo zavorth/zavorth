@@ -1,3 +1,4 @@
+import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
 import type { ZavorthSetupStudioSnapshot } from './ZavorthSetupStudioSchema.js';
 import {
   renderZavorthOnboardingBrandLine,
@@ -7,43 +8,67 @@ import {
 
 export function renderExistingConfigPanel(snapshot: ZavorthSetupStudioSnapshot): string {
   return [
-    `Workspace: ${snapshot.projectRoot}`,
-    `Home: ${snapshot.home.root} (${snapshot.home.source}${snapshot.home.isolated ? ', isolated' : ', compat'})`,
-    `Gateway: ${snapshot.gateway.installed ? 'local detected' : 'not installed'} via loopback`,
-    `Profile: ${snapshot.existingConfig.profileExists ? 'detected' : 'not found'}`,
-    `.env: ${snapshot.existingConfig.envExists ? 'detected' : 'not found'}`,
-    `Provider: ${snapshot.existingConfig.configuredProvider || 'not configured'}`,
-    `Channels: ${snapshot.existingConfig.configuredChannels.join(', ') || 'none'}`,
+    setupStudioCopy('setupStudio.wizard.panel.existingConfig.workspace', { value: snapshot.projectRoot }),
+    setupStudioCopy('setupStudio.wizard.panel.existingConfig.home', {
+      root: snapshot.home.root,
+      source: snapshot.home.source,
+      mode: snapshot.home.isolated
+        ? setupStudioCopy('setupStudio.snapshot.isolatedMode')
+        : setupStudioCopy('setupStudio.snapshot.compatMode'),
+    }),
+    setupStudioCopy('setupStudio.wizard.panel.existingConfig.gateway', {
+      state: snapshot.gateway.installed
+        ? setupStudioCopy('setupStudio.wizard.panel.existingConfig.localDetected')
+        : setupStudioCopy('setupStudio.wizard.panel.existingConfig.notInstalled'),
+    }),
+    setupStudioCopy('setupStudio.wizard.panel.existingConfig.profile', {
+      state: snapshot.existingConfig.profileExists
+        ? setupStudioCopy('setupStudio.snapshot.detected')
+        : setupStudioCopy('setupStudio.snapshot.notFound'),
+    }),
+    setupStudioCopy('setupStudio.wizard.panel.existingConfig.env', {
+      file: '.env',
+      state: snapshot.existingConfig.envExists
+        ? setupStudioCopy('setupStudio.snapshot.detected')
+        : setupStudioCopy('setupStudio.snapshot.notFound'),
+    }),
+    setupStudioCopy('setupStudio.wizard.panel.existingConfig.provider', {
+      value: snapshot.existingConfig.configuredProvider || setupStudioCopy('setupStudio.snapshot.notConfigured'),
+    }),
+    setupStudioCopy('setupStudio.wizard.panel.existingConfig.channels', {
+      value: snapshot.existingConfig.configuredChannels.join(', ') || setupStudioCopy('setupStudio.snapshot.none'),
+    }),
   ].join('\n');
 }
 
 export function renderHomeSelectionPanel(home: string | null, previousSource: string): string {
   return [
-    home ? `Selected ZAVORTH_HOME: ${home}`
-      : `Keeping current home mode: ${previousSource}`,
-    'Setup writes the selection only after final confirmation.',
-    'You can switch later with: zavorth home switch --home <path> --apply',
+    home
+      ? setupStudioCopy('setupStudio.wizard.panel.homeSelection.selected', { home })
+      : setupStudioCopy('setupStudio.wizard.panel.homeSelection.keeping', { source: previousSource }),
+    setupStudioCopy('setupStudio.wizard.panel.homeSelection.write'),
+    setupStudioCopy('setupStudio.wizard.panel.homeSelection.switch'),
   ].join('\n');
 }
 
 export function renderSkillGovernanceIntroPanel(): string {
   return [
-    'Casual: fewer prompts for normal personal skill imports.',
-    'Governed: stricter review for teams, legal/compliance, or sensitive workspaces.',
-    'Both modes keep hard blockers active for exfiltration, destructive scripts, unsafe paths and restricted licenses.',
-    'You can switch later with: zavorth skills governance governed --apply',
+    setupStudioCopy('setupStudio.wizard.panel.governanceIntro.casual'),
+    setupStudioCopy('setupStudio.wizard.panel.governanceIntro.governed'),
+    setupStudioCopy('setupStudio.wizard.panel.governanceIntro.both'),
+    setupStudioCopy('setupStudio.wizard.panel.governanceIntro.switch'),
   ].join('\n');
 }
 
 export function renderSkillGovernanceSelectionPanel(mode: string): string {
   return mode === 'governed'
     ? [
-        'Selected: Governed.',
-        'Skill imports will require stricter risk/license review and clearer audit evidence.',
+        setupStudioCopy('setupStudio.wizard.panel.governanceSelection.governed'),
+        setupStudioCopy('setupStudio.wizard.panel.governanceSelection.governedDetail'),
       ].join('\n')
     : [
-        'Selected: Casual.',
-        'Zavorth keeps daily imports smooth, but does not bypass hard security or license blockers.',
+        setupStudioCopy('setupStudio.wizard.panel.governanceSelection.casual'),
+        setupStudioCopy('setupStudio.wizard.panel.governanceSelection.casualDetail'),
       ].join('\n');
 }
 
@@ -60,73 +85,75 @@ export function resolveSetupHomeChoice(projectRoot: string, choice: string, cust
 export function renderModelCheckPanel(providerId: string, needsSecret: boolean, secretKey: string | null, secretProvided: boolean): string {
   if (providerId === 'deferred') {
     return [
-      'No model was selected yet.',
-      'Zavorth can still prepare local setup, but LLM tasks need a provider before live use.',
-      'Run: zavorth providers',
+      setupStudioCopy('setupStudio.wizard.panel.modelCheck.noneSelected'),
+      setupStudioCopy('setupStudio.wizard.panel.modelCheck.needsProvider'),
+      setupStudioCopy('setupStudio.wizard.panel.modelCheck.runProviders'),
     ].join('\n');
   }
   if (!needsSecret || secretProvided) {
     return [
-      `Provider "${providerId}" is configured for setup.`,
-      'Live validation still runs only after explicit consent.',
+      setupStudioCopy('setupStudio.wizard.panel.modelCheck.configured', { provider: providerId }),
+      setupStudioCopy('setupStudio.wizard.panel.modelCheck.consent'),
     ].join('\n');
   }
   return [
-    `No auth configured for provider "${providerId}".`,
-    `The agent may fail until ${secretKey || 'the provider key'} is added.`,
-    'Run: zavorth providers or repeat setup with a key.',
+    setupStudioCopy('setupStudio.wizard.panel.modelCheck.noAuth', { provider: providerId }),
+    setupStudioCopy('setupStudio.wizard.panel.modelCheck.mayFail', {
+      key: secretKey || setupStudioCopy('setupStudio.wizard.panel.modelCheck.providerKey'),
+    }),
+    setupStudioCopy('setupStudio.wizard.panel.modelCheck.runProvidersOrRepeat'),
   ].join('\n');
 }
 
 export function renderHowChannelsWorkPanel(): string {
   return [
-    'Inbound channel safety defaults to pairing: unknown senders should get paired or allowlisted first.',
-    'Remote channels can trigger tools only through policy, scope and evidence.',
-    'For shared or public inboxes, keep trust boundaries separate.',
+    setupStudioCopy('setupStudio.wizard.panel.channels.pairing'),
+    setupStudioCopy('setupStudio.wizard.panel.channels.policy'),
+    setupStudioCopy('setupStudio.wizard.panel.channels.boundaries'),
     '',
-    'Common surfaces:',
-    'Telegram: bot token + user allowlist.',
-    'Discord: bot token and approved guild/channel scope.',
-    'Slack: bot/socket token with channel allowlist.',
-    'Signal/WhatsApp/iMessage/Matrix/LINE/Zalo/Teams/Google Chat: bridge or API credentials plus pairing.',
-    'ZavorthControl: local visual control plane for approvals, diffs and evidence.',
+    setupStudioCopy('setupStudio.wizard.panel.channels.common'),
+    setupStudioCopy('setupStudio.wizard.panel.channels.telegram'),
+    setupStudioCopy('setupStudio.wizard.panel.channels.discord'),
+    setupStudioCopy('setupStudio.wizard.panel.channels.slack'),
+    setupStudioCopy('setupStudio.wizard.panel.channels.others'),
+    setupStudioCopy('setupStudio.wizard.panel.channels.control'),
   ].join('\n');
 }
 
 export function renderWebSearchIntroPanel(): string {
   return [
-    'Web search lets Zavorth look things up online when the LLM needs current sources.',
-    'Some providers need an API key; local/model context keeps the agent local-first.',
-    'Search adapters must return verifiable URLs or citations before results are treated as web evidence.',
+    setupStudioCopy('setupStudio.wizard.panel.webSearch.intro'),
+    setupStudioCopy('setupStudio.wizard.panel.webSearch.apiKey'),
+    setupStudioCopy('setupStudio.wizard.panel.webSearch.verifiable'),
   ].join('\n');
 }
 
 export function renderWebSearchProviderPanel(provider: string, secretProvided: boolean): string {
   if (provider === 'skip') {
     return [
-      'Web search is skipped.',
-      'Zavorth will use model knowledge, local files and configured tools only.',
+      setupStudioCopy('setupStudio.wizard.panel.webSearchProvider.skipped'),
+      setupStudioCopy('setupStudio.wizard.panel.webSearchProvider.modelOnly'),
     ].join('\n');
   }
   if (provider === 'local') {
     return [
-      'local/model context selected.',
-      'No external web request is made by this provider.',
+      setupStudioCopy('setupStudio.wizard.panel.webSearchProvider.local'),
+      setupStudioCopy('setupStudio.wizard.panel.webSearchProvider.localDetail'),
     ].join('\n');
   }
   return [
-    `${provider} selected.`,
-    secretProvided ? 'A key was captured through a secret field.'
-      : 'No key was provided; this provider is configurable, not live yet.',
+    setupStudioCopy('setupStudio.wizard.panel.webSearchProvider.selected', { provider }),
+    secretProvided ? setupStudioCopy('setupStudio.wizard.panel.webSearchProvider.keyCaptured')
+      : setupStudioCopy('setupStudio.wizard.panel.webSearchProvider.noKey'),
   ].join('\n');
 }
 
 export function renderSkillsStatusPanel(snapshot: ZavorthSetupStudioSnapshot): string {
   return [
-    `Eligible: ${snapshot.skills.eligible}`,
-    `Missing requirements: ${snapshot.skills.missingRequirements}`,
-    `Unsupported on this OS: ${snapshot.skills.unsupportedOnThisOs}`,
-    `Blocked by policy: ${snapshot.skills.blockedByPolicy}`,
+    setupStudioCopy('setupStudio.wizard.panel.skills.eligible', { count: snapshot.skills.eligible }),
+    setupStudioCopy('setupStudio.wizard.panel.skills.missing', { count: snapshot.skills.missingRequirements }),
+    setupStudioCopy('setupStudio.wizard.panel.skills.unsupported', { count: snapshot.skills.unsupportedOnThisOs }),
+    setupStudioCopy('setupStudio.wizard.panel.skills.blocked', { count: snapshot.skills.blockedByPolicy }),
     '',
     ...snapshot.skills.highlights.map((item) => `- ${item}`),
   ].join('\n');
@@ -134,22 +161,27 @@ export function renderSkillsStatusPanel(snapshot: ZavorthSetupStudioSnapshot): s
 
 export function renderAutomationHooksPanel(enabled: boolean): string {
   return [
-    enabled ? 'Automation templates will be prepared in .zavorth/hooks.'
-      : 'No automation templates will be prepared now.',
-    'Templates stay disabled until you review and enable them.',
-    'They can create local Mnemos summaries, evidence and governed notification outbox entries.',
-    'They never run shell commands directly.',
-    'Setup later: zavorth hooks',
+    enabled
+      ? setupStudioCopy('setupStudio.wizard.panel.automation.willPrepare')
+      : setupStudioCopy('setupStudio.wizard.panel.automation.disabled'),
+    setupStudioCopy('setupStudio.wizard.panel.automation.review'),
+    setupStudioCopy('setupStudio.wizard.panel.automation.can'),
+    setupStudioCopy('setupStudio.wizard.panel.automation.never'),
+    setupStudioCopy('setupStudio.wizard.panel.automation.setupLater'),
   ].join('\n');
 }
 
 export function renderGatewayPanel(snapshot: ZavorthSetupStudioSnapshot): string {
   return [
-    `Runtime: ${snapshot.gateway.recommendedRuntime}`,
-    `Gateway: ${snapshot.gateway.installed ? 'detected' : 'not detected'}`,
-    `Start: ${snapshot.gateway.startCommand}`,
-    `Control: ${snapshot.controlUi.url}`,
-    `Token: ${snapshot.controlUi.tokenStatus}`,
+    setupStudioCopy('setupStudio.wizard.panel.gateway.runtime', { runtime: snapshot.gateway.recommendedRuntime }),
+    setupStudioCopy('setupStudio.wizard.panel.gateway.state', {
+      state: snapshot.gateway.installed
+        ? setupStudioCopy('setupStudio.snapshot.detected')
+        : setupStudioCopy('setupStudio.wizard.panel.gateway.notDetected'),
+    }),
+    setupStudioCopy('setupStudio.wizard.panel.gateway.start', { command: snapshot.gateway.startCommand }),
+    setupStudioCopy('setupStudio.wizard.panel.gateway.control', { url: snapshot.controlUi.url }),
+    setupStudioCopy('setupStudio.wizard.panel.controlUi.token', { status: snapshot.controlUi.tokenStatus }),
     '',
     snapshot.gateway.detail,
   ].join('\n');
@@ -157,10 +189,10 @@ export function renderGatewayPanel(snapshot: ZavorthSetupStudioSnapshot): string
 
 export function renderControlUiPanel(snapshot: ZavorthSetupStudioSnapshot): string {
   return [
-    `Web UI: ${snapshot.controlUi.url}`,
+    setupStudioCopy('setupStudio.wizard.panel.controlUi.url', { url: snapshot.controlUi.url }),
     `Token: ${snapshot.controlUi.tokenStatus}`,
-    `Open: ${snapshot.controlUi.openCommand}`,
-    `Docs: ${snapshot.controlUi.docsCommand}`,
+    setupStudioCopy('setupStudio.wizard.panel.controlUi.open', { command: snapshot.controlUi.openCommand }),
+    setupStudioCopy('setupStudio.wizard.panel.controlUi.docs', { command: snapshot.controlUi.docsCommand }),
   ].join('\n');
 }
 

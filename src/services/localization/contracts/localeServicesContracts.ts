@@ -380,6 +380,8 @@ export interface LegacySetupStudioTranslations {
      * reaches them through the typed key union.
      */
     option: Record<string, Record<string, { label?: string; hint?: string }>>;
+    /** Notes shown by the wizard panels, grouped per panel. */
+    panel: Record<string, Record<string, string>>;
   };
   sections: {
     securityWarning: string;

@@ -38,6 +38,7 @@ export type SetupStudioCopyKey =
   | `setupStudio.wizard.panelTitle.${string}`
   | `setupStudio.wizard.prompt.${string}`
   | 'setupStudio.wizard.cancelled'
+  | `setupStudio.wizard.panel.${string}.${string}`
   | `setupStudio.wizard.option.${string}.${string}.label`
   | `setupStudio.wizard.option.${string}.${string}.hint`;
 
