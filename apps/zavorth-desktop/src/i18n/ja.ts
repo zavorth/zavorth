@@ -380,6 +380,8 @@ export const ja = defineLocale({
       providerApiKeys: 'API キー',
       providerCustomEndpoints: 'カスタムエンドポイント',
       providerLocalModels: 'ローカルモデル',
+      providerRadar: 'レイテンシレーダー',
+      providerFolders: 'モデルフォルダ',
       gateway: 'ゲートウェイ',
       apiKeys: 'ツールとキー',
       keybinds: 'キーボードショートカット',
@@ -3908,5 +3910,32 @@ export const ja = defineLocale({
     saveRates: '保存',
     cancelRates: 'キャンセル',
     ratePerMillion: '100万トークンあたりの料金'
+  },
+  radar: {
+      "title": "プロバイダーのレイテンシと正常性レーダー",
+      "description": "リアルタイムのネットワークPing、TTFT（初回トークン生成時間）の推定、AIプロバイダーのエンドポイントの健全性。",
+      "probing": "プローブ中...",
+      "probeAll": "すべてのエンドポイントをテスト",
+      "activeEndpoints": "監視対象プロバイダー",
+      "averageLatency": "平均レイテンシ",
+      "optimalHealth": "最適なエンドポイント (<250ms)",
+      "noResults": "選択したフィルターに一致するプロバイダーのメトリクスがありません。",
+      "probeSingle": "このプロバイダーを再テスト"
+  },
+  folders: {
+      "title": "宣言型モデルフォルダ",
+      "description": "AIモデルをスマートなカテゴリとワークフローに整理し、プロファイルに基づく高速ルーティングを実現します。",
+      "createFolder": "新規フォルダ",
+      "delete": "削除",
+      "assignedModels": "割り当てられたモデル",
+      "noModelsAssigned": "このフォルダにはまだモデルが割り当てられていません。",
+      "modelPlaceholder": "例: gpt-4o, claude-3-5-sonnet, gemini-2.0-flash",
+      "addModel": "モデルを追加",
+      "selectFolder": "割り当てられたモデルを検査または管理するモデルフォルダを選択してください。",
+      "folderName": "フォルダ名",
+      "folderDescription": "説明 (省略可能)",
+      "accentColor": "アクセントカラー",
+      "cancel": "キャンセル",
+      "saveFolder": "作成"
   }
 })

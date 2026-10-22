@@ -132,4 +132,31 @@ export const ko = defineLocale({
     cancelRates: '취소',
     ratePerMillion: '100만 토큰당 요금'
   },
+  radar: {
+      "title": "제공자 지연 시간 및 상태 레이더",
+      "description": "실시간 네트워크 핑, TTFT(첫 토큰 시간) 추정 및 AI 제공자 엔드포인트 상태.",
+      "probing": "측정 중...",
+      "probeAll": "모든 엔드포인트 테스트",
+      "activeEndpoints": "모니터링 대상 제공자",
+      "averageLatency": "평균 왕복 지연",
+      "optimalHealth": "최적 엔드포인트 (<250ms)",
+      "noResults": "선택한 필터와 일치하는 제공자 메트릭이 없습니다.",
+      "probeSingle": "이 제공자 다시 테스트"
+  },
+  folders: {
+      "title": "선언형 모델 폴더",
+      "description": "프로필 기반의 빠른 라우팅을 위해 AI 모델을 스마트 범주 및 워크플로로 구성합니다.",
+      "createFolder": "새 폴더",
+      "delete": "삭제",
+      "assignedModels": "할당된 모델",
+      "noModelsAssigned": "이 폴더에 아직 할당된 모델이 없습니다.",
+      "modelPlaceholder": "예: gpt-4o, claude-3-5-sonnet, gemini-2.0-flash",
+      "addModel": "모델 추가",
+      "selectFolder": "할당된 모델을 검사하거나 관리할 모델 폴더를 선택하세요.",
+      "folderName": "폴더 이름",
+      "folderDescription": "설명 (선택 사항)",
+      "accentColor": "강조 색상",
+      "cancel": "취소",
+      "saveFolder": "생성"
+  }
 })

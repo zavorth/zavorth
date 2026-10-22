@@ -132,4 +132,31 @@ export const de = defineLocale({
     cancelRates: 'Abbrechen',
     ratePerMillion: 'Preis pro 1M Tokens'
   },
+  radar: {
+      "title": "Anbieter-Latenz- & Integritäts-Radar",
+      "description": "Echtzeit-Netzwerk-Ping, TTFT-Schätzung und Endpunkt-Integrität über alle KI-Anbieter hinweg.",
+      "probing": "Wird getestet...",
+      "probeAll": "Alle Endpunkte testen",
+      "activeEndpoints": "Überwachte Anbieter",
+      "averageLatency": "Durchschnittliche Latenz",
+      "optimalHealth": "Optimale Endpunkte (<250ms)",
+      "noResults": "Keine Anbietermetriken stimmen mit dem ausgewählten Filter überein.",
+      "probeSingle": "Diesen Anbieter erneut testen"
+  },
+  folders: {
+      "title": "Deklarative Modell-Ordner",
+      "description": "Organisieren Sie KI-Modelle in intelligente Kategorien und Workflows für schnelles profilbasiertes Routing.",
+      "createFolder": "Neuer Ordner",
+      "delete": "Löschen",
+      "assignedModels": "Zugewiesene Modelle",
+      "noModelsAssigned": "Diesem Ordner sind noch keine Modelle zugewiesen.",
+      "modelPlaceholder": "z. B. gpt-4o, claude-3-5-sonnet, gemini-2.0-flash",
+      "addModel": "Modell hinzufügen",
+      "selectFolder": "Wählen Sie einen Modellordner aus, um dessen Modelle zu verwalten.",
+      "folderName": "Ordnername",
+      "folderDescription": "Beschreibung (Optional)",
+      "accentColor": "Akzentfarbe",
+      "cancel": "Abbrechen",
+      "saveFolder": "Erstellen"
+  }
 })

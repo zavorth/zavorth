@@ -132,4 +132,31 @@ export const fr = defineLocale({
     cancelRates: 'Annuler',
     ratePerMillion: 'Tarif par 1M de jetons'
   },
+  radar: {
+      "title": "Radar de Latence & Santé des Fournisseurs",
+      "description": "Ping réseau en temps réel, estimation TTFT et santé des points de terminaison des fournisseurs IA.",
+      "probing": "Test en cours...",
+      "probeAll": "Tester tous les points de terminaison",
+      "activeEndpoints": "Fournisseurs surveillés",
+      "averageLatency": "Latence moyenne",
+      "optimalHealth": "Points de terminaison optimaux (<250ms)",
+      "noResults": "Aucune métrique de fournisseur ne correspond au filtre sélectionné.",
+      "probeSingle": "Retester ce fournisseur"
+  },
+  folders: {
+      "title": "Dossiers Déclaratifs de Modèles",
+      "description": "Organisez les modèles IA en catégories intelligentes pour un routage rapide basé sur les profils.",
+      "createFolder": "Nouveau dossier",
+      "delete": "Supprimer",
+      "assignedModels": "Modèles attribués",
+      "noModelsAssigned": "Aucun modèle attribué à ce dossier pour le moment.",
+      "modelPlaceholder": "ex. gpt-4o, claude-3-5-sonnet, gemini-2.0-flash",
+      "addModel": "Ajouter un modèle",
+      "selectFolder": "Sélectionnez un dossier pour inspecter ou gérer ses modèles attribués.",
+      "folderName": "Nom du dossier",
+      "folderDescription": "Description (facultatif)",
+      "accentColor": "Couleur d'accentuation",
+      "cancel": "Annuler",
+      "saveFolder": "Créer"
+  }
 })

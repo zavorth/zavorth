@@ -132,4 +132,31 @@ export const it = defineLocale({
     cancelRates: 'Annulla',
     ratePerMillion: 'Tariffa per 1M di token'
   },
+  radar: {
+      "title": "Radar di Latenza e Stato dei Provider",
+      "description": "Ping di rete in tempo reale, stima del TTFT e stato degli endpoint tra i provider di IA.",
+      "probing": "Test in corso...",
+      "probeAll": "Testa tutti gli endpoint",
+      "activeEndpoints": "Provider monitorati",
+      "averageLatency": "Latenza media",
+      "optimalHealth": "Endpoint ottimali (<250ms)",
+      "noResults": "Nessuna metrica del provider corrisponde al filtro selezionato.",
+      "probeSingle": "Riesegui test per questo provider"
+  },
+  folders: {
+      "title": "Cartelle Dichiarative dei Modelli",
+      "description": "Organizza i modelli di intelligenza artificiale in categorie intelligenti per un instradamento rapido basato sul profilo.",
+      "createFolder": "Nuova cartella",
+      "delete": "Elimina",
+      "assignedModels": "Modelli assegnati",
+      "noModelsAssigned": "Nessun modello ancora assegnato a questa cartella.",
+      "modelPlaceholder": "es. gpt-4o, claude-3-5-sonnet, gemini-2.0-flash",
+      "addModel": "Aggiungi modello",
+      "selectFolder": "Seleziona una cartella per esaminare o gestire i modelli assegnati.",
+      "folderName": "Nome cartella",
+      "folderDescription": "Descrizione (opzionale)",
+      "accentColor": "Colore principale",
+      "cancel": "Annulla",
+      "saveFolder": "Crea"
+  }
 })

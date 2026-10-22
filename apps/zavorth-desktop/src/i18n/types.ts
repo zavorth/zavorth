@@ -507,6 +507,8 @@ export interface Translations {
       providerApiKeys: string
       providerCustomEndpoints: string
       providerLocalModels: string
+      providerRadar: string
+      providerFolders: string
       gateway: string
       apiKeys: string
       keybinds: string
@@ -4025,6 +4027,8 @@ export interface Translations {
   bots?: BotsTranslations
   sessions?: SessionLifecycleTranslations
   tokenomics?: TokenomicsTranslations
+  radar?: RadarTranslations
+  folders?: FoldersTranslations
   governance: GovernanceTranslations
 }
 
@@ -4166,3 +4170,33 @@ export interface TokenomicsTranslations {
   cancelRates: string
   ratePerMillion: string
 }
+
+export interface RadarTranslations {
+  title: string
+  description: string
+  probing: string
+  probeAll: string
+  activeEndpoints: string
+  averageLatency: string
+  optimalHealth: string
+  noResults: string
+  probeSingle: string
+}
+
+export interface FoldersTranslations {
+  title: string
+  description: string
+  createFolder: string
+  delete: string
+  assignedModels: string
+  noModelsAssigned: string
+  modelPlaceholder: string
+  addModel: string
+  selectFolder: string
+  folderName: string
+  folderDescription: string
+  accentColor: string
+  cancel: string
+  saveFolder: string
+}
+

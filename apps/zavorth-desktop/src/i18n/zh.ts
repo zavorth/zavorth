@@ -512,6 +512,8 @@ export const zh = defineLocale({
       providerApiKeys: 'API 密钥',
       providerCustomEndpoints: '自定义端点',
       providerLocalModels: '本地模型',
+      providerRadar: '延迟雷达',
+      providerFolders: '模型文件夹',
       gateway: '网关',
       apiKeys: '工具与密钥',
       keybinds: '键盘快捷键',
@@ -4627,5 +4629,32 @@ export const zh = defineLocale({
     saveRates: '保存',
     cancelRates: '取消',
     ratePerMillion: '每百万Token费率'
+  },
+  radar: {
+      "title": "提供商延迟与健康雷达",
+      "description": "实时网络 Ping、TTFT（首字延迟）估算以及 AI 提供商端点健康状况。",
+      "probing": "探测中...",
+      "probeAll": "探测所有端点",
+      "activeEndpoints": "监控的提供商",
+      "averageLatency": "平均往返延迟",
+      "optimalHealth": "最佳端点 (<250ms)",
+      "noResults": "没有符合选定过滤条件的提供商指标。",
+      "probeSingle": "重新测试此提供商"
+  },
+  folders: {
+      "title": "声明式模型文件夹",
+      "description": "将 AI 模型整理到智能类别和工作流中，以实现快速基于配置文件的路由。",
+      "createFolder": "新建文件夹",
+      "delete": "删除",
+      "assignedModels": "已分配模型",
+      "noModelsAssigned": "此文件夹尚未分配任何模型。",
+      "modelPlaceholder": "例如：gpt-4o, claude-3-5-sonnet, gemini-2.0-flash",
+      "addModel": "添加模型",
+      "selectFolder": "选择模型文件夹以查看或管理其分配的模型。",
+      "folderName": "文件夹名称",
+      "folderDescription": "描述（可选）",
+      "accentColor": "强调色",
+      "cancel": "取消",
+      "saveFolder": "创建"
   }
 })

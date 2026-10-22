@@ -557,6 +557,8 @@ export const en: Translations = {
       providerApiKeys: 'API keys',
       providerCustomEndpoints: 'Custom Endpoints',
       providerLocalModels: 'Local Models',
+      providerRadar: 'Latency Radar',
+      providerFolders: 'Model Folders',
       gateway: 'Gateways',
       apiKeys: 'Tools & Keys',
       keybinds: 'Keyboard Shortcuts',
@@ -4827,5 +4829,32 @@ export const en: Translations = {
     saveRates: 'Save',
     cancelRates: 'Cancel',
     ratePerMillion: 'Rate per 1M tokens'
+  },
+  radar: {
+      "title": "Provider Latency & Health Radar",
+      "description": "Real-time network ping, TTFT (Time to First Token) estimation and endpoint health across AI providers.",
+      "probing": "Probing...",
+      "probeAll": "Probe All Endpoints",
+      "activeEndpoints": "Monitored Providers",
+      "averageLatency": "Average Round-Trip",
+      "optimalHealth": "Optimal Endpoints (<250ms)",
+      "noResults": "No provider metrics matching selected filter.",
+      "probeSingle": "Re-test this provider"
+  },
+  folders: {
+      "title": "Declarative Model Folders",
+      "description": "Organize AI models into smart categories and workflows for fast profile-based routing.",
+      "createFolder": "New Folder",
+      "delete": "Delete",
+      "assignedModels": "Assigned Models",
+      "noModelsAssigned": "No models assigned to this folder yet.",
+      "modelPlaceholder": "e.g. gpt-4o, claude-3-5-sonnet, gemini-2.0-flash",
+      "addModel": "Add Model",
+      "selectFolder": "Select a model folder to inspect or manage its assigned models.",
+      "folderName": "Folder Name",
+      "folderDescription": "Description (Optional)",
+      "accentColor": "Accent Color",
+      "cancel": "Cancel",
+      "saveFolder": "Create"
   }
 }

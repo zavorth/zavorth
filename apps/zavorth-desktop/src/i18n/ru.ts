@@ -476,6 +476,8 @@ export const ru = defineLocale({
       providerAccounts: 'Аккаунты',
       providerApiKeys: 'API-ключи',
       providerCustomEndpoints: 'Свои эндпоинты',
+      providerRadar: 'Радар задержки',
+      providerFolders: 'Папки моделей',
       gateway: 'Шлюзы',
       apiKeys: 'Инструменты и ключи',
       keybinds: 'Горячие клавиши',
@@ -4115,5 +4117,32 @@ export const ru = defineLocale({
     saveRates: 'Сохранить',
     cancelRates: 'Отмена',
     ratePerMillion: 'Тариф за 1 млн токенов'
+  },
+  radar: {
+      "title": "Радар задержки и доступности провайдеров",
+      "description": "Сетевой пинг в реальном времени, оценка TTFT и состояние эндпоинтов провайдеров ИИ.",
+      "probing": "Проверка...",
+      "probeAll": "Проверить все эндпоинты",
+      "activeEndpoints": "Отслеживаемые провайдеры",
+      "averageLatency": "Средняя задержка",
+      "optimalHealth": "Оптимальные эндпоинты (<250ms)",
+      "noResults": "Нет метрик провайдеров, соответствующих фильтру.",
+      "probeSingle": "Повторить тест этого провайдера"
+  },
+  folders: {
+      "title": "Декларативные папки моделей",
+      "description": "Организуйте модели ИИ по интеллектуальным категориям и рабочим процессам для быстрой маршрутизации по профилям.",
+      "createFolder": "Новая папка",
+      "delete": "Удалить",
+      "assignedModels": "Назначенные модели",
+      "noModelsAssigned": "В эту папку еще не назначено ни одной модели.",
+      "modelPlaceholder": "например: gpt-4o, claude-3-5-sonnet, gemini-2.0-flash",
+      "addModel": "Добавить модель",
+      "selectFolder": "Выберите папку моделей для просмотра или управления назначенными моделями.",
+      "folderName": "Название папки",
+      "folderDescription": "Описание (необязательно)",
+      "accentColor": "Цвет акцента",
+      "cancel": "Отмена",
+      "saveFolder": "Создать"
   }
 })

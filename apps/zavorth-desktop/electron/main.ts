@@ -206,6 +206,7 @@ import { registerCapabilitiesIpc } from './capabilities-ipc'
 import { registerLocalizationIpc } from './localization-ipc'
 import { registerSessionBundleIpc } from './session-bundle-ipc'
 import { registerTokenomicsIpc } from './tokenomics-ipc'
+import { registerProviderRadarIpc } from './provider-radar-ipc'
 import { registerFsIpc } from './fs-ipc'
 import {
   filenameFromContentDisposition,
@@ -17851,6 +17852,7 @@ registerCapabilitiesIpc({ zavorthHome: ZAVORTH_HOME })
 registerLocalizationIpc({ storageDir: ZAVORTH_HOME })
 registerSessionBundleIpc({ zavorthHome: ZAVORTH_HOME })
 registerTokenomicsIpc({ zavorthHome: ZAVORTH_HOME })
+registerProviderRadarIpc({ zavorthHome: ZAVORTH_HOME })
 
 registerFsIpc({
   zavorthHome: ZAVORTH_HOME,

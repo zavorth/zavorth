@@ -653,6 +653,26 @@ const desktopBridge = {
       }
     }) => ipcRenderer.invoke('zavorth:tokenomics:set-model-rates', payload)
   },
+  radar: {
+    probeProvider: (payload: { providerId: string; timeoutMs?: number }) =>
+      ipcRenderer.invoke('zavorth:radar:probe-provider', payload),
+    getSnapshots: () =>
+      ipcRenderer.invoke('zavorth:radar:get-snapshots'),
+    probeAll: (payload?: { providerIds?: string[]; timeoutMs?: number }) =>
+      ipcRenderer.invoke('zavorth:radar:probe-all', payload)
+  },
+  modelFolders: {
+    list: () =>
+      ipcRenderer.invoke('zavorth:model-folders:list'),
+    save: (payload: { folder: unknown }) =>
+      ipcRenderer.invoke('zavorth:model-folders:save', payload),
+    delete: (payload: { id: string }) =>
+      ipcRenderer.invoke('zavorth:model-folders:delete', payload),
+    assignModel: (payload: { folderId: string; modelId: string }) =>
+      ipcRenderer.invoke('zavorth:model-folders:assign-model', payload),
+    unassignModel: (payload: { folderId: string; modelId: string }) =>
+      ipcRenderer.invoke('zavorth:model-folders:unassign-model', payload)
+  },
   bots: {
     list: () => ipcRenderer.invoke('zavorth:bots:list'),
     get: (id: string) => ipcRenderer.invoke('zavorth:bots:get', id),

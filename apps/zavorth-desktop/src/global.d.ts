@@ -715,6 +715,128 @@ declare global {
           error?: string
         }>
       }
+      radar?: {
+        probeProvider: (payload: { providerId: string; timeoutMs?: number }) => Promise<{
+          ok: boolean
+          metric?: {
+            providerId: string
+            providerName: string
+            endpointUrl: string
+            latencyMs: number
+            estimatedTtftMs: number
+            status: 'optimal' | 'moderate' | 'slow' | 'offline'
+            httpStatus?: number
+            lastProbedAt: string
+            error?: string
+          }
+          error?: string
+        }>
+        getSnapshots: () => Promise<{
+          ok: boolean
+          metrics: Array<{
+            providerId: string
+            providerName: string
+            endpointUrl: string
+            latencyMs: number
+            estimatedTtftMs: number
+            status: 'optimal' | 'moderate' | 'slow' | 'offline'
+            httpStatus?: number
+            lastProbedAt: string
+            error?: string
+          }>
+        }>
+        probeAll: (payload?: { providerIds?: string[]; timeoutMs?: number }) => Promise<{
+          ok: boolean
+          metrics: Array<{
+            providerId: string
+            providerName: string
+            endpointUrl: string
+            latencyMs: number
+            estimatedTtftMs: number
+            status: 'optimal' | 'moderate' | 'slow' | 'offline'
+            httpStatus?: number
+            lastProbedAt: string
+            error?: string
+          }>
+        }>
+      }
+      modelFolders?: {
+        list: () => Promise<{
+          ok: boolean
+          folders: Array<{
+            id: string
+            name: string
+            description?: string
+            icon?: string
+            color?: string
+            modelIds: string[]
+            order: number
+            isDefault?: boolean
+            createdAt: string
+            updatedAt: string
+          }>
+        }>
+        save: (payload: {
+          folder: {
+            id?: string
+            name: string
+            description?: string
+            icon?: string
+            color?: string
+            modelIds?: string[]
+            order?: number
+            isDefault?: boolean
+          }
+        }) => Promise<{
+          ok: boolean
+          folder?: {
+            id: string
+            name: string
+            description?: string
+            icon?: string
+            color?: string
+            modelIds: string[]
+            order: number
+            isDefault?: boolean
+            createdAt: string
+            updatedAt: string
+          }
+          error?: string
+        }>
+        delete: (payload: { id: string }) => Promise<{ ok: boolean; error?: string }>
+        assignModel: (payload: { folderId: string; modelId: string }) => Promise<{
+          ok: boolean
+          folder?: {
+            id: string
+            name: string
+            description?: string
+            icon?: string
+            color?: string
+            modelIds: string[]
+            order: number
+            isDefault?: boolean
+            createdAt: string
+            updatedAt: string
+          }
+          error?: string
+        }>
+        unassignModel: (payload: { folderId: string; modelId: string }) => Promise<{
+          ok: boolean
+          folder?: {
+            id: string
+            name: string
+            description?: string
+            icon?: string
+            color?: string
+            modelIds: string[]
+            order: number
+            isDefault?: boolean
+            createdAt: string
+            updatedAt: string
+          }
+          error?: string
+        }>
+      }
       bots: {
         list: () => Promise<BotPersona[]>
         get: (id: string) => Promise<BotPersona | null>

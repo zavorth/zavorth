@@ -3493,5 +3493,32 @@ export const ar = defineLocale({
     saveRates: 'حفظ',
     cancelRates: 'إلغاء',
     ratePerMillion: 'السعر لكل 1M رمز'
+  },
+  radar: {
+      "title": "رادار زمن الاستجابة وحالة المزودين",
+      "description": "فحص الشبكة في الوقت الفعلي، وتقدير TTFT، وحالة نقاط النهاية عبر مزودي الذكاء الاصطناعي.",
+      "probing": "جارٍ الفحص...",
+      "probeAll": "فحص جميع نقاط النهاية",
+      "activeEndpoints": "المزودون قيد المراقبة",
+      "averageLatency": "متوسط زمن الاستجابة",
+      "optimalHealth": "نقاط النهاية المثالية (<250ms)",
+      "noResults": "لا توجد مقاييس مزودين تطابق الفلتر المحدد.",
+      "probeSingle": "إعادة اختبار هذا المزود"
+  },
+  folders: {
+      "title": "مجلدات النماذج التصريحية",
+      "description": "تنظيم نماذج الذكاء الاصطناعي في فئات ذكية وتدفقات عمل للتوجيه السريع القائم على الملفات الشخصية.",
+      "createFolder": "مجلد جديد",
+      "delete": "حذف",
+      "assignedModels": "النماذج المعينة",
+      "noModelsAssigned": "لم يتم تعيين أي نماذج لهذا المجلد حتى الآن.",
+      "modelPlaceholder": "مثال: gpt-4o, claude-3-5-sonnet, gemini-2.0-flash",
+      "addModel": "إضافة نموذج",
+      "selectFolder": "حدد مجلد نماذج لفحص أو إدارة النماذج المعينة له.",
+      "folderName": "اسم المجلد",
+      "folderDescription": "الوصف (اختياري)",
+      "accentColor": "لون التمييز",
+      "cancel": "إلغاء",
+      "saveFolder": "إنشاء"
   }
 })
