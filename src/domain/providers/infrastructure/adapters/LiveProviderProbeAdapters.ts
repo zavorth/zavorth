@@ -17,7 +17,7 @@ import {
   multiStepTextPasses,
 } from './LiveProviderResponseParsers.js';
 import { collectProviderKeyPool } from '../../../../config/sections/providerConfig.js';
-import { redactSecretText } from '../../../domain/security/SecretRedactionService.js';
+import { redactSecretText } from '../../../../security/SecretRedactionService.js';
 
 export const LIVE_PROBE_TOKEN = 'ZAVORTH_LIVE_OK';
 export const LIVE_MULTI_STEP_TOKEN = 'ZAVORTH_LIVE_MS_OK';
@@ -25,7 +25,7 @@ export const LIVE_MULTI_STEP_TOKEN = 'ZAVORTH_LIVE_MS_OK';
 export function redact(text: string): string {
   return redactSecretText(
     text,
-    (matched) => {
+    (matched: string) => {
       if (/^sk/i.test(matched)) return 'sk-REDACTED';
       if (/^AIza/i.test(matched)) return 'AIzaREDACTED';
       return 'REDACTED';
