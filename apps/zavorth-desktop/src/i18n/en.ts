@@ -4726,5 +4726,25 @@ export const en: Translations = {
     activeFile: 'Active File',
     gitStatus: 'Git Status',
     cleanWorkingTree: 'Clean working tree'
+  },
+  governance: {
+    "toolApproval": {
+      "authorizationRequired": "Authorization Required",
+      "allowOnce": "Allow Once",
+      "allowSession": "Allow for Session",
+      "alwaysAllow": "Always Allow",
+      "deny": "Deny",
+      "commandPreview": "Command Preview",
+      "stateModifyingWarning": "This action performs state modifications or executes external commands.",
+      "permanentNotice": "Permanent policy rule will be stored in workspace preferences."
+    },
+    "checkpoint": {
+      "restoreCheckpoint": "Restore Checkpoint",
+      "restoreConfirm": "Revert session turn back to this snapshot? Subsequent actions will be pruned.",
+      "checkpointSaved": "Session Turn Checkpoint Captured",
+      "rollbackSuccess": "Successfully rolled back to checkpoint snapshot.",
+      "turnLabel": "Turn",
+      "viewDiff": "View Changes"
+    }
   }
 }

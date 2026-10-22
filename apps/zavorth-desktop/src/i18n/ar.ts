@@ -3395,5 +3395,25 @@ export const ar = defineLocale({
     activeFile: 'الملف النشط',
     gitStatus: 'حالة Git',
     cleanWorkingTree: 'شجرة العمل نظيفة'
+  },
+  governance: {
+    "toolApproval": {
+      "authorizationRequired": "مطلوب إذن تشغيل",
+      "allowOnce": "السماح لمرة واحدة",
+      "allowSession": "السماح طوال الجلسة",
+      "alwaysAllow": "السماح دائماً",
+      "deny": "رفض",
+      "commandPreview": "معاينة الأمر",
+      "stateModifyingWarning": "يقوم هذا الإجراء بتعديل الحالة أو تنفيذ أوامر خارجية.",
+      "permanentNotice": "سيتم حفظ سياسة الإذن الدائم في إعدادات مساحة العمل."
+    },
+    "checkpoint": {
+      "restoreCheckpoint": "استعادة نقطة الفحص",
+      "restoreConfirm": "هل تريد التراجع إلى هذه اللقطة؟ سيتم حذف الإجراءات اللاحقة.",
+      "checkpointSaved": "تم تسجيل نقطة الفحص لدور المحادثة",
+      "rollbackSuccess": "تم التراجع بنجاح إلى لقطة نقطة الفحص.",
+      "turnLabel": "الدور",
+      "viewDiff": "عرض التغييرات"
+    }
   }
 })

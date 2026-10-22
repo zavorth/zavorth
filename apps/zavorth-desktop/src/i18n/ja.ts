@@ -3810,5 +3810,25 @@ export const ja = defineLocale({
     activeFile: '開いているファイル',
     gitStatus: 'Git 状態',
     cleanWorkingTree: '変更なし'
+  },
+  governance: {
+    "toolApproval": {
+      "authorizationRequired": "承認が必要です",
+      "allowOnce": "一度だけ許可",
+      "allowSession": "セッション中許可",
+      "alwaysAllow": "常に許可",
+      "deny": "拒否",
+      "commandPreview": "コマンドプレビュー",
+      "stateModifyingWarning": "この操作はシステムの状態を変更するか、外部コマンドを実行します。",
+      "permanentNotice": "永続的なポリシールールがワークスペース設定に保存されます。"
+    },
+    "checkpoint": {
+      "restoreCheckpoint": "チェックポイントを復元",
+      "restoreConfirm": "このスナップショットに対話ターンをロールバックしますか？以降のアクションは破棄されます。",
+      "checkpointSaved": "対話ターンのチェックポイントが記録されました",
+      "rollbackSuccess": "チェックポイントスナップショットに正常にロールバックしました。",
+      "turnLabel": "ターン",
+      "viewDiff": "変更を確認"
+    }
   }
 })

@@ -4529,5 +4529,25 @@ export const zh = defineLocale({
     activeFile: '当前文件',
     gitStatus: 'Git 状态',
     cleanWorkingTree: '工作区干净'
+  },
+  governance: {
+    "toolApproval": {
+      "authorizationRequired": "需要授权",
+      "allowOnce": "允许一次",
+      "allowSession": "本次会话允许",
+      "alwaysAllow": "始终允许",
+      "deny": "拒绝",
+      "commandPreview": "命令预览",
+      "stateModifyingWarning": "此操作将修改系统状态或执行外部命令。",
+      "permanentNotice": "永久授权规则将保存在工作区配置中。"
+    },
+    "checkpoint": {
+      "restoreCheckpoint": "恢复检查点",
+      "restoreConfirm": "是否将对话轮次恢复到此快照？后续操作将被清理。",
+      "checkpointSaved": "对话轮次检查点已捕获",
+      "rollbackSuccess": "已成功回滚到检查点快照。",
+      "turnLabel": "轮次",
+      "viewDiff": "查看变更"
+    }
   }
 })

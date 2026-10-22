@@ -3728,5 +3728,25 @@ export const zhHant = defineLocale({
     activeFile: '目前檔案',
     gitStatus: 'Git 狀態',
     cleanWorkingTree: '工作目錄乾淨'
+  },
+  governance: {
+    "toolApproval": {
+      "authorizationRequired": "需要授權",
+      "allowOnce": "允許一次",
+      "allowSession": "本次工作階段允許",
+      "alwaysAllow": "永遠允許",
+      "deny": "拒絕",
+      "commandPreview": "指令預覽",
+      "stateModifyingWarning": "此操作將修改系統狀態或執行外部指令。",
+      "permanentNotice": "永久授權規則將保存在工作區設定中。"
+    },
+    "checkpoint": {
+      "restoreCheckpoint": "還原檢查點",
+      "restoreConfirm": "是否將對話輪次還原至此快照？後續操作將會被清除。",
+      "checkpointSaved": "對話輪次檢查點已捕獲",
+      "rollbackSuccess": "已成功還原至檢查點快照。",
+      "turnLabel": "輪次",
+      "viewDiff": "檢視變更"
+    }
   }
 })

@@ -4021,6 +4021,28 @@ export interface Translations {
   }
 
   workbench: WorkbenchTranslations
+  governance: GovernanceTranslations
+}
+
+export interface GovernanceTranslations {
+  toolApproval: {
+    authorizationRequired: string
+    allowOnce: string
+    allowSession: string
+    alwaysAllow: string
+    deny: string
+    commandPreview: string
+    stateModifyingWarning: string
+    permanentNotice: string
+  }
+  checkpoint: {
+    restoreCheckpoint: string
+    restoreConfirm: string
+    checkpointSaved: string
+    rollbackSuccess: string
+    turnLabel: string
+    viewDiff: string
+  }
 }
 
 export interface WorkbenchTranslations {

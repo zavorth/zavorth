@@ -65,5 +65,25 @@ export const pt = defineLocale({
     tryAgain: 'Tentar novamente',
     openDownloadPage: 'Abrir página de download',
     connectionSettings: 'Configurações de Conexão'
+  },
+  governance: {
+    "toolApproval": {
+      "authorizationRequired": "Autorização Necessária",
+      "allowOnce": "Permitir Uma Vez",
+      "allowSession": "Permitir na Sessão",
+      "alwaysAllow": "Permitir Sempre",
+      "deny": "Negar",
+      "commandPreview": "Pré-visualização do Comando",
+      "stateModifyingWarning": "Esta ação realiza modificações de estado ou executa comandos externos.",
+      "permanentNotice": "A regra de política permanente será gravada nas preferências do workspace."
+    },
+    "checkpoint": {
+      "restoreCheckpoint": "Restaurar Ponto de Verificação",
+      "restoreConfirm": "Reverter o turno da sessão para este instantâneo? Ações posteriores serão descartadas.",
+      "checkpointSaved": "Ponto de Verificação do Turno Registrado",
+      "rollbackSuccess": "Sessão revertida com sucesso para o instantâneo.",
+      "turnLabel": "Turno",
+      "viewDiff": "Ver Alterações"
+    }
   }
 })

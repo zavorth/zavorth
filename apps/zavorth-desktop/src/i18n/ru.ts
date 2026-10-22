@@ -4017,5 +4017,25 @@ export const ru = defineLocale({
     activeFile: 'Текущий файл',
     gitStatus: 'Статус Git',
     cleanWorkingTree: 'Рабочая директория чиста'
+  },
+  governance: {
+    "toolApproval": {
+      "authorizationRequired": "Требуется подтверждение",
+      "allowOnce": "Разрешить один раз",
+      "allowSession": "Разрешить на сессию",
+      "alwaysAllow": "Разрешать всегда",
+      "deny": "Отклонить",
+      "commandPreview": "Предпросмотр команды",
+      "stateModifyingWarning": "Это действие изменяет состояние системы или выполняет внешние команды.",
+      "permanentNotice": "Постоянное правило будет сохранено в настройках рабочего пространства."
+    },
+    "checkpoint": {
+      "restoreCheckpoint": "Восстановить чекпоинт",
+      "restoreConfirm": "Откатить ход сессии к этому снимку? Последующие действия будут удалены.",
+      "checkpointSaved": "Чекпоинт хода сессии сохранён",
+      "rollbackSuccess": "Успешный откат к снимку контрольной точки.",
+      "turnLabel": "Ход",
+      "viewDiff": "Просмотреть изменения"
+    }
   }
 })
