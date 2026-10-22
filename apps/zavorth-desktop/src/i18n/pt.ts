@@ -8,6 +8,7 @@ export const pt = defineLocale({
       skills: 'Habilidades',
       messaging: 'Mensagens',
       artifacts: 'Artefatos',
+      capabilities: 'Capacidades',
       cron: 'Tarefas Agendadas'
     }
   },
@@ -56,6 +57,19 @@ export const pt = defineLocale({
     updateReadyMessageUnknown: 'Nova versão do Zavorth disponível.'
   },
 
+  capabilities: {
+    title: 'Hub Universal de Capacidades & Introspecção',
+    subtitle: 'Auto-conhecimento vivo do agente, introspecção dinâmica de ferramentas e testes em sandbox',
+    ready: 'Pronto',
+    mcp: 'Protocolos MCP',
+    skills: 'Habilidades Autônomas',
+    governed: 'Ferramentas Governadas',
+    synthesizeSkill: 'Sintetizar Habilidade',
+    sandboxConsole: 'Console Sandbox',
+    runTest: 'Executar Teste em Sandbox',
+    emptyTitle: 'Nenhuma Capacidade Encontrada',
+    emptyDescription: 'Nenhuma capacidade registrada corresponde à sua busca ou categoria selecionada.'
+  },
   bots: {
     title: 'Bots Soberanos',
     subtitle: 'Forja universal de personas com sincronização entre superfícies',

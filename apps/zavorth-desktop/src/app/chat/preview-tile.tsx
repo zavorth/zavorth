@@ -122,6 +122,10 @@ function previewTitle(tabId: string): string {
     return target.label || 'Bot Persona'
   }
 
+  if (target.kind === 'capability') {
+    return target.label || 'Capability'
+  }
+
   const value = target.label || target.path || target.source || target.url
   const tail = value.split(/[\\/]/).filter(Boolean).at(-1)
 
@@ -185,6 +189,10 @@ function PreviewTabLead({ tabId }: { tabId: string }) {
 
   if (target.kind === 'bot') {
     return <ToolIcon className="opacity-70" name="robot" size="0.6875rem" />
+  }
+
+  if (target.kind === 'capability') {
+    return <ToolIcon className="opacity-70" name="tools" size="0.6875rem" />
   }
 
   if (target.kind === 'url') {

@@ -4021,6 +4021,7 @@ export interface Translations {
   }
 
   workbench: WorkbenchTranslations
+  capabilities?: CapabilitiesTranslations
   bots?: BotsTranslations
   governance: GovernanceTranslations
 }
@@ -4094,4 +4095,18 @@ export interface BotsTranslations {
   addToSwarm: string
   editPersona: string
   deletePersona: string
+}
+
+export interface CapabilitiesTranslations {
+  title: string
+  subtitle: string
+  ready: string
+  mcp: string
+  skills: string
+  governed: string
+  synthesizeSkill: string
+  sandboxConsole: string
+  runTest: string
+  emptyTitle: string
+  emptyDescription: string
 }

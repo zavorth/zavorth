@@ -424,6 +424,7 @@ export const en: Translations = {
       'nav.artifacts': 'Open artifacts',
       'nav.cron': 'Open scheduled jobs',
       'nav.agents': 'Open agents',
+      'nav.capabilities': 'Open capabilities hub',
       'session.new': 'New session',
       'session.newTab': 'New session tab',
       'session.newWindow': 'New window',
@@ -4726,6 +4727,19 @@ export const en: Translations = {
     activeFile: 'Active File',
     gitStatus: 'Git Status',
     cleanWorkingTree: 'Clean working tree'
+  },
+  capabilities: {
+    title: 'Universal Capabilities & Introspection Hub',
+    subtitle: 'Living agent self-knowledge, dynamic tool introspection and sandbox testing',
+    ready: 'Ready',
+    mcp: 'MCP Protocols',
+    skills: 'Autonomous Skills',
+    governed: 'Governed Tools',
+    synthesizeSkill: 'Synthesize Skill',
+    sandboxConsole: 'Sandbox Console',
+    runTest: 'Run Sandbox Test',
+    emptyTitle: 'No Capabilities Found',
+    emptyDescription: 'No registered capabilities match your search query or selected category filter.'
   },
   bots: {
     title: 'Sovereign Bots',

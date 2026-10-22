@@ -16,6 +16,7 @@ import type { IslandControl, IslandMode, IslandRect, IslandStatePayload } from '
 import type { QuickEntryStatePush, QuickEntryStatus, QuickEntrySubmitPayload } from './store/quick-entry'
 import type { ScreenshotApi } from '../electron/command-screenshot-types'
 import type { BotPersona } from './domain/bot/BotPersona'
+import type { UniversalCapabilityItem, SandboxTestResult } from './domain/capability/CapabilityModel'
 
 export {}
 
@@ -604,6 +605,22 @@ declare global {
       uninstall: {
         summary: () => Promise<DesktopUninstallSummary>
         run: (mode: DesktopUninstallMode) => Promise<DesktopUninstallResult>
+      }
+      capabilities: {
+        list: () => Promise<UniversalCapabilityItem[]>
+        get: (id: string) => Promise<UniversalCapabilityItem | null>
+        setActive: (payload: { capabilityId: string; enabled: boolean }) => Promise<{
+          ok: boolean
+          capabilityId?: string
+          enabled?: boolean
+          error?: string
+        }>
+        testSandbox: (payload: { capabilityId: string; parameters: Record<string, unknown> }) => Promise<SandboxTestResult>
+        synthesizeSkill: (payload: { name: string; description: string; instructions: string }) => Promise<{
+          ok: boolean
+          path?: string
+          error?: string
+        }>
       }
       bots: {
         list: () => Promise<BotPersona[]>

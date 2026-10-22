@@ -604,6 +604,16 @@ const desktopBridge = {
       return () => ipcRenderer.removeListener('zavorth:updates:progress', listener)
     }
   },
+  capabilities: {
+    list: () => ipcRenderer.invoke('zavorth:capabilities:list'),
+    get: (id: string) => ipcRenderer.invoke('zavorth:capabilities:get', id),
+    setActive: (payload: { capabilityId: string; enabled: boolean }) =>
+      ipcRenderer.invoke('zavorth:capabilities:set-active', payload),
+    testSandbox: (payload: { capabilityId: string; parameters: Record<string, unknown> }) =>
+      ipcRenderer.invoke('zavorth:capabilities:test-sandbox', payload),
+    synthesizeSkill: (payload: { name: string; description: string; instructions: string }) =>
+      ipcRenderer.invoke('zavorth:capabilities:synthesize-skill', payload)
+  },
   bots: {
     list: () => ipcRenderer.invoke('zavorth:bots:list'),
     get: (id: string) => ipcRenderer.invoke('zavorth:bots:get', id),

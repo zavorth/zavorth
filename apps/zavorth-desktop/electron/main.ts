@@ -202,6 +202,7 @@ import {
 } from './find-in-page'
 import { createFirstRunSetupGate } from './first-run-setup-gate'
 import { registerBotsIpc } from './bots-ipc'
+import { registerCapabilitiesIpc } from './capabilities-ipc'
 import { registerFsIpc } from './fs-ipc'
 import {
   filenameFromContentDisposition,
@@ -17843,6 +17844,7 @@ ipcMain.on('ui:extension_failed', (_event, payload) => {
 
 // Local filesystem + plugin-root IPC (readDir/reveal/rename/trash/…) — see fs-ipc.ts.
 registerBotsIpc({ zavorthHome: ZAVORTH_HOME })
+registerCapabilitiesIpc({ zavorthHome: ZAVORTH_HOME })
 
 registerFsIpc({
   zavorthHome: ZAVORTH_HOME,

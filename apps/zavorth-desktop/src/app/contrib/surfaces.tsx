@@ -40,6 +40,7 @@ const MessagingView = lazy(async () => ({ default: (await import('../messaging')
 const SkillsView = lazy(async () => ({ default: (await import('../skills')).SkillsView }))
 const WorkbenchView = lazy(async () => ({ default: (await import('../workbench')).WorkbenchView }))
 const AgentsStudioView = lazy(async () => ({ default: (await import('../agents/agents-studio')).AgentsStudioView }))
+const CapabilitiesHubView = lazy(async () => ({ default: (await import('../capabilities')).CapabilitiesHubView }))
 
 export function LegacySessionRedirect() {
   const { sessionId } = useParams()
@@ -190,6 +191,7 @@ export const ChatRoutesSurface = memo(function ChatRoutesSurface({
       <Route element={page(<ArtifactsView setStatusbarItemGroup={setStatusbarItemGroup} />)} path="artifacts" />
       <Route element={page(<WorkbenchView />)} path="workbench" />
       <Route element={page(<AgentsStudioView />)} path="agents" />
+      <Route element={page(<CapabilitiesHubView />)} path="capabilities" />
       <Route element={null} path="command-center" />
       <Route element={null} path="cron" />
       <Route element={null} path="profiles" />

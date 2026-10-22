@@ -76,6 +76,7 @@ import { RealProfileConsentDialog } from './real-profile-consent-dialog'
 import { StudioPane } from '@/app/right-sidebar/studio/StudioPane'
 import { DesktopPrismWidgetHost } from '@/components/chat/prism-widget-host'
 import { BotInspectorPane } from '@/app/bots/BotInspectorPane'
+import { CapabilityInspectorPane } from '@/app/capabilities/CapabilityInspectorPane'
 
 type PreviewWebview = HTMLElement & {
   canGoBack?: () => boolean
@@ -1361,6 +1362,8 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
               <DesktopPrismWidgetHost fullView widgetId={target.widgetId || target.source || target.url.replace(/^widget:/, '')} />
             ) : target.kind === 'bot' ? (
               <BotInspectorPane botId={target.botId || target.url.replace(/^bot:\/\//, '')} />
+            ) : target.kind === 'capability' ? (
+              <CapabilityInspectorPane capabilityId={target.capabilityId || target.url.replace(/^capability:\/\//, '')} />
             ) : (
               <LocalFilePreview reloadKey={localReloadKey} target={target} />
             ))}

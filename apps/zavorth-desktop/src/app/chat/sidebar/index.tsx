@@ -138,6 +138,7 @@ import {
   type AppView,
   AGENTS_ROUTE,
   ARTIFACTS_ROUTE,
+  CAPABILITIES_ROUTE,
   CRON_ROUTE,
   MESSAGING_ROUTE,
   SIDEBAR_NAV_AREA,
@@ -220,6 +221,13 @@ const SIDEBAR_NAV: SidebarNavItem[] = [
     icon: props => <Codicon name="hubot" {...props} />,
     route: AGENTS_ROUTE,
     keybindActionId: 'nav.agents'
+  },
+  {
+    id: 'capabilities',
+    label: '',
+    icon: props => <Codicon name="tools" {...props} />,
+    route: CAPABILITIES_ROUTE,
+    keybindActionId: 'nav.capabilities'
   },
   {
     id: 'skills',
@@ -1498,6 +1506,7 @@ export function ChatSidebar({
                 const isInteractive = Boolean(item.action) || Boolean(item.route)
 
                 const active =
+                  (item.id === 'capabilities' && currentView === 'capabilities') ||
                   (item.id === 'skills' && currentView === 'skills') ||
                   (item.id === 'messaging' && currentView === 'messaging') ||
                   (item.id === 'artifacts' && currentView === 'artifacts') ||
