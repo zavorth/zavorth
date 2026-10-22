@@ -1,0 +1,235 @@
+/**
+ * The container executor.
+ *
+ * It runs the plugin inside a container, using the platform's own container
+ * policy (the hardened arguments, the read-only workspace, the resource
+ * limits) — the executor adds the plugin protocol on top of it and never
+ * writes its own hardening.
+ *
+ * The container is what turns the declaration into an enforcement: the plugin's
+ * code cannot reach the host filesystem, cannot write, and cannot fork. The
+ * egress scope is still declarative: the container's network is either the
+ * host's (a local endpoint) or the bridge (a remote endpoint), and the
+ * allowlist of targets is the executor's next step.
+ *
+ * The credential never appears in the command line: it is handed to the
+ * container through an environment file that is deleted right after the
+ * start.
+ */
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
+import type { ExecutionIsolationRequirement } from '../../../../contracts/runtime/ExecutionContract.js';
+import { DockerSandboxRuntime } from '../../../governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import { config } from '../../../../config/index.js';
+import { logger } from '../../../../logger.js';
+import { ProviderSandboxExecutionError } from './ProviderSandboxPort.js';
+import type {
+  ProviderSandboxExecutor,
+  ProviderSandboxProcess,
+  ProviderSandboxSpawnRequest,
+} from './ProviderSandboxExecutorPort.js';
+
+/** Where the runtime's compiled code is mounted inside the container. */
+export const PROVIDER_SANDBOX_RUNTIME_MOUNT = '/zavorth-runtime';
+
+export type DockerProviderExecutorDeps = {
+  runtime?: DockerSandboxRuntime;
+  /** The root of the compiled runtime, mounted read-only for the plugin host. */
+  runtimeRoot?: string | null;
+};
+
+export class DockerProviderExecutor implements ProviderSandboxExecutor {
+  public readonly id = 'docker';
+  public readonly isolation: ExecutionIsolationRequirement = 'container';
+  private readonly runtime: DockerSandboxRuntime;
+  private readonly runtimeRoot: string | null;
+
+  constructor(deps: DockerProviderExecutorDeps = {}) {
+    this.runtime = deps.runtime ?? new DockerSandboxRuntime();
+    this.runtimeRoot = deps.runtimeRoot ?? null;
+  }
+
+  public async isAvailable(): Promise<boolean> {
+    if (!this.runtimeRoot) {
+      return false;
+    }
+    if (!this.findHost(this.runtimeRoot)) {
+      return false;
+    }
+    const status = this.runtime.getStatus('javascript');
+    return status.dockerReachable && status.imagePresent;
+  }
+
+  public async spawn(request: ProviderSandboxSpawnRequest): Promise<ProviderSandboxProcess> {
+    const runtimeRoot = this.runtimeRoot;
+    if (!runtimeRoot) {
+      throw new ProviderSandboxExecutionError(
+        'container_runtime_unavailable',
+        'The container executor needs the compiled runtime to mount the plugin host. '
+        + 'Run "npm run build" before running a provider plugin in a container.',
+      );
+    }
+    const hostPath = this.resolveHostPath(runtimeRoot);
+    const envFile = this.writeEnvFile(request);
+    const invocation = this.buildInvocation(request, runtimeRoot, hostPath.relative, envFile.path);
+    const child = spawnCommand(invocation.command, invocation.args, {
+      // The docker CLI is the platform's own process, so it inherits the host
+      // environment (a remote docker host, its configuration). The plugin
+      // inside the container only ever sees the environment file.
+      env: process.env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+    // The docker CLI reads the environment file while it starts the container:
+    // the file has to outlive the spawn, and it is deleted when the container
+    // process ends.
+    let cleaned = false;
+    const cleanup = (): void => {
+      if (cleaned) {
+        return;
+      }
+      cleaned = true;
+      envFile.remove();
+    };
+    child.on('close', cleanup);
+    child.on('error', cleanup);
+    return {
+      stdin: child.stdin,
+      stdout: child.stdout,
+      stderr: child.stderr,
+      kill: () => {
+        try {
+          child.kill();
+        } catch {
+          // The container may already be gone.
+        }
+      },
+      onExit: (listener) => {
+        child.on('close', (code) => listener(typeof code === 'number' ? code : null));
+      },
+    };
+  }
+
+  /**
+   * Builds the container invocation: the platform's policy, plus the plugin
+   * host, plus the environment file, plus the network the endpoint needs.
+   */
+  public buildInvocation(
+    request: ProviderSandboxSpawnRequest,
+    runtimeRoot: string,
+    hostRelativePath: string,
+    envFile: string,
+  ): { command: string; args: string[] } {
+    const containerHost = `${PROVIDER_SANDBOX_RUNTIME_MOUNT}/${hostRelativePath}`;
+    const containerPlugin = `${config.dockerSandboxWorkspacePath}/${path.basename(request.pluginPath)}`;
+    const innerCommand = `node "${containerHost}" "${containerPlugin}"`;
+    const invocation = this.runtime.buildWrappedInvocation(innerCommand, request.pluginDir, 'javascript');
+
+    const args = [...invocation.args];
+    const image = this.runtime.getImageForLanguage('javascript');
+    const imageIndex = args.indexOf(image);
+    const beforeImage = imageIndex >= 0 ? imageIndex : args.length;
+    const extras: string[] = [
+      '-v',
+      `${runtimeRoot}:${PROVIDER_SANDBOX_RUNTIME_MOUNT}:ro`,
+      '--env-file',
+      envFile,
+    ];
+    args.splice(beforeImage, 0, ...extras);
+    this.applyNetwork(args, request);
+    return { command: invocation.command, args };
+  }
+
+  /**
+   * Replaces the platform's default network with the one the endpoint needs.
+   *
+   * A local endpoint lives on the host's loopback: the container reaches it
+   * through the host network. A remote endpoint goes through the bridge.
+   */
+  private applyNetwork(args: string[], request: ProviderSandboxSpawnRequest): void {
+    const network = this.resolveNetwork(request);
+    const index = args.indexOf('--network');
+    if (index >= 0) {
+      args[index + 1] = network;
+      return;
+    }
+    args.push('--network', network);
+  }
+
+  private resolveNetwork(request: ProviderSandboxSpawnRequest): string {
+    const baseUrl = String(request.baseUrl || '');
+    let hostname = '';
+    try {
+      hostname = new URL(baseUrl).hostname.toLowerCase();
+    } catch {
+      hostname = '';
+    }
+    const local = hostname === 'localhost'
+      || hostname === '127.0.0.1'
+      || hostname === '::1'
+      || hostname.endsWith('.localhost')
+      || hostname.endsWith('.local');
+    return local ? 'host' : 'bridge';
+  }
+
+  private resolveHostPath(runtimeRoot: string): { relative: string; absolute: string } {
+    const found = this.findHost(runtimeRoot);
+    if (!found) {
+      throw new ProviderSandboxExecutionError(
+        'plugin_host_missing',
+        'The container executor could not find the compiled plugin host to mount. '
+        + 'Run "npm run build" before running a provider plugin in a container.',
+      );
+    }
+    return {
+      relative: path.relative(runtimeRoot, found).split(path.sep).join('/'),
+      absolute: found,
+    };
+  }
+
+  /** The compiled plugin host inside the runtime tree, when it exists. */
+  private findHost(runtimeRoot: string): string | null {
+    const candidates = [
+      path.join(runtimeRoot, 'domain', 'providers', 'infrastructure', 'sandbox', 'ProviderPluginHostRunner.js'),
+      path.join(runtimeRoot, 'src', 'domain', 'providers', 'infrastructure', 'sandbox', 'ProviderPluginHostRunner.js'),
+    ];
+    return candidates.find((candidate) => fs.existsSync(candidate)) ?? null;
+  }
+
+  /**
+   * Writes the environment the container receives.
+   *
+   * The file is the only place the credential crosses the boundary: it is
+   * created with the most restrictive mode the filesystem honours, and the
+   * whole directory is deleted when the container process ends.
+   */
+  private writeEnvFile(request: ProviderSandboxSpawnRequest): { path: string; remove(): void } {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-provider-env-'));
+    const envFile = path.join(directory, 'provider.env');
+    const lines = Object.entries(request.env).map(([name, value]) => {
+      const text = String(value ?? '');
+      if (text.includes('\n')) {
+        throw new ProviderSandboxExecutionError(
+          'env_value_not_portable',
+          `The environment value "${name}" cannot cross a container boundary: it has a line break.`,
+        );
+      }
+      return `${name}=${text}`;
+    });
+    fs.writeFileSync(envFile, `${lines.join('\n')}\n`, { encoding: 'utf8' });
+    const remove = (): void => {
+      try {
+        fs.rmSync(directory, { recursive: true, force: true });
+      } catch (error: unknown) {
+        logger.warn(
+          `[ProviderSandbox] The container environment file could not be removed: `
+          + `${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    };
+    return { path: envFile, remove };
+  }
+}

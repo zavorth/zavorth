@@ -35,6 +35,11 @@ import type { ProviderSandboxDescription, ProviderSandboxPort } from './Provider
 import { ProviderSandboxExecutionError } from './ProviderSandboxPort.js';
 import { ProviderPluginSession } from './ProviderPluginSession.js';
 import type { ProviderSandboxRuntimeDecisionService } from './ProviderSandboxRuntimeDecision.js';
+import type { ProviderSandboxExecutorRegistry } from './ProviderSandboxExecutorRegistry.js';
+import {
+  SupervisedProcessProviderExecutor,
+} from './SupervisedProcessProviderExecutor.js';
+import type { ProviderSandboxExecutor } from './ProviderSandboxExecutorPort.js';
 
 /**
  * The environment the plugin process inherits.
@@ -83,6 +88,8 @@ export type SupervisedProviderSandboxOptions = {
   sandboxProfile?: ZavorthPackageSandboxProfile | null;
   /** The platform's decision service: it says whether the plugin may run. */
   decisionService: ProviderSandboxRuntimeDecisionService;
+  /** The runtimes that can serve the plugin; the platform picks the one that fits. */
+  executors?: ProviderSandboxExecutorRegistry | null;
   /** The call timeout in milliseconds. */
   timeoutMs?: number;
 };
@@ -114,6 +121,9 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
   private starting: Promise<ProviderPluginSession> | null = null;
   private callCounter = 0;
   private approvalId: string | null = null;
+  private runtimeId: string | null = null;
+  private requirementSatisfied = false;
+  private degradationReason: string | null = null;
 
   constructor(options: SupervisedProviderSandboxOptions) {
     this.options = options;
@@ -186,9 +196,11 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
 
   public describe(): ProviderSandboxDescription {
     return {
-      runtime: 'supervised-process',
+      runtime: this.runtimeId ?? 'not-started',
       isolation: this.options.isolation,
-      command: this.options.pluginPath,
+      requirementSatisfied: this.requirementSatisfied,
+      degradationReason: this.degradationReason,
+      command: this.runtimeId ? this.options.pluginPath : null,
       pluginDir: this.options.pluginDir,
     };
   }
@@ -286,16 +298,25 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
       logger.info(`[ProviderSandbox] ${notice}`);
     }
     if (decision.posture === 'blocked') {
+      // The internal reason stays in the log; the operator reads what happened
+      // and what to do, not the policy's internal vocabulary.
+      logger.warn(
+        `[ProviderSandbox] The provider "${this.options.providerId}" is blocked: ${decision.postureReason}`,
+      );
       throw new ProviderSandboxExecutionError(
         'sandbox_blocked',
-        `The provider "${this.options.providerId}" is blocked by the platform policy: ${decision.postureReason}`,
+        `The provider "${this.options.providerId}" is blocked by the platform policy. `
+        + 'The operator has to review the capabilities it declares.',
       );
     }
     if (decision.approvalRequired) {
+      logger.info(
+        `[ProviderSandbox] The provider "${this.options.providerId}" waits for a decision: ${decision.postureReason}`,
+      );
       throw new ProviderSandboxExecutionError(
         'approval_required',
         `The provider "${this.options.providerId}" waits for an operator decision `
-        + `(approval "${decision.approvalId ?? 'unknown'}"): ${decision.postureReason}`,
+        + `(approval "${decision.approvalId ?? 'unknown'}").`,
       );
     }
     logger.info(
@@ -306,6 +327,8 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
 
   private async startSession(): Promise<ProviderPluginSession> {
     this.assertRuntimeDecision();
+    const executor = await this.resolveExecutor();
+    this.runtimeId = executor.id;
 
     const credential = ProviderCredentialResolver.resolve({
       secretRef: this.options.secretRef ?? null,
@@ -329,6 +352,8 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
       providerId: this.options.providerId,
       pluginPath: this.options.pluginPath,
       pluginDir: this.options.pluginDir,
+      executor,
+      baseUrl: this.options.baseUrl,
       context: {
         providerName: this.options.providerId,
         baseUrl: this.options.baseUrl,
@@ -337,8 +362,36 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
       },
       env,
       isolation: { requirement: this.options.isolation, basis: this.options.isolationBasis },
+      requirementSatisfied: this.requirementSatisfied,
       timeoutMs: this.options.timeoutMs ?? 120_000,
     });
+  }
+
+  /**
+   * Picks the runtime that serves the plugin.
+   *
+   * The registry owns the choice: the strongest available runtime that
+   * satisfies the declared requirement wins, and a runtime that does not
+   * satisfy it is said out loud.
+   */
+  private async resolveExecutor(): Promise<ProviderSandboxExecutor> {
+    const registry = this.options.executors;
+    if (!registry) {
+      return new SupervisedProcessProviderExecutor();
+    }
+    const selection = await registry.select(this.options.isolation);
+    if (!selection) {
+      throw new ProviderSandboxExecutionError(
+        'no_executor_available',
+        `No runtime is available to run the provider "${this.options.providerId}".`,
+      );
+    }
+    this.requirementSatisfied = selection.satisfiesRequirement;
+    this.degradationReason = selection.satisfiesRequirement ? null : selection.reason;
+    if (!selection.satisfiesRequirement) {
+      logger.warn(`[ProviderSandbox] ${selection.reason}`);
+    }
+    return selection.executor;
   }
 
   private discardIfBroken(session: ProviderPluginSession): void {
@@ -362,7 +415,8 @@ export class SupervisedProviderSandboxAdapter implements ProviderSandboxPort {
     const receipt = session.buildExecutionResult(success, success ? null : 'the provider plugin session ended.');
     logger.info(
       `[ProviderSandbox] Provider "${this.name}" session ended after ${String(receipt.timing?.durationMs ?? 0)}ms `
-      + `(exit ${String(receipt.metadata['exitCode'])}).`,
+      + `(executor ${String(receipt.metadata['executor'])}, exit ${String(receipt.metadata['exitCode'])}, `
+      + `requirement ${String(receipt.metadata['requirementSatisfied'])}).`,
     );
   }
 }

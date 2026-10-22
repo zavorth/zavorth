@@ -32,15 +32,25 @@ export class ProviderSandboxExecutionError extends Error {
   }
 }
 
-/** Which adapter serves a provider. */
-export type ProviderSandboxRuntime = 'in-process' | 'supervised-process';
+/**
+ * Which runtime serves a provider.
+ *
+ * The value is the id of the executor behind the port — the child process
+ * today, a container or a microvm tomorrow, a private or enterprise runtime
+ * the day after. The domain never learns what the id means.
+ */
+export type ProviderSandboxRuntime = string;
 
 /** What the platform knows about the execution of a provider. */
 export type ProviderSandboxDescription = {
-  /** The adapter that serves the provider. */
+  /** The runtime that serves the provider, or `not-started` before the first call. */
   runtime: ProviderSandboxRuntime;
   /** The isolation the plugin manifest declared. */
   isolation: ExecutionIsolationRequirement;
+  /** Whether the runtime that serves the plugin satisfies that requirement. */
+  requirementSatisfied: boolean;
+  /** Why the requirement was not satisfied, when it was not. */
+  degradationReason: string | null;
   /** The command that runs the plugin, when it runs supervised. */
   command: string | null;
   /** The plugin directory, when it runs supervised. */

@@ -11,10 +11,6 @@
  * ends.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import type { ChildProcess } from 'node:child_process';
-import { killChildProcess, spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
 import type { ExecutionRequest, ExecutionResult } from '../../../../contracts/runtime/ExecutionContract.js';
 import {
   encodeProviderPluginFrame,
@@ -31,6 +27,10 @@ import {
   buildProviderPluginExecutionResult,
   type ProviderPluginExecutionEnvelope,
 } from './ProviderPluginExecutionEnvelope.js';
+import type {
+  ProviderSandboxExecutor,
+  ProviderSandboxProcess,
+} from './ProviderSandboxExecutorPort.js';
 
 /** A typed failure of the supervised session, in the sandbox's vocabulary. */
 export class ProviderPluginExecutionError extends ProviderSandboxExecutionError {
@@ -45,10 +45,16 @@ export type ProviderPluginSessionOptions = {
   pluginPath: string;
   pluginDir: string;
   context: ProviderPluginInitPayload;
+  /** The executor that starts the plugin: the runtime behind the protocol. */
+  executor: ProviderSandboxExecutor;
+  /** The endpoint the plugin calls, when the executor needs it. */
+  baseUrl?: string | null;
   /** The environment handed to the plugin process. Never the whole host env. */
   env: NodeJS.ProcessEnv;
   /** The isolation the plugin declared, recorded in the execution request. */
   isolation: ExecutionRequest['metadata']['isolation'];
+  /** Whether the executor satisfies that declared requirement. */
+  requirementSatisfied: boolean;
   /** Default call timeout in milliseconds. */
   timeoutMs: number;
 };
@@ -67,32 +73,8 @@ process.once('exit', () => {
   }
 });
 
-/**
- * Resolves the plugin host entry point.
- *
- * The compiled host ships with the application; a source checkout runs the
- * TypeScript host through tsx. When neither is available the session fails
- * loudly: running the plugin in this process would give it the runtime's
- * authority, which is exactly what the session exists to prevent.
- */
-export function resolvePluginHost(): { hostPath: string; execArgs: string[] } {
-  const compiledHost = path.join(__dirname, 'ProviderPluginHostRunner.js');
-  if (fs.existsSync(compiledHost)) {
-    return { hostPath: compiledHost, execArgs: [] };
-  }
-  const sourceHost = path.join(__dirname, 'ProviderPluginHostRunner.ts');
-  if (fs.existsSync(sourceHost)) {
-    // tsx in its CommonJS mode: the workspace compiles to CommonJS, and the
-    // ESM loader cannot read the named exports of a CommonJS module.
-    return { hostPath: sourceHost, execArgs: ['--import', 'tsx'] };
-  }
-  throw new Error(
-    'The provider plugin host is missing. Build the application or install tsx to run a plugin in an isolated process.',
-  );
-}
-
 export class ProviderPluginSession {
-  private readonly child: ChildProcess;
+  private readonly process: ProviderSandboxProcess;
   private readonly envelope: ProviderPluginExecutionEnvelope;
   private readonly context: ProviderPluginInitPayload;
   private readonly env: NodeJS.ProcessEnv;
@@ -106,8 +88,8 @@ export class ProviderPluginSession {
   private exitCode: number | null = null;
   private failure: ProviderSandboxExecutionError | null = null;
 
-  private constructor(child: ChildProcess, options: ProviderPluginSessionOptions) {
-    this.child = child;
+  private constructor(process: ProviderSandboxProcess, options: ProviderPluginSessionOptions) {
+    this.process = process;
     this.context = options.context;
     this.env = options.env;
     this.timeoutMs = options.timeoutMs;
@@ -117,6 +99,8 @@ export class ProviderPluginSession {
       pluginDir: options.pluginDir,
       isolation: options.isolation,
       timeoutMs: options.timeoutMs,
+      executorId: options.executor.id,
+      requirementSatisfied: options.requirementSatisfied,
     };
     this.startedAt = new Date().toISOString();
     this.startTimestamp = Date.now();
@@ -125,17 +109,13 @@ export class ProviderPluginSession {
   }
 
   public static async start(options: ProviderPluginSessionOptions): Promise<ProviderPluginSession> {
-    const host = resolvePluginHost();
-    const child = spawnCommand(
-      process.execPath,
-      [...host.execArgs, host.hostPath, options.pluginPath],
-      {
-        env: options.env,
-        stdio: ['pipe', 'pipe', 'pipe'],
-        windowsHide: true,
-      },
-    );
-    const session = new ProviderPluginSession(child, options);
+    const process = await options.executor.spawn({
+      pluginPath: options.pluginPath,
+      pluginDir: options.pluginDir,
+      baseUrl: options.baseUrl ?? null,
+      env: options.env,
+    });
+    const session = new ProviderPluginSession(process, options);
 
     const started = await session.initialize();
     if (!started) {
@@ -222,12 +202,7 @@ export class ProviderPluginSession {
       return;
     }
     this.closed = true;
-    try {
-      this.child.stdin?.end();
-    } catch {
-      // The pipe may already be closed; the kill below is the real teardown.
-    }
-    killChildProcess(this.child);
+    this.terminateProcess();
     this.failAll(new ProviderPluginExecutionError('session_closed', 'The provider plugin session was closed.'));
   }
 
@@ -236,13 +211,22 @@ export class ProviderPluginSession {
     if (!this.failure) {
       this.failure = error;
     }
+    this.terminateProcess();
+    this.failAll(error);
+  }
+
+  /** Ends the pipe and stops the plugin process, whatever the runtime is. */
+  private terminateProcess(): void {
     try {
-      this.child.stdin?.end();
+      this.process.stdin?.end();
     } catch {
       // The pipe may already be closed; the kill below is the real teardown.
     }
-    killChildProcess(this.child);
-    this.failAll(error);
+    try {
+      this.process.kill();
+    } catch {
+      // The process may already be gone.
+    }
   }
 
   private openChannel(id: string): ProviderPluginFrameChannel {
@@ -258,7 +242,7 @@ export class ProviderPluginSession {
         'The provider plugin session is closed.',
       );
     }
-    this.child.stdin?.write(encodeProviderPluginFrame(frame));
+    this.process.stdin?.write(encodeProviderPluginFrame(frame));
   }
 
   private async initialize(): Promise<boolean> {
@@ -300,16 +284,13 @@ export class ProviderPluginSession {
   }
 
   private attachStreams(): void {
-    this.child.stdout?.on('data', (chunk: unknown) => {
+    this.process.stdout?.on('data', (chunk: unknown) => {
       this.consumeStdout(String(chunk || ''));
     });
-    this.child.stderr?.on('data', (chunk: unknown) => {
+    this.process.stderr?.on('data', (chunk: unknown) => {
       this.stderr += String(chunk || '');
     });
-    this.child.on('error', (error: Error) => {
-      this.failAll(new ProviderPluginExecutionError('spawn_failed', error.message));
-    });
-    this.child.on('close', (code: number | null) => {
+    this.process.onExit((code) => {
       this.exitCode = code;
       this.failAll(
         new ProviderPluginExecutionError(

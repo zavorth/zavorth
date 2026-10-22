@@ -1,10 +1,10 @@
 # Sandboxed provider execution — decision record and plan
 
-Status: **phases 1 to 3 implemented** (the manifest declares the sandbox
+Status: **phases 1 to 4 implemented** (the manifest declares the sandbox
 profile and the capabilities, they are validated at publication and surfaced
 in the status; the plugin answers over a stdio protocol from a process of its
-own; the platform decides whether it may run and which runtime it uses).
-Phase 4 is still proposed.
+own; the platform decides whether it may run; the runtime behind it is a
+pluggable executor).
 Scope: how a third-party or agent-authored provider plugin executes, given the
 platform already owns sandboxes, effects, posture and approvals.
 
@@ -114,6 +114,10 @@ platform never gives.
 | The lifecycle plan is asked in **preview** mode | asking the plan to start the runtime | the provider path asks which runtime fits; the executor starts it, and the runtime-start approval belongs to the executor | Low: one flag |
 | The plan's answer is **cached for a minute** | asking on every session | the probe of the runtimes costs half a second and the availability does not change by the call | Low: the cache is one field |
 | The capabilities the platform **never** gives to a provider raise the risk to critical | denying them by name | the platform's posture refuses a critical operation; the capability list is the only provider-specific rule | Low: a set of kinds |
+| The runtime behind the protocol is a **pluggable executor** behind `ProviderSandboxExecutor`, chosen by `ProviderSandboxExecutorRegistry` | the provider domain knowing the runtimes, or a runtime per provider type | the "mind" of the sandbox is the part that changes: a microvm, a private cluster, an enterprise sandbox or a brand new one is one more executor in the registry, and nothing in the protocol, the session or the domain changes | Low: the port is one interface |
+| The container executor **reuses the platform's own hardening** instead of writing its own | a second set of container arguments | one place decides how a container is hardened, so a new executor cannot weaken the policy by accident | Low: the executor adds the plugin host, the credential and the network |
+| The credential crosses into the container through an **environment file**, deleted right after the start | `-e NAME=value` in the command line | the command line is readable by every process of the host; the file is not | Low: one temporary file |
+| The container's network is the **host's for a local endpoint** and the **bridge for a remote one** | `--network none` everywhere, or one policy for all | a local runtime lives on the host's loopback and is unreachable from the bridge; the platform's default (`none`) would break every provider | Medium: the egress allowlist is still declarative — an allowlist needs a proxy, which the platform does not have yet |
 
 ### Consequences
 
@@ -306,6 +310,37 @@ the discovery and the loader read its manifest and register a supervised
 provider. The plugin's code only runs in its own process — the test proves it
 by comparing the pid the plugin recorded with the pid of the runtime.
 
+### The runtime is a pluggable executor (phase 4, implemented)
+
+The protocol does not know what runs the plugin. That is the port:
+
+```ts
+export interface ProviderSandboxExecutor {
+  readonly id: string;
+  readonly isolation: ExecutionIsolationRequirement;
+  isAvailable(): Promise<boolean>;
+  spawn(request: ProviderSandboxSpawnRequest): Promise<ProviderSandboxProcess>;
+}
+```
+
+- `ProviderSandboxExecutorRegistry` holds the runtimes in priority order and
+  picks the **strongest available one that satisfies the declared
+  requirement**. When nothing satisfies it, the platform degrades to the
+  child process **and says so**: the requirement is then declared, not
+  enforced, and the receipt records it.
+- `SupervisedProcessProviderExecutor` — the child process. The isolation it
+  provides is `none`, and it always works.
+- `DockerProviderExecutor` — the container. It reuses the platform's own
+  hardening (read-only filesystem, no capabilities, no new privileges, the
+  resource limits), mounts the plugin host and the runtime read-only, hands
+  the credential over through an environment file that is deleted right after
+  the start, and picks the network the endpoint needs (the host's for a local
+  endpoint, the bridge for a remote one).
+
+A new runtime — a microvm, a private cluster, an enterprise sandbox — is one
+more executor in the registry. The protocol, the session, the decision and
+the provider domain do not change.
+
 ### The measured extra hop (phase 2 and 3)
 
 The hop is measured, not assumed: the supervised test runs the same call
@@ -393,7 +428,7 @@ Each phase is one commit, independently reversible, with its own test strategy.
 | 1 | **done** | The manifest declares the **sandbox profile** and the **capabilities** (the platform's package vocabulary); both are validated at publication (Zod, on the promoted bytes) and surfaced in the status. The capability gate becomes the profile's specification: the source has to stay inside the declaration. | unit: profile derivation (hosted / local / private / unknown kind), the gate refusing an undeclared capability, the manifest round-trip through the package adapter, the publication refusing an invalid declaration | low — no runtime change |
 | 2 | **done** | The plugin becomes a **command that answers over a stdio protocol** (newline-delimited JSON, validated on both sides). The session is executed through the platform's `ExecutionRequest` / `ExecutionResult` contract, and the provider domain talks to it through `ProviderSandboxPort` (in-process adapter and supervised adapter). A plugin that declares a profile is never imported by the runtime. | contract: the same provider answers identically in-process and supervised; the streaming events arrive in order; a plugin that crashes surfaces as a failed call and the next call starts a fresh plugin; the credential reaches the plugin through the environment and never through the protocol; the discovery proves the plugin code ran in another pid; the extra hop is measured | medium — the plugin contract gains the proxy form; the measurement is in the document |
 | 3 | **done** | The **lifecycle manager owns the runtime**: the plan says which runtime the platform would use and produces the operator-facing notices, and the declared capabilities become an effect whose risk the posture reads. A narrow profile resolves `allow` and nobody is asked; a profile outside the ordinary asks once; the standing grant makes the answer durable; a capability the platform never gives blocks the plugin. | contract: a narrow profile resolves `allow` with no prompt; an out-of-profile one resolves `requires_approval` and opens the window; a granted standing grant removes the prompt; a forbidden capability resolves `blocked`; the adapter refuses to start the session while the decision is pending | low |
-| 4 (on demand) | proposed | The `gvisor` / `firecracker` adapters for the `microvm` requirement | contract: the same port, the same behaviour, a different executor | high — credential injection and egress per adapter |
+| 4 | **done** | The **runtime behind the protocol is a pluggable executor**: the provider domain knows only `ProviderSandboxExecutor`, and `ProviderSandboxExecutorRegistry` picks the strongest available runtime that satisfies the declared requirement. The child process and the container are two executors; a microvm, a private cluster or an enterprise sandbox is one more entry in the list. | contract: the registry picks the strongest available runtime; an unavailable runtime is skipped; a runtime that does not satisfy the requirement degrades to the child process **and says so**; a runtime the platform did not know about is accepted; the container invocation keeps the platform hardening, mounts the plugin host read-only, never puts the credential in the command line, and picks the network the endpoint needs | medium — the container needs Docker and a built runtime; the egress allowlist is still declarative |
 
 Phase 2 measured the latency of the extra hop, and phase 3 measured the
 streamed one and removed the per-event cost with the batching of the
@@ -418,9 +453,17 @@ box.
   runtime arrives with phase 4; until then the requirement is declared, not
   enforced. Phase 3 makes the platform *decide* which runtime it would use
   and record it, but the executor that satisfies it is still the process.
-- The lifecycle plan reports the runtime it would choose and whether that
-  runtime can run here; the provider path does not start it. The container and
-  microvm executors are phase 4.
+- The **container executor** needs Docker and a **built** runtime: the plugin
+  host is mounted from the compiled tree, and a source checkout has no
+  compiled host to mount. Without them the executor is not available and the
+  child process serves the plugin, which the platform says out loud.
+- The **egress of a containerized plugin is not allowlisted yet**: the
+  container gets the host network (a local endpoint) or the bridge (a remote
+  one), and the declared targets are not enforced inside the container. An
+  allowlist needs an egress proxy, which the platform does not have.
+- The `gvisor` and `firecracker` runtimes are **not implemented**: the
+  registry accepts them the day they exist as executors, and the isolation
+  ladder already knows the `microvm` tier.
 - The credential reaches the plugin through the **process environment**, under
   the env var names the manifest declares, and the plugin process gets a
   curated environment. It is not delivered per call: the plugin still reads it

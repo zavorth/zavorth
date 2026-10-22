@@ -8,6 +8,8 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { ZavorthSandboxLifecycleManager } from '../../../../services/ZavorthSandboxLifecycleManager.js';
 import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { GrantVaultSqliteStore } from '../../../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
@@ -21,6 +23,9 @@ import {
   type ProviderSandboxLifecycleOutcome,
   type ProviderSandboxLifecyclePort,
 } from './ProviderSandboxRuntimeDecision.js';
+import { DockerProviderExecutor } from './DockerProviderExecutor.js';
+import { SupervisedProcessProviderExecutor } from './SupervisedProcessProviderExecutor.js';
+import { ProviderSandboxExecutorRegistry } from './ProviderSandboxExecutorRegistry.js';
 
 /** The action registered with the unified approval harness. */
 export const PROVIDER_SANDBOX_RUN_ACTION = 'provider.sandbox.run';
@@ -176,4 +181,41 @@ export function setProviderSandboxRuntimeDecisionService(
   service: ProviderSandboxRuntimeDecisionService | null,
 ): void {
   decisionService = service;
+}
+
+let executorRegistry: ProviderSandboxExecutorRegistry | null = null;
+
+/**
+ * The runtimes that can serve a provider plugin, in priority order.
+ *
+ * The strongest runtime the machine has comes first; the child process is
+ * always there as the fallback. A new runtime — a microvm, a private cluster,
+ * an enterprise sandbox — is one more executor in this list.
+ */
+export function getProviderSandboxExecutorRegistry(): ProviderSandboxExecutorRegistry {
+  if (!executorRegistry) {
+    executorRegistry = new ProviderSandboxExecutorRegistry([
+      new DockerProviderExecutor({ runtimeRoot: resolveCompiledRuntimeRoot() }),
+      new SupervisedProcessProviderExecutor(),
+    ]);
+  }
+  return executorRegistry;
+}
+
+/** Replaces the executor registry. Used by the composition root and by tests. */
+export function setProviderSandboxExecutorRegistry(
+  registry: ProviderSandboxExecutorRegistry | null,
+): void {
+  executorRegistry = registry;
+}
+
+/**
+ * The root of the compiled runtime.
+ *
+ * The container executor mounts it read-only so the plugin host is available
+ * inside the container with the same relative paths it has outside.
+ */
+function resolveCompiledRuntimeRoot(): string | null {
+  const root = path.resolve(__dirname, '..', '..', '..', '..');
+  return fs.existsSync(root) ? root : null;
 }

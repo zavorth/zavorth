@@ -16,6 +16,10 @@ export type ProviderPluginExecutionEnvelope = {
   pluginDir: string;
   isolation: ExecutionRequest['metadata']['isolation'];
   timeoutMs: number;
+  /** The executor that served the session, recorded in the receipt. */
+  executorId: string | null;
+  /** Whether that executor satisfies the declared requirement. */
+  requirementSatisfied: boolean;
 };
 
 export function buildProviderPluginExecutionRequest(
@@ -82,6 +86,8 @@ export function buildProviderPluginExecutionResult(input: {
       protocol: PROVIDER_PLUGIN_PROTOCOL_VERSION,
       exitCode: input.exitCode,
       isolation: input.envelope.isolation,
+      executor: input.envelope.executorId ?? 'unknown',
+      requirementSatisfied: input.envelope.requirementSatisfied,
     },
   };
 }

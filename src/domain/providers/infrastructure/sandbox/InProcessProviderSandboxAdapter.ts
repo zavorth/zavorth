@@ -59,6 +59,8 @@ export class InProcessProviderSandboxAdapter implements ProviderSandboxPort {
     return {
       runtime: 'in-process',
       isolation: this.isolation,
+      requirementSatisfied: true,
+      degradationReason: null,
       command: null,
       pluginDir: null,
     };
