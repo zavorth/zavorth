@@ -4727,6 +4727,18 @@ export const en: Translations = {
     gitStatus: 'Git Status',
     cleanWorkingTree: 'Clean working tree'
   },
+  bots: {
+    title: 'Sovereign Bots',
+    subtitle: 'Universal persona forge with multi-surface IPC synchronization',
+    forgeBot: 'Forge Bot',
+    createIntent: 'Forge via Intent',
+    emptyTitle: 'No Sovereign Bots Found',
+    emptyDescription: 'Create custom autonomous agents in natural language or specify domain capabilities.',
+    inspectInRail: 'Inspect in Rail',
+    addToSwarm: 'Add to Swarm',
+    editPersona: 'Edit Persona',
+    deletePersona: 'Delete Persona'
+  },
   governance: {
     "toolApproval": {
       "authorizationRequired": "Authorization Required",

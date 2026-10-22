@@ -56,6 +56,19 @@ export const pt = defineLocale({
     updateReadyMessageUnknown: 'Nova versão do Zavorth disponível.'
   },
 
+  bots: {
+    title: 'Bots Soberanos',
+    subtitle: 'Forja universal de personas com sincronização entre superfícies',
+    forgeBot: 'Forjar Bot',
+    createIntent: 'Forjar por Intenção',
+    emptyTitle: 'Nenhum Bot Soberano Encontrado',
+    emptyDescription: 'Crie agentes autônomos personalizados em linguagem natural ou especifique capacidades de domínio.',
+    inspectInRail: 'Inspecionar na Barra',
+    addToSwarm: 'Adicionar ao Enxame',
+    editPersona: 'Editar Persona',
+    deletePersona: 'Excluir Persona'
+  },
+
   updates: {
     checking: 'Verificando atualizações…',
     checkFailedTitle: 'Falha ao verificar atualizações',

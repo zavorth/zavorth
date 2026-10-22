@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   Bot,
   Users,
@@ -14,6 +14,7 @@ import {
   AlertTriangle
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
+import { useStore } from '@nanostores/react'
 
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
@@ -26,6 +27,17 @@ import {
 import { TurnOrchestrator } from '@/domain/agent/TurnOrchestrator'
 import { CreateAgentGroupUseCase } from '@/application/agent/CreateAgentGroupUseCase'
 import { OrchestrateGroupTurnUseCase } from '@/application/agent/OrchestrateGroupTurnUseCase'
+import {
+  $filteredBots,
+  $botFilterQuery,
+  loadBots,
+  openBotForgeModal,
+  openBotInRail,
+  deleteBot
+} from '@/store/bots'
+import { SovereignBotCard } from '@/app/bots/SovereignBotCard'
+import { BotForgeModal } from '@/app/bots/BotForgeModal'
+import { type BotPersona } from '@/domain/bot/BotPersona'
 
 const INITIAL_MEMBERS: AgentMemberEntity[] = [
   {
@@ -64,10 +76,17 @@ export function AgentsStudioView() {
   const { t } = useI18n()
   const navigate = useNavigate()
 
+  const sovereignBots = useStore($filteredBots)
+  const botFilter = useStore($botFilterQuery)
+
   const [members] = useState<AgentMemberEntity[]>(INITIAL_MEMBERS)
   const [selectedAgentId, setSelectedAgentId] = useState<string>('agent-architect')
-  const [activeTab, setActiveTab] = useState<'roster' | 'group'>('roster')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [activeTab, setActiveTab] = useState<'bots' | 'group' | 'roster'>('bots')
+  const [rosterSearchQuery, setRosterSearchQuery] = useState('')
+
+  useEffect(() => {
+    loadBots()
+  }, [])
 
   // Active Group Chat State
   const [activeGroup, setActiveGroup] = useState<GroupChatAggregate>(() => {
@@ -89,14 +108,37 @@ export function AgentsStudioView() {
   )
 
   const filteredMembers = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim()
+    const q = rosterSearchQuery.toLowerCase().trim()
     if (!q) return members
     return members.filter(
       m => m.name.toLowerCase().includes(q) || m.handle.toLowerCase().includes(q) || m.role?.toLowerCase().includes(q)
     )
-  }, [members, searchQuery])
+  }, [members, rosterSearchQuery])
 
-  const handleSendGroupMessage = (isPass = false) => {
+  const handleAddBotToSwarm = (bot: BotPersona) => {
+    const existing = activeGroup.members.some(m => m.id === bot.id)
+    if (existing) {
+      setActiveTab('group')
+      return
+    }
+
+    const newMember: AgentMemberEntity = {
+      id: bot.id,
+      name: bot.name,
+      handle: bot.id,
+      role: bot.role,
+      avatarColor: 'from-emerald-500 to-teal-600',
+      model: bot.modelPreference || 'Auto-Sovereign',
+      isLeader: false,
+      status: 'idle'
+    }
+
+    const updated = activeGroup.addMember(newMember)
+    setActiveGroup(updated)
+    setActiveTab('group')
+  }
+
+  const handleExecuteTurn = (isPass = false) => {
     const text = isPass ? '(pass)' : groupInputText.trim()
     if (!text) return
 
@@ -142,10 +184,10 @@ export function AgentsStudioView() {
           </div>
           <div>
             <h1 className="text-xs font-semibold tracking-wide text-zinc-100">
-              {t.agents?.title ?? 'Agents'} & Multi-Bot Swarm Studio
+              {t.agents?.title ?? 'Agents'} & Sovereign Bot Studio
             </h1>
             <p className="text-[10px] text-zinc-400">
-              Domain-Driven Design (DDD) • Sovereign Turn Orchestration • Anti-Loop Barrier
+              Domain-Driven Design (DDD) • Universal Persona Forge • Anti-Loop Barrier
             </p>
           </div>
         </div>
@@ -169,48 +211,77 @@ export function AgentsStudioView() {
 
       {/* Main Studio Body */}
       <div className="flex flex-1 min-h-0">
-        {/* Left Sidebar: Navigation & Roster */}
-        <aside className="flex w-72 shrink-0 flex-col border-r border-white/10 bg-zinc-900/40">
-          <div className="flex items-center gap-1 p-2 border-b border-white/5">
+        {/* Left Sidebar: Navigation Tabs */}
+        <aside className="flex w-64 shrink-0 flex-col border-r border-white/10 bg-zinc-900/40">
+          <div className="flex flex-col gap-1 p-2 border-b border-white/5">
             <button
               type="button"
-              onClick={() => setActiveTab('roster')}
+              onClick={() => setActiveTab('bots')}
               className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer',
-                activeTab === 'roster'
+                'flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-all cursor-pointer',
+                activeTab === 'bots'
                   ? 'bg-zinc-800 text-zinc-100 border border-white/10 shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50'
               )}
             >
-              <Users className="size-3.5" />
-              <span>Personas ({members.length})</span>
+              <Bot className="size-3.5 text-emerald-400" />
+              <span>Sovereign Bots ({sovereignBots.length})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('group')}
               className={cn(
-                'flex flex-1 items-center justify-center gap-1.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer',
+                'flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-all cursor-pointer',
                 activeTab === 'group'
                   ? 'bg-zinc-800 text-zinc-100 border border-white/10 shadow-xs'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50'
               )}
             >
-              <Sparkles className="size-3.5" />
-              <span>Swarm Room</span>
+              <Sparkles className="size-3.5 text-indigo-400" />
+              <span>Swarm Room ({activeGroup.members.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('roster')}
+              className={cn(
+                'flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg transition-all cursor-pointer',
+                activeTab === 'roster'
+                  ? 'bg-zinc-800 text-zinc-100 border border-white/10 shadow-xs'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50'
+              )}
+            >
+              <Users className="size-3.5 text-amber-400" />
+              <span>Presets ({members.length})</span>
             </button>
           </div>
 
-          {activeTab === 'roster' ? (
+          {/* Sidebar Context Details */}
+          {activeTab === 'group' ? (
+            <div className="p-3 space-y-3">
+              <div className="rounded-lg border border-white/10 bg-zinc-900/50 p-2.5 space-y-2">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Active Room</span>
+                <h3 className="text-xs font-semibold text-zinc-100">{activeGroup.title}</h3>
+                <p className="text-[11px] text-zinc-400">{activeGroup.objective}</p>
+                <div className="flex items-center gap-1.5 pt-1 text-[10px] text-zinc-400">
+                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Status: {activeGroup.status}</span>
+                  <span>•</span>
+                  <span>Round {activeGroup.currentRound}</span>
+                </div>
+              </div>
+            </div>
+          ) : activeTab === 'roster' ? (
             <div className="flex flex-1 flex-col min-h-0">
               <div className="p-2">
                 <div className="relative flex items-center">
                   <Search className="absolute left-2.5 size-3.5 text-zinc-500" />
                   <input
                     type="text"
-                    placeholder="Filter agent personas..."
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
+                    placeholder="Filter presets..."
+                    value={rosterSearchQuery}
+                    onChange={e => setRosterSearchQuery(e.target.value)}
                     className="w-full rounded-md border border-white/10 bg-zinc-900/80 py-1 pl-8 pr-2 text-xs text-zinc-200 placeholder-zinc-500 focus:border-emerald-500/40 focus:outline-hidden"
                   />
                 </div>
@@ -255,24 +326,102 @@ export function AgentsStudioView() {
             </div>
           ) : (
             <div className="p-3 space-y-3">
-              <div className="rounded-lg border border-white/10 bg-zinc-900/50 p-2.5 space-y-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Active Room</span>
-                <h3 className="text-xs font-semibold text-zinc-100">{activeGroup.title}</h3>
-                <p className="text-[11px] text-zinc-400">{activeGroup.objective}</p>
-                <div className="flex items-center gap-1.5 pt-1 text-[10px] text-zinc-400">
-                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Status: {activeGroup.status}</span>
-                  <span>•</span>
-                  <span>Round {activeGroup.currentRound}</span>
+              <div className="rounded-lg border border-white/10 bg-zinc-900/50 p-3 space-y-2">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Trans-Surface Store</span>
+                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                  Personas are persisted directly to <span className="font-mono text-zinc-300">~/.zavorth/bots/</span> and shared seamlessly across Desktop, CLI, and Telegram/Discord channels.
+                </p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => openBotForgeModal()}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-emerald-500 transition-colors cursor-pointer"
+                  >
+                    <Plus className="size-3.5" />
+                    <span>Forge New Bot</span>
+                  </button>
                 </div>
               </div>
             </div>
           )}
         </aside>
 
-        {/* Right Area: Persona Inspector or Group Room Console */}
-        <main className="flex flex-1 flex-col min-w-0 bg-zinc-950/70 p-4 overflow-y-auto">
-          {activeTab === 'roster' ? (
+        {/* Right Area: Dynamic View Body */}
+        <main className="flex flex-1 flex-col min-w-0 bg-zinc-950/70 p-5 overflow-y-auto">
+          {activeTab === 'bots' ? (
+            <div className="space-y-5">
+              {/* Bots View Action Bar */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
+                <div>
+                  <h2 className="text-sm font-semibold text-zinc-100">Sovereign Bots Roster</h2>
+                  <p className="text-xs text-zinc-400">
+                    Autonomous persona agents compiled via natural language intent or manual specification
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="relative flex items-center">
+                    <Search className="absolute left-2.5 size-3.5 text-zinc-500" />
+                    <input
+                      type="text"
+                      placeholder="Search bots by role, tool, id..."
+                      value={botFilter}
+                      onChange={e => $botFilterQuery.set(e.target.value)}
+                      className="rounded-lg border border-white/10 bg-zinc-900/80 py-1.5 pl-8 pr-3 text-xs text-zinc-200 placeholder-zinc-500 focus:border-emerald-500/50 focus:outline-hidden w-64"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openBotForgeModal()}
+                    className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:bg-emerald-500 transition-colors cursor-pointer"
+                  >
+                    <Plus className="size-3.5" />
+                    <span>Forge Bot</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Sovereign Bots Grid */}
+              {sovereignBots.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {sovereignBots.map(bot => (
+                    <SovereignBotCard
+                      key={bot.id}
+                      bot={bot}
+                      onInspectInRail={() => openBotInRail(bot.id)}
+                      onEdit={() => openBotForgeModal(bot)}
+                      onDelete={async () => {
+                        const confirmed = window.confirm(`Delete sovereign persona @${bot.id}?`)
+                        if (confirmed) {
+                          await deleteBot(bot.id)
+                        }
+                      }}
+                      onAddToSwarm={() => handleAddBotToSwarm(bot)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 p-12 text-center bg-zinc-900/20">
+                  <Bot className="size-10 text-zinc-600 mb-3" />
+                  <h3 className="text-sm font-semibold text-zinc-200">No Sovereign Bots Found</h3>
+                  <p className="mt-1 text-xs text-zinc-400 max-w-sm">
+                    {botFilter
+                      ? `No bots matched query "${botFilter}". Clear search to view all.`
+                      : 'You do not have any registered sovereign bot personas yet. Click below to synthesize one in natural language.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => openBotForgeModal()}
+                    className="mt-4 flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-emerald-500 transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="size-3.5" />
+                    <span>Forge First Bot via Intent</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : activeTab === 'roster' ? (
             <div className="max-w-2xl space-y-5">
               {/* Profile Card */}
               <div className="flex items-start gap-4 rounded-xl border border-white/10 bg-zinc-900/40 p-4 backdrop-blur-md">
@@ -348,93 +497,118 @@ export function AgentsStudioView() {
                   <MessageSquare className="size-3.5" />
                   <span>Chat with {selectedAgent.name}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('group')}
-                  className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-all hover:bg-zinc-800 cursor-pointer"
-                >
-                  <Users className="size-3.5" />
-                  <span>Open Swarm Room</span>
-                </button>
               </div>
             </div>
           ) : (
-            <div className="flex h-full flex-col min-h-0 space-y-3">
-              {/* Swarm Room Timeline */}
-              <div className="flex-1 overflow-y-auto space-y-2 rounded-xl border border-white/10 bg-zinc-900/40 p-3 min-h-[300px]">
-                {activeGroup.messages.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center text-center p-6 space-y-2">
-                    <Sparkles className="size-8 text-emerald-400/80" />
-                    <h4 className="text-xs font-semibold text-zinc-200">Swarm Room Initialized</h4>
-                    <p className="text-[11px] text-zinc-400 max-w-sm">
-                      Send a message or directive to begin multi-agent turn coordination. Mention specific agents with{' '}
-                      <span className="text-emerald-400 font-mono">@architect</span> or{' '}
-                      <span className="text-emerald-400 font-mono">@engineer</span> to prioritize them.
-                    </p>
+            /* Group Swarm Console */
+            <div className="flex flex-1 flex-col h-full space-y-4">
+              {/* Group Metadata Banner */}
+              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-zinc-900/50 p-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-9 items-center justify-center rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+                    <Users className="size-4.5" />
                   </div>
-                ) : (
-                  activeGroup.messages.map(msg => (
-                    <div
-                      key={msg.id}
-                      className={cn(
-                        'rounded-lg p-2.5 text-xs border transition-all',
-                        msg.authorRole === 'user'
-                          ? 'border-emerald-500/20 bg-emerald-500/5 text-zinc-100 ml-6'
-                          : 'border-white/5 bg-zinc-900/60 text-zinc-200 mr-6'
-                      )}
-                    >
-                      <div className="flex items-center justify-between text-[10px] text-zinc-400 mb-1">
-                        <span className="font-semibold text-emerald-400">{msg.authorName}</span>
-                        <span className="font-mono">{new Date(msg.timestampMs).toLocaleTimeString()}</span>
+                  <div>
+                    <h2 className="text-xs font-semibold text-zinc-100">{activeGroup.title}</h2>
+                    <p className="text-[11px] text-zinc-400">{activeGroup.objective}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-mono text-[11px] text-zinc-400">Members:</span>
+                  <div className="flex -space-x-1.5">
+                    {activeGroup.members.map(m => (
+                      <div
+                        key={m.id}
+                        title={`${m.name} (@${m.handle})`}
+                        className={cn(
+                          'flex size-6 items-center justify-center rounded-full border-2 border-zinc-950 bg-linear-to-br text-[10px] font-bold text-white shadow-xs',
+                          m.avatarColor
+                        )}
+                      >
+                        {m.name.charAt(0)}
                       </div>
-                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Message History Feed */}
+              <div className="flex-1 overflow-y-auto space-y-3 rounded-xl border border-white/10 bg-zinc-900/30 p-4">
+                {activeGroup.history.map(msg => (
+                  <div
+                    key={msg.id}
+                    className={cn(
+                      'flex flex-col gap-1 rounded-lg p-3 text-xs border leading-relaxed',
+                      msg.authorRole === 'user'
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100 ml-8'
+                        : msg.authorRole === 'orchestrator'
+                          ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-200'
+                          : 'border-white/5 bg-zinc-900/80 text-zinc-200 mr-8'
+                    )}
+                  >
+                    <div className="flex items-center justify-between font-mono text-[10px] opacity-80">
+                      <span className="font-semibold">{msg.authorName}</span>
+                      <span>Round {msg.round} • {new Date(msg.timestamp).toLocaleTimeString()}</span>
                     </div>
-                  ))
+                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                  </div>
+                ))}
+
+                {lastTurnReason && (
+                  <div className="flex items-center gap-2 rounded-md border border-amber-500/20 bg-amber-500/10 p-2 text-[11px] text-amber-300">
+                    <AlertTriangle className="size-3.5 shrink-0" />
+                    <span>Governor Notice: {lastTurnReason}</span>
+                  </div>
                 )}
               </div>
 
-              {lastTurnReason && (
-                <div className="flex items-center gap-2 rounded-md bg-zinc-900/80 px-2.5 py-1 text-[10px] font-mono border border-white/5 text-zinc-400">
-                  <span className="text-emerald-400 font-bold">Turn Reason:</span>
-                  <span>{lastTurnReason}</span>
+              {/* Turn Control Console */}
+              <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-zinc-900/60 p-3 backdrop-blur-md">
+                <div className="flex items-center justify-between text-xs text-zinc-400">
+                  <span>Directive Input for Swarm Relay</span>
+                  <span className="font-mono text-[10px]">Turn Strategy: Sovereign Direct Dispatch</span>
                 </div>
-              )}
 
-              {/* Swarm Composer */}
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="Send directive to swarm room (e.g. '@architect please review @engineer code')..."
-                  value={groupInputText}
-                  onChange={e => setGroupInputText(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault()
-                      handleSendGroupMessage()
-                    }
-                  }}
-                  className="flex-1 rounded-lg border border-white/10 bg-zinc-900/90 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-500/40 focus:outline-hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleSendGroupMessage(false)}
-                  className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition-all hover:bg-emerald-500 cursor-pointer shadow-xs"
-                >
-                  <Play className="size-3.5 fill-current" />
-                  <span>Send</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSendGroupMessage(true)}
-                  className="rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 transition-all hover:bg-zinc-800 cursor-pointer"
-                >
-                  Pass Turn
-                </button>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={groupInputText}
+                    onChange={e => setGroupInputText(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleExecuteTurn(false)}
+                    placeholder="Enter engineering directive for swarm..."
+                    className="flex-1 rounded-lg border border-white/10 bg-zinc-950/80 px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 focus:border-emerald-500/50 focus:outline-hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleExecuteTurn(false)}
+                    disabled={!groupInputText.trim()}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition-all shadow-xs',
+                      !groupInputText.trim()
+                        ? 'opacity-40 cursor-not-allowed'
+                        : 'hover:bg-emerald-500 cursor-pointer'
+                    )}
+                  >
+                    <Play className="size-3.5 fill-current" />
+                    <span>Dispatch</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExecuteTurn(true)}
+                    className="rounded-lg border border-white/10 bg-zinc-800/80 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-700 transition-colors cursor-pointer"
+                  >
+                    Pass Turn
+                  </button>
+                </div>
               </div>
             </div>
           )}
         </main>
       </div>
+
+      {/* Sovereign Bot Forge Modal */}
+      <BotForgeModal />
     </div>
   )
 }

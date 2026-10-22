@@ -15,6 +15,7 @@ import type {
 import type { IslandControl, IslandMode, IslandRect, IslandStatePayload } from './store/island-types'
 import type { QuickEntryStatePush, QuickEntryStatus, QuickEntrySubmitPayload } from './store/quick-entry'
 import type { ScreenshotApi } from '../electron/command-screenshot-types'
+import type { BotPersona } from './domain/bot/BotPersona'
 
 export {}
 
@@ -603,6 +604,17 @@ declare global {
       uninstall: {
         summary: () => Promise<DesktopUninstallSummary>
         run: (mode: DesktopUninstallMode) => Promise<DesktopUninstallResult>
+      }
+      bots: {
+        list: () => Promise<BotPersona[]>
+        get: (id: string) => Promise<BotPersona | null>
+        save: (persona: BotPersona) => Promise<{ ok: boolean; persona?: BotPersona; error?: string }>
+        delete: (id: string) => Promise<{ ok: boolean; error?: string }>
+        synthesize: (request: { userIntent: string; requestedId?: string }) => Promise<{
+          ok: boolean
+          persona?: BotPersona
+          error?: string
+        }>
       }
       themes: {
         // Download a VS Code Marketplace extension and return the raw color

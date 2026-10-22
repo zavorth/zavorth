@@ -604,6 +604,14 @@ const desktopBridge = {
       return () => ipcRenderer.removeListener('zavorth:updates:progress', listener)
     }
   },
+  bots: {
+    list: () => ipcRenderer.invoke('zavorth:bots:list'),
+    get: (id: string) => ipcRenderer.invoke('zavorth:bots:get', id),
+    save: (persona: unknown) => ipcRenderer.invoke('zavorth:bots:save', persona),
+    delete: (id: string) => ipcRenderer.invoke('zavorth:bots:delete', id),
+    synthesize: (request: { userIntent: string; requestedId?: string }) =>
+      ipcRenderer.invoke('zavorth:bots:synthesize', request)
+  },
   themes: {
     fetchMarketplace: id => ipcRenderer.invoke('zavorth:vscode-theme:fetch', id),
     searchMarketplace: query => ipcRenderer.invoke('zavorth:vscode-theme:search', query)

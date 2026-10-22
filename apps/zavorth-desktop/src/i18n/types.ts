@@ -4021,6 +4021,7 @@ export interface Translations {
   }
 
   workbench: WorkbenchTranslations
+  bots?: BotsTranslations
   governance: GovernanceTranslations
 }
 
@@ -4080,4 +4081,17 @@ export interface WorkbenchTranslations {
   activeFile: string
   gitStatus: string
   cleanWorkingTree: string
+}
+
+export interface BotsTranslations {
+  title: string
+  subtitle: string
+  forgeBot: string
+  createIntent: string
+  emptyTitle: string
+  emptyDescription: string
+  inspectInRail: string
+  addToSwarm: string
+  editPersona: string
+  deletePersona: string
 }

@@ -118,6 +118,10 @@ function previewTitle(tabId: string): string {
     return 'Zavorth Studio'
   }
 
+  if (target.kind === 'bot') {
+    return target.label || 'Bot Persona'
+  }
+
   const value = target.label || target.path || target.source || target.url
   const tail = value.split(/[\\/]/).filter(Boolean).at(-1)
 
@@ -177,6 +181,10 @@ function PreviewTabLead({ tabId }: { tabId: string }) {
 
   if (target.kind === 'studio') {
     return <ToolIcon className="opacity-70" name="layout" size="0.6875rem" />
+  }
+
+  if (target.kind === 'bot') {
+    return <ToolIcon className="opacity-70" name="robot" size="0.6875rem" />
   }
 
   if (target.kind === 'url') {
