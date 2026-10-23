@@ -16,6 +16,7 @@ export const BRIEF_MONITORED_EVENT_PATTERNS = [
   'agent.execution.failed',
   'agent.tool.error',
   'agent.companion.signal',
+  'agent.companion.conversation',
   'agent.budget.stall_detected',
   'agent.budget.cancelled',
   'agent.session.compacted',

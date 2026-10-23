@@ -3,10 +3,13 @@ import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import { ExecutionApprovalTokens } from './executionApprovalTokens.js';
 import { CompanionVigilanceService } from '../domain/companion/application/services/CompanionVigilanceService.js';
 import { DailyBriefService } from '../domain/companion/application/services/DailyBriefService.js';
+import { ConversationCoordinatorService } from '../domain/companion/application/services/ConversationCoordinatorService.js';
+import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
 import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/RuntimeLlmPortAdapter.js';
 import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
 import { ChannelBriefDeliveryAdapter } from '../infrastructure/companion/adapters/ChannelBriefDeliveryAdapter.js';
+import { SwarmScalePlanePortAdapter } from '../infrastructure/companion/adapters/SwarmScalePlanePortAdapter.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { logger } from '../logger.js';
 
@@ -19,6 +22,10 @@ export const CompanionServiceTokens = {
     id: Symbol.for('zavorth.DailyBriefService'),
     description: 'DailyBriefService',
   } as ServiceToken<DailyBriefService>,
+  ConversationCoordinatorService: {
+    id: Symbol.for('zavorth.ConversationCoordinatorService'),
+    description: 'ConversationCoordinatorService',
+  } as ServiceToken<ConversationCoordinatorService>,
 };
 
 export function registerCompanionServices(): void {
@@ -91,6 +98,22 @@ export function registerCompanionServices(): void {
       eventBus,
       delivery,
       targetChannel: 'telegram',
+    });
+  });
+
+  ServiceRegistry.registerOnce(CompanionServiceTokens.ConversationCoordinatorService, () => {
+    const eventBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+
+    const swarmPlane = new SwarmScalePlaneService({
+      llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
+    });
+
+    return new ConversationCoordinatorService({
+      swarmPlane: new SwarmScalePlanePortAdapter(swarmPlane),
+      eventBus,
+      defaults: { desiredAgents: 3, maxAgents: 8, maxSteps: 120, maxConcurrency: 3 },
     });
   });
 }
