@@ -189,10 +189,12 @@ function loadGovernanceMetricsModule(): GovernanceMetricsModule {
 }
 
 type IntraTurnCompactorModule = {
-  compact: (
-    messages: ChatMessage[],
-    options?: { maxBudgetTokens?: number; preservedRecentTurns?: number },
-  ) => { compactedMessages: ChatMessage[]; metrics: { clearedToolOutputs: number } };
+  IntraTurnCompactor: {
+    compact: (
+      messages: ChatMessage[],
+      options?: { maxBudgetTokens?: number; preservedRecentTurns?: number },
+    ) => { compactedMessages: ChatMessage[]; metrics: { clearedToolOutputs: number } };
+  };
 };
 let cachedIntraTurnCompactorModule: IntraTurnCompactorModule | null = null;
 
@@ -202,7 +204,7 @@ export function compactIntraTurnMessages(
   options?: { maxBudgetTokens?: number; preservedRecentTurns?: number },
 ): { compactedMessages: ChatMessage[]; metrics: { clearedToolOutputs: number } } {
   const module = loadIntraTurnCompactorModule();
-  return module.compact(messages, options ?? {});
+  return module.IntraTurnCompactor.compact(messages, options ?? {});
 }
 
 function loadIntraTurnCompactorModule(): IntraTurnCompactorModule {

@@ -434,6 +434,17 @@ export const ECOSYSTEM_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinit
     description: 'Pin, update, or unpin living dashboard widgets across Web Control, Desktop, CLI, and mobile Mini Apps.',
   },
   {
+    toolName: 'zavorth_show_widget',
+    surface: 'native-tool',
+    capabilities: ['execution', 'local-observation'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    canExfiltrateData: false,
+    canExecuteCode: true,
+    canMutateHost: false,
+    description: 'Renders sandboxed interactive widgets with AST-validated HTML/CSS/JS inside the chat or dashboard surface; code runs in the widget sandbox, never on the host.',
+  },
+  {
     toolName: 'zavorth_sales_negotiator',
     surface: 'native-tool',
     capabilities: ['local-observation', 'network', 'untrusted-input'],

@@ -207,4 +207,5 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'DesignTokenTool', toolName: 'zavorth_design_tokens' },
   { className: 'SandboxServeTool', toolName: 'zavorth_sandbox_serve' },
   { className: 'WebCaptureTool', toolName: 'zavorth_web_capture' },
+  { className: 'ShowWidgetTool', toolName: 'zavorth_show_widget' },
 ] as const;
