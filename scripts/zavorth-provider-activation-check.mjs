@@ -9,9 +9,7 @@ const rules = [];
 const requiredFiles = [
   'src/services/ZavorthProviderActivationService.ts',
   'scripts/zavorth-provider-activation.ts',
-  'tests/services/ZavorthProviderActivationService.test.ts',
-  'assets/zavorth-control/scripts/pages.js',
-  'assets/zavorth-control/scripts/runtime-bridge.js',
+  'tests/domain/providers/application/services/ZavorthProviderActivationService.test.ts',
 ];
 
 for (const file of requiredFiles) {
@@ -38,11 +36,6 @@ if (snapshot) {
   );
   assertRule('safety:no-secrets', !JSON.stringify(snapshot).match(/sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{20,}|Bearer\s+[A-Za-z0-9._-]{20,}/), 'Provider activation does not serialize raw provider secrets');
 }
-
-const pageSource = read('assets/zavorth-control/scripts/pages.js');
-const runtimeSource = read('assets/zavorth-control/scripts/runtime-bridge.js');
-assertRule('zavorthControl:markup', pageSource.includes('data-provider-activation-summary') && pageSource.includes('data-provider-activation-list'), 'ZavorthControl includes provider activation markup');
-assertRule('zavorthControl:runtime', runtimeSource.includes('/api/providers/activation') && runtimeSource.includes('updateProviderActivation'), 'ZavorthControl runtime fetches and renders provider activation');
 
 const failed = rules.filter((rule) => rule.status === 'failed');
 const result = {

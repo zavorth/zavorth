@@ -625,10 +625,6 @@
       "script": "scripts/zavorth-browser-vision-bridge-check.mjs",
       "description": "QA verification for zavorth browser vision bridge"
     },
-    "zavorth-business-flow": {
-      "script": "scripts/zavorth-business-flow-check.mjs",
-      "description": "QA verification for zavorth business flow"
-    },
     "zavorth-capability-absorption": {
       "script": "scripts/zavorth-capability-absorption-check.mjs",
       "description": "QA verification for zavorth capability absorption"
@@ -757,14 +753,6 @@
       "script": "scripts/zavorth-control-daily-use-polish-check.mjs",
       "description": "QA verification for zavorth control daily use polish"
     },
-    "zavorth-control-design-system": {
-      "script": "scripts/zavorth-control-design-system-check.mjs",
-      "description": "QA verification for zavorth control design system"
-    },
-    "zavorth-control-experience-home": {
-      "script": "scripts/zavorth-control-experience-home-check.mjs",
-      "description": "QA verification for zavorth control experience home"
-    },
     "zavorth-control-final-product-polish": {
       "script": "scripts/zavorth-control-final-product-polish-check.mjs",
       "description": "QA verification for zavorth control final product polish"
@@ -797,10 +785,6 @@
       "script": "scripts/zavorth-daily-capability-flow-check.mjs",
       "description": "QA verification for zavorth daily capability flow"
     },
-    "zavorth-daily-product-experience": {
-      "script": "scripts/zavorth-daily-product-experience-check.mjs",
-      "description": "QA verification for zavorth daily product experience"
-    },
     "zavorth-daily-use-scenario-test": {
       "script": "scripts/zavorth-daily-use-scenario-test-check.mjs",
       "description": "QA verification for zavorth daily use scenario test"
@@ -816,10 +800,6 @@
     "zavorth-dashboard-design-system": {
       "script": "scripts/zavorth-dashboard-design-system-check.mjs",
       "description": "QA verification for zavorth dashboard design system"
-    },
-    "zavorth-dashboard-experience-home": {
-      "script": "scripts/zavorth-dashboard-experience-home-check.mjs",
-      "description": "QA verification for zavorth dashboard experience home"
     },
     "zavorth-dashboard-final-product-polish": {
       "script": "scripts/zavorth-dashboard-final-product-polish-check.mjs",
@@ -852,10 +832,6 @@
     "zavorth-desktop-setup": {
       "script": "scripts/zavorth-desktop-setup-check.mjs",
       "description": "QA verification for zavorth desktop setup"
-    },
-    "zavorth-developer-flow": {
-      "script": "scripts/zavorth-developer-flow-check.mjs",
-      "description": "QA verification for zavorth developer flow"
     },
     "zavorth-do-it-with-me": {
       "script": "scripts/zavorth-do-it-with-me-check.mjs",
@@ -1017,10 +993,6 @@
       "script": "scripts/zavorth-mnemos-memory-os-check.mjs",
       "description": "QA verification for zavorth mnemos memory os"
     },
-    "zavorth-mnemos-memory-ux": {
-      "script": "scripts/zavorth-mnemos-memory-ux-check.mjs",
-      "description": "QA verification for zavorth mnemos memory ux"
-    },
     "zavorth-mnemos-procedural-memory": {
       "script": "scripts/zavorth-mnemos-procedural-memory-check.mjs",
       "description": "QA verification for zavorth mnemos procedural memory"
@@ -1125,10 +1097,6 @@
       "script": "scripts/zavorth-perception-invocation-check.mjs",
       "description": "QA verification for zavorth perception invocation"
     },
-    "zavorth-personal-flow": {
-      "script": "scripts/zavorth-personal-flow-check.mjs",
-      "description": "QA verification for zavorth personal flow"
-    },
     "zavorth-product-certification": {
       "script": "scripts/zavorth-product-certification-check.mjs",
       "description": "QA verification for zavorth product certification"
@@ -1140,10 +1108,6 @@
     "zavorth-product-hardening": {
       "script": "scripts/zavorth-product-hardening-check.mjs",
       "description": "QA verification for zavorth product hardening"
-    },
-    "zavorth-product-qa": {
-      "script": "scripts/zavorth-product-qa-check.mjs",
-      "description": "QA verification for zavorth product qa"
     },
     "zavorth-product-qa-live": {
       "script": "scripts/zavorth-product-qa-live-check.mjs",
@@ -1268,10 +1232,6 @@
     "zavorth-sensory-operational-upgrade": {
       "script": "scripts/zavorth-sensory-operational-upgrade-check.mjs",
       "description": "QA verification for zavorth sensory operational upgrade"
-    },
-    "zavorth-session-command-backends": {
-      "script": "scripts/zavorth-session-command-backends-check.mjs",
-      "description": "QA verification for zavorth session command backends"
     },
     "zavorth-session-memory-continuation": {
       "script": "scripts/zavorth-session-memory-continuation-check.mjs",

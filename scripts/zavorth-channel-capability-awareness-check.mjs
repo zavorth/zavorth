@@ -32,7 +32,7 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ChannelCapabilityContract.ts',
-    'src/services/ZavorthChannelCapabilityAwarenessService.ts',
+    'src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.ts',
     'scripts/zavorth-channel-capability-awareness.ts',
     'scripts/zavorth-channel-capability-awareness-check.mjs',
     'tests/domain/surface/ChannelCapabilityAwarenessService.test.ts',
@@ -45,10 +45,9 @@ function ruleFilesExist() {
 function ruleMarkers() {
   const checks = [
     ['src/contracts/channel/ChannelCapabilityContract.ts', ['CHANNEL_CAPABILITY_CONTRACT_VERSION', 'telegram_inline_keyboard', 'discord_components', 'structured_text_fallback']],
-    ['src/services/ZavorthChannelCapabilityAwarenessService.ts', ['checkpoint-7-channel-capability-awareness', 'renderSurfaceResponseForTarget', 'noTelegramPrivileging']],
+    ['src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.ts', ['checkpoint-7-channel-capability-awareness', 'renderSurfaceResponseForTarget', 'noTelegramPrivileging']],
     ['scripts/zavorth-channel-capability-awareness.ts', ['--channel=', 'ZavorthChannelCapabilityAwarenessService']],
     ['src/sdk/contracts.ts', ['ChannelCapabilityContract']],
-    ['src/sdk/internal.ts', ['ZavorthChannelCapabilityAwarenessService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

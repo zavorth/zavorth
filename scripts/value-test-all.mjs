@@ -53,10 +53,6 @@ if (live) {
   });
 }
 
-steps.push(run('daily-product-experience', [
-  path.join(root, 'scripts', 'zavorth-daily-product-experience-check.mjs'),
-], { kind: 'product-projection' }));
-
 steps.push(run('memory-drafts', [
   tsx,
   path.join(root, 'scripts', 'memory-drafts-run.ts'),

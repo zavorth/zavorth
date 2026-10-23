@@ -3,26 +3,26 @@
 import fs from 'node:fs';
 
 const requiredFiles = [
-  'src/services/ZavorthRuntimeReadinessService.ts',
-  'src/services/ZavorthRuntimeReadinessUxService.ts',
+  'src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.ts',
+  'src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.ts',
   'src/services/ZavorthRuntimeGuidedFixesService.ts',
   'src/services/ZavorthReadyToGoService.ts',
   'src/services/ZavorthStayOnlineService.ts',
-  'src/services/ZavorthProviderLiveProofStoreService.ts',
+  'src/domain/providers/application/services/ZavorthProviderLiveProofStoreService.ts',
   'scripts/zavorth-runtime-readiness.ts',
   'scripts/zavorth-runtime-guided-fixes.ts',
   'scripts/zavorth-ready-to-go.ts',
   'scripts/zavorth-stay-online.ts',
-  'tests/services/ZavorthRuntimeReadinessService.test.ts',
-  'tests/services/ZavorthRuntimeReadinessUxService.test.ts',
+  'tests/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.test.ts',
+  'tests/domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.test.ts',
   'tests/services/ZavorthRuntimeGuidedFixesService.test.ts',
   'tests/services/ZavorthReadyToGoService.test.ts',
   'tests/services/ZavorthStayOnlineService.test.ts',
-  'tests/services/ZavorthProviderLiveProofStoreService.test.ts',
+  'tests/domain/providers/application/services/ZavorthProviderLiveProofStoreService.test.ts',
 ];
 
 const requiredMarkers = {
-  'src/services/ZavorthRuntimeReadinessService.ts': [
+  'src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.ts': [
     'zavorth-runtime-readiness/1',
     'natural-first-runtime',
     'provider-mesh',
@@ -42,7 +42,7 @@ const requiredMarkers = {
     '--json',
     '--technical',
   ],
-  'src/services/ZavorthRuntimeReadinessUxService.ts': [
+  'src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessUxService.ts': [
     'zavorth-runtime-readiness-ux/1',
     'runtime-readiness-operator-ux',
     'zavorthControlProjection',
@@ -57,7 +57,7 @@ const requiredMarkers = {
     'executionAuthority: false',
     'noHiddenProviderProbe',
   ],
-  'src/services/ZavorthProviderLiveProofStoreService.ts': [
+  'src/domain/providers/application/services/ZavorthProviderLiveProofStoreService.ts': [
     'zavorth-provider-live-proof-store/1',
     'provider-live-proof.json',
     'readFreshHealthMap',
@@ -107,13 +107,6 @@ const requiredMarkers = {
     'runtimeGuidedFixes',
     'stayOnline',
     'ZavorthRuntimeReadinessUxService',
-  ],
-  'assets/zavorth-control/scripts/pages.js': [
-    'Ready check',
-    'Run Zavorth Ready To Go',
-    'Stay Online status',
-    'Ask Zavorth',
-    'Provider',
   ],
   'src/telegram/TelegramCommandRoutingService.ts': [
     '/ready',

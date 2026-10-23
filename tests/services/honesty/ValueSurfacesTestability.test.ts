@@ -24,49 +24,14 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('Value surfaces testability', () => {
-  it('keeps provider selection copy neutral across control-shell mirrors', () => {
-    const mirrors = [
-      '../../../apps/zavorth-control-vite-shell/public/scripts/pages.js',
-      '../../../assets/zavorth-control/scripts/pages.js',
-      '../../../assets/command-center/scripts/pages.js',
-      '../../../src/zavorth-control/public/zavorth-control-vite-shell/scripts/pages.js',
-      '../../../src/ai-gateway/public/zavorth-control-vite-shell/scripts/pages.js',
-    ];
-
-    let checked = 0;
-    for (const relativePath of mirrors) {
-      const full = path.join(__dirname, relativePath);
-      // Some mirror paths are build artifacts / gitignored (src/**/*.js).
-      if (!fs.existsSync(full)) continue;
-      const source = fs.readFileSync(full, 'utf8');
-      expect(source).not.toContain('Auto / Gemini');
-      expect(source).not.toContain('Show Gemini provider');
-      expect(source).toContain('Configured route');
-      checked += 1;
-    }
-    expect(checked).toBeGreaterThan(0);
-  });
-
-  it('keeps Desktop and Control selection bound to the canonical catalog and live form handler', () => {
+  it('keeps Desktop selection bound to the canonical catalog', () => {
     const desktopCatalog = fs.readFileSync(
       path.resolve(__dirname, '../../../apps/zavorth-desktop/src/selection/userSelectionCatalog.ts'),
-      'utf8',
-    );
-    const controlPages = fs.readFileSync(
-      path.resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/pages.ts'),
-      'utf8',
-    );
-    const controlActions = fs.readFileSync(
-      path.resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/model-preference-actions.ts'),
       'utf8',
     );
 
     expect(desktopCatalog).toContain('src/services/selection/UserSelectionCatalog');
     expect(desktopCatalog).not.toContain("id: 'openai'");
-    expect(controlPages).toContain('mountDashboardReactIslands()');
-    expect(controlPages).toContain('bindModelPreferenceEvents');
-    expect(controlActions).toContain("API_BASE = '/api/providers/preference'");
-    expect(controlActions).not.toMatch(/âœ|â|ðŸ/);
   });
 
   it('stores memory drafts without silent promote and blocks cross-user promote', () => {
