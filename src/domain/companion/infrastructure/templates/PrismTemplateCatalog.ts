@@ -24,7 +24,7 @@ export class PrismTemplateCatalog implements IPrismTemplateRepository {
 
   public constructor() {
     if (PrismTemplateCatalog.instance) {
-      return;
+      return PrismTemplateCatalog.instance;
     }
     this.register(MetricCardTemplate);
     this.register(ChartViewTemplate);

@@ -1,3 +1,4 @@
+import { logger } from '../../../logger.js';
 import type { CompanionBusListenerPort } from '../../../domain/companion/contracts/CompanionBriefContracts.js';
 
 type BusSubscribeLike = {
@@ -22,7 +23,10 @@ export class RuntimeBusListenerAdapter implements CompanionBusListenerPort {
       try {
         listener(type, payload ?? {});
       } catch (err: unknown) {
-        // Never let one listener error propagate to the bus or other listeners.
+        logger.warn('[RuntimeBusListenerAdapter] Companion listener failed; event ignored.', {
+          eventType: type,
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
     });
   }

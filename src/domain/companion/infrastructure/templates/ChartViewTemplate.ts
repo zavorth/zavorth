@@ -4,7 +4,7 @@ import type {
   PrismTemplateExpansionResult,
   PrismWidgetSize,
 } from '../../contracts/IPrismTemplateRepository.js';
-import { escapeHtml, getBasePrismStyles, resolveSizeHeight } from '../templates/templateUtils.js';
+import { escapeHtml, getBasePrismStyles, resolveSizeHeight, safeJsonScript } from '../templates/templateUtils.js';
 
 const chartViewSchema = z.object({
   type: z.enum(['bar', 'line', 'area', 'doughnut', 'pie']),
@@ -19,9 +19,9 @@ const chartViewSchema = z.object({
 type ChartViewProps = z.infer<typeof chartViewSchema>;
 
 function renderHtml(title: string, props: ChartViewProps, size: PrismWidgetSize): string {
-  const labels = props.labels.map((l) => escapeHtml(l));
-  const datasets = props.datasets.map((d, i) => ({
-    label: escapeHtml(d.label),
+  const labels = props.labels;
+  const datasets = props.datasets.map((d) => ({
+    label: d.label,
     data: d.data,
   }));
   const isPie = props.type === 'doughnut' || props.type === 'pie';
@@ -43,8 +43,8 @@ function renderHtml(title: string, props: ChartViewProps, size: PrismWidgetSize)
   </div>
   <script>
   (function() {
-    var labels = ${JSON.stringify(labels)};
-    var datasets = ${JSON.stringify(datasets)};
+    var labels = ${safeJsonScript(labels)};
+    var datasets = ${safeJsonScript(datasets)};
     var type = ${JSON.stringify(chartType)};
     var isPie = ${JSON.stringify(isPie)};
     var fill = ${JSON.stringify(fill)};
@@ -88,7 +88,11 @@ function renderHtml(title: string, props: ChartViewProps, size: PrismWidgetSize)
           dataIdx++;
           if (legend) {
             var li = document.createElement('li');
-            li.innerHTML = '<span class="dot" style="background:'+colors[(dataIdx-1)%colors.length]+'"></span>'+labels[li%labels.length]+' ('+v+')';
+            var dot = document.createElement('span');
+            dot.className = 'dot';
+            dot.style.background = colors[(dataIdx-1)%colors.length];
+            li.appendChild(dot);
+            li.appendChild(document.createTextNode(labels[li%labels.length]+' ('+v+')'));
             legend.appendChild(li);
           }
         });
@@ -139,7 +143,11 @@ function renderHtml(title: string, props: ChartViewProps, size: PrismWidgetSize)
     if (legend && !isPie) {
       datasets.forEach(function(ds, di) {
         var li = document.createElement('li');
-        li.innerHTML = '<span class="dot" style="background:'+colors[di%colors.length]+'"></span>'+ds.label;
+        var dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.style.background = colors[di%colors.length];
+        li.appendChild(dot);
+        li.appendChild(document.createTextNode(ds.label));
         legend.appendChild(li);
       });
     }

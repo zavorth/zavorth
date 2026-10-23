@@ -62,6 +62,7 @@ export class CompanionVigilanceService {
   private lastCycleAtMs: number | null = null;
   private cyclesRun = 0;
   private lastSummary: CompanionVigilanceCycleSummary | null = null;
+  private inFlight = false;
 
   public constructor(options: CompanionVigilanceServiceOptions = {}) {
     for (const source of options.sources ?? []) {
@@ -107,6 +108,18 @@ export class CompanionVigilanceService {
     const startedAt = this.now();
     const cycleId = this.idFactory();
 
+    if (this.inFlight) {
+      return this.skippedResult(cycleId, startedAt, 'throttled', [], 0);
+    }
+    this.inFlight = true;
+    try {
+      return await this.runCycleInner(cycleId, startedAt);
+    } finally {
+      this.inFlight = false;
+    }
+  }
+
+  private async runCycleInner(cycleId: string, startedAt: Date): Promise<CompanionVigilanceCycleResult> {
     if (this.lastCycleAtMs !== null) {
       const elapsed = startedAt.getTime() - this.lastCycleAtMs;
       if (elapsed < this.minCycleIntervalMs) {
@@ -257,15 +270,7 @@ export class CompanionVigilanceService {
           await this.emitInsight('tell', cycleId, candidate.title, candidate.reason, candidate.sourceId ?? null, null);
           continue;
         }
-        const receipt: CompanionApprovalReceipt = await this.approval.requestApproval({
-          prompt: `[Companion] ${candidate.title}: ${candidate.reason}`,
-          toolName: candidate.suggestedTool ?? null,
-          args: candidate.suggestedArgs ?? {},
-          category: 'INTERNAL',
-          sessionId: 'companion',
-          requestedBy: 'companion-vigilance',
-          reason: candidate.reason,
-        });
+        const receipt: CompanionApprovalReceipt = await this.requestApprovalOrThrow(candidate);
         insights.push({
           decision: 'ask',
           title: candidate.title,
@@ -290,6 +295,31 @@ export class CompanionVigilanceService {
       await this.emitInsight('tell', cycleId, candidate.title, candidate.reason, candidate.sourceId ?? null, null);
     }
     return insights;
+  }
+
+  private async requestApprovalOrThrow(
+    candidate: { title: string; reason: string; suggestedTool?: string; suggestedArgs?: Record<string, unknown> },
+  ): Promise<CompanionApprovalReceipt> {
+    if (!this.approval) {
+      throw new VigilanceCycleError('APPROVAL_UNAVAILABLE', 'No approval port is configured for the companion vigilance plane.');
+    }
+    try {
+      return await this.approval.requestApproval({
+        prompt: `[Companion] ${candidate.title}: ${candidate.reason}`,
+        toolName: candidate.suggestedTool ?? null,
+        args: candidate.suggestedArgs ?? {},
+        category: 'INTERNAL',
+        sessionId: 'companion',
+        requestedBy: 'companion-vigilance',
+        reason: candidate.reason,
+      });
+    } catch (err: unknown) {
+      throw new VigilanceCycleError(
+        'APPROVAL_UNAVAILABLE',
+        err instanceof Error ? err.message : String(err),
+        { cause: err },
+      );
+    }
   }
 
   private async emitInsight(

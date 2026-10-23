@@ -4,7 +4,7 @@ import type {
   PrismTemplateExpansionResult,
   PrismWidgetSize,
 } from '../../contracts/IPrismTemplateRepository.js';
-import { escapeHtml, getBasePrismStyles, resolveSizeHeight } from './templateUtils.js';
+import { escapeHtml, getBasePrismStyles, resolveSizeHeight, safeJsonScript } from './templateUtils.js';
 
 const formFieldSchema = z.object({
   name: z.string().min(1),
@@ -36,7 +36,7 @@ function renderHtml(title: string, props: InteractiveFormProps, size: PrismWidge
       case 'switch':
         return `<div class="pf-field pf-switch-row">${label}<label class="pf-switch"><input type="checkbox" name="${escapeHtml(field.name)}" ${field.value ? 'checked' : ''} /><span class="pf-switch-slider"></span></label></div>`;
       case 'slider':
-        return `<div class="pf-field">${label}<input type="range" class="pf-input pf-slider" name="${escapeHtml(field.name)}" min="${field.min ?? 0}" max="${field.max ?? 100}" step="${field.step ?? 1}" value="${field.value ?? 50}" data-counter-target="${escapeHtml(field.name)}-counter" /><span class="pf-slider-value" id="${escapeHtml(field.name)}-counter">${field.value ?? 50}</span></div>`;
+        return `<div class="pf-field">${label}<input type="range" class="pf-input pf-slider" name="${escapeHtml(field.name)}" min="${field.min ?? 0}" max="${field.max ?? 100}" step="${field.step ?? 1}" value="${escapeHtml(String(field.value ?? 50))}" data-counter-target="${escapeHtml(field.name)}-counter" /><span class="pf-slider-value" id="${escapeHtml(field.name)}-counter">${escapeHtml(String(field.value ?? 50))}</span></div>`;
       case 'textarea':
         return `<div class="pf-field">${label}<textarea class="pf-input pf-textarea" name="${escapeHtml(field.name)}" placeholder="${escapeHtml(field.placeholder ?? '')}" ${field.required ? 'required' : ''}>${escapeHtml(String(field.value ?? ''))}</textarea></div>`;
       case 'number':
@@ -46,7 +46,7 @@ function renderHtml(title: string, props: InteractiveFormProps, size: PrismWidge
     }
   }).join('\n');
 
-  const fieldsData = safeJson(props.fields);
+  const fieldsData = safeJsonScript(props.fields);
 
   return `
   <style>
@@ -102,16 +102,12 @@ function renderHtml(title: string, props: InteractiveFormProps, size: PrismWidge
             var el = form.querySelector('[name="' + f.name + '"]');
             if (el) data[f.name] = f.type === 'switch' ? el.checked : el.value;
           });
-          try { window.parent.postMessage({ type: 'prism:action', actionId: ${JSON.stringify(props.actionId)}, payload: data }, '*'); } catch(e) {}
+          try { window.parent.postMessage({ type: 'prism:action', actionId: ${safeJsonScript(props.actionId)}, payload: data }, '*'); } catch(e) {}
         }
       });
     }
   })();
   </script>`;
-}
-
-function safeJson(data: unknown): string {
-  return JSON.stringify(data).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<!--');
 }
 
 function degrade(props: InteractiveFormProps, title?: string): string {

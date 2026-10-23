@@ -4,7 +4,7 @@ import type {
   PrismTemplateExpansionResult,
   PrismWidgetSize,
 } from '../../contracts/IPrismTemplateRepository.js';
-import { escapeHtml, getBasePrismStyles, resolveSizeHeight } from './templateUtils.js';
+import { escapeHtml, getBasePrismStyles, resolveSizeHeight, safeJsonScript } from './templateUtils.js';
 
 const mapPinSchema = z.object({
   lat: z.number().min(-90).max(90),
@@ -22,15 +22,11 @@ const mapViewSchema = z.object({
 
 type MapViewProps = z.infer<typeof mapViewSchema>;
 
-function safeJson(data: unknown): string {
-  return JSON.stringify(data).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<!--');
-}
-
 function renderHtml(title: string, props: MapViewProps, size: PrismWidgetSize): string {
   const center = props.center ?? (props.pins.length > 0 ? { lat: props.pins[0].lat, lng: props.pins[0].lng } : { lat: 0, lng: 0 });
   const zoom = props.zoom ?? 10;
-  const pinsData = safeJson(props.pins);
-  const routeData = safeJson(props.route ?? []);
+  const pinsData = safeJsonScript(props.pins);
+  const routeData = safeJsonScript(props.route ?? []);
 
   return `
   <style>
@@ -87,7 +83,13 @@ function renderHtml(title: string, props: MapViewProps, size: PrismWidgetSize): 
       var el = document.createElement('div');
       el.className = 'map-pin';
       el.style.left = xy.x + 'px'; el.style.top = xy.y + 'px';
-      el.innerHTML = '<div class="map-pin-inner"></div><div class="map-pin-label">' + pin.label.replace(/</g, '<') + '</div>';
+      var pinInner = document.createElement('div');
+      pinInner.className = 'map-pin-inner';
+      var pinLabel = document.createElement('div');
+      pinLabel.className = 'map-pin-label';
+      pinLabel.textContent = pin.label;
+      el.appendChild(pinInner);
+      el.appendChild(pinLabel);
       pinsDiv.appendChild(el);
     });
     if (!pins.length && !route.length) {

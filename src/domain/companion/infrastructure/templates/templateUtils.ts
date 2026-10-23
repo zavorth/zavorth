@@ -2,15 +2,15 @@ import type { PrismWidgetSize } from './IPrismTemplateRepository.js';
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"')
-    .replace(/'/g, '&#039;');
+    .replace(/&/g, '\u0026amp;')
+    .replace(/</g, '\u0026lt;')
+    .replace(/>/g, '\u0026gt;')
+    .replace(/"/g, '\u0026quot;')
+    .replace(/'/g, '\u0026#039;');
 }
 
 export function safeJsonScript(data: unknown): string {
-  return JSON.stringify(data).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<!--');
+  return JSON.stringify(data).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '\\u003c!--');
 }
 
 export function resolveSizeHeight(size?: PrismWidgetSize | string): number {
