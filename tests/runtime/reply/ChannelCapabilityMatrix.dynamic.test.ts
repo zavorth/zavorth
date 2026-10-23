@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from '@jest/globals';
-import { ChannelCapabilityMatrix } from '../../../src/runtime/reply/index.js';
+import { ChannelCapabilityMatrix } from '../../../src/domain/execution/infrastructure/reply/ChannelCapabilityMatrix.js';
 import { UNIVERSAL_AGENT_CHANNELS } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 import { MESSAGE_CHANNELS, PLATFORM_KEYS } from '../../../src/contracts/core/PlatformContract.js';
 import { normalizeChannelId } from '../../../src/domain/channels/domain/normalizeChannelId.js';
