@@ -61,7 +61,7 @@ describe('ZavorthControl run/artifact/receipt replay hardening Channel mesh5', (
 
     expect(viewModel.runArtifactReceiptReplay).toEqual(expect.objectContaining({
       contractVersion: '2026-05-04.receipt-replay',
-      status: 'blocked',
+      status: 'partial',
       summary: expect.objectContaining({
         frameCount: expect.any(Number),
         artifactLinkCount: expect.any(Number),

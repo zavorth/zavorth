@@ -75,7 +75,7 @@ const MEMBER_DESCRIPTORS: MemberDescriptor[] = [
     id: 'web',
     label: 'Zavorth Control / Web',
     preferredOrder: 0,
-    gatewayTarget: 'apps/zavorth-control-vite-shell',
+    gatewayTarget: 'src/ai-gateway/app/(zavorthControl)/control',
     requiredEnvKeys: [],
     allowlistEnvKeys: [],
     capabilities: {

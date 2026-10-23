@@ -6,7 +6,7 @@ on:
     paths:
       - 'docs/product/ZAVORTH-MATURITY-PHASES.md'
       - 'scripts/maturity-production-readiness.mjs'
-      - 'apps/zavorth-control-vite-shell/**'
+      - 'src/ai-gateway/app/(zavorthControl)/**'
       - 'apps/zavorth-desktop/electron/**'
       - 'apps/zavorth-desktop/package.json'
       - 'src/services/memory/**'
@@ -15,12 +15,11 @@ on:
       - 'package.json'
       - '.github/workflows/maturity-production-readiness.yml'
       - 'tests/scripts/MaturityProductionReadiness.test.ts'
-      - 'tests/ai-gateway/zavorthControl/DashboardReactPhase8.test.ts'
   pull_request:
     paths:
       - 'docs/product/ZAVORTH-MATURITY-PHASES.md'
       - 'scripts/maturity-production-readiness.mjs'
-      - 'apps/zavorth-control-vite-shell/**'
+      - 'src/ai-gateway/app/(zavorthControl)/**'
       - 'apps/zavorth-desktop/electron/**'
       - 'apps/zavorth-desktop/package.json'
       - 'src/services/memory/**'
@@ -29,7 +28,6 @@ on:
       - 'package.json'
       - '.github/workflows/maturity-production-readiness.yml'
       - 'tests/scripts/MaturityProductionReadiness.test.ts'
-      - 'tests/ai-gateway/zavorthControl/DashboardReactPhase8.test.ts'
   workflow_dispatch:
 
 permissions:

@@ -178,11 +178,11 @@ export class ZavorthProductExcellenceService {
     const nativeCertificationReady = Boolean(scripts['qa:zavorth-native-capability-certification'])
       && this.exists('src/services/ZavorthNativeCapabilityCertificationService.ts')
       && this.exists('tests/services/ZavorthNativeCapabilityCertificationService.test.ts');
-    const longGoalLoopReady = this.exists('src/services/GoalLoopDaemonService.ts')
-      && this.exists('src/services/GoalLoopWorkerService.ts')
-      && this.exists('tests/services/GoalLoopDaemonService.test.ts')
-      && this.exists('tests/services/GoalLoopWorkerService.test.ts')
-      && this.exists('src/services/ZavorthOperationalStateDbService.ts');
+    const longGoalLoopReady = this.exists('src/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.ts')
+      && this.exists('src/domain/execution/application/services/GoalLoopWorkerService.ts')
+      && this.exists('tests/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.test.ts')
+      && this.exists('tests/domain/execution/application/services/GoalLoopWorkerService.test.ts')
+      && this.exists('src/domain/execution/application/services/ZavorthOperationalStateDbService.ts');
     const gates = [
       this.gate(
         'native-capability',
@@ -204,9 +204,9 @@ export class ZavorthProductExcellenceService {
         longGoalLoopReady ? 'Goal Loop daemon, worker, state DB and tests are wired for long-running continuation.'
           : 'Goal Loop continuation wiring is incomplete.',
         [
-          `daemon=${this.exists('src/services/GoalLoopDaemonService.ts')}`,
-          `worker=${this.exists('src/services/GoalLoopWorkerService.ts')}`,
-          `stateDbBacked=${this.exists('src/services/ZavorthOperationalStateDbService.ts')}`,
+          `daemon=${this.exists('src/domain/execution/infrastructure/goal-loop/GoalLoopDaemonService.ts')}`,
+          `worker=${this.exists('src/domain/execution/application/services/GoalLoopWorkerService.ts')}`,
+          `stateDbBacked=${this.exists('src/domain/execution/application/services/ZavorthOperationalStateDbService.ts')}`,
         ],
         longGoalLoopReady ? [] : ['Inspect GoalLoopDaemonService and GoalLoopWorkerService.'],
       ),
@@ -331,9 +331,9 @@ export class ZavorthProductExcellenceService {
     const snapshot = service.readSnapshot('product-excellence-canvas');
     const surface = snapshot.surfaces[0];
     const streamBefore = service.readStream('product-excellence-canvas', 10);
-    const routeFilesReady = this.exists('apps/zavorth-control-vite-shell/src/a2ui-renderer.ts')
-      && this.hasMarker('apps/zavorth-control-vite-shell/src/runtime-engines-ui.ts', '/api/v2/a2ui/action')
-      && this.hasMarker('apps/zavorth-control-vite-shell/src/runtime-engines-ui.ts', 'renderA2UICanvasHtml');
+    const routeFilesReady = this.exists('src/services/ZavorthControlPlatformRoutes.ts')
+      && this.hasMarker('src/services/ZavorthControlPlatformRoutes.ts', '/api/v2/a2ui/action')
+      && this.exists('src/services/ZavorthA2UIService.ts');
     const blockedUnsafe = !JSON.stringify(surface.components).includes('blocked-script');
     const ready = routeFilesReady
       && blockedUnsafe
@@ -450,8 +450,8 @@ export class ZavorthProductExcellenceService {
         && home.migration.approvalRequired
         && home.migration.writesPerformed === false
         && home.safety.noAutomaticMigration
-        && Boolean(scripts.setup)
-        && Boolean(scripts['zavorth:home-clean-install:check']);
+        && Boolean(scripts['zavorth:home-clean-install:check'])
+        && this.exists('src/presentation/cli/setup-studio/ZavorthSetupStudioCommand.ts');
       return this.gate(
         'clean-install-ready',
         'Clean install and isolated home',

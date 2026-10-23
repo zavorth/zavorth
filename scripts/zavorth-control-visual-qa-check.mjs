@@ -6,7 +6,7 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const checks = [
   {
-    file: 'src/contracts/ZavorthControlVisualQaContract.ts',
+    file: 'src/domain/ecosystem/application/contracts/ZavorthControlVisualQaContract.ts',
     markers: [
       'zavorth-control-visual-qa.v1',
       'evidence-ready',

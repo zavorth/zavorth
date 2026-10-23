@@ -64,7 +64,6 @@ describe('maturity-production-readiness', () => {
 
     const requiredIds = [
       'product-governance-doc',
-      'react-island-sources',
       'desktop-electron-updater-modules',
       'memory-backend-v2',
       'natural-schedule-parser',
@@ -78,7 +77,7 @@ describe('maturity-production-readiness', () => {
     }
 
     const passCount = report.checks.filter((c: { status: string }) => c.status === 'pass').length;
-    expect(passCount).toBeGreaterThanOrEqual(7);
+    expect(passCount).toBeGreaterThanOrEqual(6);
     expect(report.message).toEqual(expect.any(String));
   });
 
@@ -89,7 +88,7 @@ describe('maturity-production-readiness', () => {
     expect(payload.contractVersion).toBe('maturity-production-readiness/1');
     expect(payload.checks.some((c: { status: string }) => c.status === 'pass')).toBe(true);
     expect(payload.checks.map((c: { id: string }) => c.id)).toEqual(
-      expect.arrayContaining(['product-governance-doc', 'react-island-sources', 'root-gate-scripts']),
+      expect.arrayContaining(['product-governance-doc', 'desktop-electron-updater-modules', 'root-gate-scripts']),
     );
   });
 

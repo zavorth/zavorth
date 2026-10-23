@@ -14,8 +14,7 @@
     ".next",
     ".turbo",
     "tests",
-    "__tests__",
-    "zavorth-control-vite-shell"
+    "__tests__"
   ],
   "adapterBoundaries": [
     "src/providers/",

@@ -237,8 +237,8 @@ export class ZavorthAppsSatelliteNodesService {
   }
 
   private buildHealth(): ZavorthAppsSatelliteHealth {
-    const satellitePwaReady = this.hasRepoFile('src/satellite/satellite.js')
-      && this.hasRepoFile('src/satellite/satellite.css');
+    const satellitePwaReady = this.hasRepoFile('src/presentation/web-remote/satellite.js')
+      && this.hasRepoFile('src/presentation/web-remote/satellite.css');
     const nodeHostReady = this.hasRepoFile('src/services/NodeInvokeService.ts')
       && this.hasRepoFile('src/services/NodeHeartbeatService.ts')
       && this.hasRepoFile('src/services/NodeHostCapabilityService.ts');

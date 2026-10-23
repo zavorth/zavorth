@@ -18,10 +18,7 @@ export class WebRemotePwaRouteService {
   private readonly satelliteDir: string;
 
   constructor(workspaceRoot: string = process.cwd()) {
-    const webRemoteCandidate = path.resolve(workspaceRoot, 'src', 'web-remote');
-    this.satelliteDir = fs.existsSync(webRemoteCandidate)
-      ? webRemoteCandidate
-      : path.resolve(workspaceRoot, 'src', 'satellite');
+    this.satelliteDir = path.resolve(workspaceRoot, 'src', 'presentation', 'web-remote');
   }
 
   public handleStaticRoute(

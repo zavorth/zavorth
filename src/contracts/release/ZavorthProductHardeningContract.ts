@@ -62,8 +62,8 @@ export type ZavorthProductHardeningSnapshot = {
     inspect: 'npm run zavorth:product-hardening -- --json';
     doctor: 'zavorth doctor product-hardening';
     qa: 'npm run qa:zavorth-product-hardening --silent';
-    zavorthControl: 'npm run zavorth-control-vite:check --silent';
-    convergence: 'npm run zavorth:native-convergence:check --silent';
-    refinement: 'npm run zavorth:operational-refinement:check --silent';
+    zavorthControl: 'npm run zavorth:zavorthControl-visual-qa:check --silent';
+    convergence: 'npm run maturity:production-readiness:strict --silent';
+    refinement: 'npm run security:continuous --silent';
   };
 };

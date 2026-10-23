@@ -1,12 +1,12 @@
 /**
- * Control Trust Loop pure model — honesty + formatting unit tests.
- * Source: src/services/control/ControlTrustLoopModel.ts
- * (Control shell re-exports via apps/zavorth-control-vite-shell/src/trust-loop-model.ts)
+ * Control Trust Loop pure model â€” honesty + formatting unit tests.
+ * Source: src/domain/surface/application/services/control/ControlTrustLoopModel.ts
  */
 
 import {
   buildRiskBudgetView,
   classifyControlReadiness,
+  CONTROL_TRUST_LOOP_CACHE_KEY,
   formatProofLine,
   formatRiskBudgetLine,
   normalizeProofEvents,
@@ -15,28 +15,7 @@ import {
   sanitizeCachedReadinessBadge,
   selectLatestProof,
   serializeTrustLoopCache,
-} from '../../src/services/control/ControlTrustLoopModel';
-
-import {
-  composeTrustLoopPanelModel,
-  buildControlReadinessItems,
-  CONTROL_TRUST_LOOP_CACHE_KEY,
-} from '../../apps/zavorth-control-vite-shell/src/trust-loop-model';
-
-function memoryStorage(seed: Record<string, string> = {}) {
-  const map = new Map(Object.entries(seed));
-  return {
-    getItem(key: string) {
-      return map.has(key) ? map.get(key)! : null;
-    },
-    setItem(key: string, value: string) {
-      map.set(key, value);
-    },
-    dump() {
-      return Object.fromEntries(map.entries());
-    },
-  };
-}
+} from '../../../../../src/domain/surface/application/services/control/ControlTrustLoopModel';
 
 describe('ControlTrustLoopModel', () => {
   describe('classifyControlReadiness', () => {
@@ -216,7 +195,7 @@ describe('ControlTrustLoopModel', () => {
     it('returns null for empty state-like input', () => {
       expect(buildRiskBudgetView(null)).toBeNull();
       expect(buildRiskBudgetView({})).toBeNull();
-      expect(formatRiskBudgetLine(null)).toBe('Risk budget · unavailable');
+      expect(formatRiskBudgetLine(null)).toBe('Risk budget Â· unavailable');
     });
 
     it('readHonestBoolean treats common string forms', () => {
@@ -289,98 +268,4 @@ describe('ControlTrustLoopModel', () => {
     });
   });
 
-  describe('composeTrustLoopPanelModel (shell)', () => {
-    it('does not resurrect cached proofs when live snapshot provides empty arrays', () => {
-      const storage = memoryStorage({
-        [CONTROL_TRUST_LOOP_CACHE_KEY]: JSON.stringify({
-          version: 1,
-          updatedAt: '2026-07-10T00:00:00.000Z',
-          proofs: [
-            {
-              id: 'stale-poison',
-              kind: 'system',
-              title: 'Poisoned receipt',
-              summary: 'should not show',
-              status: 'ok',
-              createdAt: '2026-07-10T12:00:00.000Z',
-              source: 'poison',
-              surface: 'control',
-            },
-          ],
-          riskBudget: null,
-          readinessItems: [{ state: 'live', label: 'Live', tone: 'ready' }],
-        }),
-      });
-
-      const model = composeTrustLoopPanelModel({
-        proofs: [],
-        runs: [],
-        riskBudgetState: null,
-        readinessItems: buildControlReadinessItems({ live: false }),
-        storage,
-        useCacheFallback: true,
-      });
-
-      expect(model.proofs).toHaveLength(0);
-      expect(model.riskBudget).toBeNull();
-      expect(model.readinessItems?.[0].state).toBe('needs_setup');
-      // Cache rewritten without poison proofs
-      const rewritten = JSON.parse(storage.getItem(CONTROL_TRUST_LOOP_CACHE_KEY)!);
-      expect(rewritten.proofs).toEqual([]);
-    });
-
-    it('uses cache only when dimensions were not provided', () => {
-      const storage = memoryStorage({
-        [CONTROL_TRUST_LOOP_CACHE_KEY]: JSON.stringify({
-          version: 1,
-          updatedAt: '2026-07-10T00:00:00.000Z',
-          proofs: [
-            {
-              id: 'cached-1',
-              kind: 'approval',
-              title: 'Cached allow',
-              summary: 'ok',
-              status: 'ok',
-              createdAt: '2026-07-10T12:00:00.000Z',
-              source: 'cache',
-              surface: 'control',
-            },
-          ],
-          riskBudget: {
-            mode: 'operator',
-            dayKey: '2026-07-10',
-            frozen: false,
-            counters: { diskMutations: 2, shellCommands: 0, networkSends: 0, modelCostUnits: 0 },
-            limits: { diskMutations: 50, shellCommands: 30, networkSends: 40, modelCostUnits: 1000 },
-          },
-          readinessItems: [{ state: 'live', label: 'Live', tone: 'ready' }],
-        }),
-      });
-
-      const model = composeTrustLoopPanelModel({
-        storage,
-        useCacheFallback: true,
-      });
-
-      expect(model.proofs.map((p) => p.id)).toEqual(['cached-1']);
-      expect(model.riskBudget?.mode).toBe('operator');
-      // Cached live demoted
-      expect(model.readinessItems?.[0].state).toBe('catalog');
-    });
-
-    it('buildControlReadinessItems keeps provider catalog ≠ live under live runtime', () => {
-      const items = buildControlReadinessItems({
-        live: true,
-        providerCatalogReady: true,
-        providerLiveReady: false,
-        channelCatalogReady: true,
-        channelLiveReady: false,
-      });
-      expect(items[0].state).toBe('live');
-      expect(items[1].state).toBe('catalog');
-      expect(items[1].detail).toMatch(/catalog/i);
-      expect(items[2].state).toBe('catalog');
-      expect(items.every((i) => i.state !== 'live' || i === items[0])).toBe(true);
-    });
-  });
 });
