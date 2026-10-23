@@ -124,6 +124,14 @@ comes from its plugin's declaration:
 4. The channel vocabulary lives in `SURFACE_CHANNEL_IDS` (mirror of the
    `SurfaceChannelId` union) in the surface contract, so trimming the seed
    cannot shrink which channel ids are valid.
+5. Every capability consumer reads the adopted profiles — there is no parallel
+   hand-curated channel table left in the capability path. The checkpoint-7
+   awareness gate resolves each gate channel's adopted surface profile and
+   projects it through `surfaceProfileToLegacySupport` (fail-closed when a
+   channel has no adopted profile; the required-7 set is gate scope, not
+   capability data). The support bridge derives facts from declared
+   affordances, so a channel that declares a capability claims it everywhere
+   at once.
 
 Tests that need channel profiles do not boot gateways: `tests/setup/
 channelSurfaceDeclarations.ts` imports the same nine declaration modules and

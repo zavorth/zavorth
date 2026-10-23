@@ -32,16 +32,6 @@ type Runtime = {
   evidenceStore?: ChannelCapabilityEvidenceStore | null;
 };
 
-const FALLBACK_CHANNELS = new Set<ChannelCapabilityChannel>([
-  'whatsapp',
-  'signal',
-  'imessage',
-  'slack',
-  'instagram',
-  'teams',
-  'email',
-]);
-
 export class ZavorthChannelCapabilityAwarenessService {
   private readonly now: () => Date;
   private readonly evidenceStore: ChannelCapabilityEvidenceStore | null;
@@ -320,15 +310,18 @@ function inspectCapabilities(
   profile: ChannelCapabilityProfile,
   rendered: SurfaceRenderedResponse,
 ): ChannelCapabilityAdaptedResponse['capabilityUsed'] {
+  // Capability-first: usage facts are read from the RENDERED payload and the
+  // declared native mode, never from a channel name. Any channel declaring a
+  // mode gains the matching capability facts immediately.
   const native = rendered.native as { replyMarkup?: { inline_keyboard?: unknown[] }; components?: unknown[] } | null | undefined;
-  const telegramButtons = Boolean(native?.replyMarkup?.inline_keyboard?.length);
-  const discordComponents = Boolean(native?.components?.length);
+  const inlineKeyboardRows = Boolean(native?.replyMarkup?.inline_keyboard?.length);
+  const componentRows = Boolean(native?.components?.length);
   return {
-    nativeButtons: telegramButtons || discordComponents,
-    nativeMenus: (telegramButtons || discordComponents) && profile.support.menus,
-    fallbackText: rendered.text.length > 0 && (profile.support.fallbackText || FALLBACK_CHANNELS.has(profile.channel)),
-    denseTable: profile.channel === 'cli' && rendered.text.includes('|'),
-    webPayload: profile.channel === 'web' && rendered.actions.length > 0,
+    nativeButtons: inlineKeyboardRows || componentRows,
+    nativeMenus: (inlineKeyboardRows || componentRows) && profile.support.menus,
+    fallbackText: rendered.text.length > 0 && profile.support.fallbackText,
+    denseTable: profile.nativeMode === 'dense_cli' && rendered.text.includes('|'),
+    webPayload: profile.nativeMode === 'web_api_payload' && rendered.actions.length > 0,
   };
 }
 
