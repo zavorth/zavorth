@@ -31,6 +31,9 @@ export interface ModePolicyProvider {
 }
 
 export const DEFAULT_APPROVAL_TTL_MS = 10 * 60 * 1000;
+/** Max switches per session per window (§22 Phase 4 rate limit). */
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX_PER_WINDOW = 5;
 
 /** Context the approval submitter needs to file the right central proposal. */
 export interface ModeApprovalSubmitterContext {
@@ -75,6 +78,8 @@ export class ModeSwitchService {
   private readonly idempotent = new Map<string, ModeSwitchResult>();
   /** Sessions this service has written to — expiry and scans iterate this. */
   private readonly sessions = new Set<string>();
+  /** Rate limit: recent switch timestamps per session. */
+  private readonly recentSwitches = new Map<string, number[]>();
 
   constructor(deps: {
     resolver: ModeResolver;
@@ -131,6 +136,18 @@ export class ModeSwitchService {
    * never a silent mutation: the actual change lands at the turn boundary.
    */
   async requestSwitch(command: ModeCommand): Promise<ModeSwitchResult> {
+    
+    // Rate limit (§22 Phase 4): pure throttle — fires before any other check.
+    const now = Date.now();
+    const recent = (this.recentSwitches.get(command.sessionId) ?? []).filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+    if (recent.length >= RATE_LIMIT_MAX_PER_WINDOW) {
+      throw new ModeSpecError(
+        ModeErrorCode.InvalidSpec,
+        `session "${command.sessionId}" exceeded the rate limit (${RATE_LIMIT_MAX_PER_WINDOW} switches per ${RATE_LIMIT_WINDOW_MS / 1000}s)`,
+      );
+    }
+    recent.push(now);
+    this.recentSwitches.set(command.sessionId, recent);
     this.sweepExpired(command.sessionId);
     const state = this.requireState(command.sessionId);
     if (command.expectedVersion !== state.version) {

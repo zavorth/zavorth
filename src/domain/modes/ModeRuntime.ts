@@ -85,8 +85,16 @@ export function createModeRuntime(options: ModeRuntimeOptions): ModeRuntime {
     composer,
     switchService,
     async boot(): Promise<RepositoryLoadReport> {
+      // Last-known-good (§12.7): if persistence fails, the natives stay
+      // registered and the runtime keeps serving — no boot crash.
       if (!repository) return { loaded: 0, disabled: [], failed: [] };
-      return loadRepositoryIntoRegistry(repository, registry);
+      try {
+        return await loadRepositoryIntoRegistry(repository, registry);
+      } catch (error) {
+        // REGISTRY_UNAVAILABLE: the catalog continues with natives only.
+        console.error('[ModeRuntime] persisted mode load failed:', error);
+        return { loaded: 0, disabled: [], failed: [String(error)] };
+      }
     },
   };
 }

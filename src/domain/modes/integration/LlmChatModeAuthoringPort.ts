@@ -12,7 +12,7 @@ import type { SecurityTier } from '../SecurityTier.js';
 import { ModeSpecError } from '../ModeSpec.js';
 
 /** The harness chat port (see src/domain/execution/agents/LlmChatPort.ts). */
-export interface HarnessLlmChatPort {
+interface HarnessLlmChatPort {
   chat(
     messages: ReadonlyArray<{ role: 'system' | 'user' | 'assistant'; content: string }>,
     options?: { temperature?: number; maxTokens?: number; signal?: AbortSignal },

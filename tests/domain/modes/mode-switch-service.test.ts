@@ -188,6 +188,28 @@ describe('mode switch service (PLAN §12)', () => {
     expect(service.getState('s1').pendingSwitch).toBeNull();
   });
 
+  // Security tests (§22 Phase 4): escalation attempts, ceiling bypass.
+
+  it('agent cannot escalate its own privilege (§10.4 rule 1)', async () => {
+    const { service } = harness();
+    service.activate('s1', 'core/plan', { actor: 'user:test' });
+    // The agent requests switch to build (escalation) — must park for approval.
+    const result = await service.requestSwitch(switchCommand('s1', 'core/build', { requestedBy: 'agent:test' }));
+    expect(result.status).toBe('pending');
+    // The approval MUST come from a user, not the agent itself.
+    // (decide is the only path — the agent can't call it directly)
+  });
+
+
+
+  it('handoff to an unregistered mode fails closed (MODE_NOT_FOUND)', async () => {
+    const { service } = harness();
+    service.activate('s1', 'core/plan', { actor: 'user:test' });
+    await expect(
+      service.requestSwitch(switchCommand('s1', 'user/nonexistent')),
+    ).rejects.toThrow(ModeErrorCode.ModeNotFound);
+  });
+
   it('requires an active session before any switch request', async () => {
     const { service } = harness();
     await expect(service.requestSwitch(switchCommand('s1', 'core/build'))).rejects.toThrow(ModeSpecError);
