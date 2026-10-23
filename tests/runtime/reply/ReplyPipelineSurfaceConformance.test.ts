@@ -1,4 +1,5 @@
-import { ReplyPipeline, MemoryReplyPort } from '../../../src/runtime/reply/index.js';
+import { ReplyPipeline } from '../../../src/domain/execution/infrastructure/reply/ReplyPipeline.js';
+import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort.js';
 import type {
   UniversalAgentRun,
   UniversalReplyPort,

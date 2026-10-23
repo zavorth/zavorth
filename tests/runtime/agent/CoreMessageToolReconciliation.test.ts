@@ -2,7 +2,7 @@ import {
   AgentRunService,
   type UniversalAgentExecutor,
 } from '../../../src/runtime/agent/index.js';
-import { ReplyPipeline } from '../../../src/runtime/reply/index.js';
+import { ReplyPipeline } from '../../../src/domain/execution/infrastructure/reply/ReplyPipeline.js';
 
 // Contention budget: agent-run pipeline tests exceed the 5s Jest default
 // when full-group parallel workers load the machine.
