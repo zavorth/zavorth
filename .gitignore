@@ -119,6 +119,7 @@ site/build-*/
 site/.env.vercel.production
 src/**/*.js
 !src/satellite/*.js
+!src/presentation/zavorth-control/public/zavorth-control-vite-shell/scripts/**/*.js
 
 # Deepwork session state
 .slim/deepwork/

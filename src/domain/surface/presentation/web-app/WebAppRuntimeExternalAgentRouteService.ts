@@ -2,6 +2,7 @@ import * as http from 'http';
 
 import { ZavorthExternalAgentOnboardingService } from '../../../../services/ZavorthExternalAgentOnboardingService.js';
 import { getSharedExternalAgentGateway } from '../../../../services/ExternalAgentGatewayCompositionRoot.js';
+import { SparkRegistryService } from '../../../../domain/sparks/application/services/SparkRegistryService.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';
@@ -15,7 +16,14 @@ import {
 } from './WebAppRuntimeStateRouteSupport.js';
 
 export class WebAppRuntimeExternalAgentRouteService {
-  public constructor(private readonly service: WebAppRuntimeStateRouteService) {}
+  public constructor(
+    private readonly service: WebAppRuntimeStateRouteService,
+    private readonly sparkRegistry?: SparkRegistryService,
+  ) {}
+
+  private getSparkRegistry(deps?: WebAppRuntimeRouteDeps): SparkRegistryService {
+    return (deps as { sparkRegistry?: SparkRegistryService } | undefined)?.sparkRegistry || this.sparkRegistry || new SparkRegistryService();
+  }
 
   public async handleRequest(
     req: http.IncomingMessage,
@@ -164,6 +172,102 @@ export class WebAppRuntimeExternalAgentRouteService {
         return true;
       }
       deps.writeJson(res, { ok: false, error: 'unknown_external_agent_gateway_action' }, 400);
+      return true;
+    }
+
+    if (pathname === '/api/runtime/sparks' && req.method === 'GET') {
+      const registry = this.getSparkRegistry(deps);
+      const sparks = registry.listSparks();
+      deps.writeJson(
+        res,
+        {
+          ok: true,
+          sparks: sparks.map((s) => ({
+            id: s.id,
+            name: s.name,
+            role: s.role,
+            avatar: s.avatar,
+            isolationMode: s.isolationMode,
+            swarmEnabled: s.swarmEnabled,
+            modelPreference: s.modelPreference,
+            allowedTools: s.allowedTools,
+            routinesCount: s.scheduleRoutines?.length ?? 0,
+            systemPromptPreview: (s.systemPrompt || '').slice(0, 150),
+          })),
+        },
+        200,
+      );
+      return true;
+    }
+
+    if (pathname === '/api/runtime/sparks' && req.method === 'POST') {
+      const body = await deps.readJsonBody(req);
+      const registry = this.getSparkRegistry(deps);
+      const action = String(body?.action || 'list').toLowerCase();
+
+      if (action === 'toggle' || action === 'toggle_swarm') {
+        const id = String(body?.id || '').trim();
+        const toggled = registry.toggleSwarm(id);
+        if (!toggled) {
+          deps.writeJson(res, { ok: false, error: 'spark_not_found' }, 404);
+          return true;
+        }
+        deps.writeJson(res, { ok: true, spark: toggled }, 200);
+        return true;
+      }
+
+      if (action === 'create') {
+        const name = String(body?.name || '').trim();
+        if (!name) {
+          deps.writeJson(res, { ok: false, error: 'missing_spark_name' }, 400);
+          return true;
+        }
+        const created = registry.createSpark({
+          id: body?.id ? String(body.id).trim() : undefined,
+          name,
+          role: String(body?.role || 'Autonomous Specialist').trim(),
+          avatar: body?.avatar ? String(body.avatar) : undefined,
+          systemPrompt: body?.systemPrompt ? String(body.systemPrompt) : undefined,
+          swarmEnabled: body?.swarmEnabled !== false,
+        });
+        deps.writeJson(res, { ok: true, spark: created }, 201);
+        return true;
+      }
+
+      if (action === 'delete') {
+        const id = String(body?.id || '').trim();
+        const deleted = registry.deleteSpark(id);
+        deps.writeJson(res, { ok: deleted }, deleted ? 200 : 404);
+        return true;
+      }
+
+      if (action === 'run') {
+        const id = String(body?.id || '').trim();
+        const spark = registry.getSpark(id);
+        if (!spark) {
+          deps.writeJson(res, { ok: false, error: 'spark_not_found' }, 404);
+          return true;
+        }
+        const prompt = String(body?.prompt || '').trim();
+        deps.writeJson(
+          res,
+          {
+            ok: true,
+            target: {
+              id: spark.id,
+              name: spark.name,
+              role: spark.role,
+              prompt: prompt || 'Standby for instructions.',
+              peerDescriptor: registry.toPeerDescriptor(spark),
+            },
+          },
+          200,
+        );
+        return true;
+      }
+
+      const sparks = registry.listSparks();
+      deps.writeJson(res, { ok: true, sparks }, 200);
       return true;
     }
 

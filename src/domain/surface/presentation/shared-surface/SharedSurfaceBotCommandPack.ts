@@ -13,6 +13,8 @@ import {
 import { PersonaPipelineExecutor } from '../../../../runtime/agent/roster/PersonaPipelineExecutor.js';
 import { createLegacyAwareLocalizationService } from '../../../../services/localization/legacySupport.js';
 import type { ZavorthLocalizationService } from '../../../../services/localization/ZavorthLocalizationService.js';
+import { SparkRegistryService } from '../../../../domain/sparks/application/services/SparkRegistryService.js';
+import { SparkCommandDescriptor } from '../../../../domain/execution/infrastructure/commands/builtin/SparkCommandDescriptor.js';
 
 export interface SharedSurfaceBotCommandPackDeps {
   personaRegistryService: PersonaRegistryService;
@@ -92,6 +94,16 @@ export class SharedSurfaceBotCommandPack {
     if (commandType.startsWith('@')) {
       const fullText = `${commandType} ${args}`.trim();
       return this.handleNaturalMentionOrPipeline(ctx, fullText);
+    }
+
+    if (commandType === '/spark' || commandType === '/sparks') {
+      const descriptor = new SparkCommandDescriptor();
+      const tokens = args ? args.split(/\s+/).filter(Boolean) : [];
+      const result = await descriptor.execute({
+        _: tokens,
+      });
+      await ctx.reply(result.formattedOutput || result.message);
+      return true;
     }
 
     if (commandType !== '/bot') {
@@ -464,7 +476,37 @@ export class SharedSurfaceBotCommandPack {
       return true;
     }
 
-    // 2. Single persona mention (@persona <prompt>)
+    // 2. Autonomous Zavorth Spark mention (@spark <prompt>) - Unified primary domain entity
+    const sparkMention = new SparkRegistryService().resolveMention(fullText);
+    if (sparkMention) {
+      if (this.personaRunner) {
+        const result = await this.personaRunner.runPersonaTask({
+          persona: {
+            id: sparkMention.spark.id,
+            name: sparkMention.spark.name,
+            role: sparkMention.spark.role,
+            avatar: sparkMention.spark.avatar,
+            systemPrompt: sparkMention.spark.systemPrompt,
+            isolationMode: sparkMention.spark.isolationMode,
+            allowedTools: sparkMention.spark.allowedTools,
+            allowedDomains: sparkMention.spark.allowedDomains,
+            createdAt: sparkMention.spark.createdAt,
+            updatedAt: sparkMention.spark.updatedAt,
+          },
+          prompt: sparkMention.strippedPrompt,
+        });
+        if (result.ok) {
+          await ctx.reply(result.output);
+        } else {
+          await ctx.reply(`❌ [Spark @${sparkMention.spark.id}] ${result.error || 'Execution failed'}`);
+        }
+      } else {
+        await ctx.reply(`⚡ [Target: ${sparkMention.spark.name} (@${sparkMention.spark.id})] -> ${sparkMention.strippedPrompt || 'Standby for instructions.'}\nRole: ${sparkMention.spark.role}\nStatus: Active & ready.`);
+      }
+      return true;
+    }
+
+    // 3. Legacy Persona fallback mention (@persona <prompt>)
     const mention = this.registry.resolveMention(fullText);
     if (mention) {
       if (!this.personaRunner) {
