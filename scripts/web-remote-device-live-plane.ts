@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import type { SatelliteDeviceLiveEntry } from '../src/contracts/SatelliteDeviceLivePlaneContract.js';
-import { SatelliteDeviceLivePlaneService } from '../src/services/SatelliteDeviceLivePlaneService.js';
+import { WebRemoteDeviceLivePlaneService } from '../src/services/WebRemoteDeviceLivePlaneService.js';
 import { SatelliteDeviceLiveService } from '../src/services/SatelliteDeviceLiveService.js';
 
 type Profile = 'configured' | 'staging-live';
@@ -11,7 +11,7 @@ const asJson = args.includes('--json');
 const target = readArg('--target');
 const profile = (readArg('--profile') || 'configured') as Profile;
 const confirmLiveIo = args.includes('--confirm-live-io');
-const snapshot = new SatelliteDeviceLivePlaneService().buildSnapshot();
+const snapshot = new WebRemoteDeviceLivePlaneService().buildSnapshot();
 const selected = target
   ? snapshot.entries.filter((entry) => entry.targetId === target)
   : snapshot.entries;

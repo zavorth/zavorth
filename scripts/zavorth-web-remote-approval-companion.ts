@@ -1,7 +1,7 @@
-import { ZavorthSatelliteApprovalCompanionService } from '../src/services/ZavorthSatelliteApprovalCompanionService.js';
+import { ZavorthWebRemoteApprovalCompanionService } from '../src/services/ZavorthWebRemoteApprovalCompanionService.js';
 
 const args = process.argv.slice(2);
-const service = new ZavorthSatelliteApprovalCompanionService();
+const service = new ZavorthWebRemoteApprovalCompanionService();
 const snapshot = service.buildSnapshot({
   user: readFlag('user') || 'local-operator',
   missionId: readFlag('mission') || null,

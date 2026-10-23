@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PlaywrightActionTool } from '../src/nexus/tools/browser/PlaywrightActionTool.js';
+import { PlaywrightActionTool } from '../src/domain/ecosystem/tool-runtime/tools/browser/PlaywrightActionTool.js';
 
 async function main(): Promise<void> {
   const fixturePath = path.join(os.tmpdir(), `zavorth-qa-browser-agent-${process.pid}-${Date.now()}.html`);

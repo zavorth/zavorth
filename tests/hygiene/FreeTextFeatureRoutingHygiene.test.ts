@@ -26,22 +26,22 @@ const FORBIDDEN_HOTPATH_MARKERS: Array<{ label: string; re: RegExp; files: strin
   },
   {
     label: 'experience profile free-text resuma→executive',
-    re: /\(resuma\|resumo\)\.\*\(impacto\|decisao\)|resuma.*impacto.*decisao/i,
-    files: ['src/presentation/cli//ZavorthCliRegistryExperience.ts', 'src/ai-gateway/app/api/experience/experienceRouteSupport.ts'],
+    re: /(resuma|resumo).*(impacto|decisao)|resuma.*impacto.*decisao/i,
+    files: ['src/presentation/cli/ZavorthCliRegistryExperience.ts', 'src/ai-gateway/app/api/experience/experienceRouteSupport.ts'],
   },
   {
     label: 'team/swarm free-text intent regex',
-    re: /equipe de agentes|multi-?agent team|\\bswarm\\b.*\\.test\(|isTeamIntent.*\.test\(/i,
+    re: /equipe de agentes|multi-?agent team|\bswarm\b.*\.test\(|isTeamIntent.*\.test\(/i,
     files: ['src/domain/execution/infrastructure/agent/AgentTeamCompilerService.ts'],
   },
   {
     label: 'free-text bare approve phrase dictionary',
-    re: /\\b(aprovo|autorizo|pode continuar|pode seguir)\\b/,
-    files: ['src/runtime/agent/UniversalApprovalIntentResolver.ts'],
+    re: /\b(aprovo|autorizo|pode continuar|pode seguir)\b/,
+    files: ['src/domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.ts'],
   },
   {
     label: 'UX router free-text feature phrase maps',
-    re: /resuma o estado|link do PR|\\b(resuma|mostre|me diga)\\b.*kind\s*=/,
+    re: /resuma o estado|link do PR|\b(resuma|mostre|me diga)\b.*kind\s*=/,
     files: ['src/services/UserExperienceIntentRouter.ts'],
   },
 ];
@@ -73,7 +73,7 @@ const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string;
     ],
   },
   {
-    file: 'src/runtime/agent/UniversalApprovalIntentResolver.ts',
+    file: 'src/domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.ts',
     markers: [
       { label: 'free-text never keyword-routes approve', re: /Free text never keyword-routes into approve/i },
       { label: 'explicit slash only', re: /Explicit slash only/i },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type * as http from 'node:http';
 import { PassThrough } from 'node:stream';
-import { ZavorthControlEchoRouteService } from '../src/services/ZavorthControlEchoRouteService.js';
+import { ZavorthControlEchoRouteService } from '../src/services/ZavorthControlToolRuntimeRouteService.js';
 
 type WriteCall = {
   body: Record<string, unknown>;

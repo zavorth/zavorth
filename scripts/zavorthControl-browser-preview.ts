@@ -4,11 +4,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  buildDashboardCommandCenterFixturePreviewViewModel as buildZavorthControlZavorthControlFixturePreviewViewModel,
-  listDashboardCommandCenterFixturePreviewOptions as listZavorthControlZavorthControlFixturePreviewOptions,
-  resolveDashboardCommandCenterFixturePreviewId as resolveZavorthControlZavorthControlFixturePreviewId,
-} from "../src/zavorth-control/app/(dashboard)/control/command-center/preview/commandCenterFixturePreview";
-import type { DashboardCommandCenterViewModel as ZavorthControlZavorthControlViewModel } from "../src/zavorth-control/app/(dashboard)/control/command-center/contracts";
+  buildZavorthControlZavorthControlFixturePreviewViewModel,
+  listZavorthControlZavorthControlFixturePreviewOptions,
+  resolveZavorthControlZavorthControlFixturePreviewId,
+} from "../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/preview/zavorthControlFixturePreview";
+
+type ZavorthControlZavorthControlViewModel = ReturnType<typeof buildZavorthControlZavorthControlFixturePreviewViewModel>;
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultOutDir = path.join(rootDir, ".tmp", "zavorthControl-browser-preview");
@@ -43,7 +44,7 @@ function escapeScriptJson(value: unknown): string {
 
 function buildPreviewHtml(defaultFixtureId: string): string {
   const css = fs.readFileSync(
-    path.join(rootDir, "src/presentation/zavorth-control//app/(dashboard)/control/command-center/styles/commandCenter.css"),
+    path.join(rootDir, "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css"),
     "utf8",
   );
   const options = listZavorthControlZavorthControlFixturePreviewOptions();
@@ -934,7 +935,7 @@ function main() {
   const options = readCliOptions();
   const selectedFixture = options.fixture === "all"
     ? "safe-run"
-    : resolveZavorthControlZavorthControlFixturePreviewId(options.fixture) - "safe-run";
+    : resolveZavorthControlZavorthControlFixturePreviewId(options.fixture) ?? "safe-run";
 
   fs.mkdirSync(options.outDir, { recursive: true });
   const htmlPath = path.join(options.outDir, "index.html");

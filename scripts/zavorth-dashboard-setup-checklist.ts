@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { DashboardSetupChecklistService } from '../src/services/DashboardSetupChecklistService.js';
+import { ZavorthControlSetupChecklistService } from '../src/services/ZavorthControlSetupChecklistService.js';
 
 const args = process.argv.slice(2);
-const service = new DashboardSetupChecklistService();
+const service = new ZavorthControlSetupChecklistService();
 const snapshot = service.buildSnapshot();
 
 if (args.includes('--json')) {

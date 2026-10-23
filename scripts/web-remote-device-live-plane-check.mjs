@@ -37,7 +37,7 @@ const rules = [
     files: ['src/contracts/SatelliteDeviceLivePlaneContract.ts'],
     needles: [
       'ZAVORTH_SATELLITE_DEVICE_LIVE_PLANE_CONTRACT_VERSION',
-      '2026-05-05.live-gate-11',
+      '2026-05-05.live-checkpoint-11',
       'device-pair',
       'phone-control',
       'bonjour',
@@ -143,7 +143,7 @@ const rules = [
     id: 'satellite-device-normalization',
     label: 'Capability normalization points at Satellite service',
     target: 'device.invoke maps to Satellite live contracts and receipts',
-    files: ['src/services/CapabilityNormalizationService.ts'],
+    files: ['src/services/CapabilityNormalizationCatalog.ts'],
     needles: [
       'device.invoke',
       'src/services/SatelliteDeviceLiveService.ts',
@@ -180,7 +180,7 @@ const rules = [
     target: 'Intent model1 contracts can be imported from SDK contract barrel',
     files: ['src/sdk/contracts.ts'],
     needles: [
-      'WebRemoteDeviceLivePlane',
+      'SatelliteDeviceLivePlaneContract',
     ],
   }),
   ruleContainsAll({

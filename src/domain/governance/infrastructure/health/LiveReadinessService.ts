@@ -600,7 +600,7 @@ export class LiveReadinessService {
       return {
         status: 'partial-live',
         profileFloor: 'dry-live',
-        recommendedPhase: 'Satellite and Device Live Activation',
+        recommendedPhase: 'Intent model1 - Satellite and Device Live Activation',
         reason: `${primitiveId} has a Intent model1 paired-device execution path with pairing, heartbeat, offline queue, camera/location/confirmation proof and policy receipts.`,
         liveAdapterTarget: mapping.targetFiles.adapter,
         requiredConfig: [],
@@ -727,7 +727,7 @@ export class LiveReadinessService {
       return 'Preview engine - Channel Live Activation';
     }
     if (primitiveId === 'device.invoke') {
-      return 'Satellite and Device Live Activation';
+      return 'Intent model1 - Satellite and Device Live Activation';
     }
     return 'Memory, Artifacts, Runtime Executor';
   }

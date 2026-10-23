@@ -48,18 +48,18 @@ function filesExist() {
 
 function markersPresent() {
   const checks = [
-    ['src/services/ProviderConnectionPlaybookService.ts', ['catalogSupportIsNotLiveProof', 'liveProbeRequiresExplicitAction']],
+    ['src/domain/providers/application/services/ProviderConnectionPlaybookService.ts', ['catalogSupportIsNotLiveProof', 'liveProbeRequiresExplicitAction']],
     ['src/services/ExecutionBackendPlaybookService.ts', ['dryRunWhenStrongSandboxMissing', 'mutationRequiresApproval']],
     ['src/services/ZavorthControlSetupChecklistService.ts', [
-      'Conectar Telegram',
-      'Configure secure executor',
+      'Connect a channel (optional)',
+      'Configure safe executor',
       'Review learned memory',
       'Instalar skills e MCP com preview',
       'Agendar rotina com preview',
       'Run mission by profile',
-      'Rodar avaliactions continuas',
+      'run avaliactions continuas',
     ]],
-    ['package.json', ['zavorth:provider-connection-playbook:check', 'zavorth:execution-backend-playbook:check', 'zavorth:dashboard-setup-checklist:check']],
+    ['package.json', ['zavorth:setup-playbooks:check']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {
@@ -91,7 +91,7 @@ function backendFixture() {
 function checklistFixture() {
   const result = runTs('scripts/zavorth-dashboard-setup-checklist.ts', ['--json']);
   return jsonRule('checklist-fixture', result, (snapshot) =>
-    snapshot.version === 'dashboard-setup-checklist/v1'
+    snapshot.version === 'zavorthControl-setup-checklist/v1'
     && snapshot.items?.length === 8
     && snapshot.safety?.projectionOnly === true
     && snapshot.items.some((item) => item.id === 'connect-provider')

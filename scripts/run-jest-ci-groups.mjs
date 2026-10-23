@@ -136,6 +136,7 @@ const GROUPS = [
       'tests/echo',
       'tests/execution',
       'tests/helpers',
+      'tests/hygiene',
       'tests/infrastructure',
       'tests/lib',
       'tests/domain/ecosystem/mcp',

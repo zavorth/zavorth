@@ -121,6 +121,21 @@ describe('PackageScriptsContractHygiene', () => {
     expect(dangling).toEqual([]);
   });
 
+  it('points every package script at an existing repository file target', () => {
+    const FILE_TARGET_PATTERN =
+      /(?:^|[\s"'=(])((?:\.\/)?(?:scripts|src|tests|apps|devtools|config)\/[A-Za-z0-9._\-/]+\.[cm]?[jt]sx?)/g;
+    const missing: string[] = [];
+    for (const [scriptName, command] of Object.entries(pkg.scripts)) {
+      for (const match of command.matchAll(FILE_TARGET_PATTERN)) {
+        const target = match[1].replace(/^\.\//, '');
+        if (!fs.existsSync(path.join(root, target))) {
+          missing.push(`${scriptName} -> ${target}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
   it('keeps deprecated scripts quarantined in the legacy manifest', () => {
     expect(manifest.manifestVersion).toBe(1);
     expect(manifest.reason.length).toBeGreaterThan(0);
