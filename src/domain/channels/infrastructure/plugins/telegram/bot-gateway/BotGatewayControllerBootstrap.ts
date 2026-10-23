@@ -89,6 +89,7 @@ import {
   ModeAuthoringService,
   createLlmRuntimeChatPort,
   createModeRuntime,
+  JsonFileSessionModeStore,
   legacyToTier,
   tierToLegacy,
   type LegacyModeSink,
@@ -209,11 +210,19 @@ export function initializeBotGatewayControllers(
     registerPendingApproval: (input) => getUnifiedApprovalHarness().adaptCoordinatorRegister(input),
     approve: async (ref, opts) => getUnifiedApprovalHarness().adaptCoordinatorApprove(ref, { resolvedBy: opts?.resolvedBy }),
     reject: async (ref, opts) => getUnifiedApprovalHarness().adaptCoordinatorReject(ref, { reason: opts?.reason }),
-  };  const modeCentral = new ModeApprovalCoordinatorBridge(modeApprovalCoordinatorBridge);
+  };    const modeCentral = new ModeApprovalCoordinatorBridge(modeApprovalCoordinatorBridge);
+  // Wire the coordinator's gateway port: mode proposals routed to the mode
+  // system, everything else delegates to the original (no-op) port. This
+  // means the coordinator's ALL resolution paths — buttons, free text,
+  // semantic classification — work for mode proposals.
+  const modeCoordinator = getUnifiedApprovalHarness().getCoordinator();
+  const modeCoordinatorPort = modeCoordinator.getGatewayPort();
+  ModeApprovalCoordinatorBridge.wireGatewayPort(modeCentral, modeCoordinatorPort);
   const modeApprovalGateway = new ModeApprovalGateway(modeCentral, {
     decide: (requestId, decision) => modeRuntime.switchService.decide(requestId, decision),
   });
   const modeRuntime = createModeRuntime({
+    store: new JsonFileSessionModeStore(config.modesDirectory + '/session-mode-state.json'),
     policies: modeAuthority,
     repository: new JsonFileModeRepository(config.modesDirectory),
     approvalSubmitter: modeApprovalGateway.submitter,

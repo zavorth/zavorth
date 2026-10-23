@@ -20,6 +20,7 @@ export * from './ModeEventType.js';
 export * from './ModeEventBus.js';
 export * from './ModeState.js';
 export * from './SessionModeStore.js';
+export * from './JsonFileSessionModeStore.js';
 export * from './ModeSwitchService.js';
 export * from './ModeSurfaceAdapter.js';
 export * from './ModeRepository.js';

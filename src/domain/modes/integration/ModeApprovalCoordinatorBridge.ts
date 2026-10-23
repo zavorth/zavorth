@@ -95,4 +95,38 @@ export class ModeApprovalCoordinatorBridge implements CentralApprovalPort {
       .filter(([, p]) => p.status === 'pending')
       .map(([id, p]) => ({ id, submission: p.submission }));
   }
+
+  /** Check if a ref belongs to a mode proposal (for gateway port routing). */
+  isModeRef(ref: string): boolean {
+    return [...this.proposals.values()].some((p) => p.ref === ref || [...this.proposals.entries()].some(([id]) => id === ref));
+  }
+
+  /**
+   * Wire the coordinator's gateway port to route mode proposals here.
+   * The default gateway port is a no-op; this replaces the approve/reject
+   * methods to intercept mode refs and delegate everything else to the
+   * original no-op. The coordinator handles ALL resolution paths (buttons,
+   * free text, semantic classification) — this port is its callback.
+   */
+  static wireGatewayPort(
+    bridge: ModeApprovalCoordinatorBridge,
+    port: { approve: (ref: string, options?: unknown) => Promise<unknown>; reject: (ref: string, options?: unknown) => Promise<unknown> },
+  ): void {
+    const originalApprove = port.approve;
+    const originalReject = port.reject;
+    port.approve = async (ref: string, options?: unknown) => {
+      if (bridge.isModeRef(ref)) {
+        bridge.resolveByRef(ref, true, 'coordinator');
+        return { resolved: true };
+      }
+      return originalApprove(ref, options);
+    };
+    port.reject = async (ref: string, options?: unknown) => {
+      if (bridge.isModeRef(ref)) {
+        bridge.resolveByRef(ref, false, 'coordinator');
+        return { resolved: true };
+      }
+      return originalReject(ref, options);
+    };
+  }
 }
