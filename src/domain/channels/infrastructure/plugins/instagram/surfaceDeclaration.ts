@@ -11,5 +11,8 @@ export const INSTAGRAM_SURFACE: ChannelPluginSurfaceDeclaration = {
   preset: 'chat-basic',
   renderTarget: 'instagram',
   nativeMode: 'structured_text_fallback',
+  affordances: {
+    attachment: true,
+  },
   limits: { maxTextLength: 3500 },
 };

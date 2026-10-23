@@ -130,7 +130,10 @@ describe('Surface capability predicates (channel-agnostic)', () => {
       expect(supportsReactions(whatsapp)).toBe(false);
       expect(supportsProgressFeedback(whatsapp)).toBe(false);
       expect(supportsVoiceReply(whatsapp)).toBe(false);
-      expect(supportsAttachment(whatsapp)).toBe(false);
+      // The plugin manifest declares mediaAttachments: true; the surface
+      // declaration reconciles with it. chat-basic keeps every other
+      // interactive affordance off.
+      expect(supportsAttachment(whatsapp)).toBe(true);
       expect(supportsUrlButton(whatsapp)).toBe(false);
       expect(supportsKeyboardShortcuts(whatsapp)).toBe(false);
     });

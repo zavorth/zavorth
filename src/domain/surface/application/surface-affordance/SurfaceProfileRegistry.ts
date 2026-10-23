@@ -47,7 +47,7 @@ const BUILTIN_SURFACE_SPECS: BuiltinSurfaceSpec[] = [
     label: 'Web',
     preset: 'rich-app',
     renderTarget: 'web',
-    nativeMode: 'structured_text_fallback',
+    nativeMode: 'web_api_payload',
     overrides: {
       displayName: 'ZavorthControl',
       affordances: {

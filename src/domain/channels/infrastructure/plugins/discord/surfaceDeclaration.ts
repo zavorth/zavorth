@@ -17,7 +17,7 @@ export const DISCORD_SURFACE: ChannelPluginSurfaceDeclaration = {
     unified_gateway_ingress: true,
     thread_binding: true,
   },
-  limits: { maxActionsPerRow: 5, maxButtons: 25 },
+  limits: { maxTextLength: 2000, maxActionsPerRow: 5, maxButtons: 25 },
   metadata: {
     identityHints: { linkedBy: 'discord-gateway', verificationMethod: 'discord-runtime' },
     dispatchLinkedBy: 'discord-bridge',

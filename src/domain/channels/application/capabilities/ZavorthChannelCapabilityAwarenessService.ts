@@ -6,12 +6,14 @@ import {
   type SurfaceRenderedResponse,
   type SurfaceResponse,
 } from '../../../surface/application/surface-response/index.js';
+import { findSurfaceProfileForChannel } from '../../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import { surfaceProfileToLegacySupport } from '../../../surface/application/surface-affordance/channelCapabilityBridge.js';
+import type { SurfaceProfile } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
 import {
   CHANNEL_CAPABILITY_CONTRACT_VERSION,
   type ChannelCapabilityAdaptedResponse,
   type ChannelCapabilityChannel,
   type ChannelCapabilityCheck,
-  type ChannelCapabilityNativeMode,
   type ChannelCapabilityProfile,
   type ChannelCapabilitySnapshot,
   type SensoryMeshCapability,
@@ -212,173 +214,72 @@ export class ZavorthChannelCapabilityAwarenessService {
   }
 }
 
+/**
+ * The gate reports the channels the runtime actually adopted. Capability data
+ * is never duplicated here: every profile is the channel's own surface
+ * declaration (adopted at registration) projected through the legacy support
+ * bridge. A channel without an adopted profile fails loudly instead of
+ * silently reporting stale hand-written values.
+ */
+const GATE_REQUIRED_CHANNELS: readonly ChannelCapabilityChannel[] = [
+  'telegram',
+  'discord',
+  'whatsapp',
+  'signal',
+  'imessage',
+  'cli',
+  'web',
+];
+
+const GATE_REPORTED_CHANNELS: readonly ChannelCapabilityChannel[] = [
+  ...GATE_REQUIRED_CHANNELS,
+  'slack',
+  'instagram',
+  'teams',
+  'email',
+];
+
 function buildProfiles(): ChannelCapabilityProfile[] {
   const commands = getSharedSurfaceCommandContract()
     .filter((entry) => entry.handler === 'shared-service' || entry.fallbackVisible)
     .map((entry) => entry.surfaceCommand);
-  return [
-    profile('telegram', 'Telegram', 'telegram', 'inline_keyboard', true, {
-      buttons: true,
-      menus: true,
-      pagetion: true,
-      tables: true,
-      lists: false,
-      safeMarkdown: true,
-      attachments: true,
-      qrLogin: false,
-      threadBinding: false,
-      fallbackText: true,
-      reactions: true,
-      voiceReply: true,
-    }, { maxTextLength: 4096, maxActionsPerRow: 2, maxButtons: 20 }, commands),
-    profile('discord', 'Discord', 'discord', 'action_row_components', true, {
-      buttons: true,
-      menus: true,
-      pagetion: true,
-      tables: true,
-      lists: false,
-      safeMarkdown: true,
-      attachments: true,
-      qrLogin: false,
-      threadBinding: true,
-      fallbackText: true,
-      reactions: true,
-      voiceReply: false,
-    }, { maxTextLength: 2000, maxActionsPerRow: 5, maxButtons: 25 }, commands),
-    profile('whatsapp', 'WhatsApp', 'whatsapp', 'structured_text_fallback', true, {
-      buttons: false,
-      menus: false,
-      pagetion: true,
-      tables: true,
-      lists: true,
-      safeMarkdown: false,
-      attachments: true,
-      qrLogin: true,
-      threadBinding: false,
-      fallbackText: true,
-    }, { maxTextLength: 3500, maxActionsPerRow: 1, maxButtons: 0 }, commands),
-    profile('signal', 'Signal', 'signal', 'structured_text_fallback', true, {
-      buttons: false,
-      menus: false,
-      pagetion: true,
-      tables: true,
-      lists: true,
-      safeMarkdown: false,
-      attachments: true,
-      qrLogin: false,
-      threadBinding: false,
-      fallbackText: true,
-    }, { maxTextLength: 1800, maxActionsPerRow: 1, maxButtons: 0 }, commands),
-    profile('imessage', 'iMessage', 'imessage', 'structured_text_fallback', true, {
-      buttons: false,
-      menus: false,
-      pagetion: true,
-      tables: true,
-      lists: true,
-      safeMarkdown: false,
-      attachments: true,
-      qrLogin: false,
-      threadBinding: false,
-      fallbackText: true,
-    }, { maxTextLength: 1800, maxActionsPerRow: 1, maxButtons: 0 }, commands),
-    profile('cli', 'CLI', 'cli', 'dense_cli', true, {
-      buttons: false,
-      menus: false,
-      pagetion: true,
-      tables: true,
-      lists: true,
-      safeMarkdown: false,
-      attachments: false,
-      qrLogin: false,
-      threadBinding: false,
-      fallbackText: true,
-    }, { maxTextLength: 8000, maxActionsPerRow: 1, maxButtons: 0 }, commands),
-    profile('web', 'Web/API', 'web', 'web_api_payload', true, {
-      buttons: true,
-      menus: true,
-      pagetion: true,
-      tables: true,
-      lists: true,
-      safeMarkdown: true,
-      attachments: true,
-      qrLogin: true,
-      threadBinding: true,
-      fallbackText: true,
-    }, { maxTextLength: 6000, maxActionsPerRow: 3, maxButtons: 30 }, commands),
-    profile('slack', 'Slack', 'slack', 'structured_text_fallback', false, {
-      buttons: false,
-      menus: false,
-      pagetion: true,
-      tables: true,
-      lists: true,
-      safeMarkdown: true,
-      attachments: true,
-      qrLogin: false,
-      threadBinding: true,
-      fallbackText: true,
-    }, { maxTextLength: 3000, maxActionsPerRow: 1, maxButtons: 0 }, commands),
-    profile('instagram', 'Instagram', 'instagram', 'structured_text_fallback', false, {
-      buttons: false,
-      menus: false,
-      pagetion: true,
-      tables: false,
-      lists: true,
-      safeMarkdown: false,
-      attachments: true,
-      qrLogin: false,
-      threadBinding: false,
-      fallbackText: true,
-    }, { maxTextLength: 3500, maxActionsPerRow: 1, maxButtons: 0 }, commands),
-    profile('teams', 'Teams', 'teams', 'structured_text_fallback', false, {
-      buttons: false,
-      menus: false,
-      pagetion: true,
-      tables: true,
-      lists: true,
-      safeMarkdown: true,
-      attachments: true,
-      qrLogin: false,
-      threadBinding: true,
-      fallbackText: true,
-    }, { maxTextLength: 3000, maxActionsPerRow: 1, maxButtons: 0 }, commands),
-    profile('email', 'Email', 'email', 'structured_text_fallback', false, {
-      buttons: false,
-      menus: false,
-      pagetion: false,
-      tables: true,
-      lists: true,
-      safeMarkdown: false,
-      attachments: true,
-      qrLogin: false,
-      threadBinding: false,
-      fallbackText: true,
-    }, { maxTextLength: 8000, maxActionsPerRow: 1, maxButtons: 0 }, commands),
-  ];
+  return GATE_REPORTED_CHANNELS.map((channel) => {
+    const surface = findSurfaceProfileForChannel(channel);
+    if (!surface) {
+      throw new Error(
+        `Channel "${channel}" has no adopted surface profile — load the channel plugins (registration adopts their declarations) before running the capability gate.`,
+      );
+    }
+    return profileFromSurface(surface, commands, GATE_REQUIRED_CHANNELS.includes(channel));
+  });
 }
 
-function profile(
-  channel: ChannelCapabilityChannel,
-  label: string,
-  renderTarget: ChannelCapabilityProfile['renderTarget'],
-  nativeMode: ChannelCapabilityNativeMode,
-  required: boolean,
-  support: ChannelCapabilityProfile['support'],
-  limits: ChannelCapabilityProfile['limits'],
+function profileFromSurface(
+  surface: SurfaceProfile,
   commandSurface: string[],
+  required: boolean,
 ): ChannelCapabilityProfile {
+  const support = surfaceProfileToLegacySupport(surface);
+  if (!surface.nativeMode) {
+    throw new Error(
+      `Surface profile "${surface.id}" declares no native mode — the capability gate refuses to guess rendering behavior.`,
+    );
+  }
   return {
-    channel,
-    label,
-    renderTarget,
+    channel: surface.channel,
+    label: surface.label,
+    renderTarget: surface.renderTarget,
     required,
-    nativeMode,
+    nativeMode: surface.nativeMode,
     support,
-    limits,
+    limits: { ...surface.limits },
     fallbackStrategy: support.buttons ? 'native-controls-with-text-fallback' : 'structured-text-fallback',
     commandSurface: [...new Set(commandSurface)].sort(),
-    sensoryMesh: sensoryMeshFromDescriptor(channel),
+    sensoryMesh: sensoryMeshFromDescriptor(surface.channel),
     safety: {
-      mentionsSafe: channel !== 'discord' || nativeMode === 'action_row_components',
+      // The shared renderer preserves mention safety for every target it
+      // dispatches (component payloads always carry allowedMentions parse: []).
+      mentionsSafe: true,
       mutatingActionsRequireApproval: true,
       untrustedContentDelimited: true,
       rawSecretsSerialized: false,

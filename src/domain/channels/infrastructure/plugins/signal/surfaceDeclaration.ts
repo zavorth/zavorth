@@ -11,5 +11,8 @@ export const SIGNAL_SURFACE: ChannelPluginSurfaceDeclaration = {
   preset: 'chat-basic',
   renderTarget: 'signal',
   nativeMode: 'structured_text_fallback',
+  affordances: {
+    attachment: true,
+  },
   limits: { maxTextLength: 1800 },
 };

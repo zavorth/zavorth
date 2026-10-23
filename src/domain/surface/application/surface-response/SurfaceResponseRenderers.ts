@@ -48,13 +48,14 @@ export type DiscordSurfaceNativePayload = {
 export function renderPlainSurfaceResponse(
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
+  target: SurfaceRenderTarget = 'plain',
 ): SurfaceRenderedResponse<null> {
   const core = renderSurfaceResponseCore(response, {
     maxActionsPerRow: 1,
     ...options,
   });
   return {
-    target: 'plain',
+    target,
     format: 'plain',
     text: core.text,
     actions: core.actionRows,
@@ -211,7 +212,7 @@ export function renderSurfaceResponseForMode(
       return renderFallbackMessagingSurfaceResponse(target, response, options);
     case 'web_api_payload':
     default:
-      return renderPlainSurfaceResponse(response, options);
+      return renderPlainSurfaceResponse(response, options, target);
   }
 }
 

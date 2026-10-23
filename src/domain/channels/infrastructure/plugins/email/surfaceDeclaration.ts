@@ -11,5 +11,8 @@ export const EMAIL_SURFACE: ChannelPluginSurfaceDeclaration = {
   preset: 'chat-basic',
   renderTarget: 'email',
   nativeMode: 'structured_text_fallback',
+  affordances: {
+    attachment: true,
+  },
   limits: { maxTextLength: 8000 },
 };

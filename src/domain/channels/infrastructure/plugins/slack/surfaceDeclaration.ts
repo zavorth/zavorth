@@ -11,6 +11,6 @@ export const SLACK_SURFACE: ChannelPluginSurfaceDeclaration = {
   preset: 'chat-basic',
   renderTarget: 'slack',
   nativeMode: 'structured_text_fallback',
-  affordances: { safe_markdown: true, thread_binding: true },
+  affordances: { safe_markdown: true, thread_binding: true, attachment: true },
   limits: { maxTextLength: 3000 },
 };

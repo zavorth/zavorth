@@ -11,7 +11,7 @@ export const WHATSAPP_SURFACE: ChannelPluginSurfaceDeclaration = {
   preset: 'chat-basic',
   renderTarget: 'whatsapp',
   nativeMode: 'structured_text_fallback',
-  affordances: { qr_login: true },
+  affordances: { qr_login: true, attachment: true },
   limits: { maxTextLength: 3500 },
   metadata: {
     identityHints: { linkedBy: 'whatsapp-gateway', verificationMethod: 'whatsapp-session' },
