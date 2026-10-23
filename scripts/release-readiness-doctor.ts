@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { OperationalReadinessToolingService } from '../src/services/OperationalReadinessToolingService.js';
+import { OperationalReadinessToolingService } from '../src/domain/governance/infrastructure/health/OperationalReadinessToolingService.js';
 
 const asJson = process.argv.includes('--json');
 const requirePass = process.argv.includes('--require-pass');

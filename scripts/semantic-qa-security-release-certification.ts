@@ -1,4 +1,4 @@
-import { ZavorthSemanticQaSecurityReleaseCertificationService } from '../src/services/ZavorthSemanticQaSecurityReleaseCertificationService.js';
+import { ZavorthSemanticQaSecurityReleaseCertificationService } from '../src/domain/governance/infrastructure/release/ZavorthSemanticQaSecurityReleaseCertificationService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

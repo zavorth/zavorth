@@ -4,8 +4,8 @@ import {
   readNestedJsonFromTsxScript,
   readNumberArg,
 } from './lib/capability-autopilot-script-utils.js';
-import { CapabilityAutopilotReleaseExecutionGateService } from '../src/services/CapabilityAutopilotReleaseExecutionGateService.js';
-import type { CapabilityAutopilotReleaseRolloutPlanSnapshot } from '../src/services/CapabilityAutopilotReleaseRolloutPlanService.js';
+import { CapabilityAutopilotReleaseExecutionGateService } from '../src/domain/governance/infrastructure/release/CapabilityAutopilotReleaseExecutionGateService.js';
+import type { CapabilityAutopilotReleaseRolloutPlanSnapshot } from '../src/domain/governance/infrastructure/release/CapabilityAutopilotReleaseRolloutPlanService.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

@@ -1,4 +1,4 @@
-import { ZavorthSemanticChannelMeshCertificationService } from '../src/services/ZavorthSemanticChannelMeshCertificationService.js';
+import { ZavorthSemanticChannelMeshCertificationService } from '../src/domain/channels/application/mesh/ZavorthSemanticChannelMeshCertificationService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

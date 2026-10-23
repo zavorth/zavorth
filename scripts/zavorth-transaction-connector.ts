@@ -1,6 +1,6 @@
-import { ZavorthTransactionApprovalLedgerService } from '../src/services/ZavorthTransactionApprovalLedgerService.js';
-import { ZavorthTransactionConnectorRegistryService } from '../src/services/ZavorthTransactionConnectorRegistryService.js';
-import { ZavorthTransactionPreviewService } from '../src/services/ZavorthTransactionPreviewService.js';
+import { ZavorthTransactionApprovalLedgerService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.js';
+import { ZavorthTransactionConnectorRegistryService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
+import { ZavorthTransactionPreviewService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionPreviewService.js';
 import type { ZavorthTransactionConnectorMode } from '../src/contracts/ZavorthTransactionConnectorContract.js';
 
 type CliOptions = {

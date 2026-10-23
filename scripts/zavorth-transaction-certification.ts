@@ -1,4 +1,4 @@
-import { ZavorthTransactionCertificationService } from '../src/services/ZavorthTransactionCertificationService.js';
+import { ZavorthTransactionCertificationService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionCertificationService.js';
 
 type CliOptions = {
   json: boolean;

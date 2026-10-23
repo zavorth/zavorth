@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { FirecrackerSandboxRuntime } from '../dist/src/services/sandbox/FirecrackerSandboxRuntime.js';
+import { FirecrackerSandboxRuntime } from '../src/domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.ts';
 
 function fail(message) {
   process.stderr.write(`${message}\n`);

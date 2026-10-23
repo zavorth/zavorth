@@ -10,7 +10,7 @@ import {
   type ChannelSetupApplyInput,
   type ChannelSetupChannelId,
   type ChannelSetupMode,
-} from '../src/services/ChannelSetupGuideService.js';
+} from '../src/domain/channels/infrastructure/setup-guide/ChannelSetupGuideService.js';
 
 type ParsedArgs = {
   json: boolean;

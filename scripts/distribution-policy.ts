@@ -3,7 +3,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { DistributionPolicyContractService } from '../src/services/DistributionPolicyContractService.js';
+import { DistributionPolicyContractService } from '../src/domain/governance/infrastructure/policy/DistributionPolicyContractService.js';
 import {
   DISTRIBUTION_POLICY_SCREENSHOTS,
   type DistributionPolicyScreenshotSpec,

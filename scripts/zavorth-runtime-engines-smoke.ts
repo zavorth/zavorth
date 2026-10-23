@@ -6,7 +6,7 @@ import { ExecutionEngineRegistryService } from '../src/services/ExecutionEngineR
 import { ExecutionEngineRouterService } from '../src/services/ExecutionEngineRouterService.js';
 import { GlassBoxTraceService } from '../src/services/GlassBoxTraceService.js';
 import { InteractiveDiffReviewService } from '../src/services/InteractiveDiffReviewService.js';
-import { TrustedWorkspacePolicyService } from '../src/services/TrustedWorkspacePolicyService.js';
+import { TrustedWorkspacePolicyService } from '../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 
 function assert(condition: unknown, message: string): void {
   if (!condition) {

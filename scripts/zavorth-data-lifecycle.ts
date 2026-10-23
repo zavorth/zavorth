@@ -1,4 +1,4 @@
-import { ZavorthDataLifecyclePolicyService } from '../src/services/ZavorthDataLifecyclePolicyService.js';
+import { ZavorthDataLifecyclePolicyService } from '../src/domain/governance/infrastructure/policy/ZavorthDataLifecyclePolicyService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

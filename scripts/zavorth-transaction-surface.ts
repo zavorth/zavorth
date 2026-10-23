@@ -5,12 +5,12 @@ import type {
   ZavorthTransactionIntentTargetKind,
 } from '../src/contracts/ZavorthTransactionIntentContract.js';
 import type { ZavorthTransactionActionKind } from '../src/contracts/ZavorthTransactionPlaneContract.js';
-import { ZavorthTransactionApprovalLedgerService } from '../src/services/ZavorthTransactionApprovalLedgerService.js';
-import { ZavorthTransactionConnectorRegistryService } from '../src/services/ZavorthTransactionConnectorRegistryService.js';
-import { ZavorthTransactionCredentialRefService } from '../src/services/ZavorthTransactionCredentialRefService.js';
-import { ZavorthTransactionPreviewService } from '../src/services/ZavorthTransactionPreviewService.js';
-import { ZavorthTransactionRuntimeOrchestratorService } from '../src/services/ZavorthTransactionRuntimeOrchestratorService.js';
-import { ZavorthTransactionSurfaceGatewayService } from '../src/services/ZavorthTransactionSurfaceGatewayService.js';
+import { ZavorthTransactionApprovalLedgerService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionApprovalLedgerService.js';
+import { ZavorthTransactionConnectorRegistryService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
+import { ZavorthTransactionCredentialRefService } from '../src/domain/governance/application/services/ZavorthTransactionCredentialRefService.js';
+import { ZavorthTransactionPreviewService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionPreviewService.js';
+import { ZavorthTransactionRuntimeOrchestratorService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionRuntimeOrchestratorService.js';
+import { ZavorthTransactionSurfaceGatewayService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionSurfaceGatewayService.js';
 
 type CliOptions = {
   json: boolean;

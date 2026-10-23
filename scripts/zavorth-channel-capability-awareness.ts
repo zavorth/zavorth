@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthChannelCapabilityAwarenessService } from '../src/services/ZavorthChannelCapabilityAwarenessService.js';
+import { ZavorthChannelCapabilityAwarenessService } from '../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
 import type { ChannelCapabilityChannel } from '../src/contracts/ChannelCapabilityContract.js';
 
 async function main() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthTrustApprovalUxFinalService } from '../src/services/ZavorthTrustApprovalUxFinalService.js';
+import { ZavorthTrustApprovalUxFinalService } from '../src/domain/governance/infrastructure/attestation/ZavorthTrustApprovalUxFinalService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

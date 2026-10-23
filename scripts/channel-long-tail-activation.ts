@@ -1,4 +1,4 @@
-import { ChannelLongTailActivationService } from '../src/services/ChannelLongTailActivationService.js';
+import { ChannelLongTailActivationService } from '../src/domain/channels/infrastructure/runtime-access/ChannelLongTailActivationService.js';
 
 type Profile = 'configured' | 'staging-live';
 

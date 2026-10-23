@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ZavorthTransactionPlanePolicyService } from '../src/services/ZavorthTransactionPlanePolicyService.js';
+import { ZavorthTransactionPlanePolicyService } from '../src/domain/governance/application/services/ZavorthTransactionPlanePolicyService.js';
 import type {
   ZavorthTransactionActionKind,
   ZavorthTransactionActor,

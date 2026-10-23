@@ -85,18 +85,22 @@ const requiredMarkers = {
     '--max-checks',
     'TELEGRAM_ALLOWED_USER_IDS',
   ],
-  'src/zavorth-cli.ts': [
-    'runReadyToGo',
-    'runStayOnline',
+  'src/cli/launcher/ZavorthCliLauncherCapabilityCommands.ts': [
     "command === 'ready'",
     "command === 'stay-online'",
     "command === 'readiness'",
+  ],
+  'src/presentation/cli/ZavorthCliExperienceCommands.ts': [
+    'runReadyToGo',
+    'runStayOnline',
     'runRuntimeReadiness',
     'runRuntimeGuidedFixes',
-    'runRuntimeReadinessFixProvider',
     "action === 'fix'",
     'ZavorthRuntimeReadinessUxService',
     '--technical',
+  ],
+  'src/presentation/cli/premium/ZavorthCliRuntimeReadinessHandler.ts': [
+    'runRuntimeReadinessFixProvider',
   ],
   'src/domain/surface/presentation/web-app/WebAppRuntimeHealthRouteService.ts': [
     "pathname === '/api/runtime/ready-to-go'",
@@ -108,11 +112,13 @@ const requiredMarkers = {
     'stayOnline',
     'ZavorthRuntimeReadinessUxService',
   ],
-  'src/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.ts': [
+  'src/domain/channels/infrastructure/transports/telegram/bot-gateway/TelegramCommandBindings.ts': [
     '/ready',
     '/stayonline',
     '/readiness',
     '/fixes',
+  ],
+  'src/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.ts': [
     'handleReadiness',
     'handleReadinessFixes',
     'handleReadyToGo',
@@ -128,12 +134,13 @@ const requiredMarkers = {
     'ZavorthReadyToGoService',
     'ZavorthStayOnlineService',
   ],
-  'package.json': [
-    'zavorth:ready-to-go',
-    'zavorth:stay-online',
-    'zavorth:runtime-readiness',
-    'zavorth:runtime-guided-fixes',
-    'zavorth:runtime-readiness:check',
+  // The readiness entry points are exposed through the CLI (`zavorth ready`,
+  // `zavorth stay-online`, `zavorth readiness`); the npm wrappers were retired.
+  'scripts/zavorth-ready-to-go.ts': [
+    'ZavorthReadyToGoService',
+    '--offline',
+    '--json',
+    '--require-pass',
   ],
 };
 

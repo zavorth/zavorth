@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { CanaryMonitoringRollbackGateService } from '../src/services/CanaryMonitoringRollbackGateService.js';
+import { CanaryMonitoringRollbackGateService } from '../src/domain/governance/infrastructure/release/CanaryMonitoringRollbackGateService.js';
 
 const asJson = process.argv.includes('--json');
 const requireGateReady = process.argv.includes('--require-gate-ready');

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ModelProviderExperienceService } from '../src/services/providers/catalog/ModelProviderExperienceService.js';
+import { ModelProviderExperienceService } from '../src/domain/providers/catalog/ModelProviderExperienceService.js';
 
 const asJson = process.argv.includes('--json');
 const service = new ModelProviderExperienceService();

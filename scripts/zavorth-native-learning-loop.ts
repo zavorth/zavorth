@@ -8,7 +8,7 @@ import {
   setLearningRuntimeMode,
 } from '../src/services/ZavorthLearningRuntimePolicy.js';
 import { ZavorthAutonomousLearningWriteService } from '../src/services/ZavorthAutonomousLearningWriteService.js';
-import { ZavorthProductReadinessService } from '../src/services/ZavorthProductReadinessService.js';
+import { ZavorthProductReadinessService } from '../src/domain/governance/infrastructure/health/ZavorthProductReadinessService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

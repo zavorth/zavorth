@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ChannelInstallScaffoldService, type ChannelInstallMode } from '../src/services/ChannelInstallScaffoldService.js';
+import { ChannelInstallScaffoldService, type ChannelInstallMode } from '../src/domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
 import { normalizePlatformKey, type PlatformKey } from '../src/contracts/PlatformContract.js';
 
 const CHANNEL_INSTALL_MODES = [

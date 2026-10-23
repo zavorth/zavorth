@@ -136,7 +136,7 @@ function renderModelTable(models: Array<{ id: string; name: string; type: string
 }
 
 async function runAutoDiscovery(action: 'add' | 'switch', interactive: boolean): Promise<void> {
-  const { ProviderAutoDiscoveryService } = await import('../src/services/providers/catalog/ProviderAutoDiscoveryService.js');
+  const { ProviderAutoDiscoveryService } = await import('../src/domain/providers/catalog/ProviderAutoDiscoveryService.js');
 
   const providerId = flags.provider || (interactive ? await textPrompt('ID do provider (ex: groq, together)', '') : null);
   if (!providerId) {

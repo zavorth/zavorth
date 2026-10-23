@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthUxRolloutEvidenceCanaryService } from '../src/services/ZavorthUxRolloutEvidenceCanaryService.js';
+import { ZavorthUxRolloutEvidenceCanaryService } from '../src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService.js';
 import type {
   ZavorthUxEvidenceKind,
   ZavorthUxRolloutEvidenceCanaryInput,

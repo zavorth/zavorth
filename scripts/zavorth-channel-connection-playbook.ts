@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { ChannelConnectionPlaybookService } from '../src/services/ChannelConnectionPlaybookService.js';
+import { ChannelConnectionPlaybookService } from '../src/domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

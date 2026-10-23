@@ -1,10 +1,10 @@
 import os from 'node:os';
 import path from 'node:path';
 import type { DiagnosticsQaMigrationLiveEntry } from '../src/contracts/DiagnosticsQaMigrationLivePlaneContract.js';
-import { DiagnosticsTraceService } from '../src/services/DiagnosticsTraceService.js';
-import { DiagnosticsQaMigrationLivePlaneService } from '../src/services/DiagnosticsQaMigrationLivePlaneService.js';
+import { DiagnosticsTraceService } from '../src/domain/governance/infrastructure/health/DiagnosticsTraceService.js';
+import { DiagnosticsQaMigrationLivePlaneService } from '../src/domain/governance/infrastructure/health/DiagnosticsQaMigrationLivePlaneService.js';
 import { MigrationImportService } from '../src/services/MigrationImportService.js';
-import { QaSmokeMatrixService } from '../src/services/QaSmokeMatrixService.js';
+import { QaSmokeMatrixService } from '../src/domain/governance/infrastructure/health/QaSmokeMatrixService.js';
 
 type Profile = 'configured' | 'staging-live';
 

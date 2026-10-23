@@ -1,4 +1,4 @@
-import { ChannelExperienceCertificationService } from '../src/services/ChannelExperienceCertificationService.js';
+import { ChannelExperienceCertificationService } from '../src/domain/channels/application/services/ChannelExperienceCertificationService.js';
 
 const args = new Set(process.argv.slice(2));
 const selectedArg = process.argv.slice(2).find((arg) => arg.startsWith('--channel='));

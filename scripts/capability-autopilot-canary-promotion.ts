@@ -4,7 +4,7 @@ import {
   readNumberArg,
 } from './lib/capability-autopilot-script-utils.js';
 import { CapabilityAutopilotCanaryMonitoringPromotionGateService } from '../src/services/CapabilityAutopilotCanaryMonitoringPromotionGateService.js';
-import type { CapabilityAutopilotReleaseExecutionSnapshot } from '../src/services/CapabilityAutopilotReleaseExecutionGateService.js';
+import type { CapabilityAutopilotReleaseExecutionSnapshot } from '../src/domain/governance/infrastructure/release/CapabilityAutopilotReleaseExecutionGateService.js';
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');

@@ -3,7 +3,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { PublicReleaseBundleContractService } from '../src/services/PublicReleaseBundleContractService.js';
+import { PublicReleaseBundleContractService } from '../src/domain/governance/infrastructure/release/PublicReleaseBundleContractService.js';
 import {
   PUBLIC_RELEASE_BUNDLE_SCREENSHOTS,
   type PublicReleaseBundleScreenshotSpec,

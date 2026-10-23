@@ -2,7 +2,7 @@
 import { Database } from '../src/storage/Database.js';
 import { SchedulerRepository } from '../src/storage/SchedulerRepository.js';
 import { SchedulerService } from '../src/domain/execution/application/services/SchedulerService.js';
-import { ZavorthScheduledTaskDailyOpsReadinessService } from '../src/services/ZavorthScheduledTaskDailyOpsReadinessService.js';
+import { ZavorthScheduledTaskDailyOpsReadinessService } from '../src/domain/governance/infrastructure/health/ZavorthScheduledTaskDailyOpsReadinessService.js';
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));

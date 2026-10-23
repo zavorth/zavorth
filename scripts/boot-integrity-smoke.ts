@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { BootIntegrityService } from '../src/services/BootIntegrityService.js';
+import { BootIntegrityService } from '../src/domain/governance/infrastructure/attestation/BootIntegrityService.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

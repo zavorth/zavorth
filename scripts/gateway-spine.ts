@@ -1,5 +1,5 @@
-import { GatewayChannelRegistryService } from '../src/services/GatewayChannelRegistryService.js';
-import { GatewaySpineService } from '../src/services/GatewaySpineService.js';
+import { GatewayChannelRegistryService } from '../src/domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
+import { GatewaySpineService } from '../src/domain/channels/infrastructure/gateway/GatewaySpineService.js';
 
 const argv = process.argv.slice(2);
 const json = argv.includes('--json');

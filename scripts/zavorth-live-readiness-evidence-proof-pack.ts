@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthLiveReadinessEvidenceProofPackService } from '../src/services/ZavorthLiveReadinessEvidenceProofPackService.js';
+import { ZavorthLiveReadinessEvidenceProofPackService } from '../src/domain/governance/infrastructure/attestation/ZavorthLiveReadinessEvidenceProofPackService.js';
 
 const args = parseArgs(process.argv.slice(2));
 

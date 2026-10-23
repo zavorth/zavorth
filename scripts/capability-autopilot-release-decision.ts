@@ -3,7 +3,7 @@ import {
   CapabilityAutopilotReleaseDecisionService,
   type CapabilityAutopilotReleaseDecisionSnapshot,
   type CapabilityAutopilotReleaseGateEvidence,
-} from '../src/services/CapabilityAutopilotReleaseDecisionService.js';
+} from '../src/domain/governance/infrastructure/release/CapabilityAutopilotReleaseDecisionService.js';
 
 type CapabilityAutopilotReleaseDecisionCheck = {
   id: string;

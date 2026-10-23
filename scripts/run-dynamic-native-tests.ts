@@ -10,7 +10,7 @@ import { DynamicVoiceInteractionService } from "../src/voice/DynamicVoiceInterac
 import { AdaptiveMultiModalMediaEngine } from "../src/gateways/media/AdaptiveMultiModalMediaEngine";
 import { SelfRepairingToolCallService } from "../src/autonomy/SelfRepairingToolCallService";
 import { MnemosGraphCurator } from "../src/storage/MnemosGraphCurator";
-import { ZavorthSelfHealingDaemonSupervisor, ManagedTaskWorker } from "../src/services/ZavorthSelfHealingDaemonSupervisor";
+import { ZavorthSelfHealingDaemonSupervisor, ManagedTaskWorker } from "../src/services/ZavorthSelfHealingDaemonSupervisor.js";
 
 function assert(condition: boolean, message: string) {
   if (!condition) {

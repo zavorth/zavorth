@@ -8,7 +8,7 @@ import {
   resolveGatewayVersionForAndroidRelease,
   syncAndroidVersioning,
   writeAndroidVersionManifest,
-} from "./lib/android-version.ts";
+} from "./android-version.js";
 
 type CliOptions = {
   explicitVersion: string | null;

@@ -1,5 +1,5 @@
 // Android Version script supports Zavorth repository automation.
-import { resolveAndroidVersion } from "./lib/android-version.ts";
+import { resolveAndroidVersion } from "./android-version.js";
 import { parseVersionQueryArgs } from "./lib/version-script-args.ts";
 
 function printUsage(): void {

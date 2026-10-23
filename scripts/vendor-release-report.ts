@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../src/config/index.js';
-import { VendorReleaseReportService } from '../src/services/VendorReleaseReportService.js';
+import { VendorReleaseReportService } from '../src/domain/governance/infrastructure/release/VendorReleaseReportService.js';
 
 async function main(): Promise<void> {
   const service = new VendorReleaseReportService();

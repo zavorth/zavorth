@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { PublicLaunchSmokeEvidenceLedgerService } from '../src/services/PublicLaunchSmokeEvidenceLedgerService.js';
+import { PublicLaunchSmokeEvidenceLedgerService } from '../src/domain/governance/infrastructure/release/PublicLaunchSmokeEvidenceLedgerService.js';
 
 const asJson = process.argv.includes('--json');
 const requireReady = process.argv.includes('--require-ready');

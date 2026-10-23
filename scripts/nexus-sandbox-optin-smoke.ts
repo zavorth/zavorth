@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { config } from '../src/config/index.js';
 import { SandboxExecutionService } from '../src/services/SandboxExecutionService.js';
 import { WasmSandboxCapabilityService } from '../src/services/WasmSandboxCapabilityService.js';
-import { DockerSandboxRuntime } from '../src/services/sandbox/DockerSandboxRuntime.js';
-import { FirecrackerSandboxRuntime } from '../src/services/sandbox/FirecrackerSandboxRuntime.js';
+import { DockerSandboxRuntime } from '../src/domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
+import { FirecrackerSandboxRuntime } from '../src/domain/governance/infrastructure/sandbox/FirecrackerSandboxRuntime.js';
 
 const ADD_WASM_BASE64 = 'AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FkZAAACgkBBwAgACABags=';
 

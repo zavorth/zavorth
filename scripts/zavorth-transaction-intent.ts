@@ -1,4 +1,4 @@
-import { ZavorthTransactionIntentService } from '../src/services/ZavorthTransactionIntentService.js';
+import { ZavorthTransactionIntentService } from '../src/domain/governance/infrastructure/transaction/ZavorthTransactionIntentService.js';
 import type {
   ZavorthTransactionIntentKind,
   ZavorthTransactionIntentTargetKind,

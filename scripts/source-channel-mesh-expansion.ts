@@ -1,4 +1,4 @@
-import { SourceChannelMeshExpansionService } from '../src/services/SourceChannelMeshExpansionService.js';
+import { SourceChannelMeshExpansionService } from '../src/domain/channels/application/mesh/SourceChannelMeshExpansionService.js';
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');

@@ -7,7 +7,7 @@ import type {
 import type {
   ZavorthTransactionCredentialEnvironment,
 } from '../src/contracts/ZavorthTransactionCredentialContract.js';
-import { ZavorthTransactionCredentialRefService } from '../src/services/ZavorthTransactionCredentialRefService.js';
+import { ZavorthTransactionCredentialRefService } from '../src/domain/governance/application/services/ZavorthTransactionCredentialRefService.js';
 
 type CliOptions = {
   json: boolean;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthCapabilityCertificationPackService } from '../src/services/ZavorthCapabilityCertificationPackService.js';
+import { ZavorthCapabilityCertificationPackService } from '../devtools/services/ZavorthCapabilityCertificationPackService.js';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

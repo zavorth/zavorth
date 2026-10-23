@@ -12,10 +12,10 @@ import path from 'node:path';
 
 import {
   ApprovalPresentationService,
-} from '../src/services/approval/ApprovalPresentationService.js';
+} from '../src/domain/governance/infrastructure/approvals/ApprovalPresentationService.js';
 import { AbsorbRiskReportService } from '../src/services/capability/AbsorbRiskReportService.js';
 import { classifyHonestReadiness } from '../src/services/honesty/ReadinessHonesty.js';
-import { MemoryPrivacyService } from '../src/domain/memory/application/domain/memory/application/services/MemoryPrivacyService.js';
+import { MemoryPrivacyService } from '../src/domain/memory/application/services/MemoryPrivacyService.js';
 import { WorkspaceMigrationProfileService } from '../src/services/migration/WorkspaceMigrationProfileService.js';
 import {
   ChangePreviewPresenter,
@@ -25,7 +25,7 @@ import {
   InMemoryProofLedgerAdapter,
   ProofLedgerService,
 } from '../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
-import { RiskBudgetService } from '../src/services/risk/RiskBudgetService.js';
+import { RiskBudgetService } from '../src/domain/governance/infrastructure/budget/RiskBudgetService.js';
 
 export type SmokeCheckResult = {
   name: string;

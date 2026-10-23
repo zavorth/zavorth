@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { ZavorthRuntimeGuidedFixesService } from '../src/services/ZavorthRuntimeGuidedFixesService.js';
-import { ZavorthRuntimeReadinessService } from '../src/services/ZavorthRuntimeReadinessService.js';
+import { ZavorthRuntimeReadinessService } from '../src/domain/governance/infrastructure/health/ZavorthRuntimeReadinessService.js';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

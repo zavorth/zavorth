@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthChannelCapabilityAtlasService } from '../src/services/ZavorthChannelCapabilityAtlasService.js';
+import { ZavorthChannelCapabilityAtlasService } from '../src/domain/channels/application/capabilities/ZavorthChannelCapabilityAtlasService.js';
 
 const asJson = process.argv.includes('--json');
 const query = readArg('--query');

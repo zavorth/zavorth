@@ -19,8 +19,12 @@
   "adapterBoundaries": [
     "src/providers/",
     "src/adapters/",
-    "src/gateways/channels/"
+    "src/gateways/channels/",
+    "src/domain/providers/",
+    "src/domain/channels/",
+    "src/ai-gateway/"
   ],
+  "boundaryNote": "Post-DDD locations: provider adapters live in src/domain/providers, channel adapters in src/domain/channels, and the provider-facing gateway app in src/ai-gateway. The legacy src/providers, src/adapters and src/gateways/channels prefixes stay for compatibility shims.",
   "catalogDataPatterns": [
     "/catalog/",
     "/catalogs/",
@@ -31,13 +35,13 @@
     "src/i18n/"
   ],
   "ceilings": {
-    "gemini": 99,
-    "telegram": 250,
-    "openai": 113,
-    "discord": 166,
-    "anthropic": 71,
-    "claude": 46
+    "gemini": 59,
+    "telegram": 206,
+    "openai": 58,
+    "discord": 128,
+    "anthropic": 40,
+    "claude": 7
   },
   "metric": "files",
-  "updatedAt": "2026-09-28T06:26:41.541Z"
+  "updatedAt": "2026-10-23T15:17:16.633Z"
 }

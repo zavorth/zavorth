@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { ZavorthAgentSkillCapabilityCertificationService } from '../src/services/ZavorthAgentSkillCapabilityCertificationService.js';
+import { ZavorthAgentSkillCapabilityCertificationService } from '../devtools/services/ZavorthAgentSkillCapabilityCertificationService.js';
 
 type Args = {
   json: boolean;
