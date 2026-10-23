@@ -66,7 +66,7 @@ describe('ErrorNormalizationService Tests', () => {
   it('removes sk-* token and redacts it', () => {
     const rawText = 'API key sk-abc123XYZ7890123456789 is invalid';
     const sanitized = service.sanitizeText(rawText);
-    expect(sanitized).toBe('API key [REDACTED_SECRET] is invalid');
+    expect(sanitized).toBe('API key [redacted-secret] is invalid');
   });
 
   it('removes Authorization: Bearer token and redacts it', () => {
@@ -106,6 +106,6 @@ describe('ErrorNormalizationService Tests', () => {
     const sanitized = service.sanitizeText(rawText);
     expect(sanitized).not.toContain(marker);
     expect(sanitized).not.toContain('DO-NOT-LEAK-21K-B');
-    expect(sanitized).toBe('Failed with key [REDACTED_SECRET]');
+    expect(sanitized).toBe('Failed with key [redacted-secret]');
   });
 });

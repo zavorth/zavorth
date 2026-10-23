@@ -139,7 +139,7 @@ describe('InternalBetaHardeningUx Tests', () => {
     const rawErrorKey = new Error('Lacks key or key sk-zavorth-abc-12345 is bad');
     const normKey = errorNormalizer.normalize(rawErrorKey);
     expect(normKey.message).not.toContain('sk-zavorth');
-    expect(normKey.message).toContain('[REDACTED_SECRET]');
+    expect(normKey.message).toContain('[redacted-secret]');
 
     // Bearer / Authorization
     const rawErrorAuth = new Error('Received Authorization: abcdef123456789 from upstream');

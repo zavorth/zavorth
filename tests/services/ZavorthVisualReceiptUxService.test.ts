@@ -56,7 +56,7 @@ describe('ZavorthVisualReceiptUxService', () => {
       expect.objectContaining({ kind: 'rollback', mutatesState: true, dashboardCanExecute: false, zavorthControlCanExecute: false }),
     ]));
     expect(JSON.stringify(snapshot)).not.toContain('sk-thisshouldberemoved');
-    expect(JSON.stringify(snapshot)).toContain('[REDACTED_SECRET]');
+    expect(JSON.stringify(snapshot)).toContain('[redacted-secret]');
   });
 
   it('keeps read-only receipts calm and actionable', () => {

@@ -24,7 +24,7 @@ describe('ZavorthVisualReceiptsV2Service', () => {
     expect(snapshot.cards[0]?.safeActions.every((action) => action.zavorthControlCanExecute === false)).toBe(true);
     expect(JSON.stringify(snapshot)).not.toContain('sk-secretshouldvanish');
     expect(JSON.stringify(snapshot)).not.toContain(googleToken);
-    expect(JSON.stringify(snapshot)).toContain('[REDACTED_SECRET]');
+    expect(JSON.stringify(snapshot)).toContain('[redacted-secret]');
   });
 
   it('marks approvals, mutations and rollback as review-worthy', () => {

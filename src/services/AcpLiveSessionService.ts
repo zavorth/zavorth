@@ -879,10 +879,10 @@ function sanitizeText(value: string): string {
   return redactSecretText(
     String(value || ''),
     (matched) => {
-      if (/^sk/i.test(matched)) return '[REDACTED_SECRET]';
-      if (/^xox/i.test(matched)) return '[REDACTED_SECRET]';
-      if (/^gh/i.test(matched)) return '[REDACTED_SECRET]';
-      return '[REDACTED_SECRET]';
+      if (/^sk/i.test(matched)) return '[redacted-secret]';
+      if (/^xox/i.test(matched)) return '[redacted-secret]';
+      if (/^gh/i.test(matched)) return '[redacted-secret]';
+      return '[redacted-secret]';
     },
     { minTokenBodyLength: 4 }
   )

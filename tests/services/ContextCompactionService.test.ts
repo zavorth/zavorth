@@ -114,7 +114,7 @@ describe('ContextCompactionService', () => {
     });
 
     const serialized = JSON.stringify(result);
-    expect(serialized).toContain('[REDACTED_SECRET]');
+    expect(serialized).toContain('[redacted-secret]');
     expect(serialized).not.toContain('super-secret-token-value');
   });
 

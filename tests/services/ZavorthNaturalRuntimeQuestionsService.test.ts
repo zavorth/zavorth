@@ -294,6 +294,6 @@ describe('ZavorthNaturalRuntimeQuestionsService', () => {
     expect(serialized).not.toContain('sk-secretshouldnotleak');
     expect(serialized).not.toContain(googleToken);
     expect(serialized).not.toContain('abc.def.ghi');
-    expect(serialized).toContain('[REDACTED_SECRET]');
+    expect(serialized).toContain('[redacted-secret]');
   });
 });

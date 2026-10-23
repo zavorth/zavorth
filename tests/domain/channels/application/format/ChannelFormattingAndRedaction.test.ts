@@ -87,7 +87,7 @@ describe('Channel Formatting & Redaction', () => {
       expect(redacted).not.toContain('sk-abcdef1234567890');
       expect(redacted).not.toContain('AIzaSyA1234567890');
       expect(redacted).not.toContain('eyJhbGciOiJIUzI1Ni');
-      expect(redacted).toContain('[REDACTED_SECRET]');
+      expect(redacted).toContain('[redacted-secret]');
     });
 
     it('redacts Windows and Linux user home paths', () => {

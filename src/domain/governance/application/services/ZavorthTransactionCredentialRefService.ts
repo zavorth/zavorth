@@ -345,7 +345,7 @@ function stableStringify(value: unknown): string {
 function sanitizeLabel(value: string): string {
   return redactSecretText(
     value,
-    '[REDACTED_SECRET]',
+    '[redacted-secret]',
     { minTokenBodyLength: 12 }
   )
   .replace(/\b(api[_-]?key|token|secret|private[_-]?key|senha|password)\b\s*[:=]\s*([^\s,;]+)/gi, '$1=[REDACTED]')

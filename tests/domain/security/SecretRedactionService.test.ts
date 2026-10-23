@@ -159,7 +159,7 @@ describe('SecretRedactionService', () => {
       expect(isRedactedText(`token=${REDACTED_SECRET}`)).toBe(true);
     });
 
-    it('recognizes the upper-case marker the older surfaces emit', () => {
+    it('recognizes the upper-case secret marker persisted before the unification', () => {
       expect(isRedactedText('[REDACTED_SECRET]')).toBe(true);
       expect(isRedactedText('promptHash=[REDACTED_SECRET]')).toBe(true);
     });
@@ -169,6 +169,11 @@ describe('SecretRedactionService', () => {
       expect(isRedactedText('[redacted token]')).toBe(true);
       expect(isRedactedText('[redacted api key]')).toBe(true);
       expect(isRedactedText('api_key = [redacted github token]')).toBe(true);
+    });
+
+    it('recognizes the upper-case kind markers of the PII family', () => {
+      expect(isRedactedText('[REDACTED_EMAIL]')).toBe(true);
+      expect(isRedactedText('[REDACTED_PATH]')).toBe(true);
     });
 
     it('rejects plain text', () => {

@@ -317,7 +317,7 @@ export class AutoSkillCreatorTool extends BaseTool {
   }
 
   private redact(value: string): string {
-    return redactSecretText(value, '[REDACTED_SECRET]', { minTokenBodyLength: 12 });
+    return redactSecretText(value, '[redacted-secret]', { minTokenBodyLength: 12 });
   }
 
   private hash(value: string): string {

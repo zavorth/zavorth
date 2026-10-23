@@ -56,12 +56,12 @@ describe('DiagnosticsExporterService', () => {
     const parsed = JSON.parse(fileContent);
 
     expect(parsed.contractVersion).toBe('zavorth-diagnostics-export/1');
-    expect(parsed.env.GEMINI_API_KEY).toBe('[REDACTED_SECRET]');
-    expect(parsed.env.OPENAI_API_KEY).toBe('[REDACTED_SECRET]');
-    expect(parsed.env.ANTHROPIC_API_KEY).toBe('[REDACTED_SECRET]');
-    expect(parsed.env.DEEPSEEK_API_KEY).toBe('[REDACTED_SECRET]');
-    expect(parsed.env.SLACK_BOT_TOKEN).toBe('[REDACTED_SECRET]');
-    expect(parsed.env.ZAVORTH_WEB_AUTH_TOKEN).toBe('[REDACTED_SECRET]');
+    expect(parsed.env.GEMINI_API_KEY).toBe('[redacted-secret]');
+    expect(parsed.env.OPENAI_API_KEY).toBe('[redacted-secret]');
+    expect(parsed.env.ANTHROPIC_API_KEY).toBe('[redacted-secret]');
+    expect(parsed.env.DEEPSEEK_API_KEY).toBe('[redacted-secret]');
+    expect(parsed.env.SLACK_BOT_TOKEN).toBe('[redacted-secret]');
+    expect(parsed.env.ZAVORTH_WEB_AUTH_TOKEN).toBe('[redacted-secret]');
     expect(parsed.env.PROJECT_NAME).toBe('ZavorthTest');
     expect(parsed.env.USER_PROFILE_DIR).toContain('[REDACTED_PATH]');
     expect(fileContent).not.toContain('mock-gemini-key');

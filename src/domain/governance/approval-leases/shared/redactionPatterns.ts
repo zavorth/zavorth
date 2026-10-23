@@ -12,7 +12,7 @@ export const REDACTION_TOKENS = {
   PROMPT: '[REDACTED_PROMPT]',
   PROVIDER_RESPONSE: '[REDACTED_PROVIDER_RESPONSE]',
   AUTH: '[REDACTED_AUTH]',
-  SECRET: '[REDACTED_SECRET]',
+  SECRET: '[redacted-secret]',
   PATH: '[REDACTED_PATH]',
   PAYLOAD: '[REDACTED_PAYLOAD]',
 } as const;
@@ -35,7 +35,7 @@ export function sanitizeLeaseFeedback(text: string): string {
   sanitized = sanitized.replace(/(?:Authorization|Bearer)\s*[:\s]\s*[^.,;\s]+(?:\s+[^.,;\s]+){0,3}/gi, '[REDACTED_AUTH]');
 
   // Redact secrets, keys, ciphertext, authTag and values following them
-  sanitized = sanitized.replace(/(?:secretRef|apiKey|rawKey|ciphertext|authTag|privateKey)\s*[:\s=]\s*\S+/gi, '[REDACTED_SECRET]');
+  sanitized = sanitized.replace(/(?:secretRef|apiKey|rawKey|ciphertext|authTag|privateKey)\s*[:\s=]\s*\S+/gi, '[redacted-secret]');
 
   // Redact rawPrompt and values/SQL queries
   sanitized = sanitized.replace(/(?:rawPrompt)\s*[:\s=]\s*[^.\n]+/gi, '[REDACTED_PROMPT]');
@@ -46,27 +46,27 @@ export function sanitizeLeaseFeedback(text: string): string {
   sanitized = sanitized.replace(/choices\s*:\s*\[|response\s*:\s*\{/gi, '[REDACTED_PROVIDER_RESPONSE]');
 
   // Redact handler source / functions
-  sanitized = sanitized.replace(/function\s*\([\s\S]*?\)|=>|handlerSource/gi, '[REDACTED_SECRET]');
+  sanitized = sanitized.replace(/function\s*\([\s\S]*?\)|=>|handlerSource/gi, '[redacted-secret]');
 
   // Redact env / process.env
-  sanitized = sanitized.replace(/process\.env\S*/gi, '[REDACTED_SECRET]');
-  sanitized = sanitized.replace(/env\s*[:\s=]\s*\S+/gi, '[REDACTED_SECRET]');
+  sanitized = sanitized.replace(/process\.env\S*/gi, '[redacted-secret]');
+  sanitized = sanitized.replace(/env\s*[:\s=]\s*\S+/gi, '[redacted-secret]');
 
   // General forbidden word replacements
   const patterns = [
     { regex: /Authorization/gi, replacement: '[REDACTED_AUTH]' },
     { regex: /Bearer/gi, replacement: '[REDACTED_AUTH]' },
-    { regex: /secretRef/gi, replacement: '[REDACTED_SECRET]' },
-    { regex: /apiKey/gi, replacement: '[REDACTED_SECRET]' },
-    { regex: /rawKey/gi, replacement: '[REDACTED_SECRET]' },
-    { regex: /ciphertext/gi, replacement: '[REDACTED_SECRET]' },
-    { regex: /authTag/gi, replacement: '[REDACTED_SECRET]' },
-    { regex: /BEGIN PRIVATE KEY/gi, replacement: '[REDACTED_SECRET]' },
-    { regex: /privateKey/gi, replacement: '[REDACTED_SECRET]' },
+    { regex: /secretRef/gi, replacement: '[redacted-secret]' },
+    { regex: /apiKey/gi, replacement: '[redacted-secret]' },
+    { regex: /rawKey/gi, replacement: '[redacted-secret]' },
+    { regex: /ciphertext/gi, replacement: '[redacted-secret]' },
+    { regex: /authTag/gi, replacement: '[redacted-secret]' },
+    { regex: /BEGIN PRIVATE KEY/gi, replacement: '[redacted-secret]' },
+    { regex: /privateKey/gi, replacement: '[redacted-secret]' },
     { regex: /rawPrompt/gi, replacement: '[REDACTED_PROMPT]' },
     { regex: /providerResponse/gi, replacement: '[REDACTED_PROVIDER_RESPONSE]' },
-    { regex: /handlerSource/gi, replacement: '[REDACTED_SECRET]' },
-    { regex: /process\.env/gi, replacement: '[REDACTED_SECRET]' },
+    { regex: /handlerSource/gi, replacement: '[redacted-secret]' },
+    { regex: /process\.env/gi, replacement: '[redacted-secret]' },
     { regex: /toolExecutionPayload/gi, replacement: '[REDACTED_PAYLOAD]' },
     { regex: /providerPayload/gi, replacement: '[REDACTED_PAYLOAD]' }
   ];
@@ -76,8 +76,8 @@ export function sanitizeLeaseFeedback(text: string): string {
   }
 
   // Redact secret token patterns (more specific to avoid false positives)
-  sanitized = sanitized.replace(/\bsecret(?:Ref|Key|Token)?\b/gi, '[REDACTED_SECRET]');
-  sanitized = sanitized.replace(/\btoken\b/gi, '[REDACTED_SECRET]');
+  sanitized = sanitized.replace(/\bsecret(?:Ref|Key|Token)?\b/gi, '[redacted-secret]');
+  sanitized = sanitized.replace(/\btoken\b/gi, '[redacted-secret]');
 
   return sanitized;
 }

@@ -242,7 +242,7 @@ export class ZavorthAdaptiveSemanticClassifierService implements ZavorthAdaptive
       collapseWhitespace(String(value ?? ''))
         .trim()
         .slice(0, maxChars),
-      '[REDACTED_SECRET]',
+      '[redacted-secret]',
       { minTokenBodyLength: 6 }
     )
     .replace(/\b(token|secret|password|api[_ -]?key|private[_ -]?key|credential)\s*[:=]\s*\S+/gi, '$1=[REDACTED]')

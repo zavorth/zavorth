@@ -13,7 +13,7 @@
 
 import { redactSecretText } from '../../SecretRedactionService.js';
 
-const SANITIZER_MARKER = '[REDACTED_SECRET]';
+const SANITIZER_MARKER = '[redacted-secret]';
 
 export function redactSecrets(input: unknown): string {
   return redactSecretText(String(input || ''), SANITIZER_MARKER);

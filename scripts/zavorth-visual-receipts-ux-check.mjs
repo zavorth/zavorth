@@ -28,7 +28,7 @@ const checks = [
   [files.operationsPanel, 'projection-only'],
   [files.operationsPanel, 'onDraftCommand(asText(action.command'],
   [files.script, 'ZavorthVisualReceiptUxService'],
-  [files.test, '[REDACTED_SECRET]'],
+  [files.test, '[redacted-secret]'],
   [files.packageJson, 'zavorth:visual-receipts:check'],
 ];
 

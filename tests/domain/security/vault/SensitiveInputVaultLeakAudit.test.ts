@@ -77,6 +77,6 @@ describe('SensitiveInputVaultLeakAudit', () => {
   it('redacts sensitive values from trace strings', () => {
     const raw = 'Authorization: Bearer sk-live-secret-12345 in flight';
     const redacted = SensitiveInputVaultBridge.redactString(raw, 'sk-live-secret-12345');
-    expect(redacted).toBe('Authorization: Bearer [REDACTED_SECRET] in flight');
+    expect(redacted).toBe('Authorization: Bearer [redacted-secret] in flight');
   });
 });

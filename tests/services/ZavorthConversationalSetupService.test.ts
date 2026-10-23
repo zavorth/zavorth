@@ -53,7 +53,7 @@ describe('ZavorthConversationalSetupService', () => {
     expect(snapshot.safety.rawSecretDetected).toBe(true);
     expect(snapshot.safety.rawSecretsSerialized).toBe(false);
     expect(serialized).not.toContain('super-secret-token-value');
-    expect(serialized).toContain('[REDACTED_SECRET]');
+    expect(serialized).toContain('[redacted-secret]');
   });
 
   it('refuses apply unless local profile confirmation is explicit', () => {

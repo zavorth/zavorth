@@ -656,7 +656,7 @@ export class ZavorthNativeLearningLoopService {
   }
 
   private clean(value: unknown, maxChars = 900): string {
-    return collapseWhitespace(redactSecrets(String(value || ''), '[REDACTED_SECRET]'))
+    return collapseWhitespace(redactSecrets(String(value || ''), '[redacted-secret]'))
       .trim()
       .slice(0, maxChars);
   }

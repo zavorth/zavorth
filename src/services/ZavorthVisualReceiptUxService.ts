@@ -219,7 +219,7 @@ function resolveTone(receipt: ZavorthVisualReceiptContract): ZavorthVisualReceip
 function sanitizeReceiptText(value: string): string {
   return redactSecretText(
     String(value || ''),
-    '[REDACTED_SECRET]',
+    '[redacted-secret]',
     { minTokenBodyLength: 12 }
   )
   .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')

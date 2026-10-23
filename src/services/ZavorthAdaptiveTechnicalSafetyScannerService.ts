@@ -77,7 +77,7 @@ export class ZavorthAdaptiveTechnicalSafetyScannerService {
         return current.replace(pattern, '[REDACTED_EMAIL]');
       }
       if (pattern.source.includes('sk-') || pattern.source.includes('ghp_')) {
-        return current.replace(pattern, '[REDACTED_SECRET]');
+        return current.replace(pattern, '[redacted-secret]');
       }
       return current.replace(pattern, '$1=[REDACTED]');
     }, text);

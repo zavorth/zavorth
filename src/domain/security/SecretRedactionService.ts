@@ -511,9 +511,9 @@ export function redactSecretValue(value: unknown): string {
 }
 
 /**
- * The marker shape this module and the surfaces that delegate to it write
- * back: `[redacted]`, `[redacted-secret]`, `[REDACTED_SECRET]`,
- * `[redacted token]`.
+ * The marker shape the product writes back: `[redacted-secret]` (canonical),
+ * `[redacted <kind>]` (per-surface) and the upper-case kind markers of the PII
+ * and transaction families (`[REDACTED_EMAIL]`, `[REDACTED_PATH]`).
  */
 const REDACTION_MARKER_SOURCE = '\\[redacted(?:[\\s_-]+[a-z0-9]+){0,3}\\]';
 const LEADING_REDACTION_MARKER = new RegExp(`^${REDACTION_MARKER_SOURCE}`, 'i');
@@ -524,9 +524,11 @@ const TRAILING_ASSIGNMENT_MARKER = new RegExp(`=\\s*${REDACTION_MARKER_SOURCE}$`
  * content, so a caller can skip re-masking it.
  *
  * Accepts every marker the product writes: the canonical
- * `REDACTED_SECRET` (`[redacted-secret]`), the upper-case
- * `[REDACTED_SECRET]` used by the older surfaces, and the per-surface
- * `[redacted <kind>]` form. Matching is case-insensitive and anchored to the
+ * `REDACTED_SECRET` (`[redacted-secret]`), the per-surface
+ * `[redacted <kind>]` form, and the upper-case kind markers of the PII and
+ * transaction families. The upper-case secret marker the older surfaces used
+ * to emit is still accepted, so text persisted before the marker unification
+ * keeps reading as redacted. Matching is case-insensitive and anchored to the
  * value position — text that merely mentions a marker in a sentence is not
  * redacted text.
  */

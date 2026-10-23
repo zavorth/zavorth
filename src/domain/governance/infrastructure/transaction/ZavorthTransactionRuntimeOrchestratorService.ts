@@ -338,7 +338,7 @@ function buildRuntimeId(text: string, mode: ZavorthTransactionConnectorMode, now
 function sanitizeText(text: string): string {
   return redactSecretText(
     text,
-    '[REDACTED_SECRET]',
+    '[redacted-secret]',
     { minTokenBodyLength: 12 }
   )
   .replace(/\b(api[_-]?key|token|secret|private[_-]?key|senha|password)\b\s*[:=]\s*([^\s,;]+)/gi, '$1=[REDACTED]');
