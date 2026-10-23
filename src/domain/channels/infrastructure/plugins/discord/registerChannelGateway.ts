@@ -11,13 +11,13 @@ import { DiscordBridgeGateway } from './index.js';
 import { discordDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { DISCORD_SURFACE } from './surfaceDeclaration.js';
+import { DISCORD_LABEL, DISCORD_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "discord",
     "manifestVersion": 1,
-    "label": "Discord",
+    "label": DISCORD_LABEL,
     "capabilities": {
       "sendMessage": true,
       "editMessages": true,

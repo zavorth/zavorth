@@ -1,5 +1,8 @@
 import type { ChannelPluginSurfaceDeclaration } from '../../../application/plugins/ChannelPluginContract.js';
 
+/** Display label shared by the plugin manifest and the adopted profile. */
+export const TEAMS_LABEL = 'Microsoft Teams';
+
 /**
  * Teams' own surface declaration. The registry adopts it at registration;
  * no central table carries channel capabilities.

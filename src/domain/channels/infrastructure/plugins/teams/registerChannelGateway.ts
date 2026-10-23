@@ -9,13 +9,13 @@ import { TeamsGateway } from '../../../../../domain/channels/infrastructure/plug
 import { teamsDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { TEAMS_SURFACE } from './surfaceDeclaration.js';
+import { TEAMS_LABEL, TEAMS_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "teams",
     "manifestVersion": 1,
-    "label": "Microsoft Teams",
+    "label": TEAMS_LABEL,
     "capabilities": {
       "sendMessage": true,
       "editMessages": true,

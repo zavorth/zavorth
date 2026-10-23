@@ -9,13 +9,13 @@ import { InstagramGateway } from '../../../../../domain/channels/infrastructure/
 import { instagramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { INSTAGRAM_SURFACE } from './surfaceDeclaration.js';
+import { INSTAGRAM_LABEL, INSTAGRAM_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "instagram",
     "manifestVersion": 1,
-    "label": "Instagram",
+    "label": INSTAGRAM_LABEL,
     "capabilities": {
       "sendMessage": true,
       "editMessages": false,

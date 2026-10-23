@@ -9,13 +9,13 @@ import { IMessageGateway } from '../../../../../domain/channels/infrastructure/p
 import { imessageDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { IMESSAGE_SURFACE } from './surfaceDeclaration.js';
+import { IMESSAGE_LABEL, IMESSAGE_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "imessage",
     "manifestVersion": 1,
-    "label": "iMessage",
+    "label": IMESSAGE_LABEL,
     "capabilities": {
       "sendMessage": true,
       "editMessages": false,

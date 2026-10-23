@@ -10,7 +10,7 @@ import { createTelegramSurfaceGateway } from './wiring/telegramChannelWiring.js'
 import { telegramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { TELEGRAM_SURFACE } from './surfaceDeclaration.js';
+import { TELEGRAM_LABEL, TELEGRAM_SURFACE } from './surfaceDeclaration.js';
 import { declareChannelLocalCommands } from '../../../application/commands/ChannelCommandCatalog.js';
 import {
   TELEGRAM_FUN_COMMANDS,
@@ -40,7 +40,7 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "telegram",
     "manifestVersion": 1,
-    "label": "Telegram",
+    "label": TELEGRAM_LABEL,
     "capabilities": {
       "sendMessage": true,
       "editMessages": true,

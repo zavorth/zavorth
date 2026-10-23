@@ -9,13 +9,13 @@ import { SignalGateway } from '../../../../../domain/channels/infrastructure/plu
 import { signalDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { SIGNAL_SURFACE } from './surfaceDeclaration.js';
+import { SIGNAL_LABEL, SIGNAL_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "signal",
     "manifestVersion": 1,
-    "label": "Signal",
+    "label": SIGNAL_LABEL,
     "capabilities": {
       "sendMessage": true,
       "editMessages": false,

@@ -10,13 +10,13 @@ import { SlackChannelGateway } from './wiring/slackChannelWiring.js';
 import { slackDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { SLACK_SURFACE } from './surfaceDeclaration.js';
+import { SLACK_LABEL, SLACK_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "slack",
     "manifestVersion": 1,
-    "label": "Slack",
+    "label": SLACK_LABEL,
     "capabilities": {
       "sendMessage": true,
       "editMessages": true,

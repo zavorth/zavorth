@@ -10,13 +10,13 @@ import { WhatsAppChannelGateway } from './wiring/whatsappChannelWiring.js';
 import { whatsappDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { WHATSAPP_SURFACE } from './surfaceDeclaration.js';
+import { WHATSAPP_LABEL, WHATSAPP_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "whatsapp",
     "manifestVersion": 1,
-    "label": "WhatsApp",
+    "label": WHATSAPP_LABEL,
     "capabilities": {
       "sendMessage": true,
       "editMessages": false,

@@ -9,13 +9,13 @@ import { EmailGateway } from '../../../../../domain/channels/infrastructure/plug
 import { emailDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
-import { EMAIL_SURFACE } from './surfaceDeclaration.js';
+import { EMAIL_LABEL, EMAIL_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
     "id": "email",
     "manifestVersion": 1,
-    "label": "Email",
+    "label": EMAIL_LABEL,
     "capabilities": {
       "sendMessage": true,
       "editMessages": false,
