@@ -1,5 +1,5 @@
 import { logger } from '../../../../logger.js';
-import type { CompanionEventBusPort } from '../../contracts/CompanionVigilanceContracts.js';
+import type { CompanionEventBusPort, ICompanionLlmPort } from '../../contracts/CompanionVigilanceContracts.js';
 import {
   BRIEF_FACT_SCHEMA,
   BRIEF_MONITORED_EVENT_PATTERNS,
@@ -8,7 +8,6 @@ import {
   type CompanionBriefResult,
   type CompanionBusListenerPort,
   type ICompanionBriefDeliveryPort,
-  type ICompanionLlmPort,
 } from '../../contracts/CompanionBriefContracts.js';
 
 export interface DailyBriefServiceOptions {

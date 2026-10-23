@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import { logger } from '../../../../logger.js';
 import type {
   IPrismTemplateRepository,
@@ -12,11 +11,6 @@ import { DataTableTemplate } from './DataTableTemplate.js';
 import { InteractiveFormTemplate } from './InteractiveFormTemplate.js';
 import { TimelineViewTemplate } from './TimelineViewTemplate.js';
 import { MapViewTemplate } from './MapViewTemplate.js';
-
-const showWidgetTemplateEnum = z.enum([
-  'metric-card', 'chart-view', 'data-table',
-  'interactive-form', 'timeline-view', 'map-view',
-]);
 
 export class PrismTemplateCatalog implements IPrismTemplateRepository {
   private static instance: PrismTemplateCatalog | null = null;
@@ -36,10 +30,16 @@ export class PrismTemplateCatalog implements IPrismTemplateRepository {
   }
 
   public static getInstance(): PrismTemplateCatalog {
-    if (!PrismTemplateCatalog.instance) {
-      new PrismTemplateCatalog();
+    const existing = PrismTemplateCatalog.instance;
+    if (existing) {
+      return existing;
     }
-    return PrismTemplateCatalog.instance;
+    new PrismTemplateCatalog();
+    const created = PrismTemplateCatalog.instance;
+    if (!created) {
+      throw new Error('PrismTemplateCatalog constructor did not register the singleton instance.');
+    }
+    return created;
   }
 
   public static resetInstance(): void {

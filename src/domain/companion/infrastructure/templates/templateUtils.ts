@@ -1,4 +1,4 @@
-import type { PrismWidgetSize } from './IPrismTemplateRepository.js';
+import type { PrismWidgetSize } from '../../contracts/IPrismTemplateRepository.js';
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')

@@ -18,7 +18,7 @@ export class RuntimeBusListenerAdapter implements CompanionBusListenerPort {
     this.bus = bus;
   }
 
-  public onEvent(listener: (type: string, payload?: Record<string, unknown>) => void): () => void {
+  public onEvent(listener: (type: string, payload: Record<string, unknown>) => void): () => void {
     return this.bus.subscribe((type, payload) => {
       try {
         listener(type, payload ?? {});
