@@ -4,8 +4,8 @@ import type {
   SurfaceAffordanceMap,
   SurfaceProfile,
   SurfaceProfilePresetId,
-  SurfaceRenderTarget,
 } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
+import type { SurfaceRenderTarget } from '../../../../contracts/surface/SurfaceResponseContract.js';
 import type { ChannelCapabilityNativeMode } from '../../../../contracts/channel/ChannelCapabilityContract.js';
 import type { ChannelCapabilityProbeFn } from '../capabilities/ChannelCapabilityEvidenceStore.js';
 import type { ChannelPluginManifest } from './ChannelPluginManifest.js';/**
