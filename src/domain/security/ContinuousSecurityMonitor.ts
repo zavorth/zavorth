@@ -109,11 +109,11 @@ const REQUIRED_PACKAGE_SECURITY_SCRIPTS = [
 ];
 
 const REQUIRED_SECURITY_TESTS = [
-  'tests/security/SecurityProfile.test.ts',
-  'tests/security/SecurityPolicyBroker.test.ts',
-  'tests/security/SecurityOperationalPreset.test.ts',
-  'tests/security/OperationalSecurityDoctor.test.ts',
-  'tests/security/ContinuousSecurityMonitor.test.ts',
+  'tests/domain/security/SecurityProfile.test.ts',
+  'tests/domain/security/SecurityPolicyBroker.test.ts',
+  'tests/domain/security/SecurityOperationalPreset.test.ts',
+  'tests/domain/security/OperationalSecurityDoctor.test.ts',
+  'tests/domain/security/ContinuousSecurityMonitor.test.ts',
   'tests/execution/ToolExecutor.security-policy.test.ts',
 ];
 
