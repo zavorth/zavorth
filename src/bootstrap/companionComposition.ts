@@ -5,6 +5,7 @@ import { CompanionVigilanceService } from '../domain/companion/application/servi
 import { DailyBriefService } from '../domain/companion/application/services/DailyBriefService.js';
 import { ConversationCoordinatorService } from '../domain/companion/application/services/ConversationCoordinatorService.js';
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
+import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
 import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/RuntimeLlmPortAdapter.js';
 import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
@@ -106,8 +107,13 @@ export function registerCompanionServices(): void {
       ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
       : null;
 
+    const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
+    const swarmLlmRuntime: SwarmScaleLlmRuntimePort = {
+      chatDetailed: (messages, tools, options) => llmRuntime.chatDetailed(messages, tools, options),
+    };
+
     const swarmPlane = new SwarmScalePlaneService({
-      llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
+      llmRuntime: swarmLlmRuntime,
     });
 
     return new ConversationCoordinatorService({
