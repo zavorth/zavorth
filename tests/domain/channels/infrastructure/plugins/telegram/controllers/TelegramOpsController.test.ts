@@ -1,5 +1,54 @@
 import { TelegramOpsController } from '../../../../../../../src/telegram/controllers/TelegramOpsController';
 
+import {
+  InMemoryCentralApprovalPort,
+  InMemorySessionModeStore,
+  LegacyAuthorityBridge,
+  LegacyModeCommandAdapter,
+  ModeApprovalGateway,
+  ModeDivergenceLog,
+  ModeAuthoringService,
+  ModeEventBus,
+  ModePolicyComposer,
+  ModeRegistry,
+  ModeResolver,
+  ModeSwitchService,
+  legacyToTier,
+  tierToLegacy,
+  type LegacyModeSink,
+} from '../../../../../../../src/domain/modes/index.js';
+
+// The mounted mode world shared by every controller construction (§14.5).
+const modeRegistry = new ModeRegistry();
+const modeBus = new ModeEventBus();
+const modeAuthoring = new ModeAuthoringService({
+  llm: {
+    async draftFromRequest() {
+      throw new Error('authoring LLM not bound in this unit test');
+    },
+  },
+  registry: modeRegistry,
+  bus: modeBus,
+  central: new InMemoryCentralApprovalPort(),
+});
+modeRegistry.register(
+  {
+    schemaVersion: '1.0',
+    id: 'core/plan',
+    name: 'Plan',
+    description: 'Read-only planning mode.',
+    source: 'core',
+    version: 1,
+    status: 'active',
+    mission: { summary: 'Plan only.', systemPrompt: 'Plan. Never edit.' },
+    workflow: { kind: 'plan', planFirst: true },
+    capabilities: { allow: ['read_files', 'search_files'], deny: ['write_files', 'execute_commands'] },
+    security: { requestedTier: 'read-only', ceiling: 'read-only', network: false, approval: 'ask' },
+    handoff: { allowedTargets: [], auto: false, requiresApproval: true },
+  },
+  { allowCoreRegistration: true },
+);
+
 interface MockAuditLogger {
   getRecentEvents: jest.Mock;
   logEvent: jest.Mock;
@@ -100,7 +149,45 @@ interface MockControllerDeps {
 jest.setTimeout(15000);
 
 describe('TelegramOpsController', () => {
-  function createController(overrides: MockControllerDeps = {}) {
+  function createController(overrides: MockControllerDeps & { legacyMode?: string } = {}) {
+    // The mode system is REQUIRED by the controller now (§14.5): compose the
+    // real mounted world against this test's own legacy mock, so the sink and
+    // the mock stay the same instance.
+    const modeManagerMock = {
+      getMode: jest.fn().mockReturnValue(overrides.legacyMode ?? 'WORKSPACE'),
+      getPermissions: jest.fn().mockReturnValue({
+        read: true,
+        write: true,
+        build: false,
+      }),
+      setMode: jest.fn(),
+    };
+    const modeDivergenceLog = new ModeDivergenceLog();
+    const modeLegacySink: LegacyModeSink = {
+      getTier: () => legacyToTier(modeManagerMock.getMode()),
+      setTier: (tier) => modeManagerMock.setMode(tierToLegacy(tier)),
+    };
+    const modeCentral = new InMemoryCentralApprovalPort();
+    const modeApprovalGateway = new ModeApprovalGateway(modeCentral, {
+      decide: (requestId, decision) => modeSwitchService.decide(requestId, decision),
+    });
+    const modeSwitchService = new ModeSwitchService({
+      resolver: new ModeResolver(modeRegistry),
+      composer: new ModePolicyComposer(),
+      bus: modeBus,
+      store: new InMemorySessionModeStore(),
+      policies: new LegacyAuthorityBridge(modeLegacySink, modeDivergenceLog),
+      approvalSubmitter: modeApprovalGateway.submitter,
+    });
+    modeApprovalGateway.attach();
+    const modeCommands = new LegacyModeCommandAdapter({
+      registry: modeRegistry,
+      switchService: modeSwitchService,
+      authority: new LegacyAuthorityBridge(modeLegacySink, modeDivergenceLog),
+      central: modeCentral,
+      authoring: modeAuthoring,
+    });
+    modeCommands.attachAuthorityApprovals();
     return new TelegramOpsController(
       undefined,
       {
@@ -469,6 +556,8 @@ describe('TelegramOpsController', () => {
         }),
         ...overrides.runtimeOfficialRemoteAccessService,
       },
+      modeCommands,
+      modeAuthoring,
     );
   }
 
@@ -1075,18 +1164,11 @@ describe('TelegramOpsController', () => {
         execution_summary: 'Execucao concluida com sucesso.',
       },
     ]);
-    const getMode = jest.fn().mockReturnValue('BUILD');
     const controller = createController({
       auditLogger: {
         getRecentEvents,
       },
-      executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({
-          getMode,
-          getPermissions: jest.fn().mockReturnValue({}),
-          setMode: jest.fn(),
-        }),
-      },
+      legacyMode: 'BUILD',
     });
 
     await controller.handleAudit(ctx as unknown as Parameters<typeof controller.handleAudit>[0], '20');
@@ -1094,70 +1176,61 @@ describe('TelegramOpsController', () => {
     expect(getRecentEvents).toHaveBeenCalledWith(20);
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Ultimos 2 eventos do audit log|Latest 2 audit log events/i);
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('BLOCK [12:34:56] SECURITY_BLOCK');
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Modo operacional atual: BUILD|Current operational mode: BUILD/);
+    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Authority ceiling: BUILD/);
   });
 
-  it('reports the current operational mode and permission matrix by default', async () => {
+  it('/modes with no args reports the authority ceiling and the shared catalog', async () => {
     const ctx = {
       reply: jest.fn().mockResolvedValue(undefined),
     } as { reply: jest.Mock };
-    const getMode = jest.fn().mockReturnValue('READ_ONLY');
-    const getPermissions = jest.fn().mockReturnValue({
-      read: true,
-      write: false,
-      build: false,
-    });
-    const controller = createController({
-      executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({
-          getMode,
-          getPermissions,
-          setMode: jest.fn(),
-        }),
-      },
-    });
+    const controller = createController({ legacyMode: 'WORKSPACE' });
 
     await controller.handleOperationalMode(ctx as unknown as Parameters<typeof controller.handleOperationalMode>[0], '');
 
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Modo operacional atual: READ_ONLY|Current operational mode: READ_ONLY/);
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/read: (sim|yes)/);
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/write: (nao|no)/);
+    const reply = String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'));
+    expect(reply).toMatch(/Authority ceiling: WORKSPACE \(workspace\)/);
+    expect(reply).toContain('core/plan');
   });
 
-  it('changes the operational mode and records an audit event', async () => {
+  it('a legacy tier alias that lowers authority applies immediately with dual-write and audit', async () => {
     const ctx = {
       from: { id: 42 },
       reply: jest.fn().mockResolvedValue(undefined),
     } as { from: { id: number }; reply: jest.Mock };
-    const setMode = jest.fn();
     const logEvent = jest.fn().mockResolvedValue(undefined);
     const controller = createController({
       auditLogger: {
         logEvent,
       },
-      executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({
-          getMode: jest.fn().mockReturnValue('WORKSPACE'),
-          getPermissions: jest.fn().mockReturnValue({}),
-          setMode,
-        }),
-      },
+      legacyMode: 'WORKSPACE',
     });
 
-    await controller.handleOperationalMode(ctx as unknown as Parameters<typeof controller.handleOperationalMode>[0], 'privileged');
+    await controller.handleOperationalMode(ctx as unknown as Parameters<typeof controller.handleOperationalMode>[0], 'READ_ONLY');
 
-    expect(setMode).toHaveBeenCalledWith('PRIVILEGED');
     expect(logEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         event_type: 'MODE_CHANGE',
-        user_id: '42',
-        operational_mode: 'PRIVILEGED',
-        execution_summary: expect.stringMatching(
-          /Modo alterado: WORKSPACE -> PRIVILEGED|Mode changed: WORKSPACE -> PRIVILEGED/,
-        ),
+        user_id: 'user:telegram:42',
+        operational_mode: 'read-only',
+        execution_summary: 'authority ceiling lowered',
       }),
     );
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Anterior: WORKSPACE|Previous: WORKSPACE/);
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Atual: PRIVILEGED|Current: PRIVILEGED/);
+    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain(
+      'Authority ceiling is now read-only (was workspace)',
+    );
   });
+
+  it('an authority escalation parks centrally — nothing changes until approved', async () => {
+    const ctx = {
+      from: { id: 42 },
+      reply: jest.fn().mockResolvedValue(undefined),
+    } as { from: { id: number }; reply: jest.Mock };
+    const controller = createController({ legacyMode: 'WORKSPACE' });
+
+    await controller.handleOperationalMode(ctx as unknown as Parameters<typeof controller.handleOperationalMode>[0], 'PRIVILEGED');
+
+    const reply = String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'));
+    expect(reply).toContain('Raising the authority ceiling to privileged requires approval');
+  });
+});
 });

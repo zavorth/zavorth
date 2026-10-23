@@ -79,17 +79,23 @@ import type { WorkflowRunService } from '../../../../../../services/WorkflowRunS
 import type { ProductObservabilityService } from '../../../../../../observability/ProductObservabilityService.js';
 import {
   InMemoryCentralApprovalPort,
+  LlmChatModeAuthoringPort,
   LegacyAuthorityBridge,
   LegacyModeCommandAdapter,
   ModeApprovalGateway,
   ModeDivergenceLog,
   ModeShadowSync,
   ModeTurnBoundaryHook,
+  ModeAuthoringService,
+  createLlmRuntimeChatPort,
   createModeRuntime,
   legacyToTier,
   tierToLegacy,
   type LegacyModeSink,
 } from '../../../../../modes/index.js';
+import { LlmRuntimeService } from '../../../../../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { config } from '../../../../../../config/index.js';
+import { JsonFileModeRepository } from '../../../../../modes/ModeRepository.js';
 
 type BotGatewayControllerTarget = {
   bot: Bot;
@@ -200,7 +206,17 @@ export function initializeBotGatewayControllers(
   });
   const modeRuntime = createModeRuntime({
     policies: modeAuthority,
+    repository: new JsonFileModeRepository(config.modesDirectory),
     approvalSubmitter: modeApprovalGateway.submitter,
+  });
+  // §13 authoring: the model comes from the harness's own LLM runtime — the
+  // same providers the executors use, via createLlmRuntimeChatPort.
+  const modeAuthoring = new ModeAuthoringService({
+    llm: new LlmChatModeAuthoringPort(createLlmRuntimeChatPort(new LlmRuntimeService())),
+    registry: modeRuntime.registry,
+    bus: modeRuntime.bus,
+    central: modeCentral,
+    repository: new JsonFileModeRepository(config.modesDirectory),
   });
   modeApprovalGateway.attach();
   const modeCommands = new LegacyModeCommandAdapter({
@@ -238,6 +254,7 @@ export function initializeBotGatewayControllers(
     gateway.capabilityLifecycleService,
     undefined,
     modeCommands,
+    modeAuthoring,
   );
   gateway.providerController = new TelegramProviderController();
   const deepSearchService = new DeepSearchService(logRepo);

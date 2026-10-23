@@ -61,22 +61,4 @@ export class ModeShadowSync {
       }
     });
   }
-
-  /**
-   * Step-1 shadow compare: read-only, never writes. Any gap between what the
-   * legacy system enforces and what the composer computed is recorded.
-   */
-  compare(sessionId: string, modernTier: SecurityTier, expectedDetail = ''): void {
-    const legacyTier = this.legacy.getTier();
-    if (legacyTier !== modernTier) {
-      this.divergence.add({
-        sessionId,
-        at: new Date().toISOString(),
-        legacyTier,
-        modernTier,
-        source: 'shadow-compare',
-        detail: expectedDetail,
-      });
-    }
-  }
 }

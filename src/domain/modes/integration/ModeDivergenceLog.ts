@@ -15,7 +15,7 @@ export interface ModeDivergenceRecord {
   readonly legacyTier: SecurityTier | null;
   /** Tier the modern system composed — null when unknown at record time. */
   readonly modernTier: SecurityTier | null;
-  readonly source: 'shadow-compare' | 'dual-write-verify' | 'turn-boundary' | 'authority-change';
+  readonly source: 'dual-write-verify' | 'turn-boundary' | 'authority-change';
   readonly detail: string;
 }
 

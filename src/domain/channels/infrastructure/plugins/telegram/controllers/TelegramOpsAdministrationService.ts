@@ -1,7 +1,5 @@
 import { Context } from 'grammy';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
-import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
-import { OperationalMode } from '../../../../../../security/OperationalMode.js';
 import { logger } from '../../../../../../logger.js';
 import { safeParseInt } from '../../../../../../ai-gateway/shared/utils/safeParseInt.js';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
@@ -9,19 +7,18 @@ import type {
   LegacyModeCommandAdapter,
   ModeCommandOutcome,
 } from '../../../../modes/integration/LegacyModeCommandAdapter.js';
-
-const VALID_OPERATIONAL_MODES = Object.values(OperationalMode);
+import type { ModeAuthoringService } from '../../../../modes/ModeAuthoringService.js';
 
 export type TelegramOpsAdministrationServiceDeps = {
   auditLogger: AuditLogger;
-  executionGateway: ExecutionGateway;
   /**
-   * The mode system command adapter (§14.5). When the host mounts it, /mode
-   * routes through ModeSwitchService — no own list, permission, audit or
-   * switch logic. Without it the legacy global path remains, explicitly
-   * unmounted rather than silently guessed.
+   * The mode system command adapter (§14.5) — required: /modes routes
+   * everything through ModeSwitchService, and the surface owns no list,
+   * permission, audit or switch logic of its own.
    */
-  modeCommands?: LegacyModeCommandAdapter;
+  modeCommands: LegacyModeCommandAdapter;
+  /** §13 authoring service — required: /modes create/activate/rollback. */
+  modeAuthoring: ModeAuthoringService;
 };
 
 export class TelegramOpsAdministrationService {
@@ -54,8 +51,7 @@ export class TelegramOpsAdministrationService {
         );
       }
 
-      const modeManager = this.deps.executionGateway.getModeManager();
-      lines.push('', `Current operational mode: ${modeManager.getMode()}`);
+      lines.push('', `Authority ceiling: ${this.deps.modeCommands.currentAuthorityLegacyName()}`);
       await ctx.reply(lines.join('\n'));
     } catch (error: unknown) {
       const err = asErrorLike(error);
@@ -65,57 +61,7 @@ export class TelegramOpsAdministrationService {
   }
 
   public async handleOperationalMode(ctx: Context, args: string): Promise<void> {
-    const modeCommands = this.deps.modeCommands;
-    if (modeCommands) {
-      await this.handleModeThroughModeSystem(modeCommands, ctx, args);
-      return;
-    }
-
-    const modeManager = this.deps.executionGateway.getModeManager();
-
-    if (!args || args.trim().length === 0) {
-      const currentMode = modeManager.getMode();
-      const perms = modeManager.getPermissions();
-      const permLines = Object.entries(perms)
-        .map(([key, val]) => `  ${key}: ${val ? 'yes' : 'no'}`)
-        .join('\n');
-
-      await ctx.reply(
-        `Current operational mode: ${currentMode}\n\nPermissions:\n${permLines}\n\nTo change it, use /mode <READ_ONLY|WORKSPACE|BUILD|PRIVILEGED>.`,
-      );
-      return;
-    }
-
-    const requestedMode = args.trim().toUpperCase();
-    if (!VALID_OPERATIONAL_MODES.includes(requestedMode as OperationalMode)) {
-      await ctx.reply(`Invalid mode: ${args}\n\nAvailable modes: ${VALID_OPERATIONAL_MODES.join(', ')}`);
-      return;
-    }
-
-    const previousMode = modeManager.getMode();
-    modeManager.setMode(requestedMode as OperationalMode);
-
-    this.deps.auditLogger
-      .logEvent({
-        timestamp: new Date().toISOString(),
-        event_type: 'MODE_CHANGE',
-        task_id: 'system',
-        user_id: ctx.from?.id?.toString() || '',
-        user_input: `/mode ${requestedMode}`,
-        intent: 'mode_change',
-        plan_id: null,
-        risk_level: requestedMode === OperationalMode.PRIVILEGED ? 2 : 0,
-        policy_decision: 'ALLOWED',
-        policy_violations: null,
-        operational_mode: requestedMode,
-        executor: null,
-        execution_success: true,
-        execution_summary: `Mode changed: ${previousMode} -> ${requestedMode}`,
-        metadata: {},
-      })
-      .catch((err) => { logger.warn("[auto-fix] Empty catch block", err); });
-
-    await ctx.reply(`Operational mode changed.\n\nPrevious: ${previousMode}\nCurrent: ${requestedMode}`);
+    await this.handleModeThroughModeSystem(this.deps.modeCommands, ctx, args);
   }
 
   /**
@@ -142,7 +88,13 @@ export class TelegramOpsAdministrationService {
           lines.push(`Pending switch: ${outcome.state.pendingSwitch.target}`);
         }
       }
-      lines.push('', 'Available modes:', ...modeCommands.listModeIds().map((id) => `  ${id}`));
+      lines.push(
+        '',
+        'Available modes:',
+        ...modeCommands.listModeIds().map((id) => `  ${id}`),
+        '',
+        'Commands: /modes <mode-id or tier> | /modes create <description> | /modes activate <draftId> | /modes rollback <mode-id> <version>',
+      );
       await ctx.reply(lines.join('\n'));
       return;
     }
@@ -203,6 +155,34 @@ export class TelegramOpsAdministrationService {
       case 'state':
         await ctx.reply(`Authority ceiling: ${outcome.authorityLegacyName} (${outcome.authorityTier})`);
         return;
+      case 'draft-created':
+        await ctx.reply(
+          [
+            `Draft ${outcome.draftId} created for "${outcome.modeId}".`,
+            '',
+            outcome.preview,
+            '',
+            `Activate with: /modes activate ${outcome.draftId}`,
+          ].join('\n'),
+        );
+        return;
+      case 'draft-invalid':
+        await ctx.reply(`Draft rejected.\n\nReason: ${outcome.detail}`);
+        return;
+      case 'activation-pending':
+        await ctx.reply(
+          [
+            `Activation of ${outcome.modeId} requires approval (it can write or execute).`,
+            `Proposal ${outcome.proposalId} is pending centrally — nothing is selectable until it is approved.`,
+          ].join('\n'),
+        );
+        return;
+      case 'mode-activated':
+        await ctx.reply(`Mode ${outcome.modeId} is now active and selectable.`);
+        return;
+      case 'mode-rollback':
+        await ctx.reply(`Mode ${outcome.modeId} rolled back — active version is now ${outcome.version}.`);
+        return;
     }
   }
 
@@ -214,6 +194,11 @@ export class TelegramOpsAdministrationService {
       'authority-lowered': 'authority ceiling lowered',
       'authority-pending-approval': 'authority raise parked for central approval',
       'unknown-mode': 'unknown mode requested',
+      'draft-created': 'mode draft created by natural language',
+      'draft-invalid': 'mode draft rejected by validation',
+      'activation-pending': 'mode activation parked for central approval',
+      'mode-activated': 'custom mode activated',
+      'mode-rollback': 'mode rolled back to a preserved version',
     };
     // The audit trail keeps the legacy operational_mode column meaningful:
     // the target of a switch, the tier of an authority change, or the live
@@ -230,6 +215,17 @@ export class TelegramOpsAdministrationService {
         break;
       case 'state':
         operationalModeText = outcome.authorityLegacyName;
+        break;
+      case 'draft-created':
+      case 'draft-invalid':
+      case 'activation-pending':
+        operationalModeText = outcome.modeId ?? outcome.draftId;
+        break;
+      case 'mode-activated':
+        operationalModeText = outcome.modeId;
+        break;
+      case 'mode-rollback':
+        operationalModeText = outcome.modeId;
         break;
       case 'unknown-mode':
         operationalModeText = '';

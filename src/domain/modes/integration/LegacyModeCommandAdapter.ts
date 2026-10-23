@@ -16,6 +16,7 @@ import type { ModeRegistry } from '../ModeRegistry.js';
 import type { ModeSwitchService } from '../ModeSwitchService.js';
 import { ModeSpecError } from '../ModeSpec.js';
 import type { ModeState } from '../ModeState.js';
+import type { ModeAuthoringService } from '../ModeAuthoringService.js';
 import type { SecurityTier } from '../SecurityTier.js';
 import { legacyTierNameToTier } from './OperationalModeBridge.js';
 import type { LegacyAuthorityBridge } from './LegacyAuthorityBridge.js';
@@ -34,7 +35,13 @@ export type ModeCommandOutcome =
   | { kind: 'switch-staged'; requestId: string; target: string; state: ModeState }
   | { kind: 'authority-lowered'; from: SecurityTier; to: SecurityTier }
   | { kind: 'authority-pending-approval'; proposalId: string; from: SecurityTier; to: SecurityTier }
-  | { kind: 'unknown-mode'; token: string; knownModes: readonly string[] };
+  | { kind: 'unknown-mode'; token: string; knownModes: readonly string[] }
+  /** §13 authoring outcomes — routed through ModeAuthoringService. */
+  | { kind: 'draft-created'; draftId: string; preview: string; modeId: string }
+  | { kind: 'draft-invalid'; detail: string }
+  | { kind: 'activation-pending'; proposalId: string; draftId: string; modeId: string }
+  | { kind: 'mode-activated'; modeId: string; state: ModeState | null }
+  | { kind: 'mode-rollback'; modeId: string; version: number };
 
 export class LegacyModeCommandAdapter {
   /** Authority raises pending centrally: proposalId -> the tier they raise to. */
@@ -46,6 +53,7 @@ export class LegacyModeCommandAdapter {
       readonly switchService: ModeSwitchService;
       readonly authority: LegacyAuthorityBridge;
       readonly central: CentralApprovalPort;
+      readonly authoring: ModeAuthoringService;
     },
   ) {}
 
@@ -63,6 +71,11 @@ export class LegacyModeCommandAdapter {
   /** The shared catalog ids — surfaces never keep a list of their own. */
   listModeIds(): readonly string[] {
     return this.deps.registry.list().map((spec) => spec.id);
+  }
+
+  /** The dual-written tier, in the legacy vocabulary, for audit surfaces. */
+  currentAuthorityLegacyName(): string {
+    return this.deps.authority.legacyName();
   }
 
   /** The /mode report: shared mode state plus the live authority ceiling. */
@@ -89,6 +102,17 @@ export class LegacyModeCommandAdapter {
     readonly actor: string;
     readonly reason?: string;
   }): Promise<ModeCommandOutcome> {
+    // §13 authoring subcommands — the create/activate/rollback loop.
+    if (input.token.startsWith('create ')) {
+      return this.handleAuthoringCreate(input.sessionId, input.actor, input.token.slice('create '.length).trim());
+    }
+    if (input.token.startsWith('activate ')) {
+      return this.handleAuthoringActivate(input.actor, input.token.slice('activate '.length).trim());
+    }
+    if (input.token.startsWith('rollback ')) {
+      return this.handleAuthoringRollback(input.actor, input.token.slice('rollback '.length).trim());
+    }
+
     const resolved = this.resolveToken(input.token);
     if (resolved.kind === 'unknown') {
       return {
@@ -140,6 +164,79 @@ export class LegacyModeCommandAdapter {
     // Lowering is automatic (§10.3) — apply and dual-write.
     this.deps.authority.applyAuthorityChange(to, input.actor, 'lowered via legacy /mode alias');
     return { kind: 'authority-lowered', from, to };
+  }
+
+  /** `/modes create <natural language>` — LLM drafts, domain validates. */
+  private async handleAuthoringCreate(
+    sessionId: string,
+    actor: string,
+    naturalLanguage: string,
+  ): Promise<ModeCommandOutcome> {
+    if (!naturalLanguage) {
+      return {
+        kind: 'draft-invalid',
+        detail: 'usage: /modes create <description in your own words>',
+      };
+    }
+    try {
+      const draft = await this.deps.authoring.create_draft(
+        { sessionId, requestedBy: actor, naturalLanguage },
+        this.deps.authority.currentCeiling(),
+      );
+      return { kind: 'draft-created', draftId: draft.draftId, preview: draft.preview, modeId: draft.spec.id };
+    } catch (error) {
+      if (error instanceof ModeSpecError) {
+        return { kind: 'draft-invalid', detail: error.message };
+      }
+      throw error;
+    }
+  }
+
+  /** `/modes activate <draftId>` — approval rides the central flow when needed. */
+  private async handleAuthoringActivate(actor: string, draftId: string): Promise<ModeCommandOutcome> {
+    if (!draftId) {
+      return { kind: 'draft-invalid', detail: 'usage: /modes activate <draftId>' };
+    }
+    try {
+      const result = await this.deps.authoring.activate_draft(draftId, {
+        actorId: actor,
+        ceiling: this.deps.authority.currentCeiling(),
+      });
+      if (result.approvalRequired) {
+        return {
+          kind: 'activation-pending',
+          proposalId: result.proposalId as string,
+          draftId,
+          modeId: (result.view as { id?: string } | null)?.id ?? draftId,
+        };
+      }
+      return { kind: 'mode-activated', modeId: result.view?.id ?? draftId, state: null };
+    } catch (error) {
+      if (error instanceof ModeSpecError) {
+        return { kind: 'draft-invalid', detail: error.message };
+      }
+      throw error;
+    }
+  }
+
+  /** `/modes rollback <modeId> <version>` — new activation, history intact. */
+  private async handleAuthoringRollback(actor: string, rest: string): Promise<ModeCommandOutcome> {
+    const parts = rest.trim().split(/\s+/);
+    if (parts.length !== 2 || !/^\d+$/.test(parts[1] ?? '')) {
+      return { kind: 'draft-invalid', detail: 'usage: /modes rollback <modeId> <version>' };
+    }
+    try {
+      const view = await this.deps.authoring.rollback(parts[0], Number(parts[1]), {
+        actorId: actor,
+        ceiling: this.deps.authority.currentCeiling(),
+      });
+      return { kind: 'mode-rollback', modeId: view.id, version: view.version };
+    } catch (error) {
+      if (error instanceof ModeSpecError) {
+        return { kind: 'draft-invalid', detail: error.message };
+      }
+      throw error;
+    }
   }
 
   /** Wire central decisions: an approved authority raise applies for real. */

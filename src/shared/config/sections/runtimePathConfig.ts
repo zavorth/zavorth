@@ -266,6 +266,7 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     operatorModeStateFile: runtimePath('operator-mode-state.json'),
     dailyReportStateFile: runtimePath('daily-report-state.json'),
     operationalModeStateFile: runtimePath('operational-mode-state.json'),
+    modesDirectory: runtimePath('modes'),
     runtimeDiagnosticsFile: runtimePath('runtime-diagnostics.json'),
     integrationHubStateFile:
       process.env.ZAVORTH_INTEGRATION_HUB_STATE_FILE ||
