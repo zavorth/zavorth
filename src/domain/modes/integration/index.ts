@@ -10,6 +10,7 @@ export * from './OperationalModeBridge.js';
 export * from './ModeDivergenceLog.js';
 export * from './ModeShadowSync.js';
 export * from './ModeApprovalGateway.js';
+export * from './ModeApprovalCoordinatorBridge.js';
 export * from './ModeTurnBoundaryHook.js';
 export * from './LlmChatModeAuthoringPort.js';
 export * from './LegacyAuthorityBridge.js';

@@ -93,6 +93,7 @@ import {
   tierToLegacy,
   type LegacyModeSink,
 } from '../../../../../modes/index.js';
+import { getUnifiedApprovalHarness } from '../../../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { LlmRuntimeService } from '../../../../../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { config } from '../../../../../../config/index.js';
 import { JsonFileModeRepository } from '../../../../../modes/ModeRepository.js';
@@ -200,7 +201,15 @@ export function initializeBotGatewayControllers(
     },
   };
   const modeAuthority = new LegacyAuthorityBridge(modeLegacySink, modeDivergenceLog);
-  const modeCentral = new InMemoryCentralApprovalPort();
+    // Connect mode proposals to the channel approval rendering system: the
+  // coordinator registers them as pending approvals, and the surface
+  // capability system (SurfaceCapabilityGate) decides how to render them
+  // (buttons on channels that support them, numbered text otherwise).
+  const modeApprovalCoordinatorBridge: ApprovalCoordinatorBridgePort = {
+    registerPendingApproval: (input) => getUnifiedApprovalHarness().adaptCoordinatorRegister(input),
+    approve: async (ref, opts) => getUnifiedApprovalHarness().adaptCoordinatorApprove(ref, { resolvedBy: opts?.resolvedBy }),
+    reject: async (ref, opts) => getUnifiedApprovalHarness().adaptCoordinatorReject(ref, { reason: opts?.reason }),
+  };  const modeCentral = new ModeApprovalCoordinatorBridge(modeApprovalCoordinatorBridge);
   const modeApprovalGateway = new ModeApprovalGateway(modeCentral, {
     decide: (requestId, decision) => modeRuntime.switchService.decide(requestId, decision),
   });
