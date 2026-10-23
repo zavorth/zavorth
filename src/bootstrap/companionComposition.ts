@@ -1,8 +1,9 @@
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
+import { ExecutionApprovalTokens } from './executionApprovalTokens.js';
 import { CompanionVigilanceService } from '../domain/companion/application/services/CompanionVigilanceService.js';
 import { DailyBriefService } from '../domain/companion/application/services/DailyBriefService.js';
-import { EchoCompanionApprovalAdapter } from '../infrastructure/companion/adapters/EchoCompanionApprovalAdapter.js';
+import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
 import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/RuntimeLlmPortAdapter.js';
 import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
 import { ChannelBriefDeliveryAdapter } from '../infrastructure/companion/adapters/ChannelBriefDeliveryAdapter.js';
@@ -36,14 +37,26 @@ export function registerCompanionServices(): void {
       ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
       : null;
 
+    const approval = ServiceRegistry.has(ExecutionApprovalTokens.ProactivePermissionLedger)
+      && ServiceRegistry.has(ExecutionApprovalTokens.PendingExecutionStore)
+      ? new CanonicalCompanionApprovalAdapter({
+          permissionLedger: ServiceRegistry.get(ExecutionApprovalTokens.ProactivePermissionLedger),
+          pendingExecutions: ServiceRegistry.get(ExecutionApprovalTokens.PendingExecutionStore),
+        })
+      : null;
+
+    if (!approval) {
+      logger.warn('[Companion] Canonical approval instances are not registered yet; "ask" insights will downgrade to "tell" until the control surface publishes them.');
+    }
+
     return new CompanionVigilanceService({
       llm,
-      approval: new EchoCompanionApprovalAdapter(),
+      approval,
       eventBus,
     });
   });
 
-  ServiceRegistry.registerOnce(CompanionServiceTokens.DailyBriefService, (resolver) => {
+  ServiceRegistry.registerOnce(CompanionServiceTokens.DailyBriefService, () => {
     const bus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
       ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
       : null;

@@ -100,6 +100,8 @@ import type { PermissionService } from '../../../../../../src/domain/security/ap
 import type { TaskManagerLike } from '../../../../../services/product-observability/types.js';
 import type { PermissionServiceLike } from '../../../../../services/product-observability/types.js';
 import type { ZavorthAgentGateway, UniversalAgentToolRuntime } from '../../../../../runtime/agent/index.js';
+import { ServiceRegistry } from '../../../../../bootstrap/ServiceRegistry.js';
+import { ExecutionApprovalTokens } from '../../../../../bootstrap/executionApprovalTokens.js';
 import {
   buildChannelActionService,
   buildChannelMeshService,
@@ -240,6 +242,7 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
   service.echoService = new ZavorthEchoService({
     permissionService: service.proactivePermissions,
   });
+  registerCanonicalExecutionApprovalInstances(service);
   service.echoRoutes = new ZavorthControlEchoRouteService();
   service.presentationDepsBridge = new ZavorthControlPresentationDepsBridgeService();
   service.operationalSnapshots = new ZavorthControlOperationalSnapshotService();
@@ -499,4 +502,15 @@ function initializeRuntimeComposition(service: ZavorthControlFacadeCompat, deps:
       workflowRunService: service.workflowRuns,
     } as unknown as Parameters<typeof service.webApp.attachRuntime>[0]);
   }
+}
+
+/**
+ * Publishes the canonical permission ledger and pending-execution store into
+ * the process IoC so bounded contexts (companion vigilance, swarm planes)
+ * land approvals in the SAME instances the echo runtime resolves them from.
+ * An approval written anywhere else is an approval no human can see.
+ */
+function registerCanonicalExecutionApprovalInstances(service: ZavorthControlFacadeCompat): void {
+  ServiceRegistry.registerOnce(ExecutionApprovalTokens.ProactivePermissionLedger, () => service.proactivePermissions);
+  ServiceRegistry.registerOnce(ExecutionApprovalTokens.PendingExecutionStore, () => service.echoService.getPendingExecutionStore());
 }
