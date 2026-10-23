@@ -44,6 +44,9 @@ export interface ModeAuthoringPort {
   ): Promise<ModeAuthoringDraftResult>;
 }
 
+const AUTHORING_RATE_WINDOW_MS = 60_000;
+const AUTHORING_RATE_MAX = 3;
+
 interface StoredDraft {
   readonly draftId: string;
   readonly spec: ModeSpec;
@@ -69,6 +72,7 @@ export class ModeAuthoringService {
   private draftCounter = 0;
   /** Activation proposals pending centrally: proposalId -> draft + ceiling. */
   private readonly activations = new Map<string, { draftId: string; ceiling: SecurityTier }>();
+  private readonly recentDrafts = new Map<string, number[]>();
 
   constructor(
     private readonly deps: {
@@ -84,7 +88,22 @@ export class ModeAuthoringService {
   ) {}
 
   /** mode.create_draft — draft a custom mode from natural language. */
+  /** Rate limit: max drafts per creator per window. */
+  private checkAuthoringRate(requestedBy: string): void {
+    const now = Date.now();
+    const recent = (this.recentDrafts.get(requestedBy) ?? []).filter((ts) => now - ts < AUTHORING_RATE_WINDOW_MS);
+    if (recent.length >= AUTHORING_RATE_MAX) {
+      throw new ModeSpecError(
+        ModeErrorCode.InvalidSpec,
+        `creator "${requestedBy}" exceeded the authoring rate limit (${AUTHORING_RATE_MAX} drafts per ${AUTHORING_RATE_WINDOW_MS / 1000}s)`,
+      );
+    }
+    recent.push(now);
+    this.recentDrafts.set(requestedBy, recent);
+  }
+
   async create_draft(request: ModeAuthoringRequest, actorCeiling: SecurityTier): Promise<CreatedDraft> {
+    this.checkAuthoringRate(request.requestedBy);
     const catalog = this.deps.registry.list().map(modeView);
     const result = await this.deps.llm.draftFromRequest(request, catalog, actorCeiling);
     const spec = parseModeSpec({ ...(result.spec as Record<string, unknown>), status: 'draft' });

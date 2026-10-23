@@ -38,7 +38,7 @@ export interface ModeRepository {
 }
 
 export function specChecksum(spec: ModeSpec): string {
-  const canonical = JSON.stringify(spec);
+  const canonical = JSON.stringify(spec, Object.keys(spec).sort());
   return `sha256:${createHash('sha256').update(canonical).digest('hex')}`;
 }
 
