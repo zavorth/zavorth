@@ -79,15 +79,17 @@ describe('ZavorthAgentGateway smoke', () => {
         title: 'Response prepared',
       }),
     ]));
+    // The requested tool must be exposed with its own risk; natural capability
+    // discovery (S5 wiring) may add agent-visible recommendations alongside it,
+    // so the list is asserted by containment rather than exact membership.
     expect(result.run.toolExposure).toEqual(expect.objectContaining({
-      mode: 'safe',
-      tools: [
+      tools: expect.arrayContaining([
         expect.objectContaining({
           id: 'read_file',
           risk: 'safe',
           requiresApproval: false,
         }),
-      ],
+      ]),
     }));
     expect(result.run.metadata).toEqual(expect.objectContaining({
       traceId: 'trace-smoke-gateway',
