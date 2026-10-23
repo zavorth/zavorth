@@ -10,6 +10,7 @@ import { SlackChannelGateway } from './wiring/slackChannelWiring.js';
 import { slackDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { SLACK_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -47,4 +48,5 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createSurfaceGateway: (context) => new SlackChannelGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.slackWebhookUrl || '').trim()),
   },
+  surface: SLACK_SURFACE,
 }));

@@ -10,6 +10,7 @@ import { createTelegramSurfaceGateway } from './wiring/telegramChannelWiring.js'
 import { telegramDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { TELEGRAM_SURFACE } from './surfaceDeclaration.js';
 import { declareChannelLocalCommands } from '../../../application/commands/ChannelCommandCatalog.js';
 import {
   TELEGRAM_FUN_COMMANDS,
@@ -73,4 +74,5 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   },
   isConfigured: () => Boolean(String(config.telegramBotToken || '').trim() && String(config.telegramDefaultChatId || '').trim()),
   },
+  surface: TELEGRAM_SURFACE,
 }));

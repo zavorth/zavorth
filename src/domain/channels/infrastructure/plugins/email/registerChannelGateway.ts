@@ -9,6 +9,7 @@ import { EmailGateway } from '../../../../../domain/channels/infrastructure/plug
 import { emailDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { EMAIL_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -41,4 +42,5 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createSurfaceGateway: (context) => new EmailGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.emailSmtpHost || '').trim() || String(config.emailImapHost || '').trim()),
   },
+  surface: EMAIL_SURFACE,
 }));

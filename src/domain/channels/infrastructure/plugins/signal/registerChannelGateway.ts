@@ -9,6 +9,7 @@ import { SignalGateway } from '../../../../../domain/channels/infrastructure/plu
 import { signalDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { SIGNAL_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -41,4 +42,5 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createSurfaceGateway: (context) => new SignalGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.signalJsonRpcUrl || '').trim() || String(config.signalCliPath || '').trim()),
   },
+  surface: SIGNAL_SURFACE,
 }));

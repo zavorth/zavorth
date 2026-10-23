@@ -9,6 +9,7 @@ import { IMessageGateway } from '../../../../../domain/channels/infrastructure/p
 import { imessageDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { IMESSAGE_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -35,4 +36,5 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createSurfaceGateway: (context) => new IMessageGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.imessageBridgeUrl || '').trim() || String(config.imessageBridgeScript || '').trim()),
   },
+  surface: IMESSAGE_SURFACE,
 }));

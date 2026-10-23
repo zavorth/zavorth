@@ -1,0 +1,12 @@
+import type { ChannelPluginSurfaceDeclaration } from '../../../application/plugins/ChannelPluginContract.js';
+
+/**
+ * Instagram's own surface declaration. The registry adopts it at registration;
+ * no central table carries channel capabilities.
+ */
+export const INSTAGRAM_SURFACE: ChannelPluginSurfaceDeclaration = {
+  preset: 'chat-basic',
+  renderTarget: 'instagram',
+  nativeMode: 'structured_text_fallback',
+  limits: { maxTextLength: 3500 },
+};

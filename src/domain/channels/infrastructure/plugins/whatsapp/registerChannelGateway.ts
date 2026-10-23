@@ -10,6 +10,7 @@ import { WhatsAppChannelGateway } from './wiring/whatsappChannelWiring.js';
 import { whatsappDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { WHATSAPP_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -36,4 +37,5 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   createSurfaceGateway: (context) => new WhatsAppChannelGateway((context as { coreOrchestrator: unknown }).coreOrchestrator as never),
   isConfigured: () => Boolean(String(config.whatsappBridgeUrl || '').trim() || String(config.whatsappWebhookUrl || '').trim()),
   },
+  surface: WHATSAPP_SURFACE,
 }));

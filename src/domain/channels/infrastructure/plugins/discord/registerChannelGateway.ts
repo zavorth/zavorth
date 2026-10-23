@@ -11,6 +11,7 @@ import { DiscordBridgeGateway } from './index.js';
 import { discordDescriptor } from '../../gateway/channelDescriptorCatalog.js';
 import { getChannelPluginRegistry } from '../../gateway/ChannelPluginRegistry.js';
 import { defineChannelPlugin } from '../../../application/plugins/defineChannelPlugin.js';
+import { DISCORD_SURFACE } from './surfaceDeclaration.js';
 
 getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   manifest: {
@@ -60,4 +61,5 @@ getChannelPluginRegistry().registerChannelPlugin(defineChannelPlugin({
   },
   isConfigured: () => Boolean(String(config.discordWebhookUrl || '').trim()),
   },
+  surface: DISCORD_SURFACE,
 }));

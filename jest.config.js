@@ -6,6 +6,10 @@ module.exports = {
   testTimeout: 20000,
   roots: ['<rootDir>/tests', '<rootDir>/devtools/tests'],
   testMatch: ['**/*.test.ts'],
+  // Channels declare their surfaces; registration adopts them. Tests register
+  // the same per-channel declarations through the same mapping the adoption
+  // uses, without booting transport gateways.
+  setupFilesAfterEnv: ['<rootDir>/tests/setup/channelSurfaceDeclarations.ts'],
   testPathIgnorePatterns: [
     '/node_modules/',
     '/dist/',

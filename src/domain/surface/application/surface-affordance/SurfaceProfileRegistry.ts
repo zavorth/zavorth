@@ -1,5 +1,6 @@
 import {
   SURFACE_AFFORDANCE_CONTRACT_VERSION,
+  SURFACE_CHANNEL_IDS,
   isSurfaceAffordanceEnabled,
   type RegisterSurfaceProfileInput,
   type SurfaceAffordanceId,
@@ -17,7 +18,7 @@ import {
   resolveAffordances,
 } from './SurfaceAffordancePresets.js';
 
-type BuiltinChannelSpec = {
+type BuiltinSurfaceSpec = {
   channel: SurfaceChannelId;
   label: string;
   preset: SurfaceProfilePresetId;
@@ -26,96 +27,7 @@ type BuiltinChannelSpec = {
   overrides?: RegisterSurfaceProfileInput['overrides'];
 };
 
-const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
-  {
-    channel: 'telegram',
-    label: 'Telegram',
-    preset: 'chat-interactive',
-    renderTarget: 'telegram',
-    nativeMode: 'inline_keyboard',
-    overrides: {
-      affordances: {
-        compact_presentation: { maxTextLength: 420 },
-        callback_action_payloads: { protocolId: 'telegram_callback_ack' },
-        first_class_task_source: true,
-      },
-        metadata: {
-          identityHints: { linkedBy: 'telegram-gateway', verificationMethod: 'telegram-auth-guard' },
-          dispatchLinkedBy: 'telegram-auth',
-          dispatchVerificationMethod: 'telegram-auth-guard',
-        },
-    },
-  },
-  {
-    channel: 'discord',
-    label: 'Discord',
-    preset: 'chat-interactive',
-    renderTarget: 'discord',
-    nativeMode: 'action_row_components',
-    overrides: {
-      affordances: {
-        inline_buttons: { maxPerRow: 5, maxTotal: 25, callbackBytes: 100 },
-        select_menu: true,
-        // Discord declares its own unified gateway ingress; any future channel
-        // enables the same flow by declaring this affordance in its profile.
-        unified_gateway_ingress: true,
-        thread_binding: true,
-      },
-      limits: {
-        maxActionsPerRow: 5,
-        maxButtons: 25,
-      },
-        metadata: {
-          identityHints: { linkedBy: 'discord-gateway', verificationMethod: 'discord-runtime' },
-          dispatchLinkedBy: 'discord-bridge',
-          dispatchVerificationMethod: 'discord-bridge-signature',
-        },
-    },
-  },
-  {
-    channel: 'whatsapp',
-    label: 'WhatsApp',
-    preset: 'chat-basic',
-    renderTarget: 'whatsapp',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      affordances: {
-        qr_login: true,
-      },
-      limits: {
-        maxTextLength: 3500,
-      },
-        metadata: {
-          identityHints: { linkedBy: 'whatsapp-gateway', verificationMethod: 'whatsapp-session' },
-          dispatchLinkedBy: 'whatsapp-gateway',
-          dispatchVerificationMethod: 'whatsapp-session',
-        },
-    },
-  },
-  {
-    channel: 'signal',
-    label: 'Signal',
-    preset: 'chat-basic',
-    renderTarget: 'signal',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      limits: {
-        maxTextLength: 1800,
-      },
-    },
-  },
-  {
-    channel: 'imessage',
-    label: 'iMessage',
-    preset: 'chat-basic',
-    renderTarget: 'imessage',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      limits: {
-        maxTextLength: 1800,
-      },
-    },
-  },
+const BUILTIN_SURFACE_SPECS: BuiltinSurfaceSpec[] = [
   {
     channel: 'cli',
     label: 'CLI',
@@ -160,62 +72,6 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     preset: 'rich-app',
     renderTarget: 'web',
     nativeMode: 'structured_text_fallback',
-  },
-  {
-    channel: 'slack',
-    label: 'Slack',
-    preset: 'chat-basic',
-    renderTarget: 'slack',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      affordances: {
-        safe_markdown: true,
-        thread_binding: true,
-      },
-      limits: {
-        maxTextLength: 3000,
-      },
-    },
-  },
-  {
-    channel: 'teams',
-    label: 'Teams',
-    preset: 'chat-basic',
-    renderTarget: 'teams',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      affordances: {
-        safe_markdown: true,
-        thread_binding: true,
-      },
-      limits: {
-        maxTextLength: 3000,
-      },
-    },
-  },
-  {
-    channel: 'email',
-    label: 'Email',
-    preset: 'chat-basic',
-    renderTarget: 'email',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      limits: {
-        maxTextLength: 8000,
-      },
-    },
-  },
-  {
-    channel: 'instagram',
-    label: 'Instagram',
-    preset: 'chat-basic',
-    renderTarget: 'instagram',
-    nativeMode: 'structured_text_fallback',
-    overrides: {
-      limits: {
-        maxTextLength: 3500,
-      },
-    },
   },
   {
     channel: 'plain',
@@ -298,9 +154,7 @@ const CHANNEL_ALIASES: Record<string, SurfaceChannelId> = {
   text: 'plain',
 };
 
-const VALID_CHANNELS = new Set<SurfaceChannelId>(
-  BUILTIN_CHANNEL_SPECS.map((spec) => spec.channel),
-);
+const VALID_CHANNELS = new Set<SurfaceChannelId>(SURFACE_CHANNEL_IDS);
 
 const VALID_RENDER_TARGETS = new Set<SurfaceRenderTarget>([
   'plain',
@@ -319,6 +173,13 @@ const VALID_RENDER_TARGETS = new Set<SurfaceRenderTarget>([
 
 const builtinProfiles = new Map<string, SurfaceProfile>();
 const customProfiles = new Map<string, SurfaceProfile>();
+/**
+ * Durable declaration inputs. A registered surface profile is a declaration
+ * owned by a channel plugin or surface owner; the built profile is a cache.
+ * The test reset clears the cache and replays these declarations, so a
+ * plugin that registered at import keeps owning its surface across resets.
+ */
+const surfaceDeclarations = new Map<string, RegisterSurfaceProfileInput>();
 
 function defaultRenderTargetForChannel(channel: SurfaceChannelId): SurfaceRenderTarget {
   if (channel === 'desktop') return 'web';
@@ -396,7 +257,7 @@ function buildProfileFromInput(input: RegisterSurfaceProfileInput): SurfaceProfi
 
 function seedBuiltins(): void {
   builtinProfiles.clear();
-  for (const spec of BUILTIN_CHANNEL_SPECS) {
+  for (const spec of BUILTIN_SURFACE_SPECS) {
     const profile = buildProfileFromInput({
       id: spec.channel,
       channel: spec.channel,
@@ -440,6 +301,7 @@ export function registerSurfaceProfile(input: RegisterSurfaceProfileInput): Surf
     throw new Error('registerSurfaceProfile requires a non-empty id');
   }
   const profile = buildProfileFromInput(input);
+  surfaceDeclarations.set(profile.id, input);
   customProfiles.set(profile.id, profile);
   return profile;
 }
@@ -526,6 +388,12 @@ export function findSurfaceProfileForChannel(
 export function resetSurfaceProfileRegistryForTests(): void {
   customProfiles.clear();
   seedBuiltins();
+  // Declarations are owned by channels/surfaces, not by the test that reset
+  // the cache: replay them so every registered owner keeps its profile.
+  for (const declaration of surfaceDeclarations.values()) {
+    const profile = buildProfileFromInput(declaration);
+    customProfiles.set(profile.id, profile);
+  }
 }
 
 export function isAffordanceEnabled(profile: SurfaceProfile, id: SurfaceAffordanceId): boolean {

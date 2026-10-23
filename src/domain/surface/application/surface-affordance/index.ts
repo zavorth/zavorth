@@ -20,14 +20,19 @@ export {
   isSurfaceAffordanceEnabled,
 } from './SurfaceProfileRegistry.js';
 
+/**
+ * Removed channel snapshots: `TELEGRAM_SURFACE_PROFILE`,
+ * `DISCORD_SURFACE_PROFILE`, `SLACK_SURFACE_PROFILE` and
+ * `SIGNAL_SURFACE_PROFILE`.
+ *
+ * @deprecated Channel profiles are no longer import-time snapshots. Every
+ * channel plugin declares its own surface and registration adopts it; resolve
+ * a channel profile at use time with `resolveSurfaceProfileForChannel(id)`.
+ */
 export {
-  TELEGRAM_SURFACE_PROFILE,
-  DISCORD_SURFACE_PROFILE,
   WEB_SURFACE_PROFILE,
   CLI_SURFACE_PROFILE,
   PLAIN_SURFACE_PROFILE,
-  SIGNAL_SURFACE_PROFILE,
-  SLACK_SURFACE_PROFILE,
   RICH_SELECT_SURFACE_PROFILE,
   listBuiltinSurfaceProfiles,
 } from './SurfaceProfiles.js';
@@ -53,6 +58,7 @@ export type {
 export {
   SURFACE_AFFORDANCE_CONTRACT_VERSION,
   SURFACE_AFFORDANCE_IDS,
+  SURFACE_CHANNEL_IDS,
 } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
 
 export {

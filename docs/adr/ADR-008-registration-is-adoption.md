@@ -95,29 +95,43 @@ never stranded by storage.
 - Probes run at load, before the channel has been used. A probe that needs a
   live, warm client cannot report anything at that moment; plugins that cannot
   introspect must declare no probe and accept declared-only evidence.
-- The rendering seed `BUILTIN_CHANNEL_SPECS` still exists (see below). The
-  *capability store* no longer reads it, but it remains the default profile
-  source for un-bootstrapped contexts.
+- The registry keeps no static channel seed. There is no channel default that
+  could silently stand in for a channel that failed to declare itself: a
+  channel without an adopted profile resolves to the neutral fallback profile
+  (`plain`), which renders text only.
+- Sandboxes that render channel surfaces must load the channel plugins first
+  (the same composition root as the runtime). The capability-awareness CLI now
+  does this explicitly instead of relying on a seed.
 
-**Remaining static source (honest limitation)**
+**Channel profiles have one source: the plugin**
 
-`SurfaceProfileRegistry` still seeds channel rendering profiles from
-`BUILTIN_CHANNEL_SPECS`. Removing it is not a data move: several modules
-snapshot those profiles at import time (`SurfaceProfiles.ts` and its
-consumers), so deleting the seed breaks module loading for roughly eighty test
-suites and for any context that imports the surface layer before the channel
-plugins. The plugin now carries its own declaration (the contract supports
-it), but the seed removal requires, in order:
+`BUILTIN_CHANNEL_SPECS` was removed. The registry seeds only surface targets
+(`cli, web, desktop, plain, api, chat, mobile, system`); every channel profile
+comes from its plugin's declaration:
 
-1. a durable declaration map in the surface registry (declarations survive
-   `resetSurfaceProfileRegistryForTests`, profiles are derived cache);
-2. lazy profile access in every module-level consumer, replacing
-   import-time snapshots;
-3. importing the channel plugin composition once in the test bootstrap so the
-   declarations exist before consumers resolve.
+1. Each plugin owns its data in `plugins/<id>/surfaceDeclaration.ts` (pure
+   data, no transport imports). `registerChannelGateway.ts` passes it as
+   `surface: <ID>_SURFACE`.
+2. `registerChannelPlugin` hands the plugin to
+   `ChannelCapabilityAdoptionService`, which maps the declaration through
+   `toSurfaceProfileRegistration()` — the single mapping function — and
+   registers the profile. There is no second mapping to drift.
+3. `SurfaceProfileRegistry` keeps a durable `surfaceDeclarations` map. A
+   declaration is replayed after `resetSurfaceProfileRegistryForTests()`, so a
+   reset clears the profile cache without losing channel truth. `SurfaceProfiles.ts`
+   no longer snapshots channel profiles at import time; only surface targets
+   are snapshotted.
+4. The channel vocabulary lives in `SURFACE_CHANNEL_IDS` (mirror of the
+   `SurfaceChannelId` union) in the surface contract, so trimming the seed
+   cannot shrink which channel ids are valid.
 
-Until then, the seed is a rendering default, not a capability feed: adoption
-writes the declared evidence, and the store prefers it.
+Tests that need channel profiles do not boot gateways: `tests/setup/
+channelSurfaceDeclarations.ts` imports the same nine declaration modules and
+registers them through the same `toSurfaceProfileRegistration()` function. It
+holds no fixture data; each declaration remains owned by its channel. The
+harness costs ~10s for the surface suites instead of ~145s when it imported the
+transport gateways.
+
 
 ## Reversal cost
 

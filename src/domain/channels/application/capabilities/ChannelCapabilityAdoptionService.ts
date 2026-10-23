@@ -12,6 +12,7 @@ import type {
 } from './ChannelCapabilityEvidenceStore.js';
 import { ChannelCapabilityEvidenceStore as EvidenceStore } from './ChannelCapabilityEvidenceStore.js';
 import type { ChannelPlugin } from '../plugins/ChannelPluginContract.js';
+import { toSurfaceProfileRegistration } from '../plugins/ChannelSurfaceProfileRegistration.js';
 import { logger } from '../../../../logger.js';
 
 /**
@@ -170,23 +171,11 @@ export class ChannelCapabilityAdoptionService {
   ): SurfaceProfile {
     const declaration = plugin.surface;
     if (declaration) {
-      const input: RegisterSurfaceProfileInput = {
-        id: channelId,
-        label: plugin.manifest.label,
-        ...(declaration.preset ? { preset: declaration.preset } : {}),
-        ...(declaration.affordances || declaration.limits || declaration.renderTarget
-          || declaration.nativeMode || declaration.metadata
-          ? {
-              overrides: {
-                ...(declaration.affordances ? { affordances: declaration.affordances } : {}),
-                ...(declaration.limits ? { limits: declaration.limits } : {}),
-                ...(declaration.renderTarget ? { renderTarget: declaration.renderTarget } : {}),
-                ...(declaration.nativeMode ? { nativeMode: declaration.nativeMode } : {}),
-                ...(declaration.metadata ? { metadata: declaration.metadata } : {}),
-              },
-            }
-          : {}),
-      };
+      const input: RegisterSurfaceProfileInput = toSurfaceProfileRegistration(
+        channelId,
+        plugin.manifest.label,
+        declaration,
+      );
       try {
         return this.surfaceOps.registerProfile(input);
       } catch (error: unknown) {

@@ -116,6 +116,32 @@ export type SurfaceChannelId =
   | 'mobile'
   | 'system';
 
+/**
+ * Runtime mirror of the surface channel vocabulary. This is not capability
+ * data: no channel's affordances or limits are stored here. It only names the
+ * ids the surface layer can put on a profile. Channel plugins declare their
+ * own profiles and are adopted at registration.
+ */
+export const SURFACE_CHANNEL_IDS = [
+  'telegram',
+  'discord',
+  'whatsapp',
+  'signal',
+  'imessage',
+  'cli',
+  'web',
+  'slack',
+  'instagram',
+  'teams',
+  'email',
+  'desktop',
+  'api',
+  'plain',
+  'chat',
+  'mobile',
+  'system',
+] as const satisfies readonly SurfaceChannelId[];
+
 export type SurfaceProfile = {
   id: string;
   channel: SurfaceChannelId;

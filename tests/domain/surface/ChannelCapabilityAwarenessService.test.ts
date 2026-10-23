@@ -62,7 +62,7 @@ describe('ZavorthChannelCapabilityAwarenessService', () => {
     const adapted = service.adaptResponse('telegram', buildModelsSurfaceResponseExample());
 
     expect(adapted.status).toBe('native');
-    expect(adapted.nativeMode).toBe('telegram_inline_keyboard');
+    expect(adapted.nativeMode).toBe('inline_keyboard');
     expect(adapted.capabilityUsed.nativeButtons).toBe(true);
     expect((asPartial(adapted.rendered.native)).replyMarkup.inline_keyboard.flat()).toEqual([
       expect.objectContaining({ text: 'Gemini', callback_data: '/model gemini' }),
@@ -77,7 +77,7 @@ describe('ZavorthChannelCapabilityAwarenessService', () => {
     const adapted = service.adaptResponse('discord', buildModelsSurfaceResponseExample());
 
     expect(adapted.status).toBe('native');
-    expect(adapted.nativeMode).toBe('discord_components');
+    expect(adapted.nativeMode).toBe('action_row_components');
     expect(adapted.capabilityUsed.nativeButtons).toBe(true);
     expect((asPartial(adapted.rendered.native)).allowedMentions).toEqual({ parse: [] });
     expect((asPartial(adapted.rendered.native)).components[0].components).toEqual([
