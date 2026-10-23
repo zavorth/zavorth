@@ -7,7 +7,7 @@ const files = [
   'src/contracts/ZavorthProviderSelectionUxContract.ts',
   'src/services/ZavorthProviderSelectionUxService.ts',
   'scripts/zavorth-provider-selection-ux.ts',
-  'tests/services/ZavorthProviderSelectionUxService.test.ts',
+  'tests/domain/providers/application/services/ZavorthProviderSelectionUxService.test.ts',
 ];
 
 const missing = files.filter((file) => {

@@ -94,8 +94,8 @@ const gateChecks = {
       'npx',
       [
         'jest',
-        'tests/services/ReleaseUxWizardService.test.ts',
-        'tests/services/ZavorthReleasePresenceControlPlaneService.test.ts',
+        'tests/domain/governance/infrastructure/release/ReleaseUxWizardService.test.ts',
+        'tests/domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService.test.ts',
         '--runInBand',
       ],
       300_000,
@@ -109,7 +109,7 @@ const gateChecks = {
       'npx',
       [
         'jest',
-        'tests/services/RuntimeIdleBudgetService.test.ts',
+        'tests/domain/governance/RuntimeIdleBudgetService.test.ts',
         'tests/services/DeterministicQaMatrixService.test.ts',
         '--runInBand',
       ],

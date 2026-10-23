@@ -12,7 +12,7 @@ const rules = [
     label: 'Release Adoption Readiness files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/ReleaseAdoptionReadinessService.ts',
+      'src/domain/execution/infrastructure/agent/ReleaseAdoptionReadinessService.ts',
       'src/presentation/cli//ZavorthCliReleaseAdoptionReadinessRenderer.ts',
       'tests/runtime/agent/ReleaseAdoptionReadinessService.test.ts',
       'tests/runtime/agent/AgentRunServiceReleaseAdoptionReadiness.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'release-adoption-readiness-contract',
     label: 'Release Adoption Readiness contract exists',
     target: 'Service links release train, public adoption, support loop and feedback without deploy/canary/telemetry',
-    files: ['src/runtime/agent/ReleaseAdoptionReadinessService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/ReleaseAdoptionReadinessService.ts'],
     needles: [
       'RELEASE_ADOPTION_READINESS_CONTRACT_VERSION',
       '2026-05-04.release-readiness',

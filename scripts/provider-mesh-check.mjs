@@ -12,7 +12,7 @@ const rules = [
     label: 'Channel mesh3 files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/ProviderMeshConsolidationService.ts',
+      'src/domain/execution/infrastructure/agent/ProviderMeshConsolidationService.ts',
       'src/presentation/cli//ZavorthCliProviderMeshConsolidationRenderer.ts',
       'tests/runtime/agent/ProviderMeshConsolidationService.test.ts',
       'tests/runtime/agent/AgentRunServiceProviderMeshConsolidation.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'provider-mesh-contract',
     label: 'Provider Mesh contract consolidates P0-extra',
     target: 'ProviderMeshConsolidationSnapshot links registry, catalog, routes, picker, selection, onboarding and ProviderFactory',
-    files: ['src/runtime/agent/ProviderMeshConsolidationService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/ProviderMeshConsolidationService.ts'],
     needles: [
       'PROVIDER_MESH_CONSOLIDATION_CONTRACT_VERSION',
       '2026-05-04.provider-mesh',

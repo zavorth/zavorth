@@ -37,7 +37,7 @@ if (failed.length > 0) process.exitCode = 1;
 function ruleFilesExist() {
   const files = [
     'src/contracts/ZavorthChannelDeepeningContract.ts',
-    'src/services/ZavorthChannelDeepeningService.ts',
+    'src/domain/channels/application/services/ZavorthChannelDeepeningService.ts',
     'scripts/zavorth-channel-deepening.ts',
     'scripts/zavorth-channel-deepening-check.mjs',
     'tests/services/ZavorthChannelDeepeningService.test.ts',
@@ -63,7 +63,7 @@ function ruleContainsMarkers() {
       'ZAVORTH_CHANNEL_DEEPENING_CONTRACT_VERSION',
       'nonLiveOutboundUsesSafeOutbox',
     ]],
-    ['src/services/ZavorthChannelDeepeningService.ts', [
+    ['src/domain/channels/application/services/ZavorthChannelDeepeningService.ts', [
       'telegram',
       'discord',
       'slack',

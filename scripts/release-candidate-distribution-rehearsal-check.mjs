@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/ReleaseCandidateDistributionRehearsalContract.ts',
-      'src/services/ReleaseCandidateDistributionRehearsalService.ts',
-      'tests/services/ReleaseCandidateDistributionRehearsalService.test.ts',
+      'src/domain/governance/infrastructure/release/ReleaseCandidateDistributionRehearsalService.ts',
+      'tests/domain/governance/infrastructure/release/ReleaseCandidateDistributionRehearsalService.test.ts',
       'scripts/release-candidate-distribution-rehearsal.ts',
       'scripts/release-candidate-distribution-rehearsal-check.mjs',
       'docs/README.md',
@@ -43,7 +43,7 @@ const rules = [
     id: 'release-candidate-distribution-rehearsal-service',
     label: 'Service rehearses RC distribution from frozen package',
     target: 'Service consumes Intent model6, models dry-run/operator steps, forbids publication side effects and emits receipts',
-    files: ['src/services/ReleaseCandidateDistributionRehearsalService.ts'],
+    files: ['src/domain/governance/infrastructure/release/ReleaseCandidateDistributionRehearsalService.ts'],
     needles: [
       'ReleaseCandidateDistributionRehearsalService',
       'ReleaseCandidatePackageFreezeService',
@@ -72,7 +72,7 @@ const rules = [
     id: 'release-candidate-distribution-rehearsal-tests',
     label: 'Tests prove release candidate distribution rehearsal',
     target: 'Tests cover RC identity, dry/operator steps, receipts, no-mutation policy, commands and formatted output',
-    files: ['tests/services/ReleaseCandidateDistributionRehearsalService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/ReleaseCandidateDistributionRehearsalService.test.ts'],
     needles: [
       'rehearses distribution from the frozen release candidate package',
       'steps: 12',

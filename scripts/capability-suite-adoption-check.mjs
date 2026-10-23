@@ -73,7 +73,7 @@ const gateChecks = {
       'npx',
       [
         'jest',
-        'tests/services/DistributionPolicyContractService.test.ts',
+        'tests/domain/governance/infrastructure/policy/DistributionPolicyContractService.test.ts',
         '--runInBand',
       ],
       240_000,
@@ -87,7 +87,7 @@ const gateChecks = {
       'npx',
       [
         'jest',
-        'tests/services/PublicReleaseBundleContractService.test.ts',
+        'tests/domain/governance/infrastructure/release/PublicReleaseBundleContractService.test.ts',
         '--runInBand',
       ],
       240_000,

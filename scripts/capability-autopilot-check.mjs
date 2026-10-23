@@ -12,7 +12,7 @@ const rules = [
     label: 'Personal Ops Autopilot files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/CapabilityAutopilotService.ts',
+      'src/domain/execution/infrastructure/agent/CapabilityAutopilotService.ts',
       'src/presentation/cli//ZavorthCliCapabilityAutopilotRenderer.ts',
       'tests/runtime/agent/capabilityAutopilotService.test.ts',
       'tests/runtime/agent/AgentRunServiceCapabilityAutopilot.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'capability-autopilot-contract',
     label: 'Personal Ops Autopilot contract suggests governed fixes',
     target: 'capabilityAutopilotSnapshot includes suggestions, receipts, policy and preview/approval guarantees',
-    files: ['src/runtime/agent/CapabilityAutopilotService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/CapabilityAutopilotService.ts'],
     needles: [
       'CAPABILITY_AUTOPILOT_CONTRACT_VERSION',
       '2026-05-03.capability',

@@ -7,8 +7,8 @@ const root = process.cwd();
 const asJson = process.argv.includes('--json');
 
 const requiredFiles = [
-  'src/contracts/GatewaySpineContract.ts',
-  'src/services/GatewaySpineService.ts',
+  'src/contracts/channel/GatewaySpineContract.ts',
+  'src/domain/channels/infrastructure/gateway/GatewaySpineService.ts',
   'scripts/gateway-spine.ts',
   'tests/services/GatewaySpineService.test.ts',
 ];

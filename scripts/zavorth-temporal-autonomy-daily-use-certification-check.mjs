@@ -47,7 +47,7 @@ function ruleMarkers() {
     ['src/services/ZavorthTemporalAutonomyDailyUseCertificationService.ts', ['ZavorthScheduledTaskDailyOpsReadinessService', 'ZavorthChannelCapabilityAwarenessService', 'ZavorthContextRecoveryAssimilationService', 'cron_permission_escalation']],
     ['scripts/zavorth-temporal-autonomy-daily-use-certification.ts', ['--task=', 'ZavorthTemporalAutonomyDailyUseCertificationService']],
     ['src/sdk/contracts.ts', ['ZavorthTemporalAutonomyDailyUseCertificationContract']],
-    ['src/sdk/index.ts', ['ZavorthTemporalAutonomyDailyUseCertificationService']],
+    ['src/sdk/public.ts', ['ZavorthTemporalAutonomyDailyUseCertificationService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

@@ -47,7 +47,7 @@ function ruleMarkers() {
     ['src/services/ZavorthReasoningActionPatternService.ts', ['checkpoint-2-reasoning-action-patterns', 'Compact plan', 'Bounded retry', 'Raw internal reasoning request denied']],
     ['scripts/zavorth-reasoning-action-patterns.ts', ['--text', '--surfaces', '--owner-confirmed', '--json']],
     ['src/sdk/contracts.ts', ['ZavorthReasoningActionPatternContract']],
-    ['src/sdk/index.ts', ['ZavorthReasoningActionPatternService']],
+    ['src/sdk/public.ts', ['ZavorthReasoningActionPatternService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

@@ -14,11 +14,11 @@ const env = {
 
 const requiredFiles = [
   'src/contracts/ZavorthTransactionRuntimeContract.ts',
-  'src/services/ZavorthTransactionRuntimeOrchestratorService.ts',
+  'src/domain/governance/infrastructure/transaction/ZavorthTransactionRuntimeOrchestratorService.ts',
   'scripts/zavorth-transaction-runtime.ts',
   'docs/README.md',
   'tests/contracts/ZavorthTransactionRuntimeContract.test.ts',
-  'tests/services/ZavorthTransactionRuntimeOrchestratorService.test.ts',
+  'tests/domain/governance/infrastructure/transaction/ZavorthTransactionRuntimeOrchestratorService.test.ts',
 ];
 
 const requiredPackageScripts = [
@@ -47,7 +47,7 @@ try {
   }
 
   const contractText = readFileSync(join(root, 'src/contracts/ZavorthTransactionRuntimeContract.ts'), 'utf8');
-  const serviceText = readFileSync(join(root, 'src/services/ZavorthTransactionRuntimeOrchestratorService.ts'), 'utf8');
+  const serviceText = readFileSync(join(root, 'src/domain/governance/infrastructure/transaction/ZavorthTransactionRuntimeOrchestratorService.ts'), 'utf8');
   for (const marker of [
     'zavorth-transaction-runtime/gate-6',
     'externalSideEffects: false',

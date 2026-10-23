@@ -8,12 +8,12 @@ const prefix = process.platform === 'win32' ? ['/d', '/s', '/c', 'npx'] : [];
 
 for (const file of [
   'src/contracts/ZavorthSatelliteApprovalCompanionContract.ts',
-  'src/services/ZavorthSatelliteApprovalCompanionService.ts',
-  'scripts/zavorth-satellite-approval-companion.ts',
-  'tests/services/ZavorthSatelliteApprovalCompanionService.test.ts',
-  'src/satellite/index.html',
-  'src/satellite/satellite.js',
-  'src/satellite/satellite.css',
+  'src/services/ZavorthWebRemoteApprovalCompanionService.ts',
+  'scripts/zavorth-web-remote-approval-companion.ts',
+  'tests/services/ZavorthWebRemoteApprovalCompanionService.test.ts',
+  'src/presentation/web-remote/index.html',
+  'src/presentation/web-remote/satellite.js',
+  'src/presentation/web-remote/satellite.css',
 ]) {
   if (!existsSync(path.join(root, file))) {
     throw new Error(`missing ${file}`);
@@ -22,7 +22,7 @@ for (const file of [
 
 const output = execFileSync(
   runner,
-  [...prefix, 'tsx', 'scripts/zavorth-satellite-approval-companion.ts', '--json'],
+  [...prefix, 'tsx', 'scripts/zavorth-web-remote-approval-companion.ts', '--json'],
   { cwd: root, encoding: 'utf8' },
 );
 const snapshot = JSON.parse(output);
@@ -46,7 +46,7 @@ if (/\bsk-[A-Za-z0-9_-]{12,}\b/.test(output)) {
   throw new Error('raw secret leaked in satellite approval companion output');
 }
 
-const satelliteJs = readFileSync(path.join(root, 'src/satellite/satellite.js'), 'utf8');
+const satelliteJs = readFileSync(path.join(root, 'src/presentation/web-remote/satellite.js'), 'utf8');
 for (const forbidden of [
   /authToken\s*:\s*authTokenInput/,
   /sharedSecret\s*:\s*sharedSecretInput/,
@@ -68,8 +68,8 @@ if (!/buildActionButton\(['"]deny['"], ['"]Deny['"]\)/.test(satelliteJs)) {
 
 execFileSync(
   runner,
-  [...prefix, 'jest', '--runTestsByPath', 'tests/services/ZavorthSatelliteApprovalCompanionService.test.ts', '--runInBand'],
+  [...prefix, 'jest', '--runTestsByPath', 'tests/services/ZavorthWebRemoteApprovalCompanionService.test.ts', '--runInBand'],
   { cwd: root, stdio: 'inherit' },
 );
 
-console.log('[zavorth-satellite-approval-companion-check] ok');
+console.log('[zavorth-web-remote-approval-companion-check] ok');

@@ -12,7 +12,7 @@ const rules = [
     label: 'Channel mesh9 files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/PublicSiteDocsDemoSyncService.ts',
+      'src/domain/execution/infrastructure/agent/PublicSiteDocsDemoSyncService.ts',
       'src/presentation/cli//ZavorthCliPublicSiteDocsDemoSyncRenderer.ts',
       'tests/runtime/agent/PublicSiteDocsDemoSyncService.test.ts',
       'tests/runtime/agent/AgentRunServicePublicSiteDocsDemoSync.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'public-sync-contract',
     label: 'Public Site Docs Demo Sync contract exists',
     target: 'PublicSiteDocsDemoSyncService links release path, website, docs, demo and release bundle without public side effects',
-    files: ['src/runtime/agent/PublicSiteDocsDemoSyncService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/PublicSiteDocsDemoSyncService.ts'],
     needles: [
       'PUBLIC_SITE_DOCS_DEMO_SYNC_CONTRACT_VERSION',
       '2026-05-04.docs-demo',

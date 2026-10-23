@@ -12,7 +12,7 @@ const rules = [
     label: 'Native Capability Closure gate files exist',
     target: 'Contracts, service, tests, docs and package scripts are present',
     files: [
-      'src/contracts/NativeCapabilityClosureContract.ts',
+      'src/contracts/native/NativeCapabilityClosureContract.ts',
       'src/services/NativeCapabilityClosureService.ts',
       'tests/services/NativeCapabilityClosureService.test.ts',
       'scripts/native-capability-closure-check.mjs',
@@ -38,7 +38,7 @@ const rules = [
     id: 'native-capability-closure-contract',
     label: 'Contract defines native capability closure vocabulary',
     target: 'Contract includes closure status, entries, summary, certification link and no-live-IO policy',
-    files: ['src/contracts/NativeCapabilityClosureContract.ts'],
+    files: ['src/contracts/native/NativeCapabilityClosureContract.ts'],
     needles: [
       'ZAVORTH_NATIVE_CAPABILITY_CLOSURE_CONTRACT_VERSION',
       'NativeCapabilityClosureStatus',

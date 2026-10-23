@@ -9,15 +9,15 @@ const selectedGate = String(process.argv.find((arg) => arg.startsWith('--gate=')
 
 const gateChecks = {
   'memory-artifacts-runtime-live': [
-    ['mutation/trust/readiness tests', 'npx', ['jest', 'tests/services/ZavorthMutationPlaneService.test.ts', 'tests/services/TrustDecisionService.test.ts', 'tests/services/ZavorthRolloutReadinessControlPlaneService.test.ts', '--runInBand']],
+    ['mutation/trust/readiness tests', 'npx', ['jest', 'tests/domain/security/ZavorthMutationPlaneService.test.ts', 'tests/domain/security/application/services/TrustDecisionService.test.ts', 'tests/domain/governance/infrastructure/health/ZavorthRolloutReadinessControlPlaneService.test.ts', '--runInBand']],
     ['rollout readiness json', 'npx', ['tsx', 'scripts/zavorth-rollout-readiness.ts', '--json', '--scope', 'local']],
   ],
   '13': [
-    ['natural setup tests', 'npx', ['jest', 'tests/services/ZavorthNaturalSetupControlPlaneService.test.ts', 'tests/services/NaturalChannelSetupTurnService.test.ts', 'tests/services/NaturalSetupMutationPlannerService.test.ts', 'tests/services/TrustDecisionService.test.ts', '--runInBand']],
+    ['natural setup tests', 'npx', ['jest', 'tests/services/ZavorthNaturalSetupControlPlaneService.test.ts', 'tests/services/NaturalChannelSetupTurnService.test.ts', 'tests/services/NaturalSetupMutationPlannerService.test.ts', 'tests/domain/security/application/services/TrustDecisionService.test.ts', '--runInBand']],
     ['natural setup json', 'npx', ['tsx', 'scripts/zavorth-natural-setup.ts', '--json']],
   ],
   '14': [
-    ['trust plane policy os tests', 'npx', ['jest', 'tests/services/ZavorthTrustPlaneActionService.test.ts', 'tests/services/ZavorthTrustPlaneService.test.ts', 'tests/services/TrustPlanePolicyLedgerService.test.ts', '--runInBand']],
+    ['trust plane policy os tests', 'npx', ['jest', 'tests/domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.test.ts', 'tests/services/ZavorthTrustPlaneService.test.ts', 'tests/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.test.ts', '--runInBand']],
     ['trust plane json', 'npx', ['tsx', 'scripts/zavorth-trust-plane.ts', '--json']],
   ],
   '15': [
@@ -29,7 +29,7 @@ const gateChecks = {
     ['eval json', 'npx', ['tsx', 'scripts/zavorth-evals.ts', '--json']],
   ],
   '17': [
-    ['automation tests', 'npx', ['jest', 'tests/services/ZavorthAutomationActionService.test.ts', 'tests/services/ZavorthAutomationControlPlaneService.test.ts', 'tests/services/ZavorthAutomationIntentService.test.ts', 'tests/services/SchedulerService.test.ts', '--runInBand']],
+    ['automation tests', 'npx', ['jest', 'tests/domain/execution/infrastructure/action/ZavorthAutomationActionService.test.ts', 'tests/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.test.ts', 'tests/domain/execution/application/services/action/ZavorthAutomationIntentService.test.ts', 'tests/domain/execution/application/services/SchedulerService.test.ts', '--runInBand']],
     ['automations json', 'npx', ['tsx', 'scripts/zavorth-automations.ts', '--json']],
   ],
 };

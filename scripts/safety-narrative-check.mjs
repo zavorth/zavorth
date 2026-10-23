@@ -12,7 +12,7 @@ const rules = [
     label: 'Safety Narrative files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/SafetyNarrativeService.ts',
+      'src/domain/execution/infrastructure/agent/SafetyNarrativeService.ts',
       'src/presentation/cli//ZavorthCliSafetyNarrativeRenderer.ts',
       'tests/runtime/agent/SafetyNarrativeService.test.ts',
       'tests/runtime/agent/AgentRunServiceSafetyNarrative.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'safety-narrative-contract',
     label: 'Safety Narrative contract explains blocks',
     target: 'Narrative provides reasons, alternatives, redaction and non-bypass policy',
-    files: ['src/runtime/agent/SafetyNarrativeService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/SafetyNarrativeService.ts'],
     needles: [
       'SAFETY_NARRATIVE_CONTRACT_VERSION',
       '2026-05-03.safety-narrative',
@@ -43,7 +43,7 @@ const rules = [
     target: 'Approval, preview and block paths attach safetyNarrative to run metadata',
     files: [
       'src/runtime/agent/AgentRunService.ts',
-      'src/runtime/agent/SafetyNarrativeService.ts',
+      'src/domain/execution/infrastructure/agent/SafetyNarrativeService.ts',
       'src/runtime/agent/index.ts',
     ],
     needles: [

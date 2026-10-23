@@ -48,7 +48,7 @@ function ruleMarkers() {
     ['src/services/ZavorthOperationalRolloutEvalService.ts', ['operational-rollout-eval', 'ZavorthCrossSurfaceRuntimeProjectionService', 'defaultScenarios', 'telegram-not-privileged']],
     ['scripts/zavorth-operational-rollout-eval.ts', ['--scenario', '--project', '--strict', '--no-defaults']],
     ['src/sdk/contracts.ts', ['ZavorthOperationalRolloutEvalContract']],
-    ['src/sdk/index.ts', ['ZavorthOperationalRolloutEvalService']],
+    ['src/sdk/public.ts', ['ZavorthOperationalRolloutEvalService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

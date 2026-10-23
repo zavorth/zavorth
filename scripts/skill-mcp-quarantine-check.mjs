@@ -12,7 +12,7 @@ const rules = [
     label: 'Skill MCP Quarantine files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/SkillMcpQuarantineService.ts',
+      'src/domain/execution/infrastructure/agent/SkillMcpQuarantineService.ts',
       'src/presentation/cli//ZavorthCliSkillMcpQuarantineRenderer.ts',
       'tests/runtime/agent/SkillMcpQuarantineService.test.ts',
       'tests/runtime/agent/AgentRunServiceSkillMcpQuarantine.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'skill-mcp-quarantine-contract',
     label: 'Skill/MCP Quarantine contract explains trust',
     target: 'Quarantine snapshot includes trust state, origin, risk and promotion actions',
-    files: ['src/runtime/agent/SkillMcpQuarantineService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/SkillMcpQuarantineService.ts'],
     needles: [
       'SKILL_MCP_QUARANTINE_CONTRACT_VERSION',
       '2026-05-03.skill-mcp-quarantine',

@@ -145,10 +145,6 @@
       "script": "scripts/capability-suite-operator-check.mjs",
       "description": "QA verification for capability suite operator"
     },
-    "capability-suite-product": {
-      "script": "scripts/capability-suite-product-check.mjs",
-      "description": "QA verification for capability suite product"
-    },
     "capability-suite-release": {
       "script": "scripts/capability-suite-release-check.mjs",
       "description": "QA verification for capability suite release"
@@ -253,10 +249,6 @@
       "script": "scripts/integration-showcase-partner-surface-check.mjs",
       "description": "QA verification for integration showcase partner surface"
     },
-    "intelligence-fabric": {
-      "script": "scripts/intelligence-fabric-check.mjs",
-      "description": "QA verification for intelligence fabric"
-    },
     "launch-ready": {
       "script": "scripts/launch-ready-check.mjs",
       "description": "QA verification for launch ready"
@@ -264,10 +256,6 @@
     "learned-knowledge-golden-path": {
       "script": "scripts/learned-knowledge-golden-path-check.mjs",
       "description": "QA verification for learned knowledge golden path"
-    },
-    "legacy-containment": {
-      "script": "scripts/legacy-containment-check.mjs",
-      "description": "QA verification for legacy containment"
     },
     "live-readiness-certification": {
       "script": "scripts/live-readiness-certification-check.mjs",
@@ -333,10 +321,6 @@
       "script": "scripts/plugin-os-check.mjs",
       "description": "QA verification for plugin os"
     },
-    "practical-agency": {
-      "script": "scripts/practical-agency-check.mjs",
-      "description": "QA verification for practical agency"
-    },
     "pre-canary-go-no-go-alignment": {
       "script": "scripts/pre-canary-go-no-go-alignment-check.mjs",
       "description": "QA verification for pre canary go no go alignment"
@@ -349,10 +333,6 @@
       "script": "scripts/product-entry-runtime-check.mjs",
       "description": "QA verification for product entry runtime"
     },
-    "product-next": {
-      "script": "scripts/product-next-check.mjs",
-      "description": "QA verification for product next"
-    },
     "productization-contract": {
       "script": "scripts/productization-contract-check.mjs",
       "description": "QA verification for productization contract"
@@ -361,17 +341,9 @@
       "script": "scripts/productization-evidence-check.mjs",
       "description": "QA verification for productization evidence"
     },
-    "provider-arena": {
-      "script": "scripts/provider-arena-check.mjs",
-      "description": "QA verification for provider arena"
-    },
     "provider-channel-smoke-proof": {
       "script": "scripts/provider-channel-smoke-proof-check.mjs",
       "description": "QA verification for provider channel smoke proof"
-    },
-    "provider-core-closure": {
-      "script": "scripts/provider-core-closure-check.mjs",
-      "description": "QA verification for provider core closure"
     },
     "provider-long-tail-activation": {
       "script": "scripts/provider-long-tail-activation-check.mjs",
@@ -380,10 +352,6 @@
     "provider-mesh": {
       "script": "scripts/provider-mesh-check.mjs",
       "description": "QA verification for provider mesh"
-    },
-    "provider-mesh-convergence": {
-      "script": "scripts/provider-mesh-convergence-check.mjs",
-      "description": "QA verification for provider mesh convergence"
     },
     "provider-mesh-readiness": {
       "script": "scripts/provider-mesh-readiness-check.mjs",
@@ -478,11 +446,11 @@
       "description": "QA verification for sales pack productization"
     },
     "satellite-app-consistency": {
-      "script": "scripts/satellite-app-consistency-check.mjs",
+      "script": "scripts/web-remote-app-consistency-check.mjs",
       "description": "QA verification for satellite app consistency"
     },
     "satellite-device-live-plane": {
-      "script": "scripts/satellite-device-live-plane-check.mjs",
+      "script": "scripts/web-remote-device-live-plane-check.mjs",
       "description": "QA verification for satellite device live plane"
     },
     "secret-guard": {
@@ -492,10 +460,6 @@
     "security-ci": {
       "script": "scripts/security-ci-check.mjs",
       "description": "QA verification for security ci"
-    },
-    "selfing-dashboard": {
-      "script": "scripts/selfing-dashboard-check.mjs",
-      "description": "QA verification for selfing dashboard"
     },
     "semantic-channel-mesh-certification": {
       "script": "scripts/semantic-channel-mesh-certification-check.mjs",
@@ -610,7 +574,7 @@
       "description": "QA verification for zavorth approval action cards ux"
     },
     "zavorth-apps-satellite-nodes": {
-      "script": "scripts/zavorth-apps-satellite-nodes-check.mjs",
+      "script": "scripts/zavorth-apps-web-remote-nodes-check.mjs",
       "description": "QA verification for zavorth apps satellite nodes"
     },
     "zavorth-auth-storage": {
@@ -742,7 +706,7 @@
       "description": "QA verification for zavorth control advanced interaction"
     },
     "zavorth-control-cockpit-memory-e2e": {
-      "script": "scripts/zavorth-control-cockpit-memory-e2e-check.mjs",
+      "script": "scripts/zavorth-control-memory-e2e-check.mjs",
       "description": "QA verification for zavorth control cockpit memory e2e"
     },
     "zavorth-control-consolidated-e2e": {
@@ -758,7 +722,7 @@
       "description": "QA verification for zavorth control final product polish"
     },
     "zavorth-control-provider-cockpit": {
-      "script": "scripts/zavorth-control-provider-cockpit-check.mjs",
+      "script": "scripts/zavorth-control-provider-check.mjs",
       "description": "QA verification for zavorth control provider cockpit"
     },
     "zavorth-control-responsive-visual-qa": {
@@ -801,17 +765,9 @@
       "script": "scripts/zavorth-dashboard-design-system-check.mjs",
       "description": "QA verification for zavorth dashboard design system"
     },
-    "zavorth-dashboard-final-product-polish": {
-      "script": "scripts/zavorth-dashboard-final-product-polish-check.mjs",
-      "description": "QA verification for zavorth dashboard final product polish"
-    },
     "zavorth-dashboard-provider-cockpit": {
-      "script": "scripts/zavorth-dashboard-provider-cockpit-check.mjs",
+      "script": "scripts/zavorth-dashboard-provider-check.mjs",
       "description": "QA verification for zavorth dashboard provider cockpit"
-    },
-    "zavorth-dashboard-responsive-visual-qa": {
-      "script": "scripts/zavorth-dashboard-responsive-visual-qa-check.mjs",
-      "description": "QA verification for zavorth dashboard responsive visual qa"
     },
     "zavorth-dashboard-visual-approval-pack": {
       "script": "scripts/zavorth-dashboard-visual-approval-pack-check.mjs",
@@ -828,10 +784,6 @@
     "zavorth-delegated-worker-bridge": {
       "script": "scripts/zavorth-delegated-worker-bridge-check.mjs",
       "description": "QA verification for zavorth delegated worker bridge"
-    },
-    "zavorth-desktop-setup": {
-      "script": "scripts/zavorth-desktop-setup-check.mjs",
-      "description": "QA verification for zavorth desktop setup"
     },
     "zavorth-do-it-with-me": {
       "script": "scripts/zavorth-do-it-with-me-check.mjs",
@@ -1129,10 +1081,6 @@
       "script": "scripts/zavorth-provider-capability-matrix-check.mjs",
       "description": "QA verification for zavorth provider capability matrix"
     },
-    "zavorth-provider-cockpit-visual": {
-      "script": "scripts/zavorth-provider-cockpit-visual-check.mjs",
-      "description": "QA verification for zavorth provider cockpit visual"
-    },
     "zavorth-provider-dashboard-ux": {
       "script": "scripts/zavorth-provider-dashboard-ux-check.mjs",
       "description": "QA verification for zavorth provider dashboard ux"
@@ -1190,7 +1138,7 @@
       "description": "QA verification for zavorth sandbox lifecycle"
     },
     "zavorth-satellite-approval-companion": {
-      "script": "scripts/zavorth-satellite-approval-companion-check.mjs",
+      "script": "scripts/zavorth-web-remote-approval-companion-check.mjs",
       "description": "QA verification for zavorth satellite approval companion"
     },
     "zavorth-scheduled-task-daily-ops-readiness": {
@@ -1261,10 +1209,6 @@
       "script": "scripts/zavorth-skill-ecosystem-pack-check.mjs",
       "description": "QA verification for zavorth skill ecosystem pack"
     },
-    "zavorth-skill-expansion-pack": {
-      "script": "scripts/zavorth-skill-expansion-pack-check.mjs",
-      "description": "QA verification for zavorth skill expansion pack"
-    },
     "zavorth-smart-commands": {
       "script": "scripts/zavorth-smart-commands-check.mjs",
       "description": "QA verification for zavorth smart commands"
@@ -1293,10 +1237,6 @@
       "script": "scripts/zavorth-tool-orchestration-verification-check.mjs",
       "description": "QA verification for zavorth tool orchestration verification"
     },
-    "zavorth-transaction-activation-review": {
-      "script": "scripts/zavorth-transaction-activation-review-check.mjs",
-      "description": "QA verification for zavorth transaction activation review"
-    },
     "zavorth-transaction-approval-gate": {
       "script": "scripts/zavorth-transaction-approval-gate-check.mjs",
       "description": "QA verification for zavorth transaction approval gate"
@@ -1309,33 +1249,13 @@
       "script": "scripts/zavorth-transaction-connector-registry-check.mjs",
       "description": "QA verification for zavorth transaction connector registry"
     },
-    "zavorth-transaction-controlled-executor": {
-      "script": "scripts/zavorth-transaction-controlled-executor-check.mjs",
-      "description": "QA verification for zavorth transaction controlled executor"
-    },
     "zavorth-transaction-credential-vault": {
       "script": "scripts/zavorth-transaction-credential-vault-check.mjs",
       "description": "QA verification for zavorth transaction credential vault"
     },
-    "zavorth-transaction-dashboard": {
-      "script": "scripts/zavorth-transaction-dashboard-check.mjs",
-      "description": "QA verification for zavorth transaction dashboard"
-    },
     "zavorth-transaction-intent-model": {
       "script": "scripts/zavorth-transaction-intent-model-check.mjs",
       "description": "QA verification for zavorth transaction intent model"
-    },
-    "zavorth-transaction-live-candidate": {
-      "script": "scripts/zavorth-transaction-live-candidate-check.mjs",
-      "description": "QA verification for zavorth transaction live candidate"
-    },
-    "zavorth-transaction-live-executor-gate": {
-      "script": "scripts/zavorth-transaction-live-executor-gate-check.mjs",
-      "description": "QA verification for zavorth transaction live executor gate"
-    },
-    "zavorth-transaction-micro-rollout": {
-      "script": "scripts/zavorth-transaction-micro-rollout-check.mjs",
-      "description": "QA verification for zavorth transaction micro rollout"
     },
     "zavorth-transaction-preview-engine": {
       "script": "scripts/zavorth-transaction-preview-engine-check.mjs",
@@ -1344,10 +1264,6 @@
     "zavorth-transaction-runtime-gateway": {
       "script": "scripts/zavorth-transaction-runtime-gateway-check.mjs",
       "description": "QA verification for zavorth transaction runtime gateway"
-    },
-    "zavorth-transaction-sandbox-adapter": {
-      "script": "scripts/zavorth-transaction-sandbox-adapter-check.mjs",
-      "description": "QA verification for zavorth transaction sandbox adapter"
     },
     "zavorth-transaction-security-contract": {
       "script": "scripts/zavorth-transaction-security-contract-check.mjs",
@@ -1428,6 +1344,10 @@
     "zavorth-visual-receipts-v2": {
       "script": "scripts/zavorth-visual-receipts-v2-check.mjs",
       "description": "QA verification for zavorth visual receipts v2"
+    },
+    "product-next": {
+      "script": "scripts/product-next-check.mjs",
+      "description": "QA verification for product next"
     }
   }
 }

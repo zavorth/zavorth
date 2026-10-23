@@ -12,7 +12,7 @@ const rules = [
     label: 'Channel mesh8 files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/ReleaseInstallerRollbackPathService.ts',
+      'src/domain/execution/infrastructure/agent/ReleaseInstallerRollbackPathService.ts',
       'src/presentation/cli//ZavorthCliReleaseInstallerRollbackRenderer.ts',
       'tests/runtime/agent/ReleaseInstallerRollbackPathService.test.ts',
       'tests/runtime/agent/AgentRunServiceReleaseInstallerRollbackPath.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'release-path-contract',
     label: 'Release Installer Rollback contract exists',
     target: 'ReleaseInstallerRollbackPathService links Product Entry, Productization Evidence, Public Release Bundle, installer preview and rollback preview',
-    files: ['src/runtime/agent/ReleaseInstallerRollbackPathService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/ReleaseInstallerRollbackPathService.ts'],
     needles: [
       'RELEASE_INSTALLER_ROLLBACK_PATH_CONTRACT_VERSION',
       '2026-05-04.release-rollback',

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-19T08:27:05.174Z",
+  "generatedAt": "2026-10-23T06:10:02.176Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/adapters/codex/index.ts": [
@@ -5659,6 +5659,13 @@
       "ToolSynthesisResult",
       "ToolSynthesisSourceKind",
       "UnstructuredDocSynthesisInput"
+    ],
+    "src/contracts/surface/FailurePresentationContract.ts": [
+      "FAILURE_PRESENTATION_CONTRACT_VERSION",
+      "FailurePresentation",
+      "FailureRecoveryFlag",
+      "PresentationFailureClass",
+      "RECOVERY_FLAG_COMMANDS"
     ],
     "src/contracts/surface/SurfaceAffordanceContract.ts": [
       "RegisterSurfaceProfileInput",

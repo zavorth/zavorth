@@ -43,7 +43,7 @@ const rules = [
     label: 'Agent run uses discovery',
     target: 'Natural language hints feed ToolExposurePolicy and run metadata',
     files: [
-      'src/runtime/agent/AgentRunFactory.ts',
+      'src/domain/execution/infrastructure/agent/AgentRunFactory.ts',
       'src/runtime/agent/AgentRunService.ts',
       'src/runtime/agent/index.ts',
     ],

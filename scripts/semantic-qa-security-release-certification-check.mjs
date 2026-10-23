@@ -4,11 +4,11 @@ import path from 'node:path';
 
 const requiredFiles = [
   'src/contracts/ZavorthSemanticQaSecurityReleaseCertificationContract.ts',
-  'src/services/ZavorthSemanticQaSecurityReleaseCertificationService.ts',
+  'src/domain/governance/infrastructure/release/ZavorthSemanticQaSecurityReleaseCertificationService.ts',
   'scripts/semantic-qa-security-release-certification.ts',
   'scripts/semantic-qa-security-release-certification-check.mjs',
   'src/sdk/semantic-qa-security-release-certification.ts',
-  'tests/services/ZavorthSemanticQaSecurityReleaseCertificationService.test.ts',
+  'tests/domain/governance/infrastructure/release/ZavorthSemanticQaSecurityReleaseCertificationService.test.ts',
   'docs/README.md',
 ];
 
@@ -53,7 +53,7 @@ addCheck(
   'contract includes family, receipt, QA, security, release, workflow, patch and unsafe policy vocabulary',
 );
 
-const service = read('src/services/ZavorthSemanticQaSecurityReleaseCertificationService.ts');
+const service = read('src/domain/governance/infrastructure/release/ZavorthSemanticQaSecurityReleaseCertificationService.ts');
 addCheck(
   'Service certifies guarded Surface controls release semantics',
   [

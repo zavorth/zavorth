@@ -52,7 +52,7 @@ function ruleFilesExist() {
     'src/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.ts',
     'scripts/zavorth-universal-skill-bridge.ts',
     'scripts/zavorth-universal-skill-bridge-check.mjs',
-    'tests/skills/UniversalSkillBridgeRuntimeService.test.ts',
+    'tests/domain/ecosystem/skills/UniversalSkillBridgeRuntimeService.test.ts',
     'package.json',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));

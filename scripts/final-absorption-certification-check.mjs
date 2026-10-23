@@ -19,7 +19,7 @@ const rules = [
       'scripts/final-absorption-certify.ts',
       'docs/README.md',
       'src/sdk/contracts.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'package.json',
     ],
   }),
@@ -102,7 +102,7 @@ const rules = [
     id: 'sdk-exposes-final-absorption-certification',
     label: 'SDK barrels expose final absorption certification',
     target: 'Module SDK contract/root surface includes Worker 7 contract and service',
-    files: ['src/sdk/contracts.ts', 'src/sdk/index.ts'],
+    files: ['src/sdk/contracts.ts', 'src/sdk/public.ts'],
     needles: [
       'FinalAbsorptionCertification',
     ],

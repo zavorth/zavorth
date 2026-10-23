@@ -4,13 +4,13 @@ import { join } from 'node:path';
 const root = process.cwd();
 const requiredFiles = [
   'src/contracts/LiveReadinessCertificationContract.ts',
-  'src/services/LiveReadinessCertificationService.ts',
+  'src/domain/governance/infrastructure/health/LiveReadinessCertificationService.ts',
   'scripts/live-readiness-certify.ts',
   'scripts/live-readiness-certification-check.mjs',
-  'tests/services/LiveReadinessCertificationService.test.ts',
+  'tests/domain/governance/infrastructure/health/LiveReadinessCertificationService.test.ts',
   'docs/README.md',
   'src/sdk/contracts.ts',
-  'src/sdk/index.ts',
+  'src/sdk/public.ts',
   'package.json',
 ];
 
@@ -25,12 +25,12 @@ for (const file of requiredFiles) {
 }
 
 const contract = read('src/contracts/LiveReadinessCertificationContract.ts');
-const service = read('src/services/LiveReadinessCertificationService.ts');
+const service = read('src/domain/governance/infrastructure/health/LiveReadinessCertificationService.ts');
 const script = read('scripts/live-readiness-certify.ts');
-const tests = read('tests/services/LiveReadinessCertificationService.test.ts');
+const tests = read('tests/domain/governance/infrastructure/health/LiveReadinessCertificationService.test.ts');
 const docs = read('docs/README.md');
 const sdkContracts = read('src/sdk/contracts.ts');
-const sdkIndex = read('src/sdk/index.ts');
+const sdkIndex = read('src/sdk/public.ts');
 const pkg = read('package.json');
 
 checks.push(
@@ -51,7 +51,7 @@ checks.push(
     'WebResearchLivePlaneService',
     'FileDocumentDiffLivePlaneService',
     'DiagnosticsQaMigrationLivePlaneService',
-    'SatelliteDeviceLivePlaneService',
+    'WebRemoteDeviceLivePlaneService',
     'MemoryArtifactsRuntimeLiveClosureService',
   ),
   has(service, 'service:summary-counts', 'acceptedSourceModules', 'providerRoutes', 'channelRoutes', 'livePhases: 12'),

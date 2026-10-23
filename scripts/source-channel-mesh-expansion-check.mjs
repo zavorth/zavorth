@@ -14,9 +14,9 @@ const rules = [
     target: 'contract, simulator, secret policy, Slack/WhatsApp packs, expansion service, command, tests and package scripts are present',
     files: [
       'src/contracts/SourceChannelMeshExpansionContract.ts',
-      'src/services/SourceChannelSecretPolicyService.ts',
-      'src/services/SourceChannelSimulatorService.ts',
-      'src/services/SourceChannelMeshExpansionService.ts',
+      'src/domain/channels/infrastructure/security/SourceChannelSecretPolicyService.ts',
+      'src/domain/channels/infrastructure/mesh/SourceChannelSimulatorService.ts',
+      'src/domain/channels/application/mesh/SourceChannelMeshExpansionService.ts',
       'src/adapters/channels/SlackChannelPack.ts',
       'src/adapters/channels/WhatsAppChannelPack.ts',
       'scripts/source-channel-mesh-expansion.ts',
@@ -48,7 +48,7 @@ const rules = [
     id: 'source-channel-simulator',
     label: 'Offline simulator covers channel actions',
     target: 'simulator emits receipts for send, receive, thread, edit, delete, reaction and attachment without live IO',
-    files: ['src/services/SourceChannelSimulatorService.ts'],
+    files: ['src/domain/channels/infrastructure/mesh/SourceChannelSimulatorService.ts'],
     needles: [
       'runScenario',
       'send(',
@@ -82,7 +82,7 @@ const rules = [
     id: 'source-channel-expansion-service',
     label: 'Expansion service certifies optional channel packs',
     target: 'service scans package evidence, builds packs, runs simulator and emits next-phase handoff',
-    files: ['src/services/SourceChannelMeshExpansionService.ts'],
+    files: ['src/domain/channels/application/mesh/SourceChannelMeshExpansionService.ts'],
     needles: [
       'buildSnapshot',
       'buildPack',

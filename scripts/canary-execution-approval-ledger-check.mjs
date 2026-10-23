@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/CanaryExecutionApprovalLedgerContract.ts',
-      'src/services/CanaryExecutionApprovalLedgerService.ts',
-      'tests/services/CanaryExecutionApprovalLedgerService.test.ts',
+      'src/domain/governance/infrastructure/release/CanaryExecutionApprovalLedgerService.ts',
+      'tests/domain/governance/infrastructure/release/CanaryExecutionApprovalLedgerService.test.ts',
       'scripts/canary-execution-approval-ledger.ts',
       'scripts/canary-execution-approval-ledger-check.mjs',
       'docs/README.md',
@@ -45,7 +45,7 @@ const rules = [
     id: 'canary-execution-approval-ledger-service',
     label: 'Service builds approval ledger from canary dry-run plan',
     target: 'Service consumes Intent model9, prepares signature slots/artifacts, links release execution and locks launch/promotion',
-    files: ['src/services/CanaryExecutionApprovalLedgerService.ts'],
+    files: ['src/domain/governance/infrastructure/release/CanaryExecutionApprovalLedgerService.ts'],
     needles: [
       'CanaryExecutionApprovalLedgerService',
       'CanaryPlanDryRunHoldService',
@@ -77,7 +77,7 @@ const rules = [
     id: 'canary-execution-approval-ledger-tests',
     label: 'Tests prove canary execution approval ledger',
     target: 'Tests cover RC identity, ledger state, entry counts, signature slots, no-launch policy, commands and formatted output',
-    files: ['tests/services/CanaryExecutionApprovalLedgerService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/CanaryExecutionApprovalLedgerService.test.ts'],
     needles: [
       'builds an approval ledger from the canary dry-run plan',
       'entries: 14',

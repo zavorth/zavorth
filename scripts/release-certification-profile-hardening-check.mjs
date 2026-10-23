@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/ReleaseCertificationProfileHardeningContract.ts',
-      'src/services/ReleaseCertificationProfileHardeningService.ts',
-      'tests/services/ReleaseCertificationProfileHardeningService.test.ts',
+      'src/domain/governance/infrastructure/release/ReleaseCertificationProfileHardeningService.ts',
+      'tests/domain/governance/infrastructure/release/ReleaseCertificationProfileHardeningService.test.ts',
       'scripts/release-certification-profile-hardening.ts',
       'scripts/release-certification-profile-hardening-check.mjs',
       'docs/README.md',
@@ -43,7 +43,7 @@ const rules = [
     id: 'release-certification-profile-hardening-service',
     label: 'Service certifies all release profiles',
     target: 'Service runs private, release-candidate and public-launch profiles with zero gaps, receipts and no waivers',
-    files: ['src/services/ReleaseCertificationProfileHardeningService.ts'],
+    files: ['src/domain/governance/infrastructure/release/ReleaseCertificationProfileHardeningService.ts'],
     needles: [
       'ReleaseCertificationProfileHardeningService',
       'profilePolicyMatrix',
@@ -73,7 +73,7 @@ const rules = [
     id: 'release-certification-profile-hardening-tests',
     label: 'Tests prove hardened profile certification',
     target: 'Tests cover all three profiles, final receipts, commands and formatted output',
-    files: ['tests/services/ReleaseCertificationProfileHardeningService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/ReleaseCertificationProfileHardeningService.test.ts'],
     needles: [
       'certifies private, release-candidate and public-launch profiles together',
       'profiles: 3',

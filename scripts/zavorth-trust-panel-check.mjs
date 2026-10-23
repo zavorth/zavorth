@@ -8,9 +8,9 @@ const prefix = process.platform === 'win32' ? ['/d', '/s', '/c', 'npx'] : [];
 
 for (const file of [
   'src/contracts/ZavorthTrustPanelContract.ts',
-  'src/services/ZavorthTrustPanelService.ts',
+  'src/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.ts',
   'scripts/zavorth-trust-panel.ts',
-  'tests/services/ZavorthTrustPanelService.test.ts',
+  'tests/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.test.ts',
 ]) {
   if (!existsSync(path.join(root, file))) {
     throw new Error(`missing ${file}`);
@@ -42,7 +42,7 @@ if (!snapshot.buckets.some((bucket) => bucket.id === 'asks_first' && bucket.rule
 
 execFileSync(
   runner,
-  [...prefix, 'jest', '--runTestsByPath', 'tests/services/ZavorthTrustPanelService.test.ts', '--runInBand'],
+  [...prefix, 'jest', '--runTestsByPath', 'tests/domain/governance/infrastructure/attestation/ZavorthTrustPanelService.test.ts', '--runInBand'],
   { cwd: root, stdio: 'inherit' },
 );
 

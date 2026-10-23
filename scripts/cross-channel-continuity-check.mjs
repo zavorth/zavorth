@@ -12,7 +12,7 @@ const rules = [
     label: 'Channel mesh1 files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/CrossChannelContinuityService.ts',
+      'src/domain/execution/infrastructure/agent/CrossChannelContinuityService.ts',
       'src/presentation/cli//ZavorthCliCrossChannelContinuityRenderer.ts',
       'tests/runtime/agent/CrossChannelContinuityService.test.ts',
       'tests/runtime/agent/AgentRunServiceCrossChannelContinuity.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'cross-channel-continuity-contract',
     label: 'Cross-Channel Continuity contract preserves session handoff',
     target: 'CrossChannelContinuitySnapshot includes channels, handoffs, receipts and no-send policy',
-    files: ['src/runtime/agent/CrossChannelContinuityService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/CrossChannelContinuityService.ts'],
     needles: [
       'CROSS_CHANNEL_CONTINUITY_CONTRACT_VERSION',
       '2026-05-03.cross-channel',

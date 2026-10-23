@@ -12,7 +12,7 @@ const rules = [
     label: 'Blueprint completion files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/BlueprintCompletionGateService.ts',
+      'src/domain/execution/infrastructure/agent/BlueprintCompletionGateService.ts',
       'src/presentation/cli//ZavorthCliBlueprintCompletionRenderer.ts',
       'tests/runtime/agent/BlueprintCompletionGateService.test.ts',
       'tests/runtime/agent/AgentRunServiceBlueprintCompletionGate.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'blueprint-completion-contract',
     label: 'Blueprint completion contract exists',
     target: 'Final gate closes pre-canary, rollout, execution, canary promotion and release decision with safeguards',
-    files: ['src/runtime/agent/BlueprintCompletionGateService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/BlueprintCompletionGateService.ts'],
     needles: [
       'BLUEPRINT_COMPLETION_GATE_CONTRACT_VERSION',
       '2026-05-04.blueprint-complete',

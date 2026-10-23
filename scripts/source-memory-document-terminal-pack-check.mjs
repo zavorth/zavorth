@@ -20,7 +20,7 @@ const rules = [
       'src/services/SourceDocumentExtractionService.ts',
       'src/services/SourceSearchFetchService.ts',
       'src/services/ShellSafetyClassifier.ts',
-      'src/services/GovernedTerminalRuntime.ts',
+      'src/domain/surface/infrastructure/terminal/GovernedTerminalRuntime.ts',
       'src/services/SourceMemoryDocumentTerminalPackService.ts',
       'scripts/source-memory-document-terminal-pack.ts',
       'tests/services/SourceMemoryDocumentTerminalPackService.test.ts',
@@ -96,7 +96,7 @@ const rules = [
     files: [
       'src/services/SourceSearchFetchService.ts',
       'src/services/ShellSafetyClassifier.ts',
-      'src/services/GovernedTerminalRuntime.ts',
+      'src/domain/surface/infrastructure/terminal/GovernedTerminalRuntime.ts',
       'src/services/SourceMemoryDocumentTerminalPackService.ts',
     ],
     needles: [

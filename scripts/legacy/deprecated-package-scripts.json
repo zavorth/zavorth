@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "createdAt": "2026-08-22T23:21:01.051Z",
   "reason": "Wave 1 script consolidation. Each entry had zero references across CI workflows, git hooks, docs, scripts, bin, src and tests at consolidation time. Restore any entry proven necessary after one release cycle, then delete it from this manifest.",
-  "removedCount": 383,
+  "removedCount": 382,
   "scripts": {
     "learning-loop:smoke": "npx tsx scripts/live-learning-loop-smoke.ts",
     "learning-loop:test": "npx jest tests/services/ExperienceSkillLearningLoopService.test.ts --no-coverage --forceExit",

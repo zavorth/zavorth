@@ -67,7 +67,7 @@ const rules = [
       'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlOverviewSector.tsx',
       'src/domain/surface/presentation/web-app/WebAppRuntimeInteractionRouteService.ts',
       'tests/ai-gateway/zavorthControl/ZavorthControlRunObservatory.test.ts',
-      'tests/services/WebAppRuntimeInteractionRouteService.test.ts',
+      'tests/domain/surface/presentation/web-app/WebAppRuntimeInteractionRouteService.test.ts',
     ],
     needles: [
       'ZavorthControlRunObservatoryReceipt',

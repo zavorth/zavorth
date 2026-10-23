@@ -25,7 +25,7 @@ const rules = [
       'scripts/file-document-diff-live-plane-check.mjs',
       'docs/README.md',
       'src/sdk/contracts.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'package.json',
     ],
   }),
@@ -136,7 +136,7 @@ const rules = [
     id: 'file-document-diff-live-readiness',
     label: 'Live readiness promotes Certification matrix runtime families',
     target: 'file.transfer, document.extract and artifact.diff point at Certification matrix live activation',
-    files: ['src/services/LiveReadinessService.ts'],
+    files: ['src/domain/governance/infrastructure/health/LiveReadinessService.ts'],
     needles: [
       'file.transfer',
       'document.extract',
@@ -193,7 +193,7 @@ const rules = [
     id: 'file-document-diff-live-sdk-service',
     label: 'SDK exposes Certification matrix services',
     target: 'Certification matrix services can be imported from SDK index',
-    files: ['src/sdk/index.ts'],
+    files: ['src/sdk/public.ts'],
     needles: [
       'FileDocumentDiffLivePlaneService',
       'ArtifactDiffService',

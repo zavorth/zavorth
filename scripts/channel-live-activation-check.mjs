@@ -13,7 +13,7 @@ const rules = [
     target: 'Contract, service, adapters, tests, docs, script, SDK barrels and package scripts are present',
     files: [
       'src/contracts/ChannelLiveActivationContract.ts',
-      'src/services/ChannelLiveActivationService.ts',
+      'src/domain/channels/infrastructure/runtime-access/ChannelLiveActivationService.ts',
       'src/adapters/channels/SignalLiveClient.ts',
       'src/adapters/channels/TeamsGraphBotClient.ts',
       'tests/services/ChannelLiveActivationService.test.ts',
@@ -21,7 +21,7 @@ const rules = [
       'scripts/channel-live-activation-check.mjs',
       'docs/README.md',
       'src/sdk/contracts.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'package.json',
     ],
   }),
@@ -47,7 +47,7 @@ const rules = [
     id: 'channel-live-activation-service',
     label: 'Service closes the six P0 channel activation gates',
     target: 'Service gives every P0 channel config, doctor, inbound/outbound local, real send path and staging live command',
-    files: ['src/services/ChannelLiveActivationService.ts'],
+    files: ['src/domain/channels/infrastructure/runtime-access/ChannelLiveActivationService.ts'],
     needles: [
       'ChannelLiveActivationService',
       'Signal JSON-RPC or signal-cli daemon',
@@ -92,7 +92,7 @@ const rules = [
     id: 'signal-gateway-wiring',
     label: 'Signal gateway uses live adapter before fallback',
     target: 'Signal calls the live adapter when configured and keeps outbox as fallback only',
-    files: ['src/gateways/SignalGateway.ts'],
+    files: ['src/domain/channels/infrastructure/transports/signal/SignalGateway.ts'],
     needles: [
       'SignalLiveClient',
       'sendOrFallback',
@@ -105,7 +105,7 @@ const rules = [
     id: 'teams-gateway-wiring',
     label: 'Teams gateway uses live adapter before fallback',
     target: 'Teams calls the live adapter when configured and keeps outbox as fallback only',
-    files: ['src/gateways/TeamsGateway.ts'],
+    files: ['src/domain/channels/infrastructure/transports/teams/TeamsGateway.ts'],
     needles: [
       'TeamsGraphBotClient',
       'sendOrFallback',
@@ -144,7 +144,7 @@ const rules = [
     id: 'channel-live-activation-sdk',
     label: 'SDK exposes Preview engine service and contract',
     target: 'Preview engine can be imported from SDK barrels',
-    files: ['src/sdk/contracts.ts', 'src/sdk/index.ts'],
+    files: ['src/sdk/contracts.ts', 'src/sdk/public.ts'],
     needles: [
       'ChannelLiveActivation',
     ],

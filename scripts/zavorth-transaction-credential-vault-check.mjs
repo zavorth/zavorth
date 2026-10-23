@@ -14,11 +14,11 @@ const env = {
 
 const requiredFiles = [
   'src/contracts/ZavorthTransactionCredentialContract.ts',
-  'src/services/ZavorthTransactionCredentialRefService.ts',
+  'src/domain/governance/application/services/ZavorthTransactionCredentialRefService.ts',
   'scripts/zavorth-transaction-credential.ts',
   'docs/README.md',
   'tests/contracts/ZavorthTransactionCredentialContract.test.ts',
-  'tests/services/ZavorthTransactionCredentialRefService.test.ts',
+  'tests/domain/governance/ZavorthTransactionCredentialRefService.test.ts',
 ];
 
 const requiredPackageScripts = [
@@ -47,8 +47,8 @@ try {
   }
 
   const contractText = readFileSync(join(root, 'src/contracts/ZavorthTransactionCredentialContract.ts'), 'utf8');
-  const credentialText = readFileSync(join(root, 'src/services/ZavorthTransactionCredentialRefService.ts'), 'utf8');
-  const connectorText = readFileSync(join(root, 'src/services/ZavorthTransactionConnectorRegistryService.ts'), 'utf8');
+  const credentialText = readFileSync(join(root, 'src/domain/governance/application/services/ZavorthTransactionCredentialRefService.ts'), 'utf8');
+  const connectorText = readFileSync(join(root, 'src/domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.ts'), 'utf8');
   for (const marker of [
     'zavorth-transaction-credential/gate-5',
     'rawSecretStored: false',

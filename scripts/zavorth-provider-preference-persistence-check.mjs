@@ -7,7 +7,7 @@ const requiredFiles = [
   'src/contracts/ZavorthProviderPreferencePersistenceContract.ts',
   'src/services/ZavorthProviderPreferencePersistenceService.ts',
   'scripts/zavorth-provider-preference-persistence.ts',
-  'tests/services/ZavorthProviderPreferencePersistenceService.test.ts',
+  'tests/domain/providers/application/services/ZavorthProviderPreferencePersistenceService.test.ts',
 ];
 
 for (const file of requiredFiles) {

@@ -80,7 +80,7 @@ function ruleContainsMarkers() {
       'View receipt',
       'projection-only',
     ]],
-    ['src/presentation/zavorth-control//app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css', [
+    ['src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css', [
       'bcc-control-grid--chat',
       '@media (max-width: 700px)',
       'bcc-dock',

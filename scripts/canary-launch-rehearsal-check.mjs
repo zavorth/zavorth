@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/CanaryLaunchRehearsalContract.ts',
-      'src/services/CanaryLaunchRehearsalService.ts',
-      'tests/services/CanaryLaunchRehearsalService.test.ts',
+      'src/domain/governance/infrastructure/release/CanaryLaunchRehearsalService.ts',
+      'tests/domain/governance/infrastructure/release/CanaryLaunchRehearsalService.test.ts',
       'scripts/canary-launch-rehearsal.ts',
       'scripts/canary-launch-rehearsal-check.mjs',
       'docs/README.md',
@@ -43,7 +43,7 @@ const rules = [
     id: 'canary-launch-rehearsal-service',
     label: 'Service builds canary launch rehearsal from approval ledger',
     target: 'Service consumes Preview engine0, rehearses launch command/rollback/observation, and keeps launch/publish/promotion locked',
-    files: ['src/services/CanaryLaunchRehearsalService.ts'],
+    files: ['src/domain/governance/infrastructure/release/CanaryLaunchRehearsalService.ts'],
     needles: [
       'CanaryLaunchRehearsalService',
       'CanaryExecutionApprovalLedgerService',
@@ -75,7 +75,7 @@ const rules = [
     id: 'canary-launch-rehearsal-tests',
     label: 'Tests prove canary launch rehearsal',
     target: 'Tests cover RC identity, rehearsal state, step counts, no-launch policy, commands and formatted output',
-    files: ['tests/services/CanaryLaunchRehearsalService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/CanaryLaunchRehearsalService.test.ts'],
     needles: [
       'builds a launch rehearsal from the canary execution approval ledger',
       'steps: 15',

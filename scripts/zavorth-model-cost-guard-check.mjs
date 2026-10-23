@@ -7,7 +7,7 @@ const runner = process.platform === 'win32' ? 'cmd.exe' : 'npx';
 const prefix = process.platform === 'win32' ? ['/d', '/s', '/c', 'npx'] : [];
 
 for (const file of [
-  'src/contracts/ZavorthModelCostGuardContract.ts',
+  'src/contracts/native/ZavorthModelCostGuardContract.ts',
   'src/services/ZavorthModelCostGuardService.ts',
   'scripts/zavorth-model-cost-guard.ts',
   'tests/services/ZavorthModelCostGuardService.test.ts',

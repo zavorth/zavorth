@@ -38,10 +38,10 @@ if (failed.length) {
 function filesExist() {
   const files = [
     'src/contracts/ZavorthTerminalBackendsContract.ts',
-    'src/services/ZavorthTerminalBackendsService.ts',
+    'src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.ts',
     'scripts/zavorth-execution-backends.ts',
     'scripts/zavorth-terminal-backends-check.mjs',
-    'tests/services/ZavorthTerminalBackendsService.test.ts',
+    'tests/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.test.ts',
     'docs/terminal-backends.md',
   ];
   const missing = files.filter((file) => !existsSync(join(root, file)));
@@ -57,7 +57,7 @@ function markersPresent() {
       'cloudBackendsRequireExplicitConfiguration',
       'stdoutStderrRedacted',
     ]],
-    ['src/services/ZavorthTerminalBackendsService.ts', [
+    ['src/domain/surface/infrastructure/terminal/ZavorthTerminalBackendsService.ts', [
       'ZAVORTH_TERMINAL_BACKENDS_ALLOW_LIVE',
       'Docker container',
       'SSH remote shell',

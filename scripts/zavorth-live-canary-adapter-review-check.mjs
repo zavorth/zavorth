@@ -49,7 +49,7 @@ function ruleMarkers() {
     ['src/services/ZavorthLiveCanaryExecutionAdapterReviewService.ts', ['live-canary-execution-adapter-review', 'ZavorthUxRolloutEvidenceCanaryService', 'executionEnabled: false', 'rollback-boundary']],
     ['scripts/zavorth-live-canary-adapter-review.ts', ['--adapter', '--evidence', '--approval', '--owner-confirmed']],
     ['src/sdk/contracts.ts', ['ZavorthLiveCanaryExecutionAdapterReviewContract']],
-    ['src/sdk/index.ts', ['ZavorthLiveCanaryExecutionAdapterReviewService']],
+    ['src/sdk/public.ts', ['ZavorthLiveCanaryExecutionAdapterReviewService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

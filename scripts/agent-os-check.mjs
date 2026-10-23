@@ -15,7 +15,7 @@ const rules = [
   filesExist('agent-os-files', [
     'src/contracts/AgentOsContract.ts',
     'src/services/ProjectDigitalTwinService.ts',
-    'src/services/TransactionalExecutionService.ts',
+    'src/domain/governance/infrastructure/transaction/TransactionalExecutionService.ts',
     'src/services/AgentOsRollbackManagerService.ts',
     'src/services/ImpactSimulatorService.ts',
     'src/services/FutureComparatorService.ts',
@@ -44,7 +44,7 @@ const rules = [
   ]),
   containsAll('agent-os-services-security', [
     'src/services/ProjectDigitalTwinService.ts',
-    'src/services/TransactionalExecutionService.ts',
+    'src/domain/governance/infrastructure/transaction/TransactionalExecutionService.ts',
     'src/services/AgentOsRollbackManagerService.ts',
     'src/services/ImpactSimulatorService.ts',
     'src/services/PermissionBrokerService.ts',

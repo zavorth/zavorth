@@ -15,7 +15,7 @@ const rules = [
       'src/contracts/ZavorthQaSecurityReleaseCertificationContract.ts',
       'src/services/ZavorthQaScenarioImporterService.ts',
       'src/services/ZavorthSecurityCertificationCheckService.ts',
-      'src/services/ZavorthReleaseAcceptanceCheckService.ts',
+      'src/domain/governance/infrastructure/release/ZavorthReleaseAcceptanceCheckService.ts',
       'src/services/ZavorthWorkflowSemanticCheckService.ts',
       'src/services/ZavorthPatchRiskLedgerService.ts',
       'src/services/ZavorthQaSecurityReleaseCertificationPackService.ts',
@@ -51,7 +51,7 @@ const rules = [
     files: [
       'src/services/ZavorthQaScenarioImporterService.ts',
       'src/services/ZavorthSecurityCertificationCheckService.ts',
-      'src/services/ZavorthReleaseAcceptanceCheckService.ts',
+      'src/domain/governance/infrastructure/release/ZavorthReleaseAcceptanceCheckService.ts',
       'src/services/ZavorthWorkflowSemanticCheckService.ts',
       'src/services/ZavorthPatchRiskLedgerService.ts',
       'src/services/ZavorthQaSecurityReleaseCertificationPackService.ts',

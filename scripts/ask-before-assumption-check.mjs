@@ -12,7 +12,7 @@ const rules = [
     label: 'Channel mesh2 files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/AskBeforeAssumptionPolicyService.ts',
+      'src/domain/execution/infrastructure/agent/AskBeforeAssumptionPolicyService.ts',
       'src/presentation/cli//ZavorthCliAskBeforeAssumptionPolicyRenderer.ts',
       'tests/runtime/agent/AskBeforeAssumptionPolicyService.test.ts',
       'tests/runtime/agent/AgentRunServiceAskBeforeAssumptionPolicy.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'ask-before-assumption-contract',
     label: 'Ask Before Assumption contract blocks unsafe assumptions',
     target: 'AskBeforeAssumptionPolicySnapshot includes assumptions, questions, receipts and no-mutation policy',
-    files: ['src/runtime/agent/AskBeforeAssumptionPolicyService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/AskBeforeAssumptionPolicyService.ts'],
     needles: [
       'ASK_BEFORE_ASSUMPTION_POLICY_CONTRACT_VERSION',
       '2026-05-03.track-42',

@@ -50,7 +50,7 @@ function ruleMarkers() {
     ['src/services/ZavorthScheduledTaskLiveTickCertificationService.ts', ['scheduled-task-live-tick-certification', 'ZavorthScheduledTaskOperationalGuardService', 'ZavorthScheduledTaskExecutionGatewayRuntimeService', 'noDirectDispatcherBypass']],
     ['scripts/zavorth-scheduled-task-live-tick-certification.ts', ['--task=', '--dry-run', 'ZavorthScheduledTaskLiveTickCertificationService']],
     ['src/sdk/contracts.ts', ['ZavorthScheduledTaskLiveTickCertificationContract']],
-    ['src/sdk/index.ts', ['ZavorthScheduledTaskLiveTickCertificationService']],
+    ['src/sdk/public.ts', ['ZavorthScheduledTaskLiveTickCertificationService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

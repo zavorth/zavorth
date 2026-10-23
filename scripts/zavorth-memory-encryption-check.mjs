@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
-import path from 'node:path';
+import path from 'node:path';
 import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
@@ -18,8 +18,7 @@ const rules = [
       'src/presentation/cli//ZavorthMemoryEncryptionCommand.ts',
       'src/services/DashboardCoreRouteService.ts',
       'src/ai-gateway/app/api/experience/memory/encryption/route.ts',
-      'apps/zavorth-desktop/src/apiClient.ts',
-      'apps/zavorth-desktop/src/App.tsx',
+      'apps/zavorth-setup/src/App.tsx',
       'scripts/zavorth-memory-encryption.ts',
       'tests/services/ZavorthMemoryEncryptionStatusService.test.ts',
       'docs/memory-encryption.md',
@@ -60,7 +59,7 @@ const rules = [
     id: 'memory-encryption-desktop-contract',
     label: 'Desktop projects memory protection honestly',
     target: 'desktop can display status and run explicit preview/apply actions',
-    files: ['apps/zavorth-desktop/src/apiClient.ts', 'apps/zavorth-desktop/src/App.tsx'],
+    files: ['apps/zavorth-setup/src/App.tsx'],
     needles: [
       'MemoryEncryptionStatus',
       'loadMemoryEncryptionStatus',

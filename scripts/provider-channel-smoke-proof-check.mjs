@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, docs and package scripts are present',
     files: [
       'src/contracts/ProviderChannelSmokeProofContract.ts',
-      'src/services/ProviderChannelSmokeProofService.ts',
-      'tests/services/ProviderChannelSmokeProofService.test.ts',
+      'src/domain/providers/application/services/ProviderChannelSmokeProofService.ts',
+      'tests/domain/providers/application/services/ProviderChannelSmokeProofService.test.ts',
       'scripts/provider-channel-smoke-proof-check.mjs',
       'docs/README.md',
       'package.json',
@@ -42,7 +42,7 @@ const rules = [
     id: 'provider-channel-smoke-service',
     label: 'Service builds deterministic provider/channel smoke receipts',
     target: 'Service consumes Provider Mesh and Channel Mesh consistency, emits provider/channel proofs, blocks unsupported entries and avoids live IO',
-    files: ['src/services/ProviderChannelSmokeProofService.ts'],
+    files: ['src/domain/providers/application/services/ProviderChannelSmokeProofService.ts'],
     needles: [
       'ProviderChannelSmokeProofService',
       'ProviderMeshReadinessService',
@@ -61,7 +61,7 @@ const rules = [
     id: 'provider-channel-smoke-tests',
     label: 'Tests prove provider/channel smoke behavior',
     target: 'Tests cover full tracked inventories, provider strategies, channel strategies, blocked receipts and no secret values',
-    files: ['tests/services/ProviderChannelSmokeProofService.test.ts'],
+    files: ['tests/domain/providers/application/services/ProviderChannelSmokeProofService.test.ts'],
     needles: [
       'closes provider and channel local/live smoke proof for the tracked inventories',
       'first-class, generic and local providers',
@@ -103,7 +103,7 @@ const rules = [
     id: 'sdk-contracts-exposes-smoke-proof',
     label: 'SDK contracts barrel exposes smoke proof contract',
     target: 'Module SDK contract surface includes Worker 5 public contract',
-    files: ['src/sdk/contracts.ts', 'src/sdk/index.ts'],
+    files: ['src/sdk/contracts.ts', 'src/sdk/public.ts'],
     needles: [
       'ProviderChannelSmokeProof',
     ],

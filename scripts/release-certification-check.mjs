@@ -14,7 +14,7 @@ const rules = [
     files: [
       'src/contracts/ReleaseCertificationContract.ts',
       'src/domain/governance/infrastructure/release/ReleaseCertificationService.ts',
-      'tests/services/ReleaseCertificationService.test.ts',
+      'tests/domain/governance/infrastructure/release/ReleaseCertificationService.test.ts',
       'scripts/release-certification-check.mjs',
       'scripts/release-certify.ts',
       'docs/README.md',
@@ -79,7 +79,7 @@ const rules = [
     id: 'release-certification-tests',
     label: 'Tests prove certification behavior',
     target: 'Tests cover certified private absorption, obsolete waivers, release-candidate profile and text formatting',
-    files: ['tests/services/ReleaseCertificationService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/ReleaseCertificationService.test.ts'],
     needles: [
       'builds certified private absorption certification after remaining runtime decisions',
       'ignores obsolete explicit waivers when the P0 gate already passes',

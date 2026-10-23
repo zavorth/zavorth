@@ -20,7 +20,7 @@ const rules = [
       'scripts/speech-voice-live-plane-check.mjs',
       'docs/README.md',
       'src/sdk/contracts.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'package.json',
     ],
   }),
@@ -70,7 +70,7 @@ const rules = [
     id: 'voice-session-service-live-path',
     label: 'Voice session runtime executes push-to-talk',
     target: 'VoiceSessionService exposes artifact-backed push-to-talk lifecycle',
-    files: ['src/services/VoiceSessionService.ts'],
+    files: ['src/domain/surface/infrastructure/adapters/voice/VoiceSessionService.ts'],
     needles: [
       'runPushToTalk',
     ],
@@ -120,7 +120,7 @@ const rules = [
     id: 'speech-voice-live-sdk',
     label: 'SDK exposes Surface controls contract and service',
     target: 'Surface controls can be imported from SDK barrels',
-    files: ['src/sdk/contracts.ts', 'src/sdk/index.ts'],
+    files: ['src/sdk/contracts.ts', 'src/sdk/public.ts'],
     needles: [
       'SpeechVoiceLivePlane',
     ],

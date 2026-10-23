@@ -52,7 +52,7 @@ function ruleFilesExist() {
     'scripts/zavorth-universal-skill-bridge-activation-check.mjs',
     'tests/services/UniversalSkillBridgeActivationService.test.ts',
     'src/domain/surface/presentation/shared-surface/SharedSurfaceEcosystemCommandPack.ts',
-    'src/telegram/controllers/TelegramSkillCatalogController.ts',
+    'src/domain/channels/infrastructure/transports/telegram/controllers/TelegramSkillCatalogController.ts',
     'package.json',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));
@@ -84,7 +84,7 @@ function ruleContainsMarkers() {
       'handleSkillBridgeActivation',
       "lower.startsWith('run ')",
     ]],
-    ['src/telegram/controllers/TelegramSkillCatalogController.ts', [
+    ['src/domain/channels/infrastructure/transports/telegram/controllers/TelegramSkillCatalogController.ts', [
       'skillBridgeActivationService',
       'telegram-skill-bridge-activation',
     ]],

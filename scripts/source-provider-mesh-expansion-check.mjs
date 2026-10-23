@@ -81,7 +81,7 @@ const rules = [
     target: 'ProviderFactory and LlmRuntimeService know explicit Anthropic, Vertex, Bedrock, Google GenAI and local routes',
     files: [
       'src/providers/ProviderFactory.ts',
-      'src/services/llm/LlmRuntimeService.ts',
+      'src/domain/providers/infrastructure/llm/LlmRuntimeService.ts',
       'tests/services/SourceProviderMeshExpansionService.test.ts',
     ],
     needles: [

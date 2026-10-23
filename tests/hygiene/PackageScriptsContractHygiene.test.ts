@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const root = path.resolve(__dirname, '../../');
 const SCRIPT_REFERENCE_PATTERN = /\b(?:npm|pnpm|yarn|bun)\s+run\s+([a-zA-Z0-9][a-zA-Z0-9:_-]*)/g;
-const CANONICAL_GATES = ['check', 'typecheck', 'build', 'dev', 'test', 'lint'];
+const CANONICAL_GATES = ['typecheck', 'build', 'dev', 'test', 'lint', 'gate'];
 
 const AUTOMATION_TARGETS = [
   '.github',
@@ -94,8 +94,8 @@ describe('PackageScriptsContractHygiene', () => {
     for (const gate of CANONICAL_GATES) {
       expect(pkg.scripts[gate]).toBeDefined();
     }
-    expect(pkg.scripts.check).toContain('runtime:check');
-    expect(pkg.scripts.typecheck).toContain('runtime:check');
+    expect(pkg.scripts.typecheck).toContain('tsc');
+    expect(pkg.scripts.gate).toContain('typecheck');
   });
 
   it('resolves every script invoked by automation surfaces', () => {

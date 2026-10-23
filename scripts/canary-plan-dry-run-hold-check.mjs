@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/CanaryPlanDryRunHoldContract.ts',
-      'src/services/CanaryPlanDryRunHoldService.ts',
-      'tests/services/CanaryPlanDryRunHoldService.test.ts',
+      'src/domain/governance/infrastructure/release/CanaryPlanDryRunHoldService.ts',
+      'tests/domain/governance/infrastructure/release/CanaryPlanDryRunHoldService.test.ts',
       'scripts/canary-plan-dry-run-hold.ts',
       'scripts/canary-plan-dry-run-hold-check.mjs',
       'docs/README.md',
@@ -45,7 +45,7 @@ const rules = [
     id: 'canary-plan-dry-run-hold-service',
     label: 'Service builds dry-run canary plan from pre-canary alignment',
     target: 'Service consumes Intent model8, links rollout plan, defines cohort/flag/observation/rollback and locks launch/promotion',
-    files: ['src/services/CanaryPlanDryRunHoldService.ts'],
+    files: ['src/domain/governance/infrastructure/release/CanaryPlanDryRunHoldService.ts'],
     needles: [
       'CanaryPlanDryRunHoldService',
       'PreCanaryGoNoGoAlignmentService',
@@ -77,7 +77,7 @@ const rules = [
     id: 'canary-plan-dry-run-hold-tests',
     label: 'Tests prove canary plan dry-run and hold',
     target: 'Tests cover RC identity, cohort/flag/observation, control counts, no-launch policy, commands and formatted output',
-    files: ['tests/services/CanaryPlanDryRunHoldService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/CanaryPlanDryRunHoldService.test.ts'],
     needles: [
       'builds a canary dry-run plan from pre-canary go/no-go alignment',
       'controls: 14',

@@ -8,15 +8,15 @@ const asJson = process.argv.includes('--json');
 
 const rules = [
   ruleFilesExist({
-    id: 'satellite-app-consistency-files',
+    id: 'web-remote-app-consistency-files',
     label: 'Satellite/App consistency gate files exist',
     target: 'Contract, service, tests, docs and package scripts are present',
     files: [
       'src/contracts/SatelliteAppConsistencyContract.ts',
-      'src/services/SatelliteAppConsistencyService.ts',
-      'src/satellite/satellite.js',
-      'src/satellite/sw.js',
-      'tests/services/SatelliteAppConsistencyService.test.ts',
+      'src/services/WebRemoteAppConsistencyService.ts',
+      'src/presentation/web-remote/satellite.js',
+      'src/presentation/web-remote/sw.js',
+      'tests/services/WebRemoteAppConsistencyService.test.ts',
       'docs/README.md',
       'docs/README.md',
       '.gitignore',
@@ -24,14 +24,14 @@ const rules = [
     ],
   }),
   ruleContainsAll({
-    id: 'satellite-app-consistency-contract',
+    id: 'web-remote-app-consistency-contract',
     label: 'Contract defines Satellite/App consistency vocabulary',
     target: 'Contract includes surfaces, statuses, primitives, dry-runs, Plugin OS manifests and no live secret serialization',
     files: ['src/contracts/SatelliteAppConsistencyContract.ts'],
     needles: [
       'ZAVORTH_SATELLITE_APP_CONSISTENCY_CONTRACT_VERSION',
-      'SatelliteAppConsistencySurface',
-      'SatelliteAppConsistencyStatus',
+      'WebRemoteAppConsistencySurface',
+      'WebRemoteAppConsistencyStatus',
       'SatelliteAppCapabilityPrimitive',
       'camera.capture',
       'location.read',
@@ -44,10 +44,10 @@ const rules = [
     ],
   }),
   ruleContainsAll({
-    id: 'satellite-app-consistency-service',
+    id: 'web-remote-app-consistency-service',
     label: 'Service maps Satellite/App surfaces into governed dry-run entries',
     target: 'Service inspects PWA/device capability markers, exposes smoke gates, and emits a generated Plugin OS module',
-    files: ['src/services/SatelliteAppConsistencyService.ts'],
+    files: ['src/services/WebRemoteAppConsistencyService.ts'],
     needles: [
       'buildEntryForSurface',
       'new WebSocket',
@@ -67,7 +67,7 @@ const rules = [
     id: 'satellite-app-client-runtime',
     label: 'Satellite PWA executes browser/device capabilities',
     target: 'PWA client includes governed local handlers for device APIs, offline queue, and Node Mesh assignments',
-    files: ['src/satellite/satellite.js'],
+    files: ['src/presentation/web-remote/satellite.js'],
     needles: [
       'executeLocalCapability',
       'listLocalCapabilities',
@@ -99,7 +99,7 @@ const rules = [
     id: 'satellite-interactive-action-cards',
     label: 'Satellite renders interactive action cards',
     target: 'PWA client renders contextual approval cards and sends capability.result decisions',
-    files: ['src/satellite/satellite.js'],
+    files: ['src/presentation/web-remote/satellite.js'],
     needles: [
       'renderActionCard',
       'handleAction',
@@ -116,7 +116,7 @@ const rules = [
     id: 'satellite-interactive-action-card-styles',
     label: 'Satellite action cards expose visual states',
     target: 'PWA stylesheet includes pending, approved, rejected and failed card states',
-    files: ['src/satellite/satellite.css'],
+    files: ['src/presentation/web-remote/satellite.css'],
     needles: [
       '.action-card.pending',
       '.action-card.approved',
@@ -125,10 +125,10 @@ const rules = [
     ],
   }),
   ruleContainsAll({
-    id: 'satellite-app-consistency-tests',
+    id: 'web-remote-app-consistency-tests',
     label: 'Tests prove Satellite/App consistency behavior',
     target: 'Tests cover current PWA evidence, explicit browser API gaps, complete browser templates, and Plugin OS manifest compatibility',
-    files: ['tests/services/SatelliteAppConsistencyService.test.ts'],
+    files: ['tests/services/WebRemoteAppConsistencyService.test.ts'],
     needles: [
       'current PWA without live devices',
       'browser API gaps visible',
@@ -142,14 +142,14 @@ const rules = [
     ],
   }),
   ruleContainsAll({
-    id: 'package-exposes-satellite-app-consistency-gate',
+    id: 'package-exposes-web-remote-app-consistency-gate',
     label: 'package exposes Satellite/App consistency gate',
-    target: 'local QA can run satellite-app-consistency:check and qa:satellite-app-consistency',
+    target: 'local QA can run web-remote-app-consistency:check and qa:web-remote-app-consistency',
     files: ['package.json'],
     needles: [
-      'satellite-app-consistency:check',
-      'qa:satellite-app-consistency',
-      'scripts/satellite-app-consistency-check.mjs',
+      'web-remote-app-consistency:check',
+      'qa:web-remote-app-consistency',
+      'scripts/web-remote-app-consistency-check.mjs',
     ],
   }),
 ];
@@ -169,10 +169,10 @@ const snapshot = {
 if (asJson) {
   console.log(JSON.stringify(snapshot, null, 2));
 } else {
-  console.log('[satellite-app-consistency] checking Runtime gateway');
+  console.log('[web-remote-app-consistency] checking Runtime gateway');
   for (const rule of rules) {
     const marker = rule.status === 'passed' ? 'ok' : 'fail';
-    console.log(`[satellite-app-consistency] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
+    console.log(`[web-remote-app-consistency] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
     for (const detail of rule.details.slice(0, 8)) {
       console.log(`  - ${detail}`);
     }

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const requiredFiles = [
-  'src/contracts/ZavorthNativeLearningLoopContract.ts',
+  'src/contracts/native/ZavorthNativeLearningLoopContract.ts',
   'src/services/ZavorthNativeLearningLoopService.ts',
   'scripts/zavorth-native-learning-loop.ts',
   'scripts/zavorth-native-learning-loop-check.mjs',
@@ -16,7 +16,7 @@ for (const file of requiredFiles) {
 }
 
 const service = read('src/services/ZavorthNativeLearningLoopService.ts');
-const contract = read('src/contracts/ZavorthNativeLearningLoopContract.ts');
+const contract = read('src/contracts/native/ZavorthNativeLearningLoopContract.ts');
 const packageJson = read('package.json');
 const productGate = read('scripts/zavorth-product-readiness-gate.mjs');
 const docs = read('docs/mnemos-memory-os.md');

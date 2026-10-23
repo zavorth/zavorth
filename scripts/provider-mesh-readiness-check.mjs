@@ -14,7 +14,7 @@ const rules = [
     files: [
       'src/contracts/ProviderMeshReadinessContract.ts',
       'src/services/ProviderMeshReadinessService.ts',
-      'tests/services/ProviderMeshReadinessService.test.ts',
+      'tests/domain/providers/application/services/ProviderMeshReadinessService.test.ts',
       'docs/README.md',
       'docs/README.md',
       'package.json',
@@ -55,7 +55,7 @@ const rules = [
     id: 'provider-mesh-readiness-tests',
     label: 'Tests prove provider readiness behavior',
     target: 'Tests cover first-class, cataloged, local, Anthropic-compatible and Plugin OS manifest compatibility',
-    files: ['tests/services/ProviderMeshReadinessService.test.ts'],
+    files: ['tests/domain/providers/application/services/ProviderMeshReadinessService.test.ts'],
     needles: [
       'private provider inventory',
       'cataloged long-tail provider routes',

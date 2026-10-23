@@ -16,7 +16,7 @@ const requiredMarkers = [
     ],
   },
   {
-    file: 'src/services/ChannelExperienceCertificationService.ts',
+    file: 'src/domain/channels/application/services/ChannelExperienceCertificationService.ts',
     markers: [
       'REQUIRED_CERTIFIED_CHANNELS',
       'REQUIRED_CHANNEL_EXPERIENCE_COMMANDS',

@@ -48,7 +48,7 @@ function ruleMarkers() {
     ['src/services/ZavorthContextRecoveryAssimilationService.ts', ['context-memory-error-recovery', 'ZavorthReasoningActionPatternService', 'avoidSameFailingToolUntilEvidenceChanges', 'ledger remains authoritative']],
     ['scripts/zavorth-context-recovery-assimilation.ts', ['--failure', '--memory', '--event', '--json']],
     ['src/sdk/contracts.ts', ['ZavorthContextRecoveryAssimilationContract']],
-    ['src/sdk/index.ts', ['ZavorthContextRecoveryAssimilationService']],
+    ['src/sdk/public.ts', ['ZavorthContextRecoveryAssimilationService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

@@ -108,7 +108,7 @@ const requiredMarkers = {
     'stayOnline',
     'ZavorthRuntimeReadinessUxService',
   ],
-  'src/telegram/TelegramCommandRoutingService.ts': [
+  'src/domain/channels/infrastructure/transports/telegram/TelegramCommandRoutingService.ts': [
     '/ready',
     '/stayonline',
     '/readiness',
@@ -118,7 +118,7 @@ const requiredMarkers = {
     'handleReadyToGo',
     'handleStayOnline',
   ],
-  'src/telegram/controllers/TelegramOpsController.ts': [
+  'src/domain/channels/infrastructure/transports/telegram/controllers/TelegramOpsController.ts': [
     'handleReadiness',
     'handleReadinessFixes',
     'handleReadyToGo',

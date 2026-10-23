@@ -12,7 +12,7 @@ const rules = [
     label: 'Channel mesh7 files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/ProductEntryRuntimeService.ts',
+      'src/domain/execution/infrastructure/agent/ProductEntryRuntimeService.ts',
       'src/presentation/cli//ZavorthCliProductEntryRuntimeRenderer.ts',
       'tests/runtime/agent/ProductEntryRuntimeService.test.ts',
       'tests/runtime/agent/AgentRunServiceProductEntryRuntime.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'product-entry-runtime-contract',
     label: 'Product Entry Runtime contract exists',
     target: 'ProductEntryRuntimeService links first-run profile, personalization, onboarding, productization evidence and AgentGateway handoff',
-    files: ['src/runtime/agent/ProductEntryRuntimeService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/ProductEntryRuntimeService.ts'],
     needles: [
       'PRODUCT_ENTRY_RUNTIME_CONTRACT_VERSION',
       '2026-05-04.product-entry',

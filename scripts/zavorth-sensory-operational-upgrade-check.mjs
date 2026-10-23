@@ -26,7 +26,7 @@ const checks = [
   },
   {
     id: 'task-plane',
-    file: 'src/services/TaskPlaneService.ts',
+    file: 'src/domain/execution/application/services/TaskPlaneService.ts',
     markers: ['TaskPlaneService', 'claimTask', 'retryTask', 'cancelTask'],
   },
   {
@@ -41,7 +41,7 @@ const checks = [
   },
   {
     id: 'channel-governance',
-    file: 'src/services/ChannelGovernanceEnvelopeService.ts',
+    file: 'src/domain/channels/application/policies/ChannelGovernanceEnvelopeService.ts',
     markers: ['ChannelGovernanceEnvelopeService', 'inboundNeverExecutesDirectly', 'outboundRequiresPolicy'],
   },
   {

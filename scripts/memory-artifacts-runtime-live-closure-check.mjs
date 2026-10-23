@@ -20,7 +20,7 @@ const rules = [
       'scripts/memory-artifacts-runtime-live-closure-check.mjs',
       'docs/README.md',
       'src/sdk/contracts.ts',
-      'src/sdk/index.ts',
+      'src/sdk/public.ts',
       'package.json',
     ],
   }),
@@ -90,7 +90,7 @@ const rules = [
     id: 'memory-artifacts-runtime-readiness-live',
     label: 'Readiness promotes Intent model2 primitives',
     target: 'Memory, runtime, sandbox, task, workspace and bridge primitives become partial-live with Intent model2 gates',
-    files: ['src/services/LiveReadinessService.ts'],
+    files: ['src/domain/governance/infrastructure/health/LiveReadinessService.ts'],
     needles: [
       'memory.vector',
       'memory.active',
@@ -154,7 +154,7 @@ const rules = [
     id: 'memory-artifacts-runtime-sdk-services',
     label: 'SDK exposes Intent model2 services',
     target: 'Intent model2 services are available from SDK service barrel',
-    files: ['src/sdk/index.ts'],
+    files: ['src/sdk/public.ts'],
     needles: [
       'MemoryArtifactsRuntimeLiveClosureService',
       'MemoryArtifactsRuntimeLiveService',

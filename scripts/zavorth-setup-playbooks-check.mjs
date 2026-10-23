@@ -33,10 +33,10 @@ function filesExist() {
   const files = [
     'src/contracts/ProviderConnectionPlaybookContract.ts',
     'src/contracts/ExecutionBackendPlaybookContract.ts',
-    'src/contracts/DashboardSetupChecklistContract.ts',
+    'src/contracts/ZavorthControlSetupChecklistContract.ts',
     'src/services/ProviderConnectionPlaybookService.ts',
     'src/services/ExecutionBackendPlaybookService.ts',
-    'src/services/DashboardSetupChecklistService.ts',
+    'src/services/ZavorthControlSetupChecklistService.ts',
     'scripts/zavorth-provider-connection-playbook.ts',
     'scripts/zavorth-execution-backend-playbook.ts',
     'scripts/zavorth-dashboard-setup-checklist.ts',
@@ -50,7 +50,7 @@ function markersPresent() {
   const checks = [
     ['src/services/ProviderConnectionPlaybookService.ts', ['catalogSupportIsNotLiveProof', 'liveProbeRequiresExplicitAction']],
     ['src/services/ExecutionBackendPlaybookService.ts', ['dryRunWhenStrongSandboxMissing', 'mutationRequiresApproval']],
-    ['src/services/DashboardSetupChecklistService.ts', [
+    ['src/services/ZavorthControlSetupChecklistService.ts', [
       'Conectar Telegram',
       'Configure secure executor',
       'Review learned memory',

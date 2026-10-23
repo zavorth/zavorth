@@ -13,8 +13,8 @@ const rules = [
     target: 'Contract, service, tests, runner, docs and package scripts are present',
     files: [
       'src/contracts/CanaryPromotionDecisionLedgerContract.ts',
-      'src/services/CanaryPromotionDecisionLedgerService.ts',
-      'tests/services/CanaryPromotionDecisionLedgerService.test.ts',
+      'src/domain/governance/infrastructure/release/CanaryPromotionDecisionLedgerService.ts',
+      'tests/domain/governance/infrastructure/release/CanaryPromotionDecisionLedgerService.test.ts',
       'scripts/canary-promotion-decision-ledger.ts',
       'scripts/canary-promotion-decision-ledger-check.mjs',
       'docs/README.md',
@@ -43,7 +43,7 @@ const rules = [
     id: 'canary-promotion-decision-ledger-service',
     label: 'Service builds promotion decision ledger from monitoring rollback gate',
     target: 'Service consumes Preview engine2, prepares expand/pause/rollback decision paths, and keeps execution/publish/promotion locked',
-    files: ['src/services/CanaryPromotionDecisionLedgerService.ts'],
+    files: ['src/domain/governance/infrastructure/release/CanaryPromotionDecisionLedgerService.ts'],
     needles: [
       'CanaryPromotionDecisionLedgerService',
       'CanaryMonitoringRollbackGateService',
@@ -74,7 +74,7 @@ const rules = [
     id: 'canary-promotion-decision-ledger-tests',
     label: 'Tests prove canary promotion decision ledger',
     target: 'Tests cover RC identity, ledger state, entry counts, no-promotion policy, commands and formatted output',
-    files: ['tests/services/CanaryPromotionDecisionLedgerService.test.ts'],
+    files: ['tests/domain/governance/infrastructure/release/CanaryPromotionDecisionLedgerService.test.ts'],
     needles: [
       'builds a promotion decision ledger from the canary monitoring rollback gate',
       'entries: 16',

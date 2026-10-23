@@ -48,7 +48,7 @@ const rules = [
     target: 'Gateway Control API keeps provider/model state behind ModelPickerContract',
     files: [
       'src/services/ZavorthGatewayRuntimeService.ts',
-      'src/services/providers/catalog/ProviderMeshOnboardingProductService.ts',
+      'src/domain/providers/catalog/ProviderMeshOnboardingProductService.ts',
     ],
     needles: [
       'ModelPickerContract',
@@ -61,7 +61,7 @@ const rules = [
     label: 'budget, route and observability are correlated',
     target: 'agent runs carry budget/route correlation and ZavorthControl reads it',
     files: [
-      'src/runtime/agent/AgentRunLlmRouteReceipt.ts',
+      'src/domain/execution/infrastructure/agent/flows/AgentRunLlmRouteReceipt.ts',
       'src/ai-gateway/app/(zavorthControl)/control/zavorth-control/adapters/ZavorthControlAdapter.ts',
     ],
     needles: [

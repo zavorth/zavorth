@@ -33,12 +33,12 @@ const gateChecks = {
     ['memory resolve json', 'npx', ['tsx', 'src/zavorth-cli.ts', 'memory', 'resolve', 'continua', '--json']],
   ],
   'self-heal-control-plane': [
-    ['self-heal tests', 'npx', ['jest', 'tests/services/ZavorthSelfHealControlPlaneService.test.ts', 'tests/cli/ZavorthCli.test.ts', '--runInBand']],
+    ['self-heal tests', 'npx', ['jest', 'tests/domain/governance/infrastructure/control-planes/ZavorthSelfHealControlPlaneService.test.ts', 'tests/cli/ZavorthCli.test.ts', '--runInBand']],
     ['heal preview json', 'npx', ['tsx', 'src/zavorth-cli.ts', 'heal', '--preview', '--json']],
     ['heal report json', 'npx', ['tsx', 'src/zavorth-cli.ts', 'heal', 'report', '--json']],
   ],
   'release-presence-control-plane': [
-    ['release presence tests', 'npx', ['jest', 'tests/services/ZavorthReleasePresenceControlPlaneService.test.ts', 'tests/cli/ZavorthCli.test.ts', '--runInBand']],
+    ['release presence tests', 'npx', ['jest', 'tests/domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService.test.ts', 'tests/cli/ZavorthCli.test.ts', '--runInBand']],
     ['release status json', 'npx', ['tsx', 'src/zavorth-cli.ts', 'release', 'status', '--json']],
     ['release diff json', 'npx', ['tsx', 'src/zavorth-cli.ts', 'release', 'diff', 'previous', 'latest', '--json']],
     ['release rollback json', 'npx', ['tsx', 'src/zavorth-cli.ts', 'release', 'rollback', '--preview', '--json']],

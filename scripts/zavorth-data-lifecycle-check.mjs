@@ -14,7 +14,7 @@ const checks = [
     ],
   },
   {
-    file: 'src/services/ZavorthDataLifecyclePolicyService.ts',
+    file: 'src/domain/governance/infrastructure/policy/ZavorthDataLifecyclePolicyService.ts',
     markers: [
       'ZavorthDataLifecyclePolicyService',
       'app-logs',
@@ -32,7 +32,7 @@ const checks = [
     ],
   },
   {
-    file: 'tests/services/ZavorthDataLifecyclePolicyService.test.ts',
+    file: 'tests/domain/governance/infrastructure/policy/ZavorthDataLifecyclePolicyService.test.ts',
     markers: [
       'covers the complete operational data lifecycle',
       'blocks release when evidence is missing',

@@ -28,7 +28,7 @@ function ruleFilesExist() {
     'src/contracts/ZavorthProviderLiveCanaryContract.ts',
     'src/services/ZavorthProviderLiveCanaryService.ts',
     'scripts/zavorth-provider-live-canary.ts',
-    'tests/services/ZavorthProviderLiveCanaryService.test.ts',
+    'tests/domain/providers/application/services/ZavorthProviderLiveCanaryService.test.ts',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));
   return rule('provider-live-canary-files', 'Provider live canary files exist', missing.length === 0, `${missing.length}/${files.length}`, 'contract, service, script and tests', missing);

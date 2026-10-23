@@ -12,7 +12,7 @@ const rules = [
     label: 'Channel mesh6 files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/ProductizationEvidenceService.ts',
+      'src/domain/execution/infrastructure/agent/ProductizationEvidenceService.ts',
       'src/presentation/cli//ZavorthCliProductizationEvidenceRenderer.ts',
       'tests/runtime/agent/ProductizationEvidenceService.test.ts',
       'tests/runtime/agent/AgentRunServiceProductizationEvidence.test.ts',
@@ -25,7 +25,7 @@ const rules = [
     id: 'productization-evidence-contract',
     label: 'Productization evidence contract exists',
     target: 'ProductizationEvidenceService links C9, replay hardening, release readiness, gates, surfaces and policy',
-    files: ['src/runtime/agent/ProductizationEvidenceService.ts'],
+    files: ['src/domain/execution/infrastructure/agent/ProductizationEvidenceService.ts'],
     needles: [
       'PRODUCTIZATION_EVIDENCE_CONTRACT_VERSION',
       '2026-05-04.product-evidence',

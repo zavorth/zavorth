@@ -28,10 +28,10 @@ if (failed.length > 0) process.exitCode = 1;
 function filesExist() {
   const files = [
     'src/contracts/ZavorthLiveReadinessEvidenceProofPackContract.ts',
-    'src/services/ZavorthLiveReadinessEvidenceProofPackService.ts',
+    'src/domain/governance/infrastructure/attestation/ZavorthLiveReadinessEvidenceProofPackService.ts',
     'scripts/zavorth-live-readiness-evidence-proof-pack.ts',
     'scripts/zavorth-live-readiness-evidence-proof-pack-check.mjs',
-    'tests/services/ZavorthLiveReadinessEvidenceProofPackService.test.ts',
+    'tests/domain/governance/infrastructure/attestation/ZavorthLiveReadinessEvidenceProofPackService.test.ts',
   ];
   const missing = files.filter((file) => !fs.existsSync(path.join(root, file)));
   return rule('files', 'Certification matrix files exist', missing.length === 0, `${missing.length}/${files.length}`, 'all files present', missing);

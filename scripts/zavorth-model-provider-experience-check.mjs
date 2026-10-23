@@ -10,7 +10,7 @@ const rules = [
   ruleContainsAll({
     id: 'contract',
     label: 'Product-facing provider experience contract exists',
-    files: ['src/contracts/ZavorthModelProviderExperienceContract.ts'],
+    files: ['src/contracts/native/ZavorthModelProviderExperienceContract.ts'],
     needles: [
       'ZavorthModelProviderExperienceSnapshot',
       'fast_and_budget',
@@ -23,7 +23,7 @@ const rules = [
   ruleContainsAll({
     id: 'service',
     label: 'Curated provider experience service exists',
-    files: ['src/services/providers/catalog/ModelProviderExperienceService.ts'],
+    files: ['src/domain/providers/catalog/ModelProviderExperienceService.ts'],
     needles: [
       'ESSENTIAL_TARGETS',
       'POWER_USER_TARGETS',
@@ -36,9 +36,9 @@ const rules = [
     id: 'essential-providers',
     label: 'Essential providers are covered',
     files: [
-      'src/services/providers/catalog/manifests/coreProviders.ts',
-      'src/services/providers/catalog/manifests/aggregatorProviders.ts',
-      'src/services/providers/catalog/manifests/localAndCustomProviders.ts',
+      'src/domain/providers/catalog/manifests/coreProviders.ts',
+      'src/domain/providers/catalog/manifests/aggregatorProviders.ts',
+      'src/domain/providers/catalog/manifests/localAndCustomProviders.ts',
     ],
     needles: [
       'id: \'openai\'',
@@ -53,9 +53,9 @@ const rules = [
     id: 'power-user-providers',
     label: 'Power-user providers are covered',
     files: [
-      'src/services/providers/catalog/manifests/coreProviders.ts',
-      'src/services/providers/catalog/manifests/p0ProviderActivationProviders.ts',
-      'src/services/providers/catalog/manifests/longTailProviderActivationProviders.ts',
+      'src/domain/providers/catalog/manifests/coreProviders.ts',
+      'src/domain/providers/catalog/manifests/p0ProviderActivationProviders.ts',
+      'src/domain/providers/catalog/manifests/longTailProviderActivationProviders.ts',
     ],
     needles: [
       'id: \'deepseek\'',

@@ -49,7 +49,7 @@ function ruleMarkers() {
     ['src/services/ZavorthCrossSurfaceRuntimeProjectionService.ts', ['checkpoint-5-cross-surface-runtime-projection', 'ZavorthToolOrchestrationVerificationService', 'visualMutationApplied: false', 'BUTTON_SURFACES']],
     ['scripts/zavorth-cross-surface-runtime-projection.ts', ['--project', '--surfaces', '--evidence', '--json']],
     ['src/sdk/contracts.ts', ['ZavorthCrossSurfaceRuntimeProjectionContract']],
-    ['src/sdk/index.ts', ['ZavorthCrossSurfaceRuntimeProjectionService']],
+    ['src/sdk/public.ts', ['ZavorthCrossSurfaceRuntimeProjectionService']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {
