@@ -5,6 +5,7 @@ import {
   CORE_ORCHESTRATOR_SPEC,
   CORE_PLAN_SPEC,
   InMemoryCentralApprovalPort,
+  ModeAuthoringService,
   LegacyAuthorityBridge,
   LegacyModeCommandAdapter,
   ModeApprovalGateway,
@@ -83,7 +84,7 @@ function mount(startingLegacyMode: OperationalMode = OperationalMode.BUILD): Mou
   registry.register(CORE_ORCHESTRATOR_SPEC, { allowCoreRegistration: true });
   registry.register(CORE_PLAN_SPEC, { allowCoreRegistration: true });
   const bus = new ModeEventBus();
-  const approvalGateway = new ModeApprovalGateway(central, {
+    const approvalGateway = new ModeApprovalGateway(central, {
     decide: (requestId, decision) => switchService.decide(requestId, decision),
   });
   approvalGateway.attach();
@@ -95,11 +96,23 @@ function mount(startingLegacyMode: OperationalMode = OperationalMode.BUILD): Mou
     policies: authority,
     approvalSubmitter: approvalGateway.submitter,
   });
+  const modeAuthoring = new ModeAuthoringService({
+    llm: {
+      async draftFromRequest() {
+        throw new Error('authoring LLM not bound in this test');
+      },
+    },
+    registry,
+    bus,
+    central,
+  });
   const modeCommands = new LegacyModeCommandAdapter({
     registry,
     switchService,
     authority,
     central,
+    gateway: approvalGateway,
+    authoring: modeAuthoring,
   });
   modeCommands.attachAuthorityApprovals();
   new ModeShadowSync(bus, legacySink, divergence).attach();
@@ -108,6 +121,7 @@ function mount(startingLegacyMode: OperationalMode = OperationalMode.BUILD): Mou
     auditLogger,
     executionGateway,
     modeCommands,
+    modeAuthoring,
   });
   const ctx = makeCtx();
   return {

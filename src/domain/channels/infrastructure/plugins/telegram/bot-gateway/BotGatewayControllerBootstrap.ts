@@ -209,6 +209,10 @@ export function initializeBotGatewayControllers(
     repository: new JsonFileModeRepository(config.modesDirectory),
     approvalSubmitter: modeApprovalGateway.submitter,
   });
+  // Load persisted custom modes — failures are logged, the boot continues.
+  void modeRuntime.boot().catch((error) => {
+    logRepo.log('error', 'BotGateway', `[ModeRuntime] persisted mode load failed: ${error instanceof Error ? error.message : String(error)}`);
+  });
   // §13 authoring: the model comes from the harness's own LLM runtime — the
   // same providers the executors use, via createLlmRuntimeChatPort.
   const modeAuthoring = new ModeAuthoringService({
@@ -224,8 +228,15 @@ export function initializeBotGatewayControllers(
     switchService: modeRuntime.switchService,
     authority: modeAuthority,
     central: modeCentral,
+    authoring: modeAuthoring,
+    gateway: modeApprovalGateway,
   });
   modeCommands.attachAuthorityApprovals();
+  // Authority raises and mode activations route their decisions through the
+  // same central port the switch approvals use.
+  modeApprovalGateway.setDecisionsSink((decision) => {
+    modeCommands.dispatchCentralDecision(decision);
+  });
   const modeShadow = new ModeShadowSync(modeRuntime.bus, modeLegacySink, modeDivergenceLog);
   modeShadow.attach();
   gateway.executionGateway.setModeTurnBoundary(

@@ -12,6 +12,7 @@ import {
   ModeRegistry,
   ModeResolver,
   ModeShadowSync,
+  ModeAuthoringService,
   ModeSwitchService,
   ModeTurnBoundaryHook,
   LegacyAuthorityBridge,
@@ -84,11 +85,23 @@ function world(legacyStartsAt: SecurityTier = SecurityTier.Execute): World {
     approvalSubmitter: gateway.submitter,
   });
   gateway.attach();
+  const modeAuthoring = new ModeAuthoringService({
+    llm: {
+      async draftFromRequest() {
+        throw new Error('authoring LLM not bound in this test');
+      },
+    },
+    registry,
+    bus,
+    central,
+  });
   const adapter = new LegacyModeCommandAdapter({
     registry,
     switchService: service,
     authority,
     central,
+    gateway,
+    authoring: modeAuthoring,
   });
   adapter.attachAuthorityApprovals();
   const hook = new ModeTurnBoundaryHook(service, divergence);

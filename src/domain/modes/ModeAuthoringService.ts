@@ -184,30 +184,32 @@ export class ModeAuthoringService {
   /** Wire central decisions: an approved activation lands for real. */
   attachActivationApprovals(): () => void {
     return this.deps.central.onDecision((decision) => {
-      if (!decision.approved) {
-        this.activations.delete(decision.proposalId);
-        return;
+      this.dispatchCentralDecision(decision);
+    });
+  }
+
+  /** Route one central decision to its consumer (mode activation). */
+  dispatchCentralDecision(decision: { proposalId: string; approved: boolean; resolvedBy: string }): void {
+    const pending = this.activations.get(decision.proposalId);
+    if (!pending) return;
+    this.activations.delete(decision.proposalId);
+    if (!decision.approved) return; // rejected: nothing lands, nothing persists
+    const draft = this.requireDraft(pending.draftId);
+    const spec: ModeSpec = { ...draft.spec, status: 'active' };
+    void this.commitActivation(pending.draftId, spec, {
+      actorId: decision.resolvedBy,
+      ceiling: pending.ceiling,
+    }).catch((error: unknown) => {
+      // Fail loud: an approved activation that cannot land is a real
+      // failure. The host observes it through onActivationError; without a
+      // handler the error rethrows on the microtask queue — never silent.
+      if (this.deps.onActivationError) {
+        this.deps.onActivationError(error, pending.draftId);
+      } else {
+        queueMicrotask(() => {
+          throw error;
+        });
       }
-      const pending = this.activations.get(decision.proposalId);
-      if (!pending) return;
-      this.activations.delete(decision.proposalId);
-      const draft = this.requireDraft(pending.draftId);
-      const spec: ModeSpec = { ...draft.spec, status: 'active' };
-      void this.commitActivation(pending.draftId, spec, {
-        actorId: decision.resolvedBy,
-        ceiling: pending.ceiling,
-      }).catch((error: unknown) => {
-        // Fail loud: an approved activation that cannot land is a real
-        // failure. The host observes it through onActivationError; without a
-        // handler the error rethrows on the microtask queue — never silent.
-        if (this.deps.onActivationError) {
-          this.deps.onActivationError(error, pending.draftId);
-        } else {
-          queueMicrotask(() => {
-            throw error;
-          });
-        }
-      });
     });
   }
 

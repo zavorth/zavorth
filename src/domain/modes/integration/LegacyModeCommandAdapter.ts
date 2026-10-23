@@ -41,7 +41,8 @@ export type ModeCommandOutcome =
   | { kind: 'draft-invalid'; detail: string }
   | { kind: 'activation-pending'; proposalId: string; draftId: string; modeId: string }
   | { kind: 'mode-activated'; modeId: string; state: ModeState | null }
-  | { kind: 'mode-rollback'; modeId: string; version: number };
+  | { kind: 'mode-rollback'; modeId: string; version: number }
+  | { kind: 'proposal-resolved'; ref: string; approved: boolean };
 
 export class LegacyModeCommandAdapter {
   /** Authority raises pending centrally: proposalId -> the tier they raise to. */
@@ -54,6 +55,7 @@ export class LegacyModeCommandAdapter {
       readonly authority: LegacyAuthorityBridge;
       readonly central: CentralApprovalPort;
       readonly authoring: ModeAuthoringService;
+      readonly gateway: ModeApprovalGateway;
     },
   ) {}
 
@@ -111,6 +113,12 @@ export class LegacyModeCommandAdapter {
     }
     if (input.token.startsWith('rollback ')) {
       return this.handleAuthoringRollback(input.actor, input.token.slice('rollback '.length).trim());
+    }
+    // Central approval loop: /modes approve|reject <ref>.
+    if (input.token.startsWith('approve ') || input.token.startsWith('reject ')) {
+      const parts = input.token.split(/\s+/);
+      this.resolveProposalByRef(parts[1].trim(), parts[0] === 'approve', input.actor);
+      return { kind: 'proposal-resolved', ref: parts[1].trim(), approved: parts[0] === 'approve' };
     }
 
     const resolved = this.resolveToken(input.token);
@@ -240,16 +248,37 @@ export class LegacyModeCommandAdapter {
   }
 
   /** Wire central decisions: an approved authority raise applies for real. */
+
+  /**
+   * Resolve a central proposal by ANY reference the user can see: the
+   * proposal id itself, or the switch requestId shown in the /modes replies.
+   * Throws INVALID_SPEC when the ref matches nothing pending.
+   */
+  resolveProposalByRef(ref: string, approved: boolean, actor: string): void {
+    this.deps.gateway.resolveByRef(ref, approved, actor);
+  }
+
+  /** Pending central approvals, for the /modes report. */
+  pendingApprovals(): readonly { readonly ref: string; readonly proposalId: string; readonly target: string; readonly kind: string }[] {
+    return this.deps.gateway.pendingRefs();
+  }
+
   attachAuthorityApprovals(): () => void {
     return this.deps.central.onDecision((decision) => {
-      if (!decision.approved) {
-        this.pendingRaises.delete(decision.proposalId);
-        return;
-      }
-      const to = this.pendingRaises.get(decision.proposalId);
-      if (!to) return;
-      this.pendingRaises.delete(decision.proposalId);
-      this.deps.authority.applyAuthorityChange(to, decision.resolvedBy, 'central approval');
+      this.dispatchCentralDecision(decision);
     });
+  }
+
+  /** Route one central decision to its consumer (authority or authoring). */
+  dispatchCentralDecision(decision: { proposalId: string; approved: boolean; resolvedBy: string }): void {
+    const raise = this.pendingRaises.get(decision.proposalId);
+    if (raise !== undefined) {
+      this.pendingRaises.delete(decision.proposalId);
+      if (decision.approved) {
+        this.deps.authority.applyAuthorityChange(raise, decision.resolvedBy, 'central approval');
+      }
+      return;
+    }
+    this.deps.authoring.dispatchCentralDecision(decision);
   }
 }

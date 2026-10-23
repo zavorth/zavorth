@@ -10,6 +10,7 @@
  * submitter throws, the pending request rolls back, and the caller sees the
  * error — the switch never auto-approves and never half-registers.
  */
+import { ModeErrorCode, ModeSpecError } from '../ModeSpec.js';
 import type { ModeApprovalSubmitter } from '../ModeSwitchService.js';
 import type { SecurityTier } from '../SecurityTier.js';
 
@@ -158,5 +159,42 @@ export class ModeApprovalGateway {
       this.detachCentral?.();
       this.detachCentral = undefined;
     };
+  }
+
+  /** Other decision consumers (authority raises, activations) register here. */
+  setDecisionsSink(sink: (decision: CentralProposalDecision) => void): void {
+    this.decisionsSink = sink;
+  }
+
+  private decisionsSink: ((decision: CentralProposalDecision) => void) | undefined;
+
+  /**
+   * Resolve a central proposal by ANY reference the user can see: the
+   * proposal id itself, or the switch requestId shown in the /modes replies.
+   * Throws INVALID_SPEC when the ref matches nothing pending.
+   */
+  resolveByRef(ref: string, approved: boolean, actor: string): void {
+    let proposalId = this.proposalsByRequest.get(ref);
+    if (!proposalId && ref.startsWith('cap_')) proposalId = ref;
+    if (!proposalId) {
+      throw new ModeSpecError(ModeErrorCode.InvalidSpec, `no pending central proposal "${ref}"`);
+    }
+    this.central.resolve(proposalId, approved, actor);
+  }
+
+  /** Pending central proposals with the ref a user can act on. */
+  pendingRefs(): readonly { readonly ref: string; readonly proposalId: string; readonly target: string; readonly kind: string }[] {
+    const byRequest = [...this.proposalsByRequest.entries()].map(([requestId, proposalId]) => ({
+      ref: requestId,
+      proposalId,
+      target: '',
+      kind: 'modes.switch',
+    }));
+    const seen = new Set(byRequest.map((r) => r.proposalId));
+    const byProposal = this.central
+      .pending()
+      .filter((p) => !seen.has(p.id))
+      .map((p) => ({ ref: p.id, proposalId: p.id, target: p.submission.target, kind: p.submission.subsystemId }));
+    return [...byRequest, ...byProposal];
   }
 }

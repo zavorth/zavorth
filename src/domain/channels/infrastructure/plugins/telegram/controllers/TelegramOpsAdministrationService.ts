@@ -93,7 +93,10 @@ export class TelegramOpsAdministrationService {
         'Available modes:',
         ...modeCommands.listModeIds().map((id) => `  ${id}`),
         '',
-        'Commands: /modes <mode-id or tier> | /modes create <description> | /modes activate <draftId> | /modes rollback <mode-id> <version>',
+        ...(modeCommands.pendingApprovals().length > 0
+          ? ['Pending central approvals:', ...modeCommands.pendingApprovals().map((p) => `  ${p.ref} [${p.kind}] -> ${p.target}`), 'Approve with: /modes approve <ref>']
+          : []),
+        'Commands: /modes <mode-id or tier> | /modes create <description> | /modes activate <draftId> | /modes rollback <mode-id> <version> | /modes approve <ref>',
       );
       await ctx.reply(lines.join('\n'));
       return;
@@ -183,6 +186,13 @@ export class TelegramOpsAdministrationService {
       case 'mode-rollback':
         await ctx.reply(`Mode ${outcome.modeId} rolled back — active version is now ${outcome.version}.`);
         return;
+      case 'proposal-resolved':
+        await ctx.reply(
+          outcome.approved
+            ? `Proposal ${outcome.ref} approved — the change applies at the turn boundary.`
+            : `Proposal ${outcome.ref} rejected — nothing changed.`,
+        );
+        return;
     }
   }
 
@@ -199,6 +209,7 @@ export class TelegramOpsAdministrationService {
       'activation-pending': 'mode activation parked for central approval',
       'mode-activated': 'custom mode activated',
       'mode-rollback': 'mode rolled back to a preserved version',
+      'proposal-resolved': outcome.approved ? 'proposal approved' : 'proposal rejected',
     };
     // The audit trail keeps the legacy operational_mode column meaningful:
     // the target of a switch, the tier of an authority change, or the live
@@ -226,6 +237,9 @@ export class TelegramOpsAdministrationService {
         break;
       case 'mode-rollback':
         operationalModeText = outcome.modeId;
+        break;
+      case 'proposal-resolved':
+        operationalModeText = outcome.ref;
         break;
       case 'unknown-mode':
         operationalModeText = '';

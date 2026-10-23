@@ -186,6 +186,7 @@ describe('TelegramOpsController', () => {
       authority: new LegacyAuthorityBridge(modeLegacySink, modeDivergenceLog),
       central: modeCentral,
       authoring: modeAuthoring,
+      gateway: modeApprovalGateway,
     });
     modeCommands.attachAuthorityApprovals();
     return new TelegramOpsController(

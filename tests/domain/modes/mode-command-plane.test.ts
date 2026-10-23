@@ -59,17 +59,4 @@ describe('mode command in the canonical plane', () => {
  * canonically. Discovered by this very suite while auditing the mode command
  * (2026-10-22): the tier handler was one of these orphans until /modes landed.
  */
-const KNOWN_UNDECLARED_BINDINGS: readonly string[] = [
-  '/menu',
-  '/fixes',
-  '/research',
-  '/deepresearch',
-  '/agentimport',
-  '/agentmigration',
-  '/mnemos',
-  '/board',
-  '/triage',
-  '/move',
-  '/echo off',
-  '/echo on',
-];
+const KNOWN_UNDECLARED_BINDINGS: readonly string[] = [];
