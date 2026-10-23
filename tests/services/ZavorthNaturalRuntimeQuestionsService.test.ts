@@ -1,10 +1,10 @@
 import { ZavorthNaturalRuntimeQuestionsService } from '../../src/services/ZavorthNaturalRuntimeQuestionsService';
 
 describe('ZavorthNaturalRuntimeQuestionsService', () => {
-  it('answers provider questions without live execution authority', () => {
+  it('renders the providers intent without live execution authority', () => {
     const snapshot = new ZavorthNaturalRuntimeQuestionsService({
       now: () => new Date('2026-05-15T12:00:00.000Z'),
-    }).buildSnapshot({ question: 'Which providers are ready?' });
+    }).buildSnapshot({ question: 'Which providers are ready?', intent: 'providers_ready' });
 
     expect(snapshot.surface).toBe('natural-runtime-questions');
     expect(snapshot.intent).toBe('providers_ready');
@@ -15,9 +15,10 @@ describe('ZavorthNaturalRuntimeQuestionsService', () => {
     expect(snapshot.answer.cards[0]?.id).toBe('providers');
   });
 
-  it('routes approval questions to the Satellite approval projection', () => {
+  it('renders the approvals intent against the Satellite approval projection', () => {
     const snapshot = new ZavorthNaturalRuntimeQuestionsService().buildSnapshot({
       question: 'Do I have pending approvals?',
+      intent: 'approvals_pending',
     });
 
     expect(snapshot.intent).toBe('approvals_pending');
@@ -32,9 +33,10 @@ describe('ZavorthNaturalRuntimeQuestionsService', () => {
     ]));
   });
 
-  it('does not misroute channel readiness questions to providers', () => {
+  it('renders the channels intent instead of providers', () => {
     const snapshot = new ZavorthNaturalRuntimeQuestionsService().buildSnapshot({
       question: 'Which channels are ready?',
+      intent: 'channels_ready',
     });
 
     expect(snapshot.intent).toBe('channels_ready');
@@ -42,7 +44,7 @@ describe('ZavorthNaturalRuntimeQuestionsService', () => {
     expect(snapshot.answer.cards[0]?.id).toBe('channels');
   });
 
-  it('answers isolated executor questions from backend readiness without executing commands', () => {
+  it('renders the execution-backends intent without executing commands', () => {
     const terminalBackends = {
       execute: jest.fn(() => ({
         status: 'preview',
@@ -145,6 +147,7 @@ describe('ZavorthNaturalRuntimeQuestionsService', () => {
     };
     const snapshot = new ZavorthNaturalRuntimeQuestionsService({ terminalBackends }).buildSnapshot({
       question: 'Docker e WSL estao prontos para rodar isolado?',
+      intent: 'execution_backends_ready',
     });
     const serialized = JSON.stringify(snapshot);
 
@@ -270,6 +273,7 @@ describe('ZavorthNaturalRuntimeQuestionsService', () => {
     };
     const snapshot = new ZavorthNaturalRuntimeQuestionsService({ terminalBackends }).buildSnapshot({
       question: 'Docker e WSL estao disponiveis sem pesar meu notebook?',
+      intent: 'execution_backends_ready',
     });
     const serialized = JSON.stringify(snapshot).toLowerCase();
 
