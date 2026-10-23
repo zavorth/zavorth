@@ -1,26 +1,34 @@
 import { z } from 'zod';
 
 /**
- * Companion daily brief contracts (F2).
+ * Companion bus-listener brief contracts (F2 revisão v2).
  *
- * The brief aggregates structured facts from registered sources and,
- * optionally, redacts them into human-readable text via an LLM. Facts are
- * always preserved verbatim; the LLM only rephrases and orders. Without an
- * LLM, the brief degrades to a factual list — never fabricates content.
+ * The Companion subscribes to the canonical AgentRunRuntimeEventBus and
+ * accumulates events that match importance criteria throughout the day.
+ * At brief time, the accumulated events are the facts. No per-source
+ * adapters needed: any Zavorth system that emits events on the bus is
+ * automatically visible to the Companion.
  */
 
-export type BriefFactKind =
-  | 'vigilance_insight'
-  | 'task_update'
-  | 'connector_event'
-  | 'system_health'
-  | 'schedule_reminder'
-  | 'custom';
+/** Event types the Companion monitors. Configurable via the importance filter. */
+export const BRIEF_MONITORED_EVENT_PATTERNS = [
+  'agent.run.error',
+  'agent.execution.failed',
+  'agent.tool.error',
+  'agent.companion.signal',
+  'agent.budget.stall_detected',
+  'agent.budget.cancelled',
+  'agent.session.compacted',
+  'agent.subsession.reported',
+  'agent.widget.error',
+] as const;
+
+export type BriefMonitoredEventPattern = (typeof BRIEF_MONITORED_EVENT_PATTERNS)[number];
 
 export const BRIEF_FACT_SCHEMA = z.object({
   id: z.string().trim().min(1),
   sourceId: z.string().trim().min(1),
-  kind: z.enum(['vigilance_insight', 'task_update', 'connector_event', 'system_health', 'schedule_reminder', 'custom']),
+  eventType: z.string().trim().min(1),
   title: z.string().trim().min(1),
   detail: z.string().trim().optional(),
   importance: z.enum(['critical', 'high', 'medium', 'low']).default('medium'),
@@ -28,12 +36,6 @@ export const BRIEF_FACT_SCHEMA = z.object({
 });
 
 export type BriefFact = z.infer<typeof BRIEF_FACT_SCHEMA>;
-
-/** A single brief data source. Adapters translate one domain each. */
-export interface IBriefFactSource {
-  readonly sourceId: string;
-  collectFacts(): Promise<BriefFact[]>;
-}
 
 export const COMPANION_BRIEF_EVENT = 'agent.companion.brief';
 
@@ -49,8 +51,13 @@ export interface CompanionBriefResult {
   readonly warnings: readonly string[];
 }
 
+/** Structural port for channel delivery — satisfied by the runtime's channel send. */
 export interface ICompanionBriefDeliveryPort {
   deliver(brief: CompanionBriefResult, channel: string): Promise<{ delivered: boolean; channel: string }>;
+}
+
+export interface CompanionBusListenerPort {
+  onEvent(listener: (type: string, payload: Record<string, unknown>) => void): () => void;
 }
 
 export class BriefGenerationError extends Error {

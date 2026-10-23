@@ -1,65 +1,120 @@
 import { logger } from '../../../../logger.js';
+import type { CompanionEventBusPort } from '../../contracts/CompanionVigilanceContracts.js';
 import {
   BRIEF_FACT_SCHEMA,
+  BRIEF_MONITORED_EVENT_PATTERNS,
   COMPANION_BRIEF_EVENT,
-  BriefGenerationError,
   type BriefFact,
   type CompanionBriefResult,
-  type CompanionEventBusPort,
+  type CompanionBusListenerPort,
   type ICompanionBriefDeliveryPort,
   type ICompanionLlmPort,
-  type IBriefFactSource,
 } from '../../contracts/CompanionBriefContracts.js';
 
 export interface DailyBriefServiceOptions {
-  readonly factSources?: readonly IBriefFactSource[];
+  readonly busListener: CompanionBusListenerPort;
   readonly llm?: ICompanionLlmPort | null;
-  readonly delivery?: ICompanionBriefDeliveryPort | null;
   readonly eventBus?: CompanionEventBusPort | null;
+  readonly delivery?: ICompanionBriefDeliveryPort | null;
   readonly maxFactsPerBrief?: number;
+  readonly minBriefIntervalMs?: number;
+  readonly targetChannel?: string;
   readonly idFactory?: () => string;
   readonly now?: () => Date;
-  readonly targetChannel?: string;
 }
 
 /**
- * Companion daily brief service (F2).
+ * Companion daily brief service (F2, bus-listener revision).
  *
- * Collects structured facts from registered sources, optionally redacts them
- * into human-readable text via an LLM, and delivers the result to the
- * configured channel. Facts are always preserved verbatim; the LLM only
- * rephrases and prioritizes. Without an LLM, the brief degrades to a
- * structured factual list — it never fabricates content.
+ * Subscribes to the canonical AgentRunRuntimeEventBus and accumulates
+ * events that match importance patterns. At brief time, the accumulated
+ * events ARE the facts — no per-source adapters, no manual wiring.
+ *
+ * Any Zavorth system that emits events on the bus is automatically
+ * visible. New capabilities that emit new event types are automatically
+ * included. The Companion sees everything because everything already
+ * flows through the bus.
  */
 export class DailyBriefService {
-  private readonly factSources = new Map<string, IBriefFactSource>();
+  private readonly busListener: CompanionBusListenerPort;
   private readonly llm: ICompanionLlmPort | null;
-  private readonly delivery: ICompanionBriefDeliveryPort | null;
   private readonly eventBus: CompanionEventBusPort | null;
+  private readonly delivery: ICompanionBriefDeliveryPort | null;
   private readonly maxFactsPerBrief: number;
+  private readonly minBriefIntervalMs: number;
   private readonly idFactory: () => string;
   private readonly now: () => Date;
   private readonly targetChannel: string;
 
-  public constructor(options: DailyBriefServiceOptions = {}) {
-    for (const source of options.factSources ?? []) {
-      this.factSources.set(source.sourceId, source);
-    }
+  private readonly accumulatedFacts: BriefFact[] = [];
+  private unsubscribe: (() => void) | null = null;
+  private lastBriefAtMs: number | null = null;
+
+  public constructor(options: DailyBriefServiceOptions) {
+    this.busListener = options.busListener;
     this.llm = options.llm ?? null;
-    this.delivery = options.delivery ?? null;
     this.eventBus = options.eventBus ?? null;
-    this.maxFactsPerBrief = options.maxFactsPerBrief ?? 30;
+    this.delivery = options.delivery ?? null;
+    this.maxFactsPerBrief = options.maxFactsPerBrief ?? 50;
+    this.minBriefIntervalMs = options.minBriefIntervalMs ?? 20 * 60 * 60 * 1000;
+    this.targetChannel = options.targetChannel ?? 'telegram';
     this.idFactory = options.idFactory ?? (() => `brief-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
     this.now = options.now ?? (() => new Date());
-    this.targetChannel = options.targetChannel ?? 'telegram';
   }
 
-  public registerFactSource(source: IBriefFactSource): void {
-    this.factSources.set(source.sourceId, source);
+  /**
+   * Subscribes to the bus. From this moment, every matching event is
+   * accumulated as a fact. Call once at boot; call stop() at shutdown.
+   */
+  public start(): void {
+    if (this.unsubscribe) return;
+    this.unsubscribe = this.busListener.onEvent((type, payload) => {
+      this.accumulateEvent(type, payload);
+    });
+    logger.info('[DailyBrief] Bus listener started. Accumulating events matching monitored patterns.');
   }
 
-  public listFactSourceIds(): readonly string[] {
-    return Array.from(this.factSources.keys());
+  public stop(): void {
+    if (this.unsubscribe) {
+      this.unsubscribe();
+      this.unsubscribe = null;
+      logger.info('[DailyBrief] Bus listener stopped.');
+    }
+  }
+
+  private accumulateEvent(type: string, payload: Record<string, unknown>): void {
+    if (!BRIEF_MONITORED_EVENT_PATTERNS.some((p) => type === p || type.startsWith(p))) return;
+
+    const fact: BriefFact = {
+      id: `${type}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      sourceId: String(payload.sourceId ?? payload.source ?? 'event-bus'),
+      eventType: type,
+      title: String(payload.title ?? payload.message ?? type),
+      detail: typeof payload.detail === 'string' ? payload.detail : undefined,
+      importance: this.resolveImportance(type, payload),
+      timestamp: new Date().toISOString(),
+    };
+
+    const parsed = BRIEF_FACT_SCHEMA.safeParse(fact);
+    if (!parsed.success) {
+      logger.warn('[DailyBrief] Dropped invalid accumulated fact', {
+        eventType: type,
+        issue: parsed.error.issues[0]?.message ?? 'validation failed',
+      });
+      return;
+    }
+
+    this.accumulatedFacts.push(parsed.data);
+    if (this.accumulatedFacts.length > this.maxFactsPerBrief * 3) {
+      this.accumulatedFacts.shift();
+    }
+  }
+
+  private resolveImportance(type: string, payload: Record<string, unknown>): 'critical' | 'high' | 'medium' | 'low' {
+    if (type.includes('error') || type.includes('failed')) return 'critical';
+    if (type.includes('budget') || type.includes('stall')) return 'high';
+    if (payload.importance === 'critical' || payload.importance === 'high') return payload.importance as 'critical' | 'high';
+    return 'medium';
   }
 
   public async runDailyBrief(): Promise<CompanionBriefResult> {
@@ -67,24 +122,26 @@ export class DailyBriefService {
     const generatedAt = this.now().toISOString();
     const warnings: string[] = [];
 
-    if (this.factSources.size === 0) {
-      logger.warn('[DailyBrief] No fact sources registered; brief will be empty.');
+    if (this.lastBriefAtMs !== null) {
+      const elapsed = this.now().getTime() - this.lastBriefAtMs;
+      if (elapsed < this.minBriefIntervalMs) {
+        logger.info('[DailyBrief] Throttled: last brief was less than the configured interval ago.', { briefId });
+        return this.buildResult(briefId, generatedAt, [], 'Brief throttled.', false, [`throttled: ${elapsed}ms since last brief`], []);
+      }
     }
+    this.lastBriefAtMs = this.now().getTime();
 
-    const { facts, warnings: collectWarnings } = await this.collectFacts();
-    warnings.push(...collectWarnings);
+    const facts = this.accumulatedFacts.slice(0, this.maxFactsPerBrief);
 
     if (facts.length === 0) {
-      logger.info('[DailyBrief] No facts collected for the brief.', { briefId });
-      const emptyResult = this.buildResult(briefId, generatedAt, [], 'No pending items for today.', false, warnings, []);
-      await this.publish(emptyResult);
-      return emptyResult;
+      logger.info('[DailyBrief] No events accumulated for the brief.', { briefId });
+      const result = this.buildResult(briefId, generatedAt, [], 'No significant events since the last brief.', false, [], []);
+      await this.publish(result);
+      return result;
     }
 
-    const sorted = this.prioritizeFacts(facts).slice(0, this.maxFactsPerBrief);
-    const { text: redactedText, llmUsed } = await this.redactWithLlm(sorted, warnings);
-
-    const result = this.buildResult(briefId, generatedAt, sorted, redactedText, llmUsed, warnings, []);
+    const redactedText = await this.redactWithLlm(facts, warnings);
+    const result = this.buildResult(briefId, generatedAt, facts, redactedText, redactedText !== this.renderFactualList(facts), warnings, []);
 
     if (this.delivery) {
       try {
@@ -100,58 +157,27 @@ export class DailyBriefService {
 
     await this.publish(result);
 
+    this.accumulatedFacts.length = 0;
+
     return result;
   }
 
-  private async collectFacts(): Promise<{ facts: BriefFact[]; warnings: string[] }> {
-    const warnings: string[] = [];
-    const collected = await Promise.allSettled(
-      Array.from(this.factSources.values()).map(async (source) => ({
-        source,
-        facts: await source.collectFacts(),
-      })),
-    );
-
-    const facts: BriefFact[] = [];
-    for (const entry of collected) {
-      if (entry.status === 'rejected') {
-        const message = entry.reason instanceof Error ? entry.reason.message : String(entry.reason);
-        warnings.push(`fact_source_failed: ${message}`);
-        logger.warn('[DailyBrief] Fact source failed to collect', { error: message });
-        continue;
-      }
-      for (const fact of entry.value.facts) {
-        const parsed = BRIEF_FACT_SCHEMA.safeParse(fact);
-        if (!parsed.success) {
-          const issue = parsed.error.issues[0]?.message ?? 'invalid fact';
-          warnings.push(`invalid_fact_from_${entry.value.source.sourceId}: ${issue}`);
-          logger.warn('[DailyBrief] Dropped invalid brief fact', { sourceId: entry.value.source.sourceId, issue });
-          continue;
-        }
-        facts.push(parsed.data);
-      }
-    }
-    return { facts, warnings };
-  }
-
-  private prioritizeFacts(facts: BriefFact[]): BriefFact[] {
-    const priority = { critical: 0, high: 1, medium: 2, low: 3 } as const;
-    return [...facts].sort((a, b) => priority[a.importance] - priority[b.importance]);
-  }
-
-  private async redactWithLlm(facts: BriefFact[], warnings: string[]): Promise<{ text: string; llmUsed: boolean }> {
+  private async redactWithLlm(facts: BriefFact[], warnings: string[]): Promise<string> {
     if (!this.llm) {
       warnings.push('llm_unavailable: factual list only');
-      return { text: this.renderFactualList(facts), llmUsed: false };
+      return this.renderFactualList(facts);
     }
 
-    const factLines = facts.map((f, i) => `${i + 1}. [${f.kind}] ${f.title}${f.detail ? ` — ${f.detail}` : ''} (source: ${f.sourceId}, importance: ${f.importance})`);
+    const factLines = facts.map((f, i) =>
+      `${i + 1}. [${f.eventType}] ${f.title}${f.detail ? ` — ${f.detail}` : ''} (importance: ${f.importance})`,
+    );
+
     const messages = [
       {
         role: 'system' as const,
         content: [
           'You are the Zavorth daily brief redactor.',
-          'You receive structured facts and produce a concise, human-readable daily brief.',
+          'You receive structured facts collected from system events and produce a concise, human-readable daily brief.',
           'Rules: preserve every fact. Never invent information. Never add opinions.',
           'Group related items. Prioritize critical and high importance items first.',
           'Keep the brief under 300 words. Use plain, clear language.',
@@ -166,15 +192,15 @@ export class DailyBriefService {
       const content = response.content;
       if (!content || !content.trim()) {
         warnings.push('llm_returned_empty: falling back to factual list');
-        return { text: this.renderFactualList(facts), llmUsed: false };
+        return this.renderFactualList(facts);
       }
-      return { text: content.trim(), llmUsed: true };
+      return content.trim();
     } catch (err: unknown) {
       warnings.push(`llm_error: ${err instanceof Error ? err.message : String(err)}`);
       logger.warn('[DailyBrief] LLM redaction failed; falling back to factual list.', {
         error: err instanceof Error ? err.message : String(err),
       });
-      return { text: this.renderFactualList(facts), llmUsed: false };
+      return this.renderFactualList(facts);
     }
   }
 
@@ -182,7 +208,7 @@ export class DailyBriefService {
     const lines: string[] = ['Daily Brief — Factual List', ''];
     for (const fact of facts) {
       const marker = fact.importance === 'critical' ? '🔴' : fact.importance === 'high' ? '🟡' : '•';
-      lines.push(`${marker} [${fact.kind}] ${fact.title}${fact.detail ? ` — ${fact.detail}` : ''} (${fact.sourceId})`);
+      lines.push(`${marker} [${fact.eventType}] ${fact.title}${fact.detail ? ` — ${fact.detail}` : ''}`);
     }
     return lines.join('\n');
   }
@@ -217,7 +243,6 @@ export class DailyBriefService {
         factsCount: result.factsCount,
         llmUsed: result.llmUsed,
         redactedText: result.redactedText.slice(0, 2000),
-        deliveryTargets: result.deliveryTargets,
         generatedAt: result.generatedAt,
       });
     } catch (err: unknown) {
@@ -226,5 +251,9 @@ export class DailyBriefService {
         error: err instanceof Error ? err.message : String(err),
       });
     }
+  }
+
+  public getAccumulatedFactCount(): number {
+    return this.accumulatedFacts.length;
   }
 }

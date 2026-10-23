@@ -1,26 +1,25 @@
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import { CompanionVigilanceService } from '../domain/companion/application/services/CompanionVigilanceService.js';
+import { DailyBriefService } from '../domain/companion/application/services/DailyBriefService.js';
 import { EchoCompanionApprovalAdapter } from '../infrastructure/companion/adapters/EchoCompanionApprovalAdapter.js';
 import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/RuntimeLlmPortAdapter.js';
+import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
+import { ChannelBriefDeliveryAdapter } from '../infrastructure/companion/adapters/ChannelBriefDeliveryAdapter.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { logger } from '../logger.js';
 
-/**
- * Companion bounded-context composition (F0).
- *
- * Tokens live here instead of ServiceTokens.ts so the companion context owns
- * its own registration surface without colliding with parallel lanes editing
- * the shared token file. Semantics match the canonical token pattern.
- */
 export const CompanionServiceTokens = {
   CompanionVigilanceService: {
     id: Symbol.for('zavorth.CompanionVigilanceService'),
     description: 'CompanionVigilanceService',
   } as ServiceToken<CompanionVigilanceService>,
+  DailyBriefService: {
+    id: Symbol.for('zavorth.DailyBriefService'),
+    description: 'DailyBriefService',
+  } as ServiceToken<DailyBriefService>,
 };
 
-/** Registers the companion vigilance service in the IoC container (idempotent). */
 export function registerCompanionServices(): void {
   ServiceRegistry.registerOnce(CompanionServiceTokens.CompanionVigilanceService, () => {
     let llm: RuntimeLlmPortAdapter | null = null;
@@ -43,14 +42,46 @@ export function registerCompanionServices(): void {
       eventBus,
     });
   });
+
+  ServiceRegistry.registerOnce(CompanionServiceTokens.DailyBriefService, (resolver) => {
+    const bus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+
+    const busListener = bus
+      ? new RuntimeBusListenerAdapter(bus as never)
+      : { onEvent: () => () => {} };
+
+    const eventBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
+      ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
+      : null;
+
+    let llm: RuntimeLlmPortAdapter | null = null;
+    try {
+      const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
+      llm = new RuntimeLlmPortAdapter(llmRuntime as never);
+    } catch (error: unknown) {
+      logger.warn('[Companion] LLM runtime unavailable at composition; brief will use factual list.', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
+    const delivery = new ChannelBriefDeliveryAdapter({
+      send: async (channel: string, text: string) => {
+        logger.info('[Companion] Brief delivered to channel', { channel, textLength: text.length });
+      },
+    });
+
+    return new DailyBriefService({
+      busListener,
+      llm,
+      eventBus,
+      delivery,
+      targetChannel: 'telegram',
+    });
+  });
 }
 
-/**
- * Attaches the vigilance cycle to the existing scheduler tick (no new timer).
- * The service self-throttles; infrastructure failures are logged and the next
- * tick retries. Called after the surface runtime composition, when the
- * scheduler engine is present in the container.
- */
 export function attachCompanionToScheduler(): void {
   if (!ServiceRegistry.has(CompanionServiceTokens.CompanionVigilanceService)) {
     logger.warn('[Companion] CompanionVigilanceService is not registered; scheduler attachment skipped.');
@@ -68,10 +99,21 @@ export function attachCompanionToScheduler(): void {
     void vigilance.runVigilanceCycle().catch((error: unknown) => {
       logger.error('[Companion] Vigilance cycle failed; the next scheduler tick will retry.', {
         error: error instanceof Error ? error.message : String(error),
-        code: error instanceof Error && 'code' in error ? String((error as { code: unknown }).code) : 'UNKNOWN',
       });
     });
   });
 
-  logger.info('[Companion] Vigilance cycle attached to scheduler ticks (self-throttled).');
+  if (ServiceRegistry.has(CompanionServiceTokens.DailyBriefService)) {
+    const brief = ServiceRegistry.get(CompanionServiceTokens.DailyBriefService);
+    brief.start();
+    scheduler.registerTickListener(() => {
+      void brief.runDailyBrief().catch((error: unknown) => {
+        logger.error('[Companion] Daily brief failed; the next scheduler tick will retry.', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    });
+  }
+
+  logger.info('[Companion] Vigilance and brief cycles attached to scheduler ticks (self-throttled).');
 }

@@ -2,31 +2,27 @@ import { describe, expect, test } from '@jest/globals';
 import { DailyBriefService } from '../../../src/domain/companion/application/services/DailyBriefService.js';
 import {
   COMPANION_BRIEF_EVENT,
-  type BriefFact,
   type CompanionBriefResult,
-  type CompanionEventBusPort,
-  type IBriefFactSource,
+  type CompanionBusListenerPort,
   type ICompanionBriefDeliveryPort,
   type ICompanionLlmPort,
 } from '../../../src/domain/companion/contracts/CompanionBriefContracts.js';
 
-function makeFact(overrides: Partial<BriefFact> = {}): BriefFact {
-  return {
-    id: 'fact-1',
-    sourceId: 'test-source',
-    kind: 'vigilance_insight',
-    title: 'CPU spike detected',
-    detail: 'CPU usage reached 95% for 10 minutes',
-    importance: 'high',
-    timestamp: '2026-10-23T08:00:00.000Z',
-    ...overrides,
-  };
-}
+type EmitFn = (type: string, payload?: Record<string, unknown>) => void;
 
-function makeFactSource(facts: BriefFact[], sourceId = 'test-source'): IBriefFactSource {
+function makeBusListener(): CompanionBusListenerPort & { emit: EmitFn; listenerCount: () => number } {
+  const listeners = new Set<(type: string, payload: Record<string, unknown>) => void>();
   return {
-    sourceId,
-    collectFacts: async () => facts,
+    onEvent: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    emit: (type, payload = {}) => {
+      for (const listener of listeners) listener(type, payload);
+    },
+    listenerCount: () => listeners.size,
   };
 }
 
@@ -55,7 +51,9 @@ function makeDelivery(delivered = true): ICompanionBriefDeliveryPort & { calls: 
   return port;
 }
 
-function makeEventBus(events: Array<{ type: string; payload?: Record<string, unknown> }> = []): CompanionEventBusPort {
+function makeEventBus(events: Array<{ type: string; payload?: Record<string, unknown> }> = []): {
+  emit: (type: string, payload?: Record<string, unknown>) => Promise<void>;
+} {
   return {
     emit: async (type, payload) => {
       events.push({ type, payload });
@@ -63,132 +61,194 @@ function makeEventBus(events: Array<{ type: string; payload?: Record<string, unk
   };
 }
 
-describe('DailyBriefService (F2)', () => {
-  test('no fact sources: brief is empty but ok', async () => {
-    const service = new DailyBriefService({ now: () => new Date(2026, 9, 23, 8, 0, 0) });
-    const result = await service.runDailyBrief();
+describe('DailyBriefService (F2, bus-listener)', () => {
+  test('lifecycle: events accumulate only while started; stop detaches', () => {
+    const bus = makeBusListener();
+    const service = new DailyBriefService({ busListener: bus, minBriefIntervalMs: 0 });
 
-    expect(result.ok).toBe(true);
-    expect(result.factsCount).toBe(0);
-    expect(result.redactedText).toContain('No pending items');
+    bus.emit('agent.run.error', { title: 'ignored before start' });
+    expect(service.getAccumulatedFactCount()).toBe(0);
+
+    service.start();
+    expect(bus.listenerCount()).toBe(1);
+    bus.emit('agent.run.error', { title: 'captured while started' });
+    expect(service.getAccumulatedFactCount()).toBe(1);
+
+    service.stop();
+    expect(bus.listenerCount()).toBe(0);
+    bus.emit('agent.run.error', { title: 'ignored after stop' });
+    expect(service.getAccumulatedFactCount()).toBe(1);
   });
 
-  test('real brief: facts collected, LLM redacts, delivered to channel', async () => {
+  test('only monitored event patterns are accumulated', () => {
+    const bus = makeBusListener();
+    const service = new DailyBriefService({ busListener: bus, minBriefIntervalMs: 0 });
+    service.start();
+
+    bus.emit('agent.run.error', { title: 'run blew up' });
+    bus.emit('agent.budget.stall_detected', { message: 'stall on lane A' });
+    bus.emit('agent.chat.message', { title: 'ordinary chatter' });
+    bus.emit('some.unrelated.event', { title: 'noise' });
+
+    expect(service.getAccumulatedFactCount()).toBe(2);
+  });
+
+  test('full brief: facts from bus, LLM redacts, delivered, published, buffer cleared', async () => {
+    const bus = makeBusListener();
     const events: Array<{ type: string; payload?: Record<string, unknown> }> = [];
     const delivery = makeDelivery(true);
-    const llm = makeLlm('Your day: CPU spiked, 2 tasks need attention. Focus on the high-priority items first.');
+    const llm = makeLlm('Today: a run errored and a budget stall was detected. Critical items first.');
 
     const service = new DailyBriefService({
-      factSources: [makeFactSource([makeFact(), makeFact({ id: 'fact-2', title: 'Task pending', kind: 'task_update', importance: 'medium' })])],
+      busListener: bus,
       llm,
       delivery,
       eventBus: makeEventBus(events),
       targetChannel: 'telegram',
+      minBriefIntervalMs: 0,
       now: () => new Date(2026, 9, 23, 8, 0, 0),
     });
+    service.start();
+
+    bus.emit('agent.run.error', { title: 'Run #42 failed', detail: 'provider timeout' });
+    bus.emit('agent.budget.stall_detected', { message: 'lane A stalled' });
 
     const result = await service.runDailyBrief();
 
     expect(result.ok).toBe(true);
     expect(result.factsCount).toBe(2);
     expect(result.llmUsed).toBe(true);
-    expect(result.redactedText).toContain('CPU');
+    expect(result.redactedText).toContain('budget stall');
+    expect(result.facts.map((f) => f.importance)).toEqual(['critical', 'high']);
     expect(delivery.calls).toHaveLength(1);
     expect(delivery.calls[0].channel).toBe('telegram');
     expect(events.some((e) => e.type === COMPANION_BRIEF_EVENT)).toBe(true);
+    expect(service.getAccumulatedFactCount()).toBe(0);
   });
 
   test('LLM unavailable: degrades to factual list without fabricating', async () => {
+    const bus = makeBusListener();
     const service = new DailyBriefService({
-      factSources: [makeFactSource([makeFact()])],
+      busListener: bus,
       llm: null,
+      minBriefIntervalMs: 0,
       now: () => new Date(2026, 9, 23, 8, 0, 0),
     });
+    service.start();
+    bus.emit('agent.tool.error', { title: 'tool x failed' });
 
     const result = await service.runDailyBrief();
 
     expect(result.ok).toBe(true);
     expect(result.llmUsed).toBe(false);
-    expect(result.redactedText).toContain('CPU spike detected');
-    expect(result.redactedText).toContain('test-source');
+    expect(result.redactedText).toContain('tool x failed');
     expect(result.warnings.some((w) => w.includes('llm_unavailable'))).toBe(true);
   });
 
   test('LLM error: falls back to factual list with warning', async () => {
+    const bus = makeBusListener();
     const service = new DailyBriefService({
-      factSources: [makeFactSource([makeFact()])],
+      busListener: bus,
       llm: makeLlm(new Error('provider timeout')),
+      minBriefIntervalMs: 0,
       now: () => new Date(2026, 9, 23, 8, 0, 0),
     });
+    service.start();
+    bus.emit('agent.execution.failed', { title: 'execution aborted' });
 
     const result = await service.runDailyBrief();
 
     expect(result.ok).toBe(true);
     expect(result.llmUsed).toBe(false);
-    expect(result.redactedText).toContain('CPU spike detected');
+    expect(result.redactedText).toContain('execution aborted');
     expect(result.warnings.some((w) => w.includes('llm_error'))).toBe(true);
   });
 
-  test('failing fact source is isolated: healthy sources still contribute', async () => {
-    const failing: IBriefFactSource = {
-      sourceId: 'broken-source',
-      collectFacts: async () => {
-        throw new Error('source boom');
+  test('no accumulated events: empty brief is ok, not delivered', async () => {
+    const bus = makeBusListener();
+    const delivery = makeDelivery(true);
+    const service = new DailyBriefService({
+      busListener: bus,
+      delivery,
+      minBriefIntervalMs: 0,
+      now: () => new Date(2026, 9, 23, 8, 0, 0),
+    });
+    service.start();
+
+    const result = await service.runDailyBrief();
+
+    expect(result.ok).toBe(true);
+    expect(result.factsCount).toBe(0);
+    expect(result.redactedText).toContain('No significant events');
+    expect(delivery.calls).toHaveLength(0);
+  });
+
+  test('throttle: second brief inside the interval is rejected', async () => {
+    const bus = makeBusListener();
+    let tick = 0;
+    const service = new DailyBriefService({
+      busListener: bus,
+      minBriefIntervalMs: 20 * 60 * 60 * 1000,
+      now: () => new Date(2026, 9, 23, 8, 0, tick++),
+    });
+    service.start();
+    bus.emit('agent.run.error', { title: 'once' });
+
+    const first = await service.runDailyBrief();
+    const second = await service.runDailyBrief();
+
+    expect(first.factsCount).toBe(1);
+    expect(second.warnings.some((w) => w.startsWith('throttled'))).toBe(true);
+  });
+
+  test('maxFactsPerBrief caps the facts included in the brief', async () => {
+    const bus = makeBusListener();
+    const service = new DailyBriefService({
+      busListener: bus,
+      maxFactsPerBrief: 3,
+      minBriefIntervalMs: 0,
+      now: () => new Date(2026, 9, 23, 8, 0, 0),
+    });
+    service.start();
+
+    for (let i = 0; i < 10; i++) {
+      bus.emit('agent.run.error', { title: `error ${i}` });
+    }
+
+    const result = await service.runDailyBrief();
+
+    expect(result.factsCount).toBe(3);
+  });
+
+  test('malformed payloads never crash accumulation; fallback title is the event type', async () => {
+    const bus = makeBusListener();
+    const service = new DailyBriefService({ busListener: bus, minBriefIntervalMs: 0 });
+    service.start();
+
+    expect(() => bus.emit('agent.run.error', {})).not.toThrow();
+    expect(() => bus.emit('agent.run.error', { title: 123 })).not.toThrow();
+    expect(service.getAccumulatedFactCount()).toBe(2);
+  });
+
+  test('delivery failure is reported as a warning, never thrown', async () => {
+    const bus = makeBusListener();
+    const failingDelivery: ICompanionBriefDeliveryPort = {
+      deliver: async () => {
+        throw new Error('telegram down');
       },
     };
     const service = new DailyBriefService({
-      factSources: [failing, makeFactSource([makeFact({ sourceId: 'healthy' })], 'healthy')],
+      busListener: bus,
+      delivery: failingDelivery,
+      minBriefIntervalMs: 0,
       now: () => new Date(2026, 9, 23, 8, 0, 0),
     });
+    service.start();
+    bus.emit('agent.run.error', { title: 'boom' });
 
     const result = await service.runDailyBrief();
 
     expect(result.ok).toBe(true);
-    expect(result.factsCount).toBe(1);
-    expect(result.warnings.some((w) => w.includes('fact_source_failed') && w.includes('source boom'))).toBe(true);
-  });
-
-  test('invalid facts are dropped at the boundary (Zod)', async () => {
-    const service = new DailyBriefService({
-      factSources: [makeFactSource([{ id: '', sourceId: '', kind: 'custom' } as unknown as BriefFact])],
-      now: () => new Date(2026, 9, 23, 8, 0, 0),
-    });
-
-    const result = await service.runDailyBrief();
-
-    expect(result.factsCount).toBe(0);
-    expect(result.ok).toBe(true);
-  });
-
-  test('facts are prioritized: critical before medium', async () => {
-    const service = new DailyBriefService({
-      factSources: [makeFactSource([
-        makeFact({ id: 'f-1', title: 'Medium item', importance: 'medium' }),
-        makeFact({ id: 'f-2', title: 'Critical item', importance: 'critical' }),
-      ])],
-      llm: null,
-      now: () => new Date(2026, 9, 23, 8, 0, 0),
-    });
-
-    const result = await service.runDailyBrief();
-
-    const criticalIdx = result.facts.findIndex((f) => f.importance === 'critical');
-    const mediumIdx = result.facts.findIndex((f) => f.importance === 'medium');
-    expect(criticalIdx).toBeLessThan(mediumIdx);
-  });
-
-  test('brief delivery is channel-aware: CLI gets bordered format', async () => {
-    const delivery = makeDelivery(true);
-    const service = new DailyBriefService({
-      factSources: [makeFactSource([makeFact()])],
-      delivery,
-      targetChannel: 'cli',
-      now: () => new Date(2026, 9, 23, 8, 0, 0),
-    });
-
-    await service.runDailyBrief();
-
-    expect(delivery.calls).toHaveLength(1);
-    expect(delivery.calls[0].channel).toBe('cli');
+    expect(result.warnings.some((w) => w.includes('delivery_failed') && w.includes('telegram down'))).toBe(true);
   });
 });
