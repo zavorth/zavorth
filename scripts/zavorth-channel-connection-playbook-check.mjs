@@ -47,10 +47,10 @@ function ruleFilesExist() {
 
 function ruleMarkers() {
   const checks = [
-    ['src/contracts/ChannelConnectionPlaybookContract.ts', ['CHANNEL_CONNECTION_PLAYBOOK_VERSION', 'rawSecretsSerialized', 'defaultRouteRequiresLiveProof']],
-    ['src/domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.ts', ['ChannelConnectionPlaybookService', 'Catalog, scaffold, pending QR, or outbox do not count as live', 'PLATFORM_KEYS']],
+    ['src/contracts/channel/ChannelConnectionPlaybookContract.ts', ['CHANNEL_CONNECTION_PLAYBOOK_VERSION', 'rawSecretsSerialized', 'defaultRouteRequiresLiveProof']],
+    ['src/domain/channels/application/setup-guidance/ChannelConnectionPlaybookService.ts', ['ChannelConnectionPlaybookService', 'catalog, scaffold, QR pending or outbox do not count as live.', 'PLATFORM_KEYS']],
     ['scripts/zavorth-channel-connection-playbook.ts', ['--channel', 'ChannelConnectionPlaybookService']],
-    ['docs/channel-mesh.md', ['Channel Connection Playbook', 'Cataloged or scaffolded does not mean connected live']],
+    ['docs/channel-mesh.md', ['Channel Connection Playbook', 'Catalogued or scaffolded does not mean connected live.']],
   ];
   const missing = [];
   for (const [file, needles] of checks) {

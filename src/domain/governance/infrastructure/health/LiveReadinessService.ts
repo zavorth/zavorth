@@ -609,7 +609,7 @@ export class LiveReadinessService {
           ...baseGates,
           this.gate('real-adapter', 'partial', mapping.targetFiles.adapter || 'src/services/NodeHostCapabilityService.ts', null),
           this.gate('runtime-wiring', 'passed', 'src/services/SatelliteDeviceLiveService.ts', null),
-          this.gate('dry-smoke', 'passed', 'Intent model1 Satellite/device proof covers pairing, heartbeat, camera, location and confirmation', 'npm run qa:satellite-device-live-plane --silent'),
+          this.gate('dry-smoke', 'passed', 'Intent model1 Satellite/device proof covers pairing, heartbeat, camera, location and confirmation', 'npm run qa:web-remote-device-live-plane --silent'),
           this.gate('live-smoke', 'missing', 'staging-live paired device receipt requires --confirm-live-io', null),
           this.gate('truthful-status', 'passed', 'device.invoke remains partial-live until operator staging receipts exist'),
         ],
