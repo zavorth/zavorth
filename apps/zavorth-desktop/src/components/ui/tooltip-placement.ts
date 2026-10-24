@@ -1,6 +1,10 @@
+/**
+ * Zavorth Tooltip Placement Geometry.
+ * Default alignment tokens for tooltip anchors across toolbars, rails, and rows.
+ */
+
 export type TooltipPlacement = 'control' | 'row' | 'toolbar' | 'left-rail' | 'right-rail'
 
-/** Preferred sides express intent; Radix still flips and shifts for available space. */
 export const TOOLTIP_PLACEMENTS = {
   control: { side: 'top', align: 'center' },
   row: { side: 'right', align: 'center' },

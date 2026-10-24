@@ -1,80 +1,71 @@
+/**
+ * Zavorth Synchronized Status Pulse.
+ * Compositor-friendly periodic animation with zero background CPU wake during window idle.
+ */
+
 import { type ComponentProps, useEffect, useRef } from 'react'
+import * as React from 'react'
 
 import { createRendererLoopPauseController } from '@/lib/renderer-loop-pause'
 
-const PULSE_DURATION_MS = 400
-const PULSE_PERIOD_MS = 5_000
+const PULSE_ANIM_DURATION_MS = 400
+const PULSE_IDLE_CYCLE_MS = 5_000
 
-// One pause controller + one period timer shared by every StatusPulse
-// instance. A sidebar can show dozens of pulsing dots at once; per-instance
-// controllers would mean N×(document/window/bridge) listeners and N
-// unsynchronized 5s wakes. Ref-counted: the controller and timer exist only
-// while at least one pulse is mounted, and all pulses play in one aligned
-// wake so the renderer sleeps between beats.
-type PulseSubscriber = { play: () => void; cancel: () => void }
+type PulseParticipant = { play: () => void; cancel: () => void }
 
-const pulseSubscribers = new Set<PulseSubscriber>()
-let sharedPauseController: ReturnType<typeof createRendererLoopPauseController> | null = null
-let sharedTimer = 0
+const pulseParticipants = new Set<PulseParticipant>()
+let globalPauseController: ReturnType<typeof createRendererLoopPauseController> | null = null
+let globalCycleTimer = 0
 
-const stopSharedTimer = () => {
-  if (sharedTimer !== 0) {
-    window.clearTimeout(sharedTimer)
-    sharedTimer = 0
+function clearCycleTimer(): void {
+  if (globalCycleTimer !== 0) {
+    window.clearTimeout(globalCycleTimer)
+    globalCycleTimer = 0
   }
 }
 
-const beat = () => {
-  sharedTimer = 0
-
-  if (sharedPauseController?.isPaused() || pulseSubscribers.size === 0) {
+function executeCycleBeat(): void {
+  globalCycleTimer = 0
+  if (globalPauseController?.isPaused() || pulseParticipants.size === 0) {
     return
   }
 
-  for (const subscriber of pulseSubscribers) {
-    subscriber.play()
+  for (const participant of pulseParticipants) {
+    participant.play()
   }
 
-  sharedTimer = window.setTimeout(beat, PULSE_PERIOD_MS)
+  globalCycleTimer = window.setTimeout(executeCycleBeat, PULSE_IDLE_CYCLE_MS)
 }
 
-const handleSharedPauseChange = () => {
-  stopSharedTimer()
-
-  if (sharedPauseController?.isPaused()) {
-    // Minimized/hidden: cancel in-flight animations so the compositor can
-    // sleep immediately instead of finishing a pulse nobody sees.
-    for (const subscriber of pulseSubscribers) {
-      subscriber.cancel()
+function handlePauseStateChange(): void {
+  clearCycleTimer()
+  if (globalPauseController?.isPaused()) {
+    for (const participant of pulseParticipants) {
+      participant.cancel()
     }
-
     return
   }
-
-  beat()
+  executeCycleBeat()
 }
 
-const subscribePulse = (subscriber: PulseSubscriber): (() => void) => {
-  pulseSubscribers.add(subscriber)
+function registerPulseParticipant(participant: PulseParticipant): () => void {
+  pulseParticipants.add(participant)
 
-  if (!sharedPauseController) {
-    sharedPauseController = createRendererLoopPauseController(handleSharedPauseChange)
+  if (!globalPauseController) {
+    globalPauseController = createRendererLoopPauseController(handlePauseStateChange)
   }
 
-  // First subscriber (or a new one joining mid-sleep): play immediately and
-  // start the beat. Later joiners just wait for the next aligned beat.
-  if (sharedTimer === 0 && !sharedPauseController.isPaused()) {
-    subscriber.play()
-    sharedTimer = window.setTimeout(beat, PULSE_PERIOD_MS)
+  if (globalCycleTimer === 0 && !globalPauseController.isPaused()) {
+    participant.play()
+    globalCycleTimer = window.setTimeout(executeCycleBeat, PULSE_IDLE_CYCLE_MS)
   }
 
   return () => {
-    pulseSubscribers.delete(subscriber)
-
-    if (pulseSubscribers.size === 0) {
-      stopSharedTimer()
-      sharedPauseController?.dispose()
-      sharedPauseController = null
+    pulseParticipants.delete(participant)
+    if (pulseParticipants.size === 0) {
+      clearCycleTimer()
+      globalPauseController?.dispose()
+      globalPauseController = null
     }
   }
 }
@@ -84,33 +75,24 @@ export interface StatusPulseProps extends Omit<ComponentProps<'span'>, 'children
   opacity?: number
 }
 
-/**
- * A finite status pulse with a real sleep between plays.
- *
- * Continuous CSS animations keep Chromium producing frames and recalculating
- * styles for an otherwise motionless Desktop window. Drive the same visual
- * cue directly so React stays out of the loop and the renderer/compositor can
- * sleep between pulses.
- */
-export function StatusPulse({ kind, opacity = 1, ...props }: StatusPulseProps) {
-  const ref = useRef<HTMLSpanElement>(null)
+export function StatusPulse({ kind, opacity = 1, ...props }: StatusPulseProps): React.JSX.Element {
+  const elementRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    const element = ref.current
-
+    const domNode = elementRef.current
     if (
-      !element ||
-      typeof element.animate !== 'function' ||
+      !domNode ||
+      typeof domNode.animate !== 'function' ||
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     ) {
       return
     }
 
-    let animation: Animation | null = null
+    let currentAnim: Animation | null = null
 
-    const play = () => {
-      animation?.cancel()
-      animation = element.animate(
+    const playPulse = () => {
+      currentAnim?.cancel()
+      currentAnim = domNode.animate(
         kind === 'ping'
           ? [
               { opacity, transform: 'scale(1)' },
@@ -118,25 +100,24 @@ export function StatusPulse({ kind, opacity = 1, ...props }: StatusPulseProps) {
             ]
           : [{ opacity: 1 }, { opacity: 0.5 }, { opacity: 1 }],
         {
-          duration: PULSE_DURATION_MS,
+          duration: PULSE_ANIM_DURATION_MS,
           easing: kind === 'ping' ? 'cubic-bezier(0, 0, 0.2, 1)' : 'ease-in-out',
           iterations: 1
         }
       )
     }
 
-    const cancel = () => {
-      animation?.cancel()
-      animation = null
+    const cancelPulse = () => {
+      currentAnim?.cancel()
+      currentAnim = null
     }
 
-    const unsubscribe = subscribePulse({ play, cancel })
-
+    const unregister = registerPulseParticipant({ play: playPulse, cancel: cancelPulse })
     return () => {
-      unsubscribe()
-      cancel()
+      unregister()
+      cancelPulse()
     }
   }, [kind, opacity])
 
-  return <span {...props} ref={ref} />
+  return <span data-slot="status-pulse" {...props} ref={elementRef} />
 }

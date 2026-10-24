@@ -1,95 +1,87 @@
+/**
+ * Zavorth Query Match Text Highlighter.
+ * Renders accessible <mark> tags styling filtered query search terms in pickers.
+ */
+
 import type { ReactNode } from 'react'
+import * as React from 'react'
 
 import { normalize, searchFold } from '@/lib/text'
 import { cn } from '@/lib/utils'
 
-/**
- * Emphasize every case-insensitive occurrence of `query` inside `text` — the
- * "why is this row in my filtered list" affordance for searchable pickers.
- * Renders semantic `<mark>`s (screen readers announce them as highlighted)
- * restyled to the accent token instead of the browser's yellow slab, so the
- * emphasis reads as text hierarchy, not a highlighter pen.
- *
- * The query must mirror the surface's OWN filter semantics, or the emphasis
- * lies about why a row matched:
- * - literal matching by default, including per-term string[] queries in the
- *   command palette;
- * - `foldSeparators` only for model surfaces whose filter uses `foldIncludes`.
- *   Replacing separators one-for-one keeps ranges aligned with the label.
- */
+export interface HighlightMatchesProps {
+  className?: string
+  foldSeparators?: boolean
+  query: string | string[]
+  text: string
+}
+
 export function HighlightMatches({
   className,
   foldSeparators = false,
   query,
   text
-}: {
-  className?: string
-  foldSeparators?: boolean
-  query: string | string[]
-  text: string
-}) {
-  const terms = (Array.isArray(query) ? query : [query]).map(normalize).filter(Boolean)
+}: HighlightMatchesProps): React.JSX.Element {
+  const queryTerms = (Array.isArray(query) ? query : [query]).map(normalize).filter(Boolean)
 
-  if (terms.length === 0) {
+  if (queryTerms.length === 0) {
     return <>{text}</>
   }
 
-  const ranges = foldSeparators
-    ? matchRanges(searchFold(text), terms.map(searchFold))
-    : matchRanges(text.toLowerCase(), terms)
+  const matchIntervals = foldSeparators
+    ? computeMatchRanges(searchFold(text), queryTerms.map(searchFold))
+    : computeMatchRanges(text.toLowerCase(), queryTerms)
 
-  if (ranges.length === 0) {
-    // No occurrence (the row matched on its id/slug/keywords, not this label).
+  if (matchIntervals.length === 0) {
     return <>{text}</>
   }
 
-  const parts: ReactNode[] = []
-  let cursor = 0
+  const fragments: ReactNode[] = []
+  let textIndex = 0
 
-  for (const [start, end] of ranges) {
-    if (start > cursor) {
-      parts.push(text.slice(cursor, start))
+  for (const [startIdx, endIdx] of matchIntervals) {
+    if (startIdx > textIndex) {
+      fragments.push(text.slice(textIndex, startIdx))
     }
 
-    parts.push(
-      <mark className={cn('bg-transparent font-medium text-(--ui-accent)', className)} key={start}>
-        {text.slice(start, end)}
+    fragments.push(
+      <mark key={startIdx} className={cn('bg-transparent font-medium text-(--ui-accent)', className)}>
+        {text.slice(startIdx, endIdx)}
       </mark>
     )
 
-    cursor = end
+    textIndex = endIdx
   }
 
-  if (cursor < text.length) {
-    parts.push(text.slice(cursor))
+  if (textIndex < text.length) {
+    fragments.push(text.slice(textIndex))
   }
 
-  return <>{parts}</>
+  return <>{fragments}</>
 }
 
-/** All occurrences of every term in `lower`, as sorted, merged [start, end). */
-function matchRanges(lower: string, terms: string[]): Array<[number, number]> {
-  const raw: Array<[number, number]> = []
+function computeMatchRanges(sourceLower: string, searchTerms: string[]): Array<[number, number]> {
+  const discovered: Array<[number, number]> = []
 
-  for (const term of terms) {
-    for (let index = lower.indexOf(term); index >= 0; index = lower.indexOf(term, index + 1)) {
-      raw.push([index, index + term.length])
+  for (const term of searchTerms) {
+    let matchPos = sourceLower.indexOf(term)
+    while (matchPos >= 0) {
+      discovered.push([matchPos, matchPos + term.length])
+      matchPos = sourceLower.indexOf(term, matchPos + 1)
     }
   }
 
-  raw.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  discovered.sort((a, b) => a[0] - b[0] || a[1] - b[1])
 
-  const merged: Array<[number, number]> = []
-
-  for (const [start, end] of raw) {
-    const last = merged[merged.length - 1]
-
-    if (last && start <= last[1]) {
-      last[1] = Math.max(last[1], end)
+  const consolidated: Array<[number, number]> = []
+  for (const [rangeStart, rangeEnd] of discovered) {
+    const previousRange = consolidated[consolidated.length - 1]
+    if (previousRange && rangeStart <= previousRange[1]) {
+      previousRange[1] = Math.max(previousRange[1], rangeEnd)
     } else {
-      merged.push([start, end])
+      consolidated.push([rangeStart, rangeEnd])
     }
   }
 
-  return merged
+  return consolidated
 }

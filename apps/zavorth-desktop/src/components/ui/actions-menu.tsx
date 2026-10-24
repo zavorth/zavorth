@@ -1,3 +1,8 @@
+/**
+ * Zavorth Unified Actions & Context Menu Engine.
+ * Single source of truth for kebab dropdowns and matching right-click context menus.
+ */
+
 import type * as React from 'react'
 
 import { Codicon } from '@/components/ui/codicon'
@@ -24,16 +29,6 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 
-// One place to define a set of actions and get BOTH a kebab dropdown and a
-// matching right-click context menu — so a row's ⋯ menu and its right-click menu
-// never drift. The dropdown and context primitives share an identical item
-// surface (Item / Separator / Sub…), so a caller writes `items={kit => …}` once
-// and hands the render function to both wrappers.
-//
-// The pattern originated inline in the session row menu; it lives here so every
-// kebab in the app can add right-click parity in one line.
-
-/** A menu flavour (dropdown / context) — the item + separator + submenu parts. */
 export interface MenuKit {
   Item: typeof DropdownMenuItem | typeof ContextMenuItem
   Label: typeof DropdownMenuLabel | typeof ContextMenuLabel
@@ -41,7 +36,6 @@ export interface MenuKit {
   Sub: typeof DropdownMenuSub | typeof ContextMenuSub
   SubTrigger: typeof DropdownMenuSubTrigger | typeof ContextMenuSubTrigger
   SubContent: typeof DropdownMenuSubContent | typeof ContextMenuSubContent
-  /** `CopyButton`'s `appearance` for this flavour — pass to a menu-item copy. */
   copyAppearance: 'context-menu-item' | 'menu-item'
 }
 
@@ -65,24 +59,21 @@ export const CONTEXT_KIT: MenuKit = {
   copyAppearance: 'context-menu-item'
 }
 
-/** A single action row. Provide `icon` (codicon name) or `iconNode` (any node). */
 export interface ActionItemSpec {
   className?: string
   disabled?: boolean
   icon?: string
   iconNode?: React.ReactNode
-  /** Stable key; defaults to `label` when it's a string. */
   key?: string
   label: React.ReactNode
   onSelect: (event: Event) => void
   variant?: 'default' | 'destructive'
 }
 
-/** Render one `ActionItemSpec` with the given kit's Item component. */
 export function renderActionItem(
   kit: MenuKit,
   { className, disabled, icon, iconNode, key, label, onSelect, variant }: ActionItemSpec
-) {
+): React.JSX.Element {
   return (
     <kit.Item
       className={className}
@@ -97,13 +88,11 @@ export function renderActionItem(
   )
 }
 
-interface ActionsMenuProps extends Pick<
+export interface ActionsMenuProps extends Pick<
   React.ComponentProps<typeof DropdownMenuContent>,
   'align' | 'side' | 'sideOffset' | 'onCloseAutoFocus'
 > {
-  /** The trigger (a kebab button). Wrapped in `DropdownMenuTrigger asChild`. */
   children: React.ReactNode
-  /** The action rows, rendered with `DROPDOWN_KIT`. Share this with `ActionsContextMenu`. */
   items: (kit: MenuKit) => React.ReactNode
   ariaLabel?: string
   contentClassName?: string
@@ -111,17 +100,10 @@ interface ActionsMenuProps extends Pick<
   onOpenChange?: (open: boolean) => void
 }
 
-// Let the existing presence boundary decide when item construction is needed.
-// Calling `items` in the wrapper builds every closed row menu on each refresh.
-function ActionItems({ items, kit }: { items: ActionsMenuProps['items']; kit: MenuKit }) {
+function ActionItems({ items, kit }: { items: ActionsMenuProps['items']; kit: MenuKit }): React.JSX.Element {
   return <>{items(kit)}</>
 }
 
-/**
- * A kebab dropdown menu. Pair it with `ActionsContextMenu` using the same
- * `items` render function so the two menus stay identical. No tip on the
- * trigger — `aria-label` on the button is enough (see DESIGN.md).
- */
 export function ActionsMenu({
   align = 'end',
   ariaLabel,
@@ -133,7 +115,7 @@ export function ActionsMenu({
   open,
   side,
   sideOffset = 6
-}: ActionsMenuProps) {
+}: ActionsMenuProps): React.JSX.Element {
   return (
     <DropdownMenu onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
@@ -151,22 +133,15 @@ export function ActionsMenu({
   )
 }
 
-interface ActionsContextMenuProps {
-  /** The area that receives right-click. Wrapped in `ContextMenuTrigger asChild`. */
+export interface ActionsContextMenuProps {
   children: React.ReactNode
-  /** The action rows, rendered with `CONTEXT_KIT`. Share this with `ActionsMenu`. */
   items: (kit: MenuKit) => React.ReactNode
   ariaLabel?: string
   contentClassName?: string
-  /** Skip the wrapper (render children bare) — e.g. nothing is actionable yet. */
   disabled?: boolean
   onCloseAutoFocus?: (event: Event) => void
 }
 
-/**
- * Wrap a row so right-clicking it opens the same menu as its kebab. Pass the
- * kebab's `items` render function so both surfaces mirror each other.
- */
 export function ActionsContextMenu({
   ariaLabel,
   children,
@@ -174,7 +149,7 @@ export function ActionsContextMenu({
   disabled,
   items,
   onCloseAutoFocus
-}: ActionsContextMenuProps) {
+}: ActionsContextMenuProps): React.JSX.Element {
   if (disabled) {
     return <>{children}</>
   }
