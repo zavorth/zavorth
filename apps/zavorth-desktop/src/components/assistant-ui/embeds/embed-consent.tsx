@@ -8,18 +8,14 @@ import { allowProvider } from '@/store/embed-consent'
 
 import type { EmbedDescriptor } from './providers/types'
 
-// Privacy placeholder shown before an embed reaches out to a third party. Sized
-// to the embed's footprint (no layout shift). The split control mirrors the
-// commit button: primary "Load" (this embed) with a caret for "Always allow
-// <service>" (persisted). Global off lives in Appearance settings.
 export function EmbedFacade({ descriptor, onLoad }: { descriptor: EmbedDescriptor; onLoad: () => void }) {
-  const [choice, setChoice] = useState('once')
+  const [activeChoice, setActiveChoice] = useState('once')
 
-  const style: CSSProperties = descriptor.aspectRatio
+  const containerStyle: CSSProperties = descriptor.aspectRatio
     ? { aspectRatio: descriptor.aspectRatio }
     : { height: descriptor.height ?? 320 }
 
-  const actions = [
+  const splitActions = [
     { id: 'once', label: `Load ${descriptor.label}` },
     { id: 'always', label: `Always allow ${descriptor.label}` }
   ]
@@ -27,22 +23,21 @@ export function EmbedFacade({ descriptor, onLoad }: { descriptor: EmbedDescripto
   return (
     <span
       className="flex size-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary)/30"
-      style={style}
+      style={containerStyle}
     >
       <SplitButton
-        actions={actions}
+        actions={splitActions}
         onTrigger={id => (id === 'always' ? allowProvider(descriptor.provider) : onLoad())}
-        onValueChange={setChoice}
+        onValueChange={setActiveChoice}
         primaryIcon={<Play className="size-3 translate-x-px fill-current" />}
-        value={choice}
+        value={activeChoice}
       />
-      <span className="text-[0.6875rem] text-(--ui-text-tertiary)">{hostOf(descriptor)}</span>
+      <span className="text-[0.6875rem] text-(--ui-text-tertiary)">{extractHost(descriptor)}</span>
     </span>
   )
 }
 
-function hostOf(descriptor: EmbedDescriptor): string {
-  // x.com posts often arrive as twitter.com links — show the current brand.
+function extractHost(descriptor: EmbedDescriptor): string {
   if (descriptor.provider === 'twitter') {
     return 'x.com'
   }

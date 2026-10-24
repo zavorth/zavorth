@@ -10,20 +10,16 @@ import { cn } from '@/lib/utils'
 import type { RichFenceProps } from './types'
 import { useIsDark } from './use-is-dark'
 
-let lastTheme: 'dark' | 'default' | null = null
+let lastActiveTheme: 'dark' | 'default' | null = null
 
-// Re-initialise only on first use / theme flip. `securityLevel: 'strict'` makes
-// mermaid sanitise label HTML and drop click handlers, so the rendered SVG is
-// safe to inject.
-function ensureInit(dark: boolean) {
+function ensureMermaidInitialized(dark: boolean) {
   const theme = dark ? 'dark' : 'default'
-
-  if (theme === lastTheme) {
+  if (theme === lastActiveTheme) {
     return
   }
 
   mermaid.initialize({ fontFamily: 'inherit', securityLevel: 'strict', startOnLoad: false, theme })
-  lastTheme = theme
+  lastActiveTheme = theme
 }
 
 function SourcePreview({ code, muted }: { code: string; muted?: boolean }) {
@@ -39,42 +35,38 @@ function SourcePreview({ code, muted }: { code: string; muted?: boolean }) {
   )
 }
 
-// Lazy chunk (pulls in mermaid). Renders ```mermaid fences as diagrams; shows
-// the source while the message streams (partial syntax throws) and falls back
-// to source on parse failure.
 export default function MermaidRenderer({ code, streaming }: RichFenceProps) {
   const isDark = useIsDark()
-  const [svg, setSvg] = useState('')
-  const [failed, setFailed] = useState(false)
+  const [renderedSvg, setRenderedSvg] = useState('')
+  const [hasFailed, setHasFailed] = useState(false)
 
   useEffect(() => {
     if (streaming) {
       return
     }
 
-    let cancelled = false
-
-    setFailed(false)
+    let isCancelled = false
+    setHasFailed(false)
 
     void (async () => {
       try {
-        ensureInit(isDark)
-        const id = `mmd-${Math.random().toString(36).slice(2)}`
-        const result = await mermaid.render(id, code)
+        ensureMermaidInitialized(isDark)
+        const renderId = `mmd-${Math.random().toString(36).slice(2)}`
+        const result = await mermaid.render(renderId, code)
 
-        if (!cancelled) {
-          setSvg(normalizeSvgSize(result.svg))
+        if (!isCancelled) {
+          setRenderedSvg(normalizeSvgSize(result.svg))
         }
       } catch {
-        if (!cancelled) {
-          setFailed(true)
-          setSvg('')
+        if (!isCancelled) {
+          setHasFailed(true)
+          setRenderedSvg('')
         }
       }
     })()
 
     return () => {
-      cancelled = true
+      isCancelled = true
     }
   }, [code, isDark, streaming])
 
@@ -82,31 +74,28 @@ export default function MermaidRenderer({ code, streaming }: RichFenceProps) {
     return <SourcePreview code={code} muted />
   }
 
-  if (failed) {
+  if (hasFailed) {
     return <SourcePreview code={code} />
   }
 
-  if (!svg) {
+  if (!renderedSvg) {
     return <SourcePreview code={code} muted />
   }
 
-  // Click to open the diagram full-screen with pan/zoom + copy-as-PNG. The
-  // overlay keeps the diagram's natural width (capped to the viewport) so it
-  // renders before any zoom; the inline version stays capped at 33dvh.
   return (
     <Zoomable
       label="Open diagram"
-      onCopy={() => copySvgAsPng(svg)}
+      onCopy={() => copySvgAsPng(renderedSvg)}
       overlay={
         <div
           className="[&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-h-[80vh] [&_svg]:max-w-[85vw]"
-          dangerouslySetInnerHTML={{ __html: svg }}
+          dangerouslySetInnerHTML={{ __html: renderedSvg }}
         />
       }
     >
       <div
         className="overflow-hidden p-3 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-h-[33dvh] [&_svg]:max-w-full"
-        dangerouslySetInnerHTML={{ __html: svg }}
+        dangerouslySetInnerHTML={{ __html: renderedSvg }}
       />
     </Zoomable>
   )

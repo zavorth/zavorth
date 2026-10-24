@@ -10,37 +10,29 @@ import { youtube } from './youtube'
 
 export type { EmbedDescriptor, EmbedProvider, EmbedRenderer, FrameEmbed, TweetEmbed } from './types'
 
-// All provider hosts are disjoint, so order is irrelevant — first match wins.
-const MATCHERS: EmbedMatcher[] = [youtube, vimeo, instagram, pinterest, tiktok, twitter, spotify, maps]
+const PROVIDER_MATCHERS: EmbedMatcher[] = [youtube, vimeo, instagram, pinterest, tiktok, twitter, spotify, maps]
 
-function parseUrl(raw: string): URL | null {
+function parseHttpUrl(raw: string): URL | null {
   try {
     const url = new URL(raw)
-
     return url.protocol === 'http:' || url.protocol === 'https:' ? url : null
   } catch {
     return null
   }
 }
 
-/**
- * Resolve a URL to a rich-embed descriptor, or null when no provider matches.
- * Pure and synchronous — safe to call during render.
- */
 export function detectEmbed(rawUrl: string | null | undefined): EmbedDescriptor | null {
   if (!rawUrl) {
     return null
   }
 
-  const url = parseUrl(rawUrl)
-
-  if (!url) {
+  const parsed = parseHttpUrl(rawUrl)
+  if (!parsed) {
     return null
   }
 
-  for (const match of MATCHERS) {
-    const descriptor = match(url)
-
+  for (const matcher of PROVIDER_MATCHERS) {
+    const descriptor = matcher(parsed)
     if (descriptor) {
       return descriptor
     }
