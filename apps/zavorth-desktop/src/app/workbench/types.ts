@@ -1,3 +1,5 @@
+import type { GhostStreamerSnapshot } from '@/domain/workbench/streamer/GhostStreamerTypes'
+
 export type DiffDisplayMode = 'inline' | 'split'
 
 export interface WorkbenchTab {
@@ -13,6 +15,7 @@ export interface WorkbenchTab {
   dataUrl?: string
   isDiffActive?: boolean
   diffDisplayMode?: DiffDisplayMode
+  ghostStreamer?: GhostStreamerSnapshot
 }
 
 export type WorkbenchLayoutMode = 'standard' | 'editor-only' | 'split-vertical'

@@ -8,6 +8,7 @@ import {
   Sparkles
 } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
+import { useStore } from '@nanostores/react'
 
 import { CodeEditor } from '@/components/chat/code-editor'
 import { PdfViewer } from '@/components/pdf-viewer'
@@ -16,11 +17,14 @@ import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { DiffEngine } from '@/domain/workbench/diff/DiffEngine'
 import { DiffReviewState } from '@/domain/workbench/diff/DiffReviewState'
+import { GhostStreamerState } from '@/domain/workbench/streamer/GhostStreamerState'
+import { $ghostStreamer } from '@/store/ghost-streamer'
 
 import type { DiffDisplayMode, WorkbenchTab } from './types'
 import { DiffActionPill } from './diff/DiffActionPill'
 import { DiffInlineView } from './diff/DiffInlineView'
 import { DiffSplitView } from './diff/DiffSplitView'
+import { GhostCursorOverlay } from './ghost/GhostCursorOverlay'
 
 interface WorkbenchEditorProps {
   activeTab: WorkbenchTab | null
@@ -28,10 +32,12 @@ interface WorkbenchEditorProps {
   onContentChange: (tabId: string, content: string) => void
   onSave: (tab: WorkbenchTab) => void
   onOpenFolder: () => void
+  ghostStreamer?: GhostStreamerState | null
 }
 
 export function WorkbenchEditor({
   activeTab,
+  ghostStreamer,
   isSaving,
   onContentChange,
   onOpenFolder,
@@ -45,6 +51,25 @@ export function WorkbenchEditor({
   const [activeHunkIndex, setActiveHunkIndex] = useState(0)
 
   const diffEngine = useMemo(() => new DiffEngine(), [])
+  const storeStreamer = useStore($ghostStreamer)
+
+  const activeStreamerState = useMemo(() => {
+    if (ghostStreamer !== undefined) {
+      return ghostStreamer
+    }
+    if (activeTab?.ghostStreamer) {
+      return new GhostStreamerState(activeTab.ghostStreamer)
+    }
+    if (
+      storeStreamer.isActive &&
+      (!storeStreamer.targetFilePath ||
+        storeStreamer.targetFilePath === activeTab?.path ||
+        storeStreamer.targetFilePath === activeTab?.name)
+    ) {
+      return storeStreamer
+    }
+    return null
+  }, [ghostStreamer, activeTab, storeStreamer])
 
   const hunks = useMemo(() => {
     if (!activeTab || !activeTab.isDirty) {
@@ -221,7 +246,7 @@ export function WorkbenchEditor({
               />
             </div>
 
-            <div className="h-full w-full min-h-0">
+            <div className="relative h-full w-full min-h-0">
               {displayMode === 'inline' ? (
                 <DiffInlineView
                   activeHunkIndex={activeHunkIndex}
@@ -231,16 +256,20 @@ export function WorkbenchEditor({
               ) : (
                 <DiffSplitView hunks={hunks} />
               )}
+              <GhostCursorOverlay streamerState={activeStreamerState} />
             </div>
           </div>
         ) : (
-          <CodeEditor
-            filePath={activeTab.path}
-            initialValue={activeTab.originalContent}
-            key={activeTab.id}
-            onChange={handleChange}
-            onSave={handleSave}
-          />
+          <div className="relative h-full w-full min-h-0 overflow-hidden">
+            <CodeEditor
+              filePath={activeTab.path}
+              initialValue={activeTab.originalContent}
+              key={activeTab.id}
+              onChange={handleChange}
+              onSave={handleSave}
+            />
+            <GhostCursorOverlay streamerState={activeStreamerState} />
+          </div>
         )}
       </div>
     </div>
