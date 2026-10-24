@@ -1,44 +1,46 @@
+/**
+ * Zavorth Gateway Connection Visual Sorting & Query Engine.
+ * Normalizes connection descriptions and searches gateway endpoints.
+ */
+
 import type { DesktopRegistryConnection } from '@/global'
 
 export const CONNECTION_SEARCH_THRESHOLD = 8
 
-const connectionLabelCollator = new Intl.Collator(undefined, {
+const connectionCollator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: 'base'
 })
 
-/** Local stays anchored; every other gateway has one stable, human-readable order. */
 export function sortConnectionsForDisplay<T extends Pick<DesktopRegistryConnection, 'id' | 'kind' | 'label'>>(
   connections: readonly T[]
 ): T[] {
-  return [...connections].sort((left, right) => {
-    const localOrder = Number(right.kind === 'local') - Number(left.kind === 'local')
+  return [...connections].sort((leftItem, rightItem) => {
+    const localSortOrder = Number(rightItem.kind === 'local') - Number(leftItem.kind === 'local')
 
     return (
-      localOrder ||
-      connectionLabelCollator.compare(left.label, right.label) ||
-      connectionLabelCollator.compare(left.id, right.id)
+      localSortOrder ||
+      connectionCollator.compare(leftItem.label, rightItem.label) ||
+      connectionCollator.compare(leftItem.id, rightItem.id)
     )
   })
 }
 
-function normalizeSearchText(value: string): string {
-  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+function sanitizeSearchQuery(raw: string): string {
+  return raw.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase()
 }
 
-/** Search non-secret details users can see or reasonably remember about a gateway. */
 export function connectionMatchesQuery(
   connection: DesktopRegistryConnection,
   query: string,
   aliases: readonly string[] = []
 ): boolean {
-  const needles = normalizeSearchText(query).trim().split(/\s+/).filter(Boolean)
-
-  if (needles.length === 0) {
+  const searchTerms = sanitizeSearchQuery(query).trim().split(/\s+/).filter(Boolean)
+  if (searchTerms.length === 0) {
     return true
   }
 
-  const haystack = [
+  const searchableFields = [
     connection.label,
     connection.kind,
     connection.url,
@@ -49,34 +51,29 @@ export function connectionMatchesQuery(
     connection.remoteProfile,
     ...aliases
   ]
-    .filter((value): value is string => Boolean(value))
+    .filter((v): v is string => Boolean(v))
     .join(' ')
 
-  const normalizedHaystack = normalizeSearchText(haystack)
-
-  return needles.every(needle => normalizedHaystack.includes(needle))
+  const targetHaystack = sanitizeSearchQuery(searchableFields)
+  return searchTerms.every(term => targetHaystack.includes(term))
 }
 
-/** Human-readable, non-secret endpoint for on-demand gateway details. */
-export function connectionEndpoint(connection: DesktopRegistryConnection): null | string {
+export function connectionEndpoint(connection: DesktopRegistryConnection): string | null {
   if (connection.kind === 'ssh') {
-    const host = connection.host?.trim()
-
-    if (!host) {
+    const targetHost = connection.host?.trim()
+    if (!targetHost) {
       return null
     }
 
-    const authority = `${connection.user?.trim() ? `${connection.user.trim()}@` : ''}${host}`
-
-    return connection.port == null ? authority : `${authority}:${connection.port}`
+    const userPrefix = connection.user?.trim() ? `${connection.user.trim()}@` : ''
+    const hostAuthority = `${userPrefix}${targetHost}`
+    return connection.port == null ? hostAuthority : `${hostAuthority}:${connection.port}`
   }
 
   return connection.url?.trim() || null
 }
 
-/** Full gateway identity for a hover tip without keeping technical routing in chrome. */
 export function connectionTooltip(connection: DesktopRegistryConnection): string {
-  const endpoint = connectionEndpoint(connection)
-
-  return endpoint ? `${connection.label}\n${endpoint}` : connection.label
+  const resolvedEndpoint = connectionEndpoint(connection)
+  return resolvedEndpoint ? `${connection.label}\n${resolvedEndpoint}` : connection.label
 }

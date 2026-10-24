@@ -1,16 +1,19 @@
-/** Save generated text content to a file via a blob download. Electron's
- *  default will-download behavior shows the OS save dialog, so this works
- *  without a dedicated IPC handler (same pattern as use-image-download's
- *  browser fallback). */
-export function downloadTextFile(name: string, content: string, mimeType = 'text/plain') {
-  const blobUrl = URL.createObjectURL(new Blob([content], { type: `${mimeType};charset=utf-8` }))
-  const link = document.createElement('a')
+/**
+ * Zavorth Safe Text File Export.
+ * Browser blob download trigger for saving markdown, logs, and artifacts to disk.
+ */
 
-  link.href = blobUrl
-  link.download = name
-  link.rel = 'noopener noreferrer'
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 30_000)
+export function downloadTextFile(filename: string, content: string, mimeType = 'text/plain'): void {
+  const blobInstance = new Blob([content], { type: `${mimeType};charset=utf-8` })
+  const downloadUrl = URL.createObjectURL(blobInstance)
+  const anchor = document.createElement('a')
+
+  anchor.href = downloadUrl
+  anchor.download = filename
+  anchor.rel = 'noopener noreferrer'
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+
+  window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000)
 }

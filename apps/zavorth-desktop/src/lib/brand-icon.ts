@@ -1,3 +1,8 @@
+/**
+ * Zavorth External Domain Brand Glyph Resolver.
+ * Maps URL hostnames and third-party services to official vector brand marks.
+ */
+
 import {
   SiAnthropic,
   SiArchlinux,
@@ -169,21 +174,9 @@ import {
 } from '@icons-pack/react-simple-icons'
 import type { ComponentType, SVGProps } from 'react'
 
-// Simple Icons components accept a `title` prop on top of the usual SVG props.
-// It matters: they always render a <title> element, defaulting to the brand
-// name, so callers need to be able to blank it out (see `LinkBrandIcon`).
 export type BrandIcon = ComponentType<SVGProps<SVGSVGElement> & { title?: string }>
 
-// simpleicons.org brand marks keyed by registrable domain. Lookup walks the
-// host's suffixes (see `resolveBrandIcon`), so one `github.com` entry also
-// covers `gist.github.com` and `api.github.com` — only list a subdomain when it
-// belongs to a *different* brand than its parent.
-//
-// Some brands are absent on purpose: Simple Icons has removed Slack, LinkedIn,
-// OpenAI, Amazon, and CodePen at their owners' request, so those hosts fall
-// through to no glyph rather than a lookalike.
-const BRAND_ICONS: Record<string, BrandIcon> = {
-  // Code hosting & package registries
+const BRAND_CATALOG_REGISTRY: Record<string, BrandIcon> = {
   'github.com': SiGithub,
   'github.io': SiGithub,
   'githubusercontent.com': SiGithub,
@@ -200,8 +193,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'crates.io': SiRust,
   'huggingface.co': SiHuggingface,
   'hf.co': SiHuggingface,
-
-  // Q&A, docs & reference
   'stackoverflow.com': SiStackoverflow,
   'stackexchange.com': SiStackexchange,
   'serverfault.com': SiServerfault,
@@ -211,16 +202,12 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'readthedocs.org': SiReadthedocs,
   'wikipedia.org': SiWikipedia,
   'archive.org': SiInternetarchive,
-
-  // Research
   'arxiv.org': SiArxiv,
   'semanticscholar.org': SiSemanticscholar,
   'scholar.google.com': SiGooglescholar,
   'researchgate.net': SiResearchgate,
   'zotero.org': SiZotero,
   'overleaf.com': SiOverleaf,
-
-  // AI
   'anthropic.com': SiAnthropic,
   'claude.ai': SiClaude,
   'gemini.google.com': SiGooglegemini,
@@ -231,8 +218,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'replicate.com': SiReplicate,
   'wandb.ai': SiWeightsandbiases,
   'kaggle.com': SiKaggle,
-
-  // Social
   'x.com': SiX,
   'twitter.com': SiX,
   't.co': SiX,
@@ -253,8 +238,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'producthunt.com': SiProducthunt,
   'crunchbase.com': SiCrunchbase,
   'quora.com': SiQuora,
-
-  // Writing & blogs
   'medium.com': SiMedium,
   'substack.com': SiSubstack,
   'dev.to': SiDevdotto,
@@ -263,8 +246,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'wordpress.com': SiWordpress,
   'wordpress.org': SiWordpress,
   'ghost.org': SiGhost,
-
-  // Media
   'youtube.com': SiYoutube,
   'youtu.be': SiYoutube,
   'vimeo.com': SiVimeo,
@@ -278,8 +259,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'behance.net': SiBehance,
   'store.steampowered.com': SiSteam,
   'itch.io': SiItchdotio,
-
-  // Product & project tools
   'linear.app': SiLinear,
   'notion.so': SiNotion,
   'notion.site': SiNotion,
@@ -294,8 +273,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'excalidraw.com': SiExcalidraw,
   'tldraw.com': SiTldraw,
   'zoom.us': SiZoom,
-
-  // Google
   'google.com': SiGoogle,
   'goo.gl': SiGoogle,
   'docs.google.com': SiGoogledocs,
@@ -303,8 +280,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'mail.google.com': SiGmail,
   'maps.google.com': SiGooglemaps,
   'openstreetmap.org': SiOpenstreetmap,
-
-  // Hosting & infra
   'vercel.com': SiVercel,
   'vercel.app': SiVercel,
   'netlify.com': SiNetlify,
@@ -326,8 +301,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'codecov.io': SiCodecov,
   'circleci.com': SiCircleci,
   'jenkins.io': SiJenkins,
-
-  // Languages, frameworks & tooling
   'python.org': SiPython,
   'nodejs.org': SiNodedotjs,
   'react.dev': SiReact,
@@ -374,8 +347,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'ubuntu.com': SiUbuntu,
   'raspberrypi.com': SiRaspberrypi,
   'nvidia.com': SiNvidia,
-
-  // Dev environments & editors
   'codesandbox.io': SiCodesandbox,
   'stackblitz.com': SiStackblitz,
   'replit.com': SiReplit,
@@ -385,8 +356,6 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'warp.dev': SiWarp,
   'raycast.com': SiRaycast,
   'postman.com': SiPostman,
-
-  // Commerce, learning & the rest
   'stripe.com': SiStripe,
   'paypal.com': SiPaypal,
   'patreon.com': SiPatreon,
@@ -401,27 +370,22 @@ const BRAND_ICONS: Record<string, BrandIcon> = {
   'yelp.com': SiYelp
 }
 
-// Resolve a hostname to its brand glyph, walking suffixes so subdomains inherit
-// their parent's mark (`api.github.com` → `github.com`). Longest match wins, so
-// a subdomain entry like `docs.google.com` beats the `google.com` fallback. The
-// bare TLD is never tested.
-export function resolveBrandIcon(hostname: string): BrandIcon | null {
-  const host = hostname
+export function resolveBrandIcon(domainHostname: string): BrandIcon | null {
+  const normalizedHost = domainHostname
     .trim()
     .toLowerCase()
     .replace(/^www\./, '')
 
-  if (!host.includes('.')) {
+  if (!normalizedHost.includes('.')) {
     return null
   }
 
-  const parts = host.split('.')
-
-  for (let i = 0; i < parts.length - 1; i += 1) {
-    const icon = BRAND_ICONS[parts.slice(i).join('.')]
-
-    if (icon) {
-      return icon
+  const domainSegments = normalizedHost.split('.')
+  for (let idx = 0; idx < domainSegments.length - 1; idx += 1) {
+    const candidateDomain = domainSegments.slice(idx).join('.')
+    const matchedIcon = BRAND_CATALOG_REGISTRY[candidateDomain]
+    if (matchedIcon) {
+      return matchedIcon
     }
   }
 
