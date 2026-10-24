@@ -65,11 +65,11 @@ export class KanbanBoardTuiRenderer {
         const isSelected = colIdx === activeColumnIndex && row === selectedTaskIndex;
         const priorityIcon =
           task.priority === 'URGENT'
-            ? '🔥'
+            ? '!'
             : task.priority === 'HIGH'
-            ? '⚡'
+            ? '>'
             : task.priority === 'MEDIUM'
-            ? '●'
+            ? '·'
             : '○';
 
         const titleTruncated = task.title.length > colWidth - 5

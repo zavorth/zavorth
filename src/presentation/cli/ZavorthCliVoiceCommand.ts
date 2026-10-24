@@ -70,13 +70,13 @@ async function voiceStatus(writer: CliWriter): Promise<CliExecutionResult> {
   const pipeline = statusService.getStatus();
 
   const lines = [
-    formatCliEventCard({ title: '🎙️ Voice Pipeline Status', tone: 'info' }),
+    formatCliEventCard({ title: 'Voice Pipeline Status', tone: 'info' }),
     '',
     `  Phase:        ${pipeline.phase}`,
-    `  Consented:    ${pipeline.consented ? '✅ Yes' : '❌ No'}`,
-    `  Device Ready: ${pipeline.hasDevice ? '✅ Yes' : '❌ No'}`,
-    `  Recording:    ${pipeline.isRecording ? '🔴 Active' : '⚪ Inactive'}`,
-    `  TTS:          ${tts.isAvailable() ? `✅ Available (${tts.getToolName()})` : '❌ Not available'}`,
+    `  Consented:    ${pipeline.consented ? 'Yes' : 'No'}`,
+    `  Device Ready: ${pipeline.hasDevice ? 'Yes' : 'No'}`,
+    `  Recording:    ${pipeline.isRecording ? 'Active' : 'Inactive'}`,
+    `  TTS:          ${tts.isAvailable() ? `Available (${tts.getToolName()})` : 'Not available'}`,
     `  Last Error:   ${pipeline.lastError || 'None'}`,
     `  Updated:      ${pipeline.updatedAt}`,
     '',
@@ -87,7 +87,7 @@ async function voiceStatus(writer: CliWriter): Promise<CliExecutionResult> {
 
 async function voiceSpeak(text: string, writer: CliWriter): Promise<CliExecutionResult> {
   if (!text) {
-    writer.line('Usage: zavorth voice speak <text>');
+    writer.line('IconUsage: zavorth voice speak <text>');
     return { ok: false, handled: true, output: ['Missing text.'], error: 'No text provided.' };
   }
 
@@ -98,7 +98,7 @@ async function voiceSpeak(text: string, writer: CliWriter): Promise<CliExecution
     return { ok: false, handled: true, output: [msg], error: msg };
   }
 
-  writer.line(`🔊 Speaking: "${text.length > 80 ? text.slice(0, 77) + '...' : text}"`);
+  writer.line(`Speaking: "${text.length > 80 ? text.slice(0, 77) + '...' : text}"`);
   try {
     await tts.speak(text);
     writer.line(formatCliSuccessEventCard({ title: 'Speech completed.' }));
@@ -122,7 +122,7 @@ async function voiceListen(writer: CliWriter): Promise<CliExecutionResult> {
     return { ok: false, handled: true, output: [msg], error: msg };
   }
 
-  writer.line(formatCliEventCard({ title: '🎙️ Listening... Press Ctrl+C to stop.', tone: 'info' }));
+  writer.line(formatCliEventCard({ title: 'Listening... Press Ctrl+C to stop.', tone: 'info' }));
 
   try {
     await dictation.startContinuousMicrophoneRecord((transcript) => {
@@ -181,7 +181,7 @@ async function voiceConsent(subArgs: string, writer: CliWriter): Promise<CliExec
 
   const record = consentService.getStatus(userId);
   const lines = [
-    formatCliEventCard({ title: '🔒 Voice Privacy Consent', tone: 'info' }),
+    formatCliEventCard({ title: 'Voice Privacy Consent', tone: 'info' }),
     '',
     `  Status:   ${record.status}`,
     `  Scope:    ${record.scope}`,
@@ -238,7 +238,7 @@ async function voiceDoctor(writer: CliWriter): Promise<CliExecutionResult> {
   ];
 
   const lines = [
-    formatCliEventCard({ title: '🩺 Voice Doctor', tone: 'info' }),
+    formatCliEventCard({ title: 'Voice Doctor', tone: 'info' }),
     '',
   ];
 
@@ -263,9 +263,9 @@ async function voiceDoctor(writer: CliWriter): Promise<CliExecutionResult> {
 
 async function voiceHelp(writer: CliWriter): Promise<CliExecutionResult> {
   const lines = [
-    formatCliEventCard({ title: '🎙️ Zavorth Voice', tone: 'info' }),
+    formatCliEventCard({ title: 'Zavorth Voice', tone: 'info' }),
     '',
-    '  Usage: zavorth voice <subcommand>',
+    '  IconUsage: zavorth voice <subcommand>',
     '',
     '  Subcommands:',
     '    status   — Pipeline status (consent, device, recording state)',
@@ -274,7 +274,7 @@ async function voiceHelp(writer: CliWriter): Promise<CliExecutionResult> {
     '    arm      — Arm wake word detector (--ttl <seconds>)',
     '    disarm   — Disarm wake word detector',
     '    consent  — Voice privacy consent (accept | revoke)',
-    '    doctor   — Check voice prerequisites',
+    '    doctor   — IconCheck voice prerequisites',
     '',
     '  Environment variables:',
     '    ZAVORTH_WHISPER_BINARY       Path to whisper.cpp binary',

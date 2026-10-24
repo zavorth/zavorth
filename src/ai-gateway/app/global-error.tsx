@@ -8,6 +8,8 @@
  * error.js boundaries don't handle.
  */
 
+import { IconAlertTriangle } from "@tabler/icons-react";
+
 interface GlobalErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
@@ -19,7 +21,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
       <body className="flex flex-col items-center justify-center min-h-screen p-6 bg-bg text-text-main font-[system-ui,-apple-system,sans-serif] text-center m-0">
         <main role="alert" aria-live="assertive" className="flex flex-col items-center">
           <div className="text-[64px] mb-4" aria-hidden="true">
-            ⚠️
+            <IconAlertTriangle className="error-icon" />
           </div>
           <h1 className="text-[28px] font-bold mb-2">Something went wrong</h1>
           <p className="text-[15px] text-text-muted max-w-[400px] leading-relaxed mb-6">

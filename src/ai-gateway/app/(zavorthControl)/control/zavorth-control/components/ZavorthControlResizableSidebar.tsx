@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { IconPalette, IconTerminal, IconPuzzle, IconSearch } from '@tabler/icons-react';
 import { CanvasWorkspaceClient } from './CanvasWorkspaceClient';
 import { ZavorthControlDeveloperWorkspace } from './ZavorthControlDeveloperWorkspace';
 import { ZavorthControlSkillCatalog, ZavorthControlContextRail } from './ZavorthControlContextRail';
@@ -25,11 +26,11 @@ export interface ZavorthControlResizableSidebarProps {
   readonly canvasRuntimeBridge?: CanvasRuntimeTelemetryBridge;
 }
 
-const SIDEBAR_TABS: readonly { readonly id: SidebarSlotId; readonly label: string; readonly icon: string }[] = [
-  { id: 'studio', label: 'Studio Canvas', icon: '🎨' },
-  { id: 'terminal', label: 'Terminal', icon: '⚡' },
-  { id: 'skills', label: 'Skills', icon: '🧩' },
-  { id: 'inspect', label: 'Inspector', icon: '🔍' },
+const SIDEBAR_TABS: readonly { readonly id: SidebarSlotId; readonly label: string; readonly icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'studio', label: 'Studio Canvas', icon: IconPalette },
+  { id: 'terminal', label: 'IconTerminal', icon: IconTerminal },
+  { id: 'skills', label: 'Skills', icon: IconPuzzle },
+  { id: 'inspect', label: 'Inspector', icon: IconSearch },
 ];
 
 export function ZavorthControlResizableSidebar({
@@ -198,7 +199,9 @@ export function ZavorthControlResizableSidebar({
                 }`}
                 onClick={() => handleTabClick(tab.id)}
               >
-                <span className="zv-resizable-sidebar__tab-icon">{tab.icon}</span>
+                <span className="zv-resizable-sidebar__tab-icon">
+                  <tab.icon className="zv-resizable-sidebar__tab-icon-svg" />
+                </span>
                 <span className="zv-resizable-sidebar__tab-label">{tab.label}</span>
               </button>
             ))}

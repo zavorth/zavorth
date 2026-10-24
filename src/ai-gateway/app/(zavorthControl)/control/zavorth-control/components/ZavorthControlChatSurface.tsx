@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { IconGitBranch } from '@tabler/icons-react';
 import { ZavorthControlAdvancedInteractionPanel } from './ZavorthControlAdvancedInteractionPanel.js';
 import { ZavorthControlGoalsTracker, type ZavorthGoalModel } from './ZavorthControlGoalsTracker.js';
 import { ZavorthControlSwarmVisualizer, type ZavorthSwarmTopology } from './ZavorthControlSwarmVisualizer.js';
@@ -30,7 +31,7 @@ import {
   ZavorthControlToastContainer,
   type ToastMessage,
 } from './ZavorthControlToastContainer.js';
-import { Package } from 'lucide-react';
+import { IconPackage } from '@tabler/icons-react';
 import {
   ZavorthControlToolCallCard,
   type ToolCallModel,
@@ -65,7 +66,7 @@ export function ZavorthControlChatContextStrip({
           onClick={onOpenArtifacts}
           title="View session artifacts"
         >
-          <Package size={13} strokeWidth={1.5} className="zv-chip-icon" />
+          <IconPackage size={13} strokeWidth={1.5} className="zv-chip-icon" />
           <span>{artifactsCount} artifact(s)</span>
         </button>
       ) : null}
@@ -433,7 +434,7 @@ export function ZavorthControlChatSurface({
     return () => feed.removeEventListener('scroll', handleScroll);
   }, [handleScroll]);
 
-  // Check for new incoming messages while user is scrolled up
+  // IconCheck for new incoming messages while user is scrolled up
   useEffect(() => {
     if (messages.length > lastMessageCountRef.current) {
       if (scrollPillVisible) {
@@ -542,7 +543,7 @@ export function ZavorthControlChatSurface({
         onOpenArtifacts={() => setArtifactsDrawerOpen(true)}
       />
 
-      {/* 2. Active Mission Goals & Subtasks Progress Card */}
+      {/* 2. Active Mission Goals & Subtasks Progress IconCreditCard */}
       {activeGoal ? <ZavorthControlGoalsTracker goal={activeGoal} /> : null}
 
       {/* 3. Swarm Multi-Agent Topology & Subagents Visualizer */}
@@ -556,7 +557,7 @@ export function ZavorthControlChatSurface({
 
       <div className="bcc-event-stream">Event Stream {events.length}</div>
 
-      {/* 4. Main Scrollable Chat Timeline */}
+      {/* 4. Main Scrollable IconMessage Timeline */}
       <div ref={feedRef} className="bcc-chat-feed zv-chat-feed" data-testid="zv-chat-feed">
         {!hasMessages ? <ZavorthControlEmptyChatGreeting viewModel={viewModel} /> : null}
 
@@ -592,7 +593,7 @@ export function ZavorthControlChatSurface({
               </div>
 
               <div className="zv-message__content">
-                {/* Formatted Message Segments (Text / Code / Diff) */}
+                {/* Formatted Message Segments (Text / IconCode / Diff) */}
                 <div className="zv-message__body">
                   {parsedSegments.map((segment, segIdx) => {
                     if (segment.type === 'code') {
@@ -654,7 +655,7 @@ export function ZavorthControlChatSurface({
                   </div>
                 ) : null}
 
-                {/* Explicit In-Chat Code Block */}
+                {/* Explicit In-IconMessage IconCode Block */}
                 {explicitCode ? (
                   <ZavorthControlCodeBlock
                     code={String(explicitCode.code || '')}
@@ -668,7 +669,7 @@ export function ZavorthControlChatSurface({
                   />
                 ) : null}
 
-                {/* Explicit In-Chat Git Diff Viewer */}
+                {/* Explicit In-IconMessage Git Diff Viewer */}
                 {explicitDiff ? (
                   <ZavorthControlDiffViewer
                     filePath={String(explicitDiff.filePath || 'diff.patch')}
@@ -681,7 +682,7 @@ export function ZavorthControlChatSurface({
                   />
                 ) : null}
 
-                {/* In-Chat Interactive Widget */}
+                {/* In-IconMessage Interactive Widget */}
                 {widgetData && widgetData.kind ? (
                   <ZavorthControlInteractiveWidget
                     id={String(widgetData.id || msgId)}
@@ -692,7 +693,7 @@ export function ZavorthControlChatSurface({
                   />
                 ) : null}
 
-                {/* Turn Actions: Fork, Copy */}
+                {/* Turn Actions: Fork, IconCopy */}
                 <footer className="zv-message__actions">
                   <button
                     type="button"
@@ -700,7 +701,10 @@ export function ZavorthControlChatSurface({
                     onClick={() => onForkSession?.(msgId, index)}
                     title="Fork conversation from this message"
                   >
-                    🍴 Fork from here
+                    <span className="zv-action-btn__icon">
+                      <IconGitBranch className="zv-action-btn__icon-svg" />
+                    </span>
+                    <span className="zv-action-btn__label">Fork from here</span>
                   </button>
                 </footer>
               </div>
@@ -755,7 +759,7 @@ export function ZavorthControlChatSurface({
 
       <div className="bcc-suggestion-chips">Message actions</div>
 
-      {/* 6. Modern Chat Composer */}
+      {/* 6. Modern IconMessage Composer */}
       <ZavorthControlChatComposer
         mode={internalMode}
         onModeChange={handleModeChange}

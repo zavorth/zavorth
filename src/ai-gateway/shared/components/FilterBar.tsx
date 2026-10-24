@@ -1,16 +1,18 @@
 "use client";
 
+import { IconSearch } from "@tabler/icons-react";
+
 /**
  * FilterBar — Shared UI primitive (T-29)
  *
  * Reusable filter bar with search input and optional filter chips.
  * Used by RequestLogger, ProxyLogger, and similar data tables.
  *
- * Usage:
+ * IconActivity:
  *   <FilterBar
  *     searchValue={search}
  *     onSearchChange={setSearch}
- *     placeholder="Search logs..."
+ *     placeholder="IconSearch logs..."
  *     filters={[
  *       { key: 'status', label: 'Status', options: ['ok', 'error'] },
  *       { key: 'provider', label: 'Provider', options: ['openai', 'anthropic'] },
@@ -25,7 +27,7 @@ import { useState, useCallback } from "react";
 export default function FilterBar({
   searchValue = "",
   onSearchChange,
-  placeholder = "Search...",
+  placeholder = "IconSearch...",
   filters = [],
   activeFilters = {},
   onFilterChange,
@@ -51,7 +53,7 @@ export default function FilterBar({
         padding: "8px 0",
       }}
     >
-      {/* Search input */}
+      {/* IconSearch input */}
       <div style={{ position: "relative", flex: "1 1 200px", minWidth: "200px" }}>
         <input
           type="text"
@@ -80,7 +82,7 @@ export default function FilterBar({
             pointerEvents: "none",
           }}
         >
-          🔍
+          <IconSearch style={{ width: "14px", height: "14px", display: "inline-block" }} />
         </span>
       </div>
 

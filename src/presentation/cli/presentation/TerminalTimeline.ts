@@ -1,5 +1,5 @@
 /**
- * Zavorth Terminal Timeline Renderer.
+ * Zavorth IconTerminal Timeline Renderer.
  * Renders structured timeline events for agent thinking, tool executions,
  * diff summaries, and execution status using Zavorth's visual theme.
  */
@@ -54,7 +54,7 @@ export class TerminalTimeline {
       return `${TerminalTheme.colors.warning('+ Thought:')} ${TerminalTheme.colors.dim(durSec)}`;
     }
     const timing = durationMs !== undefined ? ` ${TerminalTheme.colors.dim(`(${durationMs}ms)`)}` : '';
-    return `${TerminalTheme.colors.primary(`|- 💭 Thinking: `)}${TerminalTheme.colors.dim(thoughtSummary)}${timing}`;
+    return `${TerminalTheme.colors.primary(`|- ... Thinking: `)}${TerminalTheme.colors.dim(thoughtSummary)}${timing}`;
   }
 
   /**
@@ -63,7 +63,7 @@ export class TerminalTimeline {
   static renderDiffSummary(filePath: string, additions: number, deletions: number): string {
     const adds = TerminalTheme.colors.success(`+${additions}`);
     const dels = TerminalTheme.colors.error(`-${deletions}`);
-    return `${TerminalTheme.colors.primary(`|- 📝 File: `)}${filePath} (${adds} ${dels})`;
+    return `${TerminalTheme.colors.primary(`|- File: `)}${filePath} (${adds} ${dels})`;
   }
 
   private static marker(status: TerminalTimelineStatus, isLast: boolean): string {

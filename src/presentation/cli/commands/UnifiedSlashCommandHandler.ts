@@ -221,7 +221,7 @@ export class UnifiedSlashCommandHandler {
       case 'resume': {
         const targetId = args[0];
         if (!targetId) {
-          const err = 'Usage: /resume <session_id>';
+          const err = 'IconUsage: /resume <session_id>';
           writer.error(err);
           return { ok: false, handled: true, output: [err], error: err };
         }
@@ -309,7 +309,7 @@ export class UnifiedSlashCommandHandler {
           const example = 'flowchart TD\n  A[User Input] --> B[Zavorth Core]\n  B --> C[Tool Engine]';
           const renderer = new TerminalMermaidRendererService();
           const sampleRender = renderer.render(example, true);
-          const output = `${TerminalTheme.colors.primary('=== Terminal Mermaid Renderer ===')}\n\n${sampleRender}\n\n${TerminalTheme.colors.dim('Usage: /mermaid <diagram code>')}`;
+          const output = `${TerminalTheme.colors.primary('=== IconTerminal Mermaid Renderer ===')}\n\n${sampleRender}\n\n${TerminalTheme.colors.dim('IconUsage: /mermaid <diagram code>')}`;
           writer.line(output);
           return { ok: true, handled: true, output: [output], error: null };
         }
@@ -352,8 +352,8 @@ export class UnifiedSlashCommandHandler {
         const out = [
           TerminalTheme.colors.primary('=== Watchdog Supervision Orchestrator ==='),
           `Status: ${TerminalTheme.colors.bold('Active')}`,
-          `Channels: ${TerminalTheme.colors.bold('Terminal, Desktop Toast, Companion Satellite')}`,
-          TerminalTheme.colors.dim('Usage: /watchdog [status|check]'),
+          `Channels: ${TerminalTheme.colors.bold('IconTerminal, Desktop Toast, Companion Satellite')}`,
+          TerminalTheme.colors.dim('IconUsage: /watchdog [status|check]'),
         ].join('\n');
         writer.line(out);
         return { ok: true, handled: true, output: [out], error: null };
@@ -366,7 +366,7 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'add') {
           const content = args.slice(1).join(' ').trim();
           if (!content) {
-            const err = 'Usage: /todo add <task description>';
+            const err = 'IconUsage: /todo add <task description>';
             writer.error(err);
             return { ok: false, handled: true, output: [err], error: err };
           }
@@ -379,7 +379,7 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'done' || sub === 'complete') {
           const target = args.slice(1).join(' ').trim();
           if (!target) {
-            const err = 'Usage: /todo done <task index or keyword>';
+            const err = 'IconUsage: /todo done <task index or keyword>';
             writer.error(err);
             return { ok: false, handled: true, output: [err], error: err };
           }
@@ -450,7 +450,7 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'restore' || sub === 'rollback') {
           const targetId = args[1];
           if (!targetId) {
-            const err = 'Usage: /checkpoint restore <checkpoint-id>';
+            const err = 'IconUsage: /checkpoint restore <checkpoint-id>';
             writer.error(err);
             return { ok: false, handled: true, output: [err], error: err };
           }
@@ -464,7 +464,7 @@ export class UnifiedSlashCommandHandler {
           writer.error(err);
           return { ok: false, handled: true, output: [err], error: err };
         }
-        const err = 'Usage: /checkpoint [list | restore <checkpoint-id>]';
+        const err = 'IconUsage: /checkpoint [list | restore <checkpoint-id>]';
         writer.error(err);
         return { ok: false, handled: true, output: [err], error: err };
       }
@@ -483,7 +483,7 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'get') {
           const key = args[1];
           if (!key) {
-            const err = 'Usage: /config get <keyPath> (e.g. /config get logging.level)';
+            const err = 'IconUsage: /config get <keyPath> (e.g. /config get logging.level)';
             writer.error(err);
             return { ok: false, handled: true, output: [err], error: err };
           }
@@ -497,7 +497,7 @@ export class UnifiedSlashCommandHandler {
           return { ok: true, handled: true, output: [output], error: null };
         }
 
-        const msg = 'Usage: /config [show | get <keyPath>]';
+        const msg = 'IconUsage: /config [show | get <keyPath>]';
         writer.line(msg);
         return { ok: true, handled: true, output: [msg], error: null };
       }
@@ -605,7 +605,7 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'bg' || sub === 'background') {
           const taskDesc = args.slice(1).join(' ').trim();
           if (!taskDesc) {
-            const err = 'Usage: /swarm bg <task description>';
+            const err = 'IconUsage: /swarm bg <task description>';
             writer.error(err);
             return { ok: false, handled: true, output: [err], error: err };
           }
@@ -646,12 +646,12 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'run' || (args.length > 0 && sub !== 'status')) {
           const taskDesc = (sub === 'run' ? args.slice(1) : args).join(' ').trim();
           if (!taskDesc) {
-            const err = 'Usage: /swarm run <complex task description>';
+            const err = 'IconUsage: /swarm run <complex task description>';
             writer.error(err);
             return { ok: false, handled: true, output: [err], error: err };
           }
 
-          writer.line(TerminalTheme.colors.primary(`🐝 Planning Dynamic Swarm for: "${taskDesc}"...`));
+          writer.line(TerminalTheme.colors.primary(`Planning Dynamic Swarm for: "${taskDesc}"...`));
           const plan = DynamicSwarmPlanner.buildExecutionPlan(taskDesc, currentSessionId);
 
           const lines: string[] = [];
@@ -687,7 +687,7 @@ export class UnifiedSlashCommandHandler {
           const category = (args[1] || 'general') as any; // eslint-disable-line @typescript-eslint/no-explicit-any
           const ruleText = args.slice(2).join(' ').trim();
           if (!ruleText) {
-            const err = 'Usage: /memory add <architecture|code_style|testing|security|general> <rule text>';
+            const err = 'IconUsage: /memory add <architecture|code_style|testing|security|general> <rule text>';
             writer.error(err);
             return { ok: false, handled: true, output: [err], error: err };
           }
@@ -727,14 +727,14 @@ export class UnifiedSlashCommandHandler {
       case 'find': {
         const query = args.join(' ').trim();
         if (!query) {
-          const output = TerminalTheme.colors.warning('Usage: /search <query> (e.g. /search circuit breaker, /search auth adapter)');
+          const output = TerminalTheme.colors.warning('IconUsage: /search <query> (e.g. /search circuit breaker, /search auth adapter)');
           writer.line(output);
           return { ok: true, handled: true, output: [output], error: null };
         }
 
         const results = FastBm25SearchEngine.search(query);
         const lines: string[] = [];
-        lines.push(TerminalTheme.colors.primary(`=== Fast BM25 In-Memory Search: "${query}" ===`));
+        lines.push(TerminalTheme.colors.primary(`=== Fast BM25 In-Memory IconSearch: "${query}" ===`));
         lines.push('');
 
         if (results.length === 0) {
@@ -760,7 +760,7 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'record' || sub === 'start') {
           const name = args[1];
           if (!name) {
-            const output = TerminalTheme.colors.warning('Usage: /macro record <name> [description]');
+            const output = TerminalTheme.colors.warning('IconUsage: /macro record <name> [description]');
             writer.line(output);
             return { ok: true, handled: true, output: [output], error: null };
           }
@@ -786,7 +786,7 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'run' || sub === 'exec') {
           const name = args[1];
           if (!name) {
-            const output = TerminalTheme.colors.warning('Usage: /macro run <name>');
+            const output = TerminalTheme.colors.warning('IconUsage: /macro run <name>');
             writer.line(output);
             return { ok: true, handled: true, output: [output], error: null };
           }
@@ -811,7 +811,7 @@ export class UnifiedSlashCommandHandler {
         if (sub === 'delete' || sub === 'rm') {
           const name = args[1];
           if (!name) {
-            const output = TerminalTheme.colors.warning('Usage: /macro delete <name>');
+            const output = TerminalTheme.colors.warning('IconUsage: /macro delete <name>');
             writer.line(output);
             return { ok: true, handled: true, output: [output], error: null };
           }
@@ -869,7 +869,7 @@ export class UnifiedSlashCommandHandler {
             lines.push(`     - Cleared Tool Outputs: ${metrics.clearedToolOutputs}`);
           }
         } else {
-          lines.push(TerminalTheme.colors.dim('Usage: /compact run (runs a manual compaction pass)'));
+          lines.push(TerminalTheme.colors.dim('IconUsage: /compact run (runs a manual compaction pass)'));
         }
 
         const output = lines.join('\n');
@@ -881,7 +881,7 @@ export class UnifiedSlashCommandHandler {
       case 'interject': {
         const directive = args.join(' ').trim();
         if (!directive) {
-          const output = TerminalTheme.colors.warning('Usage: /steer <instruction> (e.g. /steer prioritize auth module, /steer change port to 8080)');
+          const output = TerminalTheme.colors.warning('IconUsage: /steer <instruction> (e.g. /steer prioritize auth module, /steer change port to 8080)');
           writer.line(output);
           return { ok: true, handled: true, output: [output], error: null };
         }

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { IconFileText, IconCopy, IconCheck } from '@tabler/icons-react';
 
 export interface ZavorthControlCodeBlockProps {
   code: string;
@@ -109,7 +110,7 @@ export function ZavorthControlCodeBlock({
       data-language={normalizedLanguage}
       data-collapsed={isCollapsed}
     >
-      {/* Code Block Header */}
+      {/* IconCode Block Header */}
       <header className="zv-code-block__header">
         <div className="zv-code-block__meta">
           {collapsible ? (
@@ -126,7 +127,8 @@ export function ZavorthControlCodeBlock({
 
           {displayFilename ? (
             <span className="zv-code-block__filename" title={displayFilename}>
-              📄 {displayFilename}
+              <IconFileText className="zv-code-block__filename-icon" />
+              {displayFilename}
             </span>
           ) : null}
 
@@ -163,7 +165,7 @@ export function ZavorthControlCodeBlock({
               ) : currentStatus === 'failed' || currentStatus === 'error' ? (
                 <>✕ Failed</>
               ) : (
-                <>▶ Run in Terminal</>
+                <>▶ Run in IconTerminal</>
               )}
             </button>
           ) : null}
@@ -172,14 +174,24 @@ export function ZavorthControlCodeBlock({
             type="button"
             className={`zv-btn zv-btn--xs zv-btn--ghost zv-code-copy-btn ${copied ? 'zv-code-copy-btn--copied' : ''}`}
             onClick={handleCopy}
-            title={copied ? 'Copied to clipboard' : 'Copy code to clipboard'}
+            title={copied ? 'Copied to clipboard' : 'IconCopy code to clipboard'}
           >
-            {copied ? '✓ Copied!' : '📋 Copy'}
+            {copied ? (
+              <>
+                <IconCheck className="zv-code-copy-btn__icon" />
+                Copied!
+              </>
+            ) : (
+              <>
+                <IconCopy className="zv-code-copy-btn__icon" />
+                IconCopy
+              </>
+            )}
           </button>
         </div>
       </header>
 
-      {/* Code Block Content */}
+      {/* IconCode Block Content */}
       {!isCollapsed ? (
         <div className="zv-code-block__body">
           <div className="zv-code-container">
@@ -208,7 +220,7 @@ export function ZavorthControlCodeBlock({
           {currentOutput ? (
             <div className={`zv-code-execution-tray zv-code-execution-tray--${currentStatus}`}>
               <div className="zv-code-execution-tray__header">
-                <strong>Terminal Output</strong>
+                <strong>IconTerminal Output</strong>
                 <span className={`zv-status-tag zv-status-tag--${currentStatus}`}>{currentStatus}</span>
               </div>
               <pre className="zv-code-execution-tray__content">

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { IconFileText } from '@tabler/icons-react';
 
 export type ZavorthDiffHunkStatus = 'pending' | 'accepted' | 'rejected';
 export type DiffChangeType = 'add' | 'delete' | 'normal' | 'context';
@@ -355,7 +356,10 @@ export function ZavorthControlDiffViewer({
     return (
       <div className="zv-diff-viewer zv-diff-viewer--empty" data-testid="zv-diff-viewer">
         <header className="zv-diff-viewer__header">
-          <span className="zv-diff-viewer__filename">📄 {displayFileName}</span>
+          <span className="zv-diff-viewer__filename">
+            <IconFileText className="zv-diff-viewer__filename-icon" />
+            {displayFileName}
+          </span>
           <span className={`zv-diff-status-badge zv-diff-status-badge--${effectiveFileStatus}`}>
             {effectiveFileStatus.toUpperCase()}
           </span>
@@ -375,7 +379,7 @@ export function ZavorthControlDiffViewer({
       {/* Diff Header */}
       <header className="zv-diff-viewer__header">
         <div className="zv-diff-viewer__file-info">
-          <span className="zv-diff-icon">📄</span>
+          <IconFileText className="zv-diff-icon" />
           <strong className="zv-diff-viewer__filename" title={displayFileName}>
             {displayFileName}
           </strong>

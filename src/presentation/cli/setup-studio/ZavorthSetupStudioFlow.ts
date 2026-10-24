@@ -329,14 +329,14 @@ export function renderZavorthOnboardingWordmark(): string {
 }
 
 export function renderZavorthOnboardingBrandLine(): string {
-  const title = '🦊 ZAVORTH 🦊';
+  const title = 'ZAVORTH';
   const bannerWidth = Math.max(...ZAVORTH_ONBOARDING_WORDMARK.map((line) => visibleLength(line)));
   const pad = Math.max(0, bannerWidth - visibleLength(title));
   return `${' '.repeat(2 + Math.floor(pad / 2))}${orange(title)}`;
 }
 
 export function renderZavorthOnboardingPrelude(): string {
-  return `${orange('🦊 Zavorth')} ${soft('1.1.0')} ${muted('(local)')}`;
+  return `${orange('Zavorth')} ${soft('1.1.0')} ${muted('(local)')}`;
 }
 
 export function renderZavorthSetupSecurityNotice(): string {

@@ -1,4 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import {
+  IconPackage,
+  IconSearch,
+  IconFolder,
+  IconFileText,
+  IconCode,
+  IconPalette,
+  IconGlobe,
+  IconTerminal,
+  IconEye,
+} from '@tabler/icons-react';
 
 export interface SessionArtifactItem {
   id: string;
@@ -93,18 +104,18 @@ function resolveArtifactMime(item: SessionArtifactItem): string {
   return 'text/plain';
 }
 
-function resolveArtifactIcon(name: string, mime: string): string {
+function resolveArtifactIcon(name: string, mime: string): React.ComponentType<{ className?: string }> {
   const lower = name.toLowerCase();
-  if (lower.endsWith('.ts') || lower.endsWith('.tsx') || lower.endsWith('.js') || lower.endsWith('.jsx')) return '⚡';
-  if (lower.endsWith('.json')) return '📋';
-  if (lower.endsWith('.md') || lower.endsWith('.txt')) return '📝';
-  if (lower.endsWith('.css') || lower.endsWith('.scss')) return '🎨';
-  if (lower.endsWith('.html')) return '🌐';
-  if (lower.endsWith('.py')) return '🐍';
-  if (lower.endsWith('.sh') || lower.endsWith('.bash')) return '💻';
-  if (mime.startsWith('image/')) return '🖼️';
-  if (lower.endsWith('.zip') || lower.endsWith('.tar') || lower.endsWith('.gz')) return '📦';
-  return '📄';
+  if (lower.endsWith('.ts') || lower.endsWith('.tsx') || lower.endsWith('.js') || lower.endsWith('.jsx')) return IconCode;
+  if (lower.endsWith('.json')) return IconFileText;
+  if (lower.endsWith('.md') || lower.endsWith('.txt')) return IconFileText;
+  if (lower.endsWith('.css') || lower.endsWith('.scss')) return IconPalette;
+  if (lower.endsWith('.html')) return IconGlobe;
+  if (lower.endsWith('.py')) return IconCode;
+  if (lower.endsWith('.sh') || lower.endsWith('.bash')) return IconTerminal;
+  if (mime.startsWith('image/')) return IconEye;
+  if (lower.endsWith('.zip') || lower.endsWith('.tar') || lower.endsWith('.gz')) return IconPackage;
+  return IconFileText;
 }
 
 export function ZavorthControlArtifactsDrawer({
@@ -237,7 +248,9 @@ export function ZavorthControlArtifactsDrawer({
       <aside className="zv-artifacts-drawer bcc-artifacts-drawer" data-testid="zv-artifacts-drawer">
         <header className="zv-artifacts-drawer__header">
           <div className="zv-artifacts-drawer__title-group">
-            <span className="zv-artifacts-drawer__icon">📦</span>
+            <span className="zv-artifacts-drawer__icon">
+              <IconPackage className="zv-artifacts-drawer__icon-svg" />
+            </span>
             <h2 className="zv-artifacts-drawer__title">Session Artifacts</h2>
             <span className="zv-badge zv-badge--neutral">{artifacts.length}</span>
           </div>
@@ -252,13 +265,15 @@ export function ZavorthControlArtifactsDrawer({
           </button>
         </header>
 
-        {/* Search & Filter Bar */}
+        {/* IconSearch & Filter Bar */}
         <div className="zv-artifacts-drawer__search-bar">
-          <span className="zv-artifacts-drawer__search-icon">🔍</span>
+          <span className="zv-artifacts-drawer__search-icon">
+            <IconSearch className="zv-artifacts-drawer__search-icon-svg" />
+          </span>
           <input
             type="text"
             className="zv-input zv-artifacts-drawer__search-input"
-            placeholder="Search artifacts by name or path..."
+            placeholder="IconSearch artifacts by name or path..."
             value={activeSearch}
             onChange={(e) => handleSearchChange(e.target.value)}
             aria-label="Filter artifacts"
@@ -279,13 +294,17 @@ export function ZavorthControlArtifactsDrawer({
         <div className="zv-artifacts-drawer__body">
           {artifacts.length === 0 ? (
             <div className="zv-artifacts-drawer__empty" data-testid="zv-artifacts-drawer-empty">
-              <span className="zv-artifacts-drawer__empty-icon">📂</span>
+              <span className="zv-artifacts-drawer__empty-icon">
+                <IconFolder className="zv-artifacts-drawer__empty-icon-svg" />
+              </span>
               <p className="zv-artifacts-drawer__empty-title">No artifacts generated yet</p>
               <p className="zv-artifacts-drawer__empty-sub">Files and outputs created during this session will appear here.</p>
             </div>
           ) : filteredArtifacts.length === 0 ? (
             <div className="zv-artifacts-drawer__empty" data-testid="zv-artifacts-drawer-no-results">
-              <span className="zv-artifacts-drawer__empty-icon">🔎</span>
+              <span className="zv-artifacts-drawer__empty-icon">
+                <IconSearch className="zv-artifacts-drawer__empty-icon-svg" />
+              </span>
               <p className="zv-artifacts-drawer__empty-title">No matching artifacts</p>
               <p className="zv-artifacts-drawer__empty-sub">No files found matching &quot;{activeSearch}&quot;</p>
               <button
@@ -307,6 +326,7 @@ export function ZavorthControlArtifactsDrawer({
                   const dateStr = resolveArtifactDate(artifact);
                   const mime = resolveArtifactMime(artifact);
                   const icon = resolveArtifactIcon(name, mime);
+                  const IconComp = icon;
                   const isSelected = activeSelectedId === artifact.id;
 
                   return (
@@ -317,7 +337,9 @@ export function ZavorthControlArtifactsDrawer({
                       onClick={() => handleSelectArtifact(artifact.id)}
                     >
                       <div className="zv-artifacts-drawer__item-main">
-                        <span className="zv-artifacts-drawer__item-icon">{icon}</span>
+                        <span className="zv-artifacts-drawer__item-icon">
+                          <IconComp className="zv-artifacts-drawer__item-icon-svg" />
+                        </span>
                         <div className="zv-artifacts-drawer__item-info">
                           <strong className="zv-artifacts-drawer__item-name" title={name}>
                             {name}
@@ -340,10 +362,10 @@ export function ZavorthControlArtifactsDrawer({
                             type="button"
                             className="zv-btn zv-btn--xs zv-btn--ghost"
                             onClick={() => handleCopyPath(path, artifact.id)}
-                            title="Copy file path"
-                            aria-label="Copy file path"
+                            title="IconCopy file path"
+                            aria-label="IconCopy file path"
                           >
-                            {copiedId === artifact.id ? 'Copied!' : 'Copy path'}
+                            {copiedId === artifact.id ? 'Copied!' : 'IconCopy path'}
                           </button>
                         ) : null}
 
@@ -362,7 +384,13 @@ export function ZavorthControlArtifactsDrawer({
                 })}
               </ul>
 
-              {/* Instant Text / Code Preview Pane */}
+              {/* Instant Text / IconCode Preview Pane */}
+              const PreviewIcon = selectedArtifact
+                ? resolveArtifactIcon(
+                    resolveArtifactName(selectedArtifact),
+                    resolveArtifactMime(selectedArtifact),
+                  )
+                : null;
               {selectedArtifact ? (
                 <section
                   className="zv-artifacts-drawer__preview-pane"
@@ -372,10 +400,9 @@ export function ZavorthControlArtifactsDrawer({
                   <header className="zv-artifacts-drawer__preview-header">
                     <div className="zv-artifacts-drawer__preview-title-group">
                       <span className="zv-artifacts-drawer__preview-icon">
-                        {resolveArtifactIcon(
-                          resolveArtifactName(selectedArtifact),
-                          resolveArtifactMime(selectedArtifact),
-                        )}
+                        {PreviewIcon ? (
+                          <PreviewIcon className="zv-artifacts-drawer__preview-icon-svg" />
+                        ) : null}
                       </span>
                       <div>
                         <h3 className="zv-artifacts-drawer__preview-filename">
@@ -415,7 +442,7 @@ export function ZavorthControlArtifactsDrawer({
                       </pre>
                     ) : (
                       <div className="zv-artifacts-drawer__preview-unavailable">
-                        <span>📄</span>
+                        <IconFileText className="zv-artifacts-drawer__preview-icon" />
                         <p>Preview not available for this artifact type.</p>
                         <button
                           type="button"

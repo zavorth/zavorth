@@ -1,151 +1,53 @@
-import type { ReactNode } from "react";
+﻿import type { ReactNode } from "react";
+import {
+  RefreshCw,
+  Shield,
+  MemoryChip,
+  Calendar,
+  Search,
+  FileText,
+  Terminal,
+  Plus,
+  Mic,
+  Paperclip,
+  Settings,
+  Download,
+  Route,
+  Send,
+  X,
+} from "@tabler/icons-react";
 
-function IconRefresh() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M21 12a9 9 0 1 1-3-6.7" />
-      <path d="M21 3v6h-6" />
-    </svg>
-  );
-}
+const IconRefresh = RefreshCw;
 
-function IconShield() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      <path d="M9 12l2 2 4-5" />
-    </svg>
-  );
-}
+const IconShield = Shield;
 
-function IconMemory() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M12 3a7 7 0 0 0-7 7v4a7 7 0 0 0 14 0v-4a7 7 0 0 0-7-7z" />
-      <path d="M8 10h8" />
-      <path d="M8 14h8" />
-    </svg>
-  );
-}
+const IconMemory = MemoryChip;
 
-function IconCalendar() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M8 2v4" />
-      <path d="M16 2v4" />
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <path d="M3 10h18" />
-    </svg>
-  );
-}
+const IconCalendar = Calendar;
 
-function IconSearch() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
+const IconSearch = Search;
 
-function IconDocument() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-      <path d="M14 2v6h6" />
-      <path d="M8 13h8" />
-      <path d="M8 17h5" />
-    </svg>
-  );
-}
+const IconDocument = FileText;
 
-function IconTerminal() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <polyline points="4 17 10 11 4 5" />
-      <line x1="12" y1="19" x2="20" y2="19" />
-    </svg>
-  );
-}
+const IconTerminal = Terminal;
 
 
 
-function IconPlus() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <line x1="5" y1="12" x2="19" y2="12" />
-    </svg>
-  );
-}
+const IconPlus = Plus;
 
-function IconMic() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
-      <path d="M19 10v2a7 7 0 01-14 0v-2" />
-      <line x1="12" y1="19" x2="12" y2="23" />
-    </svg>
-  );
-}
+const IconMic = Mic;
 
-function IconPaperclip() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
-    </svg>
-  );
-}
+const IconPaperclip = Paperclip;
 
-function IconSettings() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9c.14.31.22.65.22 1H21a2 2 0 012 2 2 2 0 01-2 2h-1.38c0 .35-.08.69-.22 1z" />
-    </svg>
-  );
-}
+const IconSettings = Settings;
 
-function IconDownload() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-      <polyline points="7 10 12 15 17 10" />
-      <line x1="12" y1="15" x2="12" y2="3" />
-    </svg>
-  );
-}
+const IconDownload = Download;
 
-function IconTrace() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path d="M3 3v18h18" />
-      <path d="M7 15l3-3 3 2 5-7" />
-      <circle cx="7" cy="15" r="1" />
-      <circle cx="10" cy="12" r="1" />
-      <circle cx="13" cy="14" r="1" />
-      <circle cx="18" cy="7" r="1" />
-    </svg>
-  );
-}
+const IconTrace = Route;
 
-function IconSend() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <line x1="22" y1="2" x2="11" y2="13" />
-      <polygon points="22 2 15 22 11 13 2 9 22 2" />
-    </svg>
-  );
-}
+const IconSend = Send;
 
-function IconClose() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  );
-}
+const IconClose = X;
 
 type ConsoleSelectProps = {
   prompt: string;
@@ -507,7 +409,7 @@ function AutonomyCommandCenter() {
       <div className="mission-plan-board" data-mission-plan-board>
         <div className="mission-plan-board__header">
           <strong>Mission plan</strong>
-          <span>Review plan · Start mission · Stop · Continue · Review evidence · View receipt</span>
+          <span>Review plan Â· Start mission Â· Stop Â· Continue Â· Review evidence Â· View receipt</span>
         </div>
         <div className="mission-plan-board__steps">
           {missionPlanSteps.map((step) => (
@@ -829,7 +731,7 @@ export function TerminalInboxSector() {
                         data-tooltip="Cancel the active Zavorth run"
                         hidden
                       >
-                        <span aria-hidden="true">■</span>
+                        <span aria-hidden="true">â– </span>
                         <span>Stop</span>
                       </button>
                     </div>
@@ -854,3 +756,4 @@ export function TerminalInboxSector() {
     </section>
   );
 }
+

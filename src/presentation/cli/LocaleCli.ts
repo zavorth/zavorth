@@ -67,8 +67,8 @@ export async function runLocaleCli(argv: string[], printFn: (line: string) => vo
   switch (sub) {
     case 'list':
     case 'ls': {
-      printFn('\n\x1b[1m\x1b[36m🌐 Zavorth Supported Locales\x1b[0m\n');
-      printFn('Code        Name / Endonym             RTL');
+      printFn('\n\x1b[1m\x1b[36mZavorth Supported Locales\x1b[0m\n');
+      printFn('IconCode        Name / Endonym             RTL');
       printFn('──────────────────────────────────────────────');
       for (const loc of SUPPORTED_LOCALES) {
         const endonym = LOCALE_ENDONYMS[loc] || loc;
@@ -190,7 +190,7 @@ export async function runLocaleCli(argv: string[], printFn: (line: string) => vo
       const keyArg = String(argv[2] || '').trim();
       const styleNote = argv.slice(3).join(' ').trim();
       if (!localeArg || !keyArg) {
-        printFn('Error: Usage: zavorth locale fix <locale> <key|excerpt> [style note]');
+        printFn('Error: IconUsage: zavorth locale fix <locale> <key|excerpt> [style note]');
         printFn('Example: zavorth locale fix pt common.save "soa robótico, mais natural"');
         return 1;
       }
@@ -238,7 +238,7 @@ export async function runLocaleCli(argv: string[], printFn: (line: string) => vo
     }
 
     default: {
-      printFn('Usage: zavorth locale <list|get|set|add|fix> [target]');
+      printFn('IconUsage: zavorth locale <list|get|set|add|fix> [target]');
       printFn('Commands:');
       printFn('  list             List all supported native and cached locales');
       printFn('  get              Print the active system/configured locale');

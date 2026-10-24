@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { IconFileText } from '@tabler/icons-react';
 
 export type ZavorthWidgetKind = 'metric' | 'approval' | 'code-exec' | 'artifact' | 'table';
 
@@ -100,7 +101,7 @@ export function ZavorthControlInteractiveWidget({
           </div>
         ) : null}
 
-        {/* Kind: Code Execution */}
+        {/* Kind: IconCode Execution */}
         {kind === 'code-exec' ? (
           <div className="zv-widget-code">
             <div className="zv-widget-code__meta">
@@ -110,7 +111,7 @@ export function ZavorthControlInteractiveWidget({
                 className="zv-btn zv-btn--xs zv-btn--ghost"
                 onClick={() => handleCopy(String(data.code || ''))}
               >
-                {copied ? 'Copied!' : 'Copy Code'}
+                {copied ? 'Copied!' : 'IconCopy IconCode'}
               </button>
             </div>
             <pre className="zv-widget-code__content">
@@ -128,7 +129,9 @@ export function ZavorthControlInteractiveWidget({
         {/* Kind: Artifact */}
         {kind === 'artifact' ? (
           <div className="zv-widget-artifact">
-            <div className="zv-artifact-icon">📄</div>
+            <div className="zv-artifact-icon">
+              <IconFileText className="zv-artifact-icon-svg" />
+            </div>
             <div className="zv-artifact-details">
               <strong>{String(data.fileName || 'artifact.md')}</strong>
               <span>{String(data.fileSize || 'Text file')}</span>
