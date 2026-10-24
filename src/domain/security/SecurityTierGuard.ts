@@ -21,9 +21,13 @@ import { SecurityTier, TIER_RANK } from '../modes/SecurityTier.js';
  * concrete class.
  */
 export interface TierGuardLike {
+  getTier(): SecurityTier;
   getToolBlockReason(toolName: string, args?: Record<string, unknown> | null): string | null;
   getCommandBlockReason(command: string): string | null;
   getOperationBlockReason(operationType: string, detail?: string): string | null;
+  getRequestBlockReason(request: { instructions: string[]; dry_run?: boolean }): string | null;
+  assertToolAllowed(toolName: string, args?: Record<string, unknown> | null): void;
+  assertCommandAllowed(command: string): void;
   assertRequestAllowed(request: { instructions: string[]; dry_run?: boolean }): void;
 }
 
@@ -276,3 +280,6 @@ export class SecurityTierGuard implements TierGuardLike {
     });
   }
 }
+
+/** Standalone default: workspace tier, fail-closed — what `new ModeGuard()` used to be. */
+export const defaultTierGuard: TierGuardLike = new SecurityTierGuard(() => SecurityTier.Workspace);

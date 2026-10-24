@@ -90,8 +90,6 @@ import {
   ModeAuthoringService,
   createModeRuntime,
   JsonFileSessionModeStore,
-  legacyToTier,
-  tierToLegacy,
   type ApprovalCoordinatorBridgePort,
   type LegacyModeSink,
 } from '../../../../../modes/index.js';
@@ -100,7 +98,6 @@ import { getUnifiedApprovalHarness } from '../../../../../../domain/governance/i
 import { LlmRuntimeService } from '../../../../../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { config } from '../../../../../../config/index.js';
 import { JsonFileModeRepository } from '../../../../../modes/ModeRepository.js';
-import { SecurityTierGuard } from '../../../../../security/SecurityTierGuard.js';
 
 type BotGatewayControllerTarget = {
   bot: Bot;
@@ -198,10 +195,9 @@ export function initializeBotGatewayControllers(
   // approvals — never through a gateway-local mutation.
   const modeDivergenceLog = new ModeDivergenceLog();
   const modeLegacySink: LegacyModeSink = {
-    getTier: () => legacyToTier(gateway.executionGateway.getModeManager().getMode()),
-    setTier: (tier, actor) => {
-      gateway.executionGateway.getModeManager().setMode(tierToLegacy(tier));
-      void actor;
+    getTier: () => gateway.executionGateway.getTierState().get(),
+    setTier: (tier) => {
+      gateway.executionGateway.getTierState().set(tier);
     },
   };
   const modeAuthority = new LegacyAuthorityBridge(modeLegacySink, modeDivergenceLog);
@@ -263,14 +259,6 @@ export function initializeBotGatewayControllers(
   modeShadow.attach();
   gateway.executionGateway.setModeTurnBoundary(
     new ModeTurnBoundaryHook(modeRuntime.switchService, modeDivergenceLog),
-  );
-  // SecurityTierGuard (MIGRATION-MAP step 3): the gateway's tier checks move
-  // onto the SecurityTier axis. The provider reads the same sink the legacy
-  // ModeGuard reads — the dual-written global tier — so enforcement is
-  // identical by construction; behavioral equivalence is pinned by
-  // SecurityTierGuard.equivalence.test.ts, not by a waiting period.
-  gateway.executionGateway.setTierGuard(
-    new SecurityTierGuard(() => modeLegacySink.getTier()),
   );
 
   gateway.operatorModeService = resolveOrRegister(

@@ -14,7 +14,7 @@ import {
   EXTERNAL_EXECUTOR_LABEL,
   getExternalExecutorTimeoutSeconds,
 } from '../../../../../../domain/channels/application/commands/ExternalExecutorIdentity.js';
-import type { ModeManagerLike } from '../../../../../../domain/security/OperationalMode.js';
+import type { TierGuardLike } from '../../../../../../domain/security/SecurityTierGuard.js';
 
 type StoreExecutionResultFn = (task: Task, result: unknown) => void;
 type FormatExecutionOutputFn = (label: string, workspace: string, result: unknown) => string;
@@ -52,11 +52,11 @@ export class TelegramExecutionDirectService {
   public async executeCodexDirect(
     task: Task,
     payload: string,
-    modeManager: ModeManagerLike,
+    tierGuard: TierGuardLike,
   ): Promise<{ output: string; success: boolean }> {
-    if (!modeManager.isSufficientFor('exec')) {
+    if (tierGuard.getOperationBlockReason('exec') !== null) {
       return {
-        output: `Insufficient operational mode to run Codex.\nCurrent mode: ${modeManager.getMode()}\nMinimum required: BUILD\n\nUse /mode BUILD to enable it.`,
+        output: `Insufficient security tier to run Codex.\nCurrent tier: ${tierGuard.getTier()}\nMinimum required: execute\n\nUse /mode execute to enable it.`,
         success: false,
       };
     }
@@ -73,11 +73,11 @@ export class TelegramExecutionDirectService {
     task: Task,
     payload: string,
     isDryRun: boolean,
-    modeManager: ModeManagerLike,
+    tierGuard: TierGuardLike,
   ): Promise<{ output: string; success: boolean }> {
-    if (!modeManager.isSufficientFor('exec')) {
+    if (tierGuard.getOperationBlockReason('exec') !== null) {
       return {
-        output: `Insufficient operational mode to run ${EXTERNAL_EXECUTOR_LABEL}.\nCurrent mode: ${modeManager.getMode()}\nMinimum required: BUILD\n\nUse /mode BUILD to enable it.`,
+        output: `Insufficient security tier to run ${EXTERNAL_EXECUTOR_LABEL}.\nCurrent tier: ${tierGuard.getTier()}\nMinimum required: execute\n\nUse /mode execute to enable it.`,
         success: false,
       };
     }
@@ -124,12 +124,12 @@ export class TelegramExecutionDirectService {
     command: string,
     workspace: string,
     isDryRun: boolean,
-    modeManager: ModeManagerLike,
+    tierGuard: TierGuardLike,
     policyEngine: PolicyEngineLike,
   ): Promise<{ output: string; success: boolean }> {
-    if (!isDryRun && !modeManager.isSufficientFor('exec')) {
+    if (!isDryRun && tierGuard.getOperationBlockReason('exec') !== null) {
       return {
-        output: `Insufficient operational mode to run shell commands.\nCurrent mode: ${modeManager.getMode()}\nMinimum required: BUILD\n\nUse /mode BUILD to enable it.`,
+        output: `Insufficient security tier to run shell commands.\nCurrent tier: ${tierGuard.getTier()}\nMinimum required: execute\n\nUse /mode execute to enable it.`,
         success: false,
       };
     }

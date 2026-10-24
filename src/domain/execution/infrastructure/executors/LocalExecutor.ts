@@ -22,7 +22,7 @@ import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { SandboxExecutionService } from '../../../../services/SandboxExecutionService.js';
 import { linkAbortToKill } from '../../../../core/CommandSpawn.js';
 import { asErrorLike } from '../../../../utils/errorLike';
-import { ModeGuard } from '../../../security/ModeGuard.js';
+import { defaultTierGuard, type TierGuardLike } from '../../../security/SecurityTierGuard.js';
 import {
   ZavorthProcessKillswitch,
   type IProcessKillswitch,
@@ -56,7 +56,7 @@ type LocalExecutorOptions = {
   shellRunner?: ShellRunner;
   commandRunner?: StructuredCommandRunner;
   continuityKernel?: OperatorContinuityKernel;
-  modeGuard?: ModeGuard;
+  tierGuard?: TierGuardLike;
   killswitch?: Pick<
     IProcessKillswitch,
     'registerProcess' | 'unregisterProcess' | 'terminateProcessTree'
@@ -69,7 +69,7 @@ export class LocalExecutor implements IExecutor {
   private readonly shellRunner: ShellRunner;
   private readonly commandRunner: StructuredCommandRunner;
   private readonly continuityKernel: OperatorContinuityKernel;
-  private readonly modeGuard: ModeGuard;
+  private readonly tierGuard: TierGuardLike;
   private readonly killswitch: Pick<
     IProcessKillswitch,
     'registerProcess' | 'unregisterProcess' | 'terminateProcessTree'
@@ -82,8 +82,8 @@ export class LocalExecutor implements IExecutor {
     this.commandRunner = options.commandRunner || this.runStructuredCommand.bind(this);
     this.continuityKernel = options.continuityKernel || new OperatorContinuityKernel();
     // Fail closed: without an injected, gateway-owned guard the executor starts
-    // in WORKSPACE. Dry runs still work; host shells do not.
-    this.modeGuard = options.modeGuard || new ModeGuard();
+    // in workspace tier. Dry runs still work; host shells do not.
+    this.tierGuard = options.tierGuard || defaultTierGuard;
     this.killswitch = options.killswitch || ZavorthProcessKillswitch.getInstance();
   }
 
@@ -240,7 +240,7 @@ export class LocalExecutor implements IExecutor {
       }
     }
 
-    const modeBlockReason = this.modeGuard.getRequestBlockReason(request);
+    const modeBlockReason = this.tierGuard.getRequestBlockReason(request);
     if (modeBlockReason) {
       return decisionFromBroker(decideSecurityPolicy({
         surface: 'tool',
@@ -326,7 +326,7 @@ export class LocalExecutor implements IExecutor {
 
       // Revalidate immediately before any host process is created. The mode may
       // have changed between the continuity decision and the execution body.
-      this.modeGuard.assertRequestAllowed(request);
+      this.tierGuard.assertRequestAllowed(request);
 
       const resolvedCwd = WorkspaceResolver.validate(request.workspace);
       const sandboxTier = this.sandboxExecution.resolveSandboxTier(request);

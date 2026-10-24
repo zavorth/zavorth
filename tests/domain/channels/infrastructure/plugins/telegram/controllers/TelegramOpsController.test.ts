@@ -13,10 +13,11 @@ import {
   ModeRegistry,
   ModeResolver,
   ModeSwitchService,
-  legacyToTier,
-  tierToLegacy,
+  SecurityTier,
+  legacyTierNameToTier,
   type LegacyModeSink,
 } from '../../../../../../../src/domain/modes/index.js';
+import { SecurityTierGuard } from '../../../../../../../src/domain/security/SecurityTierGuard.js';
 
 // The mounted mode world shared by every controller construction (§14.5).
 const modeRegistry = new ModeRegistry();
@@ -55,7 +56,8 @@ interface MockAuditLogger {
 }
 
 interface MockExecutionGateway {
-  getModeManager: jest.Mock;
+  getTierState: jest.Mock;
+  getActiveGuard: jest.Mock;
 }
 
 interface MockZavorthBridgePreferenceStore {
@@ -151,21 +153,24 @@ jest.setTimeout(15000);
 describe('TelegramOpsController', () => {
   function createController(overrides: MockControllerDeps & { legacyMode?: string } = {}) {
     // The mode system is REQUIRED by the controller now (§14.5): compose the
-    // real mounted world against this test's own legacy mock, so the sink and
-    // the mock stay the same instance.
-    const modeManagerMock = {
-      getMode: jest.fn().mockReturnValue(overrides.legacyMode ?? 'WORKSPACE'),
-      getPermissions: jest.fn().mockReturnValue({
-        read: true,
-        write: true,
-        build: false,
-      }),
-      setMode: jest.fn(),
+    // real mounted world against this test's own tier holder, so the sink and
+    // the mock stay the same instance. The override keeps speaking the frozen
+    // legacy vocabulary (READ_ONLY, WORKSPACE, BUILD, PRIVILEGED).
+    const startingTier =
+      legacyTierNameToTier(overrides.legacyMode ?? 'WORKSPACE') ?? SecurityTier.Workspace;
+    let currentTier = startingTier;
+    const tierSet = jest.fn((tier: SecurityTier) => {
+      currentTier = tier;
+    });
+    const tierState = {
+      get: () => currentTier,
+      set: tierSet,
     };
+    const tierGuard = new SecurityTierGuard(() => currentTier);
     const modeDivergenceLog = new ModeDivergenceLog();
     const modeLegacySink: LegacyModeSink = {
-      getTier: () => legacyToTier(modeManagerMock.getMode()),
-      setTier: (tier) => modeManagerMock.setMode(tierToLegacy(tier)),
+      getTier: () => tierState.get(),
+      setTier: (tier) => tierState.set(tier),
     };
     const modeCentral = new InMemoryCentralApprovalPort();
     const modeApprovalGateway = new ModeApprovalGateway(modeCentral, {
@@ -197,15 +202,8 @@ describe('TelegramOpsController', () => {
         ...overrides.auditLogger,
       },
       {
-        getModeManager: jest.fn().mockReturnValue({
-          getMode: jest.fn().mockReturnValue('WORKSPACE'),
-          getPermissions: jest.fn().mockReturnValue({
-            read: true,
-            write: true,
-            build: false,
-          }),
-          setMode: jest.fn(),
-        }),
+        getTierState: jest.fn().mockReturnValue(tierState),
+        getActiveGuard: jest.fn().mockReturnValue(tierGuard),
         ...overrides.executionGateway,
       },
       {
@@ -1233,5 +1231,4 @@ describe('TelegramOpsController', () => {
     const reply = String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'));
     expect(reply).toContain('Raising the authority ceiling to privileged requires approval');
   });
-});
 });

@@ -1,11 +1,11 @@
 import { LocalExecutor } from '../../src/execution/LocalExecutor';
 import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
 import { isOperatorContinuityEnvelope } from '../../src/runtime/operator/OperatorContinuityEnvelope';
-import { ModeGuard } from '../../src/domain/security/ModeGuard';
-import { ModeManager, OperationalMode } from '../../src/domain/security/OperationalMode';
+import { SecurityTierGuard } from '../../src/domain/security/SecurityTierGuard.js';
+import { SecurityTier } from '../../src/domain/modes/SecurityTier.js';
 
-function buildModeGuard(mode: OperationalMode = OperationalMode.BUILD): ModeGuard {
-  return new ModeGuard(new ModeManager(mode));
+function buildTierGuard(tier: SecurityTier = SecurityTier.Execute): SecurityTierGuard {
+  return new SecurityTierGuard(() => tier);
 }
 
 type AnyAsPartial = {
@@ -43,7 +43,7 @@ describe('LocalExecutor', () => {
   it('blocks direct host diagnostic fallback by default when docker is unavailable', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -68,7 +68,7 @@ describe('LocalExecutor', () => {
   it('seals dry-run as observation through operator continuity without host execution', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(), shellRunner });
+      tierGuard: buildTierGuard(), shellRunner });
 
     const result = await executor.execute(buildRequest('git status', { dry_run: true }));
 
@@ -86,7 +86,7 @@ describe('LocalExecutor', () => {
   it('blocks dangerous patterns at continuity decide before host runners run', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => null,
         shouldSandbox: () => false,
@@ -113,7 +113,7 @@ describe('LocalExecutor', () => {
       stderr: '',
     });
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -154,7 +154,7 @@ describe('LocalExecutor', () => {
   it('fails fast with a clear sandbox error for commands that cannot bypass docker', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -175,7 +175,7 @@ describe('LocalExecutor', () => {
   it('blocks shell composition before any host fallback runner is called', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -199,7 +199,7 @@ describe('LocalExecutor', () => {
   ])('blocks non-diagnostic host fallback command: %s', async (command) => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -218,7 +218,7 @@ describe('LocalExecutor', () => {
   it('fails fast if microvm is required but entirely unavailable', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'microvm', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -239,7 +239,7 @@ describe('LocalExecutor', () => {
   it('fails fast if microvm is required even when docker is available', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'microvm', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -265,7 +265,7 @@ describe('LocalExecutor', () => {
       exitCode: 0,
     });
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'microvm', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -291,7 +291,7 @@ describe('LocalExecutor', () => {
       stderr: '',
     });
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(),
+      tierGuard: buildTierGuard(),
       sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
@@ -324,12 +324,12 @@ describe('LocalExecutor', () => {
   });
 
   it.each([
-    OperationalMode.READ_ONLY,
-    OperationalMode.WORKSPACE,
-  ])('fails closed for shell execution in %s mode', async (mode) => {
+    SecurityTier.ReadOnly,
+    SecurityTier.Workspace,
+  ])('fails closed for shell execution at the %s tier', async (tier) => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(mode),
+      tierGuard: buildTierGuard(tier),
       shellRunner,
     });
 
@@ -346,7 +346,7 @@ describe('LocalExecutor', () => {
   it('keeps dry-run observation available in READ_ONLY mode', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      modeGuard: buildModeGuard(OperationalMode.READ_ONLY),
+      tierGuard: buildTierGuard(SecurityTier.ReadOnly),
       shellRunner,
     });
 

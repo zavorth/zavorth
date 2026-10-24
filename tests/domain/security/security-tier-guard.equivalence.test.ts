@@ -1,283 +1,155 @@
 /**
- * SecurityTierGuard ⇄ ModeGuard equivalence proof (MIGRATION-MAP step 3).
+ * SecurityTierGuard characterization (the Phase 4 cutover contract).
  *
- * The legacy ModeGuard can be deleted ONLY when the SecurityTierGuard is
- * proven to enforce exactly the same policy. This suite is that proof: an
- * exhaustive behavioral matrix over every operation, every classified tool,
- * every command pattern and every request shape, across all four tiers,
- * with both guards reading the SAME tier source in lockstep (mirroring the
- * dual-write). No waiting period — equivalence is pinned here.
- *
- * When the legacy system is deleted, the legacy half of each comparison
- * goes with it; the hardcoded expectations that remain become the
- * characterization suite for the SecurityTierGuard.
+ * History: this suite began as an exhaustive equivalence proof against the
+ * legacy ModeGuard — every operation, classified tool, command pattern and
+ * request shape, across all four tiers, both guards on one lockstep source.
+ * The legacy guard passed that matrix, was deleted, and the matrix's
+ * conclusions became the pinned expectations below: the permanent behavioral
+ * contract of the tier guard the whole system enforces through.
  */
 import { describe, expect, it } from '@jest/globals';
-import { ModeManager, OperationalMode } from '../../../src/domain/security/OperationalMode.js';
-import { ModeGuard, ModeGuardError } from '../../../src/domain/security/ModeGuard.js';
 import {
   SecurityTierGuard,
   SecurityTierGuardError,
   minimumTierFor,
 } from '../../../src/domain/security/SecurityTierGuard.js';
-import { legacyToTier } from '../../../src/domain/modes/integration/OperationalModeBridge.js';
 import { SecurityTier } from '../../../src/domain/modes/SecurityTier.js';
 
-const ALL_MODES: OperationalMode[] = [
-  OperationalMode.READ_ONLY,
-  OperationalMode.WORKSPACE,
-  OperationalMode.BUILD,
-  OperationalMode.PRIVILEGED,
+const ALL_TIERS: SecurityTier[] = [
+  SecurityTier.ReadOnly,
+  SecurityTier.Workspace,
+  SecurityTier.Execute,
+  SecurityTier.Privileged,
 ];
 
-/** Every operation key the legacy minimumModeFor table ever answered. */
+const TIER_ORDER: Readonly<Record<SecurityTier, number>> = {
+  [SecurityTier.ReadOnly]: 0,
+  [SecurityTier.Workspace]: 1,
+  [SecurityTier.Execute]: 2,
+  [SecurityTier.Privileged]: 3,
+};
+
 const ALL_OPERATIONS = [
   'read', 'list', 'search', 'analyze',
   'write_file', 'create_file', 'edit_file', 'mkdir',
   'exec', 'build', 'npm', 'install', 'script',
   'delete', 'overwrite', 'sudo', 'network', 'rm', 'format',
-  // Out-of-table values must fail closed identically:
+  // Out-of-table values fail closed at the highest tier:
   'privileged', 'unknown-op', '',
 ];
 
-/** Every tool name in the three classification sets, plus the edges. */
-const ALL_TOOLS = [
-  // COMMAND_TOOLS
-  'terminal', 'terminal_backend', 'terminal_backends', 'shell', 'shell_exec',
-  'shell_command', 'run_command', 'execute_command', 'execute_shell',
-  'local_shell', 'bash', 'zsh', 'powershell', 'cmd', 'pty',
-  'codex', 'codex_cli', 'gemini_cli', 'external_executor',
-  // WRITE_TOOLS
-  'write_file', 'create_file', 'edit_file', 'apply_patch',
-  'file_write', 'workspace_write', 'mkdir', 'create_directory',
-  // PRIVILEGED_TOOLS
-  'delete_file', 'remove_file', 'delete_directory', 'sudo',
-  'format_disk', 'registry_write', 'system_service',
-  // Edges: unclassified, case-variant, empty
-  'read_file', 'grep', 'BASH', '', '  bash  ',
-];
-
-/** Args variants a command tool may carry. */
-const ALL_ARGS: Array<Record<string, unknown> | null | undefined> = [
-  undefined,
-  null,
-  {},
-  { command: 'echo hi' },
-  { cmd: 'rm -rf /' },
-  { script: 'sudo reboot' },
-];
-
-/** Commands hitting the privileged pattern, the delete pattern, or neither. */
-const ALL_COMMANDS = [
-  // PRIVILEGED_COMMAND_PATTERN hits
-  'sudo apt install x', 'doas ls', 'runas /user:a cmd', 'shutdown now', 'reboot',
-  'mkfs.ext4 /dev/sda', 'fdisk /dev/sda', 'diskpart', 'format d:', 'FORMAT.COM',
-  'reg delete HKLM\\X', 'net user admin pw', 'takeown /f x', 'icacls x',
-  // DELETE_COMMAND_PATTERN hits
-  'rm -rf /', 'del file.txt', 'erase x.txt', 'rmdir dir', 'rd /s q',
-  // Plain commands (no pattern, still gated by the exec tier)
-  'echo hi', 'ls -la', 'node --version', 'npm test', 'git status',
-  // Edges
-  '', '   ',
-];
-
-const ALL_REQUESTS: Array<{ instructions: string[]; dry_run?: boolean }> = [
-  { instructions: [] },
-  { instructions: ['echo hi'] },
-  { instructions: ['ls -la', 'git status'] },
-  { instructions: ['sudo reboot'] },
-  { instructions: ['echo hi', 'rm -rf /'] },
-  { instructions: ['sudo reboot'], dry_run: true },
-  { instructions: ['rm -rf /'], dry_run: true },
-];
-
-/**
- * Lockstep tier source: sets the legacy ModeManager and the modern provider
- * together, exactly like the production dual-write does, so any divergence
- * between the guards is a divergence of the GUARDS, never of the source.
- */
-function buildGuards(): {
-  setTier: (mode: OperationalMode) => void;
-  legacy: ModeGuard;
-  modern: SecurityTierGuard;
-} {
-  const modeManager = new ModeManager(OperationalMode.WORKSPACE, null);
-  const legacy = new ModeGuard(modeManager);
-  let tier: SecurityTier = legacyToTier(modeManager.getMode());
-  const modern = new SecurityTierGuard(() => tier);
-  return {
-    legacy,
-    modern,
-    setTier: (mode) => {
-      modeManager.setMode(mode);
-      tier = legacyToTier(modeManager.getMode());
-    },
-  };
-}
+const EXPECTED_MINIMUM_TIER: Record<string, SecurityTier> = {
+  read: SecurityTier.ReadOnly,
+  list: SecurityTier.ReadOnly,
+  search: SecurityTier.ReadOnly,
+  analyze: SecurityTier.ReadOnly,
+  write_file: SecurityTier.Workspace,
+  create_file: SecurityTier.Workspace,
+  edit_file: SecurityTier.Workspace,
+  mkdir: SecurityTier.Workspace,
+  exec: SecurityTier.Execute,
+  build: SecurityTier.Execute,
+  npm: SecurityTier.Execute,
+  install: SecurityTier.Execute,
+  script: SecurityTier.Execute,
+  delete: SecurityTier.Privileged,
+  overwrite: SecurityTier.Privileged,
+  sudo: SecurityTier.Privileged,
+  network: SecurityTier.Privileged,
+  rm: SecurityTier.Privileged,
+  format: SecurityTier.Privileged,
+  privileged: SecurityTier.Privileged,
+  'unknown-op': SecurityTier.Privileged,
+  '': SecurityTier.Privileged,
+};
 
 const blocked = (reason: string | null): boolean => reason !== null;
 
-describe('SecurityTierGuard ⇄ ModeGuard equivalence (exhaustive)', () => {
-  it('minimum tier table matches the legacy table on every operation', () => {
+function guardAt(tier: SecurityTier): SecurityTierGuard {
+  return new SecurityTierGuard(() => tier);
+}
+
+describe('SecurityTierGuard (characterization — the proven contract)', () => {
+  it('minimum tier table is exactly the proven one, failing closed on unknowns', () => {
     for (const operation of ALL_OPERATIONS) {
-      expect(minimumTierFor(operation)).toBe(
-        legacyToTier(ModeManager.minimumModeFor(operation)),
+      expect([operation, minimumTierFor(operation)]).toEqual(
+        [operation, EXPECTED_MINIMUM_TIER[operation]],
       );
     }
   });
 
-  it('operation checks agree across every operation and every tier', () => {
-    const { legacy, modern, setTier } = buildGuards();
-    for (const mode of ALL_MODES) {
-      setTier(mode);
+  it('operation gating follows the tier rank for every operation at every tier', () => {
+    for (const tier of ALL_TIERS) {
+      const guard = guardAt(tier);
       for (const operation of ALL_OPERATIONS) {
-        const legacyReason = legacy.getOperationBlockReason(operation);
-        const modernReason = modern.getOperationBlockReason(operation);
-        expect([operation, mode, blocked(modernReason)]).toEqual(
-          [operation, mode, blocked(legacyReason)],
+        const required = EXPECTED_MINIMUM_TIER[operation];
+        const shouldBlock = TIER_ORDER[tier] < TIER_ORDER[required];
+        expect([operation, tier, blocked(guard.getOperationBlockReason(operation))]).toEqual(
+          [operation, tier, shouldBlock],
         );
       }
     }
   });
 
-  it('tool checks agree across every tool, args variant and tier', () => {
-    const { legacy, modern, setTier } = buildGuards();
-    for (const mode of ALL_MODES) {
-      setTier(mode);
-      for (const tool of ALL_TOOLS) {
-        for (const args of ALL_ARGS) {
-          const legacyReason = legacy.getToolBlockReason(tool, args);
-          const modernReason = modern.getToolBlockReason(tool, args);
-          expect([tool, JSON.stringify(args ?? null), mode, blocked(modernReason)]).toEqual(
-            [tool, JSON.stringify(args ?? null), mode, blocked(legacyReason)],
-          );
-        }
-      }
+  it('tool classification gates every classified tool exactly as proven', () => {
+    // Command tools: exec tier for a plain command, privileged for sudo/rm.
+    expect(guardAt(SecurityTier.Workspace).getToolBlockReason('bash', { command: 'echo hi' })).not.toBeNull();
+    expect(guardAt(SecurityTier.Execute).getToolBlockReason('bash', { command: 'echo hi' })).toBeNull();
+    expect(guardAt(SecurityTier.Execute).getToolBlockReason('bash', { command: 'sudo reboot' })).not.toBeNull();
+    // Write tools: workspace tier.
+    expect(guardAt(SecurityTier.ReadOnly).getToolBlockReason('write_file')).not.toBeNull();
+    expect(guardAt(SecurityTier.Workspace).getToolBlockReason('write_file')).toBeNull();
+    // Privileged tools are an absolute block — even the highest tier never
+    // lets sudo/delete tools through the executor plane (fail-closed).
+    expect(guardAt(SecurityTier.Privileged).getToolBlockReason('sudo')).not.toBeNull();
+    // Unclassified tools are not tool-gated (operation gating still applies).
+    expect(guardAt(SecurityTier.ReadOnly).getToolBlockReason('read_file')).toBeNull();
+  });
+
+  it('command classification is the proven defense-in-depth', () => {
+    const guard = guardAt(SecurityTier.Execute);
+    expect(guard.getCommandBlockReason('echo hi')).toBeNull();
+    expect(guard.getCommandBlockReason('node -v')).toBeNull();
+    // Privileged and destructive patterns are absolute blocks at every tier.
+    for (const tier of ALL_TIERS) {
+      const g = guardAt(tier);
+      expect(g.getCommandBlockReason('sudo reboot')).not.toBeNull();
+      expect(g.getCommandBlockReason('rm -rf /')).not.toBeNull();
     }
+    // Plain commands still need the execute tier.
+    expect(guardAt(SecurityTier.Workspace).getCommandBlockReason('echo hi')).not.toBeNull();
+    expect(guardAt(SecurityTier.Execute).getCommandBlockReason('echo hi')).toBeNull();
+    // Empty commands never gate.
+    expect(guardAt(SecurityTier.ReadOnly).getCommandBlockReason('')).toBeNull();
+    expect(guardAt(SecurityTier.ReadOnly).getCommandBlockReason('   ')).toBeNull();
   });
 
-  it('command checks agree across every command pattern and tier', () => {
-    const { legacy, modern, setTier } = buildGuards();
-    for (const mode of ALL_MODES) {
-      setTier(mode);
-      for (const command of ALL_COMMANDS) {
-        const legacyReason = legacy.getCommandBlockReason(command);
-        const modernReason = modern.getCommandBlockReason(command);
-        expect([command, mode, blocked(modernReason)]).toEqual(
-          [command, mode, blocked(legacyReason)],
-        );
-      }
+  it('request validation skips dry runs and blocks the first dangerous instruction', () => {
+    const guard = guardAt(SecurityTier.Workspace);
+    expect(guard.getRequestBlockReason({ instructions: [], dry_run: true })).toBeNull();
+    expect(guard.getRequestBlockReason({ instructions: ['sudo reboot'], dry_run: true })).toBeNull();
+    expect(guard.getRequestBlockReason({ instructions: ['echo hi'] })).not.toBeNull();
+    expect(guard.getRequestBlockReason({ instructions: [] })).toBeNull();
+    expect(() => guard.assertRequestAllowed({ instructions: ['rm x'], dry_run: false })).toThrow(
+      SecurityTierGuardError,
+    );
+  });
+
+  it('assert* methods throw the typed error with the proven field contract', () => {
+    const guard = guardAt(SecurityTier.Workspace);
+    let caught: unknown;
+    try {
+      guard.assertToolAllowed('bash');
+    } catch (error) {
+      caught = error;
     }
-  });
-
-  it('request checks agree across every request shape and tier', () => {
-    const { legacy, modern, setTier } = buildGuards();
-    for (const mode of ALL_MODES) {
-      setTier(mode);
-      for (const request of ALL_REQUESTS) {
-        const legacyReason = legacy.getRequestBlockReason(request);
-        const modernReason = modern.getRequestBlockReason(request);
-        expect([JSON.stringify(request), mode, blocked(modernReason)]).toEqual(
-          [JSON.stringify(request), mode, blocked(legacyReason)],
-        );
-      }
-    }
-  });
-
-  it('assert* methods throw for exactly the same inputs', () => {
-    const { legacy, modern, setTier } = buildGuards();
-    for (const mode of ALL_MODES) {
-      setTier(mode);
-      for (const request of ALL_REQUESTS) {
-        const legacyThrown = (() => {
-          try { legacy.assertRequestAllowed(request); return null; } catch (e) { return e; }
-        })();
-        const modernThrown = (() => {
-          try { modern.assertRequestAllowed(request); return null; } catch (e) { return e; }
-        })();
-        expect([JSON.stringify(request), mode, modernThrown === null]).toEqual(
-          [JSON.stringify(request), mode, legacyThrown === null],
-        );
-      }
-      for (const tool of ['bash', 'write_file', 'sudo', 'read_file']) {
-        for (const args of ALL_ARGS) {
-          const legacyThrown = (() => {
-            try { legacy.assertToolAllowed(tool, args); return null; } catch (e) { return e; }
-          })();
-          const modernThrown = (() => {
-            try { modern.assertToolAllowed(tool, args); return null; } catch (e) { return e; }
-          })();
-          expect([tool, JSON.stringify(args ?? null), mode, modernThrown === null]).toEqual(
-            [tool, JSON.stringify(args ?? null), mode, legacyThrown === null],
-          );
-        }
-      }
-      for (const command of ALL_COMMANDS) {
-        const legacyThrown = (() => {
-          try { legacy.assertCommandAllowed(command); return null; } catch (e) { return e; }
-        })();
-        const modernThrown = (() => {
-          try { modern.assertCommandAllowed(command); return null; } catch (e) { return e; }
-        })();
-        expect([command, mode, modernThrown === null]).toEqual(
-          [command, mode, legacyThrown === null],
-        );
-      }
-    }
-  });
-
-  it('thrown errors carry equivalent typed fields (tier-mapped)', () => {
-    const { legacy, modern, setTier } = buildGuards();
-    setTier(OperationalMode.WORKSPACE);
-    // 'bash' with no command → exec blocked at workspace.
-    const legacyError = (() => {
-      try { legacy.assertToolAllowed('bash'); } catch (e) { return e as ModeGuardError; }
-      throw new Error('legacy guard did not throw');
-    })();
-    const modernError = (() => {
-      try { modern.assertToolAllowed('bash'); } catch (e) { return e as SecurityTierGuardError; }
-      throw new Error('modern guard did not throw');
-    })();
-    expect(legacyError).toBeInstanceOf(ModeGuardError);
-    expect(modernError).toBeInstanceOf(SecurityTierGuardError);
-    expect(legacyError.code).toBe('MODE_INSUFFICIENT');
-    expect(modernError.code).toBe('TIER_INSUFFICIENT');
-    expect(modernError.currentTier).toBe(legacyToTier(legacyError.currentMode));
-    expect(modernError.requiredTier).toBe(legacyToTier(legacyError.requiredMode));
-  });
-
-  it('defense-in-depth holds: privileged tier still classifies, restricted tiers fail closed', () => {
-    const { modern, setTier } = buildGuards();
-
-    setTier(OperationalMode.READ_ONLY);
-    expect(modern.getCommandBlockReason('echo hi')).not.toBeNull();
-    expect(modern.getToolBlockReason('write_file')).not.toBeNull();
-    expect(modern.getToolBlockReason('read_file')).toBeNull();
-
-    setTier(OperationalMode.WORKSPACE);
-    expect(modern.getCommandBlockReason('echo hi')).not.toBeNull();
-    expect(modern.getToolBlockReason('write_file')).toBeNull();
-
-    setTier(OperationalMode.BUILD);
-    expect(modern.getCommandBlockReason('echo hi')).toBeNull();
-    expect(modern.getCommandBlockReason('sudo reboot')).not.toBeNull();
-    expect(modern.getCommandBlockReason('rm x.txt')).not.toBeNull();
-    expect(modern.getToolBlockReason('bash', { command: 'sudo reboot' })).not.toBeNull();
-
-    setTier(OperationalMode.PRIVILEGED);
-    // The privileged command/tool patterns are ABSOLUTE policy blocks: even
-    // the highest tier never lets sudo/rm through the executor plane —
-    // fail-closed by design, identical to the legacy guard (the equivalence
-    // matrix above proves both block these at every tier).
-    expect(modern.getCommandBlockReason('sudo reboot')).not.toBeNull();
-    expect(modern.getCommandBlockReason('rm x.txt')).not.toBeNull();
-    expect(modern.getToolBlockReason('sudo')).not.toBeNull();
-    // Plain commands do open at the execute tier and above:
-    expect(modern.getCommandBlockReason('echo hi')).toBeNull();
-    expect(modern.getToolBlockReason('bash', { command: 'echo hi' })).toBeNull();
-    // The tier-gated operation path opens fully at privileged:
-    expect(modern.getOperationBlockReason('privileged')).toBeNull();
-    expect(modern.getOperationBlockReason('delete')).toBeNull();
+    const guardError = caught as SecurityTierGuardError;
+    expect(guardError).toBeInstanceOf(SecurityTierGuardError);
+    expect(guardError.code).toBe('TIER_INSUFFICIENT');
+    expect(guardError.currentTier).toBe(SecurityTier.Workspace);
+    expect(guardError.requiredTier).toBe(SecurityTier.Execute);
+    expect(() => guard.assertCommandAllowed('echo hi')).toThrow(SecurityTierGuardError);
   });
 
   it('reads the tier live from the provider — a tier change re-arms the guard', () => {

@@ -19,12 +19,9 @@ import {
   LegacyModeCommandAdapter,
   SecurityTier,
   OperationalModeBridge,
-  legacyToTier,
   legacyTierNameToTier,
-  tierToLegacy,
   type LegacyModeSink,
 } from '../../../src/domain/modes/index.js';
-import { OperationalMode } from '../../../src/domain/security/OperationalMode.js';
 
 /** Legacy ModeManager stand-in: exactly the surface the real one exposes. */
 class FakeLegacyModeManager implements LegacyModeSink {
@@ -111,14 +108,6 @@ function world(legacyStartsAt: SecurityTier = SecurityTier.Execute): World {
 }
 
 describe('operational mode bridge (tier axis)', () => {
-  it('maps every legacy enum value onto the modern tiers 1:1 (BUILD → execute)', () => {
-    expect(legacyToTier(OperationalMode.READ_ONLY)).toBe(SecurityTier.ReadOnly);
-    expect(legacyToTier(OperationalMode.WORKSPACE)).toBe(SecurityTier.Workspace);
-    expect(legacyToTier(OperationalMode.BUILD)).toBe(SecurityTier.Execute);
-    expect(legacyToTier(OperationalMode.PRIVILEGED)).toBe(SecurityTier.Privileged);
-    expect(tierToLegacy(SecurityTier.Execute)).toBe(OperationalMode.BUILD);
-  });
-
   it('resolves legacy tier names case-insensitively and nothing else', () => {
     expect(legacyTierNameToTier('build')).toBe(SecurityTier.Execute);
     expect(legacyTierNameToTier('READ_ONLY')).toBe(SecurityTier.ReadOnly);
@@ -133,7 +122,6 @@ describe('legacy /mode command through the new system', () => {
     expect(outcome.kind).toBe('state');
     expect(outcome.state).toBeNull(); // no mode bound yet — honest report
     expect(outcome.authorityTier).toBe(SecurityTier.Execute);
-    expect(outcome.authorityLegacyName).toBe('BUILD');
   });
 
   it('a mode id routes through the switch service — plan→build needs approval', async () => {

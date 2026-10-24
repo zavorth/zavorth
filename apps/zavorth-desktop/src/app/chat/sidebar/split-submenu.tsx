@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
 import {
   ContextMenuItem,
@@ -14,8 +16,6 @@ import {
 import { triggerHaptic } from '@/lib/haptics'
 import type { SplitDir } from '@/store/session-states'
 
-/** The leaf + submenu components for one menu flavour, so the split submenu
- *  renders in either the `…` dropdown or a right-click context menu. */
 export interface SplitMenuKit {
   Item: typeof DropdownMenuItem | typeof ContextMenuItem
   Sub: typeof DropdownMenuSub | typeof ContextMenuSub
@@ -37,8 +37,7 @@ export const CONTEXT_SPLIT_KIT: SplitMenuKit = {
   SubTrigger: ContextMenuSubTrigger
 }
 
-// Ordered so the default (right) sits first, one hop away.
-const SPLIT_DIRS: { dir: SplitDir; icon: string; label: string }[] = [
+const SPLIT_DIRECTION_LIST: { dir: SplitDir; icon: string; label: string }[] = [
   { dir: 'right', icon: 'arrow-right', label: 'Right' },
   { dir: 'bottom', icon: 'arrow-down', label: 'Down' },
   { dir: 'left', icon: 'arrow-left', label: 'Left' },
@@ -50,21 +49,21 @@ interface SplitSubmenuProps {
   label: string
   onSplit: (dir: SplitDir) => void
   disabled?: boolean
-  /** Dismiss the owning menu after the row's default (right) split — the
-   *  dropdown is controlled and can; a context menu can't, so it's a no-op. */
   close?: () => void
 }
 
-/**
- * "Open in split ▸": clicking the row splits right (the common case), and the
- * submenu picks any edge. Shared by session rows and page nav rows.
- */
-export function SplitSubmenu({ close, disabled, kit, label, onSplit }: SplitSubmenuProps) {
+export function SplitSubmenu({
+  close,
+  disabled,
+  kit,
+  label,
+  onSplit
+}: SplitSubmenuProps): ReactElement {
   const { Item, Sub, SubContent, SubTrigger } = kit
 
-  const split = (dir: SplitDir) => {
+  const executeSplit = (direction: SplitDir) => {
     triggerHaptic('selection')
-    onSplit(dir)
+    onSplit(direction)
   }
 
   return (
@@ -72,7 +71,7 @@ export function SplitSubmenu({ close, disabled, kit, label, onSplit }: SplitSubm
       <SubTrigger
         disabled={disabled}
         onClick={() => {
-          split('right')
+          executeSplit('right')
           close?.()
         }}
       >
@@ -80,10 +79,10 @@ export function SplitSubmenu({ close, disabled, kit, label, onSplit }: SplitSubm
         <span>{label}</span>
       </SubTrigger>
       <SubContent>
-        {SPLIT_DIRS.map(({ dir, icon, label: dirLabel }) => (
-          <Item key={dir} onSelect={() => split(dir)}>
+        {SPLIT_DIRECTION_LIST.map(({ dir, icon, label: directionLabel }) => (
+          <Item key={dir} onSelect={() => executeSplit(dir)}>
             <Codicon name={icon} size="0.875rem" />
-            <span>{dirLabel}</span>
+            <span>{directionLabel}</span>
           </Item>
         ))}
       </SubContent>

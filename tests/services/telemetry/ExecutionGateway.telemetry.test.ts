@@ -3,7 +3,7 @@ import type { ExecutionRequest, ExecutionResult } from '../../../src/contracts/E
 import type { IExecutor } from '../../../src/contracts/IExecutor';
 import type { Plan } from '../../../src/contracts/PlanContract';
 import type { Task } from '../../../src/contracts/TaskContract';
-import { OperationalMode } from '../../../src/security/OperationalMode';
+import { SecurityTier } from '../../../src/domain/modes/SecurityTier.js';
 import type { LogRepository } from '../../../src/storage/LogRepository';
 import type { TelemetryRuntimeService } from '../../../src/domain/governance/infrastructure/telemetry/TelemetryRuntimeService';
 
@@ -99,7 +99,7 @@ describe('ExecutionGateway telemetry', () => {
     } as unknown as TelemetryRuntimeService;
     const gateway = new ExecutionGateway(
       { log: jest.fn() } as unknown as LogRepository,
-      OperationalMode.BUILD,
+      SecurityTier.Execute,
       undefined,
       telemetryRuntime,
     );

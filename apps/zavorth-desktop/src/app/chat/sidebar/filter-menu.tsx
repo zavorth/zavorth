@@ -1,4 +1,5 @@
 import { useStore } from '@nanostores/react'
+import type { ReactElement } from 'react'
 
 import { sessionDotClassName } from '@/app/chat/session-status-dot'
 import { Button } from '@/components/ui/button'
@@ -67,22 +68,21 @@ import { $unreadFinishedSessionIds, markAllSessionsRead } from '@/store/session'
 import type { SessionStatusBucket } from '@/store/session-dot-state'
 import { $sessionsHaveCost } from '@/store/sidebar-archive'
 
-interface Option<T extends string = string> {
-  /** A status dot's full className, from the row's own vocabulary. */
+interface FilterOption<T extends string = string> {
   dot?: string
   icon?: string
   id: T
   label: string
 }
 
-const GROUPINGS: Option<SidebarGrouping>[] = [
+const SIDEBAR_GROUPING_OPTIONS: FilterOption<SidebarGrouping>[] = [
   { icon: 'clock', id: 'date', label: 'Updated' },
   { icon: 'root-folder', id: 'project', label: 'Project' },
   { icon: 'pulse', id: 'status', label: 'Status' },
   { icon: 'account', id: 'profile', label: 'Profile' }
 ]
 
-const ORDERINGS: Option<SidebarOrdering>[] = [
+const SIDEBAR_ORDERING_OPTIONS: FilterOption<SidebarOrdering>[] = [
   { icon: 'clock', id: 'updated', label: 'Updated' },
   { icon: 'add', id: 'created', label: 'Created' },
   { icon: 'pulse', id: 'status', label: 'Status' },
@@ -91,7 +91,7 @@ const ORDERINGS: Option<SidebarOrdering>[] = [
   { icon: 'list-ordered', id: 'manual', label: 'Manual' }
 ]
 
-const ROW_META: Option<SidebarRowMeta>[] = [
+const SIDEBAR_ROW_META_OPTIONS: FilterOption<SidebarRowMeta>[] = [
   { icon: 'clock', id: 'updated', label: 'Updated' },
   { icon: 'comment', id: 'preview', label: 'Preview' },
   { icon: 'symbol-numeric', id: 'tokens', label: 'Tokens' },
@@ -100,7 +100,7 @@ const ROW_META: Option<SidebarRowMeta>[] = [
   { icon: 'account', id: 'profile', label: 'Profile' }
 ]
 
-const PR_FILTERS: Option<PullRequestBucket>[] = [
+const PULL_REQUEST_FILTERS: FilterOption<PullRequestBucket>[] = [
   { icon: 'git-pull-request', id: 'open', label: 'Open' },
   { icon: 'git-pull-request-draft', id: 'draft', label: 'Draft' },
   { icon: 'git-merge', id: 'merged', label: 'Merged' },
@@ -108,7 +108,7 @@ const PR_FILTERS: Option<PullRequestBucket>[] = [
   { icon: 'circle-slash', id: 'none', label: 'No PR' }
 ]
 
-const STATUS_FILTERS: Option<SessionStatusBucket>[] = [
+const SESSION_STATUS_FILTERS: FilterOption<SessionStatusBucket>[] = [
   { dot: sessionDotClassName('needs-input'), id: 'needs-input', label: 'Needs input' },
   { dot: sessionDotClassName('working'), id: 'working', label: 'Working' },
   { dot: sessionDotClassName('unread'), id: 'unread', label: 'Unread' },
@@ -116,24 +116,32 @@ const STATUS_FILTERS: Option<SessionStatusBucket>[] = [
   { dot: cn(sessionDotClassName('idle'), 'bg-(--ui-text-quaternary)'), id: 'idle', label: 'Idle' }
 ]
 
-function OptionGlyph({ option }: { option: Option }) {
+function OptionGlyph({ option }: { option: FilterOption }) {
   if (option.dot) {
     return <span aria-hidden="true" className={cn('shrink-0', option.dot)} />
   }
 
-  return option.icon ? <Codicon className="text-(--ui-text-tertiary)" name={option.icon} size="0.8125rem" /> : null
+  return option.icon ? (
+    <Codicon className="text-(--ui-text-tertiary)" name={option.icon} size="0.8125rem" />
+  ) : null
 }
 
-/** Every option row — single or multi select — leaves the menu open, so a whole
- *  view can be set up in one pass. Only the actions at the bottom dismiss it. */
-const keepOpen = (event: Event) => event.preventDefault()
+const preventDismissal = (event: Event) => event.preventDefault()
 
-function OptionCheckbox({ checked, onCheck, option }: { checked: boolean; onCheck: () => void; option: Option }) {
+function OptionCheckbox({
+  checked,
+  onCheck,
+  option
+}: {
+  checked: boolean
+  onCheck: () => void
+  option: FilterOption
+}) {
   return (
     <DropdownMenuCheckboxItem
       checked={checked}
       onSelect={event => {
-        keepOpen(event)
+        preventDismissal(event)
         onCheck()
       }}
     >
@@ -143,83 +151,70 @@ function OptionCheckbox({ checked, onCheck, option }: { checked: boolean; onChec
   )
 }
 
-function OptionRadio({ option }: { option: Option }) {
+function OptionRadio({ option }: { option: FilterOption }) {
   return (
-    <DropdownMenuRadioItem onSelect={keepOpen} value={option.id}>
+    <DropdownMenuRadioItem onSelect={preventDismissal} value={option.id}>
       <OptionGlyph option={option} />
       {option.label}
     </DropdownMenuRadioItem>
   )
 }
 
-export function SidebarFilterMenu({ className }: { className?: string }) {
+export function SidebarFilterMenu({ className }: { className?: string }): ReactElement {
   const { t } = useI18n()
-  const grouping = useStore($sidebarGrouping)
-  const ordering = useStore($sidebarOrdering)
-  const rowMeta = useStore($sidebarRowMeta)
-  const cardRows = useStore($sidebarCardRows)
-  const profileRailVisible = useStore($profileRailVisible)
-  const showAllSessions = useStore($sidebarShowAllSessions)
-  const statusFilter = useStore($sidebarStatusFilter)
-  const projectFilter = useStore($sidebarProjectFilter)
-  const profileFilter = useStore($sidebarProfileFilter)
-  const showAllProfiles = useStore($showAllProfiles)
-  const profileNames = useStore($profiles).map(profile => normalizeProfileKey(profile.name))
-  const narrowsByProfile = showAllProfiles && profileNames.length > 1
-  const prFilter = useStore($sidebarPrFilter)
-  const showArchived = useStore($sidebarShowArchived)
-  const filtersActive = useStore($sidebarFiltersActive)
-  const viewCustomized = useStore($sidebarViewCustomized)
-  const nodeOpen = useStore($sidebarWorkspaceNodeOpen)
-  const listGroupIds = useStore($sidebarListGroupIds)
-  const projects = useStore($projectTree)
-  const hasCost = useStore($sessionsHaveCost)
-  const unreadIds = useStore($unreadFinishedSessionIds)
-  // PR state comes from `gh` on whichever machine holds the checkout — Electron
-  // locally, the gateway's REST mirror remotely. Resolved per render, not once
-  // at module load: switching to a remote profile swaps the bridge underneath.
-  const prAvailable = Boolean(desktopGit()?.review?.prList)
+  const activeGrouping = useStore($sidebarGrouping)
+  const activeOrdering = useStore($sidebarOrdering)
+  const activeRowMeta = useStore($sidebarRowMeta)
+  const isCardRowsEnabled = useStore($sidebarCardRows)
+  const isProfileRailVisible = useStore($profileRailVisible)
+  const isShowingAllSessions = useStore($sidebarShowAllSessions)
+  const activeStatusFilters = useStore($sidebarStatusFilter)
+  const activeProjectFilters = useStore($sidebarProjectFilter)
+  const activeProfileFilters = useStore($sidebarProfileFilter)
+  const isShowingAllProfiles = useStore($showAllProfiles)
+  const profileKeyList = useStore($profiles).map(profile => normalizeProfileKey(profile.name))
+  const canNarrowByProfile = isShowingAllProfiles && profileKeyList.length > 1
+  const activePrFilters = useStore($sidebarPrFilter)
+  const isShowingArchived = useStore($sidebarShowArchived)
+  const areFiltersActive = useStore($sidebarFiltersActive)
+  const isViewCustomized = useStore($sidebarViewCustomized)
+  const workspaceNodesOpenState = useStore($sidebarWorkspaceNodeOpen)
+  const activeListGroupIds = useStore($sidebarListGroupIds)
+  const projectList = useStore($projectTree)
+  const hasSpendReported = useStore($sessionsHaveCost)
+  const unreadSessionIds = useStore($unreadFinishedSessionIds)
+  const hasPrIntegration = Boolean(desktopGit()?.review?.prList)
 
-  // Fold the level in view: project rows, or the date/status buckets. Project
-  // rows default open, so "all collapsed" means every one of them has been
-  // explicitly shut. Never sweeps Pinned or Cron.
-  const foldIds =
-    grouping === 'project'
-      ? projects.map(project => project.id)
-      : grouping === 'date' || grouping === 'status'
-        ? listGroupIds
+  const groupFoldIds =
+    activeGrouping === 'project'
+      ? projectList.map(item => item.id)
+      : activeGrouping === 'date' || activeGrouping === 'status'
+        ? activeListGroupIds
         : []
 
-  const foldCollapsed = foldIds.length > 0 && foldIds.every(id => nodeOpen[id] === false)
+  const areAllGroupsCollapsed = groupFoldIds.length > 0 && groupFoldIds.every(id => workspaceNodesOpenState[id] === false)
 
-  const groupings = GROUPINGS.map(option =>
+  const localizedGroupings = SIDEBAR_GROUPING_OPTIONS.map(option =>
     option.id === 'profile' ? { ...option, label: t.sidebar.gatewayGroups.grouping } : option
   )
 
-  const groupingLabel = groupings.find(option => option.id === grouping)?.label
+  const currentGroupingTitle = localizedGroupings.find(option => option.id === activeGrouping)?.label
 
-  // Two options are conditional: dragging a row is what picks manual, so it
-  // only appears as a way back out once there's a hand-picked order to leave;
-  // and cost is hidden until some session actually reports spend.
-  const orderings = ORDERINGS.filter(option => {
+  const visibleOrderingOptions = SIDEBAR_ORDERING_OPTIONS.filter(option => {
     if (option.id === 'manual') {
-      return ordering === 'manual'
+      return activeOrdering === 'manual'
     }
-
-    return option.id !== 'cost' || hasCost || ordering === 'cost'
+    return option.id !== 'cost' || hasSpendReported || activeOrdering === 'cost'
   })
 
-  const rowMetaOptions = ROW_META.filter(option => {
+  const visibleRowMetaOptions = SIDEBAR_ROW_META_OPTIONS.filter(option => {
     if (option.id === 'cost') {
-      return hasCost || rowMeta.includes('cost')
+      return hasSpendReported || activeRowMeta.includes('cost')
     }
-
-    // Preview is a card line; the one-line row has nowhere to put it.
     if (option.id === 'preview') {
-      return cardRows
+      return isCardRowsEnabled
     }
-
-    return option.id !== 'pr' || prAvailable
+    return option.id !== 'pr' || hasPrIntegration
   })
 
   return (
@@ -230,10 +225,7 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
           className={cn(
             className,
             'data-[state=open]:bg-(--ui-control-active-background) data-[state=open]:text-foreground data-[state=open]:opacity-100',
-            // Active filters read as "this control is engaged", the same way the
-            // open menu does — never as an accent, which the sidebar reserves
-            // for a session that is actually doing something.
-            filtersActive && 'bg-(--ui-control-active-background) text-foreground opacity-100'
+            areFiltersActive && 'bg-(--ui-control-active-background) text-foreground opacity-100'
           )}
           size="icon-xs"
           type="button"
@@ -249,16 +241,16 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
             <DropdownMenuSubTrigger hideChevron>
               Grouping
               <span className="ml-auto flex items-center gap-1 pl-4 text-(--ui-text-tertiary)">
-                {groupingLabel}
+                {currentGroupingTitle}
                 <Codicon name="chevron-right" size="1rem" />
               </span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup
                 onValueChange={value => setSidebarGrouping(value as SidebarGrouping)}
-                value={grouping}
+                value={activeGrouping}
               >
-                {groupings.map(option => (
+                {localizedGroupings.map(option => (
                   <OptionRadio key={option.id} option={option} />
                 ))}
               </DropdownMenuRadioGroup>
@@ -270,9 +262,9 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup
                 onValueChange={value => setSidebarOrdering(value as SidebarOrdering)}
-                value={ordering}
+                value={activeOrdering}
               >
-                {orderings.map(option => (
+                {visibleOrderingOptions.map(option => (
                   <OptionRadio key={option.id} option={option} />
                 ))}
               </DropdownMenuRadioGroup>
@@ -282,9 +274,9 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>Show</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
-              {rowMetaOptions.map(option => (
+              {visibleRowMetaOptions.map(option => (
                 <OptionCheckbox
-                  checked={rowMeta.includes(option.id)}
+                  checked={activeRowMeta.includes(option.id)}
                   key={option.id}
                   onCheck={() => toggleSidebarRowMeta(option.id)}
                   option={option}
@@ -293,27 +285,22 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
             </DropdownMenuSubContent>
           </DropdownMenuSub>
 
-          {grouping === 'project' && (
+          {activeGrouping === 'project' && (
             <OptionCheckbox
-              checked={showAllSessions}
-              onCheck={() => setSidebarShowAllSessions(!showAllSessions)}
+              checked={isShowingAllSessions}
+              onCheck={() => setSidebarShowAllSessions(!isShowingAllSessions)}
               option={{ icon: 'list-unordered', id: 'all-sessions', label: t.sidebar.projects.showAllSessions }}
             />
           )}
 
-          {/* A render variant, not a grouping: three-line cards (project · age /
-              title / model · size) compose with whichever grouping is active. */}
           <OptionCheckbox
-            checked={cardRows}
-            onCheck={() => setSidebarCardRows(!cardRows)}
+            checked={isCardRowsEnabled}
+            onCheck={() => setSidebarCardRows(!isCardRowsEnabled)}
             option={{ icon: 'inbox', id: 'card-rows', label: 'Inbox style' }}
           />
 
-          {/* The colored strip at the sidebar foot. Off, the statusbar grows a
-              profile dropdown beside the gateway switcher, so nobody loses the
-              door — this is for people whose profiles are bots, not workspaces. */}
           <OptionCheckbox
-            checked={profileRailVisible}
+            checked={isProfileRailVisible}
             onCheck={toggleProfileRailVisible}
             option={{ icon: 'organization', id: 'profile-rail', label: t.sidebar.profileRail }}
           />
@@ -327,9 +314,9 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>Status</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
-              {STATUS_FILTERS.map(option => (
+              {SESSION_STATUS_FILTERS.map(option => (
                 <OptionCheckbox
-                  checked={statusFilter.includes(option.id)}
+                  checked={activeStatusFilters.includes(option.id)}
                   key={option.id}
                   onCheck={() => toggleSidebarStatusFilter(option.id)}
                   option={option}
@@ -338,15 +325,13 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
             </DropdownMenuSubContent>
           </DropdownMenuSub>
 
-          {/* `gh` only exists where the checkout does, so on a remote backend
-              this submenu never appears rather than filtering everything out. */}
-          {prAvailable && (
+          {hasPrIntegration && (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>Pull request</DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                {PR_FILTERS.map(option => (
+                {PULL_REQUEST_FILTERS.map(option => (
                   <OptionCheckbox
-                    checked={prFilter.includes(option.id)}
+                    checked={activePrFilters.includes(option.id)}
                     key={option.id}
                     onCheck={() => toggleSidebarPrFilter(option.id)}
                     option={option}
@@ -359,17 +344,14 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>Profile</DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-              {/* Scoped to one profile the rail is already the filter, so the
-                  per-profile boxes only appear where they can narrow something.
-                  The actions below stand on their own. */}
-              {narrowsByProfile && (
+              {canNarrowByProfile && (
                 <>
-                  {profileNames.map(name => (
+                  {profileKeyList.map(profileName => (
                     <OptionCheckbox
-                      checked={profileFilter.includes(name)}
-                      key={name}
-                      onCheck={() => toggleSidebarProfileFilter(name)}
-                      option={{ icon: 'account', id: name, label: name }}
+                      checked={activeProfileFilters.includes(profileName)}
+                      key={profileName}
+                      onCheck={() => toggleSidebarProfileFilter(profileName)}
+                      option={{ icon: 'account', id: profileName, label: profileName }}
                     />
                   ))}
                   <DropdownMenuSeparator />
@@ -382,19 +364,18 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
             </DropdownMenuSubContent>
           </DropdownMenuSub>
 
-          {projects.length > 1 && (
+          {projectList.length > 1 && (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>Project</DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
-                {projects.map(project => (
+                {projectList.map(project => (
                   <OptionCheckbox
-                    checked={projectFilter.includes(project.id)}
+                    checked={activeProjectFilters.includes(project.id)}
                     key={project.id}
                     onCheck={() => toggleSidebarProjectFilter(project.id)}
                     option={{
                       icon: project.isNoProject ? 'home' : 'root-folder',
                       id: project.id,
-                      // Home is synthetic, so its label is ours to translate.
                       label: project.isNoProject ? t.sidebar.projects.home : project.label
                     }}
                   />
@@ -403,38 +384,33 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
             </DropdownMenuSub>
           )}
 
-          {/* Off by default: one profile's sessions are what the rail selected.
-              Nothing to widen to until a second profile exists — but stay
-              visible while it's on, or deleting your way back down to one
-              profile would strand the sidebar in a mode nothing can leave (the
-              rail hides its switcher at one profile too). */}
-          {(profileNames.length > 1 || showAllProfiles) && (
+          {(profileKeyList.length > 1 || isShowingAllProfiles) && (
             <OptionCheckbox
-              checked={showAllProfiles}
+              checked={isShowingAllProfiles}
               onCheck={toggleShowAllProfiles}
               option={{ id: 'all-profiles', label: t.profiles.allProfiles }}
             />
           )}
 
           <OptionCheckbox
-            checked={showArchived}
-            onCheck={() => setSidebarShowArchived(!showArchived)}
+            checked={isShowingArchived}
+            onCheck={() => setSidebarShowArchived(!isShowingArchived)}
             option={{ id: 'archived', label: 'Archived' }}
           />
 
-          {/* One way back rather than two near-identical ones: this drops the
-              grouping and sort too, which "clear filters" left behind. */}
-          {viewCustomized && <DropdownMenuItem onSelect={resetSidebarView}>Reset to defaults</DropdownMenuItem>}
+          {isViewCustomized && (
+            <DropdownMenuItem onSelect={resetSidebarView}>Reset to defaults</DropdownMenuItem>
+          )}
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator />
 
-        {foldIds.length > 0 && (
-          <DropdownMenuItem onSelect={() => setWorkspaceNodesOpen(foldIds, foldCollapsed)}>
-            {foldCollapsed ? 'Expand all' : 'Collapse all'}
+        {groupFoldIds.length > 0 && (
+          <DropdownMenuItem onSelect={() => setWorkspaceNodesOpen(groupFoldIds, areAllGroupsCollapsed)}>
+            {areAllGroupsCollapsed ? 'Expand all' : 'Collapse all'}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem disabled={unreadIds.length === 0} onSelect={markAllSessionsRead}>
+        <DropdownMenuItem disabled={unreadSessionIds.length === 0} onSelect={markAllSessionsRead}>
           Mark all as read
         </DropdownMenuItem>
       </DropdownMenuContent>

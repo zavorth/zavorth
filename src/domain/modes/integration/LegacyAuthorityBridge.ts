@@ -11,7 +11,6 @@
  */
 import type { ModePolicyProvider, SessionPolicies } from '../ModeSwitchService.js';
 import { TIER_RANK, type SecurityTier } from '../SecurityTier.js';
-import { tierToLegacy } from './OperationalModeBridge.js';
 import type { LegacyModeSink } from './ModeShadowSync.js';
 import { ModeDivergenceLog } from './ModeDivergenceLog.js';
 
@@ -66,10 +65,5 @@ export class LegacyAuthorityBridge implements ModePolicyProvider {
   /** True when moving from the current ceiling to `tier` raises privilege. */
   isEscalation(tier: SecurityTier): boolean {
     return TIER_RANK[tier] > TIER_RANK[this.ceiling];
-  }
-
-  /** Legacy-facing helpers for audit and replies. */
-  legacyName(): string {
-    return String(tierToLegacy(this.ceiling));
   }
 }

@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
@@ -49,94 +49,99 @@ import { buildRestGroups, type FleetAgent, fleetRouteKey } from './fleet-rail'
 import { useFleetRoster } from './use-fleet-roster'
 import { useProfilePrewarm } from './use-profile-prewarm'
 
-/**
- * The profile picker that sits beside the gateway switcher in the statusbar
- * while the colored rail is hidden — the same choices the rail offers (this
- * gateway's profiles, every other gateway's agents in fleet mode, new / import
- * / manage) in a dropdown that reads like its neighbour. The rail keeps the
- * gestures that need squares (drag-order, hold-to-recolor); this is the
- * plain-dropdown door for people who run profiles as bots and don't want a
- * strip of them.
- */
-export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
+interface ProfileSwitcherProps {
+  compact?: boolean
+}
+
+export function ProfileSwitcher({ compact = false }: ProfileSwitcherProps): ReactElement {
   const { t } = useI18n()
-  const p = t.profiles
+  const profileTranslations = t.profiles
   const navigate = useNavigate()
-  const profiles = useStore($profiles)
-  const order = useStore($profileOrder)
-  const colors = useStore($profileColors)
-  const gatewayProfile = useStore($activeGatewayProfile)
-  const showAll = useStore($showAllProfiles)
-  const multipleConnections = useStore($hasMultipleConnections)
-  const registry = useStore($connectionsRegistry)
-  const activeConnectionId = useStore($activeConnectionId)
-  const roster = useStore($fleetRoster)
-  const [createOpen, setCreateOpen] = useState(false)
-  const [pendingRoute, setPendingRoute] = useState<null | string>(null)
+  const profilesList = useStore($profiles)
+  const profileOrdering = useStore($profileOrder)
+  const profileColorMap = useStore($profileColors)
+  const activeGatewayProfile = useStore($activeGatewayProfile)
+  const isShowingAll = useStore($showAllProfiles)
+  const hasMultipleConns = useStore($hasMultipleConnections)
+  const connectionRegistry = useStore($connectionsRegistry)
+  const currentActiveConnectionId = useStore($activeConnectionId)
+  const fleetRosterData = useStore($fleetRoster)
 
-  useFleetRoster(multipleConnections)
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [inFlightRouteKey, setInFlightRouteKey] = useState<string | null>(null)
 
-  // The `profile.create` hotkey bumps this request atom; the rail answers it
-  // while mounted, so with the rail hidden this picker owns the dialog instead.
-  const createRequest = useStore($profileCreateRequest)
-  const lastCreateRef = useRef(createRequest)
+  useFleetRoster(hasMultipleConns)
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
+  const creationRequestTrigger = useStore($profileCreateRequest)
+  const previousCreationTriggerRef = useRef(creationRequestTrigger)
+
   useEffect(() => {
-    if (createRequest === lastCreateRef.current) {
+    if (creationRequestTrigger === previousCreationTriggerRef.current) {
       return
     }
+    previousCreationTriggerRef.current = creationRequestTrigger
+    setIsCreateModalOpen(true)
+  }, [creationRequestTrigger])
 
-    lastCreateRef.current = createRequest
-    setCreateOpen(true)
-  }, [createRequest])
+  const knownConnections = connectionRegistry?.connections
 
-  const connections = registry?.connections
-
-  const restGroups = useMemo(
+  const externalGatewayGroups = useMemo(
     () =>
-      multipleConnections ? buildRestGroups({ activeConnectionId, connections: connections ?? [], order, roster }) : [],
-    [activeConnectionId, connections, multipleConnections, order, roster]
+      hasMultipleConns
+        ? buildRestGroups({
+            activeConnectionId: currentActiveConnectionId,
+            connections: knownConnections ?? [],
+            order: profileOrdering,
+            roster: fleetRosterData
+          })
+        : [],
+    [currentActiveConnectionId, knownConnections, hasMultipleConns, profileOrdering, fleetRosterData]
   )
 
-  const activeKey = normalizeProfileKey(gatewayProfile)
-  const defaultProfile = profiles.find(profile => profile.is_default)
+  const activeNormalizedKey = normalizeProfileKey(activeGatewayProfile)
+  const defaultProfileItem = profilesList.find(profile => profile.is_default)
 
-  const named = sortByProfileOrder(
-    profiles.filter(profile => !profile.is_default),
-    order
+  const orderedNonDefault = sortByProfileOrder(
+    profilesList.filter(profile => !profile.is_default),
+    profileOrdering
   )
 
-  const ordered = defaultProfile ? [defaultProfile, ...named] : named
-  const active = showAll ? undefined : profiles.find(profile => normalizeProfileKey(profile.name) === activeKey)
-  const value = showAll ? ALL_PROFILES : (active?.name ?? '')
+  const sortedProfiles = defaultProfileItem ? [defaultProfileItem, ...orderedNonDefault] : orderedNonDefault
+  const activeProfileItem = isShowingAll
+    ? undefined
+    : profilesList.find(profile => normalizeProfileKey(profile.name) === activeNormalizedKey)
 
-  const choose = (name: string) => {
+  const selectedValue = isShowingAll ? ALL_PROFILES : (activeProfileItem?.name ?? '')
+
+  const handleSelectProfile = (targetName: string) => {
     triggerHaptic('selection')
-
-    if (name === ALL_PROFILES) {
+    if (targetName === ALL_PROFILES) {
       setShowAllProfiles(true)
     } else {
-      selectProfile(name)
+      selectProfile(targetName)
     }
   }
 
-  const switchToRest = (agent: FleetAgent) => {
-    const key = fleetRouteKey(agent.connectionId, agent.profile)
+  const handleSelectFleetAgent = (agent: FleetAgent) => {
+    const routeIdentifier = fleetRouteKey(agent.connectionId, agent.profile)
     triggerHaptic('selection')
-    setPendingRoute(key)
+    setInFlightRouteKey(routeIdentifier)
 
     void selectConnection(agent.connectionId, { profile: agent.profile })
-      .catch((error: unknown) => notifyError(error, p.switchConnectionFailed(agent.connectionLabel)))
-      .finally(() => setPendingRoute(current => (current === key ? null : current)))
+      .catch((err: unknown) => notifyError(err, profileTranslations.switchConnectionFailed(agent.connectionLabel)))
+      .finally(() => setInFlightRouteKey(current => (current === routeIdentifier ? null : current)))
   }
 
-  const triggerLabel = showAll ? p.allProfiles : active ? profileLabel(active) : p.title
+  const activeHeaderLabel = isShowingAll
+    ? profileTranslations.allProfiles
+    : activeProfileItem
+      ? profileLabel(activeProfileItem)
+      : profileTranslations.title
 
   return (
     <div
-      aria-busy={pendingRoute !== null}
-      aria-label={p.title}
+      aria-busy={inFlightRouteKey !== null}
+      aria-label={profileTranslations.title}
       className={cn('min-w-16 shrink overflow-hidden', compact ? 'h-full max-w-40' : 'max-w-72')}
       data-slot="profile-switcher"
       role="group"
@@ -144,7 +149,7 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            aria-label={`${p.title}: ${triggerLabel}`}
+            aria-label={`${profileTranslations.title}: ${activeHeaderLabel}`}
             className={cn(
               'w-full min-w-0 justify-between overflow-hidden px-1 text-(--ui-text-secondary) data-[state=open]:bg-(--ui-control-active-background) data-[state=open]:text-foreground',
               compact && 'h-full min-h-0 rounded-none px-1.5 text-[0.6875rem] font-normal'
@@ -154,65 +159,67 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
             variant="ghost"
           >
             <span className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
-              {pendingRoute !== null ? (
+              {inFlightRouteKey !== null ? (
                 <Loader2 aria-hidden="true" className="size-3 shrink-0 animate-spin" />
-              ) : showAll || !active ? (
+              ) : isShowingAll || !activeProfileItem ? (
                 <Codicon aria-hidden="true" className="shrink-0" name="layers" size="0.75rem" />
               ) : (
                 <ProfileGlyph
                   aria-hidden="true"
                   className="size-3 text-[0.4375rem]"
-                  color={resolveProfileColor(active.name, colors)}
-                  isDefault={active.is_default}
-                  name={active.name}
+                  color={resolveProfileColor(activeProfileItem.name, profileColorMap)}
+                  isDefault={activeProfileItem.is_default}
+                  name={activeProfileItem.name}
                 />
               )}
-              <span className="truncate">{triggerLabel}</span>
+              <span className="truncate">{activeHeaderLabel}</span>
             </span>
             <Codicon aria-hidden="true" className="shrink-0 opacity-60" name="chevron-down" size="0.875rem" />
           </Button>
         </DropdownMenuTrigger>
+
         <DropdownMenuContent align="start" className="min-w-48 max-w-72" collisionPadding={8} side="top">
-          <DropdownMenuRadioGroup onValueChange={choose} value={value}>
-            {ordered.map(profile => (
+          <DropdownMenuRadioGroup onValueChange={handleSelectProfile} value={selectedValue}>
+            {sortedProfiles.map(profile => (
               <ProfileItem
-                color={resolveProfileColor(profile.name, colors)}
+                color={resolveProfileColor(profile.name, profileColorMap)}
                 isDefault={profile.is_default}
                 key={profile.name}
                 label={profileLabel(profile)}
                 name={profile.name}
               />
             ))}
-            {/* Nothing to widen to with one profile: the ALL view only exists
-                once a second profile does (the rail hides its toggle then too). */}
-            {profiles.length > 1 && (
+            {profilesList.length > 1 && (
               <DropdownMenuRadioItem className="min-w-0" value={ALL_PROFILES}>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <Codicon aria-hidden="true" className="text-(--ui-text-tertiary)" name="layers" size="0.875rem" />
-                  <span className="truncate">{p.allProfiles}</span>
+                  <span className="truncate">{profileTranslations.allProfiles}</span>
                 </span>
               </DropdownMenuRadioItem>
             )}
           </DropdownMenuRadioGroup>
-          {restGroups.map(group => (
+
+          {externalGatewayGroups.map(group => (
             <div data-connection-id={group.connectionId} data-slot="profile-switcher-gateway" key={group.connectionId}>
               <DropdownMenuSeparator />
               <DropdownMenuLabel className={cn(dropdownMenuSectionLabel, 'flex items-center gap-1.5')}>
                 <ConnectionGlyph connection={group} />
                 <span className="truncate">{group.label}</span>
-                {!group.reachable && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-amber-500" />}
+                {!group.reachable && (
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-amber-500" />
+                )}
               </DropdownMenuLabel>
               {[group.defaultAgent, ...group.named].map(agent => (
                 <DropdownMenuItem
-                  aria-label={p.fleet.onGateway(agent.profile, group.label)}
+                  aria-label={profileTranslations.fleet.onGateway(agent.profile, group.label)}
                   className="min-w-0"
                   key={agent.profile}
-                  onSelect={() => switchToRest(agent)}
+                  onSelect={() => handleSelectFleetAgent(agent)}
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
                     <ProfileGlyph
                       aria-hidden="true"
-                      color={resolveProfileColor(agent.profile, colors)}
+                      color={resolveProfileColor(agent.profile, profileColorMap)}
                       isDefault={agent.isDefault}
                       name={agent.profile}
                     />
@@ -222,30 +229,31 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
               ))}
             </div>
           ))}
+
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setCreateOpen(true)}>
+          <DropdownMenuItem onSelect={() => setIsCreateModalOpen(true)}>
             <Codicon aria-hidden="true" name="add" size="0.875rem" />
-            <span className="truncate">{p.newProfile}</span>
+            <span className="truncate">{profileTranslations.newProfile}</span>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void runImportProfileFlow()}>
             <Codicon aria-hidden="true" name="cloud-download" size="0.875rem" />
-            <span className="truncate">{p.importProfile}</span>
+            <span className="truncate">{profileTranslations.importProfile}</span>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => navigate(PROFILES_ROUTE)}>
             <Codicon aria-hidden="true" name="settings-gear" size="0.875rem" />
-            <span className="truncate">{p.manageProfiles}</span>
+            <span className="truncate">{profileTranslations.manageProfiles}</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <CreateProfileDialog
-        onClose={() => setCreateOpen(false)}
-        onCreated={async name => {
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreated={async createdName => {
           await refreshActiveProfile()
-          selectProfile(name)
+          selectProfile(createdName)
         }}
-        open={createOpen}
-        profiles={profiles}
+        open={isCreateModalOpen}
+        profiles={profilesList}
       />
     </div>
   )
@@ -261,11 +269,16 @@ function ProfileItem({
   isDefault: boolean
   label: string
   name: string
-}) {
+}): ReactElement {
   const { cancelPrewarm, startPrewarm } = useProfilePrewarm(name)
 
   return (
-    <DropdownMenuRadioItem className="min-w-0" onPointerEnter={startPrewarm} onPointerLeave={cancelPrewarm} value={name}>
+    <DropdownMenuRadioItem
+      className="min-w-0"
+      onPointerEnter={startPrewarm}
+      onPointerLeave={cancelPrewarm}
+      value={name}
+    >
       <span className="flex min-w-0 items-center gap-1.5">
         <ProfileGlyph aria-hidden="true" color={color} isDefault={isDefault} name={name} />
         <span className="truncate">{label}</span>

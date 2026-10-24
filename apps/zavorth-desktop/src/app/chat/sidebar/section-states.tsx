@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react'
+
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -6,16 +8,18 @@ import { cn } from '@/lib/utils'
 
 import { SidebarRowCluster, SidebarRowShell, SidebarRowStack } from './chrome'
 
-// Stands in for session rows, so it borrows their chrome instead of copying
-// the grid — a placeholder on a different edge than the rows it resolves into
-// makes the list step sideways on load.
-export function SidebarSessionSkeletons() {
+const SKELETON_WIDTHS = ['w-32', 'w-40', 'w-28', 'w-36', 'w-24'] as const
+
+export function SidebarSessionSkeletons(): ReactElement {
   return (
     <SidebarRowStack aria-hidden="true">
-      {['w-32', 'w-40', 'w-28', 'w-36', 'w-24'].map((width, i) => (
-        <SidebarRowShell actions={<Skeleton className="size-3.5 rounded-sm opacity-60" />} key={`${width}-${i}`}>
+      {SKELETON_WIDTHS.map((widthClass, index) => (
+        <SidebarRowShell
+          actions={<Skeleton className="size-3.5 rounded-sm opacity-60" />}
+          key={`${widthClass}-${index}`}
+        >
           <SidebarRowCluster>
-            <Skeleton className={cn('h-3 rounded-sm', width)} />
+            <Skeleton className={cn('h-3 rounded-sm', widthClass)} />
           </SidebarRowCluster>
         </SidebarRowShell>
       ))}
@@ -23,25 +27,34 @@ export function SidebarSessionSkeletons() {
   )
 }
 
-export function SidebarBlankState({ onNewProject }: { onNewProject: () => void }) {
+interface SidebarBlankStateProps {
+  onNewProject: () => void
+}
+
+export function SidebarBlankState({ onNewProject }: SidebarBlankStateProps): ReactElement {
   const { t } = useI18n()
-  const s = t.sidebar
+  const sidebarTranslations = t.sidebar
 
   return (
     <div className="grid min-h-0 flex-1 place-items-center px-4 text-center">
       <div className="flex flex-col items-center gap-2">
         <Codicon className="text-(--ui-text-quaternary)" name="root-folder" size="1.25rem" />
-        <p className="text-xs text-(--ui-text-tertiary)">{s.noSessions}</p>
-        <Button className="mt-0.5 text-(--ui-text-secondary)" onClick={onNewProject} size="sm" variant="ghost">
+        <p className="text-xs text-(--ui-text-tertiary)">{sidebarTranslations.noSessions}</p>
+        <Button
+          className="mt-0.5 text-(--ui-text-secondary)"
+          onClick={onNewProject}
+          size="sm"
+          variant="ghost"
+        >
           <Codicon name="add" size="0.75rem" />
-          {s.projects.newButton}
+          {sidebarTranslations.projects.newButton}
         </Button>
       </div>
     </div>
   )
 }
 
-export function SidebarPinnedEmptyState() {
+export function SidebarPinnedEmptyState(): ReactElement {
   const { t } = useI18n()
 
   return (
@@ -54,10 +67,11 @@ export function SidebarPinnedEmptyState() {
   )
 }
 
-// A failed drill-in load must not share the "no sessions yet" copy — that
-// reads as data loss. Borrows the row chrome so it resolves into the rows it
-// replaces without the list stepping sideways.
-export function SidebarLoadErrorState({ onRetry }: { onRetry: () => void }) {
+interface SidebarLoadErrorStateProps {
+  onRetry: () => void
+}
+
+export function SidebarLoadErrorState({ onRetry }: SidebarLoadErrorStateProps): ReactElement {
   const { t } = useI18n()
 
   return (

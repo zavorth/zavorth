@@ -1,47 +1,47 @@
-import { ModeGuard, ModeGuardError } from '../../src/domain/security/ModeGuard';
-import { ModeManager, OperationalMode } from '../../src/domain/security/OperationalMode';
-import { MultiBackendTerminalTool } from '../../src/domain/ecosystem/tools/MultiBackendTerminalTool';
+import { SecurityTierGuard, SecurityTierGuardError } from '../../src/domain/security/SecurityTierGuard.js';
+import { SecurityTier } from '../../src/domain/modes/SecurityTier.js';
+import { MultiBackendTerminalTool } from '../../src/domain/ecosystem/tools/MultiBackendTerminalTool.js';
 
-function guardIn(mode: OperationalMode): ModeGuard {
-  return new ModeGuard(new ModeManager(mode));
+function guardIn(tier: SecurityTier): SecurityTierGuard {
+  return new SecurityTierGuard(() => tier);
 }
 
-describe('ModeGuard terminal tool policy', () => {
-  it.each([OperationalMode.READ_ONLY, OperationalMode.WORKSPACE])(
-    'blocks shell tools in %s mode',
-    (mode) => {
-      const guard = guardIn(mode);
+describe('SecurityTierGuard terminal tool policy', () => {
+  it.each([SecurityTier.ReadOnly, SecurityTier.Workspace])(
+    'blocks shell tools at the %s tier',
+    (tier) => {
+      const guard = guardIn(tier);
 
       const reason = guard.getToolBlockReason('terminal_backend', { command: 'git status' });
-      expect(reason).toContain('Required mode: BUILD');
+      expect(reason).toContain('Required tier: execute');
 
       expect(() => guard.assertToolAllowed('terminal_backend', { command: 'git status' })).toThrow(
-        ModeGuardError,
+        SecurityTierGuardError,
       );
       expect(() => guard.assertToolAllowed('terminal_backends', { command: 'dir' })).toThrow(
-        ModeGuardError,
+        SecurityTierGuardError,
       );
     },
   );
 
-  it('requires PRIVILEGED for destructive commands even in BUILD mode', () => {
-    const guard = guardIn(OperationalMode.BUILD);
+  it('requires privileged for destructive commands even at the execute tier', () => {
+    const guard = guardIn(SecurityTier.Execute);
 
-    expect(guard.getCommandBlockReason('rm -rf /')).toContain('Required mode: PRIVILEGED');
-    expect(guard.getCommandBlockReason('sudo apt install x')).toContain('Required mode: PRIVILEGED');
-    expect(() => guard.assertCommandAllowed('rm -rf /')).toThrow(ModeGuardError);
+    expect(guard.getCommandBlockReason('rm -rf /')).toContain('Required tier: privileged');
+    expect(guard.getCommandBlockReason('sudo apt install x')).toContain('Required tier: privileged');
+    expect(() => guard.assertCommandAllowed('rm -rf /')).toThrow(SecurityTierGuardError);
   });
 
-  it('allows safe shell commands in BUILD mode', () => {
-    const guard = guardIn(OperationalMode.BUILD);
+  it('allows safe shell commands at the execute tier', () => {
+    const guard = guardIn(SecurityTier.Execute);
 
     expect(guard.getCommandBlockReason('node -v')).toBeNull();
     expect(guard.getToolBlockReason('terminal_backend', { command: 'git status' })).toBeNull();
   });
 
-  it('MultiBackendTerminalTool fails closed in WORKSPACE before spawning any shell', async () => {
-    const tool = new MultiBackendTerminalTool(guardIn(OperationalMode.WORKSPACE));
+  it('MultiBackendTerminalTool fails closed at workspace before spawning any shell', async () => {
+    const tool = new MultiBackendTerminalTool(guardIn(SecurityTier.Workspace));
 
-    await expect(tool.execute({ command: 'echo hello' })).rejects.toThrow(ModeGuardError);
+    await expect(tool.execute({ command: 'echo hello' })).rejects.toThrow(SecurityTierGuardError);
   });
 });

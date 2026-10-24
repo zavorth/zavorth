@@ -168,12 +168,13 @@ export class BotGateway extends BotGatewayState implements LiveChannelBroadcastG
   }
 
   /**
-   * Telegram authority context for governed command planes: BUILD mode from
-   * the central mode manager plus the owner/trusted role table from config.
+   * Telegram authority context for governed command planes: execute-tier
+   * allowance from the gateway-owned tier guard plus the owner/trusted role
+   * table from config.
    */
   public readonly policyContextProvider = (userId: string | null): SurfacePolicyContext =>
     buildTelegramPolicyContext({
-      modeManager: this.executionGateway?.getModeManager() ?? null,
+      tierGuard: this.executionGateway?.getActiveGuard() ?? null,
       userId,
     });
 

@@ -166,7 +166,7 @@ export class TelegramExecutionController {
 
   private async executeTask(task: Task, isDryRun: boolean): Promise<{ output: string; success: boolean }> {
     const policyEngine = this.deps.executionGateway.getPolicyEngine();
-    const modeManager = this.deps.executionGateway.getModeManager();
+    const tierGuard = this.deps.executionGateway.getActiveGuard();
     const autoRoutedExecutor = String(task.metadata?.auto_route_executor || '').trim().toLowerCase();
     const routedExecutor = this.gatewayPlanService.resolveGatewayExecutorName(
       String(task.executor_used || task.metadata?.route_executor_preference || '').trim(),
@@ -221,7 +221,7 @@ export class TelegramExecutionController {
     }
 
     if (task.command_type === '/codex') {
-      return this.directExecutionService.executeCodexDirect(task, this.extractTaskPayload(task), modeManager);
+      return this.directExecutionService.executeCodexDirect(task, this.extractTaskPayload(task), tierGuard);
     }
 
     if (isExternalCommand(task.command_type)) {
@@ -229,7 +229,7 @@ export class TelegramExecutionController {
         task,
         this.extractTaskPayload(task),
         isDryRun,
-        modeManager,
+        tierGuard,
       );
     }
 
@@ -245,7 +245,7 @@ export class TelegramExecutionController {
       command,
       workspace,
       isDryRun,
-      modeManager,
+      tierGuard,
       policyEngine,
     );
   }

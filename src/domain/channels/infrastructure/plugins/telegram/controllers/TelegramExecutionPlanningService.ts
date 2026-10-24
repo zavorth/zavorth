@@ -37,13 +37,13 @@ export class TelegramExecutionPlanningService {
 
       const policyEngine = this.deps.executionGateway.getPolicyEngine();
       const evaluation = policyEngine.evaluate(plan);
-      const modeManager = this.deps.executionGateway.getModeManager();
+      const currentTier = this.deps.executionGateway.getActiveGuard().getTier();
 
       this.deps.auditLogger.logPolicyEvaluation(
         task.task_id,
         plan.plan_id,
         plan.risk_level,
-        modeManager.getMode(),
+        currentTier,
         evaluation,
       ).catch((err) => { logger.warn("[auto-fix] Empty catch block", err); });
 

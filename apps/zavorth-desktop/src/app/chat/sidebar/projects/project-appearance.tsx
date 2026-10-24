@@ -1,12 +1,11 @@
+import type { ReactElement } from 'react'
+
 import { Codicon } from '@/components/ui/codicon'
 import { ColorSwatches } from '@/components/ui/color-swatches'
 import { Tip } from '@/components/ui/tooltip'
 import { PROFILE_SWATCHES } from '@/lib/profile-color'
 import { cn } from '@/lib/utils'
 
-// Curated codicons for a project glyph (tinted by the chosen color). Shared by
-// the kebab's Appearance popover and the right-click menu's Appearance submenu
-// so both offer the same picker.
 export const PROJECT_ICONS = [
   'folder-library',
   'repo',
@@ -36,7 +35,7 @@ export const PROJECT_ICONS = [
   'gift',
   'telescope',
   'home'
-]
+] as const
 
 interface ProjectAppearancePickerProps {
   color: null | string
@@ -46,9 +45,13 @@ interface ProjectAppearancePickerProps {
   onIcon: (icon: null | string) => void
 }
 
-/** Color swatches + icon grid for a project's appearance — one component so the
- *  kebab popover and the right-click submenu render an identical picker. */
-export function ProjectAppearancePicker({ color, icon, noColorLabel, onColor, onIcon }: ProjectAppearancePickerProps) {
+export function ProjectAppearancePicker({
+  color,
+  icon,
+  noColorLabel,
+  onColor,
+  onIcon
+}: ProjectAppearancePickerProps): ReactElement {
   return (
     <>
       <ColorSwatches
@@ -58,22 +61,20 @@ export function ProjectAppearancePicker({ color, icon, noColorLabel, onColor, on
         swatches={PROFILE_SWATCHES}
         value={color ?? null}
       />
-      {/* Same 6 columns + gap as the swatch grid so the picker keeps the
-          profile picker's width (icons flex to fill, not fixed-width). */}
       <div className="mt-2 grid grid-cols-6 gap-1.5">
-        {PROJECT_ICONS.map(name => (
-          <Tip key={name} label={name}>
+        {PROJECT_ICONS.map(iconName => (
+          <Tip key={iconName} label={iconName}>
             <button
-              aria-label={name}
+              aria-label={iconName}
               className={cn(
                 'grid aspect-square place-items-center rounded-md text-(--ui-text-tertiary) transition hover:bg-(--ui-control-hover-background)',
-                icon === name && 'bg-(--ui-control-active-background) text-foreground'
+                icon === iconName && 'bg-(--ui-control-active-background) text-foreground'
               )}
-              onClick={() => onIcon(icon === name ? null : name)}
-              style={icon === name && color ? { color } : undefined}
+              onClick={() => onIcon(icon === iconName ? null : iconName)}
+              style={icon === iconName && color ? { color } : undefined}
               type="button"
             >
-              <Codicon name={name} size="0.8125rem" />
+              <Codicon name={iconName} size="0.8125rem" />
             </button>
           </Tip>
         ))}

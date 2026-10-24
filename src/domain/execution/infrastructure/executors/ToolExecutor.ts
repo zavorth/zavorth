@@ -38,7 +38,7 @@ import {
   globalContainedSessionRegistry,
 } from '../../../security/sentinel/ContainedSessionRegistry.js';
 import { maskContainedText } from '../../../security/sentinel/ContainedReadFilter.js';
-import { ModeGuard } from '../../../security/ModeGuard.js';
+import { defaultTierGuard, type TierGuardLike } from '../../../security/SecurityTierGuard.js';
 
 export {
   isSelfHealableErrorText,
@@ -60,7 +60,7 @@ type ToolExecutorRuntime = {
   planResourceBoundsGate?: ToolPlanResourceBoundsGate | null;
   riskSignalCombiner?: DeterministicRiskSignalCombiner | null;
   containment?: ContainedSessionRegistry | null;
-  modeGuard?: ModeGuard;
+  tierGuard?: TierGuardLike;
 };
 
 /**
@@ -83,7 +83,7 @@ export class ToolExecutor {
   private readonly planResourceBoundsGate: ToolPlanResourceBoundsGate;
   private readonly riskSignalCombiner: DeterministicRiskSignalCombiner;
   private readonly containment: ContainedSessionRegistry;
-  private modeGuard: ModeGuard;
+  private tierGuard: TierGuardLike;
   private lastContinuityEnvelope: OperatorContinuityEnvelope | null = null;
 
   constructor(
@@ -114,12 +114,12 @@ export class ToolExecutor {
     this.riskSignalCombiner = runtime.riskSignalCombiner || new DeterministicRiskSignalCombiner();
     this.containment = runtime.containment || globalContainedSessionRegistry;
     // Fail closed by default. Bootstrap replaces this with the gateway-owned
-    // guard so tool execution and terminal execution share one mode authority.
-    this.modeGuard = runtime.modeGuard || new ModeGuard();
+    // guard so tool execution and terminal execution share one tier authority.
+    this.tierGuard = runtime.tierGuard || defaultTierGuard;
   }
 
-  public setModeGuard(modeGuard: ModeGuard): void {
-    this.modeGuard = modeGuard;
+  public setTierGuard(tierGuard: TierGuardLike): void {
+    this.tierGuard = tierGuard;
   }
 
   public getToolCircuitBreaker(): ToolExecutionCircuitBreaker {
@@ -253,7 +253,7 @@ export class ToolExecutor {
       throw new Error(`Tool "${toolName}" not found in the registry.`);
     }
 
-    const modeBlockReason = this.modeGuard.getToolBlockReason(toolName, input);
+    const modeBlockReason = this.tierGuard.getToolBlockReason(toolName, input);
     if (modeBlockReason) {
       continuity = this.finalizeBlockedContinuity(continuity, {
         action: 'deny',

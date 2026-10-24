@@ -8,7 +8,7 @@ import { MemoryRuntimeService } from '../domain/memory/infrastructure/persistenc
 import { SandboxExecutionService } from './SandboxExecutionService.js';
 import { TelemetryRuntimeService } from '../domain/governance/infrastructure/telemetry/TelemetryRuntimeService.js';
 import { ToolRuntimeService } from './tools/ToolRuntimeService.js';
-import type { ModeGuard } from '../domain/security/ModeGuard.js';
+import type { TierGuardLike } from '../domain/security/SecurityTierGuard.js';
 
 type RuntimeCompositionOptions = {
   toolRegistry?: ToolRegistry;
@@ -61,11 +61,11 @@ export class RuntimeCompositionService {
   }
 
   /**
-   * Share the gateway-owned operational-mode authority with the tool executor
-   * after both are constructed. This prevents a second, divergent ModeManager.
+   * Share the gateway-owned tier authority with the tool executor after both
+   * are constructed. This prevents a second, divergent tier state.
    */
-  public setModeGuard(modeGuard: ModeGuard): void {
-    this.options.toolExecutor?.setModeGuard(modeGuard);
+  public setTierGuard(tierGuard: TierGuardLike): void {
+    this.options.toolExecutor?.setTierGuard(tierGuard);
   }
 
   public getMemoryRuntime(): MemoryRuntimeService {

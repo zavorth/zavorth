@@ -69,7 +69,7 @@ export class TelegramExecutionLifecycleService {
         risk_level: task.risk_level,
         policy_decision: 'ALLOWED',
         policy_violations: null,
-        operational_mode: this.deps.executionGateway.getModeManager().getMode(),
+        operational_mode: this.deps.executionGateway.getActiveGuard().getTier(),
         executor: task.executor_used || 'local',
         execution_success: success,
         execution_summary: success ? 'Execution completed successfully' : 'Execution failed',

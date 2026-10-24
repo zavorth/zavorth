@@ -1,6 +1,6 @@
 import { config } from '../../../../../../../config/index.js';
 import type { SurfacePolicyContext } from '../../../../../../../contracts/core/IMessageBroker.js';
-import type { ModeManagerLike } from '../../../../../../../domain/security/OperationalMode.js';
+import type { TierGuardLike } from '../../../../../../../domain/security/SecurityTierGuard.js';
 
 function isTelegramOwnerOrTrusted(userId: string | null): boolean {
   const roles = (config.telegramUserRoles[String(userId || '').trim()] || [])
@@ -14,15 +14,16 @@ function isTelegramOwnerOrTrusted(userId: string | null): boolean {
 }
 
 /**
- * Telegram authority context for governed command planes: BUILD mode from the
- * central mode manager plus the owner/trusted role table from config.
+ * Telegram authority context for governed command planes: execute-tier
+ * allowance from the gateway-owned tier guard plus the owner/trusted role
+ * table from config.
  */
 export function buildTelegramPolicyContext(input: {
-  modeManager: ModeManagerLike | null;
+  tierGuard: TierGuardLike | null;
   userId: string | null;
 }): SurfacePolicyContext {
   return {
-    buildMode: input.modeManager?.isSufficientFor('exec') === true,
+    buildMode: input.tierGuard?.getOperationBlockReason('exec') === null,
     ownerOrTrusted: isTelegramOwnerOrTrusted(input.userId),
   };
 }

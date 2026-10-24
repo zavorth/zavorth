@@ -2,16 +2,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ExecutionGateway } from '../../src/execution/ExecutionGateway.js';
-import { OperationalMode } from '../../src/security/OperationalMode.js';
+import { SecurityTier } from '../../src/domain/modes/SecurityTier.js';
 import { LogRepository } from '../../src/storage/LogRepository.js';
 
-describe('ExecutionGateway Mode Persistence', () => {
+describe('ExecutionGateway tier persistence', () => {
   let tempDir: string;
   let persistenceFile: string;
   let logRepo: LogRepository;
 
   beforeEach(() => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mode-persist-'));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-tier-persist-'));
     persistenceFile = path.join(tempDir, 'operational-mode.json');
     logRepo = new LogRepository();
   });
@@ -22,55 +22,57 @@ describe('ExecutionGateway Mode Persistence', () => {
     }
   });
 
-  it('persists mode change to disk and restores it on a new instance even when initialMode is passed', () => {
+  it('persists the tier to disk and restores it on a new instance even when initialTier is passed', () => {
     const firstGateway = new ExecutionGateway(
       logRepo,
-      OperationalMode.WORKSPACE,
+      SecurityTier.Workspace,
       persistenceFile,
     );
 
-    expect(firstGateway.getModeManager().getMode()).toBe(OperationalMode.WORKSPACE);
+    expect(firstGateway.getTierState().get()).toBe(SecurityTier.Workspace);
 
-    firstGateway.getModeManager().setMode(OperationalMode.BUILD);
-    expect(firstGateway.getModeManager().getMode()).toBe(OperationalMode.BUILD);
+    firstGateway.getTierState().set(SecurityTier.Execute);
+    expect(firstGateway.getTierState().get()).toBe(SecurityTier.Execute);
     expect(fs.existsSync(persistenceFile)).toBe(true);
 
     const secondGateway = new ExecutionGateway(
       logRepo,
-      OperationalMode.WORKSPACE,
+      SecurityTier.Workspace,
       persistenceFile,
     );
 
-    expect(secondGateway.getModeManager().getMode()).toBe(OperationalMode.BUILD);
+    // Fail-closed boot: the persisted tier wins over the constructor tier.
+    expect(secondGateway.getTierState().get()).toBe(SecurityTier.Execute);
   });
 
-  it('preserves PRIVILEGED mode across simulated restarts', () => {
+  it('preserves the privileged tier across simulated restarts', () => {
     const gateway = new ExecutionGateway(
       logRepo,
-      OperationalMode.READ_ONLY,
+      SecurityTier.ReadOnly,
       persistenceFile,
     );
 
-    gateway.getModeManager().setMode(OperationalMode.PRIVILEGED);
-    expect(gateway.getModeManager().getMode()).toBe(OperationalMode.PRIVILEGED);
+    gateway.getTierState().set(SecurityTier.Privileged);
+    expect(gateway.getTierState().get()).toBe(SecurityTier.Privileged);
 
     const restartedGateway = new ExecutionGateway(
       logRepo,
-      OperationalMode.WORKSPACE,
+      SecurityTier.Workspace,
       persistenceFile,
     );
 
-    expect(restartedGateway.getModeManager().getMode()).toBe(OperationalMode.PRIVILEGED);
-    expect(restartedGateway.getModeManager().getPermissions().canUseSudo).toBe(true);
+    expect(restartedGateway.getTierState().get()).toBe(SecurityTier.Privileged);
+    // Privileged grants the destructive operations (the old canUseSudo check).
+    expect(restartedGateway.getActiveGuard().getOperationBlockReason('sudo')).toBeNull();
   });
 
-  it('falls back to initialMode when no persisted state exists', () => {
+  it('falls back to initialTier when no persisted state exists', () => {
     const gateway = new ExecutionGateway(
       logRepo,
-      OperationalMode.BUILD,
+      SecurityTier.Execute,
       persistenceFile,
     );
 
-    expect(gateway.getModeManager().getMode()).toBe(OperationalMode.BUILD);
+    expect(gateway.getTierState().get()).toBe(SecurityTier.Execute);
   });
 });

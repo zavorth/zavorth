@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import type { NewSessionPlacement } from '@/app/chat/new-session-drag'
 import { Button } from '@/components/ui/button'
@@ -33,206 +33,205 @@ import {
   renameProject
 } from '@/store/projects'
 
-// Single dialog mounted once in the sidebar; it renders create / rename /
-// add-folder flows driven by the $projectDialog atom. Folders are chosen via
-// the native directory picker (reused from the default-project-dir setting).
-export function ProjectDialog() {
+export function ProjectDialog(): ReactElement {
   const { t } = useI18n()
-  const p = t.sidebar.projects
-  const state = useStore($projectDialog)
-  const open = state !== null
-  const mode = state?.mode ?? 'create'
+  const projectTranslations = t.sidebar.projects
+  const dialogState = useStore($projectDialog)
+  const isDialogOpen = dialogState !== null
+  const currentMode = dialogState?.mode ?? 'create'
 
-  const [name, setName] = useState('')
-  const [folders, setFolders] = useState<string[]>([])
-  const [idea, setIdea] = useState('')
-  const [templates, setTemplates] = useState<ProjectIdeaTemplate[]>([])
-  const [generatingIdea, setGeneratingIdea] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const nameRef = useRef<HTMLInputElement>(null)
+  const [projectName, setProjectName] = useState('')
+  const [projectFolders, setProjectFolders] = useState<string[]>([])
+  const [projectIdea, setProjectIdea] = useState('')
+  const [ideaTemplates, setIdeaTemplates] = useState<ProjectIdeaTemplate[]>([])
+  const [isGeneratingIdea, setIsGeneratingIdea] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const nameInputRef = useRef<HTMLInputElement>(null)
 
-  // A "New project" DRAG arms where the project should start (tab-strip slot /
-  // pane edge / pane center) before the dialog opens. Snapshot it per open —
-  // the submit forwards it as `dropPlacement`, and closing clears the store's
-  // arm so a later plain-click create never inherits a stale placement.
-  let dropPlacement: NewSessionPlacement | undefined
+  let activeDropPlacement: NewSessionPlacement | undefined
 
-  if (open) {
-    dropPlacement = $newProjectDropPlacement.get() ?? undefined
+  if (isDialogOpen) {
+    activeDropPlacement = $newProjectDropPlacement.get() ?? undefined
   }
 
   useEffect(() => {
-    if (!open) {
+    if (!isDialogOpen) {
       clearNewProjectDropPlacement()
     }
-  }, [open])
+  }, [isDialogOpen])
 
   useEffect(() => {
-    if (open) {
-      setName(state?.name ?? '')
-      setFolders([])
-      setIdea('')
-      setTemplates(randomIdeaTemplates())
-      setGeneratingIdea(false)
-      setSubmitting(false)
+    if (isDialogOpen) {
+      setProjectName(dialogState?.name ?? '')
+      setProjectFolders([])
+      setProjectIdea('')
+      setIdeaTemplates(randomIdeaTemplates())
+      setIsGeneratingIdea(false)
+      setIsSubmitting(false)
 
-      if (mode !== 'add-folder') {
-        window.setTimeout(() => nameRef.current?.select(), 0)
+      if (currentMode !== 'add-folder') {
+        window.setTimeout(() => nameInputRef.current?.select(), 0)
       }
     }
-  }, [open, mode, state?.name])
+  }, [isDialogOpen, currentMode, dialogState?.name])
 
-  const onOpenChange = (next: boolean) => {
-    if (!next) {
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) {
       closeProjectDialog()
     }
   }
 
-  // One submit beat for every flow: guard re-entry, run the write, close on
-  // success, surface a toast on failure. Callers pass only the write, plus an
-  // optional hook that runs exactly when the write SUCCEEDS (before the close)
-  // — the New-project drop arm is consumed there, so a failed attempt keeps
-  // its placement for the retry while a successful one can't leak it forward.
-  const runSubmit = async (write: () => Promise<unknown>, onSuccess?: () => void) => {
-    if (submitting) {
+  const executeSubmitFlow = async (operation: () => Promise<unknown>, onSuccess?: () => void) => {
+    if (isSubmitting) {
       return
     }
 
-    setSubmitting(true)
+    setIsSubmitting(true)
 
     try {
-      await write()
+      await operation()
       onSuccess?.()
       closeProjectDialog()
     } catch (err) {
-      notifyError(err, p.createFailed)
+      notifyError(err, projectTranslations.createFailed)
     } finally {
-      setSubmitting(false)
+      setIsSubmitting(false)
     }
   }
 
-  const pickFolder = async () => {
+  const handlePickDirectory = async () => {
     try {
-      const dir = await pickProjectFolder()
-
-      if (!dir) {
+      const selectedDirectory = await pickProjectFolder()
+      if (!selectedDirectory) {
         return
       }
 
-      const projectId = state?.projectId
+      const activeProjectId = dialogState?.projectId
 
-      if (mode === 'add-folder' && projectId) {
-        await runSubmit(() => addProjectFolder(projectId, dir))
-
+      if (currentMode === 'add-folder' && activeProjectId) {
+        await executeSubmitFlow(() => addProjectFolder(activeProjectId, selectedDirectory))
         return
       }
 
-      setFolders(prev => (prev.includes(dir) ? prev : [...prev, dir]))
+      setProjectFolders(previous =>
+        previous.includes(selectedDirectory) ? previous : [...previous, selectedDirectory]
+      )
     } catch (err) {
-      notifyError(err, p.createFailed)
+      notifyError(err, projectTranslations.createFailed)
     }
   }
 
-  const submit = async () => {
-    const trimmed = name.trim()
-    const projectId = state?.projectId
+  const handlePrimarySubmit = async () => {
+    const trimmedProjectName = projectName.trim()
+    const targetProjectId = dialogState?.projectId
 
-    if (mode === 'rename' && projectId) {
-      if (trimmed) {
-        await runSubmit(() => renameProject(projectId, trimmed))
+    if (currentMode === 'rename' && targetProjectId) {
+      if (trimmedProjectName) {
+        await executeSubmitFlow(() => renameProject(targetProjectId, trimmedProjectName))
       }
-
       return
     }
 
-    // A project owns sessions by folder (cwd-prefix), so creation requires at
-    // least one — a folder-less project couldn't hold a session anyway.
-    if (mode === 'create' && trimmed && folders.length) {
-      // The arm is consumed exactly on SUCCESS (before the close): a failed
-      // create leaves the dialog open for a retry that still lands where it
-      // was dropped; the open-state effect discards it on cancel/teardown.
-      await runSubmit(
-        () => createProject({ dropPlacement, folders, idea: idea.trim() || undefined, name: trimmed, use: true }),
+    if (currentMode === 'create' && trimmedProjectName && projectFolders.length > 0) {
+      await executeSubmitFlow(
+        () =>
+          createProject({
+            dropPlacement: activeDropPlacement,
+            folders: projectFolders,
+            idea: projectIdea.trim() || undefined,
+            name: trimmedProjectName,
+            use: true
+          }),
         clearNewProjectDropPlacement
       )
     }
   }
 
-  const generateIdea = async () => {
-    if (generatingIdea) {
+  const handleGenerateProjectIdea = async () => {
+    if (isGeneratingIdea) {
       return
     }
 
-    setGeneratingIdea(true)
+    setIsGeneratingIdea(true)
 
     try {
-      const text = await generateProjectIdea(name)
-
-      if (text) {
-        setIdea(text)
+      const generatedIdeaText = await generateProjectIdea(projectName)
+      if (generatedIdeaText) {
+        setProjectIdea(generatedIdeaText)
       }
     } finally {
-      setGeneratingIdea(false)
+      setIsGeneratingIdea(false)
     }
   }
 
-  const title = mode === 'rename' ? p.renameTitle : mode === 'add-folder' ? p.addFolderTitle : p.createTitle
+  const dialogTitleText =
+    currentMode === 'rename'
+      ? projectTranslations.renameTitle
+      : currentMode === 'add-folder'
+        ? projectTranslations.addFolderTitle
+        : projectTranslations.createTitle
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
+    <Dialog onOpenChange={handleOpenChange} open={isDialogOpen}>
       <DialogContent className="max-w-md" onInteractOutside={event => event.preventDefault()}>
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {mode === 'create' && <DialogDescription>{p.createDesc}</DialogDescription>}
+          <DialogTitle>{dialogTitleText}</DialogTitle>
+          {currentMode === 'create' && (
+            <DialogDescription>{projectTranslations.createDesc}</DialogDescription>
+          )}
         </DialogHeader>
 
-        {mode !== 'add-folder' && (
+        {currentMode !== 'add-folder' && (
           <Input
             autoFocus
-            disabled={submitting}
-            onChange={event => setName(event.target.value)}
+            disabled={isSubmitting}
+            onChange={event => setProjectName(event.target.value)}
             onKeyDown={event => {
               if (isSubmitEnter(event)) {
                 event.preventDefault()
-                void submit()
+                void handlePrimarySubmit()
               } else if (event.key === 'Escape') {
-                onOpenChange(false)
+                handleOpenChange(false)
               }
             }}
-            placeholder={p.namePlaceholder}
-            ref={nameRef}
-            value={name}
+            placeholder={projectTranslations.namePlaceholder}
+            ref={nameInputRef}
+            value={projectName}
           />
         )}
 
-        {mode === 'create' && (
+        {currentMode === 'create' && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">{p.foldersLabel}</span>
-            {folders.length === 0 ? (
-              <span className="text-[0.75rem] text-(--ui-text-quaternary)">{p.noFolders}</span>
+            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
+              {projectTranslations.foldersLabel}
+            </span>
+            {projectFolders.length === 0 ? (
+              <span className="text-[0.75rem] text-(--ui-text-quaternary)">
+                {projectTranslations.noFolders}
+              </span>
             ) : (
               <ul className="flex flex-col gap-1">
-                {folders.map((folder, index) => (
+                {projectFolders.map((folderPath, folderIdx) => (
                   <li
                     className={cn(
                       'flex items-center gap-2 rounded-md bg-(--ui-control-hover-background) px-2 py-1 text-[0.75rem]'
                     )}
-                    key={folder}
+                    key={folderPath}
                   >
                     <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="folder" size="0.75rem" />
-                    <span className="min-w-0 flex-1 truncate" title={folder}>
-                      {folder}
+                    <span className="min-w-0 flex-1 truncate" title={folderPath}>
+                      {folderPath}
                     </span>
-                    {index === 0 && (
+                    {folderIdx === 0 && (
                       <span className="shrink-0 text-[0.625rem] uppercase text-(--ui-text-quaternary)">
-                        {p.primaryBadge}
+                        {projectTranslations.primaryBadge}
                       </span>
                     )}
-                    <Tip label={p.removeFolder}>
+                    <Tip label={projectTranslations.removeFolder}>
                       <Button
-                        aria-label={p.removeFolder}
+                        aria-label={projectTranslations.removeFolder}
                         className="size-5 shrink-0 text-(--ui-text-quaternary) hover:text-foreground"
-                        onClick={() => setFolders(prev => prev.filter(f => f !== folder))}
+                        onClick={() => setProjectFolders(previous => previous.filter(f => f !== folderPath))}
                         size="icon-xs"
                         type="button"
                         variant="ghost"
@@ -246,57 +245,59 @@ export function ProjectDialog() {
             )}
             <Button
               className="self-start"
-              disabled={submitting}
-              onClick={() => void pickFolder()}
+              disabled={isSubmitting}
+              onClick={() => void handlePickDirectory()}
               size="sm"
               type="button"
               variant="ghost"
             >
               <Codicon name="add" size="0.75rem" />
-              {p.addFolder}
+              {projectTranslations.addFolder}
             </Button>
           </div>
         )}
 
-        {mode === 'create' && (
+        {currentMode === 'create' && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">{p.ideaLabel}</span>
+            <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">
+              {projectTranslations.ideaLabel}
+            </span>
             <div className="relative">
               <Textarea
                 className="min-h-20 pr-8 text-[0.8125rem]"
-                disabled={submitting}
-                onChange={event => setIdea(event.target.value)}
-                placeholder={p.ideaPlaceholder}
-                value={idea}
+                disabled={isSubmitting}
+                onChange={event => setProjectIdea(event.target.value)}
+                placeholder={projectTranslations.ideaPlaceholder}
+                value={projectIdea}
               />
               <GenerateButton
                 className="absolute top-1 right-1"
-                disabled={submitting}
-                generating={generatingIdea}
-                generatingLabel={p.ideaGenerating}
-                label={p.ideaGenerate}
-                onGenerate={() => void generateIdea()}
+                disabled={isSubmitting}
+                generating={isGeneratingIdea}
+                generatingLabel={projectTranslations.ideaGenerating}
+                label={projectTranslations.ideaGenerate}
+                onGenerate={() => void handleGenerateProjectIdea()}
               />
             </div>
             <div className="flex flex-wrap items-center gap-1">
-              {templates.map(template => (
+              {ideaTemplates.map(template => (
                 <button
                   className="flex items-center gap-1 rounded-full border border-(--ui-stroke-tertiary) px-2 py-0.5 text-[0.6875rem] text-(--ui-text-secondary) transition-colors hover:border-(--ui-stroke-secondary) hover:bg-(--ui-control-hover-background) hover:text-foreground disabled:opacity-50"
-                  disabled={submitting}
+                  disabled={isSubmitting}
                   key={template.label}
-                  onClick={() => setIdea(template.idea)}
+                  onClick={() => setProjectIdea(template.idea)}
                   type="button"
                 >
                   <span aria-hidden>{template.emoji}</span>
                   {template.label}
                 </button>
               ))}
-              <Tip label={p.ideaShuffle}>
+              <Tip label={projectTranslations.ideaShuffle}>
                 <Button
-                  aria-label={p.ideaShuffle}
+                  aria-label={projectTranslations.ideaShuffle}
                   className="size-5 text-(--ui-text-quaternary) hover:text-foreground"
-                  disabled={submitting}
-                  onClick={() => setTemplates(randomIdeaTemplates())}
+                  disabled={isSubmitting}
+                  onClick={() => setIdeaTemplates(randomIdeaTemplates())}
                   size="icon-xs"
                   type="button"
                   variant="ghost"
@@ -308,24 +309,24 @@ export function ProjectDialog() {
           </div>
         )}
 
-        {mode === 'add-folder' && (
-          <Button disabled={submitting} onClick={() => void pickFolder()} type="button">
+        {currentMode === 'add-folder' && (
+          <Button disabled={isSubmitting} onClick={() => void handlePickDirectory()} type="button">
             <Codicon name="folder-opened" size="0.875rem" />
-            {p.addFolder}
+            {projectTranslations.addFolder}
           </Button>
         )}
 
-        {mode !== 'add-folder' && (
+        {currentMode !== 'add-folder' && (
           <DialogFooter>
-            <Button disabled={submitting} onClick={() => onOpenChange(false)} type="button" variant="ghost">
+            <Button disabled={isSubmitting} onClick={() => handleOpenChange(false)} type="button" variant="ghost">
               {t.common.cancel}
             </Button>
             <Button
-              disabled={submitting || !name.trim() || (mode === 'create' && folders.length === 0)}
-              onClick={() => void submit()}
+              disabled={isSubmitting || !projectName.trim() || (currentMode === 'create' && projectFolders.length === 0)}
+              onClick={() => void handlePrimarySubmit()}
               type="button"
             >
-              {mode === 'rename' ? t.common.save : p.create}
+              {currentMode === 'rename' ? t.common.save : projectTranslations.create}
             </Button>
           </DialogFooter>
         )}

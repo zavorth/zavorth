@@ -29,7 +29,6 @@ export type ModeCommandOutcome =
       /** Null when the host session has no mode bound yet. */
       state: ModeState | null;
       authorityTier: SecurityTier;
-      authorityLegacyName: string;
     }
   | { kind: 'switch-pending'; requestId: string; target: string; state: ModeState }
   | { kind: 'switch-staged'; requestId: string; target: string; state: ModeState }
@@ -75,9 +74,9 @@ export class LegacyModeCommandAdapter {
     return this.deps.registry.list().map((spec) => spec.id);
   }
 
-  /** The dual-written tier, in the legacy vocabulary, for audit surfaces. */
-  currentAuthorityLegacyName(): string {
-    return this.deps.authority.legacyName();
+  /** The live authority ceiling, for audit surfaces and state reports. */
+  currentAuthorityTier(): SecurityTier {
+    return this.deps.authority.currentCeiling();
   }
 
   /** The /mode report: shared mode state plus the live authority ceiling. */
@@ -93,7 +92,6 @@ export class LegacyModeCommandAdapter {
       kind: 'state',
       state,
       authorityTier: this.deps.authority.currentCeiling(),
-      authorityLegacyName: this.deps.authority.legacyName(),
     };
   }
 

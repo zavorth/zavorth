@@ -51,7 +51,7 @@ export class TelegramOpsAdministrationService {
         );
       }
 
-      lines.push('', `Authority ceiling: ${this.deps.modeCommands.currentAuthorityLegacyName()}`);
+      lines.push('', `Authority ceiling: ${this.deps.modeCommands.currentAuthorityTier()}`);
       await ctx.reply(lines.join('\n'));
     } catch (error: unknown) {
       const err = asErrorLike(error);
@@ -79,7 +79,7 @@ export class TelegramOpsAdministrationService {
 
     if (!args || args.trim().length === 0) {
       const outcome = modeCommands.state(sessionId);
-      const lines: string[] = [`Authority ceiling: ${outcome.authorityLegacyName} (${outcome.authorityTier})`];
+      const lines: string[] = [`Authority ceiling: ${outcome.authorityTier}`];
       if (outcome.state) {
         lines.push(
           `Session mode: ${outcome.state.currentMode} [${outcome.state.effective?.tier ?? 'none'}]`,
@@ -156,7 +156,7 @@ export class TelegramOpsAdministrationService {
         );
         return;
       case 'state':
-        await ctx.reply(`Authority ceiling: ${outcome.authorityLegacyName} (${outcome.authorityTier})`);
+        await ctx.reply(`Authority ceiling: ${outcome.authorityTier}`);
         return;
       case 'draft-created':
         await ctx.reply(
@@ -227,7 +227,7 @@ export class TelegramOpsAdministrationService {
         operationalModeText = outcome.to;
         break;
       case 'state':
-        operationalModeText = outcome.authorityLegacyName;
+        operationalModeText = outcome.authorityTier;
         break;
       case 'draft-created':
       case 'activation-pending':
