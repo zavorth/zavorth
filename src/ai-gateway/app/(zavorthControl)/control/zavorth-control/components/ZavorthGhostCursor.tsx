@@ -278,7 +278,7 @@ export function ZavorthGhostCursor({ state, isDimmed, className = '', onRollback
         </div>
 
         {/* Minimalist Dark Glass Presence Pill */}
-        <div className="agent-micro-badge flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-semibold tracking-wider text-white shadow-xl select-none bg-zinc-950/90 border border-white/20 backdrop-blur-md">
+        <div className="agent-micro-badge flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-mono font-semibold tracking-wider text-ui-base shadow-xl select-none bg-ui-bg-elevado border border-ui-base/10 backdrop-blur-md">
           <span>{displayOperator}</span>
 
           {/* Clean Action Label */}

@@ -109,14 +109,14 @@ export function RemoteOperatorCursor({ cursor, className = '' }: RemoteOperatorC
 
         {/* High-Density Operator Badge */}
         <div
-          className="flex items-center gap-1.5 rounded bg-zinc-950/90 px-2 py-0.5 text-[10px] font-mono tracking-wider border border-white/10 shadow-xl backdrop-blur-md"
+          className="flex items-center gap-1.5 rounded bg-ui-bg-elevated px-2 py-0.5 text-[10px] font-mono tracking-wider border border-ui-base/10 shadow-xl backdrop-blur-md"
           style={{ borderLeftColor: color, borderLeftWidth: '2px' }}
         >
-          <span className="font-medium text-zinc-200">{displayName}</span>
+          <span className="font-medium text-ui-base">{displayName}</span>
 
           {/* Typing Indicator */}
           {isTyping && (
-            <span className="flex items-center gap-0.5 text-[9px] text-zinc-400">
+            <span className="flex items-center gap-0.5 text-[9px] text-ui-accent-secondary">
               <span className="inline-block w-1 h-1 rounded-full animate-ping" style={{ backgroundColor: color }} />
               <span>editando</span>
             </span>

@@ -314,10 +314,10 @@ export function ZavorthControlTerminal({
             <span
               className={`inline-block w-2 h-2 rounded-full ${
                 connectionStatus === 'connected'
-                  ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]'
+                  ? 'bg-ui-green shadow-[0_0_8px_rgba(52,211,153,0.6)]'
                   : connectionStatus === 'connecting'
-                    ? 'bg-amber-400 animate-pulse'
-                    : 'bg-rose-500'
+                    ? 'bg-ui-orange animate-pulse'
+                    : 'bg-ui-red'
               }`}
             />
             <span className="text-muted-foreground capitalize">{connectionStatus}</span>
