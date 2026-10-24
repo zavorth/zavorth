@@ -13,29 +13,25 @@ export interface AnnotateFlushResult {
   sent: false
 }
 
-/**
- * Attach every pin to the composer as a numbered crop plus the packed prompt.
- * Saving / flushing never submits a turn — `send` is accepted so tests can
- * prove it stays untouched.
- */
 export async function flushAnnotateStack(
   pins: readonly AnnotatePin[],
   ports: AnnotateFlushPorts,
   pageUrl?: string
 ): Promise<AnnotateFlushResult> {
-  const items = packageAnnotateStack(pins)
+  const packagedItems = packageAnnotateStack(pins)
 
-  for (const item of items) {
+  for (let i = 0; i < packagedItems.length; i += 1) {
+    const item = packagedItems[i]
     if (item.imageDataUrl) {
       await ports.attachImage(dataUrlToFile(item.imageDataUrl, `Comment_${item.number}.png`))
     }
   }
 
-  const prompt = annotateFlushPrompt(items, pageUrl)
+  const generatedPrompt = annotateFlushPrompt(packagedItems, pageUrl)
 
-  if (prompt.trim()) {
-    ports.insertText(prompt)
+  if (generatedPrompt.trim()) {
+    ports.insertText(generatedPrompt)
   }
 
-  return { count: items.length, prompt, sent: false }
+  return { count: packagedItems.length, prompt: generatedPrompt, sent: false }
 }

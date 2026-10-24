@@ -1,16 +1,7 @@
-/** How `host.openSession` should treat a named profile.
-
-A plugin/Bot Mode open is navigation, not a workspace or chrome API-home
-switch. `keepAllProfilesScope` defaults true (undefined counts as true).
-Pass false for an explicit profile workspace switch. */
 export interface PluginOpenSessionPlan {
-  /** Dial this profile's backend without making it chrome-home. */
   dialWithoutSwitching: null | string
-  /** Hydration may wait until `$activeGatewayProfile` matches the target. */
   requireActiveProfileForHydration: boolean
-  /** Unified Sessions list vs collapse onto the switched profile. Null = leave. */
   showAllProfiles: boolean | null
-  /** Activate this profile as the workspace/API home. Null = do not steal chrome. */
   switchWorkspace: null | string
 }
 
@@ -19,11 +10,11 @@ export function planPluginOpenSession(input: {
   keepAllProfilesScope?: boolean
   profile: string
 }): PluginOpenSessionPlan {
-  const profile = (input.profile ?? '').trim()
-  const activeProfile = (input.activeProfile ?? '').trim()
-  const keepWorkspace = input.keepAllProfilesScope !== false
+  const targetProfile = (input.profile ?? '').trim()
+  const currentActiveProfile = (input.activeProfile ?? '').trim()
+  const shouldRetainWorkspaceScope = input.keepAllProfilesScope !== false
 
-  if (!profile) {
+  if (!targetProfile) {
     return {
       dialWithoutSwitching: null,
       requireActiveProfileForHydration: false,
@@ -32,9 +23,9 @@ export function planPluginOpenSession(input: {
     }
   }
 
-  if (keepWorkspace) {
+  if (shouldRetainWorkspaceScope) {
     return {
-      dialWithoutSwitching: profile !== activeProfile ? profile : null,
+      dialWithoutSwitching: targetProfile !== currentActiveProfile ? targetProfile : null,
       requireActiveProfileForHydration: false,
       showAllProfiles: true,
       switchWorkspace: null
@@ -45,6 +36,6 @@ export function planPluginOpenSession(input: {
     dialWithoutSwitching: null,
     requireActiveProfileForHydration: true,
     showAllProfiles: false,
-    switchWorkspace: profile
+    switchWorkspace: targetProfile
   }
 }

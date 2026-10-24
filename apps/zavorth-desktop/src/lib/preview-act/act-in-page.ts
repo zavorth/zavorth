@@ -1,29 +1,3 @@
-/**
- * PREVIEW ACT ENGINE — the one function that performs an interaction inside a
- * page, so the agent can drive the in-app browser instead of only reading it.
- *
- * `elements` hands back an inventory of what can be interacted with, each under
- * a durable handle that says what it is — `btn-sign-in`, `inp-email` — and
- * parks the matching nodes on a holder. Every other verb resolves its target
- * from that holder. Once the agent has a baseline for a page, later looks
- * answer with a delta instead of the whole inventory (see `survey`).
- *
- * SELF-CONTAINMENT, and why the helpers arrive as an argument.
- *
- * The core is injected into the guest page as source, where module scope does
- * not exist: a single free identifier is a ReferenceError on every call, which
- * Electron reports only as "Script failed to execute". That much has always
- * been true. The subtler half is that the renderer build MINIFIES, so an
- * imported binding named here would be renamed to something the injected
- * prelude never declared — and it would break in packaged builds only, staying
- * green in dev and in tests. So the core names nothing it does not receive:
- * `kit` carries the naming, visibility, and identity helpers, and
- * `actEngineSource` is what assembles them into one injectable string.
- *
- * `actInPage` below is the ordinary in-process entry point. It is NOT
- * stringified and is free to import.
- */
-
 import { identityKit } from './identity'
 import type { IdentityKit } from './identity'
 import { namingKit } from './naming'
@@ -50,28 +24,26 @@ export type {
   PreviewElementChange
 } from './types'
 
-/** Everything the core needs that it cannot define for itself. */
 export interface ActKit {
   identity: IdentityKit
   naming: NamingKit
   visibility: VisibilityKit
 }
 
-/** Assemble the kits for one document. Used in-process; the guest page gets
- *  the same three factories through `actEngineSource`. */
 export function buildActKit(doc: Document): ActKit {
   const naming = namingKit(doc)
 
-  return { identity: identityKit(naming), naming, visibility: visibilityKit(doc, doc.defaultView) }
+  return {
+    identity: identityKit(naming),
+    naming,
+    visibility: visibilityKit(doc, doc.defaultView)
+  }
 }
 
-/** Run one action against `doc`, resolving refs through `holder`. */
 export function actInPage(doc: Document, holder: PreviewActHolder, action: PreviewActAction): PreviewActResult {
   return actInPageCore(doc, holder, action, buildActKit(doc))
 }
 
-/** The injectable core. Everything it touches is a parameter — see the
- *  self-containment note above. */
 export function actInPageCore(
   doc: Document,
   holder: PreviewActHolder,
@@ -82,34 +54,23 @@ export function actInPageCore(
   const { affinity, coin, shifted } = kit.identity
   const { onScreen, visible } = kit.visibility
 
-  // Declared inside, not at module scope: this body is stringified and eval'd
-  // in the guest page, where a module-level constant is simply not defined.
-  const maxElements = 120
-  // How many nodes the OVERLAY may draw, as opposed to how many the agent gets
-  // told about. Far higher, because an extra mark costs one rect read where an
-  // extra inventory row costs tokens on every single call.
-  const maxMarks = 600
-  // How alike a remembered element and a fresh one have to be before the
-  // handle moves across. Below it we mint a new handle instead: a re-render
-  // costing the agent a re-read is a cheap mistake, and a handle silently
-  // pointing at the wrong button is not.
-  const rebindBar = 0.6
-  const win = doc.defaultView
-  const here = doc.location ? doc.location.href : ''
+  const maximumElements = 120
+  const maximumMarks = 600
+  const rebindThreshold = 0.6
+  const windowContext = doc.defaultView
+  const currentHref = doc.location ? doc.location.href : ''
 
-  // Passing 'smooth' explicitly OVERRIDES the user's OS-level reduce-motion
-  // setting, so ask before animating over someone who opted out.
-  const still = !!(win && win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const glide: ScrollBehavior = still ? 'auto' : 'smooth'
+  const prefersReducedMotion = Boolean(
+    windowContext && windowContext.matchMedia && windowContext.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+  const defaultScrollBehavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth'
 
-  /** Walk the page and hand back what is interactable, in document order. The
-   *  handles are assigned afterwards, by `survey`. */
-  const sight = (max: number) => {
-    const nodes: Element[] = []
-    const field: Element[] = []
-    const elements: PreviewElement[] = []
+  const inspectInteractiveInventory = (maxCount: number) => {
+    const collectedNodes: Element[] = []
+    const viewportField: Element[] = []
+    const elementSummaries: PreviewElement[] = []
 
-    const candidates = doc.querySelectorAll(
+    const selectableElements = doc.querySelectorAll(
       'a[href], button, input:not([type="hidden"]), select, textarea, summary, label[for], ' +
         '[role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], ' +
         '[role="menuitem"], [role="switch"], [role="option"], [role="combobox"], [role="searchbox"], ' +
@@ -117,514 +78,453 @@ export function actInPageCore(
         '[tabindex]:not([tabindex="-1"])'
     )
 
-    for (const el of candidates) {
-      if (elements.length >= max && field.length >= maxMarks) {
+    for (let i = 0; i < selectableElements.length; i += 1) {
+      const candidateElement = selectableElements[i]
+
+      if (elementSummaries.length >= maxCount && viewportField.length >= maximumMarks) {
         break
       }
 
-      if (!visible(el)) {
+      if (!visible(candidateElement)) {
         continue
       }
 
-      // Drawable from here on. The two lists diverge deliberately: the field is
-      // what is on screen to be outlined, the inventory is what the agent can
-      // name and reach — which includes things below the fold it will scroll to.
-      if (field.length < maxMarks && onScreen(el)) {
-        field.push(el)
+      if (viewportField.length < maximumMarks && onScreen(candidateElement)) {
+        viewportField.push(candidateElement)
       }
 
-      if (elements.length >= max) {
+      if (elementSummaries.length >= maxCount) {
         continue
       }
 
-      const tag = el.tagName.toLowerCase()
+      const tagName = candidateElement.tagName.toLowerCase()
+      const ariaOrHtmlRole =
+        candidateElement.getAttribute('role') ||
+        (tagName === 'input' ? 'input:' + ((candidateElement as HTMLInputElement).type || 'text') : tagName)
 
-      const role =
-        el.getAttribute('role') || (tag === 'input' ? 'input:' + ((el as HTMLInputElement).type || 'text') : tag)
+      const elementLabel = labelOf(candidateElement)
+      const elementValue = valueOf(candidateElement)
 
-      const label = labelOf(el)
-      const value = valueOf(el)
-
-      // A control with neither a label nor a value is not addressable in prose
-      // — the agent could not tell it apart from its unlabelled neighbours.
-      // It is also the one case a durable handle cannot be minted for, since
-      // there would be nothing to name it after and nothing to re-find it by,
-      // so dropping it here keeps every handle we DO mint anchorable.
-      if (!label && !value) {
+      if (!elementLabel && !elementValue) {
         continue
       }
 
-      const entry: PreviewElement = {
-        label,
-        // Filled in by `survey`, which is what knows whether this element
-        // already has a handle.
+      const summaryEntry: PreviewElement = {
+        label: elementLabel,
         ref: '',
-        role
+        role: ariaOrHtmlRole
       }
 
-      const selector = selectorFor(el)
-
-      if (selector) {
-        entry.selector = selector
+      const explicitSelector = selectorFor(candidateElement)
+      if (explicitSelector) {
+        summaryEntry.selector = explicitSelector
       }
 
-      if ((el as HTMLInputElement).disabled) {
-        entry.disabled = true
+      if ((candidateElement as HTMLInputElement).disabled) {
+        summaryEntry.disabled = true
       }
 
-      if (value) {
-        entry.value = value
+      if (elementValue) {
+        summaryEntry.value = elementValue
       }
 
-      nodes.push(el)
-      elements.push(entry)
+      collectedNodes.push(candidateElement)
+      elementSummaries.push(summaryEntry)
     }
 
-    holder.nodes = nodes
-    holder.field = field
+    holder.nodes = collectedNodes
+    holder.field = viewportField
 
-    return { elements, nodes }
+    return { elements: elementSummaries, nodes: collectedNodes }
   }
 
-  /** Look at the page and say what is there — or, once there is something to
-   *  compare against, only what moved.
-   *
-   *  Re-sending the whole inventory every action is what took a ten-step
-   *  session from 45k to 85k tokens of context: the page barely changes between
-   *  a scroll and a click, and the agent was being charged for a fresh copy of
-   *  it each time. */
-  const survey = (max: number): PreviewActResult => {
-    // A navigation is a different page. Every handle on the old one is retired
-    // rather than rebound onto whatever now sits in the same place.
-    const fresh = holder.url !== here
-
-    if (fresh) {
+  const computeSurveyDelta = (maxCapacity: number): PreviewActResult => {
+    const isNavigatedToNewPage = holder.url !== currentHref
+    if (isNavigatedToNewPage) {
       holder.book = []
       holder.coined = {}
     }
 
-    const book = holder.book || (holder.book = [])
-    const coined = holder.coined || (holder.coined = {})
-    const seen = sight(max)
-    const claimed: Record<string, boolean> = {}
-    const kept: PreviewActBinding[] = []
-    const added: PreviewElement[] = []
-    const changed: PreviewElementChange[] = []
-    const rebound: string[] = []
-    const known = new Map<Element, PreviewActBinding>()
-    const waiting: number[] = []
-    let same = 0
+    const memoryBook = holder.book || (holder.book = [])
+    const coinedRegistry = holder.coined || (holder.coined = {})
+    const liveView = inspectInteractiveInventory(maxCapacity)
+    const claimedHandles: Record<string, boolean> = {}
+    const retainedBindings: PreviewActBinding[] = []
+    const newElements: PreviewElement[] = []
+    const updatedChanges: PreviewElementChange[] = []
+    const reboundHandles: string[] = []
+    const liveNodeMap = new Map<Element, PreviewActBinding>()
+    const unmappedIndices: number[] = []
+    let identicalElementsCount = 0
 
-    for (const bound of book) {
-      known.set(bound.el, bound)
+    for (let b = 0; b < memoryBook.length; b += 1) {
+      liveNodeMap.set(memoryBook[b].el, memoryBook[b])
     }
 
-    // Pass one: the element object itself is still the one we remember. Free,
-    // and it is what happens on a scroll, a hover, and most clicks.
-    for (let i = 0; i < seen.elements.length; i++) {
-      const entry = seen.elements[i]
-      const bound = known.get(seen.nodes[i])
+    for (let index = 0; index < liveView.elements.length; index += 1) {
+      const liveItem = liveView.elements[index]
+      const existingBinding = liveNodeMap.get(liveView.nodes[index])
 
-      if (!bound) {
-        waiting.push(i)
-
+      if (!existingBinding) {
+        unmappedIndices.push(index)
         continue
       }
 
-      const moved = shifted(bound, entry)
+      const detectedShift = shifted(existingBinding, liveItem)
+      liveItem.ref = existingBinding.ref
+      claimedHandles[existingBinding.ref] = true
+      retainedBindings.push(existingBinding)
 
-      entry.ref = bound.ref
-      claimed[bound.ref] = true
-      kept.push(bound)
-
-      if (!moved) {
-        same++
-
+      if (!detectedShift) {
+        identicalElementsCount += 1
         continue
       }
 
-      bound.label = entry.label
-      bound.name = entry.label || entry.value || ''
-      bound.off = !!entry.disabled
-      bound.value = entry.value || ''
-      changed.push(moved)
+      existingBinding.label = liveItem.label
+      existingBinding.name = liveItem.label || liveItem.value || ''
+      existingBinding.off = Boolean(liveItem.disabled)
+      existingBinding.value = liveItem.value || ''
+      updatedChanges.push(detectedShift)
     }
 
-    // Pass two: whatever is left either replaced something (a framework threw
-    // the node away and built a new one) or is genuinely new. The pool is only
-    // the handles whose element is GONE, which is both the correct candidate
-    // set and a small one.
-    const pool = book.filter(bound => !claimed[bound.ref] && !doc.contains(bound.el))
+    const departedCandidatePool = memoryBook.filter(
+      binding => !claimedHandles[binding.ref] && !doc.contains(binding.el)
+    )
 
-    for (const i of waiting) {
-      const entry = seen.elements[i]
-      const el = seen.nodes[i]
+    for (let u = 0; u < unmappedIndices.length; u += 1) {
+      const liveIndex = unmappedIndices[u]
+      const liveItem = liveView.elements[liveIndex]
+      const domNode = liveView.nodes[liveIndex]
 
-      const now: PreviewActBinding = {
-        el,
-        label: entry.label,
-        name: entry.label || entry.value || '',
-        off: !!entry.disabled,
-        path: anchorOf(el),
+      const candidateBinding: PreviewActBinding = {
+        el: domNode,
+        label: liveItem.label,
+        name: liveItem.label || liveItem.value || '',
+        off: Boolean(liveItem.disabled),
+        path: anchorOf(domNode),
         ref: '',
-        role: entry.role,
-        stable: stableOf(el),
-        value: entry.value || ''
+        role: liveItem.role,
+        stable: stableOf(domNode),
+        value: liveItem.value || ''
       }
 
-      let best: PreviewActBinding | undefined
-      let score = 0
+      let bestAffinityBinding: PreviewActBinding | undefined
+      let topAffinityScore = 0
 
-      for (const bound of pool) {
-        if (claimed[bound.ref]) {
+      for (let p = 0; p < departedCandidatePool.length; p += 1) {
+        const poolCandidate = departedCandidatePool[p]
+        if (claimedHandles[poolCandidate.ref]) {
           continue
         }
 
-        const rung = affinity(bound, now)
-
-        // Strictly better, so a tie goes to whichever candidate the page put
-        // first and the same page twice re-binds the same way.
-        if (rung >= rebindBar && rung > score) {
-          best = bound
-          score = rung
+        const score = affinity(poolCandidate, candidateBinding)
+        if (score >= rebindThreshold && score > topAffinityScore) {
+          bestAffinityBinding = poolCandidate
+          topAffinityScore = score
         }
       }
 
-      if (best) {
-        // Same handle, new node. Reported as one word rather than a removal
-        // and an addition, because from the agent's side nothing happened —
-        // its handle still works and it has nothing to re-read.
-        entry.ref = best.ref
-        best.el = el
-        best.label = now.label
-        best.name = now.name
-        best.off = now.off
-        best.path = now.path
-        best.stable = now.stable
-        best.value = now.value
-        claimed[best.ref] = true
-        kept.push(best)
-        rebound.push(best.ref)
-
+      if (bestAffinityBinding) {
+        liveItem.ref = bestAffinityBinding.ref
+        bestAffinityBinding.el = domNode
+        bestAffinityBinding.label = candidateBinding.label
+        bestAffinityBinding.name = candidateBinding.name
+        bestAffinityBinding.off = candidateBinding.off
+        bestAffinityBinding.path = candidateBinding.path
+        bestAffinityBinding.stable = candidateBinding.stable
+        bestAffinityBinding.value = candidateBinding.value
+        claimedHandles[bestAffinityBinding.ref] = true
+        retainedBindings.push(bestAffinityBinding)
+        reboundHandles.push(bestAffinityBinding.ref)
         continue
       }
 
-      now.ref = coin(coined, entry.role, now.name)
-      entry.ref = now.ref
-      claimed[now.ref] = true
-      kept.push(now)
-      added.push(entry)
+      candidateBinding.ref = coin(coinedRegistry, liveItem.role, candidateBinding.name)
+      liveItem.ref = candidateBinding.ref
+      claimedHandles[candidateBinding.ref] = true
+      retainedBindings.push(candidateBinding)
+      newElements.push(liveItem)
     }
 
-    // A handle nobody claimed is gone ONLY if its element really left. One that
-    // is still on the page but fell past `max` keeps working and is simply not
-    // mentioned — saying "removed" about something the agent can still click
-    // would be worse than saying nothing.
-    const removed: string[] = []
-
-    for (const bound of book) {
-      if (claimed[bound.ref]) {
+    const removedHandles: string[] = []
+    for (let m = 0; m < memoryBook.length; m += 1) {
+      const binding = memoryBook[m]
+      if (claimedHandles[binding.ref]) {
         continue
       }
 
-      if (doc.contains(bound.el) && visible(bound.el)) {
-        kept.push(bound)
-
+      if (doc.contains(binding.el) && visible(binding.el)) {
+        retainedBindings.push(binding)
         continue
       }
 
-      removed.push(bound.ref)
+      removedHandles.push(binding.ref)
     }
 
-    holder.book = kept
-    holder.url = here
+    holder.book = retainedBindings
+    holder.url = currentHref
 
-    // The delta has to actually be cheaper. When half the page is new there is
-    // nothing to reuse, and a delta is then just the inventory with extra
-    // framing around it.
-    const churn = added.length + changed.length
+    const totalModifiedCount = newElements.length + updatedChanges.length
 
-    if (fresh || action.full || churn * 2 >= seen.elements.length) {
-      return { elements: seen.elements, success: true }
+    if (isNavigatedToNewPage || action.full || totalModifiedCount * 2 >= liveView.elements.length) {
+      return { elements: liveView.elements, success: true }
     }
 
-    const delta: PreviewActDelta = { same }
+    const computedDelta: PreviewActDelta = { same: identicalElementsCount }
 
-    if (added.length) {
-      delta.added = added
+    if (newElements.length > 0) {
+      computedDelta.added = newElements
+    }
+    if (updatedChanges.length > 0) {
+      computedDelta.changed = updatedChanges
+    }
+    if (removedHandles.length > 0) {
+      computedDelta.removed = removedHandles
+    }
+    if (reboundHandles.length > 0) {
+      computedDelta.rebound = reboundHandles
     }
 
-    if (changed.length) {
-      delta.changed = changed
-    }
-
-    if (removed.length) {
-      delta.removed = removed
-    }
-
-    if (rebound.length) {
-      delta.rebound = rebound
-    }
-
-    return { delta, success: true }
+    return { delta: computedDelta, success: true }
   }
 
-  /** Resolve the action's target: a handle from the book, else a selector. */
-  const resolve = (): { el?: Element; error?: string } => {
-    const ref = (action.ref || '').trim()
+  const resolveTargetNode = (): { el?: Element; error?: string } => {
+    const rawRef = (action.ref || '').trim()
 
-    if (ref) {
-      if (holder.url !== here) {
+    if (rawRef) {
+      if (holder.url !== currentHref) {
         return {
           error:
-            'The page navigated since the last snapshot, so ' + ref + ' no longer points anywhere. Call elements again.'
+            'The page navigated since the last snapshot, so ' +
+            rawRef +
+            ' no longer points anywhere. Call elements again.'
         }
       }
 
-      const bound = (holder.book || []).filter(entry => entry.ref === ref)[0]
+      const activeBinding = (holder.book || []).find(candidate => candidate.ref === rawRef)
 
-      if (!bound) {
-        return { error: 'Unknown element ' + ref + '. Call elements to get current refs.' }
+      if (!activeBinding) {
+        return { error: 'Unknown element ' + rawRef + '. Call elements to get current refs.' }
       }
 
-      if (!doc.contains(bound.el)) {
-        return { error: ref + ' has been removed from the page since the last snapshot. Call elements again.' }
+      if (!doc.contains(activeBinding.el)) {
+        return { error: rawRef + ' has been removed from the page since the last snapshot. Call elements again.' }
       }
 
-      return { el: bound.el }
+      return { el: activeBinding.el }
     }
 
-    const selector = (action.selector || '').trim()
-
-    if (!selector) {
+    const rawCssSelector = (action.selector || '').trim()
+    if (!rawCssSelector) {
       return { error: 'Pass a ref from elements, or a CSS selector.' }
     }
 
-    let el: Element | null = null
-
+    let matchedNode: Element | null = null
     try {
-      el = doc.querySelector(selector)
+      matchedNode = doc.querySelector(rawCssSelector)
     } catch {
-      return { error: 'Not a valid CSS selector: ' + selector }
+      return { error: 'Not a valid CSS selector: ' + rawCssSelector }
     }
 
-    return el ? { el } : { error: 'No element matches ' + selector + '.' }
+    return matchedNode ? { el: matchedNode } : { error: 'No element matches ' + rawCssSelector + '.' }
   }
 
-  const describe = (el: Element) => {
-    const label = labelOf(el)
-
-    return el.tagName.toLowerCase() + (label ? ' "' + label + '"' : '')
+  const formatDescription = (targetNode: Element): string => {
+    const labelString = labelOf(targetNode)
+    return targetNode.tagName.toLowerCase() + (labelString ? ' "' + labelString + '"' : '')
   }
 
-  const answer = (result: PreviewActResult): PreviewActResult => ({
-    ...result,
+  const wrapResult = (payload: PreviewActResult): PreviewActResult => ({
+    ...payload,
     title: doc.title || '',
     url: doc.location ? doc.location.href : ''
   })
 
-  const fail = (error: string) => answer({ error, success: false })
+  const failResult = (errorMessage: string) => wrapResult({ error: errorMessage, success: false })
 
-  /** Center of `el` in viewport coords, for pointer events that read position. */
-  const pointAt = (el: Element) => {
-    const rect = el.getBoundingClientRect()
-
-    return { clientX: Math.round(rect.left + rect.width / 2), clientY: Math.round(rect.top + rect.height / 2) }
+  const calculateCenterPoint = (targetNode: Element) => {
+    const rect = targetNode.getBoundingClientRect()
+    return {
+      clientX: Math.round(rect.left + rect.width / 2),
+      clientY: Math.round(rect.top + rect.height / 2)
+    }
   }
 
   if (action.kind === 'elements') {
-    const looked = survey(Math.max(1, Math.min(action.max || maxElements, maxElements)))
-    const empty = !looked.delta && !(looked.elements || []).length
+    const requestedMax = Math.max(1, Math.min(action.max || maximumElements, maximumElements))
+    const surveyed = computeSurveyDelta(requestedMax)
+    const isEntirelyEmpty = !surveyed.delta && !(surveyed.elements || []).length
 
-    return answer({
-      ...looked,
-      note: empty ? 'No interactive elements found — the page may still be loading.' : undefined
+    return wrapResult({
+      ...surveyed,
+      note: isEntirelyEmpty ? 'No interactive elements found — the page may still be loading.' : undefined
     })
   }
 
   if (action.kind === 'scroll') {
-    const target = action.ref || action.selector ? resolve() : {}
+    const scrollTarget = action.ref || action.selector ? resolveTargetNode() : {}
 
-    if (target.error) {
-      return fail(target.error)
+    if (scrollTarget.error) {
+      return failResult(scrollTarget.error)
     }
 
-    const scroller = (target.el as HTMLElement | undefined) || null
-    const page = Math.round((win ? win.innerHeight : 800) * 0.9)
-    const by = action.to === 'top' ? -1e7 : action.to === 'bottom' ? 1e7 : (action.amount ?? page)
+    const targetElement = (scrollTarget.el as HTMLElement | undefined) || null
+    const viewportStep = Math.round((windowContext ? windowContext.innerHeight : 800) * 0.9)
+    const scrollOffset =
+      action.to === 'top' ? -1e7 : action.to === 'bottom' ? 1e7 : (action.amount ?? viewportStep)
 
-    if (scroller) {
-      scroller.scrollBy({ behavior: glide, top: by })
-    } else if (win) {
-      win.scrollBy({ behavior: glide, top: by })
+    if (targetElement) {
+      targetElement.scrollBy({ behavior: defaultScrollBehavior, top: scrollOffset })
+    } else if (windowContext) {
+      windowContext.scrollBy({ behavior: defaultScrollBehavior, top: scrollOffset })
     }
 
-    return answer({ acted: scroller ? 'scrolled ' + describe(scroller) : 'scrolled the page', success: true })
-  }
-
-  const target = resolve()
-
-  if (target.error || !target.el) {
-    return fail(target.error || 'No target.')
-  }
-
-  const el = target.el as HTMLElement
-
-  // Park the target where the watch overlay can find it, before anything can
-  // fail — a ring around the thing that turned out to be disabled is exactly
-  // the feedback someone watching wants.
-  holder.aimed = el
-
-  // 'locate' is the look-before-you-act half of an action: it brings the target
-  // on screen and names it, so the overlay has something to draw while the real
-  // verb is still a beat away.
-  if (action.kind === 'locate') {
-    if (el.scrollIntoView) {
-      el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' })
-    }
-
-    if (action.focus) {
-      el.focus()
-    }
-
-    const spot = pointAt(el)
-    const tag = el.tagName
-
-    return answer({
-      acted: 'looking at ' + describe(el),
-      point: { x: spot.clientX, y: spot.clientY },
-      success: true,
-      // Real typing starts with a triple-click to clear the field. On anything
-      // that is not a field that gesture selects the paragraph under it
-      // instead, which is how the agent ended up highlighting whole pages.
-      typable: tag === 'TEXTAREA' || tag === 'INPUT' || el.isContentEditable === true
+    return wrapResult({
+      acted: targetElement ? 'scrolled ' + formatDescription(targetElement) : 'scrolled the page',
+      success: true
     })
   }
 
-  // Instant, unlike the `scroll` verb above. Getting a target on screen is
-  // plumbing for the click that follows, not something anyone asked to watch —
-  // and every millisecond of it is time the caller spends waiting for the page
-  // to stop moving before it can aim real input at a fixed coordinate.
-  if (el.scrollIntoView) {
-    el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' })
+  const targetResolution = resolveTargetNode()
+
+  if (targetResolution.error || !targetResolution.el) {
+    return failResult(targetResolution.error || 'No target.')
   }
 
-  // Hovering a disabled control is allowed — a disabled button with a tooltip
-  // explaining WHY is exactly the thing worth hovering.
-  if (action.kind === 'hover') {
-    const init = { bubbles: true, cancelable: true, ...pointAt(el) }
+  const activeElement = targetResolution.el as HTMLElement
+  holder.aimed = activeElement
 
-    if (typeof PointerEvent === 'function') {
-      el.dispatchEvent(new PointerEvent('pointerover', init))
-      el.dispatchEvent(new PointerEvent('pointermove', init))
+  if (action.kind === 'locate') {
+    if (activeElement.scrollIntoView) {
+      activeElement.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' })
     }
 
-    el.dispatchEvent(new MouseEvent('mouseover', init))
-    el.dispatchEvent(new MouseEvent('mousemove', init))
+    if (action.focus) {
+      activeElement.focus()
+    }
 
-    return answer({ acted: 'hovered over ' + describe(el), success: true })
+    const pointCoordinates = calculateCenterPoint(activeElement)
+    const activeTagName = activeElement.tagName
+
+    return wrapResult({
+      acted: 'looking at ' + formatDescription(activeElement),
+      point: { x: pointCoordinates.clientX, y: pointCoordinates.clientY },
+      success: true,
+      typable: activeTagName === 'TEXTAREA' || activeTagName === 'INPUT' || activeElement.isContentEditable === true
+    })
   }
 
-  if ((el as HTMLInputElement).disabled) {
-    return fail(describe(el) + ' is disabled.')
+  if (activeElement.scrollIntoView) {
+    activeElement.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' })
+  }
+
+  if (action.kind === 'hover') {
+    const hoverEventPayload = { bubbles: true, cancelable: true, ...calculateCenterPoint(activeElement) }
+
+    if (typeof PointerEvent === 'function') {
+      activeElement.dispatchEvent(new PointerEvent('pointerover', hoverEventPayload))
+      activeElement.dispatchEvent(new PointerEvent('pointermove', hoverEventPayload))
+    }
+
+    activeElement.dispatchEvent(new MouseEvent('mouseover', hoverEventPayload))
+    activeElement.dispatchEvent(new MouseEvent('mousemove', hoverEventPayload))
+
+    return wrapResult({ acted: 'hovered over ' + formatDescription(activeElement), success: true })
+  }
+
+  if ((activeElement as HTMLInputElement).disabled) {
+    return failResult(formatDescription(activeElement) + ' is disabled.')
   }
 
   if (action.kind === 'click') {
-    const init = { bubbles: true, cancelable: true, ...pointAt(el) }
+    const clickEventPayload = { bubbles: true, cancelable: true, ...calculateCenterPoint(activeElement) }
 
-    // Frameworks bind to the pointer/mouse pair as often as to click itself, so
-    // replay the whole sequence; el.click() then runs the native activation
-    // (following a link, toggling a checkbox, submitting a form) that a bare
-    // synthetic MouseEvent would leave to chance.
     if (typeof PointerEvent === 'function') {
-      el.dispatchEvent(new PointerEvent('pointerdown', init))
-      el.dispatchEvent(new PointerEvent('pointerup', init))
+      activeElement.dispatchEvent(new PointerEvent('pointerdown', clickEventPayload))
+      activeElement.dispatchEvent(new PointerEvent('pointerup', clickEventPayload))
     }
 
-    el.dispatchEvent(new MouseEvent('mousedown', init))
-    el.dispatchEvent(new MouseEvent('mouseup', init))
-    el.click()
+    activeElement.dispatchEvent(new MouseEvent('mousedown', clickEventPayload))
+    activeElement.dispatchEvent(new MouseEvent('mouseup', clickEventPayload))
+    activeElement.click()
 
-    return answer({ acted: 'clicked ' + describe(el), success: true })
+    return wrapResult({ acted: 'clicked ' + formatDescription(activeElement), success: true })
   }
 
   if (action.kind === 'type') {
-    const text = action.text ?? ''
+    const inputText = action.text ?? ''
+    const isContentEditableField =
+      activeElement.isContentEditable || (activeElement.getAttribute('contenteditable') ?? 'false') !== 'false'
 
-    const editable = el.isContentEditable || (el.getAttribute('contenteditable') ?? 'false') !== 'false'
+    activeElement.focus()
 
-    el.focus()
+    if (isContentEditableField) {
+      activeElement.textContent = inputText
+    } else if (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA') {
+      const targetPrototype =
+        activeElement.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+      const propertySetter = Object.getOwnPropertyDescriptor(targetPrototype, 'value')?.set
 
-    if (editable) {
-      el.textContent = text
-    } else if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-      // Assign through the prototype's setter: React (and anything else that
-      // tracks the DOM value) shadows `value` with its own accessor and ignores
-      // an input event whose value it thinks it already wrote, so a plain
-      // `el.value = …` types into a field that snaps back on the next render.
-      const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
-      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set
-
-      if (setter) {
-        setter.call(el, text)
+      if (propertySetter) {
+        propertySetter.call(activeElement, inputText)
       } else {
-        ;(el as HTMLInputElement).value = text
+        ;(activeElement as HTMLInputElement).value = inputText
       }
-    } else if (el.tagName === 'SELECT') {
-      return fail(describe(el) + ' is a dropdown — click it and click the option you want.')
+    } else if (activeElement.tagName === 'SELECT') {
+      return failResult(formatDescription(activeElement) + ' is a dropdown — click it and click the option you want.')
     } else {
-      return fail(describe(el) + ' is not a text field.')
+      return failResult(formatDescription(activeElement) + ' is not a text field.')
     }
 
-    el.dispatchEvent(new Event('input', { bubbles: true }))
-    el.dispatchEvent(new Event('change', { bubbles: true }))
+    activeElement.dispatchEvent(new Event('input', { bubbles: true }))
+    activeElement.dispatchEvent(new Event('change', { bubbles: true }))
 
     if (action.submit) {
-      const enter = { bubbles: true, cancelable: true, code: 'Enter', key: 'Enter' }
+      const enterKeyDetails = { bubbles: true, cancelable: true, code: 'Enter', key: 'Enter' }
 
-      el.dispatchEvent(new KeyboardEvent('keydown', enter))
-      el.dispatchEvent(new KeyboardEvent('keyup', enter))
+      activeElement.dispatchEvent(new KeyboardEvent('keydown', enterKeyDetails))
+      activeElement.dispatchEvent(new KeyboardEvent('keyup', enterKeyDetails))
 
-      const form = (el as HTMLInputElement).form
-
-      if (form) {
-        if (form.requestSubmit) {
-          form.requestSubmit()
+      const enclosingForm = (activeElement as HTMLInputElement).form
+      if (enclosingForm) {
+        if (enclosingForm.requestSubmit) {
+          enclosingForm.requestSubmit()
         } else {
-          form.submit()
+          enclosingForm.submit()
         }
       }
     }
 
-    return answer({ acted: 'typed into ' + describe(el) + (action.submit ? ' and submitted' : ''), success: true })
+    return wrapResult({
+      acted: 'typed into ' + formatDescription(activeElement) + (action.submit ? ' and submitted' : ''),
+      success: true
+    })
   }
 
   if (action.kind === 'press') {
-    const key = action.key || ''
+    const rawKey = action.key || ''
 
-    if (!key) {
-      return fail('Pass the key to press, e.g. "Enter" or "Escape".')
+    if (!rawKey) {
+      return failResult('Pass the key to press, e.g. "Enter" or "Escape".')
     }
 
-    const init = { bubbles: true, cancelable: true, code: key.length === 1 ? 'Key' + key.toUpperCase() : key, key }
+    const keyInit = {
+      bubbles: true,
+      cancelable: true,
+      code: rawKey.length === 1 ? 'Key' + rawKey.toUpperCase() : rawKey,
+      key: rawKey
+    }
 
-    el.focus()
-    el.dispatchEvent(new KeyboardEvent('keydown', init))
-    el.dispatchEvent(new KeyboardEvent('keyup', init))
+    activeElement.focus()
+    activeElement.dispatchEvent(new KeyboardEvent('keydown', keyInit))
+    activeElement.dispatchEvent(new KeyboardEvent('keyup', keyInit))
 
-    return answer({ acted: 'pressed ' + key + ' on ' + describe(el), success: true })
+    return wrapResult({ acted: 'pressed ' + rawKey + ' on ' + formatDescription(activeElement), success: true })
   }
 
-  return fail('Unknown action: ' + String(action.kind))
+  return failResult('Unknown action: ' + String(action.kind))
 }
 
-/** The engine as one injectable expression: `function (doc, holder, action)`.
- *
- *  The four factories are stringified together so the core's `kit` is built
- *  inside the guest page, out of sources that travelled with it. This is the
- *  ONLY supported way to get the engine's source — taking `.toString()` of any
- *  one piece yields a function whose helpers are not defined, which fails at
- *  call time rather than at injection. */
 export function actEngineSource(): string {
   return `(function (doc, holder, action) {
   var naming = (${namingKit.toString()})(doc);

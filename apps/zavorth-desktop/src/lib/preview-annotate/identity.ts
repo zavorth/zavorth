@@ -19,11 +19,11 @@ export interface CompactIdentity {
   text: string
 }
 
-const MAX_TEXT = 80
-const MAX_SELECTOR = 180
-const MAX_CSS_VALUE = 80
+const MAX_TEXT_LENGTH = 80
+const MAX_SELECTOR_LENGTH = 180
+const MAX_CSS_PROP_LENGTH = 80
 
-const SEMANTIC_TAGS = new Set([
+const STANDARD_SEMANTIC_TAGS = new Set([
   'a',
   'button',
   'h1',
@@ -39,46 +39,40 @@ const SEMANTIC_TAGS = new Set([
   'textarea'
 ])
 
-function clip(value: string, max: number): string {
-  const trimmed = value.replace(/\s+/g, ' ').trim()
-
-  if (trimmed.length <= max) {
-    return trimmed
+function truncateString(rawVal: string, maxLen: number): string {
+  const normalized = rawVal.replace(/\s+/g, ' ').trim()
+  if (normalized.length <= maxLen) {
+    return normalized
   }
 
-  return `${trimmed.slice(0, max - 1)}…`
+  return `${normalized.slice(0, maxLen - 1)}…`
 }
 
-/**
- * Markup keeps its own clip: it arrives already budgeted and redacted from the
- * guest, and this is the backstop for a snapshot built anywhere else. Newlines
- * collapse but the tag structure survives — `clip` alone would be fine, this
- * just names the different budget.
- */
-function clipHtml(value: string): string {
-  return clip(value, ANNOTATE_HTML_BUDGET)
+function truncateHtmlFragment(rawHtml: string): string {
+  return truncateString(rawHtml, ANNOTATE_HTML_BUDGET)
 }
 
-/** Keep only the curated CSS snapshot, drop empties and the whole document. */
 export function compactIdentity(snapshot: ElementSnapshot): CompactIdentity {
-  const css: Record<string, string> = {}
+  const compactCss: Record<string, string> = {}
 
-  for (const key of ANNOTATE_CSS_KEYS) {
-    const raw = snapshot.css[key] || snapshot.css[key.replace(/-([a-z])/g, (_, ch: string) => ch.toUpperCase())]
+  for (let i = 0; i < ANNOTATE_CSS_KEYS.length; i += 1) {
+    const key = ANNOTATE_CSS_KEYS[i]
+    const camelCasedKey = key.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
+    const rawValue = snapshot.css[key] || snapshot.css[camelCasedKey]
 
-    if (!raw || raw === 'normal' || raw === 'none' || raw === 'auto' || raw === '0px') {
+    if (!rawValue || rawValue === 'normal' || rawValue === 'none' || rawValue === 'auto' || rawValue === '0px') {
       continue
     }
 
-    css[key] = clip(raw, MAX_CSS_VALUE)
+    compactCss[key] = truncateString(rawValue, MAX_CSS_PROP_LENGTH)
   }
 
-  const tag = (snapshot.tag || 'div').toLowerCase()
-  const selector = clip(snapshot.selector || tag, MAX_SELECTOR)
-  const text = clip(snapshot.text || '', MAX_TEXT)
-  const html = clipHtml(snapshot.html || '')
+  const normalizedTag = (snapshot.tag || 'div').toLowerCase()
+  const selector = truncateString(snapshot.selector || normalizedTag, MAX_SELECTOR_LENGTH)
+  const text = truncateString(snapshot.text || '', MAX_TEXT_LENGTH)
+  const html = truncateHtmlFragment(snapshot.html || '')
 
-  return { css, html, selector, tag, text }
+  return { css: compactCss, html, selector, tag: normalizedTag, text }
 }
 
 export function formatIdentityLine(identity: CompactIdentity): string {
@@ -86,7 +80,6 @@ export function formatIdentityLine(identity: CompactIdentity): string {
     return identity.selector || identity.tag
   }
 
-  const label = `"${identity.text}"`
-
-  return SEMANTIC_TAGS.has(identity.tag) ? `${identity.tag} ${label}` : label
+  const quotedText = `"${identity.text}"`
+  return STANDARD_SEMANTIC_TAGS.has(identity.tag) ? `${identity.tag} ${quotedText}` : quotedText
 }
