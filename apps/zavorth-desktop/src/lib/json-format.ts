@@ -1,15 +1,23 @@
-export type FormatJsonResult = { ok: true; text: string } | { ok: false; error: string }
+/**
+ * Zavorth Safe JSON Formatter.
+ * Formats JSON with 2-space indentation or returns descriptive error information.
+ */
 
-export function tryFormatJson(raw: string): FormatJsonResult {
-  const text = raw.trim()
+export type FormatJsonResult =
+  | { ok: true; text: string }
+  | { ok: false; error: string }
 
-  if (!text) {
-    return { ok: true, text: raw }
+export function tryFormatJson(rawContent: string): FormatJsonResult {
+  const trimmed = rawContent.trim()
+  if (!trimmed) {
+    return { ok: true, text: rawContent }
   }
 
   try {
-    return { ok: true, text: JSON.stringify(JSON.parse(text) as unknown, null, 2) }
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    const parsedData: unknown = JSON.parse(trimmed)
+    return { ok: true, text: JSON.stringify(parsedData, null, 2) }
+  } catch (err: unknown) {
+    const errorMessage = err instanceof Error ? err.message : String(err)
+    return { ok: false, error: errorMessage }
   }
 }

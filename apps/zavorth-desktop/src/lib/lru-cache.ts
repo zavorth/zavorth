@@ -1,67 +1,64 @@
 /**
- * A `Map` with a ceiling. The renderer stays open for days, so a module-level
- * cache keyed by anything user-driven (a URL, a connection id, an equation)
- * grows for the life of the window unless something evicts.
- *
- * Only for values that can be REGENERATED: eviction costs a recompute or a
- * refetch, never correctness. State whose loss changes behaviour — an unsent
- * draft, an unread watermark, a freshness fence — is a record, not a cache,
- * and belongs in a plain `Map`.
+ * Zavorth Bounded LRU Cache.
+ * Deterministic least-recently-used cache preventing unbounded memory growth.
  */
-export class LruCache<K, V> {
-  private readonly entries = new Map<K, V>()
-  private readonly max: number
 
-  constructor(max: number) {
-    this.max = max
+export class LruCache<K, V> {
+  private readonly store = new Map<K, V>()
+  private readonly capacity: number
+
+  constructor(maxCapacity: number) {
+    if (maxCapacity <= 0) {
+      throw new Error(`Capacity must be greater than zero, got ${maxCapacity}`)
+    }
+    this.capacity = maxCapacity
   }
 
   get size(): number {
-    return this.entries.size
+    return this.store.size
   }
 
-  /** Read and mark most-recently-used. */
-  get(key: K): undefined | V {
-    const value = this.entries.get(key)
+  has(key: K): boolean {
+    return this.store.has(key)
+  }
 
+  get(key: K): V | undefined {
+    const value = this.store.get(key)
     if (value === undefined) {
       return undefined
     }
 
-    // Map iterates in insertion order, so re-inserting moves the entry to the
-    // tail and leaves the least recently used one at the head.
-    this.entries.delete(key)
-    this.entries.set(key, value)
-
+    // Refresh recency by re-inserting to the end of the insertion-ordered Map
+    this.store.delete(key)
+    this.store.set(key, value)
     return value
   }
 
-  /** Membership WITHOUT touching recency — for the `has` / `set` / `get`
-   *  populate-on-miss shape, where the `get` does the touching. */
-  has(key: K): boolean {
-    return this.entries.has(key)
-  }
-
-  /** Write, evicting the least recently used entry once the cache is full. */
   set(key: K, value: V): void {
-    if (this.entries.has(key)) {
-      this.entries.delete(key)
-    } else if (this.entries.size >= this.max) {
-      const oldest = this.entries.keys().next().value
-
-      if (oldest !== undefined) {
-        this.entries.delete(oldest)
+    if (this.store.has(key)) {
+      this.store.delete(key)
+    } else if (this.store.size >= this.capacity) {
+      const oldestKey = this.store.keys().next().value
+      if (oldestKey !== undefined) {
+        this.store.delete(oldestKey)
       }
     }
-
-    this.entries.set(key, value)
+    this.store.set(key, value)
   }
 
   delete(key: K): boolean {
-    return this.entries.delete(key)
+    return this.store.delete(key)
+  }
+
+  clear(): void {
+    this.store.clear()
   }
 
   keys(): IterableIterator<K> {
-    return this.entries.keys()
+    return this.store.keys()
+  }
+
+  values(): IterableIterator<V> {
+    return this.store.values()
   }
 }

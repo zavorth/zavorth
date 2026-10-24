@@ -1,12 +1,15 @@
+/**
+ * Zavorth Semantic Status Badge Component.
+ * Compact, themed visual badge with strict variant styles.
+ */
+
 import { cva, type VariantProps } from 'class-variance-authority'
 import { Slot } from 'radix-ui'
 import type * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
-// Small status/metadata tag. App radius (not a full pill); tones map to the
-// shared accent/muted/destructive surfaces so badges read consistently.
-const badgeVariants = cva(
+export const badgeVariants = cva(
   'inline-flex w-fit shrink-0 items-center gap-1 rounded-[3px] font-medium leading-none whitespace-nowrap [&_svg]:pointer-events-none',
   {
     variants: {
@@ -17,7 +20,6 @@ const badgeVariants = cva(
         warn: 'bg-amber-500/10 text-amber-600 dark:text-amber-300',
         destructive: 'bg-destructive/10 text-destructive',
         outline: 'border border-(--ui-stroke-secondary) text-muted-foreground',
-        // Solid fill — icon-corner counts (titlebar unread, etc.).
         solid: 'bg-primary text-primary-foreground'
       },
       size: {
@@ -26,18 +28,26 @@ const badgeVariants = cva(
         overlay: 'h-2 min-w-2 justify-center rounded-[2px] px-px text-[7px] font-semibold tabular-nums'
       }
     },
-    defaultVariants: { variant: 'default', size: 'default' }
+    defaultVariants: {
+      variant: 'default',
+      size: 'default'
+    }
   }
 )
 
-export interface BadgeProps extends React.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
+export interface BadgeProps
+  extends React.ComponentPropsWithoutRef<'span'>,
+    VariantProps<typeof badgeVariants> {
   asChild?: boolean
 }
 
-export function Badge({ asChild = false, className, size, variant, ...props }: BadgeProps) {
-  const Comp = asChild ? Slot.Root : 'span'
-
-  return <Comp className={cn(badgeVariants({ size, variant }), className)} data-slot="badge" {...props} />
+export function Badge({ asChild = false, className, size, variant, ...restProps }: BadgeProps): React.JSX.Element {
+  const Component = asChild ? Slot.Root : 'span'
+  return (
+    <Component
+      data-slot="badge"
+      className={cn(badgeVariants({ size, variant }), className)}
+      {...restProps}
+    />
+  )
 }
-
-export { badgeVariants }

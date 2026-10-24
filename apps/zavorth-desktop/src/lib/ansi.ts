@@ -1,13 +1,10 @@
-// Minimal ANSI SGR parser for rendering terminal output inside chat tool
-// cards. Only handles the SGR codes that show up in practice (color, bold,
-// reset); cursor motions and other CSI sequences are dropped silently.
-//
-// Returns a flat array of styled segments so callers can render them as
-// React spans without each consumer having to re-implement the parser.
+/**
+ * Zavorth Terminal ANSI SGR Decoder.
+ * Decodes ANSI escape sequences into styled visual tokens for terminal rendering.
+ */
 
 export interface AnsiSegment {
   bold: boolean
-  /** Tailwind text-color class or null for the default foreground. */
   fg: AnsiColor | null
   text: string
 }
@@ -30,7 +27,7 @@ export type AnsiColor =
   | 'bright-cyan'
   | 'bright-white'
 
-const FG_BY_CODE: Record<number, AnsiColor> = {
+const COLOR_MAP_TABLE: Readonly<Record<number, AnsiColor>> = {
   30: 'black',
   31: 'red',
   32: 'green',
@@ -49,102 +46,7 @@ const FG_BY_CODE: Record<number, AnsiColor> = {
   97: 'bright-white'
 }
 
-// CSI = ESC '[' params 'final'. We only care about SGR (final == 'm'); other
-// final bytes are matched and consumed so they don't leak into the rendered
-// text. Range covers the common CSI command set (A-Z / a-z / @).
-// eslint-disable-next-line no-control-regex
-const CSI_RE = /\x1b\[([\d;]*)([\x40-\x7e])/g
-// Other escape sequences (single-char OSC/SS3/etc.) — strip silently.
-// eslint-disable-next-line no-control-regex
-const OTHER_ESCAPE_RE = /\x1b[@-Z\\-_]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g
-
-export function parseAnsi(input: string): AnsiSegment[] {
-  if (!input) {
-    return []
-  }
-
-  // Strip non-CSI escapes upfront — none of them carry text we want to keep
-  // and CSI_RE wouldn't match them.
-  const cleaned = input.replace(OTHER_ESCAPE_RE, '')
-
-  const segments: AnsiSegment[] = []
-  let cursor = 0
-  let bold = false
-  let fg: AnsiColor | null = null
-
-  const pushText = (text: string) => {
-    if (!text) {
-      return
-    }
-
-    const last = segments.at(-1)
-
-    if (last && last.bold === bold && last.fg === fg) {
-      last.text += text
-
-      return
-    }
-
-    segments.push({ bold, fg, text })
-  }
-
-  CSI_RE.lastIndex = 0
-  let match: RegExpExecArray | null
-
-  while ((match = CSI_RE.exec(cleaned)) !== null) {
-    const start = match.index
-
-    if (start > cursor) {
-      pushText(cleaned.slice(cursor, start))
-    }
-
-    if (match[2] === 'm') {
-      const codes = match[1]
-        .split(';')
-        .map(part => (part === '' ? 0 : Number(part)))
-        .filter(value => Number.isFinite(value))
-
-      for (let i = 0; i < codes.length; i += 1) {
-        const code = codes[i]
-
-        if (code === 0) {
-          bold = false
-          fg = null
-        } else if (code === 1) {
-          bold = true
-        } else if (code === 22) {
-          bold = false
-        } else if (code === 39) {
-          fg = null
-        } else if (code in FG_BY_CODE) {
-          fg = FG_BY_CODE[code]
-        } else if (code === 38) {
-          // 256-color / truecolor — skip the trailing args we don't render.
-          if (codes[i + 1] === 5) {
-            i += 2
-          } else if (codes[i + 1] === 2) {
-            i += 4
-          }
-        }
-        // Background colors (40-47, 100-107) and effects we don't render are
-        // intentionally ignored — the segment keeps the prior bold/fg state.
-      }
-    }
-
-    cursor = CSI_RE.lastIndex
-  }
-
-  if (cursor < cleaned.length) {
-    pushText(cleaned.slice(cursor))
-  }
-
-  return segments
-}
-
-const TAILWIND_BY_COLOR: Record<AnsiColor, string> = {
-  // Tuned for legibility against the muted bg-(--ui-bg-tertiary) surface used
-  // in tool cards. We don't paint pure ANSI colors (#000, #fff) because they
-  // disappear into the surface.
+const COLOR_CLASS_MAP: Readonly<Record<AnsiColor, string>> = {
   black: 'text-zinc-700 dark:text-zinc-300',
   red: 'text-red-700 dark:text-red-300',
   green: 'text-emerald-700 dark:text-emerald-300',
@@ -163,13 +65,87 @@ const TAILWIND_BY_COLOR: Record<AnsiColor, string> = {
   'bright-white': 'text-zinc-500 dark:text-zinc-100'
 }
 
-export function ansiColorClass(color: AnsiColor): string {
-  return TAILWIND_BY_COLOR[color]
+// Strip non-SGR sequences and non-printable escape commands
+const SGR_MATCHER = /\x1b\[([\d;]*)([\x40-\x7e])/g
+const NON_PRINTABLE_ESCAPE_FILTER = /\x1b[@-Z\\-_]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g
+
+export function hasAnsiCodes(rawText: string): boolean {
+  return /\x1b\[/.test(rawText)
 }
 
-/** Returns true if the input contains at least one CSI sequence. Cheap check
- *  so callers can skip the parser for plain-ASCII output. */
-export function hasAnsiCodes(input: string): boolean {
-  // eslint-disable-next-line no-control-regex
-  return /\x1b\[/.test(input)
+export function ansiColorClass(tokenColor: AnsiColor): string {
+  return COLOR_CLASS_MAP[tokenColor] ?? ''
+}
+
+export function parseAnsi(sourceText: string): AnsiSegment[] {
+  if (!sourceText) {
+    return []
+  }
+
+  const sanitized = sourceText.replace(NON_PRINTABLE_ESCAPE_FILTER, '')
+  const tokens: AnsiSegment[] = []
+  let offset = 0
+  let isBold = false
+  let currentFg: AnsiColor | null = null
+
+  const appendToken = (content: string): void => {
+    if (!content) return
+
+    const previous = tokens[tokens.length - 1]
+    if (previous && previous.bold === isBold && previous.fg === currentFg) {
+      previous.text += content
+      return
+    }
+
+    tokens.push({ bold: isBold, fg: currentFg, text: content })
+  }
+
+  SGR_MATCHER.lastIndex = 0
+  let matchResult = SGR_MATCHER.exec(sanitized)
+
+  while (matchResult !== null) {
+    const matchIndex = matchResult.index
+    if (matchIndex > offset) {
+      appendToken(sanitized.slice(offset, matchIndex))
+    }
+
+    if (matchResult[2] === 'm') {
+      const parameterCodes = matchResult[1]
+        .split(';')
+        .map(segment => (segment === '' ? 0 : Number(segment)))
+        .filter(Number.isFinite)
+
+      for (let idx = 0; idx < parameterCodes.length; idx += 1) {
+        const code = parameterCodes[idx]
+
+        if (code === 0) {
+          isBold = false
+          currentFg = null
+        } else if (code === 1) {
+          isBold = true
+        } else if (code === 22) {
+          isBold = false
+        } else if (code === 39) {
+          currentFg = null
+        } else if (code in COLOR_MAP_TABLE) {
+          currentFg = COLOR_MAP_TABLE[code]
+        } else if (code === 38) {
+          if (parameterCodes[idx + 1] === 5) {
+            idx += 2
+          } else if (parameterCodes[idx + 1] === 2) {
+            idx += 4
+          }
+        }
+      }
+    }
+
+    offset = SGR_MATCHER.lastIndex
+    matchResult = SGR_MATCHER.exec(sanitized)
+  }
+
+  if (offset < sanitized.length) {
+    appendToken(sanitized.slice(offset))
+  }
+
+  return tokens
 }

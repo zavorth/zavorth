@@ -1,20 +1,21 @@
+/**
+ * Zavorth Centered Empty State View.
+ * Renders consistent empty feedback across workbench panes and lists.
+ */
+
+import * as React from 'react'
+
 import { cn } from '@/lib/utils'
 
-// Canonical centered empty state (title + description). The default for "no
-// results / nothing here yet" page bodies. For richer master-detail lists that
-// want an icon + action, use PanelEmpty (overlays/panel); the file-tree's
-// inline uppercase error state is its own deliberately-distinct treatment.
-export function EmptyState({
-  title,
-  description,
-  className
-}: {
+export interface EmptyStateProps {
   title: string
   description?: string
   className?: string
-}) {
+}
+
+export function EmptyState({ title, description, className }: EmptyStateProps): React.JSX.Element {
   return (
-    <div className={cn('grid min-h-48 place-items-center text-center', className)}>
+    <div data-slot="empty-state" className={cn('grid min-h-48 place-items-center text-center', className)}>
       <div>
         <div className="text-sm font-medium">{title}</div>
         {description && <div className="mt-1 text-xs text-muted-foreground">{description}</div>}

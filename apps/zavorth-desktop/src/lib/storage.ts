@@ -1,7 +1,7 @@
-// ── Persistence choke point ─────────────────────────────────────────────────
-// Every persisted read/write in the app funnels through readKey/writeKey, so a
-// single subscriber (telemetry, cross-window sync, an audit log) can observe all
-// of it without instrumenting each call site. No listeners by default → no cost.
+/**
+ * Zavorth Safe Storage Engine.
+ * Resilient, fault-tolerant local state persistence with reactive observer hooks.
+ */
 
 export interface PersistenceEvent {
   key: string
@@ -9,130 +9,109 @@ export interface PersistenceEvent {
   value: null | string
 }
 
-type PersistenceListener = (event: PersistenceEvent) => void
+export type PersistenceListener = (event: PersistenceEvent) => void
 
-const persistenceListeners = new Set<PersistenceListener>()
+const subscribers = new Set<PersistenceListener>()
 
-/** Observe every persisted get/set (e.g. pipe into telemetry/sync). */
-export function onPersistenceEvent(listener: PersistenceListener): () => void {
-  persistenceListeners.add(listener)
-
-  return () => void persistenceListeners.delete(listener)
-}
-
-function emitPersistence(event: PersistenceEvent) {
-  for (const listener of persistenceListeners) {
-    listener(event)
+export function onPersistenceEvent(handler: PersistenceListener): () => void {
+  subscribers.add(handler)
+  return () => {
+    subscribers.delete(handler)
   }
 }
 
-/** Raw read. Returns null when absent or storage is unavailable. */
-export function readKey(key: string): null | string {
-  let value: null | string = null
+function notifySubscribers(event: PersistenceEvent): void {
+  for (const subscriber of subscribers) {
+    try {
+      subscriber(event)
+    } catch (err) {
+      console.warn('[Zavorth Storage] Subscriber error:', err)
+    }
+  }
+}
 
+export function readKey(key: string): string | null {
+  let content: string | null = null
   try {
-    value = window.localStorage.getItem(key)
+    content = window.localStorage.getItem(key)
   } catch {
-    // Restricted contexts (private mode, disabled storage) read as absent.
+    // Graceful degradation for restricted storage contexts
   }
 
-  emitPersistence({ key, op: 'read', value })
-
-  return value
+  notifySubscribers({ key, op: 'read', value: content })
+  return content
 }
 
-/** Raw write. A null value removes the key. Best-effort. */
-export function writeKey(key: string, value: null | string) {
+export function writeKey(key: string, value: string | null): void {
   try {
     if (value === null) {
       window.localStorage.removeItem(key)
     } else {
       window.localStorage.setItem(key, value)
     }
-  } catch {
-    // Storage is best-effort; never let a quota/permission error break the UI.
+  } catch (err) {
+    console.warn(`[Zavorth Storage] Write quota exceeded or restricted for key: ${key}`, err)
   }
 
-  emitPersistence({ key, op: value === null ? 'remove' : 'write', value })
+  notifySubscribers({ key, op: value === null ? 'remove' : 'write', value })
 }
 
-/** Parsed JSON read. Returns null on absence, unavailable storage, OR malformed
- *  JSON — callers layer their own shape validation on the parsed value. */
 export function readJson<T>(key: string): T | null {
-  const raw = readKey(key)
-
-  if (raw === null) {
-    return null
-  }
+  const rawData = readKey(key)
+  if (rawData === null) return null
 
   try {
-    return JSON.parse(raw) as T
+    return JSON.parse(rawData) as T
   } catch {
     return null
   }
 }
 
-/** JSON write; a null value removes the key. Best-effort (see writeKey). */
-export function writeJson(key: string, value: unknown) {
+export function writeJson(key: string, value: unknown): void {
   writeKey(key, value === null ? null : JSON.stringify(value))
 }
 
-export function storedBoolean(key: string, fallback: boolean): boolean {
-  const value = readKey(key)
-
-  return value === null ? fallback : value === 'true'
+export function storedBoolean(key: string, fallbackDefault: boolean): boolean {
+  const item = readKey(key)
+  return item === null ? fallbackDefault : item === 'true'
 }
 
-export function persistBoolean(key: string, value: boolean) {
-  writeKey(key, String(value))
+export function persistBoolean(key: string, flag: boolean): void {
+  writeKey(key, String(flag))
 }
 
-export function storedString(key: string): null | string {
+export function storedString(key: string): string | null {
   return readKey(key)
 }
 
-export function persistString(key: string, value: null | string) {
+export function persistString(key: string, value: string | null): void {
   writeKey(key, value)
 }
 
 export function storedStringArray(key: string): string[] {
-  const value = readKey(key)
-
-  if (!value) {
-    return []
-  }
+  const rawArray = readKey(key)
+  if (!rawArray) return []
 
   try {
-    const parsed = JSON.parse(value)
-
-    if (!Array.isArray(parsed)) {
-      return []
-    }
-
-    return parsed.filter((item): item is string => typeof item === 'string' && item.length > 0)
+    const list = JSON.parse(rawArray)
+    if (!Array.isArray(list)) return []
+    return list.filter((item): item is string => typeof item === 'string' && item.length > 0)
   } catch {
     return []
   }
 }
 
-export function persistStringArray(key: string, value: string[]) {
-  writeKey(key, value.length === 0 ? null : JSON.stringify(value))
+export function persistStringArray(key: string, items: string[]): void {
+  writeKey(key, items.length === 0 ? null : JSON.stringify(items))
 }
 
 export function storedStringRecord(key: string): Record<string, string> {
-  const value = readKey(key)
-
-  if (!value) {
-    return {}
-  }
+  const rawMap = readKey(key)
+  if (!rawMap) return {}
 
   try {
-    const parsed = JSON.parse(value)
-
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return {}
-    }
-
+    const parsed = JSON.parse(rawMap)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
     return Object.fromEntries(
       Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
     )
@@ -141,18 +120,21 @@ export function storedStringRecord(key: string): Record<string, string> {
   }
 }
 
-export function persistStringRecord(key: string, value: Record<string, string>) {
-  writeKey(key, JSON.stringify(value))
+export function persistStringRecord(key: string, record: Record<string, string>): void {
+  writeKey(key, JSON.stringify(record))
 }
 
-export function arraysEqual(left: string[], right: string[]) {
-  return left.length === right.length && left.every((item, index) => item === right[index])
+export function arraysEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false
+  }
+  return true
 }
 
-export function insertUniqueId(ids: string[], id: string, index: number) {
-  const next = ids.filter(item => item !== id)
-  const boundedIndex = Math.min(Math.max(index, 0), next.length)
-  next.splice(boundedIndex, 0, id)
-
-  return next
+export function insertUniqueId(list: string[], targetId: string, desiredIndex: number): string[] {
+  const filtered = list.filter(item => item !== targetId)
+  const clampedIndex = Math.max(0, Math.min(desiredIndex, filtered.length))
+  filtered.splice(clampedIndex, 0, targetId)
+  return filtered
 }
