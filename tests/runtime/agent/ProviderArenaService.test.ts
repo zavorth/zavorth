@@ -1,8 +1,5 @@
-import {
-  PROVIDER_ARENA_CONTRACT_VERSION,
-  ProviderArenaService,
-  type UniversalAgentRun,
-} from '../../../src/runtime/agent/ProviderEvaluationService.js';
+import { PROVIDER_ARENA_CONTRACT_VERSION, ProviderArenaService } from '../../../src/domain/execution/infrastructure/agent/ProviderEvaluationService';
+import type { UniversalAgentRun } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes';;
 
 function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   return {

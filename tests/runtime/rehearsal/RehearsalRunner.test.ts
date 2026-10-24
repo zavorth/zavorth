@@ -1,8 +1,6 @@
-import {
-  actionIntentToDraftEffect,
-  createActionIntent,
-  createResourceRef,
-} from '../../../src/runtime/effects/index.js';
+import { actionIntentToDraftEffect } from '../../../src/shared/runtime/effects/EffectAlgebra';
+import { createActionIntent } from '../../../src/shared/runtime/effects/ActionIntent';
+import { createResourceRef } from '../../../src/shared/runtime/effects/EffectScope';;
 import { decideEffectPolicy } from '../../../src/security/EffectPolicyKernel.js';
 
 import { RehearsalRunner } from '../../../src/shared/runtime/rehearsal/RehearsalRunner';

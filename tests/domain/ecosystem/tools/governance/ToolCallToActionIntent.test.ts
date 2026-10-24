@@ -1,7 +1,5 @@
-import {
-  actionIntentToDraftEffect,
-  inferEffectRisk,
-} from '../../../../../src/runtime/effects/index.js';
+import { actionIntentToDraftEffect } from '../../../../../src/shared/runtime/effects/EffectAlgebra';
+import { inferEffectRisk } from '../../../../../src/shared/runtime/effects/EffectRisk';;
 import {
   toolCallToActionIntent,
   ToolEffectRegistry,

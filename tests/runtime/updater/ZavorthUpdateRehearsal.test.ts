@@ -1,8 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import {
-  ZavorthResilientUpdateSupervisor,
-  type ZavorthUpdateRehearsalPlan,
-} from '../../../src/runtime/updater/ZavorthResilientUpdateSupervisor.js';
+import type { ZavorthUpdateRehearsalPlan } from '../../../src/shared/runtime/updater/ZavorthResilientUpdateSupervisor';
+import { ZavorthResilientUpdateSupervisor } from '../../../src/shared/runtime/updater/ZavorthResilientUpdateSupervisor';;
 
 describe('ZavorthResilientUpdateSupervisor - Versioned Update Rehearsal', () => {
   it('rehearses a fully compatible update plan and returns a verifiable receipt', async () => {
