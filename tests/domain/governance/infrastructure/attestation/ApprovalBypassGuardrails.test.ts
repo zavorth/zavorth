@@ -11,7 +11,7 @@ import { TrustedOperatorModeService } from '../../../../../src/domain/governance
 
 
 function readSrc(...parts: string[]): string {
-  return readFileSync(path.resolve(__dirname, '../../../src', ...parts), 'utf8');
+  return readFileSync(path.resolve(__dirname, '../../../../../src', ...parts), 'utf8');
 }
 
 describe('Approval bypass guardrails (S4)', () => {
