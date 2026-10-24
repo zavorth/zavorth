@@ -192,6 +192,7 @@ export function attachCompanionToScheduler(): void {
   const vigilance = ServiceRegistry.get(CompanionServiceTokens.CompanionVigilanceService);
   const scheduler = ServiceRegistry.get(ServiceTokens.SchedulerEngine);
 
+  ensureSubscribeCapableBus();
   attachCompanionVigilanceSources(vigilance);
   attachCompanionAskNotifier();
 
@@ -256,4 +257,47 @@ Aprove pelo painel ou responda aqui.`)
       });
   });
   logger.info('[Companion] Ask notifier attached to the central channel system.');
+}
+
+
+/**
+ * The companion needs to LISTEN to the runtime bus. Whatever bus sits under
+ * the token at attach time (composite, container-provided, plain emitter),
+ * if it cannot subscribe we join a fresh pub/sub child bus via addBus when
+ * the bus supports composition. Order-proof: runs right before the brief,
+ * the ask notifier and the vigilance wiring consume the bus.
+ */
+function ensureSubscribeCapableBus(): void {
+  if (!ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)) {
+    return;
+  }
+  const bus = ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus) as {
+    subscribe?: unknown;
+    addBus?: (bus: unknown) => void;
+  };
+  if (typeof bus.subscribe === 'function') {
+    return;
+  }
+  if (typeof bus.addBus !== 'function') {
+    logger.warn('[Companion] Runtime bus supports neither subscribe nor addBus; event accumulation and ask notifications stay disabled.');
+    return;
+  }
+  const listeners = new Set<(type: string, payload?: Record<string, unknown>) => void | Promise<void>>();
+  bus.addBus({
+    emit: async (type: string, payload?: Record<string, unknown>) => {
+      for (const listener of listeners) {
+        try {
+          await listener(type, payload);
+        } catch {
+          // one listener failing must never affect others or the bus
+        }
+      }
+    },
+    subscribe: (listener: (type: string, payload?: Record<string, unknown>) => void | Promise<void>) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    snapshot: () => ({ listenerCount: listeners.size }),
+  });
+  logger.info('[Companion] Pub/sub child bus joined the runtime bus - subscriptions are live for the companion.');
 }
