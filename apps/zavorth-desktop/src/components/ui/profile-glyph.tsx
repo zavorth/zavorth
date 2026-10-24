@@ -3,10 +3,6 @@ import { cn } from '@/lib/utils'
 
 import { Codicon } from './codicon'
 
-/** A profile's mark, in one place: the default profile is the `home` icon (it
- *  has no color of its own and an initial would read as just another named
- *  profile); every other profile is a soft tint of its color carrying its
- *  initial. Presentational — callers resolve the color from `$profileColors`. */
 export function ProfileGlyph({
   className,
   color,
@@ -34,7 +30,10 @@ export function ProfileGlyph({
         'grid size-4 shrink-0 place-items-center rounded-[3px] text-[0.5rem] font-semibold uppercase leading-none',
         className
       )}
-      style={{ backgroundColor: profileColorSoft(color ?? 'var(--ui-text-quaternary)', 22), color: color ?? undefined }}
+      style={{
+        backgroundColor: profileColorSoft(color ?? 'var(--ui-text-quaternary)', 22),
+        color: color ?? undefined
+      }}
       {...props}
     >
       {initial}

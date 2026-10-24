@@ -8,13 +8,6 @@ import { Input } from '@/components/ui/input'
 import { Check, CircleIcon, Loader2 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
-/**
- * Presentation leaf: callers own connector semantics and localized copy.
- *
- * The card offers; the transcript explains. One shell, one heading, one row per app. A row carries a
- * mark, a name, at most one cue and at most one verb; it never says why. The verb lives in a fixed
- * lane so every row's control is the same box on the same edge.
- */
 export type ConnectorRowMark = 'connected' | 'idle' | 'waiting'
 
 export interface ConnectorRowAction {
@@ -31,25 +24,21 @@ export interface ConnectorCardField {
 }
 
 export interface ConnectorRowProps {
-  /** Absent once the row is resolved: there is nothing left to offer. */
   action?: ConnectorRowAction
   connector: ConnectorLogoSubject
-  /** The one quiet line after the name; the waiting row's "in your browser" cue. */
   cue?: string
   envDraft?: Record<string, string>
   envFields?: ConnectorCardField[]
-  /** The caller reveals fields after a refused credential. */
   envOpen?: boolean
   envRequired?: string
   mark: ConnectorRowMark
-  /** What a screen reader gets for the mark. */
   markLabel: string
   onEnvChange?: (key: string, value: string) => void
 }
 
-const SHELL_CLASS = `${WIDGET_SHELL_CLASS} text-[length:var(--conversation-text-font-size)] text-(--ui-text-primary)`
+const CONNECTOR_SHELL_STYLE = `${WIDGET_SHELL_CLASS} text-[length:var(--conversation-text-font-size)] text-(--ui-text-primary)`
 
-const MARKS = {
+const CONNECTOR_MARKS_MAP = {
   connected: { Icon: Check, className: 'text-emerald-600 dark:text-emerald-400' },
   idle: { Icon: CircleIcon, className: 'text-(--ui-text-quaternary)' },
   waiting: { Icon: Loader2, className: 'animate-spin text-primary' }
@@ -57,7 +46,7 @@ const MARKS = {
 
 export function ConnectorCard({ children, title }: { children: ReactNode; title: string }) {
   return (
-    <div className={cn(SHELL_CLASS, 'my-1.5 grid gap-0.5')} data-slot="connector-card">
+    <div className={cn(CONNECTOR_SHELL_STYLE, 'my-1.5 grid gap-0.5')} data-slot="connector-card">
       <p className="pb-1.5 font-medium leading-(--conversation-line-height)">{title}</p>
       {children}
     </div>
@@ -76,7 +65,7 @@ export function ConnectorRow({
   markLabel,
   onEnvChange
 }: ConnectorRowProps) {
-  const { Icon, className } = MARKS[mark]
+  const { Icon, className } = CONNECTOR_MARKS_MAP[mark]
   const fields = envOpen ? envFields : []
 
   return (
@@ -138,7 +127,6 @@ export function ConnectorSummary({
   meta?: string
   tone?: 'ok'
 }) {
-  // Apply opacity to rows, not a shared container: it would create a stacking context for every sibling.
   return (
     <div data-conversation-scaffold="" data-slot="connector-card">
       <ScaffoldRow>
