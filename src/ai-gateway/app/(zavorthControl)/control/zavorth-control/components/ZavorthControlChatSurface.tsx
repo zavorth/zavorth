@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { IconGitBranch } from '@tabler/icons-react';
 import { ZavorthControlAdvancedInteractionPanel } from './ZavorthControlAdvancedInteractionPanel.js';
 import { ZavorthControlGoalsTracker, type ZavorthGoalModel } from './ZavorthControlGoalsTracker.js';
@@ -578,10 +579,13 @@ export function ZavorthControlChatSurface({
           const parsedSegments = parseMessageSegments(messageText);
 
           return (
-            <article
+            <motion.article
               className={`bcc-message zv-message ${isUser ? 'zv-message--user' : 'zv-message--assistant'}`}
               data-role={String(message.role || 'assistant')}
               key={`${msgId}:${index}`}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
             >
               <div className="zv-message__avatar-wrapper">
                 <span className="bcc-message__avatar zv-avatar">
@@ -708,7 +712,7 @@ export function ZavorthControlChatSurface({
                   </button>
                 </footer>
               </div>
-            </article>
+            </motion.article>
           );
         })}
 
