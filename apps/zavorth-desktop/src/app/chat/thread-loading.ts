@@ -3,10 +3,9 @@ import type { ChatMessage } from '@/lib/chat-messages'
 export type ThreadLoadingState = 'response' | 'session'
 
 export function lastVisibleMessageIsUser(messages: ChatMessage[]): boolean {
-  // Allocation-free reverse scan — runs in a hot $messages computed.
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    if (!messages[i].hidden) {
-      return messages[i].role === 'user'
+  for (let idx = messages.length - 1; idx >= 0; idx -= 1) {
+    if (!messages[idx].hidden) {
+      return messages[idx].role === 'user'
     }
   }
 
@@ -57,9 +56,5 @@ export function routedSessionIsLoading({
     return false
   }
 
-  // Brand-new routed drafts are empty on purpose. A session the list already
-  // knows has history must keep the loader up until a display-authoritative
-  // transcript arrives — including the unproven warm-cache hold, where the
-  // runtime is bound but messages are still suppressed.
   return !activeSessionId || knownHistory
 }
