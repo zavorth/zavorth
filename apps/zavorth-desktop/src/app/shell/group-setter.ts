@@ -1,6 +1,7 @@
-// The `GroupSetter` shape pages take as an extension-point prop (SkillsView,
-// MessagingView, ChatPreviewRail, …). The live implementation is the
-// registry-backed `registryGroupSetter` in app/contrib/panes.tsx.
-type Side = 'left' | 'right'
+type PaneSideAlignment = 'left' | 'right'
 
-export type GroupSetter<T> = (id: string, items: readonly T[], side?: Side) => void
+export type GroupSetter<T> = (
+  identifier: string,
+  items: readonly T[],
+  side?: PaneSideAlignment
+) => void

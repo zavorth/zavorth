@@ -1,12 +1,3 @@
-/**
- * Cmd-K "Pets…" page — browse the petdex gallery, adopt/switch, toggle off.
- *
- * A thin view over the `pet-gallery` store: it subscribes to the shared atoms
- * and calls the store's actions. The store owns fetching, caching, the thumb
- * cache, and optimistic mutations, so reopening this page is instant and a
- * toggle never re-pulls the network gallery.
- */
-
 import { useStore } from '@nanostores/react'
 import { useEffect, useMemo } from 'react'
 
@@ -30,10 +21,9 @@ import {
   setPetEnabled
 } from '@/store/pet-gallery'
 
-interface PetPalettePageProps {
-  search: string
-  /** Navigate to the "generate a pet" page (rendered as a header action). */
-  onGenerate?: () => void
+export interface PetPalettePageProps {
+  readonly search: string
+  readonly onGenerate?: () => void
 }
 
 export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
@@ -41,37 +31,44 @@ export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
   const copy = t.commandCenter.pets
   const { requestGateway } = useGatewayRequest()
 
-  const gallery = useStore($petGallery)
-  const status = useStore($petGalleryStatus)
-  const error = useStore($petGalleryError)
-  const busy = useStore($petBusy)
+  const petGalleryState = useStore($petGallery)
+  const loadStatus = useStore($petGalleryStatus)
+  const lastError = useStore($petGalleryError)
+  const busySlug = useStore($petBusy)
 
   useEffect(() => {
     void loadPetGallery(requestGateway)
   }, [requestGateway])
 
-  const enabled = gallery?.enabled ?? false
-  const active = gallery?.active ?? ''
+  const isEnabled = petGalleryState?.enabled ?? false
+  const currentActiveSlug = petGalleryState?.active ?? ''
 
-  const shown = useMemo(() => rankedGalleryPets(gallery, search).slice(0, 50), [gallery, search])
+  const visiblePetList = useMemo(
+    () => rankedGalleryPets(petGalleryState, search).slice(0, 50),
+    [petGalleryState, search]
+  )
 
-  const adopt = (slug: string) => {
-    void adoptPet(requestGateway, slug, copy.adoptFailed).then(ok => ok && triggerHaptic('crisp'))
+  const handleAdoptSlug = (slug: string) => {
+    void adoptPet(requestGateway, slug, copy.adoptFailed).then(success => {
+      if (success) {
+        triggerHaptic('crisp')
+      }
+    })
   }
 
-  if (status === 'loading' && !gallery) {
+  if (loadStatus === 'loading' && !petGalleryState) {
     return <StatusRow icon={<Loader2 className="size-3.5 animate-spin" />} text={copy.loading} />
   }
 
-  if (status === 'stale') {
+  if (loadStatus === 'stale') {
     return <StatusRow text={copy.staleBackend} tone="error" />
   }
 
-  if (!gallery?.pets.length && error) {
-    return <StatusRow text={error} tone="error" />
+  if (!petGalleryState?.pets.length && lastError) {
+    return <StatusRow text={lastError} tone="error" />
   }
 
-  const mutating = Boolean(busy)
+  const isAnyMutationPending = Boolean(busySlug)
 
   return (
     <div role="listbox">
@@ -93,14 +90,14 @@ export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
         </button>
       )}
 
-      {error && <p className="px-2 pb-1 pt-1.5 text-[0.6875rem] text-(--ui-red)">{error}</p>}
+      {lastError && <p className="px-2 pb-1 pt-1.5 text-[0.6875rem] text-(--ui-red)">{lastError}</p>}
 
-      {shown.length === 0 ? (
+      {visiblePetList.length === 0 ? (
         <StatusRow text={copy.empty} />
       ) : (
-        shown.map(pet => {
-          const isActive = enabled && pet.slug === active
-          const isBusy = busy === pet.slug
+        visiblePetList.map(pet => {
+          const isSelected = isEnabled && pet.slug === currentActiveSlug
+          const isTargetBusy = busySlug === pet.slug
 
           return (
             <button
@@ -108,18 +105,18 @@ export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
                 'flex w-full items-center gap-2 rounded-md text-left transition-colors hover:bg-(--chrome-action-hover) disabled:opacity-60',
                 HUD_ITEM,
                 HUD_TEXT,
-                isActive && 'bg-(--chrome-action-hover)/70'
+                isSelected && 'bg-(--chrome-action-hover)/70'
               )}
-              disabled={mutating && !isBusy}
+              disabled={isAnyMutationPending && !isTargetBusy}
               key={pet.slug}
-              onClick={() => adopt(pet.slug)}
+              onClick={() => handleAdoptSlug(pet.slug)}
               onMouseDown={event => event.preventDefault()}
               role="option"
               type="button"
             >
               <PetThumb
                 alt={pet.displayName}
-                load={(slug, url) => loadPetThumb(requestGateway, slug, url)}
+                load={(s, u) => loadPetThumb(requestGateway, s, u)}
                 size={32}
                 slug={pet.slug}
                 url={pet.spritesheetUrl}
@@ -139,9 +136,9 @@ export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
                 </span>
               </span>
               <span className="ml-auto flex shrink-0 items-center text-[0.6875rem] text-muted-foreground">
-                {isBusy ? (
+                {isTargetBusy ? (
                   <Loader2 className="size-3 animate-spin" />
-                ) : isActive ? (
+                ) : isSelected ? (
                   <Check className="size-3.5 text-foreground" />
                 ) : null}
               </span>
@@ -153,11 +150,6 @@ export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
   )
 }
 
-/**
- * Single on/off toggle, rendered inline on the palette's search row (see
- * `CommandInput`'s `right` slot). The paw lights up when pets are on. Reads the
- * same shared gallery atoms, so it stays in sync with the list below.
- */
 export function PetInlineToggle() {
   const { t } = useI18n()
   const copy = t.commandCenter.pets
@@ -169,30 +161,33 @@ export function PetInlineToggle() {
     return null
   }
 
-  const enabled = gallery.enabled
+  const isEnabled = gallery.enabled
 
-  const toggle = () => {
-    void setPetEnabled(requestGateway, !enabled, {
+  const togglePower = () => {
+    void setPetEnabled(requestGateway, !isEnabled, {
       noneAvailable: copy.noneAvailable,
-      fallback: copy.toggleFailed(!enabled)
-    }).then(ok => ok && triggerHaptic('crisp'))
+      fallback: copy.toggleFailed(!isEnabled)
+    }).then(success => {
+      if (success) {
+        triggerHaptic('crisp')
+      }
+    })
   }
 
   return (
     <button
-      aria-label={enabled ? copy.turnOff : copy.turnOn}
-      aria-pressed={enabled}
+      aria-label={isEnabled ? copy.turnOff : copy.turnOn}
+      aria-pressed={isEnabled}
       className={cn(
         'flex shrink-0 items-center justify-center rounded-md p-1.5 transition-colors disabled:opacity-50',
-        enabled
+        isEnabled
           ? 'bg-(--chrome-action-hover) text-foreground'
           : 'text-muted-foreground hover:bg-(--chrome-action-hover)/60'
       )}
       disabled={Boolean(busy)}
-      onClick={toggle}
-      // Don't steal focus from the search input on click.
+      onClick={togglePower}
       onMouseDown={event => event.preventDefault()}
-      title={enabled ? copy.turnOff : copy.turnOn}
+      title={isEnabled ? copy.turnOff : copy.turnOn}
       type="button"
     >
       {busy ? <Loader2 className="size-4 animate-spin" /> : <PawPrint className="size-4" />}

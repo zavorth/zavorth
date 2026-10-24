@@ -5,49 +5,40 @@ import type { IconComponent } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
 import { PAGE_MAX_W } from '../layout-constants'
-
 import { OVERLAY_TOP_CLEARANCE } from './overlay-view'
 
-// The wide rail and the narrow dropdown swap at exactly the width where
-// OverlaySplitLayout drops to a single column, so the rail never stacks.
-const RAIL_HIDDEN = 'max-[47.5rem]:hidden'
-const BAR_HIDDEN = 'hidden max-[47.5rem]:flex'
+const RAIL_BREAKPOINT_HIDDEN = 'max-[47.5rem]:hidden'
+const MOBILE_DROPDOWN_BAR = 'hidden max-[47.5rem]:flex'
 
-interface OverlaySplitLayoutProps {
-  children: ReactNode
-  className?: string
+export interface OverlaySplitLayoutProps {
+  readonly children: ReactNode
+  readonly className?: string
 }
 
-interface OverlaySidebarProps {
-  children: ReactNode
-  className?: string
+export interface OverlaySidebarProps {
+  readonly children: ReactNode
+  readonly className?: string
 }
 
-interface OverlayMainProps {
-  children: ReactNode
-  className?: string
+export interface OverlayMainProps {
+  readonly children: ReactNode
+  readonly className?: string
 }
 
-interface OverlayNavItemProps {
-  active: boolean
-  icon: IconComponent
-  /** Stable identity for the row, used as its `data-tour` handle. */
-  id?: string
-  label: string
-  // Renders as an indented child of another nav item: smaller icon and a
-  // lighter active state so it never competes with the boxed parent item.
-  nested?: boolean
-  onClick: () => void
-  trailing?: ReactNode
+export interface OverlayNavItemProps {
+  readonly active: boolean
+  readonly icon: IconComponent
+  readonly id?: string
+  readonly label: string
+  readonly nested?: boolean
+  readonly onClick: () => void
+  readonly trailing?: ReactNode
 }
 
 export function OverlaySplitLayout({ children, className }: OverlaySplitLayoutProps) {
   return (
     <div
       className={cn(
-        // Narrow: one column, and pin rows to [nav-bar auto | main 1fr] — without
-        // an explicit template the grid's default align-content:stretch splits the
-        // height evenly across the two rows, shoving the content to mid-screen.
         'grid h-full min-h-0 flex-1 grid-cols-[13rem_minmax(0,1fr)] overflow-hidden bg-transparent max-[47.5rem]:grid-cols-1 max-[47.5rem]:grid-rows-[auto_minmax(0,1fr)]',
         className
       )}
@@ -61,17 +52,10 @@ export function OverlaySidebar({ children, className }: OverlaySidebarProps) {
   return (
     <aside
       className={cn(
-        // The left links sit beside (not under) the floating close button, so
-        // they ride up via the shorter shared OVERLAY_TOP_CLEARANCE (same line
-        // as a Panel header) instead of main's taller X-clearance. The bg still
-        // fills from the card's top edge, so there's no gap above the sidebar.
         'flex min-h-0 flex-col gap-0.5 overflow-y-auto bg-(--ui-sidebar-surface-background) px-2.5 pb-3',
         OVERLAY_TOP_CLEARANCE,
         className
       )}
-      // Every overlay's left nav (settings, cron, profiles, agents) answers to
-      // one name, so a tour can point at "the nav" without knowing which
-      // overlay is open. See lib/tour.
       data-tour="overlay-nav"
     >
       {children}
@@ -83,13 +67,6 @@ export function OverlayMain({ children, className }: OverlayMainProps) {
   return (
     <main
       className={cn(
-        // Main sits UNDER the floating close button (top-right), so it keeps the
-        // taller top pad to clear the X — unlike the sidebar / Panel header,
-        // which sit to its left and ride up via OVERLAY_TOP_CLEARANCE. All four
-        // paddings are 1/3 tighter than the raw values (×2/3): the wide/narrow
-        // top clearance, the bottom gutter, and the horizontal clamp gutter
-        // (inlined from PAGE_INSET_X so only overlay panes tighten, not the
-        // shared page gutter). Narrow top drops toward the OverlayNav bar.
         'mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-transparent pb-2 pt-[calc((var(--titlebar-height)/2+1rem)*2/3)] max-[47.5rem]:pt-[calc(0.5rem*2/3)] px-[clamp(0.8333rem,2.6667vw,2.6667rem)]',
         PAGE_MAX_W,
         className
@@ -121,8 +98,6 @@ export const OverlayNavItem = memo(function OverlayNavItem({
             ? 'border-(--ui-stroke-tertiary) bg-(--ui-bg-tertiary) text-foreground'
             : 'border-transparent bg-transparent text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground'
       )}
-      // Names the row by its own id, so a tour can address one link
-      // (`[data-tour="nav-models"]`) instead of guessing at nth-child.
       data-tour={id ? `nav-${id}` : undefined}
       onClick={onClick}
       type="button"
@@ -141,31 +116,28 @@ export const OverlayNavItem = memo(function OverlayNavItem({
 })
 
 export interface OverlayNavLink {
-  active: boolean
-  icon: IconComponent
-  id: string
-  label: string
-  onSelect: () => void
+  readonly active: boolean
+  readonly icon: IconComponent
+  readonly id: string
+  readonly label: string
+  readonly onSelect: () => void
 }
 
 export interface OverlayNavGroup extends OverlayNavLink {
-  /** Sub-links: expanded under the active group on the rail, always listed
-   *  (flattened + indented) in the narrow dropdown. */
-  children?: OverlayNavLink[]
-  /** Visual break before this group — a spacer on the rail, a separator in
-   *  the dropdown. */
-  gapBefore?: boolean
+  readonly children?: readonly OverlayNavLink[]
+  readonly gapBefore?: boolean
 }
 
-// Data-driven pane nav: one model renders a persistent left rail on wide
-// viewports and a single dropdown bar on narrow ones (matching the tab
-// dropdown in PageSearchShell), so every OverlaySplitLayout pane degrades the
-// same way instead of stacking its whole sidebar. Drop it in as the first
-// child of an OverlaySplitLayout, before OverlayMain.
-export function OverlayNav({ footer, groups }: { footer?: ReactNode; groups: OverlayNavGroup[] }) {
+export function OverlayNav({
+  footer,
+  groups
+}: {
+  readonly footer?: ReactNode
+  readonly groups: readonly OverlayNavGroup[]
+}) {
   return (
     <>
-      <OverlaySidebar className={RAIL_HIDDEN}>
+      <OverlaySidebar className={RAIL_BREAKPOINT_HIDDEN}>
         {groups.map(group => (
           <Fragment key={group.id}>
             {group.gapBefore && <div aria-hidden className="h-2" />}
@@ -196,15 +168,10 @@ export function OverlayNav({ footer, groups }: { footer?: ReactNode; groups: Ove
         {footer && <div className="mt-auto flex items-center gap-1 pt-2">{footer}</div>}
       </OverlaySidebar>
 
-      {/* Narrow: ride the OverlayView titlebar strip so the dropdown shares the
-          close button's row instead of taking its own. The bar is
-          pointer-events-none (children opt back in) so the floating X underneath
-          stays clickable; pr clears it, no-drag beats the strip's drag region,
-          and the height matches the strip so the trigger lines up with the X. */}
       <div
         className={cn(
           'pointer-events-none relative z-20 h-[calc(var(--titlebar-height)+0.1875rem)] items-center justify-between gap-2 pl-3 pr-12',
-          BAR_HIDDEN
+          MOBILE_DROPDOWN_BAR
         )}
       >
         <div className="pointer-events-auto min-w-0 [-webkit-app-region:no-drag]">
