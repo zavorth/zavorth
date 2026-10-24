@@ -1,5 +1,4 @@
 import { atom } from 'nanostores'
-
 import { capitalize } from '@/lib/text'
 
 export type SubagentStatus = 'completed' | 'failed' | 'interrupted' | 'queued' | 'running'
@@ -16,10 +15,7 @@ export interface SubagentProgress {
   id: string
   parentId: null | string
   goal: string
-  /** The child's own stored session id — lets UIs open its session window. */
   sessionId?: string
-  /** Batch (delegation) id — exact grouping key for one fan-out's workers,
-   *  so concurrent/nested batches never merge into one group. */
   delegationId?: string
   model?: string
   status: SubagentStatus
@@ -36,7 +32,6 @@ export interface SubagentProgress {
   filesWritten: string[]
   stream: SubagentStreamEntry[]
   summary?: string
-  /** Active tool while running — cleared on terminal status. */
   currentTool?: string
 }
 
@@ -46,349 +41,404 @@ export interface SubagentNode extends SubagentProgress {
 
 export type SubagentPayload = Record<string, unknown>
 
-const TERMINAL: ReadonlySet<SubagentStatus> = new Set(['completed', 'failed', 'interrupted'])
-const MAX_STREAM = 24
-const PREVIEW_MAX = 220
-const TOOL_PREVIEW_MAX = 96
+const TERMINAL_STATUSES: ReadonlySet<SubagentStatus> = new Set(['completed', 'failed', 'interrupted'])
+const MAXIMUM_STREAM_ENTRIES = 24
+const MAXIMUM_SNIPPET_LENGTH = 220
+const MAXIMUM_TOOL_ARG_LENGTH = 96
 
 export const $subagentsBySession = atom<Record<string, SubagentProgress[]>>({})
 
-// A turn prunes display rows, not child identities. Keep retired IDs with the
-// session's current list so late starts/rosters cannot recreate completed work.
-// Clearing the session (or resetting the store) releases this history too.
-const retiredSubagents = new WeakMap<SubagentProgress[], Set<string>>()
+const retiredSubagentIdsRegistry = new WeakMap<SubagentProgress[], Set<string>>()
 
-function setSessionSubagents(sid: string, previous: SubagentProgress[], next: SubagentProgress[]) {
-  const retired = retiredSubagents.get(previous) ?? new Set<string>()
+function updateSessionSubagentsState(
+  sessionId: string,
+  previousItems: SubagentProgress[],
+  incomingItems: SubagentProgress[]
+): void {
+  const retiredSet = retiredSubagentIdsRegistry.get(previousItems) ?? new Set<string>()
 
-  for (const item of previous) {
-    if (TERMINAL.has(item.status)) {
-      retired.add(item.id)
+  for (const item of previousItems) {
+    if (TERMINAL_STATUSES.has(item.status)) {
+      retiredSet.add(item.id)
     }
   }
 
-  if (retired.size) {
-    retiredSubagents.set(next, retired)
+  if (retiredSet.size > 0) {
+    retiredSubagentIdsRegistry.set(incomingItems, retiredSet)
   }
 
-  $subagentsBySession.set({ ...$subagentsBySession.get(), [sid]: next })
+  const currentRecords = $subagentsBySession.get()
+  $subagentsBySession.set({ ...currentRecords, [sessionId]: incomingItems })
 }
 
-const isStr = (v: unknown): v is string => typeof v === 'string'
-const str = (v: unknown) => (isStr(v) ? v : '')
-const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
-const strList = (v: unknown) => (Array.isArray(v) ? v.filter(isStr) : [])
+const isNonEmptyString = (val: unknown): val is string => typeof val === 'string'
+const extractStringField = (val: unknown): string => (isNonEmptyString(val) ? val : '')
+const extractNumericField = (val: unknown): number | undefined =>
+  typeof val === 'number' && Number.isFinite(val) ? val : undefined
+const extractStringArray = (val: unknown): string[] => (Array.isArray(val) ? val.filter(isNonEmptyString) : [])
 
-const asStatus = (v: unknown, terminalEvent = false): SubagentStatus => {
-  if (v === 'completed' || v === 'failed' || v === 'interrupted') {
-    return v
+const parseSubagentStatus = (statusValue: unknown, isTerminalCompleteEvent = false): SubagentStatus => {
+  if (statusValue === 'completed' || statusValue === 'failed' || statusValue === 'interrupted') {
+    return statusValue
   }
 
-  if (v === 'timeout' || v === 'error') {
+  if (statusValue === 'timeout' || statusValue === 'error') {
     return 'failed'
   }
 
-  if (v === 'cancelled' || v === 'canceled') {
+  if (statusValue === 'cancelled' || statusValue === 'canceled') {
     return 'interrupted'
   }
 
-  // Fail closed on completion: a subagent.complete event is terminal by
-  // definition, so an unrecognized (or still-active 'queued'/'running')
-  // status must render as a failure rather than leave a dead row spinning
-  // as 'running' forever. Live events keep the lenient fallback.
-  if (terminalEvent) {
+  if (isTerminalCompleteEvent) {
     return 'failed'
   }
 
-  return v === 'queued' ? v : 'running'
+  return statusValue === 'queued' ? statusValue : 'running'
 }
 
-const compact = (text: string, max = PREVIEW_MAX) => {
-  const line = text.replace(/\s+/g, ' ').trim()
-
-  if (!line) {
+const truncateSnippet = (rawText: string, maxLength = MAXIMUM_SNIPPET_LENGTH): string => {
+  const normalized = rawText.replace(/\s+/g, ' ').trim()
+  if (!normalized) {
     return ''
   }
-
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line
+  return normalized.length > maxLength ? `${normalized.slice(0, maxLength - 1)}…` : normalized
 }
 
-const toolLabel = (name: string) => name.split('_').filter(Boolean).map(capitalize).join(' ') || name
+const formatToolIdentifier = (name: string): string =>
+  name.split('_').filter(Boolean).map(capitalize).join(' ') || name
 
-const formatTool = (name: string, preview = '') => {
-  const snippet = compact(preview, TOOL_PREVIEW_MAX)
-
-  return snippet ? `${toolLabel(name)}("${snippet}")` : toolLabel(name)
+const formatToolCallPreview = (name: string, argumentPreview = ''): string => {
+  const brief = truncateSnippet(argumentPreview, MAXIMUM_TOOL_ARG_LENGTH)
+  return brief ? `${formatToolIdentifier(name)}("${brief}")` : formatToolIdentifier(name)
 }
 
-interface TailEntry {
+interface TailRecord {
   isError?: boolean
   preview?: string
   tool?: string
 }
 
-const asTail = (v: unknown): TailEntry[] =>
-  Array.isArray(v)
-    ? v
-        .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
-        .map(item => ({
-          isError: item.is_error === true,
-          preview: str(item.preview) || undefined,
-          tool: str(item.tool) || undefined
+const parseTailRecords = (val: unknown): TailRecord[] =>
+  Array.isArray(val)
+    ? val
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+        .map(entry => ({
+          isError: entry.is_error === true,
+          preview: extractStringField(entry.preview) || undefined,
+          tool: extractStringField(entry.tool) || undefined
         }))
     : []
 
-const idOf = (p: SubagentPayload) =>
-  str(p.subagent_id) || `${str(p.parent_id) || 'root'}:${num(p.task_index) ?? 0}:${str(p.goal)}`
+const deriveSubagentIdentifier = (payload: SubagentPayload): string =>
+  extractStringField(payload.subagent_id) ||
+  `${extractStringField(payload.parent_id) || 'root'}:${extractNumericField(payload.task_index) ?? 0}:${extractStringField(payload.goal)}`
 
-const appendStream = (stream: SubagentStreamEntry[], entry: SubagentStreamEntry) => {
-  const last = stream.at(-1)
+const appendStreamEntry = (
+  collection: SubagentStreamEntry[],
+  newEntry: SubagentStreamEntry
+): SubagentStreamEntry[] => {
+  const tail = collection.at(-1)
 
-  if (last?.kind === entry.kind && last.text === entry.text && last.isError === entry.isError) {
-    return stream
+  if (tail?.kind === newEntry.kind && tail.text === newEntry.text && tail.isError === newEntry.isError) {
+    return collection
   }
 
-  return [...stream, entry].slice(-MAX_STREAM)
+  return [...collection, newEntry].slice(-MAXIMUM_STREAM_ENTRIES)
 }
 
-// The backend sends no summary on a hard child timeout (only a preview like
-// "Timed out after 612.3s" + duration_seconds). Synthesize it so the terminal
-// row explains why it failed instead of rendering as a bare failure.
-const timeoutSummary = (payload: SubagentPayload): string => {
-  const seconds = num(payload.duration_seconds)
-
-  return str(payload.status) === 'timeout' ? `Timed out after ${seconds ?? '?'}s` : ''
+const generateTimeoutSummary = (payload: SubagentPayload): string => {
+  const duration = extractNumericField(payload.duration_seconds)
+  return extractStringField(payload.status) === 'timeout'
+    ? `Timed out after ${duration ?? '?'}s`
+    : ''
 }
 
-function streamFromPayload(
+function constructStreamEntries(
   payload: SubagentPayload,
   status: SubagentStatus,
   eventType: string,
-  at: number
+  timestamp: number
 ): SubagentStreamEntry[] {
-  const out: SubagentStreamEntry[] = []
-  const tool = str(payload.tool_name)
-  const preview = str(payload.tool_preview) || str(payload.text)
-  const text = compact(str(payload.text) || preview)
+  const resultEntries: SubagentStreamEntry[] = []
+  const toolName = extractStringField(payload.tool_name)
+  const toolPreview = extractStringField(payload.tool_preview) || extractStringField(payload.text)
+  const displayText = truncateSnippet(extractStringField(payload.text) || toolPreview)
 
-  for (const tail of asTail(payload.output_tail)) {
-    const line = tail.tool ? formatTool(tail.tool, tail.preview ?? '') : compact(tail.preview ?? '')
+  for (const tail of parseTailRecords(payload.output_tail)) {
+    const formattedLine = tail.tool
+      ? formatToolCallPreview(tail.tool, tail.preview ?? '')
+      : truncateSnippet(tail.preview ?? '')
 
-    if (line) {
-      out.push({ at, isError: tail.isError, kind: tail.tool ? 'tool' : 'progress', text: line })
+    if (formattedLine) {
+      resultEntries.push({
+        at: timestamp,
+        isError: tail.isError,
+        kind: tail.tool ? 'tool' : 'progress',
+        text: formattedLine
+      })
     }
   }
 
-  if (tool) {
-    out.push({ at, isError: !!payload.error, kind: 'tool', text: formatTool(tool, preview) })
+  if (toolName) {
+    resultEntries.push({
+      at: timestamp,
+      isError: Boolean(payload.error),
+      kind: 'tool',
+      text: formatToolCallPreview(toolName, toolPreview)
+    })
   }
 
-  if (eventType === 'subagent.progress' && text) {
-    out.push({ at, isError: !!payload.error, kind: 'progress', text })
+  if (eventType === 'subagent.progress' && displayText) {
+    resultEntries.push({
+      at: timestamp,
+      isError: Boolean(payload.error),
+      kind: 'progress',
+      text: displayText
+    })
   }
 
-  if (eventType === 'subagent.thinking' && text) {
-    out.push({ at, kind: 'thinking', text })
+  if (eventType === 'subagent.thinking' && displayText) {
+    resultEntries.push({ at: timestamp, kind: 'thinking', text: displayText })
   }
 
-  const summary = compact(str(payload.summary) || str(payload.text) || timeoutSummary(payload))
+  const finalizedSummary = truncateSnippet(
+    extractStringField(payload.summary) ||
+      extractStringField(payload.text) ||
+      generateTimeoutSummary(payload)
+  )
 
-  if (TERMINAL.has(status) && summary) {
-    out.push({ at, isError: status === 'failed', kind: 'summary', text: summary })
+  if (TERMINAL_STATUSES.has(status) && finalizedSummary) {
+    resultEntries.push({
+      at: timestamp,
+      isError: status === 'failed',
+      kind: 'summary',
+      text: finalizedSummary
+    })
   }
 
-  return out
+  return resultEntries
 }
 
-function toProgress(payload: SubagentPayload, prev: SubagentProgress | undefined, eventType = ''): SubagentProgress {
-  const at = Date.now()
-  const status = asStatus(payload.status, eventType === 'subagent.complete')
-  const tool = str(payload.tool_name)
-  const stream = streamFromPayload(payload, status, eventType, at).reduce(appendStream, prev?.stream ?? [])
-  const filesRead = strList(payload.files_read)
-  const filesWritten = strList(payload.files_written)
+function convertPayloadToProgress(
+  payload: SubagentPayload,
+  previous?: SubagentProgress,
+  eventType = ''
+): SubagentProgress {
+  const currentMoment = Date.now()
+  const status = parseSubagentStatus(payload.status, eventType === 'subagent.complete')
+  const toolName = extractStringField(payload.tool_name)
+  const stream = constructStreamEntries(payload, status, eventType, currentMoment).reduce(
+    appendStreamEntry,
+    previous?.stream ?? []
+  )
+  const filesRead = extractStringArray(payload.files_read)
+  const filesWritten = extractStringArray(payload.files_written)
 
   return {
-    id: prev?.id ?? idOf(payload),
-    parentId: str(payload.parent_id) || prev?.parentId || null,
-    goal: str(payload.goal) || prev?.goal || 'Subagent',
-    sessionId: str(payload.child_session_id) || prev?.sessionId,
-    delegationId: str(payload.delegation_id) || prev?.delegationId,
-    model: str(payload.model) || prev?.model,
+    costUsd: extractNumericField(payload.cost_usd) ?? previous?.costUsd,
+    currentTool: TERMINAL_STATUSES.has(status) ? undefined : toolName || previous?.currentTool,
+    delegationId: extractStringField(payload.delegation_id) || previous?.delegationId,
+    durationSeconds: extractNumericField(payload.duration_seconds) ?? previous?.durationSeconds,
+    filesRead: filesRead.length > 0 ? filesRead : (previous?.filesRead ?? []),
+    filesWritten: filesWritten.length > 0 ? filesWritten : (previous?.filesWritten ?? []),
+    goal: extractStringField(payload.goal) || previous?.goal || 'Subagent',
+    id: previous?.id ?? deriveSubagentIdentifier(payload),
+    inputTokens: extractNumericField(payload.input_tokens) ?? previous?.inputTokens,
+    model: extractStringField(payload.model) || previous?.model,
+    outputTokens: extractNumericField(payload.output_tokens) ?? previous?.outputTokens,
+    parentId: extractStringField(payload.parent_id) || previous?.parentId || null,
+    sessionId: extractStringField(payload.child_session_id) || previous?.sessionId,
+    startedAt: previous?.startedAt ?? currentMoment,
     status,
-    taskCount: num(payload.task_count) ?? prev?.taskCount ?? 1,
-    taskIndex: num(payload.task_index) ?? prev?.taskIndex ?? 0,
-    startedAt: prev?.startedAt ?? at,
-    updatedAt: at,
-    durationSeconds: num(payload.duration_seconds) ?? prev?.durationSeconds,
-    costUsd: num(payload.cost_usd) ?? prev?.costUsd,
-    inputTokens: num(payload.input_tokens) ?? prev?.inputTokens,
-    outputTokens: num(payload.output_tokens) ?? prev?.outputTokens,
-    toolCount: num(payload.tool_count) ?? prev?.toolCount,
-    filesRead: filesRead.length ? filesRead : (prev?.filesRead ?? []),
-    filesWritten: filesWritten.length ? filesWritten : (prev?.filesWritten ?? []),
     stream,
-    summary: str(payload.summary) || timeoutSummary(payload) || prev?.summary || undefined,
-    currentTool: TERMINAL.has(status) ? undefined : tool || prev?.currentTool
+    summary:
+      extractStringField(payload.summary) ||
+      generateTimeoutSummary(payload) ||
+      previous?.summary ||
+      undefined,
+    taskCount: extractNumericField(payload.task_count) ?? previous?.taskCount ?? 1,
+    taskIndex: extractNumericField(payload.task_index) ?? previous?.taskIndex ?? 0,
+    toolCount: extractNumericField(payload.tool_count) ?? previous?.toolCount,
+    updatedAt: currentMoment
   }
 }
 
-/** Reconcile a scoped, race-checked snapshot without replacing stream history. */
-export function reconcileSubagentSnapshot(sid: string, children: SubagentPayload[]) {
-  const map = $subagentsBySession.get()
-  const previous = map[sid] ?? []
-  const ids = new Set(children.map(p => str(p.subagent_id)).filter(Boolean))
-  const next = previous.filter(item => TERMINAL.has(item.status) || ids.has(item.id))
+export function reconcileSubagentSnapshot(sessionId: string, childPayloads: SubagentPayload[]): void {
+  const currentRegistry = $subagentsBySession.get()
+  const previousCollection = currentRegistry[sessionId] ?? []
+  const incomingIds = new Set(childPayloads.map(p => extractStringField(p.subagent_id)).filter(Boolean))
+  const reconciledList = previousCollection.filter(
+    item => TERMINAL_STATUSES.has(item.status) || incomingIds.has(item.id)
+  )
 
-  for (const payload of children) {
-    const id = str(payload.subagent_id)
+  for (const payload of childPayloads) {
+    const candidateId = extractStringField(payload.subagent_id)
 
-    if (!id || retiredSubagents.get(previous)?.has(id)) {
+    if (!candidateId || retiredSubagentIdsRegistry.get(previousCollection)?.has(candidateId)) {
       continue
     }
 
-    const index = next.findIndex(item => item.id === id)
-    const prev = next[index]
+    const targetIdx = reconciledList.findIndex(item => item.id === candidateId)
+    const existingProgress = reconciledList[targetIdx]
 
-    if (prev && TERMINAL.has(prev.status)) {
+    if (existingProgress && TERMINAL_STATUSES.has(existingProgress.status)) {
       continue
     }
 
-    const projected = toProgress(payload, prev)
-    projected.startedAt = (num(payload.started_at) ?? 0) * 1000 || prev?.startedAt || projected.startedAt
-    projected.updatedAt = prev?.updatedAt ?? projected.startedAt
+    const projectedItem = convertPayloadToProgress(payload, existingProgress)
+    projectedItem.startedAt =
+      (extractNumericField(payload.started_at) ?? 0) * 1000 ||
+      existingProgress?.startedAt ||
+      projectedItem.startedAt
+    projectedItem.updatedAt = existingProgress?.updatedAt ?? projectedItem.startedAt
 
-    // A roster records the last tool, not a currently executing call. Seed cold
-    // activity only; a repeated snapshot must not append over newer live text.
-    if (!projected.stream.length && str(payload.last_tool)) {
-      projected.stream = [{ at: projected.updatedAt, kind: 'tool', text: formatTool(str(payload.last_tool)) }]
+    if (!projectedItem.stream.length && extractStringField(payload.last_tool)) {
+      projectedItem.stream = [
+        {
+          at: projectedItem.updatedAt,
+          kind: 'tool',
+          text: formatToolCallPreview(extractStringField(payload.last_tool))
+        }
+      ]
     }
 
-    if (index < 0) {
-      next.push(projected)
+    if (targetIdx < 0) {
+      reconciledList.push(projectedItem)
     } else {
-      next[index] = JSON.stringify(prev) === JSON.stringify(projected) ? prev : projected
+      reconciledList[targetIdx] =
+        JSON.stringify(existingProgress) === JSON.stringify(projectedItem)
+          ? existingProgress
+          : projectedItem
     }
   }
 
-  if (next.length !== previous.length || next.some((item, index) => item !== previous[index])) {
-    setSessionSubagents(sid, previous, next)
+  if (
+    reconciledList.length !== previousCollection.length ||
+    reconciledList.some((item, index) => item !== previousCollection[index])
+  ) {
+    updateSessionSubagentsState(sessionId, previousCollection, reconciledList)
   }
 }
 
-export function clearSessionSubagents(sid: string) {
-  const map = $subagentsBySession.get()
+export function clearSessionSubagents(sessionId: string): void {
+  const currentMap = $subagentsBySession.get()
 
-  if (!(sid in map)) {
+  if (!(sessionId in currentMap)) {
     return
   }
 
-  const { [sid]: _drop, ...rest } = map
+  const { [sessionId]: _dropped, ...rest } = currentMap
   $subagentsBySession.set(rest)
 }
 
-/**
- * Prune terminal-status subagent rows for a session, leaving running/queued
- * entries untouched. Used at the `message.start` boundary in the desktop
- * message-stream hook so that the *previous* turn's finished rows get flushed
- * from the display while background subagents that outlived the spawning turn
- * remain visible (and still accept late progress/complete events).
- *
- * Distinct from `clearSessionSubagents` (used by the Stop action, which
- * genuinely cancels running subagents and so should drop them all) and from
- * `pruneDelegateFallbackSubagents` (which filters by id prefix to remove
- * placeholder rows once the real native event arrives).
- */
-export function pruneFinishedSessionSubagents(sid: string) {
-  const map = $subagentsBySession.get()
-  const list = map[sid]
+export function pruneFinishedSessionSubagents(sessionId: string): void {
+  const currentMap = $subagentsBySession.get()
+  const sessionList = currentMap[sessionId]
 
-  if (!list?.length) {
+  if (!sessionList?.length) {
     return
   }
 
-  const next = list.filter(item => item.status === 'running' || item.status === 'queued')
+  const uncompletedItems = sessionList.filter(
+    item => item.status === 'running' || item.status === 'queued'
+  )
 
-  if (next.length === list.length) {
+  if (uncompletedItems.length === sessionList.length) {
     return
   }
 
-  setSessionSubagents(sid, list, next)
+  updateSessionSubagentsState(sessionId, sessionList, uncompletedItems)
 }
 
-export function pruneDelegateFallbackSubagents(sid: string) {
-  const map = $subagentsBySession.get()
-  const list = map[sid]
+export function pruneDelegateFallbackSubagents(sessionId: string): void {
+  const currentMap = $subagentsBySession.get()
+  const sessionList = currentMap[sessionId]
 
-  if (!list?.length) {
+  if (!sessionList?.length) {
     return
   }
 
-  const next = list.filter(item => !item.id.startsWith('delegate-tool:'))
+  const nonDelegates = sessionList.filter(item => !item.id.startsWith('delegate-tool:'))
 
-  if (next.length === list.length) {
+  if (nonDelegates.length === sessionList.length) {
     return
   }
 
-  setSessionSubagents(sid, list, next)
+  updateSessionSubagentsState(sessionId, sessionList, nonDelegates)
 }
 
-export function upsertSubagent(sid: string, payload: SubagentPayload, createIfMissing = true, eventType?: string) {
-  const map = $subagentsBySession.get()
-  const list = map[sid] ?? []
-  const id = idOf(payload)
-  const idx = list.findIndex(item => item.id === id)
+export function upsertSubagent(
+  sessionId: string,
+  payload: SubagentPayload,
+  createIfMissing = true,
+  eventType?: string
+): void {
+  const currentMap = $subagentsBySession.get()
+  const sessionList = currentMap[sessionId] ?? []
+  const subagentId = deriveSubagentIdentifier(payload)
+  const itemIndex = sessionList.findIndex(item => item.id === subagentId)
 
-  if (retiredSubagents.get(list)?.has(id) || (idx < 0 && !createIfMissing)) {
+  if (
+    retiredSubagentIdsRegistry.get(sessionList)?.has(subagentId) ||
+    (itemIndex < 0 && !createIfMissing)
+  ) {
     return
   }
 
-  const prev = idx >= 0 ? list[idx] : undefined
+  const existingItem = itemIndex >= 0 ? sessionList[itemIndex] : undefined
 
-  if (prev && TERMINAL.has(prev.status)) {
+  if (existingItem && TERMINAL_STATUSES.has(existingItem.status)) {
     return
   }
 
-  const next = toProgress(payload, prev, eventType)
-  const nextList = idx >= 0 ? list.map(item => (item.id === id ? next : item)) : [...list, next]
+  const transformedItem = convertPayloadToProgress(payload, existingItem, eventType)
+  const nextCollection =
+    itemIndex >= 0
+      ? sessionList.map(item => (item.id === subagentId ? transformedItem : item))
+      : [...sessionList, transformedItem]
 
-  setSessionSubagents(sid, list, nextList)
+  updateSessionSubagentsState(sessionId, sessionList, nextCollection)
 }
 
-export function buildSubagentTree(items: readonly SubagentProgress[]): SubagentNode[] {
-  const nodes = new Map<string, SubagentNode>()
+export function buildSubagentTree(itemsList: readonly SubagentProgress[]): SubagentNode[] {
+  const nodeLookup = new Map<string, SubagentNode>()
 
-  for (const item of items) {
-    nodes.set(item.id, { ...item, children: [] })
+  for (const item of itemsList) {
+    nodeLookup.set(item.id, { ...item, children: [] })
   }
 
-  const roots: SubagentNode[] = []
+  const rootNodes: SubagentNode[] = []
 
-  for (const node of nodes.values()) {
-    const parent = node.parentId ? nodes.get(node.parentId) : null
+  for (const node of nodeLookup.values()) {
+    const parentNode = node.parentId ? nodeLookup.get(node.parentId) : null
 
-    if (parent) {
-      parent.children.push(node)
+    if (parentNode) {
+      parentNode.children.push(node)
     } else {
-      roots.push(node)
+      rootNodes.push(node)
     }
   }
 
-  const sort = (a: SubagentNode, b: SubagentNode) =>
-    a.startedAt - b.startedAt || a.taskIndex - b.taskIndex || a.goal.localeCompare(b.goal)
+  const orderingComparator = (first: SubagentNode, second: SubagentNode): number =>
+    first.startedAt - second.startedAt ||
+    first.taskIndex - second.taskIndex ||
+    first.goal.localeCompare(second.goal)
 
-  const walk = (node: SubagentNode) => node.children.sort(sort).forEach(walk)
-  roots.sort(sort).forEach(walk)
+  const traverseAndSort = (node: SubagentNode): void => {
+    node.children.sort(orderingComparator).forEach(traverseAndSort)
+  }
 
-  return roots
+  rootNodes.sort(orderingComparator).forEach(traverseAndSort)
+
+  return rootNodes
 }
 
-export const activeSubagentCount = (items: readonly SubagentProgress[]) =>
-  items.filter(item => item.status === 'queued' || item.status === 'running').length
+export const activeSubagentCount = (itemsList: readonly SubagentProgress[]): number =>
+  itemsList.filter(item => item.status === 'queued' || item.status === 'running').length
 
-export const failedSubagentCount = (items: readonly SubagentProgress[]) =>
-  items.filter(item => item.status === 'failed' || item.status === 'interrupted').length
+export const failedSubagentCount = (itemsList: readonly SubagentProgress[]): number =>
+  itemsList.filter(item => item.status === 'failed' || item.status === 'interrupted').length
 
-/** Flatten every session's subagents — the scope the Spawn-tree panel and the
- *  status-bar indicator must agree on. */
-export const allSubagents = (bySession: Record<string, SubagentProgress[]>) => Object.values(bySession).flat()
+export const allSubagents = (sessionProgressMap: Record<string, SubagentProgress[]>): SubagentProgress[] =>
+  Object.values(sessionProgressMap).flat()
