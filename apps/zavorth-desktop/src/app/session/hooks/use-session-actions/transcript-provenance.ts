@@ -1,7 +1,10 @@
 import type { ClientSessionState, PersistedDisplayTranscriptProvenance } from '../../../types'
 
 export type TranscriptProvenanceScope =
-  string | null | undefined | { connectionId?: string | null; profile?: string | null }
+  | string
+  | null
+  | undefined
+  | { connectionId?: string | null; profile?: string | null }
 
 export function createPersistedDisplayTranscriptProvenance({
   lineageRootId,
@@ -12,58 +15,66 @@ export function createPersistedDisplayTranscriptProvenance({
   lineageRootId: string | null
   scope: TranscriptProvenanceScope
 }): PersistedDisplayTranscriptProvenance {
-  const connectionId = typeof scope === 'object' && scope ? (scope.connectionId ?? '').trim() : ''
-  const rawProfile = typeof scope === 'string' ? scope : scope?.profile
+  const activeConnectionId =
+    typeof scope === 'object' && scope ? (scope.connectionId ?? '').trim() : ''
+  const resolvedProfileName = typeof scope === 'string' ? scope : scope?.profile
 
   return {
-    connectionId,
+    connectionId: activeConnectionId,
     coverage: 'latest-page',
     lineageRootId,
-    profile: rawProfile?.trim() || 'default',
+    profile: resolvedProfileName?.trim() || 'default',
     source: 'persisted-display',
     storedSessionId
   }
 }
 
 export function hasPersistedDisplayTranscriptProvenance(
-  state: Pick<ClientSessionState, 'transcriptProvenance'>,
-  expected: PersistedDisplayTranscriptProvenance
+  currentState: Pick<ClientSessionState, 'transcriptProvenance'>,
+  targetProvenance: PersistedDisplayTranscriptProvenance
 ): boolean {
-  const actual = state.transcriptProvenance
+  const activeProvenance = currentState.transcriptProvenance
 
   return Boolean(
-    actual &&
-    actual.source === expected.source &&
-    actual.connectionId === expected.connectionId &&
-    actual.profile === expected.profile &&
-    actual.storedSessionId === expected.storedSessionId &&
-    actual.lineageRootId === expected.lineageRootId &&
-    actual.coverage === expected.coverage
+    activeProvenance &&
+      activeProvenance.source === targetProvenance.source &&
+      activeProvenance.connectionId === targetProvenance.connectionId &&
+      activeProvenance.profile === targetProvenance.profile &&
+      activeProvenance.storedSessionId === targetProvenance.storedSessionId &&
+      activeProvenance.lineageRootId === targetProvenance.lineageRootId &&
+      activeProvenance.coverage === targetProvenance.coverage
   )
 }
 
-export function withoutTranscriptProvenance(state: ClientSessionState): ClientSessionState {
-  if (!state.transcriptProvenance) {
-    return state
+export function withoutTranscriptProvenance(currentState: ClientSessionState): ClientSessionState {
+  if (!currentState.transcriptProvenance) {
+    return currentState
   }
 
-  const { transcriptProvenance: _transcriptProvenance, ...withoutProvenance } = state
-
-  return withoutProvenance
+  const { transcriptProvenance: _strippedProvenance, ...sanitizedState } = currentState
+  return sanitizedState
 }
 
-export function invalidatePersistedDisplayTranscriptAuthority(state: ClientSessionState): ClientSessionState {
+export function invalidatePersistedDisplayTranscriptAuthority(
+  currentState: ClientSessionState
+): ClientSessionState {
   return {
-    ...state,
-    transcriptAuthorityEpoch: (state.transcriptAuthorityEpoch ?? 0) + 1,
+    ...currentState,
+    transcriptAuthorityEpoch: (currentState.transcriptAuthorityEpoch ?? 0) + 1,
     transcriptProvenance: undefined
   }
 }
 
-export function suppressTranscriptForView(state: ClientSessionState, suppress: boolean): ClientSessionState {
-  if (!suppress || state.messages.length === 0) {
-    return state
+export function suppressTranscriptForView(
+  currentState: ClientSessionState,
+  shouldSuppress: boolean
+): ClientSessionState {
+  if (!shouldSuppress || currentState.messages.length === 0) {
+    return currentState
   }
 
-  return { ...state, messages: [] }
+  return {
+    ...currentState,
+    messages: []
+  }
 }

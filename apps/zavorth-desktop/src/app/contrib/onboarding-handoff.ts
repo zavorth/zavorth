@@ -1,5 +1,3 @@
-/** Durable first-build handoff and progress check-ins. */
-
 import { useStore } from '@nanostores/react'
 import { useEffect } from 'react'
 
@@ -48,11 +46,9 @@ export interface OnboardingHandoffOptions extends Pick<
   Parameters<typeof useSessionActions>[0],
   'activeSessionIdRef' | 'ensureSessionState' | 'updateSessionState'
 > {
-  createBackendSessionForSend: ReturnType<typeof useSessionActions>['createBackendSessionForSend']
-  requestGateway: AmbientGatewayRequest
-  /** Pins session creation to the target profile while the guide chat is still selected.
-   * The caller's own requestGateway reads the pin. */
-  runCreatePinnedTo: <T>(profile: string, create: () => Promise<T>) => Promise<T>
+  readonly createBackendSessionForSend: ReturnType<typeof useSessionActions>['createBackendSessionForSend']
+  readonly requestGateway: AmbientGatewayRequest
+  readonly runCreatePinnedTo: <T>(profile: string, create: () => Promise<T>) => Promise<T>
 }
 
 export function useOnboardingHandoff({
@@ -63,13 +59,9 @@ export function useOnboardingHandoff({
   requestGateway,
   runCreatePinnedTo
 }: OnboardingHandoffOptions) {
-  // The saved receipt survives a failed handoff and a relaunch. Onboarding completes only after the build
-  // session confirms its start.
   const setupHandoff = useStore($setupHandoff)
   const selectedStoredId = useStore($selectedStoredSessionId)
 
-  // Resume an existing receipt when the welcome chat is reopened after a relaunch. Recovery reads the saved
-  // receipt only; it never creates a new build session.
   useEffect(() => {
     if (
       !isOnboardingEnabled() ||
@@ -83,22 +75,21 @@ export function useOnboardingHandoff({
     const connectionId = guideSourceConnectionId(selectedStoredId)
 
     try {
-      const { receipt: saved } = readGuideHandoffReceipt(selectedStoredId)
+      const { receipt: savedReceipt } = readGuideHandoffReceipt(selectedStoredId)
 
-      if (!saved) {
+      if (!savedReceipt) {
         return
       }
 
-      if (saved.status === 'accepted') {
+      if (savedReceipt.status === 'accepted') {
         completeOnboardingFlow()
         $setupHandoff.set({
-          task: saved.task,
-          brief: saved.brief,
-          plan: saved.plan,
+          task: savedReceipt.task,
+          brief: savedReceipt.brief,
+          plan: savedReceipt.plan,
           phase: 'done',
-          sessionTitle: firstTaskTitle(saved.task)
+          sessionTitle: firstTaskTitle(savedReceipt.task)
         })
-
         return
       }
 
@@ -108,7 +99,12 @@ export function useOnboardingHandoff({
         runtimeId: $activeSessionId.get() ?? '',
         storedId: selectedStoredId
       })
-      $setupHandoff.set({ task: saved.task, brief: saved.brief, plan: saved.plan, phase: 'pending' })
+      $setupHandoff.set({
+        task: savedReceipt.task,
+        brief: savedReceipt.brief,
+        plan: savedReceipt.plan,
+        phase: 'pending'
+      })
     } catch (error) {
       notify({
         kind: 'error',
@@ -118,8 +114,7 @@ export function useOnboardingHandoff({
     }
   }, [selectedStoredId])
 
-  // Rebind the runtime pointer after session.resume; this is not an atom-to-ref mirror.
-  // eslint-disable-next-line no-restricted-syntax
+  // eslint-disable-next-line no-restricted-syntax -- deliberate lifecycle trigger on handoff readiness
   useEffect(() => {
     if (!isOnboardingEnabled() || setupHandoff?.phase !== 'pending' || $setupHandoff.get() !== setupHandoff) {
       return
@@ -129,93 +124,93 @@ export function useOnboardingHandoff({
     $setupHandoff.set({ ...setupHandoff, phase: 'opening' })
 
     void (async () => {
-      const setupSession = setupHandoff.guide ?? $setupSession.get()
-      const connectionId = setupSession?.connectionId ?? null
+      const targetSession = setupHandoff.guide ?? $setupSession.get()
+      const connectionId = targetSession?.connectionId ?? null
 
-      const previousNewChatProfile = $newChatProfile.get()
-      const previousNewChatRoute = $newChatRoute.get()
-      let receipt: HandoffReceipt | null = null
+      const previousProfile = $newChatProfile.get()
+      const previousRoute = $newChatRoute.get()
+      let handoffReceipt: HandoffReceipt | null = null
 
-      const request: HandoffDeps['request'] = (owner, method, params) =>
-        requestGatewayForAgent(owner.connectionId, owner.profile, method, params, PROMPT_SUBMIT_REQUEST_TIMEOUT_MS)
+      const rpcInvoker: HandoffDeps['request'] = (owner, method, params) =>
+        requestGatewayForAgent(
+          owner.connectionId,
+          owner.profile,
+          method,
+          params,
+          PROMPT_SUBMIT_REQUEST_TIMEOUT_MS
+        )
 
       try {
-        if (!setupSession?.storedId) {
+        if (!targetSession?.storedId) {
           throw new Error('The welcome chat owner is not available yet. Reopen it and retry the first build.')
         }
 
-        $setupSession.set(setupSession)
-        // Resume only has the guide's stored id, so its source must also key the saved receipt.
-        const { key: receiptKey, receipt: saved } = readGuideHandoffReceipt(setupSession.storedId)
-        receipt = saved
-        const owner: HandoffReceipt['owner'] = receipt?.owner ?? { connectionId, profile: BUILD_PROFILE }
-        // personalize runs before session.create because the new agent's memory is fixed at creation time.
-        // A retry reuses the saved receipt; it never creates a second session or copies the guide's memory.
-        receipt = await startHandoff(
+        $setupSession.set(targetSession)
+        const { key: receiptLookupKey, receipt: persistentReceipt } = readGuideHandoffReceipt(targetSession.storedId)
+        handoffReceipt = persistentReceipt
+        const ownerRoute: HandoffReceipt['owner'] = handoffReceipt?.owner ?? { connectionId, profile: BUILD_PROFILE }
+
+        handoffReceipt = await startHandoff(
           {
-            read: () => receipt,
-            save: value => {
-              receipt = value
-              saveHandoffReceipt(receiptKey, value)
+            read: () => handoffReceipt,
+            save: updatedReceipt => {
+              handoffReceipt = updatedReceipt
+              saveHandoffReceipt(receiptLookupKey, updatedReceipt)
             },
             personalize: async () => {
-              const answers = $onboardingAnswers.get()
+              const userAnswers = $onboardingAnswers.get()
 
-              const result = await request<{ saved?: boolean; profile?: string; target?: string }>(
-                owner,
+              const res = await rpcInvoker<{ saved?: boolean; profile?: string; target?: string }>(
+                ownerRoute,
                 'profiles.remember_onboarding',
-                { answers: { ...answers, connectors: answers.connectors.map(connectorTitle) } }
+                { answers: { ...userAnswers, connectors: userAnswers.connectors.map(connectorTitle) } }
               )
 
-              if (!result.saved || result.profile !== BUILD_PROFILE || result.target !== 'user') {
+              if (!res.saved || res.profile !== BUILD_PROFILE || res.target !== 'user') {
                 throw new Error('Could not save your onboarding preferences. Retry before starting the first build.')
               }
             },
             create: async () => {
-              await ensureGatewayAgent(owner.connectionId, owner.profile)
+              await ensureGatewayAgent(ownerRoute.connectionId, ownerRoute.profile)
               $newChatProfile.set(BUILD_PROFILE)
-              // A null connection uses the profile's ambient route.
               $newChatRoute.set(
-                owner.connectionId ? { connectionId: owner.connectionId, profile: owner.profile } : null
+                ownerRoute.connectionId ? { connectionId: ownerRoute.connectionId, profile: ownerRoute.profile } : null
               )
 
-              const seed = await buildFirstTaskSeedMessages(
+              const seedMessages = await buildFirstTaskSeedMessages(
                 setupHandoff.task,
                 $onboardingAnswers.get(),
                 setupHandoff.plan,
-                owner
+                ownerRoute
               )
 
-              const runtimeId = await runCreatePinnedTo(BUILD_PROFILE, () =>
-                createBackendSessionForSend(setupHandoff.brief, seed)
+              const createdRuntimeId = await runCreatePinnedTo(BUILD_PROFILE, () =>
+                createBackendSessionForSend(setupHandoff.brief, seedMessages)
               )
 
-              if (!runtimeId) {
+              if (!createdRuntimeId) {
                 throw new Error('Could not open the first-build session.')
               }
 
-              // Ignore selection if the user navigated away during creation.
-              const storedId =
-                ensureSessionState(runtimeId).storedSessionId ??
-                ($activeSessionId.get() === runtimeId ? $selectedStoredSessionId.get() : null)
+              const resolvedStoredId =
+                ensureSessionState(createdRuntimeId).storedSessionId ??
+                ($activeSessionId.get() === createdRuntimeId ? $selectedStoredSessionId.get() : null)
 
-              if (!storedId || storedId === setupSession.storedId) {
+              if (!resolvedStoredId || resolvedStoredId === targetSession.storedId) {
                 throw new Error(
                   'The first-build session did not return a durable identity. Check your sessions before retrying.'
                 )
               }
 
-              return { runtimeId, storedId, owner }
+              return { runtimeId: createdRuntimeId, storedId: resolvedStoredId, owner: ownerRoute }
             },
-            request,
-            bind: (value, running, snapshot) => {
+            request: rpcInvoker,
+            bind: (value, isRunning, snapshotState) => {
               if (value.owner.connectionId) {
-                const ownerRoute = { connectionId: value.owner.connectionId, profile: value.owner.profile }
-
-                setSessionOwnerHint(value.storedId, ownerRoute)
-                patchSessionTile(value.storedId, { runtimeId: value.runtimeId, ownerRoute })
+                const routeBinding = { connectionId: value.owner.connectionId, profile: value.owner.profile }
+                setSessionOwnerHint(value.storedId, routeBinding)
+                patchSessionTile(value.storedId, { runtimeId: value.runtimeId, ownerRoute: routeBinding })
               } else {
-                // Clear both records: an omitted route survives the tile merge.
                 forgetSessionOwnerHintsForSession(value.storedId)
                 patchSessionTile(value.storedId, { runtimeId: value.runtimeId, ownerRoute: undefined })
               }
@@ -223,103 +218,102 @@ export function useOnboardingHandoff({
               ensureSessionState(value.runtimeId, value.storedId)
               updateSessionState(
                 value.runtimeId,
-                state =>
-                  snapshot
+                sessionCurrent =>
+                  snapshotState
                     ? {
-                        ...state,
-                        messages: toChatMessages(snapshot.messages ?? []),
-                        busy: running,
-                        awaitingResponse: running
+                        ...sessionCurrent,
+                        messages: toChatMessages(snapshotState.messages ?? []),
+                        busy: isRunning,
+                        awaitingResponse: isRunning
                       }
-                    : paintHandoffBrief(state, value.brief, value.storedId),
+                    : paintHandoffBrief(sessionCurrent, value.brief, value.storedId),
                 value.storedId
               )
 
-              // Recovery in the background must not change which session is active.
               if ($selectedStoredSessionId.get() === value.storedId) {
                 activeSessionIdRef.current = value.runtimeId
                 setActiveSessionId(value.runtimeId)
-                setAwaitingResponse(running)
-                setBusy(running)
+                setAwaitingResponse(isRunning)
+                setBusy(isRunning)
               }
             }
           },
           setupHandoff
         )
 
-        // Older backends return the title from session.create as pending metadata, so the title is set here,
-        // after acceptance. A failed session.title call then cannot stop the prompt from being submitted.
-        const chatTitle = firstTaskTitle(receipt.task)
-        await request(receipt.owner, 'session.title', { session_id: receipt.runtimeId, title: chatTitle }).catch(
-          error => console.warn('[handoff] title could not be saved', error)
-        )
+        const finalTaskTitle = firstTaskTitle(handoffReceipt.task)
+        await rpcInvoker(handoffReceipt.owner, 'session.title', {
+          session_id: handoffReceipt.runtimeId,
+          title: finalTaskTitle
+        }).catch(err => console.warn('[handoff] title could not be saved', err))
+
         completeOnboardingFlow()
         $handoffError.set(null)
         dismissNotification('onboarding-handoff')
         $setupHandoff.set({
-          brief: receipt.brief,
+          brief: handoffReceipt.brief,
           phase: 'done',
-          plan: receipt.plan,
-          sessionTitle: chatTitle,
-          task: receipt.task
+          plan: handoffReceipt.plan,
+          sessionTitle: finalTaskTitle,
+          task: handoffReceipt.task
         })
-        watchFirstBuild(receipt.runtimeId, receipt.owner.profile)
-        const tree = $layoutTree.get()
-        const sessionsGroup = tree ? findGroupOfPane(tree, 'sessions') : null
+        watchFirstBuild(handoffReceipt.runtimeId, handoffReceipt.owner.profile)
 
-        if (sessionsGroup && sessionsGroup.active !== 'sessions') {
-          activateTreePane(sessionsGroup.id, 'sessions')
+        const treeState = $layoutTree.get()
+        const targetGroup = treeState ? findGroupOfPane(treeState, 'sessions') : null
+
+        if (targetGroup && targetGroup.active !== 'sessions') {
+          activateTreePane(targetGroup.id, 'sessions')
         }
 
-        // The note tells the guide chat that the build started. It does not start a second build.
         void requestGatewayForAgent(
           connectionId,
-          setupSession.profile ?? BUILD_PROFILE,
+          targetSession.profile ?? BUILD_PROFILE,
           'prompt.submit',
           {
             display_kind: 'hidden',
-            session_id: setupSession.runtimeId,
-            text: buildHandoffCompleteNote(receipt.task)
+            session_id: targetSession.runtimeId,
+            text: buildHandoffCompleteNote(handoffReceipt.task)
           },
           PROMPT_SUBMIT_REQUEST_TIMEOUT_MS
-        ).catch(error => console.warn('[handoff] guide note was not delivered', error))
+        ).catch(err => console.warn('[handoff] guide note was not delivered', err))
 
-        if ($selectedStoredSessionId.get() === receipt.storedId) {
+        if ($selectedStoredSessionId.get() === handoffReceipt.storedId) {
           void showHandoffTour()
         }
-      } catch (error) {
-        console.error('[handoff] first build needs recovery', error)
+      } catch (err) {
+        console.error('[handoff] first build needs recovery', err)
 
-        if (receipt) {
-          const briefId = `user-handoff-brief-${receipt.storedId}`
+        if (handoffReceipt) {
+          const ephemeralBriefId = `user-handoff-brief-${handoffReceipt.storedId}`
           updateSessionState(
-            receipt.runtimeId,
-            state => ({
-              ...state,
+            handoffReceipt.runtimeId,
+            sessionCurrent => ({
+              ...sessionCurrent,
               busy: false,
               awaitingResponse: false,
               turnStartedAt: null,
-              messages: state.messages.filter(message => message.id !== briefId)
+              messages: sessionCurrent.messages.filter(msg => msg.id !== ephemeralBriefId)
             }),
-            receipt.storedId
+            handoffReceipt.storedId
           )
 
-          if ($selectedStoredSessionId.get() === receipt.storedId) {
+          if ($selectedStoredSessionId.get() === handoffReceipt.storedId) {
             setAwaitingResponse(false)
             setBusy(false)
           }
         }
 
-        $newChatProfile.set(previousNewChatProfile)
-        $newChatRoute.set(previousNewChatRoute)
-        const message = error instanceof Error ? error.message : 'The first build could not be started.'
-        $handoffError.set(message)
+        $newChatProfile.set(previousProfile)
+        $newChatRoute.set(previousRoute)
+        const errorDescription = err instanceof Error ? err.message : 'The first build could not be started.'
+        $handoffError.set(errorDescription)
         $setupHandoff.set({ ...setupHandoff, phase: 'error' })
         notify({
           id: 'onboarding-handoff',
           kind: 'error',
           title: 'First build needs attention',
-          message,
+          message: errorDescription,
           action: { label: 'Retry first build', onClick: retrySetupHandoff }
         })
       }
@@ -333,19 +327,17 @@ export function useOnboardingHandoff({
     updateSessionState
   ])
 
-  const checkIn = useStore($setupCheckIn)
+  const periodicCheckIn = useStore($setupCheckIn)
 
   useEffect(() => {
-    if (!isOnboardingEnabled() || !checkIn) {
+    if (!isOnboardingEnabled() || !periodicCheckIn) {
       return
     }
 
-    // The session dispatcher resolves the stored owner hint and runtime map
-    // published by the handoff, including its exact registry connection.
     void requestGateway(
       'prompt.submit',
-      { display_kind: 'hidden', session_id: checkIn.sessionId, text: checkIn.note },
+      { display_kind: 'hidden', session_id: periodicCheckIn.sessionId, text: periodicCheckIn.note },
       PROMPT_SUBMIT_REQUEST_TIMEOUT_MS
     ).catch(() => undefined)
-  }, [checkIn, requestGateway])
+  }, [periodicCheckIn, requestGateway])
 }

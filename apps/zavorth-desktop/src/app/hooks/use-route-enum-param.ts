@@ -1,38 +1,34 @@
 import { useCallback, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-// Read/write an enum-shaped URL search param (e.g. ?tab=foo). Used to make
-// tabbed views survive a refresh. Always navigates with replace so tab clicks
-// don't pile up in history.
 export function useRouteEnumParam<T extends string>(
-  key: string,
-  values: readonly T[],
-  fallback: T
-): [T, (next: T) => void] {
+  queryParamKey: string,
+  acceptableValues: readonly T[],
+  fallbackValue: T
+): [T, (nextValue: T) => void] {
   const { hash, pathname, search } = useLocation()
-  const navigate = useNavigate()
+  const routerNavigate = useNavigate()
 
-  const value = useMemo<T>(() => {
-    const raw = new URLSearchParams(search).get(key)
+  const resolvedValue = useMemo<T>(() => {
+    const rawQuery = new URLSearchParams(search).get(queryParamKey)
+    return rawQuery && acceptableValues.includes(rawQuery as T) ? (rawQuery as T) : fallbackValue
+  }, [acceptableValues, fallbackValue, queryParamKey, search])
 
-    return raw && values.includes(raw as T) ? (raw as T) : fallback
-  }, [fallback, key, search, values])
+  const commitValue = useCallback(
+    (nextVal: T) => {
+      const searchParams = new URLSearchParams(search)
 
-  const setValue = useCallback(
-    (next: T) => {
-      const params = new URLSearchParams(search)
-
-      if (next === fallback) {
-        params.delete(key)
+      if (nextVal === fallbackValue) {
+        searchParams.delete(queryParamKey)
       } else {
-        params.set(key, next)
+        searchParams.set(queryParamKey, nextVal)
       }
 
-      const qs = params.toString()
-      navigate({ hash, pathname, search: qs ? `?${qs}` : '' }, { replace: true })
+      const queryString = searchParams.toString()
+      routerNavigate({ hash, pathname, search: queryString ? `?${queryString}` : '' }, { replace: true })
     },
-    [fallback, hash, key, navigate, pathname, search]
+    [fallbackValue, hash, queryParamKey, routerNavigate, pathname, search]
   )
 
-  return [value, setValue]
+  return [resolvedValue, commitValue]
 }

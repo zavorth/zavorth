@@ -8,7 +8,6 @@ import type { ModelMenuPanel } from '../shell/model-menu-panel'
 
 export type GatewayRequester = ReturnType<typeof useGatewayRequest>['requestGateway']
 
-/** The ChatSidebar handlers the controller owns — forwarded verbatim. */
 export type SidebarActions = Pick<
   ComponentProps<typeof ChatSidebar>,
   | 'onArchiveSession'
@@ -24,7 +23,6 @@ export type SidebarActions = Pick<
   | 'onTriggerCronJob'
 >
 
-/** The ChatView handlers the controller owns — forwarded verbatim. */
 export type ChatActions = Pick<
   ComponentProps<typeof ChatView>,
   | 'onAddContextRef'
@@ -54,28 +52,18 @@ export type ChatActions = Pick<
   | 'onTranscribeAudio'
 >
 
-/**
- * The complete controller-owned callback surface. One object, one stable
- * identity for the app's life — its fields are mutated in place each render,
- * so surfaces bound to it never re-render on identity churn but always invoke
- * the latest closure.
- */
 export interface WiringActions extends SidebarActions, ChatActions {
-  /** Imperative access to the live gateway for controller-owned callbacks.
-   *  Rendered surfaces subscribe to the active `$gateway` atom directly. */
-  getGateway: () => ComponentProps<typeof ChatView>['gateway']
-  openAgents: () => void
-  openCommandCenterSection: (section: CommandCenterSection) => void
-  requestGateway: GatewayRequester
-  selectModel: ComponentProps<typeof ModelMenuPanel>['onSelectModel']
-  toggleCommandCenter: () => void
+  readonly getGateway: () => ComponentProps<typeof ChatView>['gateway']
+  readonly openAgents: () => void
+  readonly openCommandCenterSection: (section: CommandCenterSection) => void
+  readonly requestGateway: GatewayRequester
+  readonly selectModel: ComponentProps<typeof ModelMenuPanel>['onSelectModel']
+  readonly toggleCommandCenter: () => void
 }
 
-/** The four wired surfaces the controller publishes; `WiredPane` renders one by
- *  key inside a registered pane / chrome slot. */
 export interface WiringApi {
-  sidebar: ReactNode
-  chatRoutes: ReactNode
-  terminal: ReactNode
-  statusbar: ReactNode
+  readonly sidebar: ReactNode
+  readonly chatRoutes: ReactNode
+  readonly terminal: ReactNode
+  readonly statusbar: ReactNode
 }
