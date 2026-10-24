@@ -213,7 +213,7 @@ export function StudioPane() {
           <span className="font-mono text-xs font-semibold tracking-wide uppercase text-(--ui-text-primary)">
             Studio
           </span>
-          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400 border border-emerald-500/20">
+          <span className="rounded-full bg-ui-green/10 px-2 py-0.5 text-[10px] font-medium text-ui-green border border-ui-green/20">
             {designMode}
           </span>
         </div>
@@ -270,7 +270,7 @@ export function StudioPane() {
           className={cn(
             'border-b-2 py-1 font-medium transition-colors',
             activeTab === 'preview'
-              ? 'border-indigo-500 text-(--ui-text-primary)'
+              ? 'border-ui-blue text-(--ui-text-primary)'
               : 'border-transparent text-(--ui-text-tertiary) hover:text-(--ui-text-secondary)'
           )}
           onClick={() => $studioActiveTab.set('preview')}
@@ -282,13 +282,13 @@ export function StudioPane() {
           className={cn(
             'border-b-2 py-1 font-medium transition-colors flex items-center gap-1.5',
             activeTab === 'review'
-              ? 'border-indigo-500 text-(--ui-text-primary)'
+              ? 'border-ui-blue text-(--ui-text-primary)'
               : 'border-transparent text-(--ui-text-tertiary) hover:text-(--ui-text-secondary)'
           )}
           onClick={() => $studioActiveTab.set('review')}
         >
           <span>Audit</span>
-          <span className="rounded bg-emerald-500/10 px-1 py-0.2 text-[9px] text-emerald-400 font-mono">
+          <span className="rounded bg-ui-green/10 px-1 py-0.2 text-[9px] text-ui-green font-mono">
             {a11yScore}%
           </span>
         </button>
@@ -296,9 +296,9 @@ export function StudioPane() {
 
       {/* Zero-Token Notice Banner */}
       {lastEditNotice && (
-        <div className="flex items-center justify-between bg-emerald-500/10 border-b border-emerald-500/20 px-3 py-1 text-[11px] text-emerald-300">
+        <div className="flex items-center justify-between bg-ui-green/10 border-b border-ui-green/20 px-3 py-1 text-[11px] text-ui-green">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="inline-block size-1.5 rounded-full bg-ui-green animate-pulse" />
             {lastEditNotice}
           </span>
         </div>
@@ -319,7 +319,7 @@ export function StudioPane() {
             {/* Dynamic Island Header for iPhone */}
             {viewport === 'iphone-17-pro' && (
               <div className="relative mb-2 flex h-4 items-center justify-center">
-                <div className="h-3.5 w-24 rounded-full bg-neutral-900 border border-neutral-800" />
+                <div className="h-3.5 w-24 rounded-full bg-ui-bg-elevated border border-ui-accent-secondary" />
               </div>
             )}
 
@@ -343,7 +343,7 @@ export function StudioPane() {
             <div className="rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-surface) p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-semibold text-(--ui-text-primary)">WCAG 2.2 AA Compliance</span>
-                <span className="font-mono text-emerald-400 font-bold">{a11yScore}/100</span>
+                <span className="font-mono text-ui-green font-bold">{a11yScore}/100</span>
               </div>
               <p className="text-[11px] text-(--ui-text-tertiary) leading-relaxed mb-4">
                 Automated deterministic audit inspecting color contrast, interactive hitboxes ($44\times 44$px), and heading hierarchy.
@@ -351,7 +351,7 @@ export function StudioPane() {
               <Button
                 variant="default"
                 size="sm"
-                className="w-full text-xs bg-indigo-600 hover:bg-indigo-500 text-white"
+                className="w-full text-xs bg-ui-blue hover:bg-ui-blue text-white"
                 onClick={handleAutoFixA11y}
                 disabled={isAuditing || a11yScore === 100}
               >
@@ -362,15 +362,15 @@ export function StudioPane() {
             <div className="space-y-2">
               <div className="flex items-center justify-between rounded border border-(--ui-border-subtle) bg-(--ui-bg-surface) p-2.5">
                 <span>Color Contrast Ratios</span>
-                <span className="text-emerald-400 font-mono">Passed (≥ 4.5:1)</span>
+                <span className="text-ui-green font-mono">Passed (≥ 4.5:1)</span>
               </div>
               <div className="flex items-center justify-between rounded border border-(--ui-border-subtle) bg-(--ui-bg-surface) p-2.5">
                 <span>Touch Targets</span>
-                <span className="text-emerald-400 font-mono">Passed (≥ 44px)</span>
+                <span className="text-ui-green font-mono">Passed (≥ 44px)</span>
               </div>
               <div className="flex items-center justify-between rounded border border-(--ui-border-subtle) bg-(--ui-bg-surface) p-2.5">
                 <span>Heading Monotonicity</span>
-                <span className="text-emerald-400 font-mono">Passed (h1 → h2)</span>
+                <span className="text-ui-green font-mono">Passed (h1 → h2)</span>
               </div>
             </div>
           </div>

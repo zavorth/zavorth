@@ -69,16 +69,12 @@ function renderToolIcon(name: string) {
   const lower = name.toLowerCase();
   if (lower.startsWith('mcp__') || lower.includes('mcp')) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5">
-        <path d="M19.439 7.85c0-1.571-1.28-2.85-2.85-2.85a2.85 2.85 0 0 0-2.85 2.85V10H9V7.85A2.85 2.85 0 0 0 6.15 5C4.58 5 3.3 6.279 3.3 7.85c0 1.341.93 2.469 2.19 2.77V15H3.35A2.85 2.85 0 0 0 .5 17.85C.5 19.42 1.78 20.7 3.35 20.7a2.85 2.85 0 0 0 2.85-2.85V16h4.7v2.15a2.85 2.85 0 0 0 2.85 2.85c1.57 0 2.85-1.28 2.85-2.85 0-1.341-.93-2.469-2.19-2.77V11h2.14a2.85 2.85 0 0 0 2.85-2.85z" />
-      </svg>
+      <IconTool className="w-2.5 h-2.5" />
     );
   }
   if (lower.includes('computer') || lower.includes('mouse') || lower.includes('screen')) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5">
-        <path d="M4 3l7.5 18 2.5-7.5L21.5 11z" />
-      </svg>
+      <IconMonitor className="w-2.5 h-2.5" />
     );
   }
   if (
@@ -90,51 +86,31 @@ function renderToolIcon(name: string) {
     lower.includes('run')
   ) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5">
-        <polyline points="4 17 10 11 4 5" />
-        <line x1="12" y1="19" x2="20" y2="19" />
-      </svg>
+      <IconTerminal className="w-2.5 h-2.5" />
     );
   }
   if (lower.includes('git') || lower.includes('diff') || lower.includes('commit')) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5">
-        <line x1="6" y1="3" x2="6" y2="15" />
-        <circle cx="18" cy="6" r="3" />
-        <circle cx="6" cy="18" r="3" />
-        <path d="M18 9a9 9 0 0 1-9 9" />
-      </svg>
+      <IconGitBranch className="w-2.5 h-2.5" />
     );
   }
   if (lower.includes('memory') || lower.includes('starmap') || lower.includes('ledger') || lower.includes('db')) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5">
-        <ellipse cx="12" cy="5" rx="9" ry="3" />
-        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-      </svg>
+      <IconDatabase className="w-2.5 h-2.5" />
     );
   }
   if (lower.includes('search') || lower.includes('web') || lower.includes('browser') || lower.includes('fetch')) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5">
-        <circle cx="11" cy="11" r="8" />
-        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-      </svg>
+      <IconSearch className="w-2.5 h-2.5" />
     );
   }
   if (lower.includes('file') || lower.includes('read') || lower.includes('write') || lower.includes('edit')) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <polyline points="14 2 14 8 20 8" />
-      </svg>
+      <IconFile className="w-2.5 h-2.5" />
     );
   }
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="w-2.5 h-2.5">
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-    </svg>
+    <IconZap className="w-2.5 h-2.5" />
   );
 }
 
