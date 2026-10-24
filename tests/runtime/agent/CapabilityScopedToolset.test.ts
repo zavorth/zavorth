@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { AgentRunLlmRequestBuilder } from '../../../src/runtime/agent/AgentRunLlmRequestBuilder.js';
+import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';
 import { ChannelCapabilityEvidenceStore } from '../../../src/domain/channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import {
   filterToolsByCapabilityContext,
@@ -70,9 +70,26 @@ describe('C1: Capability-Scoped Toolset & Prompt Cache Stability', () => {
       reason: 'REACTION_INVALID: chat does not support reactions',
     });
 
+    // Declarative contract: a tool's affordance requirements come from its
+    // declared tags — 'reaction' requires a reactions-capable chat.
+    const reactionTool: UniversalToolExposure = {
+      id: 'react',
+      label: 'React with Emoji',
+      risk: 'safe',
+      requiresApproval: false,
+      metadata: {
+        declarative: {
+          category: 'interaction',
+          requiredTrustLevel: 'read_only',
+          tags: ['reaction'],
+          exposure: 'on-demand',
+        },
+      },
+    };
+
     const candidateTools: UniversalToolExposure[] = [
       { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false },
-      { id: 'react', label: 'React with Emoji', risk: 'safe', requiresApproval: false },
+      reactionTool,
       { id: 'get_datetime', label: 'Get DateTime', risk: 'safe', requiresApproval: false },
     ];
 
@@ -128,10 +145,24 @@ describe('C1: Capability-Scoped Toolset & Prompt Cache Stability', () => {
   });
 
   it('(c) capability change mid-turn is deferred and only applied on the next turn', () => {
+    const reactionTool: UniversalToolExposure = {
+      id: 'react',
+      label: 'React with Emoji',
+      risk: 'safe',
+      requiresApproval: false,
+      metadata: {
+        declarative: {
+          category: 'interaction',
+          requiredTrustLevel: 'read_only',
+          tags: ['reaction'],
+          exposure: 'on-demand',
+        },
+      },
+    };
     const candidateTools: UniversalToolExposure[] = [
       { id: 'get_datetime', label: 'Get DateTime', risk: 'safe', requiresApproval: false },
       { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false },
-      { id: 'react', label: 'React with Emoji', risk: 'safe', requiresApproval: false },
+      reactionTool,
     ];
 
     // Capability context changes mid-turn: reactions become unavailable
@@ -188,10 +219,18 @@ describe('C1: Capability-Scoped Toolset & Prompt Cache Stability', () => {
   });
 
   it('(e) filters real tool aliases (send_reaction, progress_live_edit, request_voice_input) based on affordances', () => {
+    const declarative = (tags: string[]) => ({
+      declarative: {
+        category: 'interaction',
+        requiredTrustLevel: 'read_only' as const,
+        tags,
+        exposure: 'on-demand' as const,
+      },
+    });
     const aliasTools: UniversalToolExposure[] = [
-      { id: 'send_reaction', label: 'Send Reaction', risk: 'safe', requiresApproval: false },
-      { id: 'progress_live_edit', label: 'Live Edit', risk: 'safe', requiresApproval: false },
-      { id: 'request_voice_input', label: 'Voice Input', risk: 'safe', requiresApproval: false },
+      { id: 'send_reaction', label: 'Send Reaction', risk: 'safe', requiresApproval: false, metadata: declarative(['reaction']) },
+      { id: 'progress_live_edit', label: 'Live Edit', risk: 'safe', requiresApproval: false, metadata: declarative(['live-edit']) },
+      { id: 'request_voice_input', label: 'Voice Input', risk: 'safe', requiresApproval: false, metadata: declarative(['voice']) },
       { id: 'read_file', label: 'Read File', risk: 'safe', requiresApproval: false },
     ];
 
