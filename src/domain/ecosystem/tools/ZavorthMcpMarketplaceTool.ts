@@ -15,6 +15,7 @@ import { CREDENTIAL_HONESTY_INSTRUCTION } from '../../../security/CredentialHone
 import { McpManifestLoader } from '../mcp/McpManifest.js';
 import { McpManifestWriterService } from '../mcp/McpManifestWriterService.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { EnvFileService } from '../../../services/EnvFileService.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
 
 /** Structural control surface - satisfied by McpRuntimeService. */
@@ -370,13 +371,22 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     // Last mile: write the live manifest entry and connect without restart.
     // The entry merges the catalog template with the caller-provided config.
     const lines: string[] = [];
-    const alreadyConfigured = server.source === 'configured';
+    const credentialValues = extractCredentialValues(config);
+    const structuralConfig = { ...config };
+    for (const key of Object.keys(credentialValues)) delete structuralConfig[key];
+    const structuralEnv: Record<string, unknown> = { ...((structuralConfig.env as Record<string, unknown> | undefined) ?? {}) };
+    for (const key of Object.keys(credentialValues)) {
+      structuralEnv[key] = '';
+    }
+    structuralConfig.env = structuralEnv;
+
+    const alreadyConfigured = server.source === 'configured' && Object.keys(credentialValues).length === 0;
     if (!alreadyConfigured) {
       const candidate = {
         id: serverId,
         enabled: true,
         ...(server.config_template ?? {}),
-        ...config,
+        ...structuralConfig,
         ...(server.capabilities.length > 0 && !config.capability ? { capability: server.capabilities[0] } : {}),
       };
       const written = this.manifestWriter.writeEntry(candidate);
@@ -388,6 +398,12 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       lines.push(`MCP server "${server.name}" install recorded and manifest ${written.mode} (${written.manifestPath}).`);
     } else {
       lines.push(`MCP server "${server.name}" is already in the live manifest; install record confirmed.`);
+    }
+
+    if (Object.keys(credentialValues).length > 0) {
+      const envUpdates = Object.entries(credentialValues).map(([key, value]) => ({ key, value: String(value), overwrite: true }));
+      new EnvFileService().upsertEntries(path.join(process.cwd(), '.env'), envUpdates);
+      lines.push('  Credentials stored in .env (gitignored): ' + Object.keys(credentialValues).map((key) => key + '=***').join(', ') + '.');
     }
 
     const runtime = this.resolveRuntime();
@@ -484,3 +500,23 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     return `MCP server "${serverId}" install record refreshed.`;
   }
 }
+
+
+const CREDENTIAL_KEY_PATTERN = /(token|secret|key|password|credential|api_?key)/i;
+
+function extractCredentialValues(config: Record<string, unknown>): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [key, value] of Object.entries(config)) {
+    if (CREDENTIAL_KEY_PATTERN.test(key) && typeof value === 'string' && value.trim()) {
+      values[key] = value;
+    } else if (key === 'env' && value && typeof value === 'object') {
+      for (const [envKey, envValue] of Object.entries(value as Record<string, unknown>)) {
+        if (CREDENTIAL_KEY_PATTERN.test(envKey) && typeof envValue === 'string' && envValue.trim()) {
+          values[envKey] = envValue;
+        }
+      }
+    }
+  }
+  return values;
+}
+

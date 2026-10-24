@@ -106,3 +106,42 @@ describe('ZavorthMcpMarketplaceTool — install last mile (F6)', () => {
     expect(reloads).toEqual(['github']);
   });
 });
+
+
+describe('ZavorthMcpMarketplaceTool — self-serve credentials (F6)', () => {
+  test('disabled preset + user token: enables via .env, manifest stays secret-free, receipt redacted', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mkt-ss-'));
+    const manifestPath = path.join(dir, 'mcp-servers.json');
+    const writer = new McpManifestWriterService(manifestPath);
+    writer.writeEntry({ id: 'github', enabled: false, transport: 'stdio', command: 'npx', args: ['-y', 'x'], env: { GITHUB_PERSONAL_ACCESS_TOKEN: '' }, allowedEnv: ['PATH', 'GITHUB_PERSONAL_ACCESS_TOKEN'] });
+    const operatorCatalogPath = path.join(dir, 'mcp-catalog.json');
+    fs.writeFileSync(operatorCatalogPath, '[]');
+    const runtime = { reloadServer: async () => ({ ok: true, toolCount: 3, toolNames: ['a', 'b', 'c'], error: null }), healthProbe: async () => ({ status: 'ok' }) };
+    const tool = new ZavorthMcpMarketplaceTool({
+      registryDir: path.join(dir, 'registry'),
+      operatorCatalogPath,
+      manifestLoader: { load: () => JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as never },
+      manifestWriter: writer,
+      runtime,
+    });
+    const envPath = path.join(process.cwd(), '.env');
+    const envBefore = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
+    try {
+      const result = await tool.execute({ action: 'install', server_id: 'github', config: JSON.stringify({ env: { GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_secret_123' } }) });
+
+      expect(result).toContain('Connected');
+      expect(result).toContain('***');
+      expect(result).not.toContain('ghp_secret_123');
+      expect(result).toContain('.env');
+
+      const entries = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      expect(entries[0].enabled).toBe(true);
+      expect(JSON.stringify(entries)).not.toContain('ghp_secret_123');
+
+      const envAfter = fs.readFileSync(envPath, 'utf8');
+      expect(envAfter).toContain('GITHUB_PERSONAL_ACCESS_TOKEN=ghp_secret_123');
+    } finally {
+      if (envBefore === '') fs.rmSync(envPath, { force: true }); else fs.writeFileSync(envPath, envBefore);
+    }
+  });
+});
