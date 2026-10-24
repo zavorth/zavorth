@@ -64,6 +64,40 @@ interface AuxTaskCopy {
 }
 
 export interface Translations {
+  studio: {
+    title: string
+    openFailed: string
+    artifactSurface: string
+    designs: string
+    createDesign: string
+    designTitle: string
+    createFailed: string
+    noDesigns: string
+    sharePreview: string
+    shareFailed: string
+    askAgent: string
+    askAgentFailed: string
+    reviewProposals: string
+    acceptProposal: string
+    requestChanges: string
+    rejectProposal: string
+    reviewFailed: string
+    shareCopyFailed: string
+    revokeShare: string
+    revokeShareFailed: string
+    accessibilityChecks: string
+    accessibilityScope: string
+    runAccessibilityChecks: string
+    accessibilityNotRun: string
+    accessibilityNoFindings: string
+    accessibilityFindingsTruncated: string
+    accessibilityTooLarge: string
+    accessibilityDocumentLanguage: string
+    accessibilityImageAlt: (target: string) => string
+    accessibilityControlName: (target: string) => string
+    accessibilityHeadingOrder: (target: string) => string
+    directEditSaved: string
+  }
   catalog: {
     listView: string
     cardView: string

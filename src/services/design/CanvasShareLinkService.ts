@@ -108,7 +108,7 @@ export class CanvasShareLinkService {
     const link = this.links.get(cleanToken);
     if (!link) return null;
 
-    if (link.revoked || Date.now() > Date.parse(link.expiresAt)) {
+    if (link.revoked || isExpired(link.expiresAt, Date.now())) {
       return null;
     }
 
@@ -130,7 +130,7 @@ export class CanvasShareLinkService {
       return { allowed: false, reason: 'Share token has been revoked.' };
     }
 
-    if (Date.now() > Date.parse(link.expiresAt)) {
+    if (isExpired(link.expiresAt, Date.now())) {
       return { allowed: false, reason: 'Share token has expired.' };
     }
 
@@ -188,11 +188,15 @@ export class CanvasShareLinkService {
 
     try {
       const data = fs.readFileSync(this.storageFile, 'utf8');
-      const records = JSON.parse(data) as CanvasShareLink[];
+      const records = JSON.parse(data) as Array<CanvasShareLink | (Omit<CanvasShareLink, 'expiresAt'> & { expiresAt: null })>;
       if (Array.isArray(records)) {
         for (const item of records) {
           if (item?.token) {
-            this.links.set(item.token, item);
+            // Legacy non-expiring links fail closed when loaded under the restored TTL policy.
+            const normalized: CanvasShareLink = item.expiresAt === null
+              ? { ...item, expiresAt: new Date(0).toISOString(), revoked: true }
+              : item;
+            this.links.set(normalized.token, normalized);
           }
         }
       }
@@ -216,6 +220,11 @@ export class CanvasShareLinkService {
       logger.warn('[CanvasShareLinkService] Failed to persist share links to disk', err);
     }
   }
+}
+
+function isExpired(expiresAt: string, now: number): boolean {
+  const expiration = Date.parse(expiresAt);
+  return !Number.isFinite(expiration) || now > expiration;
 }
 
 let defaultShareLinkService: CanvasShareLinkService | null = null;

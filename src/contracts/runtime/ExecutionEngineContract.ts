@@ -177,6 +177,7 @@ export type CanvasEgressEvent = {
 
 export type CanvasSessionSnapshot = {
   sessionId: string;
+  metadata?: Record<string, unknown>;
   engineId: ExecutionEngineId;
   designMode?: 'draft' | 'review' | 'publish';
   sandboxRunId: string | null;

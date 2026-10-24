@@ -135,5 +135,33 @@ describe('CanvasShareLinkService (Wave 7 - P12 Secure Share Links)', () => {
     expect(retrieved).toBeDefined();
     expect(retrieved?.token).toBe(link.token);
     expect(retrieved?.permission).toBe('view');
+    expect(Date.parse(retrieved?.expiresAt ?? '')).toBeGreaterThan(Date.now());
+  });
+
+  it('fails closed for legacy permanent links loaded from disk', async () => {
+    const { sessionService } = createTestContext(tempDir);
+    const storageDir = path.join(tempDir, 'share-links');
+    fs.mkdirSync(storageDir, { recursive: true });
+    fs.writeFileSync(path.join(storageDir, 'share-links.json'), JSON.stringify([{
+      token: 'zvsh_legacy',
+      sessionId: 'canvas:legacy',
+      attemptId: 'attempt:legacy',
+      permission: 'view',
+      shareableUrl: 'http://127.0.0.1/share/zvsh_legacy',
+      createdBy: 'user',
+      createdAt: new Date().toISOString(),
+      expiresAt: null,
+      revoked: false,
+      accessCount: 0,
+    }]));
+
+    const service = new CanvasShareLinkService({
+      sessionService,
+      storageDir,
+      enablePersistence: true,
+    });
+
+    expect(service.getShareLink('zvsh_legacy')).toBeNull();
+    expect(service.validateAccess('zvsh_legacy').allowed).toBe(false);
   });
 });

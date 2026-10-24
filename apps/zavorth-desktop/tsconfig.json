@@ -33,6 +33,7 @@
       "@/presentation": ["./src/presentation/index.ts"],
       "@/zavorth": ["./src/zavorth.ts"],
       "@zavorth/plugin-sdk": ["./src/sdk/index.ts"],
+      "@zavorth/studio": ["../../src/domain/studio/index.ts"],
       "@zavorth/shared/ansi": ["../shared/src/ansi.ts"],
       "@zavorth/shared/billing": ["../shared/src/billing-types.ts"],
       "@zavorth/shared/color": ["../shared/src/color.ts"],

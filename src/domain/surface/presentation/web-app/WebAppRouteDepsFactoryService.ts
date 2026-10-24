@@ -37,6 +37,7 @@ import type { WebAppRuntimeContextBridge } from './WebAppRuntimeContextBridge.js
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import { createInternalSurfaceCommandApi } from '../../../../api/internal/InternalSurfaceApiCompat.js';
 import type { SharedSurfaceCommandService } from '../../../../services/SharedSurfaceCommandService.js';
+import { getCanvasStudioRuntimeService } from '../../../../services/studio/CanvasStudioRuntimeService.js';
 
 type SharedSurfaceCommandServiceLike = Pick<SharedSurfaceCommandService, 'maybeHandle'>;
 import type { WebAppOperationsState, WebAppRuntimeServiceState } from './WebAppServiceState.js';
@@ -482,6 +483,17 @@ export class WebAppRouteDepsFactoryService {
         toolRunId: string;
         path?: string | null;
       }) => this.options.gatewayControl.readGatewayArtifactDiff(input, this.buildRuntimeRouteDeps()),
+      studioList: async (userId) => getCanvasStudioRuntimeService().list(userId),
+      studioCreate: async (userId, title) => getCanvasStudioRuntimeService().create(userId, title),
+      studioOpen: async (userId, input) => getCanvasStudioRuntimeService().open(userId, input),
+      studioResolveContext: async (userId, target) => getCanvasStudioRuntimeService().resolveContext(userId, target),
+      studioPrepareAgentContext: async (userId, target) => getCanvasStudioRuntimeService().prepareAgentContext(userId, target),
+      studioProposalList: async (userId, itemId) => getCanvasStudioRuntimeService().listProposals(userId, itemId),
+      studioCreateProposal: async (userId, input) => getCanvasStudioRuntimeService().createProposal(userId, input),
+      studioReviewProposal: async (userId, proposalId) => getCanvasStudioRuntimeService().reviewProposal(userId, proposalId),
+      studioDecideProposal: async (userId, decision) => getCanvasStudioRuntimeService().decideProposal(userId, decision),
+      studioCreateShare: async (userId, request) => getCanvasStudioRuntimeService().createShare(userId, request),
+      studioRevokeShare: async (userId, shareId) => getCanvasStudioRuntimeService().revokeShare(userId, shareId),
       previewMemoryRecall: async (input: {
         sessionId: string;
         query?: string | null;

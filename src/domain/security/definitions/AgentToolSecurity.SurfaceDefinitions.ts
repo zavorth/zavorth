@@ -407,6 +407,17 @@ export const SURFACE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinitio
     description: 'Generates revocable read-only preview share links with cryptographic signatures for canvas artifacts.',
   },
   {
+    toolName: 'zavorth_studio_propose',
+    surface: 'native-tool',
+    capabilities: ['local-observation', 'untrusted-input'],
+    defaultRisk: 'review',
+    requiresConfirmation: false,
+    canExfiltrateData: false,
+    canExecuteCode: false,
+    canMutateHost: false,
+    description: 'Creates a one-time-capability-bound proposal for review in Zavorth Studio; never applies its changes.',
+  },
+  {
     toolName: 'zavorth_design_preview',
     surface: 'native-tool',
     capabilities: ['local-observation', 'network', 'audit'],

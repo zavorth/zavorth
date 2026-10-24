@@ -211,6 +211,7 @@ export default defineConfig(({ command }) => ({
     alias: {
       '@/debug/dev-only': debugEntry(command, process.env as Record<string, string>),
       '@': path.resolve(import.meta.dirname, './src'),
+      '@zavorth/studio': path.resolve(import.meta.dirname, '../../src/domain/studio/index.ts'),
       '@zavorth/plugin-sdk': path.resolve(import.meta.dirname, './src/sdk/index.ts'),
       '@zavorth/shared/billing': path.resolve(import.meta.dirname, '../shared/src/billing-types.ts'),
       '@zavorth/shared/color': path.resolve(import.meta.dirname, '../shared/src/color.ts'),

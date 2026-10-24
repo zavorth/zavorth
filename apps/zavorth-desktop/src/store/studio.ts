@@ -13,6 +13,7 @@ const STUDIO_DESIGN_MODE_KEY = 'zavorth.studio.design_mode'
 export type StudioViewportDevice = 'iphone-17-pro' | 'ipad-air' | 'desktop'
 export type StudioDesignMode = 'draft' | 'review' | 'publish'
 export type StudioTab = 'preview' | 'variants' | 'inspector' | 'review'
+export type StudioView = 'home' | 'canvas'
 
 export const $studioOpen = persistentAtom(STUDIO_OPEN_KEY, false, Codecs.bool)
 
@@ -35,8 +36,10 @@ export const $studioDesignMode = persistentAtom<StudioDesignMode>(
 )
 
 export const $studioActiveTab = atom<StudioTab>('preview')
+// View choice is presentation state, scoped to this renderer window.
+export const $studioView = atom<StudioView>('home')
 export const $studioActiveSessionId = atom<string | null>(null)
-export const $studioActiveAttemptId = atom<string | null>(null)
+export const $studioLoadedDocument = atom<{ itemId: string; revisionId: string; html: string } | null>(null)
 export const $studioScale = atom<number>(100)
 
 export function openStudio(sessionId?: string | null): void {
@@ -44,6 +47,7 @@ export function openStudio(sessionId?: string | null): void {
     $studioActiveSessionId.set(sessionId)
   }
   $studioOpen.set(true)
+  $studioView.set('home')
   openPreview({
     kind: 'studio',
     label: 'Zavorth Studio',

@@ -208,6 +208,70 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (method.startsWith('studio.')) {
+      const userId = input.deps.getUserId();
+      let payload: unknown;
+      switch (method) {
+        case 'studio.list':
+          if (!input.deps.studioList) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioList(userId);
+          break;
+        case 'studio.create':
+          if (!input.deps.studioCreate) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioCreate(userId, String(params.title || ''));
+          break;
+        case 'studio.open':
+          if (!input.deps.studioOpen) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioOpen(userId, {
+            itemId: String(params.itemId || ''),
+            ...(typeof params.spaceId === 'string' ? { spaceId: params.spaceId } : {}),
+            ...(typeof params.revisionId === 'string' ? { revisionId: params.revisionId } : {}),
+          });
+          break;
+        case 'studio.context.resolve':
+          if (!input.deps.studioResolveContext) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioResolveContext(userId, params.target);
+          break;
+        case 'studio.agent.context':
+          if (!input.deps.studioPrepareAgentContext) throw new Error('Studio agent context is unavailable on this gateway.');
+          payload = await input.deps.studioPrepareAgentContext(userId, params.target);
+          break;
+        case 'studio.proposal.list':
+          if (!input.deps.studioProposalList) throw new Error('Studio proposal review is unavailable on this gateway.');
+          payload = await input.deps.studioProposalList(userId, String(params.itemId || ''));
+          break;
+        case 'studio.proposal.create':
+          if (!input.deps.studioCreateProposal) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioCreateProposal(userId, {
+            target: params.target,
+            summary: String(params.summary || ''),
+            operations: Array.isArray(params.operations) ? params.operations : [],
+          });
+          break;
+        case 'studio.proposal.review':
+          if (!input.deps.studioReviewProposal) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioReviewProposal(userId, String(params.proposalId || ''));
+          break;
+        case 'studio.proposal.decide':
+          if (!input.deps.studioDecideProposal) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioDecideProposal(userId, params);
+          break;
+        case 'studio.share.create':
+          if (!input.deps.studioCreateShare) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioCreateShare(userId, params);
+          break;
+        case 'studio.share.revoke':
+          if (!input.deps.studioRevokeShare) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioRevokeShare(userId, String(params.shareId || ''));
+          break;
+        default:
+          input.sendError(requestId, 'method_not_found', `Unknown Studio method "${method}".`);
+          return;
+      }
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
     if (method === 'memory.recall.preview') {
       const payload = await input.deps.previewMemoryRecall({
         sessionId: targetSessionId,

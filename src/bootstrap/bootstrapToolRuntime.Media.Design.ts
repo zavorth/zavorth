@@ -8,6 +8,7 @@ import { DesignCritiqueTool } from '../tools/DesignCritiqueTool.js';
 import { DesignShareTool } from '../tools/DesignShareTool.js';
 import { DesignPreviewTool } from '../tools/DesignPreviewTool.js';
 import { DesignTokenTool } from '../tools/DesignTokenTool.js';
+import { StudioProposalTool } from '../domain/ecosystem/tools/StudioProposalTool.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 
 export function registerDesignTools(toolRegistry: ToolRegistry): void {
@@ -32,4 +33,5 @@ export function registerDesignTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new DesignShareTool());
   toolRegistry.register(new DesignPreviewTool());
   toolRegistry.register(new DesignTokenTool());
+  toolRegistry.register(new StudioProposalTool());
 }
