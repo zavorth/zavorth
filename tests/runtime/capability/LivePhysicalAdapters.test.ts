@@ -147,7 +147,10 @@ describe('Physical External Connections & Live Adapters (F16.2)', () => {
         chatId: '5511999999999@s.whatsapp.net',
         text: 'Test message dispatch',
       });
-      expect(sendResult.ok).toBe(true);
+      // Fail-honest adapter: without a paired live session it refuses
+      // stand-by delivery instead of pretending the message was sent.
+      expect(sendResult.ok).toBe(false);
+      expect(sendResult.error).toContain('not connected');
 
       await adapter.shutdown();
       expect(adapter.getStatus()).toBe('disconnected');
