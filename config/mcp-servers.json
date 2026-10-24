@@ -45,5 +45,92 @@
       "PATH"
     ],
     "capability": "browser"
+  },
+  {
+    "id": "github",
+    "enabled": false,
+    "transport": "stdio",
+    "command": "${npxCommand}",
+    "args": [
+      "-y",
+      "@modelcontextprotocol/server-github"
+    ],
+    "env": {
+      "GITHUB_PERSONAL_ACCESS_TOKEN": ""
+    },
+    "allowedEnv": [
+      "PATH",
+      "GITHUB_PERSONAL_ACCESS_TOKEN"
+    ],
+    "capability": "github"
+  },
+  {
+    "id": "slack",
+    "enabled": false,
+    "transport": "stdio",
+    "command": "${npxCommand}",
+    "args": [
+      "-y",
+      "@modelcontextprotocol/server-slack"
+    ],
+    "env": {
+      "SLACK_BOT_TOKEN": "",
+      "SLACK_TEAM_ID": ""
+    },
+    "allowedEnv": [
+      "PATH",
+      "SLACK_BOT_TOKEN",
+      "SLACK_TEAM_ID"
+    ],
+    "capability": "slack"
+  },
+  {
+    "id": "gdrive",
+    "enabled": false,
+    "transport": "stdio",
+    "command": "${npxCommand}",
+    "args": [
+      "-y",
+      "@modelcontextprotocol/server-gdrive"
+    ],
+    "env": {},
+    "allowedEnv": [
+      "PATH"
+    ],
+    "capability": "gdrive"
+  },
+  {
+    "id": "stripe",
+    "enabled": false,
+    "transport": "stdio",
+    "command": "${npxCommand}",
+    "args": [
+      "-y",
+      "@stripe/mcp",
+      "--tools-all"
+    ],
+    "env": {
+      "STRIPE_SECRET_KEY": ""
+    },
+    "allowedEnv": [
+      "PATH",
+      "STRIPE_SECRET_KEY"
+    ],
+    "capability": "stripe"
+  },
+  {
+    "id": "gmail",
+    "enabled": false,
+    "transport": "stdio",
+    "command": "${npxCommand}",
+    "args": [
+      "-y",
+      "@gongrzhe/server-gmail-autoauth-mcp"
+    ],
+    "env": {},
+    "allowedEnv": [
+      "PATH"
+    ],
+    "capability": "gmail"
   }
 ]

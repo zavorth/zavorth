@@ -12,6 +12,15 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 import { McpManifestLoader } from '../mcp/McpManifest.js';
+import { McpManifestWriterService } from '../mcp/McpManifestWriterService.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+
+/** Structural control surface - satisfied by McpRuntimeService. */
+type McpRuntimeControl = {
+  reloadServer(serverId: string): Promise<{ ok: boolean; toolCount: number; toolNames: string[]; error: string | null }>;
+  healthProbe(serverId: string): Promise<unknown>;
+};
 
 const OPERATOR_CATALOG_ENTRY_SCHEMA = z
   .object({
@@ -89,18 +98,24 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
   private readonly registryDir: string;
   private readonly operatorCatalogPath: string;
   private readonly manifestLoader: Pick<McpManifestLoader, 'load'>;
+  private readonly manifestWriter: Pick<McpManifestWriterService, 'writeEntry' | 'disableEntry'>;
+  private readonly runtime: McpRuntimeControl | null;
   private installedServers: Map<string, { id: string; config: Record<string, unknown>; installed_at: string; version: string }> = new Map();
 
   constructor(options?: {
     registryDir?: string;
     operatorCatalogPath?: string;
     manifestLoader?: Pick<McpManifestLoader, 'load'>;
+    manifestWriter?: Pick<McpManifestWriterService, 'writeEntry' | 'disableEntry'>;
+    runtime?: McpRuntimeControl | null;
   }) {
     super();
     this.registryDir = options?.registryDir || path.join(process.cwd(), 'data', 'runtime', 'mcp-marketplace');
     this.operatorCatalogPath = options?.operatorCatalogPath
       || path.join(process.cwd(), 'config', 'mcp-catalog.json');
     this.manifestLoader = options?.manifestLoader ?? new McpManifestLoader();
+    this.manifestWriter = options?.manifestWriter ?? new McpManifestWriterService();
+    this.runtime = options?.runtime ?? null;
     this.ensureDir();
     this.loadInstalled();
   }
@@ -224,8 +239,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       case 'search': return this.search(args);
       case 'list': return this.listServers(args);
       case 'info': return this.getServerInfo(args);
-      case 'install': return this.installServer(args);
-      case 'uninstall': return this.uninstallServer(args);
+      case 'install': return this.installServer(args);      case 'uninstall': return this.uninstallServer(args);
       case 'installed': return this.listInstalled();
       case 'categories': return this.listCategories();
       case 'check_updates': return this.checkUpdates();
@@ -321,7 +335,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     ].join('\n');
   }
 
-  private installServer(args: Record<string, unknown>): string {
+  private async installServer(args: Record<string, unknown>): Promise<string> {
     const serverId = String(args.server_id || '');
     if (!serverId) return 'Error: "server_id" is required.';
 
@@ -350,13 +364,54 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     });
     this.saveInstalled();
 
-    return [
-      `MCP server "${server.name}" install recorded (source: ${server.source}).`,
-      `  ID: ${serverId}`,
-      `  Config: ${JSON.stringify(config)}`,
-      '',
-      'To activate, add the server to config/mcp-servers.json and reload the runtime.',
-    ].join('\n');
+    // Last mile: write the live manifest entry and connect without restart.
+    // The entry merges the catalog template with the caller-provided config.
+    const lines: string[] = [];
+    const alreadyConfigured = server.source === 'configured';
+    if (!alreadyConfigured) {
+      const candidate = {
+        id: serverId,
+        enabled: true,
+        ...(server.config_template ?? {}),
+        ...config,
+        ...(server.capabilities.length > 0 && !config.capability ? { capability: server.capabilities[0] } : {}),
+      };
+      const written = this.manifestWriter.writeEntry(candidate);
+      if (!written.ok) {
+        lines.push(`MCP server "${server.name}" install recorded, but the manifest write FAILED: ${written.error}`);
+        lines.push('  The install record exists; fix the manifest entry manually or retry with a valid config.');
+        return lines.join('\n');
+      }
+      lines.push(`MCP server "${server.name}" install recorded and manifest ${written.mode} (${written.manifestPath}).`);
+    } else {
+      lines.push(`MCP server "${server.name}" is already in the live manifest; install record confirmed.`);
+    }
+
+    const runtime = this.resolveRuntime();
+    if (!runtime) {
+      lines.push('  Runtime not available in this process: the server connects on the next runtime start.');
+      lines.push(`  ID: ${serverId}`);
+      return lines.join('\n');
+    }
+
+    const reload = await runtime.reloadServer(serverId);
+    if (!reload.ok) {
+      lines.push(`  Connection: FAILED — ${reload.error}`);
+      lines.push(`  ID: ${serverId}`);
+      return lines.join('\n');
+    }
+    lines.push(`  Connected: ${reload.toolCount} tool(s) exposed: ${reload.toolNames.slice(0, 10).join(', ')}${reload.toolNames.length > 10 ? '…' : ''}`);
+
+    const probe = await runtime.healthProbe(serverId);
+    lines.push(`  Health: ${JSON.stringify(probe).slice(0, 200)}`);
+    return lines.join('\n');
+  }
+
+  private resolveRuntime(): McpRuntimeControl | null {
+    if (this.runtime) return this.runtime;
+    return ServiceRegistry.has(ServiceTokens.FoundationMcpRuntimeService)
+      ? ServiceRegistry.get(ServiceTokens.FoundationMcpRuntimeService)
+      : null;
   }
 
   private uninstallServer(args: Record<string, unknown>): string {
@@ -370,7 +425,13 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     this.installedServers.delete(serverId);
     this.saveInstalled();
 
-    return `MCP server "${serverId}" install record removed.`;
+    // Safe removal: disable the manifest entry in place (never delete).
+    const disabled = this.manifestWriter.disableEntry(serverId);
+    if (disabled.ok) {
+      void this.resolveRuntime()?.reloadServer(serverId).catch(() => undefined);
+      return `MCP server "${serverId}" install record removed and manifest entry disabled.`;
+    }
+    return `MCP server "${serverId}" install record removed. (${disabled.error})`;
   }
 
   private listInstalled(): string {

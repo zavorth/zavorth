@@ -1,0 +1,24 @@
+[
+  {
+    "sourceId": "github.open-issues",
+    "mcpServer": "github",
+    "collectTool": "list_issues",
+    "collectArgs": {},
+    "enabled": false,
+    "signalKind": "connector",
+    "riskClass": "low",
+    "maxItems": 10
+  },
+  {
+    "sourceId": "gdrive.recent-files",
+    "mcpServer": "gdrive",
+    "collectTool": "search",
+    "collectArgs": {
+      "query": ""
+    },
+    "enabled": false,
+    "signalKind": "connector",
+    "riskClass": "low",
+    "maxItems": 5
+  }
+]

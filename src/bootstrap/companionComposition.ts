@@ -8,6 +8,9 @@ import { CompanionBoardService } from '../domain/companion/application/services/
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
 import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
+import { McpVigilanceSourceAdapter } from '../infrastructure/companion/adapters/McpVigilanceSourceAdapter.js';
+import { McpVigilanceManifestLoader } from '../domain/companion/infrastructure/McpVigilanceManifest.js';
+import type { IVigilanceSource } from '../domain/companion/contracts/CompanionVigilanceContracts.js';
 import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/RuntimeLlmPortAdapter.js';
 import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
 import { ChannelBriefDeliveryAdapter } from '../infrastructure/companion/adapters/ChannelBriefDeliveryAdapter.js';
@@ -133,6 +136,51 @@ export function registerCompanionServices(): void {
   });
 }
 
+/**
+ * Registers declarative connector vigilance sources (F6) into the vigilance
+ * plane: every enabled entry in config/vigilance-sources.json becomes an
+ * IVigilanceSource backed by an MCP tool that already exists in the runtime.
+ * Fail-closed: a missing MCP runtime or an invalid manifest means NO sources
+ * (the cycle skips with an explicit warning) - never a partial silent state.
+ */
+export function attachCompanionVigilanceSources(vigilance: { registerSource(source: IVigilanceSource): void }): void {
+  const mcpRuntime = ServiceRegistry.has(ServiceTokens.FoundationMcpRuntimeService)
+    ? ServiceRegistry.get(ServiceTokens.FoundationMcpRuntimeService)
+    : null;
+  if (!mcpRuntime) {
+    logger.warn('[Companion] MCP runtime is not registered; connector vigilance sources are skipped.');
+    return;
+  }
+
+  let entries;
+  try {
+    entries = new McpVigilanceManifestLoader().loadEnabled();
+  } catch (error: unknown) {
+    logger.warn('[Companion] Vigilance source manifest missing or invalid; no connector sources registered.', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return;
+  }
+
+  let registered = 0;
+  for (const entry of entries) {
+    try {
+      vigilance.registerSource(new McpVigilanceSourceAdapter(entry, mcpRuntime));
+      registered += 1;
+    } catch (error: unknown) {
+      logger.warn('[Companion] Failed to register connector vigilance source.', {
+        sourceId: entry.sourceId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  logger.info('[Companion] Connector vigilance sources attached.', {
+    registered,
+    sources: entries.map((entry) => entry.sourceId),
+  });
+}
+
 export function attachCompanionToScheduler(): void {
   if (!ServiceRegistry.has(CompanionServiceTokens.CompanionVigilanceService)) {
     logger.warn('[Companion] CompanionVigilanceService is not registered; scheduler attachment skipped.');
@@ -145,6 +193,8 @@ export function attachCompanionToScheduler(): void {
 
   const vigilance = ServiceRegistry.get(CompanionServiceTokens.CompanionVigilanceService);
   const scheduler = ServiceRegistry.get(ServiceTokens.SchedulerEngine);
+
+  attachCompanionVigilanceSources(vigilance);
 
   scheduler.registerTickListener(() => {
     void vigilance.runVigilanceCycle().catch((error: unknown) => {
