@@ -1,3 +1,7 @@
+/**
+ * Test suite: Cron
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { matchRecurrence } from './cron'

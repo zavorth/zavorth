@@ -1,15 +1,7 @@
 /**
- * `$botChatSessionIds` is the store a surface must SUBSCRIBE to when it asks
- * `isBotChatSession`.
- *
- * The composer originally subscribed to `$sessionStates` while reading this
- * set. It looked fine because `$sessionStates` churns constantly — busy flags,
- * stream ticks — so the stale answer was overwritten within a frame or two.
- * The assertion that matters is the one that made that wrong: this set moves on
- * its own, with no `$sessionStates` write anywhere near it, so a subscriber to
- * the other store can miss the transition entirely.
+ * Test suite: BotChatScope
+ * Sovereign Zavorth Desktop Verification Contract
  */
-
 import { beforeEach, describe, expect, it } from 'vitest'
 
 const { $botChatSessionIds, $sessionStates, $sessionTiles, isBotChatSession, setSessionTileWorkspaceScope } =
@@ -19,8 +11,6 @@ const botScope = { workspaceMode: 'bots' as const, workspaceOwnerKey: 'bot:alpha
 
 beforeEach(() => {
   $botChatSessionIds.set(new Set())
-  // isBotChatSession takes a LIVE session id and files the answer under the
-  // stored one, so a binding has to exist for the lookup to resolve at all.
   $sessionTiles.set([{ runtimeId: 'runtime-1', storedSessionId: 'stored-1' } as never])
 })
 
@@ -37,7 +27,6 @@ describe('the bot-chat set moves independently of session state', () => {
     }
 
     expect(seen).toEqual([1])
-    // The store a stale subscriber would have been waiting on never moved.
     expect($sessionStates.get()).toBe(statesBefore)
   })
 
@@ -59,8 +48,6 @@ describe('the bot-chat set moves independently of session state', () => {
   })
 
   it('resolves a marked chat only once the binding that names it exists', () => {
-    // The reason a subscriber cannot watch the scope set alone: with the set
-    // already marked, the answer still flips when the BINDING arrives.
     $sessionTiles.set([])
     setSessionTileWorkspaceScope('stored-1', botScope)
 

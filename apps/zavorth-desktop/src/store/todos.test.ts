@@ -1,3 +1,7 @@
+/**
+ * Test suite: Todos
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { TodoItem } from '@/lib/todos'
@@ -32,7 +36,7 @@ describe('setSessionTodos finished-list auto-clear', () => {
     expect($todosBySession.get().s1).toHaveLength(2)
   })
 
-  it('drops the list shortly after every item completes', () => {
+  it('discards the list shortly after every item completes', () => {
     setSessionTodos('s1', [todo('a', 'completed'), todo('b', 'cancelled')])
 
     expect($todosBySession.get().s1).toHaveLength(2)
@@ -46,7 +50,6 @@ describe('setSessionTodos finished-list auto-clear', () => {
     setSessionTodos('s1', [todo('a', 'completed')])
     vi.advanceTimersByTime(2_000)
 
-    // The next turn starts a fresh plan before the linger expires.
     setSessionTodos('s1', [todo('a', 'completed'), todo('b', 'pending')])
     vi.advanceTimersByTime(60_000)
 
@@ -64,7 +67,7 @@ describe('clearActiveSessionTodos (turn-end cleanup)', () => {
     vi.useRealTimers()
   })
 
-  it('drops a still-active list when the turn has ended', () => {
+  it('discards a still-active list when the turn has ended', () => {
     setSessionTodos('s1', [todo('a', 'completed'), todo('b', 'in_progress')])
 
     clearActiveSessionTodos('s1')
@@ -82,7 +85,7 @@ describe('clearActiveSessionTodos (turn-end cleanup)', () => {
     expect($todosBySession.get().s1).toBeUndefined()
   })
 
-  it('is a no-op when the session has no todos', () => {
+  it('maintains unchanged state when the session has no todos', () => {
     clearActiveSessionTodos('s1')
 
     expect($todosBySession.get().s1).toBeUndefined()
@@ -95,13 +98,13 @@ describe('todosForHydration (stale-active guard on restore)', () => {
     expect(todosForHydration([todo('a', 'pending')])).toBeNull()
   })
 
-  it('restores a finished list so its linger shows the final checkmarks', () => {
+  it('restores a finished list so its linger displays the final checkmarks', () => {
     const finished = [todo('a', 'completed'), todo('b', 'cancelled')]
 
     expect(todosForHydration(finished)).toEqual(finished)
   })
 
-  it('returns null when there is nothing stored', () => {
+  it('resolves null when there is nothing stored', () => {
     expect(todosForHydration(null)).toBeNull()
   })
 })

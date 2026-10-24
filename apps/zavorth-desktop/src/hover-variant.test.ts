@@ -1,4 +1,7 @@
-// @vitest-environment node
+/**
+ * Test suite: HoverVariant
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 

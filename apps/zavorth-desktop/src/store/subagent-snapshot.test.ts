@@ -1,9 +1,13 @@
+/**
+ * Test suite: SubagentSnapshot
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, expect, it } from 'vitest'
 
 import { $subagentsBySession, reconcileSubagentSnapshot, upsertSubagent } from './subagents'
 
 afterEach(() => $subagentsBySession.set({}))
-it('hydrates last tool activity without claiming it is active and preserves stream history on refresh', () => {
+it('hydrates last tool activity without claiming it is active and retains stream history on refresh', () => {
   const child = {
     subagent_id: 'worker',
     goal: 'Actual worker',

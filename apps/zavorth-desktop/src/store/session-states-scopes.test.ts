@@ -1,3 +1,7 @@
+/**
+ * Test suite: SessionStatesScopes
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createClientSessionState } from '@/lib/chat-runtime'
@@ -12,13 +16,6 @@ import {
   recordSessionEventScope
 } from '@/store/session-states'
 
-/**
- * The (connectionId, profile) half of the gateway keep-set. Working/attention
- * ids are profile-blind, and every registered source exposes a 'default'
- * profile — so registry-sourced live work must surface as composite
- * backendScopeKey scopes, while untagged local/primary events contribute
- * nothing (their liveness keeps flowing through bare profile names).
- */
 
 const state = (patch: Partial<ReturnType<typeof createClientSessionState>> = {}) => ({
   ...createClientSessionState('stored-1'),
@@ -45,7 +42,7 @@ describe('liveSessionScopes', () => {
     expect(liveSessionScopes()).toEqual(new Set(['conn:local::default']))
   })
 
-  it('includes needs-input sessions and drops settled ones', () => {
+  it('includes needs-input sessions and discards settled ones', () => {
     recordSessionEventScope({ connectionId: 'homelab', profile: 'default', session_id: 'rt-1' })
     publishSessionState('rt-1', state({ busy: false, needsInput: true }))
 
@@ -56,7 +53,7 @@ describe('liveSessionScopes', () => {
     expect(liveSessionScopes()).toEqual(new Set())
   })
 
-  it('ignores untagged (local/primary) events — no connectionId, no scope', () => {
+  it('disregards untagged (local/primary) events — no connectionId, no scope', () => {
     recordSessionEventScope({ profile: 'default', session_id: 'rt-1' })
     publishSessionState('rt-1', state({ busy: true }))
 
@@ -115,8 +112,6 @@ describe('openTileGatewayScopes', () => {
   })
 
   it('keys the keep-set on route.profile, not a remapped targetProfile', () => {
-    // openGatewayForAgent dials (connectionId, profile). targetProfile only
-    // rewrites RPC params — using it here would miss the live socket.
     $sessionTiles.set([
       {
         ownerRoute: {
@@ -131,7 +126,7 @@ describe('openTileGatewayScopes', () => {
     expect(openTileGatewayScopes()).toEqual(new Set(['conn:barry::oxcoder']))
   })
 
-  it('ignores tiles without an owner route', () => {
+  it('disregards tiles without an owner route', () => {
     $sessionTiles.set([{ storedSessionId: 'plain' }])
 
     expect(openTileGatewayScopes()).toEqual(new Set())

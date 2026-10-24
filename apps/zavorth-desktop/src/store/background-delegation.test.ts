@@ -1,3 +1,7 @@
+/**
+ * Test suite: BackgroundDelegation
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, expect, it } from 'vitest'
 
 import { sessionBackgroundResume } from './background-delegation'

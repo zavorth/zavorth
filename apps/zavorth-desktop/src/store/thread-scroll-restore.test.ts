@@ -1,3 +1,7 @@
+/**
+ * Test suite: ThreadScrollRestore
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -17,7 +21,6 @@ describe('shouldReapplyFrozenThreadScrollOffset', () => {
     expect(threadScrollTranscriptHeight(previous)).toBe(threadScrollTranscriptHeight(next))
     expect(shouldReapplyFrozenThreadScrollOffset(OFFSET, true, previous, next)).toBe(false)
 
-    // Blind re-apply (the v0.21.1 post-settle RO) would rewrite scrollTop.
     expect(threadScrollTargetTop(OFFSET, previous)).not.toBe(threadScrollTargetTop(OFFSET, next))
   })
 

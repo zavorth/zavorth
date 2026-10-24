@@ -1,3 +1,7 @@
+/**
+ * Test suite: SessionRemoval
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { $sessionResumeRequest, requestSessionResume } from './session'
@@ -38,7 +42,7 @@ describe('isSessionRemovalPending', () => {
     expect(isSessionRemovalPending('rolled-back')).toBe(false)
   })
 
-  it('ignores blank ids rather than treating them as pending', () => {
+  it('disregards blank ids rather than treating them as pending', () => {
     expect(isSessionRemovalPending('')).toBe(false)
     expect(isSessionRemovalPending('   ')).toBe(false)
     expect(isSessionRemovalPending(null)).toBe(false)
@@ -52,7 +56,7 @@ describe('requestSessionResume refuses a doomed session', () => {
     expect($sessionResumeRequest.get()?.sessionId).toBe('live-1')
   })
 
-  it('drops the request once the id is tombstoned', () => {
+  it('discards the request once the id is tombstoned', () => {
     tombstoneSessions(['deleted-1'])
 
     requestSessionResume('deleted-1')
@@ -60,7 +64,7 @@ describe('requestSessionResume refuses a doomed session', () => {
     expect($sessionResumeRequest.get()).toBeNull()
   })
 
-  it('drops the request while the delete RPC is still in flight', () => {
+  it('discards the request while the delete RPC is still in flight', () => {
     beginSessionMutation(['deleting-1'])
 
     requestSessionResume('deleting-1')

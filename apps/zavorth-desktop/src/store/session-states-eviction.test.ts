@@ -1,16 +1,13 @@
+/**
+ * Test suite: SessionStatesEviction
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { createClientSessionState } from '@/lib/chat-runtime'
 import { $activeSessionId, $selectedStoredSessionId, $sessions, $unreadFinishedSessionIds } from '@/store/session'
 import { $sessionStates, $sessionTiles, closeSessionTile, publishSessionState } from '@/store/session-states'
 
-/**
- * The closed-tile leak: gateway events keep publishing for sessions whose
- * surface is gone, and every parked transcript taxes every later publish (map
- * spread + the status projections run per entry per message delta). A settled
- * state nothing references must release its transcript; lightweight status
- * stays so sidebar projections remain available.
- */
 
 const state = (storedId: string, patch: Partial<ReturnType<typeof createClientSessionState>> = {}) => ({
   ...createClientSessionState(storedId),
@@ -36,7 +33,6 @@ describe('publish-time eviction', () => {
 
     expect($sessionStates.get()['rt-1']?.messages).toEqual([])
     expect($sessionStates.get()['rt-1']).toMatchObject({ storedSessionId: 'stored-1', busy: false })
-    // The settle transition still fired: the sidebar's unread marker landed.
     expect($unreadFinishedSessionIds.get()).toContain('stored-1')
   })
 
@@ -60,8 +56,6 @@ describe('publish-time eviction', () => {
     publishSessionState('rt-1', state('stored-1', { busy: false }))
     expect($sessionStates.get()['rt-1']).toBeDefined()
 
-    // Mid-resume a tile holds only the stored id (runtime binding not patched
-    // in yet) — that reference must count too.
     $sessionTiles.set([{ storedSessionId: 'stored-2' }])
     publishSessionState('rt-2', state('stored-2', { busy: true }))
     publishSessionState('rt-2', state('stored-2', { busy: false }))
@@ -84,7 +78,7 @@ describe('publish-time eviction', () => {
 })
 
 describe('closeSessionTile eviction', () => {
-  it("drops a settled session's state on close — no later publish may come", () => {
+  it("discards a settled session's state on close — no later publish may come", () => {
     $sessionTiles.set([{ runtimeId: 'rt-1', storedSessionId: 'stored-1' }])
     publishSessionState('rt-1', state('stored-1', { busy: false }))
 
@@ -101,7 +95,6 @@ describe('closeSessionTile eviction', () => {
 
     expect($sessionStates.get()['rt-1']).toBeDefined()
 
-    // ... and its settle publish releases only the heavy transcript.
     publishSessionState('rt-1', state('stored-1', { busy: false }))
     expect($sessionStates.get()['rt-1']?.messages).toEqual([])
     expect($sessionStates.get()['rt-1']).toMatchObject({ storedSessionId: 'stored-1', busy: false })

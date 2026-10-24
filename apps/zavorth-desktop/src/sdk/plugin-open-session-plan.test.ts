@@ -1,3 +1,7 @@
+/**
+ * Test suite: PluginOpenSessionPlan
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { planPluginOpenSession } from './plugin-open-session-plan'
@@ -37,12 +41,10 @@ describe('planPluginOpenSession', () => {
 
     expect(plan.switchWorkspace).toBeNull()
     expect(plan.dialWithoutSwitching).toBeNull()
-    // Still restores the unified list: re-opening an already-live bot must not
-    // leave Sessions collapsed onto a profile whose forever-chat is hidden.
     expect(plan.showAllProfiles).toBe(true)
   })
 
-  it('treats keepAllProfilesScope:false as an explicit workspace switch', () => {
+  it('interprets keepAllProfilesScope:false as an explicit workspace switch', () => {
     const plan = planPluginOpenSession({
       activeProfile: 'default',
       keepAllProfilesScope: false,
@@ -55,7 +57,7 @@ describe('planPluginOpenSession', () => {
     expect(plan.requireActiveProfileForHydration).toBe(true)
   })
 
-  it('treats an empty profile as neither a dial nor a workspace switch', () => {
+  it('interprets an empty profile as neither a dial nor a workspace switch', () => {
     const plan = planPluginOpenSession({
       activeProfile: 'default',
       keepAllProfilesScope: true,

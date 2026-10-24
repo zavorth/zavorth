@@ -1,3 +1,7 @@
+/**
+ * Test suite: SessionWatchdog
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ClientSessionState } from '@/app/types'
@@ -14,8 +18,6 @@ import {
   SESSION_WATCHDOG_TIMEOUT_MS
 } from './session-states'
 
-// Read from the store rather than restated here: these assert what happens on
-// either side of the threshold, not what the threshold is.
 const WATCHDOG_MS = SESSION_WATCHDOG_TIMEOUT_MS
 
 function state(over: Partial<ClientSessionState> = {}): ClientSessionState {
@@ -219,14 +221,12 @@ describe('computed $workingSessionIds', () => {
   it('reflects busy sessions under the id their surfaces key on', () => {
     publishSessionState('rt1', state({ busy: true, storedSessionId: 's1' }))
     publishSessionState('rt2', state({ busy: false, storedSessionId: 's2' }))
-    // Not yet persisted, so the runtime id is the only id it has — and the one
-    // the row is keyed by until the backend hands a stored id back.
     publishSessionState('rt3', state({ busy: true, storedSessionId: null }))
 
     expect($workingSessionIds.get()).toEqual(['s1', 'rt3'])
   })
 
-  it('updates when session state changes', () => {
+  it('synchronizes when session state changes', () => {
     publishSessionState('rt1', state({ busy: true, storedSessionId: 's1' }))
     expect($workingSessionIds.get()).toEqual(['s1'])
 

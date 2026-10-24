@@ -1,3 +1,7 @@
+/**
+ * Test suite: ComposerSuggestions
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -46,7 +50,6 @@ describe('composer suggestion bus', () => {
     offerSuggestions('s4', 'p1', [suggestion('same', 'p1')])
     offerSuggestions('s4', 'p2', [suggestion('same', 'p2')])
 
-    // Different providers, same id — distinct keys, both allowed.
     expect(pillsFor('s4')).toEqual(['same', 'same'])
 
     offerSuggestions('s4', 'p1', [])
@@ -54,7 +57,6 @@ describe('composer suggestion bus', () => {
   })
 
   it('quiets a suggestion after it is repeatedly withdrawn uninvoked', () => {
-    // Three offer/withdraw cycles = three strikes.
     for (let i = 0; i < 3; i += 1) {
       offerSuggestions('s5', 'test', [suggestion('naggy')])
       offerSuggestions('s5', 'test', [])
@@ -85,8 +87,6 @@ describe('composer suggestion bus', () => {
     offerSuggestions('s7', 'test', [{ ...suggestion('linear'), tip: 'because you mentioned “linear”' }])
     offerSuggestions('s7', 'test', [{ ...suggestion('linear'), tip: 'because you pasted linear.app' }])
 
-    // Same key, new trigger — the strip must paint the new reason, not the
-    // first one it ever saw.
     expect(($composerSuggestionsBySession.get().s7 ?? []).map(s => s.tip)).toEqual(['because you pasted linear.app'])
 
     offerSuggestions('s7', 'test', [])
@@ -105,8 +105,6 @@ describe('composer suggestion bus', () => {
 
     await ($composerSuggestionsBySession.get().s8 ?? [])[0]!.invoke({ cancelled: () => false, sessionId: 's8' })
 
-    // A pinned first object means the pill runs work built for a draft the
-    // user has since changed.
     expect(calls).toEqual(['second'])
 
     offerSuggestions('s8', 'test', [])

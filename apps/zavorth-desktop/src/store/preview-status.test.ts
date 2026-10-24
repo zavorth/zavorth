@@ -1,3 +1,7 @@
+/**
+ * Test suite: PreviewStatus
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {

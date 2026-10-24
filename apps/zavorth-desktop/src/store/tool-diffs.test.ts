@@ -1,9 +1,13 @@
+/**
+ * Test suite: ToolDiffs
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { $toolInlineDiff, getToolDiff, recordToolDiff } from './tool-diffs'
 
 describe('tool-diffs per-tool subscriptions', () => {
-  it('returns a stable cached atom per toolCallId', () => {
+  it('resolves a stable cached atom per toolCallId', () => {
     expect($toolInlineDiff('a')).toBe($toolInlineDiff('a'))
     expect($toolInlineDiff('a')).not.toBe($toolInlineDiff('b'))
   })

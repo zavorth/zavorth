@@ -1,3 +1,7 @@
+/**
+ * Test suite: SessionSidebarFocus
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { group, split } from '@/components/pane-shell/tree/model'
