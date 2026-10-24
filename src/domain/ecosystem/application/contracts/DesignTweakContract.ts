@@ -1,0 +1,240 @@
+/**
+ * Design tweaks — the token panel, deterministic end to end.
+ *
+ * A tweak is a token the operator adjusts directly: drag a slider, the value
+ * changes, the surface re-renders. No model sits in this loop — every movement
+ * is a validated token patch, resolved and serialized by the token layer, in
+ * the same instant the operator sees it.
+ *
+ * The panel also carries the live contrast check: WCAG AA, computed from the
+ * two token values on every movement. Dragging a color that breaks the
+ * contrast against its background is named immediately — the operator reads
+ * the consequence while the hand is still on the slider, which is the whole
+ * point of judging as you work instead of judging afterwards.
+ *
+ * This module is dependency-free and deterministic, the same discipline as
+ * the token layer and the direct-edit engine.
+ */
+
+import {
+  ZAVORTH_DESIGN_TOKEN_CONTRACT_VERSION,
+  applyDesignTokenPatch,
+  resolveDesignTokenSet,
+  serializeDesignTokensAsCss,
+  type DesignTokenResolution,
+  type DesignTokenSet,
+  type DesignTypographyValue,
+  type ResolvedDesignToken,
+} from './DesignTokenContract.js';
+
+export const ZAVORTH_DESIGN_TWEAK_CONTRACT_VERSION = '2026-10-24.design-tweak-v1' as const;
+
+/** What the panel renders for one token. */
+export type DesignTweak = {
+  name: string;
+  kind: ResolvedDesignToken['kind'];
+  value: string | DesignTypographyValue;
+  /** Deterministic bounds for a numeric slider: what the panel offers. */
+  unit?: string;
+  min?: number;
+  max?: number;
+  step?: number;
+};
+
+const LENGTH_PATTERN = /^([\d.]+)(px|rem|em|%)$/;
+
+const UNIT_BOUNDS: Record<string, { max: number; step: number }> = {
+  px: { max: 128, step: 1 },
+  rem: { max: 8, step: 0.125 },
+  em: { max: 8, step: 0.125 },
+  '%': { max: 100, step: 1 },
+};
+
+/**
+ * Builds the tweaks of a resolved token set.
+ *
+ * Color, spacing, radius, shadow, typography and raw are all offered; only
+ * the pure lengths get numeric bounds, derived from the unit, so a slider
+ * cannot offer nonsense. The bounds are the panel's offering — the patch
+ * contract still validates every value the operator lands on.
+ */
+export function buildDesignTweaks(resolution: DesignTokenResolution): DesignTweak[] {
+  return resolution.tokens.map((token) => {
+    if (token.kind !== 'spacing' && token.kind !== 'radius') {
+      return { name: token.name, kind: token.kind, value: token.value };
+    }
+    const value = String(token.value);
+    const match = LENGTH_PATTERN.exec(value);
+    if (!match) {
+      return { name: token.name, kind: token.kind, value };
+    }
+    const amount = Number(match[1]);
+    const unit = match[2] ?? 'px';
+    const bounds = UNIT_BOUNDS[unit] ?? { max: 128, step: 1 };
+    if (!Number.isFinite(amount)) {
+      return { name: token.name, kind: token.kind, value };
+    }
+    return {
+      name: token.name,
+      kind: token.kind,
+      value,
+      unit,
+      min: 0,
+      max: bounds.max,
+      step: bounds.step,
+    };
+  });
+}
+
+export type DesignTweakResult =
+  | { ok: true; set: DesignTokenSet; css: string }
+  | { ok: false; issues: string[] };
+
+/**
+ * Applies one tweak: a token value, patched, resolved and serialized.
+ *
+ * This is what a slider movement calls — no model, no latency budget, no
+ * failure mode beyond the contract's own: the value either holds it or the
+ * offending token is named.
+ */
+export function applyDesignTweak(
+  set: DesignTokenSet,
+  input: { name: string; value: string | DesignTypographyValue },
+): DesignTweakResult {
+  const existing = set.tokens[input.name];
+  if (!existing) {
+    return {
+      ok: false,
+      issues: [
+        `The token "${input.name}" does not exist in this set: a tweak adjusts what exists, and authoring a new token is not a tweak.`,
+      ],
+    };
+  }
+  const kind = existing.kind === 'ref'
+    ? (resolveDesignTokenSet(set).tokens.find((token) => token.name === input.name)?.kind ?? 'raw')
+    : existing.kind;
+  const tokenValue = kind === 'typography'
+    ? { kind: 'typography' as const, value: input.value as DesignTypographyValue }
+    : { kind: kind as 'color' | 'spacing' | 'radius' | 'shadow' | 'raw', value: String(input.value) };
+
+  const patch = applyDesignTokenPatch(set, { [input.name]: tokenValue });
+  if (!patch.ok) {
+    return { ok: false, issues: patch.issues };
+  }
+  const resolution = resolveDesignTokenSet(patch.set);
+  if (!resolution.ok) {
+    return { ok: false, issues: resolution.issues };
+  }
+  return { ok: true, set: patch.set, css: serializeDesignTokensAsCss(resolution.tokens) };
+}
+
+const HEX_PATTERN = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const RGB_PATTERN = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+[\d.]+%?)?\s*\)$/i;
+
+type Rgb = { r: number; g: number; b: number };
+
+function parseColor(value: string): Rgb | null {
+  const text = value.trim();
+  if (HEX_PATTERN.test(text)) {
+    const digits = text.slice(1);
+    const expanded = digits.length === 3
+      ? digits.split('').map((digit) => digit + digit).join('')
+      : digits;
+    return {
+      r: Number.parseInt(expanded.slice(0, 2), 16),
+      g: Number.parseInt(expanded.slice(2, 4), 16),
+      b: Number.parseInt(expanded.slice(4, 6), 16),
+    };
+  }
+  const match = RGB_PATTERN.exec(text);
+  if (match) {
+    return { r: Number(match[1]), g: Number(match[2]), b: Number(match[3]) };
+  }
+  return null;
+}
+
+function relativeLuminance(channel: number): number {
+  const normalized = channel / 255;
+  return normalized <= 0.03928
+    ? normalized / 12.92
+    : Math.pow((normalized + 0.055) / 1.055, 2.4);
+}
+
+/**
+ * The WCAG contrast ratio of two colors.
+ *
+ * Pure math: the ratio a lighthouse reads, from 1 (invisible) to 21 (black on
+ * white). Colors the parser does not know yield `null` — unknown is never
+ * reported as passing.
+ */
+export function computeContrastRatio(foreground: string, background: string): number | null {
+  const front = parseColor(foreground);
+  const back = parseColor(background);
+  if (!front || !back) {
+    return null;
+  }
+  const frontLuminance
+    = 0.2126 * relativeLuminance(front.r)
+    + 0.7152 * relativeLuminance(front.g)
+    + 0.0722 * relativeLuminance(front.b);
+  const backLuminance
+    = 0.2126 * relativeLuminance(back.r)
+    + 0.7152 * relativeLuminance(back.g)
+    + 0.0722 * relativeLuminance(back.b);
+  const lighter = Math.max(frontLuminance, backLuminance);
+  const darker = Math.min(frontLuminance, backLuminance);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/** The WCAG AA thresholds the live check judges against. */
+export const CONTRAST_NORMAL_TEXT_MINIMUM = 4.5;
+export const CONTRAST_LARGE_TEXT_MINIMUM = 3.0;
+
+export type DesignContrastCheck = {
+  foreground: string;
+  background: string;
+  /** The ratio, or null when either color is not one the parser knows. */
+  ratio: number | null;
+  passesNormalText: boolean | null;
+  passesLargeText: boolean | null;
+};
+
+/**
+ * The live contrast check of the panel: one pair, judged on the spot.
+ *
+ * The thresholds are WCAG AA. A ratio that cannot be computed keeps the
+ * verdicts `null` — the panel says "not assessable", never "fine".
+ */
+export function auditDesignContrast(input: { foreground: string; background: string }): DesignContrastCheck {
+  const ratio = computeContrastRatio(input.foreground, input.background);
+  return {
+    foreground: input.foreground,
+    background: input.background,
+    ratio,
+    passesNormalText: ratio === null ? null : ratio >= CONTRAST_NORMAL_TEXT_MINIMUM,
+    passesLargeText: ratio === null ? null : ratio >= CONTRAST_LARGE_TEXT_MINIMUM,
+  };
+}
+
+/**
+ * Judges a pair of tokens by name, from a resolved set.
+ *
+ * Missing tokens or non-color values yield `null` — the panel shows the pair
+ * as not assessable instead of guessing what the author meant.
+ */
+export function auditTokenContrast(
+  resolution: DesignTokenResolution,
+  pair: { foreground: string; background: string },
+): DesignContrastCheck | null {
+  const foreground = resolution.tokens.find((token) => token.name === pair.foreground);
+  const background = resolution.tokens.find((token) => token.name === pair.background);
+  if (!foreground || !background || foreground.kind !== 'color' || background.kind !== 'color') {
+    return null;
+  }
+  return auditDesignContrast({
+    foreground: String(foreground.value),
+    background: String(background.value),
+  });
+}
+
+export { ZAVORTH_DESIGN_TOKEN_CONTRACT_VERSION };
