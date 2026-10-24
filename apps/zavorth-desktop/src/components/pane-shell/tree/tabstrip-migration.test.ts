@@ -1,16 +1,16 @@
+/**
+ * Test suite: TabstripMigration
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { type LayoutNode, migratePersistedTree } from './model'
 
-// A stored `headerHidden: true` is ambiguous — a deliberate "Hide header" and
-// an accidental double-tap wrote the same byte — and it is the state people got
-// stuck in, because hiding removed the only control offering to unhide. The
-// migration therefore drops it rather than translating it to `tabStrip: 'never'`.
 
 const persisted = (node: unknown) => migratePersistedTree(node as LayoutNode) as never as Record<string, unknown>
 
 describe('migratePersistedTree', () => {
-  it('returns a hidden zone to auto instead of re-stranding it', () => {
+  it('resolves a hidden zone to auto instead of re-stranding it', () => {
     const migrated = persisted({
       active: 'workspace',
       headerHidden: true,
@@ -24,7 +24,7 @@ describe('migratePersistedTree', () => {
     expect(migrated.panes).toEqual(['workspace'])
   })
 
-  it('drops a stored false too — the repair paths wrote most of them, not users', () => {
+  it('discards a stored false too — the repair paths wrote most of them, not users', () => {
     expect(persisted({ headerHidden: false, id: 'g', panes: ['workspace'], type: 'group' }).tabStrip).toBeUndefined()
   })
 

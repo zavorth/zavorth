@@ -1,3 +1,7 @@
+/**
+ * Test suite: PluginPaneClose
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { setPluginEnabled } from '@/contrib/plugins-store'
@@ -53,8 +57,6 @@ describe('closing plugin panes', () => {
     expect($dismissedPanes.get()).toContain('bots:routines')
     expect(setPluginEnabled).not.toHaveBeenCalled()
 
-    // Any later registry mutation runs pane adoption. The dismissal must
-    // survive that cycle instead of immediately resurrecting Cronjobs.
     registerPluginPane('other', 'other:pane')
     expect(allPaneIds($layoutTree.get()!)).not.toContain('bots:routines')
   })

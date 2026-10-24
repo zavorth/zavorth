@@ -1,3 +1,7 @@
+/**
+ * Test suite: Status
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -20,9 +24,6 @@ describe('ResponseLoadingIndicator timer', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'))
-    // useViewedInterval gates ticking on document focus + visibility; jsdom's
-    // hasFocus() is unreliable across runners, so pin it (same as the
-    // background-sync backstop tests).
     vi.spyOn(globalThis.document, 'hasFocus').mockReturnValue(true)
     __resetElapsedTimerRegistryForTests()
   })
@@ -37,7 +38,7 @@ describe('ResponseLoadingIndicator timer', () => {
     vi.useRealTimers()
   })
 
-  it('preserves each running session timer while switching between sessions', () => {
+  it('retains each running session timer while switching between sessions', () => {
     $activeSessionId.set('session-a')
     $turnStartedAt.set(Date.now())
     const sessionA = renderIndicator()
@@ -72,9 +73,6 @@ describe('ResponseLoadingIndicator timer', () => {
   })
 })
 
-// The status line sits between tool rows and thinking headers, which the
-// transcript rests at a fade. Without the mark it reads a shade brighter than
-// both — the one line in the column claiming emphasis it hasn't earned.
 describe('status line', () => {
   afterEach(cleanup)
 

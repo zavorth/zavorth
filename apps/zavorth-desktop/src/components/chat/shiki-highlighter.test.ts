@@ -1,3 +1,7 @@
+/**
+ * Test suite: ShikiHighlighter
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { chunkByLines, exceedsHighlightBudget } from '@/components/chat/shiki-highlighter'
@@ -7,11 +11,11 @@ describe('exceedsHighlightBudget', () => {
     expect(exceedsHighlightBudget('const x = 1\n'.repeat(100))).toBe(false)
   })
 
-  it('skips highlighting past the line budget', () => {
+  it('bypasses highlighting past the line budget', () => {
     expect(exceedsHighlightBudget('x\n'.repeat(5_000))).toBe(true)
   })
 
-  it('skips highlighting past the char budget on few lines', () => {
+  it('bypasses highlighting past the char budget on few lines', () => {
     expect(exceedsHighlightBudget('a'.repeat(200_000))).toBe(true)
   })
 

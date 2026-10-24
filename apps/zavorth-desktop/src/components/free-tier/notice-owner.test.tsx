@@ -1,3 +1,7 @@
+/**
+ * Test suite: NoticeOwner
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 

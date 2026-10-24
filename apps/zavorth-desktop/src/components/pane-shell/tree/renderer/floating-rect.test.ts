@@ -1,3 +1,7 @@
+/**
+ * Test suite: FloatingRect
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { anchoredRect, clampFloatingRect, floatingPx, reflowRect } from './floating-rect'

@@ -1,12 +1,8 @@
+/**
+ * Test suite: UserMessageEdit
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { type AppendMessage, ExportedMessageRepository } from '@assistant-ui/react'
-// Clicking a user bubble must open the inline edit composer — through the
-// app's incremental external-store runtime (which reimplements capability
-// resolution, incl. `edit: onEdit !== undefined`) and the stock runtime.
-//
-// Note: this covers the React/runtime wiring only. The Electron-level failure
-// mode (titlebar -webkit-app-region:drag swallowing clicks on *stuck* sticky
-// bubbles) is not reproducible in jsdom — see USER_BUBBLE_BASE_CLASS's no-drag
-// carve-out in thread.tsx.
 import { AssistantRuntimeProvider, type ThreadMessage, useExternalStoreRuntime } from '@assistant-ui/react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -37,7 +33,6 @@ async function moveFocusOutside(editor: HTMLElement) {
   outside.remove()
 }
 
-// Mirrors chat/index.tsx: incremental runtime + messageRepository + onEdit.
 function IncrementalHarness({ onEdit }: { onEdit: (message: AppendMessage) => Promise<void> }) {
   const repository = ExportedMessageRepository.fromArray([userMessage(), assistantMessage()])
 
@@ -58,7 +53,6 @@ function IncrementalHarness({ onEdit }: { onEdit: (message: AppendMessage) => Pr
   )
 }
 
-// Control: stock external store runtime.
 function StockHarness({ onEdit }: { onEdit: () => Promise<void> }) {
   const runtime = useExternalStoreRuntime<ThreadMessage>({
     messages: [userMessage(), assistantMessage()],
@@ -87,12 +81,11 @@ describe('click-to-edit user message', () => {
     })
   })
 
-  it('hides the placeholder when a cleared inline edit receives text again', async () => {
+  it('suppresses the placeholder when a cleared inline edit receives text again', async () => {
     render(<IncrementalHarness onEdit={async () => {}} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit message' }))
 
     const editor = await screen.findByRole('textbox', { name: 'Edit message' })
-    // jsdom does not make contenteditable focusable like Chromium does.
     editor.tabIndex = 0
     editor.focus()
     expect(document.activeElement).toBe(editor)
@@ -113,7 +106,7 @@ describe('click-to-edit user message', () => {
     expect(editor.matches(':is(:empty, [data-empty])')).toBe(false)
   })
 
-  it('hides the inline edit placeholder during IME preedit and restores it on cancellation', async () => {
+  it('suppresses the inline edit placeholder during IME preedit and restores it on cancellation', async () => {
     render(<IncrementalHarness onEdit={async () => {}} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit message' }))
     const editor = await screen.findByRole('textbox', { name: 'Edit message' })
@@ -204,10 +197,6 @@ describe('click-to-edit user message', () => {
     })
   })
 
-  // A long previous prompt is capped at max-h-48 in the edit composer. Without
-  // an overflow rule the overflow is clipped with no way to scroll, hiding the
-  // tail of the prompt. The editor must scroll its own overflow (like the main
-  // composer's editor does).
   it('keeps the edit composer editor scrollable when the prompt overflows the cap', async () => {
     const { container } = render(<IncrementalHarness onEdit={async () => {}} />)
 
@@ -251,7 +240,6 @@ describe('Enter submission and latch behavior', () => {
     const onEdit = vi.fn(async () => {})
     render(<IncrementalHarness onEdit={onEdit} />)
 
-    // First edit session
     fireEvent.click(await screen.findByRole('button', { name: 'Edit message' }))
 
     let editor = await screen.findByRole('textbox', { name: 'Edit message' })
@@ -263,10 +251,8 @@ describe('Enter submission and latch behavior', () => {
       expect(onEdit).toHaveBeenCalledTimes(1)
     })
 
-    // Wait for the latch cooldown to clear
     await new Promise(resolve => setTimeout(resolve, 300))
 
-    // Second edit session - open the editor again
     fireEvent.click(await screen.findByRole('button', { name: 'Edit message' }))
 
     editor = await screen.findByRole('textbox', { name: 'Edit message' })
@@ -274,23 +260,13 @@ describe('Enter submission and latch behavior', () => {
     fireEvent.input(editor)
     fireEvent.keyDown(editor, { key: 'Enter' })
 
-    // If the latch wasn't cleared, this second submission would be blocked
     await waitFor(() => {
       expect(onEdit).toHaveBeenCalledTimes(2)
     })
   })
 
-  // Confirming an edit unmounts the composer while its 200ms submit latch is
-  // still pending. Left running, the callback resumes on an unmounted tree and
-  // calls setSubmitting, which React turns into work against a torn-down
-  // renderer. Under vitest that surfaces after the test file finishes, as
-  // "ReferenceError: window is not defined" out of resolveUpdatePriority, an
-  // unhandled error that fails a run in which every test passed. The delay is
-  // matched explicitly so unrelated library timers cannot make this pass.
   it('clears the submit latch timer when confirming the edit unmounts the composer', async () => {
     const LATCH_MS = 200
-    // jsdom under node hands back a Timeout object rather than a numeric id,
-    // so these are compared by identity rather than by value.
     const scheduled: unknown[] = []
     const cleared: unknown[] = []
     const realSetTimeout = window.setTimeout.bind(window)
@@ -310,10 +286,6 @@ describe('Enter submission and latch behavior', () => {
       return id
     }) as typeof window.setTimeout)
 
-    // `id` is typed `unknown` for the same reason the arrays above are: what
-    // actually arrives is whatever `setTimeout` returned, and under jsdom that
-    // is a Timeout object rather than the `number` the DOM lib promises.
-    // Declaring it `number` would have documented a shape this never sees.
     vi.spyOn(window, 'clearTimeout').mockImplementation(((id?: unknown) => {
       cleared.push(id)
       realClearTimeout(id as number | undefined)
@@ -354,12 +326,8 @@ describe('Enter submission and latch behavior', () => {
 
     fireEvent.keyDown(editor, { key: 'Enter', shiftKey: true })
 
-    // Shift+Enter should not call onEdit
     await new Promise(resolve => window.setTimeout(resolve, 50))
     expect(onEdit).not.toHaveBeenCalled()
 
-    // The editor should allow the newline to be inserted (by not preventing default)
-    // We don't simulate actual newline insertion here (requires complex DOM manipulation)
-    // but we verify the guard did not block it
   })
 })

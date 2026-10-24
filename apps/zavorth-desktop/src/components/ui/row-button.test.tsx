@@ -1,3 +1,7 @@
+/**
+ * Test suite: RowButton
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,7 +10,7 @@ import { RowButton } from './row-button'
 afterEach(cleanup)
 
 describe('RowButton', () => {
-  it('renders a real <button> with type=button and the row-button slot', () => {
+  it('mounts and displays a real <button> with type=button and the row-button slot', () => {
     const { getByText } = render(<RowButton>Row</RowButton>)
     const el = getByText('Row')
 
@@ -31,7 +35,7 @@ describe('RowButton', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
-  it('allows the native button type to be overridden', () => {
+  it('permits the native button type to be overridden', () => {
     const { getByText } = render(<RowButton type="submit">Go</RowButton>)
 
     expect(getByText('Go').getAttribute('type')).toBe('submit')

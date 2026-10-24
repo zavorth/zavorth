@@ -1,3 +1,7 @@
+/**
+ * Test suite: LoneChatSiblingZone
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { registry } from '@/contrib/registry'
@@ -12,11 +16,6 @@ import {
   tabStripVisibleForGroup
 } from './store'
 
-// The report: two session tabs in main, drag the second one to the right edge,
-// and "the tabs disappear". Main was left a lone uncloseable workspace, which
-// auto treated as "not a tab" — while the tile it had just split from kept its
-// own strip. Pins the store's answer (the one ⌘⌥T toggles against) across the
-// whole gesture and its undo.
 
 const disposers: (() => void)[] = []
 
@@ -48,7 +47,6 @@ describe('dragging a session tab into its own zone', () => {
     expect(zoneOf('workspace').id).not.toBe(zoneOf('session-tile:b').id)
     expect(tabStripVisibleForGroup(zoneOf('workspace'))).toBe(true)
     expect(tabStripVisibleForGroup(zoneOf('session-tile:b'))).toBe(true)
-    // Nothing was written to the zone to get there — it is still on auto.
     expect(zoneOf('workspace').tabStrip).toBeUndefined()
 
     removeTreePane('session-tile:b')

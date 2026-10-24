@@ -1,3 +1,7 @@
+/**
+ * Test suite: IdleMount
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -39,7 +43,6 @@ describe('IdleMount', () => {
       </IdleMount>
     )
 
-    // Not on the first-paint path — nothing rendered until the browser is idle.
     expect(screen.queryByText('child')).toBeNull()
     expect(ric).toHaveBeenCalledOnce()
 

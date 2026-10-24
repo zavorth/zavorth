@@ -1,10 +1,13 @@
+/**
+ * Test suite: RemovePane
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { findGroup, group, removePane, split } from './model'
 
 describe('removePane close-neighbor selection', () => {
   it('closing a middle active tab keeps you on the tab that slides into its slot', () => {
-    // [a, b, c] active=b → close b → [a, c] active=c (was right of b), not a
     const next = removePane(group(['a', 'b', 'c'], { active: 'b', id: 'g' }), 'b')
 
     expect(next).toMatchObject({ type: 'group', panes: ['a', 'c'], active: 'c' })
@@ -16,7 +19,7 @@ describe('removePane close-neighbor selection', () => {
     expect(next).toMatchObject({ type: 'group', panes: ['b', 'c'], active: 'b' })
   })
 
-  it('closing the last active tab falls back to its left neighbor', () => {
+  it('closing the last active tab defaults to its left neighbor', () => {
     const next = removePane(group(['a', 'b', 'c'], { active: 'c', id: 'g' }), 'c')
 
     expect(next).toMatchObject({ type: 'group', panes: ['a', 'b'], active: 'b' })

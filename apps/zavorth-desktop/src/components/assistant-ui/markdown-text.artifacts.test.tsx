@@ -1,3 +1,7 @@
+/**
+ * Test suite: MarkdownTextArtifacts
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -23,10 +27,6 @@ function fenced(language: string, body: string): string {
   return `Here you go:\n\n\`\`\`${language}\n${body}\n\`\`\`\n`
 }
 
-// End-to-end for the artifact path: a substantial ```html fence in assistant
-// markdown must come out of preprocessMarkdown -> Streamdown -> SyntaxHighlighter
-// as an artifact card (registered in the store), while small fences keep the
-// plain code-card path.
 describe('MarkdownTextContent artifacts', () => {
   beforeEach(() => {
     $activeSessionId.set('session-artifacts')
@@ -43,7 +43,7 @@ describe('MarkdownTextContent artifacts', () => {
     window.localStorage.clear()
   })
 
-  it('renders a substantial html fence as an artifact card and registers it', async () => {
+  it('mounts and displays a substantial html fence as an artifact card and registers it', async () => {
     render(<MarkdownTextContent isRunning={false} text={fenced('html', HTML_DOC)} />)
 
     const card = await screen.findByText('Pomodoro Timer')
@@ -51,21 +51,18 @@ describe('MarkdownTextContent artifacts', () => {
     expect(card.closest('button')?.dataset.slot).toBe('aui_artifact-card')
     expect(artifactsForSession('session-artifacts')).toHaveLength(1)
     expect(artifactsForSession('session-artifacts')[0]?.kind).toBe('html')
-    // Registration alone must not open the rail (offer, don't hijack).
     expect($previewTabs.get()).toHaveLength(0)
   })
 
   it('keeps a small fence as a plain code block', async () => {
     const { container } = render(<MarkdownTextContent isRunning={false} text={fenced('js', SMALL_SNIPPET)} />)
 
-    // The code card mounts synchronously; Shiki may split tokens into spans,
-    // so assert on the card slots rather than text content.
     expect(container.querySelector('[data-slot="code-card"]')).not.toBeNull()
     expect(container.querySelector('[data-slot="aui_artifact-card"]')).toBeNull()
     expect(artifactsForSession('session-artifacts')).toHaveLength(0)
   })
 
-  it('renders a copy control on a fenced code block', async () => {
+  it('mounts and displays a copy control on a fenced code block', async () => {
     render(<MarkdownTextContent isRunning={false} text={fenced('js', SMALL_SNIPPET)} />)
 
     expect(await screen.findByRole('button', { name: 'Copy code' })).toBeTruthy()

@@ -1,7 +1,7 @@
-// The gap case: the agent is working, the composer's arc border is on and Stop
-// is armed, but the tail bubble has settled — a sealed interim row, or a turn
-// whose last message completed while the agent kept going. The transcript used
-// to show nothing there, and the seconds went uncounted.
+/**
+ * Test suite: TurnGapIndicator
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { type ThreadMessage } from '@assistant-ui/react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -67,9 +67,6 @@ describe('the turn timer covers the gaps, not just the streaming', () => {
   })
 
   it('times a settled tail bubble while the session is still working', () => {
-    // The sealed-bubble gap. Nothing is running at message level; the session
-    // is busy, so the transcript owes the user a line and a count — measured
-    // from the last thing the turn produced, not from when the row appeared.
     const { container } = render(
       <Harness
         messages={[userMessage('u1', 'do the thing'), assistant('a1', [{ type: 'text', text: 'On it.' }], false)]}

@@ -1,3 +1,7 @@
+/**
+ * Test suite: Zoomable
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -30,9 +34,6 @@ describe('Zoomable', () => {
     const dialog = screen.getByRole('dialog')
     const body = dialog.firstElementChild
 
-    // jsdom does not compute flex layout, so height stays 0 either way. The
-    // contract that actually failed in Electron is: the body must grow
-    // (`flex-1`) inside the h-[85vh] shell, and the pan/zoom stage must too.
     expect(body?.classList.contains('flex-1')).toBe(true)
     expect(body?.classList.contains('min-h-0')).toBe(true)
 

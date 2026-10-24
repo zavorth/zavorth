@@ -1,3 +1,7 @@
+/**
+ * Test suite: SegmentedControl
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,7 +16,7 @@ const options = [
 afterEach(cleanup)
 
 describe('SegmentedControl', () => {
-  it('preserves visible labels by default', () => {
+  it('retains visible labels by default', () => {
     render(<SegmentedControl onChange={vi.fn()} options={options} value="cards" />)
 
     expect(screen.getByRole('button', { name: 'Card view', pressed: true }).textContent).toBe('Card view')

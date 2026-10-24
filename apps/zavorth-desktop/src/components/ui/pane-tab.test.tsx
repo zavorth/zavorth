@@ -1,3 +1,7 @@
+/**
+ * Test suite: PaneTab
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -5,7 +9,6 @@ import { PaneTab, PaneTabLabel } from './pane-tab'
 
 afterEach(cleanup)
 
-/** The tab shell's own classes, independent of its label's internal layout. */
 const classesOf = (label: string): string[] =>
   screen.getByText(label).closest('[data-slot="pane-tab"]')!.className.split(/\s+/).filter(Boolean)
 
@@ -118,7 +121,7 @@ describe('PaneTab hover close button', () => {
     expect(onPointerDown).not.toHaveBeenCalled()
   })
 
-  it('renders no ✕ without an onClose', () => {
+  it('mounts and displays no ✕ without an onClose', () => {
     render(
       <PaneTab>
         <PaneTabLabel>tab</PaneTabLabel>
@@ -147,9 +150,6 @@ describe('PaneTab hover close button', () => {
     )
     const withoutClose = classesOf('BROWSER')
 
-    // The ✕ is paid for with a min-width FLOOR, not right padding: a short
-    // label can't be swallowed by its own chip, and a tab whose label already
-    // clears the floor pays nothing — so no tab carries dead runway at rest.
     const added = withClose.filter(cls => !withoutClose.includes(cls))
     expect(added.some(cls => /^min-w-/.test(cls))).toBe(true)
     expect(withClose.some(cls => /^pr-/.test(cls))).toBe(false)
@@ -176,7 +176,7 @@ describe('PaneTab hover close button', () => {
     expect(withClose).toEqual(classesOf('BROWSER'))
   })
 
-  it('a closeable horizontal tab always shows its ✕ — the chip and the pointer gestures are one affordance', () => {
+  it('a closeable horizontal tab always displays its ✕ — the chip and the pointer gestures are one affordance', () => {
     const onClose = vi.fn()
     render(
       <PaneTab onClose={onClose}>
@@ -192,7 +192,7 @@ describe('PaneTab hover close button', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('renders no ✕ on a vertical rail tab (middle/⌘-click only there)', () => {
+  it('mounts and displays no ✕ on a vertical rail tab (middle/⌘-click only there)', () => {
     const onClose = vi.fn()
     render(
       <PaneTab onClose={onClose} vertical>

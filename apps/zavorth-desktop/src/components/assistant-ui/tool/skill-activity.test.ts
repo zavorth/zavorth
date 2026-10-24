@@ -1,3 +1,7 @@
+/**
+ * Test suite: SkillActivity
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { buildToolView } from './fallback-model'

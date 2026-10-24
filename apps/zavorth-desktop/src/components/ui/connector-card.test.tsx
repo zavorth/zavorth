@@ -1,3 +1,7 @@
+/**
+ * Test suite: ConnectorCard
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,7 +27,6 @@ describe('a row in the card', () => {
     renderRow({ action: { label: 'Connect', onClick } })
 
     expect(screen.getByText('Connect your apps')).toBeTruthy()
-    // Scoped to a span: the brand glyph is an <svg> carrying its own <title>.
     expect(screen.getByText('Linear', { selector: 'span' })).toBeTruthy()
     expect(screen.getAllByRole('button')).toHaveLength(1)
 
@@ -89,7 +92,7 @@ describe('where a mark is read from', () => {
     ).toBe('https://linear.app')
   })
 
-  it('falls back to the endpoint, then to the docs', () => {
+  it('defaults to the endpoint, then to the docs', () => {
     expect(connectorLogoSource({ name: 'linear', url: 'https://mcp.linear.app/sse' })).toBe('https://mcp.linear.app')
     expect(connectorLogoSource({ docs: 'https://docs.stripe.com/x', name: 'stripe' })).toBe('https://docs.stripe.com')
   })

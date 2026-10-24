@@ -1,3 +1,7 @@
+/**
+ * Test suite: FanMenu
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { fanOffsets } from './fan-menu'
@@ -28,7 +32,6 @@ describe('fanOffsets', () => {
     expect(fanOffsets('horizontal', 4, STEP).map(p => p.x)).toEqual([-2 * STEP, -STEP, STEP, 2 * STEP])
   })
 
-  // Neighbours never touch in any direction: the whole point of the step.
   it('keeps arc neighbours one step apart and clear of the hub', () => {
     for (const count of [1, 2, 3, 5, 8]) {
       const points = fanOffsets('arc', count, STEP)

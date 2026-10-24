@@ -1,8 +1,9 @@
+/**
+ * Test suite: PaneReload
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Right-click a tab -> Reload remounts THAT pane's content: its epoch (the
-// React key the zone renderer hands the contribution) advances, and no other
-// pane's does. The layout tree itself must never move.
 
 describe('reloadTreePane', () => {
   beforeEach(() => {

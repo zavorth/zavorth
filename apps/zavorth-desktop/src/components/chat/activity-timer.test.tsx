@@ -1,3 +1,7 @@
+/**
+ * Test suite: ActivityTimer
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -126,8 +130,6 @@ describe('useMeasuredDuration', () => {
 
     expect(screen.getByTestId('measured').textContent).toBe('4')
 
-    // Time keeps passing; the block is over and its duration must not creep up
-    // with it.
     act(() => {
       vi.advanceTimersByTime(9_000)
     })
@@ -135,8 +137,6 @@ describe('useMeasuredDuration', () => {
     expect(screen.getByTestId('measured').textContent).toBe('4')
   })
 
-  // The thread virtualizes, so the component that watched a block finish is
-  // usually gone by the time anyone scrolls back to read it.
   it('remembers the duration for a component that mounts after the fact', () => {
     const first = render(<DurationProbe active timerKey="reasoning:m1:0" />)
 

@@ -1,3 +1,7 @@
+/**
+ * Test suite: TimelineTimestamp
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -30,13 +34,13 @@ describe('setDisplayTimestampsFromConfig', () => {
 describe('TimelineTimestamp display.timestamps gate', () => {
   const timestamp = new Date('2026-05-01T00:00:00.000Z').getTime() / 1000
 
-  it('renders nothing while display.timestamps is off (the default)', () => {
+  it('mounts and displays nothing while display.timestamps is off (the default)', () => {
     const { container } = render(<TimelineTimestamp timestamp={timestamp} />)
 
     expect(container.querySelector('[data-slot="timeline-timestamp"]')).toBeNull()
   })
 
-  it('renders the stamp once display.timestamps is on', () => {
+  it('mounts and displays the stamp once display.timestamps is on', () => {
     $displayTimestamps.set(true)
 
     const { container } = render(<TimelineTimestamp timestamp={timestamp} />)

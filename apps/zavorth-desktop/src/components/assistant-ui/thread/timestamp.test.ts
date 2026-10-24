@@ -1,3 +1,7 @@
+/**
+ * Test suite: Timestamp
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { formatMessageTimestamp, formatTimelineRange, formatTimelineTimestamp } from './timestamp'
@@ -8,7 +12,7 @@ const labels = {
 }
 
 describe('formatMessageTimestamp', () => {
-  it('returns an empty string for missing values', () => {
+  it('resolves an empty string for missing values', () => {
     expect(formatMessageTimestamp(undefined, labels)).toBe('')
     expect(formatMessageTimestamp('not-a-date', labels)).toBe('')
   })
@@ -26,7 +30,7 @@ describe('formatMessageTimestamp', () => {
     expect(formatMessageTimestamp(yesterday, labels)).toMatch(/^Yesterday at /)
   })
 
-  it('falls back to an absolute format for older timestamps', () => {
+  it('defaults to an absolute format for older timestamps', () => {
     const old = new Date(2020, 0, 15, 9, 30)
     const out = formatMessageTimestamp(old, labels)
     expect(out).not.toMatch(/^Today at /)
@@ -46,7 +50,7 @@ describe('precise timeline timestamps', () => {
     expect(formatted).toContain('456')
   })
 
-  it('renders start and finish as a range', () => {
+  it('mounts and displays start and finish as a range', () => {
     const start = new Date(2026, 4, 1, 13, 2, 3, 456).getTime() / 1000
     const finish = start + 1.25
 
@@ -55,7 +59,7 @@ describe('precise timeline timestamps', () => {
     )
   })
 
-  it('returns an empty string for invalid timeline values', () => {
+  it('resolves an empty string for invalid timeline values', () => {
     expect(formatTimelineTimestamp(undefined)).toBe('')
     expect(formatTimelineTimestamp(Number.NaN)).toBe('')
     expect(formatTimelineRange(undefined, 10)).toBe('')

@@ -1,3 +1,7 @@
+/**
+ * Test suite: RoamBehavior
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -11,7 +15,6 @@ import {
 } from './roam-behavior'
 import type { Ledge } from './roam-geometry'
 
-// Deterministic rng that replays a fixed sequence (last value sticks).
 const seq =
   (...vals: number[]): Rng =>
   () =>
@@ -22,14 +25,11 @@ const ledge = (left: number, right: number, y = 0): Ledge => ({ left, right, y }
 
 describe('dwellMs', () => {
   it('clamps the degenerate draws to the floor and ceiling', () => {
-    // rng→0 ⇒ u=1 ⇒ -ln(1)·mean = 0, raised to the floor.
     expect(dwellMs(RANGE, () => 0)).toBe(RANGE.minMs)
-    // rng→~1 ⇒ u→0 ⇒ -ln(u) blows up, capped at the ceiling.
     expect(dwellMs(RANGE, () => 1 - 1e-9)).toBe(RANGE.maxMs)
   })
 
-  it('returns the mean at the exponential median point', () => {
-    // rng = 1 - 1/e ⇒ u = 1/e ⇒ -ln(u) = 1 ⇒ exactly the mean.
+  it('resolves the mean at the exponential median point', () => {
     expect(dwellMs(RANGE, () => 1 - 1 / Math.E)).toBeCloseTo(RANGE.meanMs, 6)
   })
 
@@ -60,7 +60,7 @@ describe('chooseMove', () => {
     expect(chooseMove(true, seq(0.99, HOP_CHANCE))).toBe('stroll')
   })
 
-  it('treats restChance as a strict lower bound (boundary stays a move)', () => {
+  it('interprets restChance as a strict lower bound (boundary stays a move)', () => {
     expect(chooseMove(false, seq(REST_CHANCE))).toBe('stroll')
   })
 
@@ -76,7 +76,6 @@ describe('chooseMove', () => {
       }
     }
 
-    // ~62% rests; assert the contract (majority loafing), not the exact rate.
     expect(rests / N).toBeGreaterThan(0.5)
   })
 })
@@ -97,8 +96,6 @@ describe('pickStrollTarget', () => {
   })
 
   it('heads toward the side with more room', () => {
-    // Pinned near the right wall, the roomier side is left. First draw clears the
-    // rare double-back coin ⇒ it commits to the roomy (left) side ⇒ target < x.
     const x = pickStrollTarget(ledge(0, 1000), 950, seq(0.5, 0))
     expect(x).toBeLessThan(950)
   })

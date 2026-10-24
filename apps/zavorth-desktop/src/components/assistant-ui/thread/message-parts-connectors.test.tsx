@@ -1,3 +1,7 @@
+/**
+ * Test suite: MessagePartsConnectors
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import type { ToolCallMessagePartProps } from '@assistant-ui/react'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { atom } from 'nanostores'
@@ -10,8 +14,6 @@ import { $connectionRequests, type ConnectionRequest, setConnectionRequest } fro
 import { $gateway } from '@/store/gateway'
 import { _resetSessionOwnerHintsForTests, setSessionOwnerHint } from '@/store/session'
 
-// jsdom has no preload bridge, so isOnboardingEnabled() is false here: the card must not depend on it.
-// Runtime id (events, operation store) and stored id (owner hints) differ in the app.
 const SESSION_ID = 'runtime-1'
 const STORED_ID = 'stored-1'
 const OWNER = { connectionId: 'connection-1', profile: 'default' }
@@ -91,11 +93,10 @@ afterEach(() => {
 })
 
 describe('manage_connections routing outside guided onboarding', () => {
-  it('renders the operation card for a plain chat session', async () => {
+  it('mounts and displays the operation card for a plain chat session', async () => {
     const Fallback = MESSAGE_PARTS_COMPONENTS.tools.Fallback
     setSessionOwnerHint(STORED_ID, OWNER)
     setConnectionRequest(REQUEST)
-    // SAFETY: the card reads only `request` off the client in this test.
     $gateway.set({ request: vi.fn().mockResolvedValue({ status: 'ok' }) } as never)
 
     render(

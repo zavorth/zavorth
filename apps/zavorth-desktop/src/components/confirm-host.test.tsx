@@ -1,3 +1,7 @@
+/**
+ * Test suite: ConfirmHost
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -10,7 +14,6 @@ afterEach(() => {
   $confirmRequest.set(null)
 })
 
-/** Open a confirm and wait for the dialog, without awaiting the answer. */
 async function ask(title = 'Delete it?') {
   let answer: boolean | undefined
   const pending = confirm({ title }).then(ok => (answer = ok))
@@ -21,7 +24,7 @@ async function ask(title = 'Delete it?') {
 }
 
 describe('confirm()', () => {
-  it('renders nothing until something asks', () => {
+  it('mounts and displays nothing until something asks', () => {
     render(<ConfirmHost />)
     expect(screen.queryByRole('dialog')).toBeNull()
   })

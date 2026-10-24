@@ -1,18 +1,11 @@
+/**
+ * Test suite: TimelineIdle
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-/**
- * The timeline must do NO work it can't currently show. Two gates are proven
- * here by rendering the real component and counting the work it performs:
- *
- *  - a background (kept-alive but hidden) tab derives nothing and subscribes
- *    to nothing — the transcript selector is never even called;
- *  - an unhovered rail builds only a bounded tick slice, never a label list.
- *
- * The prompt-id selector is also asserted to be content-blind, which is what
- * keeps a streaming assistant reply from re-deriving previews per token.
- */
 
 interface FakeMessage {
   content: unknown
@@ -77,7 +70,7 @@ afterEach(() => {
 })
 
 describe('ThreadTimeline in a background tab', () => {
-  it('renders nothing and never reads the transcript', () => {
+  it('mounts and displays nothing and never reads the transcript', () => {
     paneActive = false
     messages = transcript(6)
 
@@ -88,7 +81,7 @@ describe('ThreadTimeline in a background tab', () => {
     expect(transcriptReads).not.toHaveBeenCalled()
   })
 
-  it('renders the rail once its pane becomes the visible tab', () => {
+  it('mounts and displays the rail once its pane becomes the visible tab', () => {
     messages = transcript(6)
 
     const { container } = renderTimeline()
@@ -156,9 +149,6 @@ describe('ThreadTimeline while a reply streams', () => {
     const { rerender } = renderTimeline()
     const derivations = transcriptReads.mock.calls.length
 
-    // A token lands: the assistant message's content changes, the user prompt
-    // ids do not — so the memo's change signal is untouched and the previews
-    // are never rebuilt.
     messages = [
       ...messages.slice(0, -1),
       { content: [{ text: 'thinking…', type: 'text' }], id: 'a1', role: 'assistant' }

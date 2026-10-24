@@ -1,3 +1,7 @@
+/**
+ * Test suite: Dialog
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,11 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 afterEach(cleanup)
 
 describe('Select portalled inside a Dialog', () => {
-  it('renders the open dropdown inside the dialog DOM subtree, not document.body', () => {
-    // Force the Select open (defaultOpen) to sidestep jsdom's missing
-    // hasPointerCapture on the trigger. The dropdown content must land inside the
-    // dialog content node — that DOM nesting is what keeps focus in the dialog so
-    // dismissing the dropdown no longer closes the dialog.
+  it('mounts and displays the open dropdown inside the dialog DOM subtree, not document.body', () => {
     render(
       <Dialog open>
         <DialogContent>
@@ -31,7 +31,6 @@ describe('Select portalled inside a Dialog', () => {
     const dialog = screen.getByRole('dialog')
     const option = screen.getByText('Option A')
 
-    // The dropdown item is a descendant of the dialog, i.e. portalled into it.
     expect(dialog.contains(option)).toBe(true)
   })
 })
@@ -66,14 +65,6 @@ describe('DialogContent close button', () => {
   })
 
   it('by default (no onOpenAutoFocus opt-out) does not prevent Radix autofocus', () => {
-    // jsdom doesn't reliably reproduce Radix's real focus-scope timing on an
-    // initially-open dialog, so rather than asserting real DOM focus here we
-    // assert the actual contract dialog.tsx now guarantees: without an
-    // explicit `onOpenAutoFocus`, Radix's own autofocus event is never
-    // prevented, so it's free to land on the first focusable element (a real
-    // input, for dialogs that have one) instead of always being redirected
-    // away from the close button. Manually verified in the running app that
-    // cron/profile/model dialogs correctly autofocus their input.
     render(
       <Dialog open>
         <DialogContent>

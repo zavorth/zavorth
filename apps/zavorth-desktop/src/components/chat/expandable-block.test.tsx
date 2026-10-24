@@ -1,11 +1,12 @@
+/**
+ * Test suite: ExpandableBlock
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ExpandableBlock } from './expandable-block'
 
-// jsdom has no ResizeObserver and reports scrollHeight === 0, so the block
-// never flips to `overflowing` on its own. Stub RO to fire immediately and
-// force a tall scrollHeight on the observed node so the toggle mounts.
 class TestResizeObserver {
   constructor(private readonly callback: ResizeObserverCallback) {}
 
@@ -37,19 +38,12 @@ describe('ExpandableBlock', () => {
     const toggle = screen.getByRole('button', { name: /expand|collapse/i })
     const fade = toggle.parentElement!
 
-    // Inner container allows horizontal scroll so wide code gets a scrollbar:
-    // platform overlay (`scrollbar-overlay`), not the always-on classic gutter.
     expect(inner.className).toContain('overflow-x-auto')
     expect(inner.className).toContain('scrollbar-overlay')
 
-    // The full-width fade is a pure cue: it spans the bottom edge but must not
-    // intercept pointer events, so the scrollbar drag and text selection on the
-    // last line pass through to the content underneath.
     expect(fade.className).toContain('pointer-events-none')
     expect(fade.className).toContain('inset-x-0')
 
-    // Only the compact toggle is clickable, and it is pinned to the right edge
-    // rather than spanning the full width (the old bug).
     expect(toggle.className).toContain('pointer-events-auto')
     expect(toggle.className).toContain('w-9')
     expect(toggle.className).not.toContain('inset-x-0')

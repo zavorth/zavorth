@@ -1,8 +1,9 @@
+/**
+ * Test suite: FocusedSessionTab
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// ⌘W / ⌘T / ⌘⇧T / the strip "+" used to hardcode the workspace's zone while
-// ⌘1…⌘9 followed the interacted zone — so every tab verb missed a SECOND chat
-// zone the user was working in. They now resolve the same focused zone.
 
 describe('focused chat zone drives the tab verbs', () => {
   beforeEach(() => {
@@ -29,8 +30,6 @@ describe('focused chat zone drives the tab verbs', () => {
       })
     }
 
-    // Two chat zones side by side: main holds the workspace, the second holds
-    // its own session tabs (a split-off stack).
     tree.declareDefaultTree(
       model.split('row', [
         model.group(['workspace'], { active: 'workspace', id: 'grp-main' }),
@@ -51,7 +50,7 @@ describe('focused chat zone drives the tab verbs', () => {
     expect(tree.focusedSessionTabAnchor()).toBe('workspace')
   })
 
-  it('a non-chat zone (files/terminal focus) falls back to the workspace', async () => {
+  it('a non-chat zone (files/terminal focus) defaults to the workspace', async () => {
     const { model, tree } = await setup()
 
     tree.declareDefaultTree(
@@ -63,7 +62,6 @@ describe('focused chat zone drives the tab verbs', () => {
     tree.noteActiveTreeGroup('grp-files')
 
     expect(tree.focusedSessionTabAnchor()).toBe('workspace')
-    // ⌘W must not close the file tree just because it holds focus.
     expect(tree.closeFocusedSessionTab()).toBe(false)
   })
 
@@ -74,16 +72,11 @@ describe('focused chat zone drives the tab verbs', () => {
     expect(tree.closeFocusedSessionTab()).toBe(true)
     expect(model.allPaneIds(tree.$layoutTree.get()!)).not.toContain('session-tile:b')
 
-    // Back on main: the uncloseable workspace is a no-op (the caller promotes
-    // a stacked session instead of closing the window).
     tree.noteActiveTreeGroup('grp-main')
     expect(tree.closeFocusedSessionTab()).toBe(false)
     expect(model.allPaneIds(tree.$layoutTree.get()!)).toContain('workspace')
   })
 
-  // Preview/page tiles share `placement: 'main'` but not the session-tile id
-  // prefix — the generic tab verbs must serve their zones too, or ⌘W over a
-  // lone Browser tile falls through and empties MAIN instead.
   it('⌘W and ⌃Tab serve a zone of preview/page tiles like any tab strip', async () => {
     const tree = await import('@/components/pane-shell/tree/store')
     const model = await import('@/components/pane-shell/tree/model')
@@ -110,13 +103,11 @@ describe('focused chat zone drives the tab verbs', () => {
     )
     tree.noteActiveTreeGroup('grp-view')
 
-    // ⌃Tab cycles within the preview zone, not main's.
     expect(tree.cycleTreeTabInFocusedZone(1)).toBe('route-tile:/skills')
     expect(tree.$layoutTree.get() && model.findGroup(tree.$layoutTree.get()!, 'grp-view')?.active).toBe(
       'route-tile:/skills'
     )
 
-    // ⌘W closes the zone's active tab through its registered closer.
     tree.cycleTreeTabInFocusedZone(1)
     expect(tree.closeFocusedSessionTab()).toBe(true)
     expect(closed).toEqual(['preview-tile:url:x'])

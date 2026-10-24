@@ -1,3 +1,7 @@
+/**
+ * Test suite: NarrowOverlays
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
@@ -10,11 +14,6 @@ import { $hiddenTreePanes, $layoutTree, $narrowViewport, declareDefaultTree } fr
 
 import { NarrowOverlays } from './narrow-overlays'
 
-// Ground truth for "the Bots tab is still visible when the sessions sidebar
-// collapses on a narrow window". A collapsible pane DOCKED into the sessions
-// zone (SESSIONS | BOTS) must leave the grid with the zone, and the narrow
-// edge overlay must mirror the zone's tab strip so the docked pane stays
-// reachable — not just the zone's first pane.
 
 beforeAll(() => {
   stubResizeObserver()
@@ -67,21 +66,17 @@ describe('narrow overlay of a stacked zone', () => {
 
     revealPane('sessions')
 
-    // Both zone-mates surface as tabs; the revealed pane's body is on screen.
     expect(overlayTab('sessions')).toBeTruthy()
     expect(overlayTab('bots')).toBeTruthy()
     expect(getByTestId('sessions-body')).toBeTruthy()
     expect(queryByTestId('bots-body')).toBeNull()
 
-    // Clicking the BOTS tab swaps the overlay to the docked pane.
     fireEvent.pointerDown(overlayTab('bots')!, { button: 0 })
     expect(getByTestId('bots-body')).toBeTruthy()
     expect(queryByTestId('sessions-body')).toBeNull()
   })
 
   it('keeps the stripless form for a zone with a single collapsible', () => {
-    // Direct set: declareDefaultTree only ADOPTS into an existing tree — it
-    // would keep the beforeEach zone (with bots) instead of replacing it.
     $layoutTree.set(split('row', [group(['sessions']), group(['workspace'])]))
 
     const { getByTestId } = render(<NarrowOverlays />)

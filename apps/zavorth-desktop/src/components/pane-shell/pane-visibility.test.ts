@@ -1,12 +1,11 @@
+/**
+ * Test suite: PaneVisibility
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { hiddenPaneProps, PANE_HIDDEN_ATTR, queryAllVisible, queryVisible } from './pane-visibility'
 
-/**
- * Inactive tabs stay mounted with their layout box intact, so they answer
- * document-wide lookups exactly like the visible tab. These helpers are the one
- * place that difference is decided.
- */
 
 const COMPOSER = '[data-slot="composer-root"]'
 
@@ -21,7 +20,7 @@ afterEach(() => {
 })
 
 describe('pane visibility lookups', () => {
-  it('resolves the foreground element even when a hidden tab matches first', () => {
+  it('resolves the foreground element even when a hidden tab conforms to first', () => {
     document.body.innerHTML = tab('background', true) + tab('foreground')
 
     expect(queryVisible(COMPOSER)?.id).toBe('foreground')

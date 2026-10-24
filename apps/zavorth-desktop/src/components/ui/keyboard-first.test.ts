@@ -1,3 +1,7 @@
+/**
+ * Test suite: KeyboardFirst
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,12 +27,11 @@ describe('usePointerQuiet', () => {
     move()
     expect(result.current).toBe(false)
 
-    // A later re-render must not re-arm the guard mid-interaction.
     move()
     expect(result.current).toBe(false)
   })
 
-  it('treats a scroll as a hand on the mouse', () => {
+  it('interprets a scroll as a hand on the mouse', () => {
     const { result } = renderHook(() => usePointerQuiet())
 
     scroll()
@@ -45,7 +48,7 @@ describe('usePointerQuiet', () => {
     expect(renderHook(() => usePointerQuiet()).result.current).toBe(true)
   })
 
-  it('drops its listeners on unmount', () => {
+  it('discards its listeners on unmount', () => {
     const remove = vi.spyOn(window, 'removeEventListener')
 
     renderHook(() => usePointerQuiet()).unmount()

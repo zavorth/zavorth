@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseStickyPromptClip
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -120,8 +124,6 @@ it('clips only visible covered siblings, follows resize, and releases styles and
   expect(skipped.promptRect).not.toHaveBeenCalled()
   expect(skipped.replyRect).not.toHaveBeenCalled()
 
-  // A new message or backfill changes rows while the same prompt is pinned.
-  // Its existing mask must survive the commit, before any observer/rAF delivery.
   rerender({ ...options, rows: 'appended' })
   expect(visible.reply.style.getPropertyValue('--sticky-prompt-clip')).toBe('75px')
   expect(disconnect).not.toHaveBeenCalled()

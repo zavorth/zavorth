@@ -1,3 +1,7 @@
+/**
+ * Test suite: MessageRenderBoundary
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { Component, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -22,8 +26,6 @@ const lookupError = new Error('useClientLookup: Index 2 out of bounds (length: 2
 
 const outerCaught: Error[] = []
 
-// Records what propagates past MessageRenderBoundary, so the tests can tell
-// a re-thrown error apart from a swallowed one.
 class RecordingBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null }
 
@@ -47,7 +49,7 @@ const lookupErrors = [
 ] as const
 
 describe('MessageRenderBoundary', () => {
-  it('renders children when nothing throws', () => {
+  it('mounts and displays children when nothing raises', () => {
     render(
       <MessageRenderBoundary resetKey="a">
         <div>content</div>
@@ -95,7 +97,7 @@ describe('MessageRenderBoundary', () => {
     spy.mockRestore()
   })
 
-  it('re-throws unrelated errors so real bugs still surface', () => {
+  it('re-raises unrelated errors so real bugs still surface', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     expect(() =>
@@ -110,10 +112,6 @@ describe('MessageRenderBoundary', () => {
   })
 
   it('recovers on the retry timer without a resetKey change', () => {
-    // The mid-turn race: the message list shrinks and regrows while
-    // ids/roles/count stay stable, so resetKey never changes. The boundary
-    // must self-retry on a timer instead of rendering null for the rest of
-    // the turn.
     vi.useFakeTimers()
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
@@ -141,15 +139,11 @@ describe('MessageRenderBoundary', () => {
       vi.advanceTimersByTime(0)
     })
 
-    // Recovered through the retry timer alone; resetKey never changed.
     expect(screen.getByText('turn content')).toBeTruthy()
     spy.mockRestore()
   })
 
   it('stops retrying after the transient retry cap', () => {
-    // If the lookup stays out of bounds the boundary must give up instead of
-    // looping a setState/render cycle forever: initial render plus 5 retries,
-    // then it stays null and arms no further timer.
     vi.useFakeTimers()
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
@@ -166,9 +160,6 @@ describe('MessageRenderBoundary', () => {
       </MessageRenderBoundary>
     )
 
-    // React dev mode replays a failed render once per attempt, and an error
-    // during the initial mount gets an extra sync retry from the root, so
-    // measure the per-attempt cost from the first retry instead of guessing.
     const mountAttempts = attempts
 
     act(() => {
@@ -183,8 +174,6 @@ describe('MessageRenderBoundary', () => {
       })
     }
 
-    // Initial render plus 5 retries, then the boundary gives up: it stays
-    // null and arms no further timer.
     expect(attempts).toBe(mountAttempts + perRetry * 5)
     expect(vi.getTimerCount()).toBe(0)
     expect(container.innerHTML).toBe('')
@@ -198,9 +187,6 @@ describe('MessageRenderBoundary', () => {
   })
 
   it('resets the retry budget after a successful recovery', () => {
-    // The cap bounds a single streak of consecutive transient catches. A
-    // recovered boundary must get a fresh budget, otherwise enough separate
-    // races over a long session would permanently blank the turn.
     vi.useFakeTimers()
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
@@ -220,10 +206,6 @@ describe('MessageRenderBoundary', () => {
       </MessageRenderBoundary>
     )
 
-    // The mount is the first streak; five more follow. With a lifetime
-    // budget the sixth streak would find the cap exhausted and stay blank.
-    // Each rerender needs a fresh element: React bails out on an identical
-    // element reference and the child would never re-render (or re-throw).
     for (let streak = 0; streak < 6; streak += 1) {
       expect(screen.queryByText('turn content')).toBeNull()
 
@@ -261,8 +243,6 @@ describe('MessageRenderBoundary', () => {
       </RecordingBoundary>
     )
 
-    // MessageRenderBoundary re-threw, the outer boundary caught it, and no
-    // retry timer was armed for a failure that cannot heal itself.
     expect(outerCaught.map(error => error.message)).toContain('boom')
     expect(vi.getTimerCount()).toBe(0)
     spy.mockRestore()

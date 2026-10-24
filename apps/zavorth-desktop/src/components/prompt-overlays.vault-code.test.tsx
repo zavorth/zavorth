@@ -1,3 +1,7 @@
+/**
+ * Test suite: PromptOverlaysVaultCode
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -28,9 +32,6 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// The 2FA code answers the `vault.code` server request (the frame rides the socket the
-// request arrived on, never the ambient gateway), whitespace/dashes stripped (users paste
-// "246 810" from an SMS); Skip answers "".
 it('answers the vault.code server request with the trimmed code, never the ambient gateway', async () => {
   $profiles.set([{ name: 'owner' }, { name: 'profile-b' }] as never)
   setSessionOwnerHint('session-a', { connectionId: 'conn-1', profile: 'owner' })

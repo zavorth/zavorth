@@ -1,12 +1,11 @@
+/**
+ * Test suite: PaneShareMemory
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { LayoutNode } from '@/components/pane-shell/tree/model'
 
-// Closing and re-opening a docked tile (the in-app browser) must respect the
-// size the user left it at. Adoption's edge insert used to split the anchor
-// zone [1, 1] every time, so each agent-triggered browser open re-took half
-// the chat — "it keeps squishing my convo". The share the pane held against
-// its seam neighbor is remembered on removal and re-applied on re-insert.
 
 describe('tile split-share memory across close/reopen', () => {
   beforeEach(() => {
@@ -46,7 +45,6 @@ describe('tile split-share memory across close/reopen', () => {
     return { model, registerBrowser, registry, tree }
   }
 
-  /** The root row's weights, normalized to shares of their sum. */
   function rowShares(root: LayoutNode) {
     if (root.type !== 'split') {
       throw new Error('expected a split root')
@@ -70,7 +68,6 @@ describe('tile split-share memory across close/reopen', () => {
 
     const dispose = registerBrowser()
 
-    // The user drags the seam: browser down to a quarter of the pair.
     const root = tree.$layoutTree.get()!
 
     if (root.type !== 'split') {
@@ -79,12 +76,10 @@ describe('tile split-share memory across close/reopen', () => {
 
     tree.setTreeSplitWeights(root.id, [3, 1])
 
-    // Close (the mirror disposes the contribution, then removes the pane)…
     dispose()
     tree.removeTreePane('preview-tile:url:browser')
     expect(tree.$layoutTree.get()!.type).toBe('group')
 
-    // …and re-open: adoption re-docks at the remembered quarter, not [1, 1].
     registerBrowser()
 
     const shares = rowShares(tree.$layoutTree.get()!)
@@ -97,7 +92,6 @@ describe('tile split-share memory across close/reopen', () => {
     const { model, tree } = await setup()
     const { registry } = await import('@/contrib/registry')
 
-    // Stacks INTO the workspace zone instead of splitting beside it.
     const dispose = registry.register({
       id: 'preview-tile:file:notes',
       area: 'panes',
@@ -111,8 +105,6 @@ describe('tile split-share memory across close/reopen', () => {
     dispose()
     tree.removeTreePane('preview-tile:file:notes')
 
-    // Re-register docking to an EDGE: no remembered share exists, so the
-    // split falls back to the even default.
     registry.register({
       id: 'preview-tile:file:notes',
       area: 'panes',
