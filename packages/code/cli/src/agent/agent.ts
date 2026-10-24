@@ -16,6 +16,7 @@ import PROMPT_SUMMARY from "./prompt/summary.txt"
 import PROMPT_COMPACTION from "./prompt/compaction.txt"
 import PROMPT_TITLE from "./prompt/title.txt"
 import { Permission } from "@/permission"
+import { CORE_PLAN_SPEC, deriveHardPermission } from "./modes"
 import { mergeDeep, pipe, sortBy, values } from "remeda"
 import { Global } from "@/global"
 import path from "path"
@@ -188,22 +189,16 @@ export const layer = Layer.effect(
             // carry NO exceptions: plan mode is read-only, so resolveTools strips
             // them from the toolset entirely (Permission.disabled) — the model
             // never even sees a shell in plan mode.
-            hardPermission: Permission.fromConfig({
-              edit: {
-                "*": "deny",
-                [path.join(".zavorth", "plans", "*.md")]: "allow",
-                [path.relative(Instance.worktree, path.join(Global.Path.data, path.join("plans", "*.md")))]: "allow",
-              },
-              bash: {
-                "*": "deny",
-              },
-              change_directory: {
-                "*": "deny",
-              },
-              workflow: {
-                "*": "deny",
-              },
-            }),
+            // The read-only invariants derive from the shared core/plan spec
+            // (one source of truth — see agent/modes.ts): execute_commands and
+            // write_files are not granted, write_plan_file is. User and session
+            // config can never relax them.
+            hardPermission: Permission.fromConfig(
+              deriveHardPermission(CORE_PLAN_SPEC, [
+                path.join(".zavorth", "plans", "*.md"),
+                path.relative(Instance.worktree, path.join(Global.Path.data, path.join("plans", "*.md"))),
+              ]),
+            ),
             mode: "primary",
             native: true,
           },
