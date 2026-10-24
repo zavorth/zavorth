@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { renderStatic } from '../../../domain/surface/canvas/presentation/renderHelper.js';
+import { renderToStaticMarkup as renderStatic } from 'react-dom/server';
 import { createElement } from 'react';
 import { CanvasStudioWorkspace } from '../../../../src/presentation/surface/canvas/CanvasStudioWorkspace.js';
 import { CanvasPromptGenerationService } from '../../../../src/domain/surface/canvas/application/services/CanvasPromptGenerationService.js';

@@ -3,7 +3,7 @@ import { LiveCaldavCalendarAdapter } from '../../../src/runtime/capability/packs
 import { BaileysWhatsAppChannelAdapter } from '../../../src/domain/channels/infrastructure/plugins/whatsapp/BaileysWhatsAppChannelAdapter.js';
 import { GatewayEventBus } from '../../../src/gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
-import { handleZavorthConnectCliCommand } from '../../../src/cli/commands/ZavorthConnectCliCommand.js';
+import { handleZavorthConnectCliCommand } from '../../../src/presentation/cli/commands/ZavorthConnectCliCommand.js';
 
 describe('Physical External Connections & Live Adapters (F16.2)', () => {
   describe('LiveImapSmtpMailboxAdapter', () => {

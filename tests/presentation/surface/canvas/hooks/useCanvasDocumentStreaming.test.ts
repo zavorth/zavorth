@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from '@jest/globals';
 import { createElement } from 'react';
-import { renderStatic } from '../../../../domain/surface/canvas/presentation/renderHelper.js';
+import { renderToStaticMarkup as renderStatic } from 'react-dom/server';
 import {
   consumeCanvasGenerationStream,
   type CanvasGenerationStreamHandlers,

@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { renderStatic } from '../../../domain/surface/canvas/presentation/renderHelper.js';
+import { renderToStaticMarkup as renderStatic } from 'react-dom/server';
 import { createElement, type ReactNode } from 'react';
 import { CanvasDocumentRenderer } from '../../../../src/presentation/surface/canvas/CanvasDocumentRenderer.js';
 import { CanvasErrorBoundary } from '../../../../src/presentation/surface/canvas/CanvasErrorBoundary.js';

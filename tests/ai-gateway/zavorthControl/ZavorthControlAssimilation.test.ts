@@ -17,10 +17,8 @@ import {
   RuntimeAdapterChannelBridge,
   RuntimeAdapterSessionMemoryBridge,
 } from '../../../src/runtime/zavorth-runtime-adapters/index.js';
-import {
-  FixtureExternalExecutorSidecarClient,
-  QuarantinedExternalExecutorSidecarAdapter,
-} from '../../../src/runtime/zavorth-runtime-adapters/external-executor/index.js';
+import { FixtureExternalExecutorSidecarClient } from '../../../src/shared/runtime/adapters/external-executor/FixtureExternalExecutorSidecarClient.js';
+import { QuarantinedExternalExecutorSidecarAdapter } from '../../../src/shared/runtime/adapters/external-executor/QuarantinedExternalExecutorSidecarAdapter.js';
 
 function createIdFactory() {
   let index = 0;

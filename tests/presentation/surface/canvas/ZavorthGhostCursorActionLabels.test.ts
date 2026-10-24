@@ -23,7 +23,7 @@ import {
   type GhostCursorActionLabelKey,
   type ZavorthGhostCursorState,
 } from '../../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthGhostCursor.js';
-import { renderStatic } from '../../../domain/surface/canvas/presentation/renderHelper.js';
+import { renderToStaticMarkup as renderStatic } from 'react-dom/server';
 
 /** Full defaults/override table — covers every GhostCursorActionLabelKey. */
 const EXPECTED_EN_DEFAULTS: Readonly<Record<GhostCursorActionLabelKey, string>> = {
