@@ -2,310 +2,230 @@ import { type CSSProperties, useEffect, useRef } from 'react'
 
 import eggSheetUrl from './pet-egg-sheet.png'
 
-/**
- * Animated pixel egg — the iamcrog "bouncing hatching egg" 12-frame sheet
- * (32×32 cells, stacked vertically), drawn to a canvas and recolored to a warm
- * white/creme shell.
- *
- * The sheet's shell is mid-gray, so a plain multiply only darkens it (still
- * gray). Instead we remap each pixel's luminance through a creme ramp via a 256-
- * entry LUT: near-black stays a warm dark outline, midtones become creme shadow,
- * highlights go near-white. Done on a 32×32 offscreen then nearest-neighbor
- * scaled up so it stays crisp.
- *
- * Frames 0–5 are the intact squash/stretch bounce; 6–11 are the crack/hatch.
- * `mode="bounce"` loops 0–5 (never shows a crack); `mode="hatch"` plays 6–11
- * once then calls onDone.
- */
+const FRAME_DIMENSION = 32
+const TOTAL_FRAMES_COUNT = 12
+const BOUNCE_FRAMES_COUNT = 6
+const HATCH_START_INDEX = 6
+const BOUNCE_FRAME_DURATION_MS = 250
+const HATCH_FRAME_DURATION_MS = 190
+const MIN_REST_DURATION_MS = 2600
+const MAX_REST_DURATION_MS = 6200
 
-const FRAME = 32
-const TOTAL_FRAMES = 12
-const BOUNCE_FRAMES = 6 // 0..5 — intact egg only; cracks start at frame 6
-const HATCH_START = 6 // first crack frame
-// Per-frame speed *while* a bounce is playing.
-const BOUNCE_MS = 250
-const HATCH_MS = 190
-// Harvest-Moon idle: the egg rests on frame 0 for a long, randomized gap between
-// bounces so it reads as "occasionally stirs", not "constantly animating".
-const REST_MIN_MS = 2600
-const REST_MAX_MS = 6200
+const OUTLINE_COLOR: [number, number, number] = [78, 66, 58]
+const SHADOW_COLOR: [number, number, number] = [214, 198, 168]
+const HIGHLIGHT_COLOR: [number, number, number] = [253, 249, 238]
+const LUMINANCE_OUTLINE_CUTOFF = 46
 
-// Creme ramp endpoints: warm dark outline → creme shadow → near-white highlight.
-const OUTLINE: [number, number, number] = [78, 66, 58]
-const SHADOW: [number, number, number] = [214, 198, 168]
-const HIGHLIGHT: [number, number, number] = [253, 249, 238]
-const OUTLINE_CUTOFF = 46
+const interpolateChannel = (start: number, end: number, ratio: number) => start + (end - start) * ratio
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const PRECOMPUTED_CREME_LUT = (() => {
+  const lutBuffer = new Uint8ClampedArray(256 * 3)
 
-// Precompute the luminance→creme mapping once (shared across every egg). Below
-// the cutoff it's the flat outline; above, a SHADOW→HIGHLIGHT ramp.
-const CREME_LUT = (() => {
-  const lut = new Uint8ClampedArray(256 * 3)
-
-  for (let g = 0; g < 256; g++) {
-    const dark = g < OUTLINE_CUTOFF
-    const t = dark ? 0 : (g - OUTLINE_CUTOFF) / (255 - OUTLINE_CUTOFF)
-    const from = dark ? OUTLINE : SHADOW
-    const to = dark ? OUTLINE : HIGHLIGHT
-    lut.set([lerp(from[0], to[0], t), lerp(from[1], to[1], t), lerp(from[2], to[2], t)], g * 3)
+  for (let grey = 0; grey < 256; grey += 1) {
+    const isDark = grey < LUMINANCE_OUTLINE_CUTOFF
+    const ratio = isDark ? 0 : (grey - LUMINANCE_OUTLINE_CUTOFF) / (255 - LUMINANCE_OUTLINE_CUTOFF)
+    const startVector = isDark ? OUTLINE_COLOR : SHADOW_COLOR
+    const endVector = isDark ? OUTLINE_COLOR : HIGHLIGHT_COLOR
+    lutBuffer.set(
+      [
+        interpolateChannel(startVector[0], endVector[0], ratio),
+        interpolateChannel(startVector[1], endVector[1], ratio),
+        interpolateChannel(startVector[2], endVector[2], ratio)
+      ],
+      grey * 3
+    )
   }
 
-  return lut
+  return lutBuffer
 })()
 
-let _sheet: HTMLImageElement | null = null
-let _sheetLoading: Promise<HTMLImageElement> | null = null
+let cachedEggSheetImage: HTMLImageElement | null = null
+let pendingEggSheetPromise: Promise<HTMLImageElement> | null = null
 
-function loadSheet(): Promise<HTMLImageElement> {
-  if (_sheet?.complete) {
-    return Promise.resolve(_sheet)
+function fetchEggSheet(): Promise<HTMLImageElement> {
+  if (cachedEggSheetImage) {
+    return Promise.resolve(cachedEggSheetImage)
   }
 
-  if (!_sheetLoading) {
-    _sheetLoading = new Promise((resolve, reject) => {
-      const img = new Image()
-
-      img.onload = () => {
-        _sheet = img
-        resolve(img)
-      }
-
-      img.onerror = reject
-      img.src = eggSheetUrl
-    })
+  if (pendingEggSheetPromise) {
+    return pendingEggSheetPromise
   }
 
-  return _sheetLoading
+  pendingEggSheetPromise = new Promise((resolve, reject) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      cachedEggSheetImage = img
+      resolve(img)
+    }
+    img.onerror = reject
+    img.src = eggSheetUrl
+  })
+
+  return pendingEggSheetPromise
 }
 
-interface PixelEggSpriteProps {
-  mode: 'bounce' | 'hatch'
-  /** On-screen size (px, square). */
-  size: number
-  /**
-   * Slot position in a grid of eggs. Used to deterministically spread each egg's
-   * first bounce across the rest window so neighbours never stir together (random
-   * jitter alone can collide with only a handful of eggs).
-   */
-  index?: number
+export interface PixelEggSpriteProps {
   className?: string
-  style?: CSSProperties
-  /** Fired once when a `hatch` run reaches the final frame. */
+  index?: number
+  mode?: 'bounce' | 'hatch'
   onDone?: () => void
+  size?: number
+  style?: CSSProperties
 }
 
-export function PixelEggSprite({ mode, size, index = 0, className, style, onDone }: PixelEggSpriteProps) {
+export function PixelEggSprite({
+  className,
+  index = 0,
+  mode = 'bounce',
+  onDone,
+  size = 64,
+  style
+}: PixelEggSpriteProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const onDoneRef = useRef(onDone)
-  onDoneRef.current = onDone
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
+    let isTerminated = false
+    let animationFrameHandle: number | null = null
+    let timeoutTimerHandle: number | null = null
 
-    if (!canvas || !ctx) {
+    const canvas = canvasRef.current
+    if (!canvas) {
       return
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
-    const dim = Math.round(size * dpr)
-    canvas.width = dim
-    canvas.height = dim
-
-    const lastFrame = TOTAL_FRAMES - 1
-    // Mild per-egg speed jitter so bounces don't feel mechanical.
-    const frameMs = (mode === 'bounce' ? BOUNCE_MS : HATCH_MS) * (0.85 + Math.random() * 0.3)
-    const restMs = () => REST_MIN_MS + Math.random() * (REST_MAX_MS - REST_MIN_MS)
-    // First bounce: a deterministic per-slot slice of the rest window (so two
-    // eggs never start together) plus a little random jitter on top.
-    const firstDelay = ((index % 4) + 1) * (REST_MIN_MS / 4) + Math.random() * REST_MIN_MS
-
-    // 32×32 offscreen we recolor per frame, then scale up nearest-neighbor.
-    const off = document.createElement('canvas')
-    off.width = FRAME
-    off.height = FRAME
-    const offCtx = off.getContext('2d', { willReadFrequently: true })
-
-    let sheet: HTMLImageElement | null = null
-
-    const render = (frame: number) => {
-      if (!sheet || !offCtx) {
-        return
-      }
-
-      offCtx.clearRect(0, 0, FRAME, FRAME)
-      offCtx.imageSmoothingEnabled = false
-      offCtx.drawImage(sheet, 0, frame * FRAME, FRAME, FRAME, 0, 0, FRAME, FRAME)
-      const img = offCtx.getImageData(0, 0, FRAME, FRAME)
-      const d = img.data
-
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] === 0) {
-          continue
-        }
-
-        const g = d[i] * 3
-        d[i] = CREME_LUT[g]
-        d[i + 1] = CREME_LUT[g + 1]
-        d[i + 2] = CREME_LUT[g + 2]
-      }
-
-      offCtx.putImageData(img, 0, 0)
-
-      ctx.clearRect(0, 0, dim, dim)
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(off, 0, 0, FRAME, FRAME, 0, 0, dim, dim)
+    const renderingContext = canvas.getContext('2d')
+    if (!renderingContext) {
+      return
     }
 
-    let raf: number | null = null
-    let wakeTimer: number | null = null
-    let stopped = false
-    let step = 0
-    let finished = false
-    // bounce: `nextAt` is when the next thing happens — the next bounce frame, or
-    // the start of a new bounce after a rest. hatch: `lastHatch` time-gates frames.
-    let resting = mode === 'bounce'
-    let nextAt = 0
-    let lastHatch = 0
-    let hatchStarted = false
+    renderingContext.imageSmoothingEnabled = false
 
-    const cancelWakeTimer = () => {
-      if (wakeTimer !== null) {
-        window.clearTimeout(wakeTimer)
-        wakeTimer = null
-      }
+    const offscreenBuffer = document.createElement('canvas')
+    offscreenBuffer.width = FRAME_DIMENSION
+    offscreenBuffer.height = FRAME_DIMENSION
+    const offscreenContext = offscreenBuffer.getContext('2d', { willReadFrequently: true })
+    if (!offscreenContext) {
+      return
     }
 
-    const cancelRaf = () => {
-      if (raf !== null) {
-        window.cancelAnimationFrame(raf)
-        raf = null
-      }
-    }
-
-    let scheduleFrame: (delayMs?: number) => void
-
-    const tick = (now: number) => {
-      raf = null
-
-      if (stopped || !sheet) {
-        return
-      }
-
-      if (mode === 'hatch') {
-        if (!hatchStarted) {
-          hatchStarted = true
-          lastHatch = now
-          step = HATCH_START
-          render(step)
-          scheduleFrame(frameMs)
-
+    fetchEggSheet()
+      .then(sheetImg => {
+        if (isTerminated) {
           return
         }
 
-        const remaining = frameMs - (now - lastHatch)
+        let currentFrameIndex = mode === 'hatch' ? HATCH_START_INDEX : 0
+        let lastFrameTimestamp = performance.now()
+        let restWaitDuration =
+          MIN_REST_DURATION_MS + Math.random() * (MAX_REST_DURATION_MS - MIN_REST_DURATION_MS)
 
-        if (remaining > 0) {
-          scheduleFrame(remaining)
+        const drawFrame = (frame: number) => {
+          offscreenContext.clearRect(0, 0, FRAME_DIMENSION, FRAME_DIMENSION)
+          offscreenContext.drawImage(
+            sheetImg,
+            0,
+            frame * FRAME_DIMENSION,
+            FRAME_DIMENSION,
+            FRAME_DIMENSION,
+            0,
+            0,
+            FRAME_DIMENSION,
+            FRAME_DIMENSION
+          )
 
-          return
-        }
+          const pixelData = offscreenContext.getImageData(0, 0, FRAME_DIMENSION, FRAME_DIMENSION)
+          const dataArray = pixelData.data
 
-        lastHatch = now
-        step = Math.min(step + 1, lastFrame)
-        render(step)
+          for (let p = 0; p < dataArray.length; p += 4) {
+            const alpha = dataArray[p + 3]
+            if (alpha < 32) {
+              continue
+            }
 
-        if (step >= lastFrame) {
-          if (!finished) {
-            finished = true
-            onDoneRef.current?.()
+            const luminance = Math.round(0.299 * dataArray[p] + 0.587 * dataArray[p + 1] + 0.114 * dataArray[p + 2])
+            const lutOffset = luminance * 3
+
+            dataArray[p] = PRECOMPUTED_CREME_LUT[lutOffset]
+            dataArray[p + 1] = PRECOMPUTED_CREME_LUT[lutOffset + 1]
+            dataArray[p + 2] = PRECOMPUTED_CREME_LUT[lutOffset + 2]
           }
 
-          return // hold the cracked-open last frame without further work
+          offscreenContext.putImageData(pixelData, 0, 0)
+
+          renderingContext.clearRect(0, 0, canvas.width, canvas.height)
+          renderingContext.drawImage(offscreenBuffer, 0, 0, canvas.width, canvas.height)
         }
 
-        scheduleFrame(frameMs)
+        drawFrame(currentFrameIndex)
 
-        return
-      }
+        const stepAnimation = (timestamp: number) => {
+          if (isTerminated) {
+            return
+          }
 
-      // bounce: rest on frame 0, play 0..5, then rest again.
-      if (!nextAt) {
-        render(0)
-        nextAt = now + firstDelay // staggered first bounce, per slot
-        scheduleFrame(firstDelay)
+          const elapsed = timestamp - lastFrameTimestamp
 
-        return
-      }
+          if (mode === 'hatch') {
+            if (elapsed >= HATCH_FRAME_DURATION_MS) {
+              lastFrameTimestamp = timestamp
+              currentFrameIndex += 1
 
-      if (now < nextAt) {
-        scheduleFrame(nextAt - now)
+              if (currentFrameIndex >= TOTAL_FRAMES_COUNT) {
+                drawFrame(TOTAL_FRAMES_COUNT - 1)
+                onDone?.()
+                return
+              }
 
-        return
-      }
+              drawFrame(currentFrameIndex)
+            }
+            animationFrameHandle = requestAnimationFrame(stepAnimation)
+            return
+          }
 
-      if (resting) {
-        resting = false
-        step = 0
-        render(0)
-        nextAt = now + frameMs
-        scheduleFrame(frameMs)
+          if (currentFrameIndex === 0) {
+            if (elapsed >= restWaitDuration) {
+              lastFrameTimestamp = timestamp
+              currentFrameIndex = 1
+              drawFrame(currentFrameIndex)
+            }
+          } else {
+            if (elapsed >= BOUNCE_FRAME_DURATION_MS) {
+              lastFrameTimestamp = timestamp
+              currentFrameIndex = (currentFrameIndex + 1) % BOUNCE_FRAMES_COUNT
+              if (currentFrameIndex === 0) {
+                restWaitDuration =
+                  MIN_REST_DURATION_MS + Math.random() * (MAX_REST_DURATION_MS - MIN_REST_DURATION_MS)
+              }
+              drawFrame(currentFrameIndex)
+            }
+          }
 
-        return
-      }
+          animationFrameHandle = requestAnimationFrame(stepAnimation)
+        }
 
-      step += 1
-
-      if (step >= BOUNCE_FRAMES) {
-        resting = true
-        render(0)
-        const delay = restMs()
-        nextAt = now + delay
-        scheduleFrame(delay)
-
-        return
-      }
-
-      render(step)
-      nextAt = now + frameMs
-      scheduleFrame(frameMs)
-    }
-
-    scheduleFrame = (delayMs = 0) => {
-      if (stopped || raf !== null || wakeTimer !== null) {
-        return
-      }
-
-      if (delayMs > 16) {
-        wakeTimer = window.setTimeout(() => {
-          wakeTimer = null
-          scheduleFrame()
-        }, delayMs)
-
-        return
-      }
-
-      raf = window.requestAnimationFrame(tick)
-    }
-
-    void loadSheet().then(img => {
-      sheet = img
-      scheduleFrame()
-    })
+        animationFrameHandle = requestAnimationFrame(stepAnimation)
+      })
+      .catch(() => undefined)
 
     return () => {
-      stopped = true
-      cancelWakeTimer()
-      cancelRaf()
+      isTerminated = true
+      if (animationFrameHandle !== null) {
+        cancelAnimationFrame(animationFrameHandle)
+      }
+      if (timeoutTimerHandle !== null) {
+        clearTimeout(timeoutTimerHandle)
+      }
     }
-  }, [mode, size, index])
+  }, [mode, onDone])
 
   return (
     <canvas
       className={className}
+      height={size}
       ref={canvasRef}
-      style={{ width: size, height: size, imageRendering: 'pixelated', ...style }}
+      style={{ imageRendering: 'pixelated', ...style }}
+      width={size}
     />
   )
 }

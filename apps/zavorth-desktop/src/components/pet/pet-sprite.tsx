@@ -7,52 +7,43 @@ const DEFAULT_FRAME_W = 192
 const DEFAULT_FRAME_H = 208
 const DEFAULT_FRAMES = 6
 const DEFAULT_LOOP_MS = 1100
-// Mirrors agent.pet.constants.DEFAULT_SCALE — fallback only; the gateway sends
-// the configured scale.
 const DEFAULT_SCALE = 0.33
 
 function readDevicePixelRatio(): number {
-  const ratio = window.devicePixelRatio
-
-  return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+  const currentRatio = window.devicePixelRatio
+  return Number.isFinite(currentRatio) && currentRatio > 0 ? currentRatio : 1
 }
 
-/**
- * Track the effective renderer pixel ratio. Electron page zoom and moving a
- * window between displays can both change it without remounting the pet.
- */
 function useDevicePixelRatio(): number {
-  const [ratio, setRatio] = useState(readDevicePixelRatio)
+  const [pixelRatio, setPixelRatio] = useState(readDevicePixelRatio)
 
   useEffect(() => {
-    let resolutionQuery: MediaQueryList | null = null
+    let mediaResolutionQuery: MediaQueryList | null = null
 
-    const update = () => {
-      resolutionQuery?.removeEventListener('change', update)
+    const handleDisplayChange = () => {
+      mediaResolutionQuery?.removeEventListener('change', handleDisplayChange)
+      const nextRatio = readDevicePixelRatio()
+      setPixelRatio(prev => (prev === nextRatio ? prev : nextRatio))
 
-      const next = readDevicePixelRatio()
-
-      setRatio(current => (current === next ? current : next))
-
-      resolutionQuery = typeof window.matchMedia === 'function' ? window.matchMedia(`(resolution: ${next}dppx)`) : null
-      resolutionQuery?.addEventListener('change', update)
+      mediaResolutionQuery =
+        typeof window.matchMedia === 'function' ? window.matchMedia(`(resolution: ${nextRatio}dppx)`) : null
+      mediaResolutionQuery?.addEventListener('change', handleDisplayChange)
     }
 
-    window.addEventListener('resize', update)
-    window.visualViewport?.addEventListener('resize', update)
-    update()
+    window.addEventListener('resize', handleDisplayChange)
+    window.visualViewport?.addEventListener('resize', handleDisplayChange)
+    handleDisplayChange()
 
     return () => {
-      resolutionQuery?.removeEventListener('change', update)
-      window.removeEventListener('resize', update)
-      window.visualViewport?.removeEventListener('resize', update)
+      mediaResolutionQuery?.removeEventListener('change', handleDisplayChange)
+      window.removeEventListener('resize', handleDisplayChange)
+      window.visualViewport?.removeEventListener('resize', handleDisplayChange)
     }
   }, [])
 
-  return ratio
+  return pixelRatio
 }
 
-// Mirrors agent.pet.constants.CODEX_STATE_ROWS (Petdex current taxonomy).
 export const DEFAULT_STATE_ROWS = [
   'idle',
   'running-right',
@@ -66,65 +57,53 @@ export const DEFAULT_STATE_ROWS = [
 ]
 
 const STATE_ALIASES: Record<PetState, string[]> = {
-  idle: ['idle'],
-  wave: ['wave', 'waving'],
-  jump: ['jump', 'jumping'],
-  run: ['run', 'running'],
   failed: ['failed'],
+  idle: ['idle'],
+  jump: ['jump', 'jumping'],
   review: ['review'],
-  waiting: ['waiting']
+  run: ['run', 'running'],
+  waiting: ['waiting'],
+  wave: ['wave', 'waving']
 }
 
 const ROW_TO_STATE: Record<string, PetState> = {
+  failed: 'failed',
   idle: 'idle',
-  wave: 'wave',
-  waving: 'wave',
   jump: 'jump',
   jumping: 'jump',
+  review: 'review',
   run: 'run',
   running: 'run',
-  'running-right': 'run',
   'running-left': 'run',
-  failed: 'failed',
-  review: 'review',
-  waiting: 'waiting'
+  'running-right': 'run',
+  waiting: 'waiting',
+  wave: 'wave',
+  waving: 'wave'
 }
 
-/**
- * Pick the running row + mirror for a horizontal travel direction.
- *
- * Codex sheets ship dedicated `running-left` / `running-right` locomotion rows
- * (already facing their way → no flip). Pets without them fall back to the
- * in-place `running`/`run` row, which faces left by convention, so rightward
- * travel is mirrored. Returns no `row` in that fallback case so the caller lets
- * `$petState` resolve it (and applies `mirror`).
- */
-export function roamWalkRow(dir: -1 | 0 | 1, stateRows?: string[]): { row?: string; mirror: boolean } {
-  if (dir === 0) {
+export function roamWalkRow(direction: -1 | 0 | 1, stateRows?: string[]): { row?: string; mirror: boolean } {
+  if (direction === 0) {
     return { mirror: false }
   }
 
-  const rows = stateRows ?? DEFAULT_STATE_ROWS
-  const hasLeft = rows.includes('running-left')
-  const hasRight = rows.includes('running-right')
+  const validRows = stateRows ?? DEFAULT_STATE_ROWS
+  const supportsLeft = validRows.includes('running-left')
+  const supportsRight = validRows.includes('running-right')
 
-  if (dir > 0) {
-    if (hasRight) {
+  if (direction > 0) {
+    if (supportsRight) {
       return { mirror: false, row: 'running-right' }
     }
-
-    if (hasLeft) {
+    if (supportsLeft) {
       return { mirror: true, row: 'running-left' }
     }
-
     return { mirror: true }
   }
 
-  if (hasLeft) {
+  if (supportsLeft) {
     return { mirror: false, row: 'running-left' }
   }
-
-  if (hasRight) {
+  if (supportsRight) {
     return { mirror: true, row: 'running-right' }
   }
 
@@ -133,31 +112,12 @@ export function roamWalkRow(dir: -1 | 0 | 1, stateRows?: string[]): { row?: stri
 
 interface PetSpriteProps {
   info: PetInfo
-  /** Opt in to pausing on blur; visible pets animate by default. */
   pauseWhenUnfocused?: boolean
-  /** On-screen scale multiplier applied on top of the pet's native scale. */
   zoom?: number
-  /**
-   * Force a specific animation state instead of reading the live `$petState`.
-   * Used by the generate-flow preview to showcase every row without driving (or
-   * being driven by) the real agent activity that moves the floating mascot.
-   */
   stateOverride?: PetState
-  /** Force a concrete row name from `info.stateRows` (e.g. `running-right`). */
   rowOverride?: string
 }
 
-/**
- * Canvas renderer for a petdex spritesheet — the one piece that must be
- * TypeScript (the engine's decode/encode is Python). Draws the row matching the
- * live `$petState`, stepping `framesPerState` frames across a `loopMs` loop.
- *
- * State is read from `$petState` via a ref + subscription rather than a prop,
- * so the frequent activity-driven state changes during an agent turn update the
- * canvas (inside its RAF loop) WITHOUT triggering a React re-render. Combined
- * with `memo`, this component effectively never re-renders after mount until
- * the pet itself changes.
- */
 function PetSpriteImpl({ info, zoom = 1, stateOverride, rowOverride, pauseWhenUnfocused = false }: PetSpriteProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stateRef = useRef<PetState>($petState.get())
@@ -165,256 +125,245 @@ function PetSpriteImpl({ info, zoom = 1, stateOverride, rowOverride, pauseWhenUn
   const rowOverrideRef = useRef<string | undefined>(rowOverride)
   const kickAnimationRef = useRef<() => void>(() => undefined)
 
-  // Keep the override current without re-running the RAF setup effect.
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     overrideRef.current = stateOverride
     kickAnimationRef.current()
   }, [stateOverride])
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     rowOverrideRef.current = rowOverride
     kickAnimationRef.current()
   }, [rowOverride])
 
-  const frameW = info.frameW ?? DEFAULT_FRAME_W
-  const frameH = info.frameH ?? DEFAULT_FRAME_H
-  const frames = info.framesPerState ?? DEFAULT_FRAMES
+  const frameWidth = info.frameW ?? DEFAULT_FRAME_W
+  const frameHeight = info.frameH ?? DEFAULT_FRAME_H
+  const framesPerState = info.framesPerState ?? DEFAULT_FRAMES
   const framesByState = info.framesByState
   const framesByRow = info.framesByRow
-  const loopMs = info.loopMs ?? DEFAULT_LOOP_MS
-  const scale = (info.scale ?? DEFAULT_SCALE) * zoom
-  const rows = info.stateRows ?? DEFAULT_STATE_ROWS
-  const pixelRatio = useDevicePixelRatio()
+  const loopDurationMs = info.loopMs ?? DEFAULT_LOOP_MS
+  const petScale = (info.scale ?? DEFAULT_SCALE) * zoom
+  const registeredRows = info.stateRows ?? DEFAULT_STATE_ROWS
+  const currentDpr = useDevicePixelRatio()
 
-  const drawW = Math.round(frameW * scale)
-  const drawH = Math.round(frameH * scale)
-  const backingW = Math.max(1, Math.round(drawW * pixelRatio))
-  const backingH = Math.max(1, Math.round(drawH * pixelRatio))
+  const renderedWidth = Math.round(frameWidth * petScale)
+  const renderedHeight = Math.round(frameHeight * petScale)
+  const backingWidth = Math.max(1, Math.round(renderedWidth * currentDpr))
+  const backingHeight = Math.max(1, Math.round(renderedHeight * currentDpr))
 
-  const image = useMemo(() => {
+  const spriteImage = useMemo(() => {
     if (!info.spritesheetBase64) {
       return null
     }
 
     const img = new Image()
-    img.src = `data:${info.mime ?? 'image/webp'};base64,${info.spritesheetBase64}`
-
+    img.src = info.spritesheetBase64.startsWith('data:')
+      ? info.spritesheetBase64
+      : `data:image/png;base64,${info.spritesheetBase64}`
     return img
-  }, [info.spritesheetBase64, info.mime])
+  }, [info.spritesheetBase64])
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     const canvas = canvasRef.current
-
-    if (!canvas || !image) {
+    if (!canvas || !spriteImage) {
       return
     }
 
-    // willReadFrequently: the pop-out overlay samples this canvas's alpha under
-    // the cursor (per-pixel click-through), so opt into the CPU-readback path.
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })
-
-    if (!ctx) {
+    const context = canvas.getContext('2d')
+    if (!context) {
       return
     }
 
-    // Track state via subscription, not a prop — no re-render on activity ticks.
-    stateRef.current = $petState.get()
+    let isDisposed = false
+    let currentFrame = 0
+    let lastStepTimestamp = 0
+    let scheduledTimerHandle: number | null = null
+    let activeAnimationFrame = 0
+    let renderedFrame = -1
+    let renderedRow = -1
+    let currentActiveRow = -1
+    let currentActiveCount = framesPerState
+    let pauseLoopController: ReturnType<typeof createRendererLoopPauseController> | null = null
 
-    let raf = 0
-    let wakeTimer = 0
-    let stopped = false
-    let frame = 0
-    let lastStep = performance.now()
-    let drawnFrame = -1
-    let drawnRow = -1
-    let activeRow = -1
-    let activeCount = -1
-    let pauseController: ReturnType<typeof createRendererLoopPauseController> | null = null
+    const isRendererPaused = () => Boolean(pauseLoopController?.isPaused())
 
-    const rendererPaused = () => pauseController?.isPaused() ?? document.visibilityState === 'hidden'
-
-    const cancelWakeTimer = () => {
-      if (wakeTimer !== 0) {
-        window.clearTimeout(wakeTimer)
-        wakeTimer = 0
-      }
-    }
-
-    const cancelRaf = () => {
-      if (raf !== 0) {
-        window.cancelAnimationFrame(raf)
-        raf = 0
-      }
-    }
-
-    const clearScheduled = () => {
-      cancelWakeTimer()
-      cancelRaf()
-    }
-
-    const scheduleFrame = (delayMs = 0) => {
-      if (stopped || rendererPaused() || raf !== 0 || wakeTimer !== 0) {
+    const handleVisibilityUpdate = () => {
+      if (isRendererPaused()) {
+        clearScheduledExecution()
         return
       }
 
-      if (delayMs > 16) {
-        wakeTimer = window.setTimeout(() => {
-          wakeTimer = 0
-          scheduleFrame()
-        }, delayMs)
+      lastStepTimestamp = performance.now()
+      scheduleNextStep()
+    }
 
+    const clearScheduledExecution = () => {
+      if (scheduledTimerHandle !== null) {
+        window.clearTimeout(scheduledTimerHandle)
+        scheduledTimerHandle = null
+      }
+      if (activeAnimationFrame !== 0) {
+        window.cancelAnimationFrame(activeAnimationFrame)
+        activeAnimationFrame = 0
+      }
+    }
+
+    const scheduleNextStep = (delayOffsetMs = 0) => {
+      if (isDisposed || isRendererPaused()) {
         return
       }
 
-      raf = window.requestAnimationFrame(render)
-    }
+      clearScheduledExecution()
 
-    const kickAnimation = () => {
-      if (stopped || rendererPaused()) {
+      if (delayOffsetMs <= 0) {
+        activeAnimationFrame = window.requestAnimationFrame(renderAnimationFrame)
         return
       }
 
-      cancelWakeTimer()
-      scheduleFrame()
+      scheduledTimerHandle = window.setTimeout(() => {
+        scheduledTimerHandle = null
+        if (isDisposed || isRendererPaused()) {
+          return
+        }
+        activeAnimationFrame = window.requestAnimationFrame(renderAnimationFrame)
+      }, delayOffsetMs)
     }
 
-    const handleVisibilityChange = () => {
-      clearScheduled()
-
-      if (rendererPaused()) {
+    const retriggerAnimation = () => {
+      if (isDisposed || isRendererPaused()) {
         return
       }
-
-      lastStep = performance.now()
-      drawnFrame = -1
-      kickAnimation()
+      lastStepTimestamp = performance.now()
+      scheduleNextStep()
     }
 
-    const rowIndexForState = (s: PetState): number => {
-      for (const key of STATE_ALIASES[s] ?? [s]) {
-        const idx = rows.indexOf(key)
-
-        if (idx >= 0) {
-          return idx
+    const findRowIndexForState = (state: PetState): number => {
+      const aliasCandidates = STATE_ALIASES[state] ?? [state]
+      for (let i = 0; i < aliasCandidates.length; i += 1) {
+        const foundIndex = registeredRows.indexOf(aliasCandidates[i])
+        if (foundIndex >= 0) {
+          return foundIndex
         }
       }
-
       return 0
     }
 
-    // Resolve a state to the row it draws and its real frame count. A state
-    // with no real frames (ragged sheet, empty row) falls back to idle rather
-    // than flashing blank padding.
-    const resolve = (s: PetState): { row: number; count: number } => {
-      const real = framesByState?.[s] ?? frames
-
-      if (real > 0) {
-        return { row: rowIndexForState(s), count: real }
+    const resolveStateConfig = (state: PetState): { row: number; count: number } => {
+      const explicitCount = framesByState?.[state] ?? framesPerState
+      if (explicitCount > 0) {
+        return { count: explicitCount, row: findRowIndexForState(state) }
       }
-
-      return { row: rowIndexForState('idle'), count: Math.max(1, framesByState?.idle ?? frames) }
+      return {
+        count: Math.max(1, framesByState?.idle ?? framesPerState),
+        row: findRowIndexForState('idle')
+      }
     }
 
-    const resolveRow = (rowName: string): { row: number; count: number } => {
-      const row = rows.indexOf(rowName)
-      const state = ROW_TO_STATE[rowName]
-
-      const count = Math.max(
+    const resolveNamedRowConfig = (rowName: string): { row: number; count: number } => {
+      const rowIndex = registeredRows.indexOf(rowName)
+      const mappedState = ROW_TO_STATE[rowName]
+      const frameCount = Math.max(
         1,
-        framesByRow?.[rowName] ?? framesByState?.[rowName] ?? (state ? framesByState?.[state] : 0) ?? frames
+        framesByRow?.[rowName] ??
+          framesByState?.[rowName] ??
+          (mappedState ? framesByState?.[mappedState] : 0) ??
+          framesPerState
       )
 
-      return { row: row >= 0 ? row : rowIndexForState(state ?? 'idle'), count }
+      return {
+        count: frameCount,
+        row: rowIndex >= 0 ? rowIndex : findRowIndexForState(mappedState ?? 'idle')
+      }
     }
 
-    const render = (now: number) => {
-      raf = 0
+    const renderAnimationFrame = (now: number) => {
+      activeAnimationFrame = 0
 
-      if (stopped || rendererPaused()) {
+      if (isDisposed || isRendererPaused()) {
         return
       }
 
-      const forcedRow = rowOverrideRef.current
-      const { row, count } = forcedRow ? resolveRow(forcedRow) : resolve(overrideRef.current ?? stateRef.current)
+      const explicitRow = rowOverrideRef.current
+      const { row, count } = explicitRow
+        ? resolveNamedRowConfig(explicitRow)
+        : resolveStateConfig(overrideRef.current ?? stateRef.current)
 
-      if (row !== activeRow || count !== activeCount) {
-        activeRow = row
-        activeCount = count
-        frame = 0
-        lastStep = now
-        drawnFrame = -1
+      if (row !== currentActiveRow || count !== currentActiveCount) {
+        currentActiveRow = row
+        currentActiveCount = count
+        currentFrame = 0
+        lastStepTimestamp = now
+        renderedFrame = -1
       }
 
-      // Per-state step keeps every state's loop ~loopMs even when frame counts
-      // differ; counts vary per row so derive the cadence here, not once.
-      const stepMs = loopMs / count
+      const frameStepMs = loopDurationMs / count
 
-      if (now - lastStep >= stepMs) {
-        frame += 1
-        lastStep = now
+      if (now - lastStepTimestamp >= frameStepMs) {
+        currentFrame += 1
+        lastStepTimestamp = now
       }
 
-      frame %= count
+      currentFrame %= count
 
-      if (!image.complete || image.naturalWidth <= 0) {
+      if (!spriteImage.complete || spriteImage.naturalWidth <= 0) {
         return
       }
 
-      // Only touch the canvas when the visible cell actually changes. The RAF
-      // wakes when a sprite cell is due, so the idle path avoids a 60Hz loop.
-      if (frame !== drawnFrame || row !== drawnRow) {
-        const sx = frame * frameW
-        const sy = row * frameH
-        ctx.clearRect(0, 0, canvas.width, canvas.height)
-        // Smooth (bicubic) upscale: petdex sheets are illustration art, not
-        // pixel art — nearest-neighbour makes zoomed frames look blocky.
-        ctx.imageSmoothingEnabled = true
-        ctx.imageSmoothingQuality = 'high'
-        ctx.drawImage(image, sx, sy, frameW, frameH, 0, 0, backingW, backingH)
-        drawnFrame = frame
-        drawnRow = row
+      if (currentFrame !== renderedFrame || row !== renderedRow) {
+        const sourceX = currentFrame * frameWidth
+        const sourceY = row * frameHeight
+        context.clearRect(0, 0, canvas.width, canvas.height)
+        context.imageSmoothingEnabled = true
+        context.imageSmoothingQuality = 'high'
+        context.drawImage(spriteImage, sourceX, sourceY, frameWidth, frameHeight, 0, 0, backingWidth, backingHeight)
+        renderedFrame = currentFrame
+        renderedRow = row
       }
 
-      scheduleFrame(Math.max(0, stepMs - (now - lastStep)))
+      scheduleNextStep(Math.max(0, frameStepMs - (now - lastStepTimestamp)))
     }
 
-    kickAnimationRef.current = kickAnimation
+    kickAnimationRef.current = retriggerAnimation
 
-    const unsubState = $petState.listen(next => {
-      stateRef.current = next
-      kickAnimation()
+    const unsubscribePetState = $petState.listen(nextState => {
+      stateRef.current = nextState
+      retriggerAnimation()
     })
 
-    image.addEventListener('load', kickAnimation)
-    pauseController = createRendererLoopPauseController(handleVisibilityChange, { pauseWhenUnfocused })
-    scheduleFrame()
+    spriteImage.addEventListener('load', retriggerAnimation)
+    pauseLoopController = createRendererLoopPauseController(handleVisibilityUpdate, { pauseWhenUnfocused })
+    scheduleNextStep()
 
     return () => {
-      stopped = true
+      isDisposed = true
       kickAnimationRef.current = () => undefined
-      clearScheduled()
-      image.removeEventListener('load', kickAnimation)
-      pauseController?.dispose()
-      unsubState()
+      clearScheduledExecution()
+      spriteImage.removeEventListener('load', retriggerAnimation)
+      pauseLoopController?.dispose()
+      unsubscribePetState()
     }
-  }, [image, frameW, frameH, frames, framesByState, framesByRow, loopMs, backingW, backingH, rows, pauseWhenUnfocused])
+  }, [
+    spriteImage,
+    frameWidth,
+    frameHeight,
+    framesPerState,
+    framesByState,
+    framesByRow,
+    loopDurationMs,
+    backingWidth,
+    backingHeight,
+    registeredRows,
+    pauseWhenUnfocused
+  ])
 
   return (
     <canvas
       aria-label={info.displayName ? `${info.displayName} pet` : 'pet'}
-      height={backingH}
+      height={backingHeight}
       ref={canvasRef}
-      style={{ height: drawH, width: drawW }}
-      width={backingW}
+      style={{ height: renderedHeight, width: renderedWidth }}
+      width={backingWidth}
     />
   )
 }
 
-/**
- * Memoized so a parent re-render (e.g. a position commit on drag-end) doesn't
- * re-run the canvas setup. Props change only when the pet itself changes.
- */
 export const PetSprite = memo(PetSpriteImpl)

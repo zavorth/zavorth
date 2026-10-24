@@ -19,67 +19,31 @@ interface Point {
   y: number
 }
 
-// Foot-sync: advance this many body-widths per animation loop so the walk reads
-// as steps, not a glide. Actual px/s is derived from the sprite's loop duration
-// and on-screen size (see `walkSpeedPxS`).
 const STRIDE_PER_LOOP = 0.8
-// Downward acceleration for falls between ledges — fast enough to read as a drop.
 const GRAVITY_PX_S2 = 5200
-// Time to spring up onto a higher ledge.
 const JUMP_DUR_MS = 460
-// Tiny settle after a drag release before the pet re-plans (and usually falls),
-// so dropping it in mid-air snaps down promptly instead of hanging for a beat.
 const DROP_SETTLE_MS = 90
-// Arrived at a walk target.
 const ARRIVE_EPS = 1.5
-// Cap dt so a backgrounded/throttled tab can't teleport the pet on resume.
 const MAX_DT_S = 0.05
-// While paused, wake rarely to notice drags/replans without burning a 60Hz RAF.
 const PAUSE_POLL_MS = 250
 
 type Phase = 'pause' | 'walk' | 'fall' | 'jump'
 
-const rand = (min: number, max: number): number => min + Math.random() * (max - min)
-const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3
-const signDir = (n: number): -1 | 0 | 1 => (n > 0 ? 1 : n < 0 ? -1 : 0)
+const sampleRandomRange = (min: number, max: number): number => min + Math.random() * (max - min)
+const easeOutCubic = (progress: number): number => 1 - (1 - progress) ** 3
+const computeSignDirection = (num: number): -1 | 0 | 1 => (num > 0 ? 1 : num < 0 ? -1 : 0)
 
 interface PetRoamOptions {
-  /** Run the wander loop (roam opt-in + pet active + in-window + agent at rest). */
   enabled: boolean
   containerRef: RefObject<HTMLDivElement | null>
-  /** True while the user is dragging — the loop yields so it never fights a drag. */
   isInteracting: () => boolean
   petW: number
   petH: number
-  /** Sprite animation loop duration (ms) — paces the walk to the leg cadence. */
   loopMs: number
-  /** A full-screen route overlay (settings/profiles/…) is up: patrol its base. */
   overlayOpen: boolean
-  /** Persist the resting position back to React state when the loop settles. */
   commit: (point: Point) => void
 }
 
-/**
- * Drive the floating pet's wander as a platformer state machine: it loafs, then
- * walks along surfaces (the window floor, the top of the composer, …), hops up
- * onto higher ledges, and drops off them — instead of drifting through empty
- * space. The walkable surfaces come from `roam-geometry` (re-measured from the
- * live DOM every beat, so the pet tracks the composer growing, the sidebar
- * opening, the window resizing) and the beat-to-beat choices from
- * `roam-behavior`; this hook owns only the physics and the DOM writes.
- *
- * Movement mutates `el.style.left/top` directly each frame — like the drag
- * handler — so a steady wander triggers no React re-renders, and because it
- * re-asserts the DOM position every frame, an incidental parent re-render that
- * snaps `style` back self-heals within a frame. State is only committed (via
- * `commit`) when the pet settles, keeping React's `position` in sync once the
- * loop stops driving it.
- *
- * Two signals publish the wander so the canvas/sprite react without a prop
- * change: `$petMotion` (`run` while walking, `jump` while hopping/falling) flips
- * the shared `$petState`, and `$petRoamDir` (-1/0/1) lets the floating pet pick
- * the directional run row + mirror for the travel direction.
- */
 export function usePetRoam({
   enabled,
   containerRef,
@@ -94,299 +58,261 @@ export function usePetRoam({
     if (!enabled) {
       $petMotion.set(null)
       $petRoamDir.set(0)
-
       return
     }
 
-    const el = containerRef.current
-
-    if (!el) {
+    const element = containerRef.current
+    if (!element) {
       return
     }
 
-    // Pace the stride to the sprite: one body-width per animation loop.
-    const walkSpeedPxS = (petW * STRIDE_PER_LOOP) / (loopMs / 1000)
-    const restY = (ledge: Ledge): number => groundTop(ledge, petH)
+    const walkSpeedPxPerSecond = (petW * STRIDE_PER_LOOP) / (loopMs / 1000)
+    const computeRestY = (targetLedge: Ledge): number => groundTop(targetLedge, petH)
 
-    // Seed from the live DOM rect so we resume from wherever the pet actually is
-    // (after a drag, reclamp, or activity pause) rather than a stale closure.
-    const rect = el.getBoundingClientRect()
-    const cur: Point = { x: rect.left, y: rect.top }
+    const initialRect = element.getBoundingClientRect()
+    const currentPosition: Point = { x: initialRect.left, y: initialRect.top }
 
-    let phase: Phase = 'pause'
-    let pauseUntil = performance.now() + rand(400, 1200)
-    let last = performance.now()
-    let raf = 0
-    let pauseTimer = 0
-    let stopped = false
-    let pauseController: ReturnType<typeof createRendererLoopPauseController> | null = null
+    let currentPhase: Phase = 'pause'
+    let pauseUntilTimestamp = performance.now() + sampleRandomRange(400, 1200)
+    let lastRecordedTimestamp = performance.now()
+    let activeAnimationFrame = 0
+    let pauseTimerHandle = 0
+    let isTerminated = false
+    let pauseLoopController: ReturnType<typeof createRendererLoopPauseController> | null = null
 
-    let walkTargetX = cur.x
-    let curLedge: Ledge | null = null
-    let targetLedge: Ledge | null = null
-    // When set, the current walk is the approach run before a hop to this ledge.
-    let pendingHop: Ledge | null = null
-    // Fall / jump integrators.
-    let fallVel = 0
-    let jumpFromY = 0
-    let jumpElapsed = 0
+    let destinationTargetX = currentPosition.x
+    let activeStandingLedge: Ledge | null = null
+    let activeDestinationLedge: Ledge | null = null
+    let pendingLedgeHop: Ledge | null = null
 
-    const applyDom = () => {
-      el.style.left = `${cur.x}px`
-      el.style.top = `${cur.y}px`
+    let fallingVelocity = 0
+    let jumpingOriginY = 0
+    let jumpingElapsedTimeMs = 0
+
+    const syncElementDomCoordinates = () => {
+      element.style.left = `${currentPosition.x}px`
+      element.style.top = `${currentPosition.y}px`
     }
 
-    // One chokepoint for the wander signals: the pose (drives `$petState`) and
-    // the travel direction (drives the floating pet's directional row + mirror).
-    const signal = (pose: PetState | null, dir: -1 | 0 | 1) => {
+    const broadcastPetMotionSignals = (pose: PetState | null, direction: -1 | 0 | 1) => {
       $petMotion.set(pose)
-      $petRoamDir.set(dir)
+      $petRoamDir.set(direction)
     }
 
-    const rendererPaused = () => pauseController?.isPaused() ?? document.visibilityState === 'hidden'
+    const isRendererPaused = () => pauseLoopController?.isPaused() ?? document.visibilityState === 'hidden'
 
-    const cancelRaf = () => {
-      if (raf !== 0) {
-        window.cancelAnimationFrame(raf)
-        raf = 0
+    const clearScheduledTasks = () => {
+      if (activeAnimationFrame !== 0) {
+        window.cancelAnimationFrame(activeAnimationFrame)
+        activeAnimationFrame = 0
+      }
+      if (pauseTimerHandle !== 0) {
+        window.clearTimeout(pauseTimerHandle)
+        pauseTimerHandle = 0
       }
     }
 
-    const cancelPauseTimer = () => {
-      if (pauseTimer !== 0) {
-        window.clearTimeout(pauseTimer)
-        pauseTimer = 0
-      }
-    }
-
-    const clearScheduled = () => {
-      cancelRaf()
-      cancelPauseTimer()
-    }
-
-    const schedule = (now = performance.now()) => {
-      if (stopped || rendererPaused() || raf !== 0 || pauseTimer !== 0) {
+    const scheduleNextFrame = (currentTime = performance.now()) => {
+      if (isTerminated || isRendererPaused() || activeAnimationFrame !== 0 || pauseTimerHandle !== 0) {
         return
       }
 
-      if (phase === 'pause') {
-        const delay = Math.max(0, pauseUntil - now)
+      if (currentPhase === 'pause') {
+        const remainingDelay = Math.max(0, pauseUntilTimestamp - currentTime)
 
-        if (delay > 0) {
-          pauseTimer = window.setTimeout(
+        if (remainingDelay > 0) {
+          pauseTimerHandle = window.setTimeout(
             () => {
-              pauseTimer = 0
-              step(performance.now())
+              pauseTimerHandle = 0
+              executeStep(performance.now())
             },
-            Math.min(delay, PAUSE_POLL_MS)
+            Math.min(remainingDelay, PAUSE_POLL_MS)
           )
-
           return
         }
       }
 
-      raf = window.requestAnimationFrame(step)
+      activeAnimationFrame = window.requestAnimationFrame(executeStep)
     }
 
     const handleVisibilityChange = () => {
-      clearScheduled()
-      last = performance.now()
+      clearScheduledTasks()
+      lastRecordedTimestamp = performance.now()
 
-      if (rendererPaused()) {
-        signal(null, 0)
-
+      if (isRendererPaused()) {
+        broadcastPetMotionSignals(null, 0)
         return
       }
 
-      schedule(last)
+      scheduleNextFrame(lastRecordedTimestamp)
     }
 
-    const beginPause = (now: number) => {
-      phase = 'pause'
-      pauseUntil = now + dwellMs(PAUSE_DWELL)
-      signal(null, 0)
-      commit({ ...cur })
+    const enterPauseState = (nowTime: number) => {
+      currentPhase = 'pause'
+      pauseUntilTimestamp = nowTime + dwellMs(PAUSE_DWELL)
+      broadcastPetMotionSignals(null, 0)
+      commit({ ...currentPosition })
     }
 
-    // Land flush on a ledge, then settle into the next idle beat.
-    const settleOn = (ledge: Ledge, now: number) => {
-      cur.y = restY(ledge)
-      curLedge = ledge
-      applyDom()
-      beginPause(now)
+    const landOnLedge = (surfaceLedge: Ledge, nowTime: number) => {
+      currentPosition.y = computeRestY(surfaceLedge)
+      activeStandingLedge = surfaceLedge
+      syncElementDomCoordinates()
+      enterPauseState(nowTime)
     }
 
-    const beginVertical = (ledge: Ledge) => {
-      targetLedge = ledge
+    const beginVerticalTransition = (targetSurface: Ledge) => {
+      activeDestinationLedge = targetSurface
 
-      if (restY(ledge) < cur.y - 1) {
-        // Up onto a higher ledge: a quick spring.
-        phase = 'jump'
-        jumpFromY = cur.y
-        jumpElapsed = 0
+      if (computeRestY(targetSurface) < currentPosition.y - 1) {
+        currentPhase = 'jump'
+        jumpingOriginY = currentPosition.y
+        jumpingElapsedTimeMs = 0
       } else {
-        // Down off a ledge: let gravity take it.
-        phase = 'fall'
-        fallVel = 0
+        currentPhase = 'fall'
+        fallingVelocity = 0
       }
 
-      signal('jump', 0)
+      broadcastPetMotionSignals('jump', 0)
     }
 
-    const planNext = (now: number) => {
-      // An open overlay swaps the surface set to just its bottom edge, so the pet
-      // patrols along it; closing it restores the normal surfaces (and the pet
-      // drops to whatever's below).
-      const ledges = overlayOpen ? [overlayLedge(petW)] : snapshotLedges(petW, petH)
-      curLedge = resolveLedge(ledges, cur.x, cur.y, petH)
+    const planNextAction = (nowTime: number) => {
+      const surfaceLedges = overlayOpen ? [overlayLedge(petW)] : snapshotLedges(petW, petH)
+      activeStandingLedge = resolveLedge(surfaceLedges, currentPosition.x, currentPosition.y, petH)
 
-      if (Math.abs(cur.y - restY(curLedge)) > GROUND_EPS) {
-        // Dragged into the air, or the surface moved out from under it: fall.
-        beginVertical(curLedge)
-
+      if (Math.abs(currentPosition.y - computeRestY(activeStandingLedge)) > GROUND_EPS) {
+        beginVerticalTransition(activeStandingLedge)
         return
       }
 
-      const reachable = ledges.filter(ledge => ledge !== curLedge && overlapsX(curLedge!, ledge))
-      const move = chooseMove(reachable.length > 0)
+      const reachableLedges = surfaceLedges.filter(
+        ledge => ledge !== activeStandingLedge && overlapsX(activeStandingLedge!, ledge)
+      )
+      const decidedAction = chooseMove(reachableLedges.length > 0)
 
-      if (move === 'rest') {
-        // Stay put and loaf another beat — movement is the exception.
-        beginPause(now)
-
+      if (decidedAction === 'rest') {
+        enterPauseState(nowTime)
         return
       }
 
-      if (move === 'hop') {
-        const next = reachable[Math.floor(Math.random() * reachable.length)]!
-        const lo = Math.max(curLedge.left, next.left)
-        const hi = Math.min(curLedge.right, next.right)
-        pendingHop = next
-        walkTargetX = lo + Math.random() * (hi - lo)
+      if (decidedAction === 'hop') {
+        const nextTarget = reachableLedges[Math.floor(Math.random() * reachableLedges.length)]!
+        const minOverlapX = Math.max(activeStandingLedge.left, nextTarget.left)
+        const maxOverlapX = Math.min(activeStandingLedge.right, nextTarget.right)
+        pendingLedgeHop = nextTarget
+        destinationTargetX = minOverlapX + Math.random() * (maxOverlapX - minOverlapX)
       } else {
-        pendingHop = null
-        walkTargetX = pickStrollTarget(curLedge, cur.x)
+        pendingLedgeHop = null
+        destinationTargetX = pickStrollTarget(activeStandingLedge, currentPosition.x)
       }
 
-      phase = 'walk'
-      signal('run', signDir(walkTargetX - cur.x))
+      currentPhase = 'walk'
+      broadcastPetMotionSignals('run', computeSignDirection(destinationTargetX - currentPosition.x))
     }
 
-    const step = (now: number) => {
-      raf = 0
-      pauseTimer = 0
+    const executeStep = (currentTimestamp: number) => {
+      activeAnimationFrame = 0
+      pauseTimerHandle = 0
 
-      if (stopped || rendererPaused()) {
-        signal(null, 0)
-
+      if (isTerminated || isRendererPaused()) {
+        broadcastPetMotionSignals(null, 0)
         return
       }
 
-      const dt = Math.min(MAX_DT_S, (now - last) / 1000)
-      last = now
+      const deltaSeconds = Math.min(MAX_DT_S, (currentTimestamp - lastRecordedTimestamp) / 1000)
+      lastRecordedTimestamp = currentTimestamp
 
-      // Yield to a drag: track the pet so we resume from the drop point, and
-      // reset the idle beat so it doesn't bolt the instant it's let go.
       if (isInteracting()) {
-        const live = el.getBoundingClientRect()
-        cur.x = live.left
-        cur.y = live.top
-        phase = 'pause'
-        pendingHop = null
-        // Short settle so the pet falls right after you drop it, not seconds later.
-        pauseUntil = now + DROP_SETTLE_MS
-        signal(null, 0)
-        schedule(now)
-
+        const currentLiveRect = element.getBoundingClientRect()
+        currentPosition.x = currentLiveRect.left
+        currentPosition.y = currentLiveRect.top
+        currentPhase = 'pause'
+        pendingLedgeHop = null
+        pauseUntilTimestamp = currentTimestamp + DROP_SETTLE_MS
+        broadcastPetMotionSignals(null, 0)
+        scheduleNextFrame(currentTimestamp)
         return
       }
 
-      switch (phase) {
+      switch (currentPhase) {
         case 'pause': {
-          if (now >= pauseUntil) {
-            planNext(now)
+          if (currentTimestamp >= pauseUntilTimestamp) {
+            planNextAction(currentTimestamp)
           }
-
           break
         }
 
         case 'walk': {
-          const remaining = walkTargetX - cur.x
-          const stepDist = walkSpeedPxS * dt
+          const deltaDistance = destinationTargetX - currentPosition.x
+          const maxStepDistance = walkSpeedPxPerSecond * deltaSeconds
 
-          if (Math.abs(remaining) <= Math.max(ARRIVE_EPS, stepDist)) {
-            cur.x = walkTargetX
-            applyDom()
+          if (Math.abs(deltaDistance) <= Math.max(ARRIVE_EPS, maxStepDistance)) {
+            currentPosition.x = destinationTargetX
+            syncElementDomCoordinates()
 
-            if (pendingHop) {
-              const next = pendingHop
-              pendingHop = null
-              beginVertical(next)
+            if (pendingLedgeHop) {
+              const target = pendingLedgeHop
+              pendingLedgeHop = null
+              beginVerticalTransition(target)
             } else {
-              beginPause(now)
+              enterPauseState(currentTimestamp)
             }
           } else {
-            cur.x += Math.sign(remaining) * stepDist
-            applyDom()
+            currentPosition.x += Math.sign(deltaDistance) * maxStepDistance
+            syncElementDomCoordinates()
           }
-
           break
         }
 
         case 'fall': {
-          if (!targetLedge) {
-            beginPause(now)
-
+          if (!activeDestinationLedge) {
+            enterPauseState(currentTimestamp)
             break
           }
 
-          fallVel += GRAVITY_PX_S2 * dt
-          cur.y += fallVel * dt
+          fallingVelocity += GRAVITY_PX_S2 * deltaSeconds
+          currentPosition.y += fallingVelocity * deltaSeconds
 
-          if (cur.y >= restY(targetLedge)) {
-            settleOn(targetLedge, now)
+          if (currentPosition.y >= computeRestY(activeDestinationLedge)) {
+            landOnLedge(activeDestinationLedge, currentTimestamp)
           } else {
-            applyDom()
+            syncElementDomCoordinates()
           }
-
           break
         }
 
         case 'jump': {
-          if (!targetLedge) {
-            beginPause(now)
-
+          if (!activeDestinationLedge) {
+            enterPauseState(currentTimestamp)
             break
           }
 
-          jumpElapsed += dt * 1000
-          const t = Math.min(1, jumpElapsed / JUMP_DUR_MS)
-          cur.y = jumpFromY + (restY(targetLedge) - jumpFromY) * easeOutCubic(t)
+          jumpingElapsedTimeMs += deltaSeconds * 1000
+          const progressFactor = Math.min(1, jumpingElapsedTimeMs / JUMP_DUR_MS)
+          currentPosition.y =
+            jumpingOriginY + (computeRestY(activeDestinationLedge) - jumpingOriginY) * easeOutCubic(progressFactor)
 
-          if (t >= 1) {
-            settleOn(targetLedge, now)
+          if (progressFactor >= 1) {
+            landOnLedge(activeDestinationLedge, currentTimestamp)
           } else {
-            applyDom()
+            syncElementDomCoordinates()
           }
-
           break
         }
       }
 
-      schedule(now)
+      scheduleNextFrame(currentTimestamp)
     }
 
-    pauseController = createRendererLoopPauseController(handleVisibilityChange)
-    schedule()
+    pauseLoopController = createRendererLoopPauseController(handleVisibilityChange)
+    scheduleNextFrame()
 
     return () => {
-      stopped = true
-      clearScheduled()
-      pauseController?.dispose()
-      signal(null, 0)
-      // Hand the final position back to React so its `style` matches the DOM once
-      // the loop stops re-asserting it.
-      commit({ ...cur })
+      isTerminated = true
+      clearScheduledTasks()
+      pauseLoopController?.dispose()
+      broadcastPetMotionSignals(null, 0)
+      commit({ ...currentPosition })
     }
   }, [enabled, petW, petH, loopMs, overlayOpen, containerRef, isInteracting, commit])
 }

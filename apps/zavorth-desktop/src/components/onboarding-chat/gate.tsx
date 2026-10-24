@@ -15,18 +15,13 @@ interface OnboardingChatGateProps {
 }
 
 export function OnboardingChatGate({ enabled, onKickoff, requestGateway }: OnboardingChatGateProps) {
-  const gate = useStore($onboardingGate)
-  const intro = useStore($introReveal)
+  const gateState = useStore($onboardingGate)
+  const introState = useStore($introReveal)
 
-  // A guide is owed the moment the renderer knows it (cinematic with the film
-  // seen, or a relaunch mid-guide). Take the solo shape now, before the
-  // gateway opens. Otherwise the normal shell paints at full size for the
-  // seconds the backend takes to come up, and then snaps down to the guide.
   useEffect(() => {
-    if (gate.guideQueued && intro.phase === 'hidden') {
+    if (gateState.guideQueued && introState.phase === 'hidden') {
       takeGuideShape()
     }
-    // Once, on mount: the queued flag is a boot fact, not a live signal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -35,43 +30,38 @@ export function OnboardingChatGate({ enabled, onKickoff, requestGateway }: Onboa
       return
     }
 
-    // The guide is the free tier's introduction, whichever way it opens: the
-    // film, or the guided chat directly when the film is skipped. Ack the
-    // one-time notice as soon as either takes the screen, or a readiness
-    // round mid-guide raises the ready screen over the conversation.
-    const ack = () => {
+    const acknowledgeFreeTier = () => {
       clearFreeTierIntro()
-      void ackFreeTierNotice(requestGateway).then(acked => {
-        if (acked) {
+      void ackFreeTierNotice(requestGateway).then(isAcked => {
+        if (isAcked) {
           clearFreeTierIntro()
         }
       })
     }
 
-    // subscribe also sees an intro started by the preceding sibling's effect.
-    const offIntro = $introReveal.subscribe(state => {
+    const unsubscribeIntro = $introReveal.subscribe(state => {
       if (state.phase === 'playing') {
-        ack()
+        acknowledgeFreeTier()
       }
     })
 
-    const offGate = $onboardingGate.subscribe(state => {
+    const unsubscribeGate = $onboardingGate.subscribe(state => {
       if (state.phase === 'guided') {
-        ack()
+        acknowledgeFreeTier()
       }
     })
 
     return () => {
-      offIntro()
-      offGate()
+      unsubscribeIntro()
+      unsubscribeGate()
     }
   }, [enabled, requestGateway])
 
   useEffect(() => {
-    if (enabled && gate.guideQueued && intro.phase === 'hidden') {
+    if (enabled && gateState.guideQueued && introState.phase === 'hidden') {
       void runGuideKickoff(onKickoff)
     }
-  }, [enabled, gate.guideQueued, intro.phase, onKickoff])
+  }, [enabled, gateState.guideQueued, introState.phase, onKickoff])
 
   return null
 }
