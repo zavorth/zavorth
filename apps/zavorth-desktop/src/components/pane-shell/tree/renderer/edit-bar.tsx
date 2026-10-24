@@ -1,10 +1,3 @@
-/**
- * Edit-mode palette — the floating, draggable "Layouts" card shown while
- * layout edit mode is on. It hosts the layout picker and the reset/done
- * actions; its header doubles as the drag handle. Position survives edit-mode
- * toggles within a session.
- */
-
 import { useStore } from '@nanostores/react'
 import { type PointerEvent as ReactPointerEvent, useCallback, useRef, useState } from 'react'
 
@@ -19,74 +12,74 @@ import { resetLayoutTree } from '../store'
 
 import { LayoutPicker } from './layout-picker'
 
-// Palette position survives edit-mode toggles within a session; null = centered.
-let lastPalettePos: { x: number; y: number } | null = null
+let persistedPaletteCoordinates: { x: number; y: number } | null = null
 
 export function TreeEditBar() {
   const { t } = useI18n()
-  const editMode = useStore($layoutEditMode)
-  const bindings = useStore($bindings)
-  const [pos, setPos] = useState(lastPalettePos)
-  const cardRef = useRef<HTMLDivElement>(null)
-  // The toggle is a `keybinds` contribution (`layout.editMode`) — show the
-  // user's LIVE binding, not a hardcoded chord.
-  const toggleCombo = bindingsFor('layout.editMode', bindings)[0]
+  const isEditModeActive = useStore($layoutEditMode)
+  const currentKeybinds = useStore($bindings)
+  const [coordinates, setCoordinates] = useState(persistedPaletteCoordinates)
+  const cardContainerRef = useRef<HTMLDivElement>(null)
+  const activeToggleShortcut = bindingsFor('layout.editMode', currentKeybinds)[0]
 
-  const startMove = useCallback((e: ReactPointerEvent<HTMLElement>) => {
-    if (e.button !== 0) {
+  const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0) {
       return
     }
 
-    const card = cardRef.current
+    const card = cardContainerRef.current
     const parent = card?.parentElement
 
     if (!card || !parent) {
       return
     }
 
-    e.preventDefault()
+    event.preventDefault()
 
-    const cardRect = card.getBoundingClientRect()
-    const dx = e.clientX - cardRect.x
-    const dy = e.clientY - cardRect.y
+    const cardBounds = card.getBoundingClientRect()
+    const offsetX = event.clientX - cardBounds.x
+    const offsetY = event.clientY - cardBounds.y
 
-    const onMove = (ev: PointerEvent) => {
-      const parentRect = parent.getBoundingClientRect()
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const parentBounds = parent.getBoundingClientRect()
 
-      const next = {
-        x: Math.max(4, Math.min(parentRect.width - cardRect.width - 4, ev.clientX - parentRect.x - dx)),
-        y: Math.max(4, Math.min(parentRect.height - 40, ev.clientY - parentRect.y - dy))
+      const nextCoordinates = {
+        x: Math.max(4, Math.min(parentBounds.width - cardBounds.width - 4, moveEvent.clientX - parentBounds.x - offsetX)),
+        y: Math.max(4, Math.min(parentBounds.height - 40, moveEvent.clientY - parentBounds.y - offsetY))
       }
 
-      lastPalettePos = next
-      setPos(next)
+      persistedPaletteCoordinates = nextCoordinates
+      setCoordinates(nextCoordinates)
     }
 
-    startPointerDrag(onMove)
+    startPointerDrag(onPointerMove)
   }, [])
 
-  if (!editMode) {
+  if (!isEditModeActive) {
     return null
   }
 
   return (
     <div
       className="absolute z-50 flex w-[26rem] max-w-[calc(100%-2rem)] flex-col rounded-xl border border-(--ui-stroke-secondary) bg-popover text-popover-foreground shadow-2xl [-webkit-app-region:no-drag]"
-      ref={cardRef}
-      style={pos ? { left: pos.x, top: pos.y } : { left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
+      ref={cardContainerRef}
+      style={
+        coordinates
+          ? { left: coordinates.x, top: coordinates.y }
+          : { left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }
+      }
     >
-      {/* Header doubles as the drag handle (Panel-style title + actions). */}
       <header
         className="flex shrink-0 cursor-grab select-none items-start justify-between gap-3 px-4 pb-2 pt-3 active:cursor-grabbing"
-        onPointerDown={startMove}
+        onPointerDown={handlePointerDown}
       >
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-foreground">{t.zones.editTitle}</h2>
           <p className="text-xs text-muted-foreground/80">
             {t.zones.editHint}{' '}
-            {toggleCombo && (
+            {activeToggleShortcut && (
               <kbd className="rounded border border-(--ui-stroke-secondary) bg-foreground/5 px-1 font-mono text-[10px]">
-                {formatCombo(toggleCombo)}
+                {formatCombo(activeToggleShortcut)}
               </kbd>
             )}
           </p>
