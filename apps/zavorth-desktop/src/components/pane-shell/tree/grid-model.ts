@@ -1,23 +1,4 @@
-/**
- * FancyZones grid model — a faithful port of PowerToys'
- * `FancyZonesEditor/Models/GridLayoutModel.cs` + `FancyZonesEditor/GridData.cs`
- * (microsoft/PowerToys, MIT). Function/field names, algorithms, and invariants
- * follow the C# sources so behavior matches the original editor:
- *
- *  - A layout is rows x columns with percent tracks summing to MULTIPLIER
- *    (10000) and a cellChildMap assigning each cell to a zone; a zone spanning
- *    multiple cells appears as the same index in adjacent cells.
- *  - Zones are rectangles in the 0..10000 coordinate space (prefix sums).
- *  - Resizers are the shared edges between zones, derived from cellChildMap
- *    discontinuities; dragging one moves every zone touching that edge.
- *  - Merging computes the rectangular CLOSURE of the selection (extending it
- *    until no zone is partially cut) — the signature FancyZones merge feel.
- */
-
-// The sum of row/column percents should be equal to this number.
 export const MULTIPLIER = 10000
-
-/** Minimum zone extent in model units (editor ergonomics; C# uses 1). */
 export const MIN_ZONE_SIZE = 500
 
 export interface GridLayout {
@@ -25,7 +6,6 @@ export interface GridLayout {
   columns: number
   rowPercents: number[]
   columnPercents: number[]
-  /** cellChildMap[row][col] = zone index; spans = same index in adjacent cells. */
   cellChildMap: number[][]
 }
 
@@ -39,113 +19,94 @@ export interface GridZone {
 
 export interface GridResizer {
   orientation: 'horizontal' | 'vertical'
-  /** All zones to the left/up, in order. */
   negativeSideIndices: number[]
-  /** All zones to the right/down, in order. */
   positiveSideIndices: number[]
 }
 
-// ---------------------------------------------------------------------------
-// GridData helpers (verbatim)
-// ---------------------------------------------------------------------------
-
-/** result[k] is the sum of the first k elements of the given list. */
 export function prefixSum(list: number[]): number[] {
   const result: number[] = [0]
-  let sum = 0
+  let cumulative = 0
 
-  for (const value of list) {
-    sum += value
-    result.push(sum)
+  for (let i = 0; i < list.length; i += 1) {
+    cumulative += list[i]
+    result.push(cumulative)
   }
 
   return result
 }
 
-/** Opposite of prefixSum: differences of consecutive elements. */
 function adjacentDifference(list: number[]): number[] {
   if (list.length <= 1) {
     return []
   }
 
   const result: number[] = []
-
-  for (let i = 0; i < list.length - 1; i++) {
+  for (let i = 0; i < list.length - 1; i += 1) {
     result.push(list[i + 1] - list[i])
   }
 
   return result
 }
 
-/** Contiguous-segment unique (order-preserving), as in GridData.Unique. */
 function unique(list: number[]): number[] {
   const result: number[] = []
-
   if (list.length === 0) {
     return result
   }
 
-  let last = list[0]
-  result.push(last)
+  let previousItem = list[0]
+  result.push(previousItem)
 
-  for (let i = 1; i < list.length; i++) {
-    if (list[i] !== last) {
-      last = list[i]
-      result.push(last)
+  for (let i = 1; i < list.length; i += 1) {
+    if (list[i] !== previousItem) {
+      previousItem = list[i]
+      result.push(previousItem)
     }
   }
 
   return result
 }
 
-// ---------------------------------------------------------------------------
-// Model -> zones / resizers (GridData.ModelToZones / ModelToResizers)
-// ---------------------------------------------------------------------------
-
 export function modelToZones(model: GridLayout): GridZone[] | null {
   const { rows, columns: cols, cellChildMap } = model
+  let maximumZoneIndex = 0
 
-  let zoneCount = 0
-
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      zoneCount = Math.max(zoneCount, cellChildMap[row][col])
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      maximumZoneIndex = Math.max(maximumZoneIndex, cellChildMap[r][c])
     }
   }
 
-  zoneCount++
+  const zoneCount = maximumZoneIndex + 1
 
   if (zoneCount > rows * cols) {
     return null
   }
 
-  const indexCount = new Array<number>(zoneCount).fill(0)
-  const indexRowLow = new Array<number>(zoneCount).fill(Number.MAX_SAFE_INTEGER)
-  const indexRowHigh = new Array<number>(zoneCount).fill(0)
-  const indexColLow = new Array<number>(zoneCount).fill(Number.MAX_SAFE_INTEGER)
-  const indexColHigh = new Array<number>(zoneCount).fill(0)
+  const cellTally = new Array<number>(zoneCount).fill(0)
+  const rowStart = new Array<number>(zoneCount).fill(Number.MAX_SAFE_INTEGER)
+  const rowEnd = new Array<number>(zoneCount).fill(0)
+  const colStart = new Array<number>(zoneCount).fill(Number.MAX_SAFE_INTEGER)
+  const colEnd = new Array<number>(zoneCount).fill(0)
 
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const index = cellChildMap[row][col]
-      indexCount[index]++
-      indexRowLow[index] = Math.min(indexRowLow[index], row)
-      indexColLow[index] = Math.min(indexColLow[index], col)
-      indexRowHigh[index] = Math.max(indexRowHigh[index], row)
-      indexColHigh[index] = Math.max(indexColHigh[index], col)
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const idx = cellChildMap[r][c]
+      cellTally[idx] += 1
+      rowStart[idx] = Math.min(rowStart[idx], r)
+      colStart[idx] = Math.min(colStart[idx], c)
+      rowEnd[idx] = Math.max(rowEnd[idx], r)
+      colEnd[idx] = Math.max(colEnd[idx], c)
     }
   }
 
-  for (let index = 0; index < zoneCount; index++) {
-    if (indexCount[index] === 0) {
+  for (let idx = 0; idx < zoneCount; idx += 1) {
+    if (cellTally[idx] === 0) {
       return null
     }
 
-    // Each zone must occupy a full rectangle of cells.
-    if (
-      indexCount[index] !==
-      (indexRowHigh[index] - indexRowLow[index] + 1) * (indexColHigh[index] - indexColLow[index] + 1)
-    ) {
+    const expectedCells = (rowEnd[idx] - rowStart[idx] + 1) * (colEnd[idx] - colStart[idx] + 1)
+    if (cellTally[idx] !== expectedCells) {
       return null
     }
   }
@@ -159,190 +120,187 @@ export function modelToZones(model: GridLayout): GridZone[] | null {
     return null
   }
 
-  const rowPrefixSum = prefixSum(model.rowPercents)
-  const colPrefixSum = prefixSum(model.columnPercents)
+  const computedRowPrefixes = prefixSum(model.rowPercents)
+  const computedColPrefixes = prefixSum(model.columnPercents)
 
-  if (rowPrefixSum[rows] !== MULTIPLIER || colPrefixSum[cols] !== MULTIPLIER) {
+  if (computedRowPrefixes[rows] !== MULTIPLIER || computedColPrefixes[cols] !== MULTIPLIER) {
     return null
   }
 
-  const zones: GridZone[] = []
-
-  for (let index = 0; index < zoneCount; index++) {
-    zones.push({
-      index,
-      left: colPrefixSum[indexColLow[index]],
-      right: colPrefixSum[indexColHigh[index] + 1],
-      top: rowPrefixSum[indexRowLow[index]],
-      bottom: rowPrefixSum[indexRowHigh[index] + 1]
+  const resultZones: GridZone[] = []
+  for (let idx = 0; idx < zoneCount; idx += 1) {
+    resultZones.push({
+      bottom: computedRowPrefixes[rowEnd[idx] + 1],
+      index: idx,
+      left: computedColPrefixes[colStart[idx]],
+      right: computedColPrefixes[colEnd[idx] + 1],
+      top: computedRowPrefixes[rowStart[idx]]
     })
   }
 
-  return zones
+  return resultZones
 }
 
 export function modelToResizers(model: GridLayout): GridResizer[] {
   const grid = model.cellChildMap
   const { rows, columns: cols } = model
-  const resizers: GridResizer[] = []
+  const detectedResizers: GridResizer[] = []
 
-  // Horizontal
-  for (let row = 1; row < rows; row++) {
-    for (let startCol = 0; startCol < cols;) {
-      if (grid[row - 1][startCol] !== grid[row][startCol]) {
+  for (let r = 1; r < rows; r += 1) {
+    for (let startCol = 0; startCol < cols; ) {
+      if (grid[r - 1][startCol] !== grid[r][startCol]) {
         let endCol = startCol
 
-        while (endCol + 1 < cols && grid[row - 1][endCol + 1] !== grid[row][endCol + 1]) {
-          endCol++
+        while (endCol + 1 < cols && grid[r - 1][endCol + 1] !== grid[r][endCol + 1]) {
+          endCol += 1
         }
 
         const positive: number[] = []
         const negative: number[] = []
 
-        for (let col = startCol; col <= endCol; col++) {
-          negative.push(grid[row - 1][col])
-          positive.push(grid[row][col])
+        for (let c = startCol; c <= endCol; c += 1) {
+          negative.push(grid[r - 1][c])
+          positive.push(grid[r][c])
         }
 
-        resizers.push({
+        detectedResizers.push({
+          negativeSideIndices: unique(negative),
           orientation: 'horizontal',
-          positiveSideIndices: unique(positive),
-          negativeSideIndices: unique(negative)
+          positiveSideIndices: unique(positive)
         })
 
         startCol = endCol + 1
       } else {
-        startCol++
+        startCol += 1
       }
     }
   }
 
-  // Vertical
-  for (let col = 1; col < cols; col++) {
-    for (let startRow = 0; startRow < rows;) {
-      if (grid[startRow][col - 1] !== grid[startRow][col]) {
+  for (let c = 1; c < cols; c += 1) {
+    for (let startRow = 0; startRow < rows; ) {
+      if (grid[startRow][c - 1] !== grid[startRow][c]) {
         let endRow = startRow
 
-        while (endRow + 1 < rows && grid[endRow + 1][col - 1] !== grid[endRow + 1][col]) {
-          endRow++
+        while (endRow + 1 < rows && grid[endRow + 1][c - 1] !== grid[endRow + 1][c]) {
+          endRow += 1
         }
 
         const positive: number[] = []
         const negative: number[] = []
 
-        for (let row = startRow; row <= endRow; row++) {
-          negative.push(grid[row][col - 1])
-          positive.push(grid[row][col])
+        for (let r = startRow; r <= endRow; r += 1) {
+          negative.push(grid[r][c - 1])
+          positive.push(grid[r][c])
         }
 
-        resizers.push({
+        detectedResizers.push({
+          negativeSideIndices: unique(negative),
           orientation: 'vertical',
-          positiveSideIndices: unique(positive),
-          negativeSideIndices: unique(negative)
+          positiveSideIndices: unique(positive)
         })
 
         startRow = endRow + 1
       } else {
-        startRow++
+        startRow += 1
       }
     }
   }
 
-  return resizers
+  return detectedResizers
 }
-
-// ---------------------------------------------------------------------------
-// Zones -> model (GridData.ZonesToModel)
-// ---------------------------------------------------------------------------
 
 export function zonesToModel(zones: GridZone[]): GridLayout {
-  const xCoords = [...new Set(zones.flatMap(z => [z.left, z.right]))].sort((a, b) => a - b)
-  const yCoords = [...new Set(zones.flatMap(z => [z.top, z.bottom]))].sort((a, b) => a - b)
+  const uniqueXCoordinates = [...new Set(zones.flatMap(z => [z.left, z.right]))].sort((a, b) => a - b)
+  const uniqueYCoordinates = [...new Set(zones.flatMap(z => [z.top, z.bottom]))].sort((a, b) => a - b)
 
-  const model: GridLayout = {
-    rows: yCoords.length - 1,
-    columns: xCoords.length - 1,
-    rowPercents: adjacentDifference(yCoords),
-    columnPercents: adjacentDifference(xCoords),
-    cellChildMap: Array.from({ length: yCoords.length - 1 }, () => new Array<number>(xCoords.length - 1).fill(0))
+  const rowCount = uniqueYCoordinates.length - 1
+  const colCount = uniqueXCoordinates.length - 1
+
+  const generatedModel: GridLayout = {
+    cellChildMap: Array.from({ length: rowCount }, () => new Array<number>(colCount).fill(0)),
+    columnPercents: adjacentDifference(uniqueXCoordinates),
+    columns: colCount,
+    rowPercents: adjacentDifference(uniqueYCoordinates),
+    rows: rowCount
   }
 
-  for (let index = 0; index < zones.length; index++) {
-    const zone = zones[index]
-    const startRow = yCoords.indexOf(zone.top)
-    const endRow = yCoords.indexOf(zone.bottom)
-    const startCol = xCoords.indexOf(zone.left)
-    const endCol = xCoords.indexOf(zone.right)
+  for (let i = 0; i < zones.length; i += 1) {
+    const zone = zones[i]
+    const rStart = uniqueYCoordinates.indexOf(zone.top)
+    const rEnd = uniqueYCoordinates.indexOf(zone.bottom)
+    const cStart = uniqueXCoordinates.indexOf(zone.left)
+    const cEnd = uniqueXCoordinates.indexOf(zone.right)
 
-    for (let row = startRow; row < endRow; row++) {
-      for (let col = startCol; col < endCol; col++) {
-        model.cellChildMap[row][col] = index
+    for (let r = rStart; r < rEnd; r += 1) {
+      for (let c = cStart; c < cEnd; c += 1) {
+        generatedModel.cellChildMap[r][c] = i
       }
     }
   }
 
-  return model
+  return generatedModel
 }
 
-// ---------------------------------------------------------------------------
-// Closure + merge (GridData.ComputeClosure / DoMerge)
-// ---------------------------------------------------------------------------
-
 function computeClosure(zones: GridZone[], indices: number[]): { indices: number[]; zone: GridZone } {
-  let left = Number.MAX_SAFE_INTEGER
-  let right = Number.MIN_SAFE_INTEGER
-  let top = Number.MAX_SAFE_INTEGER
-  let bottom = Number.MIN_SAFE_INTEGER
+  let boundLeft = Number.MAX_SAFE_INTEGER
+  let boundRight = Number.MIN_SAFE_INTEGER
+  let boundTop = Number.MAX_SAFE_INTEGER
+  let boundBottom = Number.MIN_SAFE_INTEGER
 
   if (indices.length === 0) {
-    return { indices: [], zone: { index: -1, left, right, top, bottom } }
+    return { indices: [], zone: { bottom: boundBottom, index: -1, left: boundLeft, right: boundRight, top: boundTop } }
   }
 
-  const extend = (zone: GridZone) => {
-    left = Math.min(left, zone.left)
-    right = Math.max(right, zone.right)
-    top = Math.min(top, zone.top)
-    bottom = Math.max(bottom, zone.bottom)
+  const expandBoundingBox = (z: GridZone) => {
+    boundLeft = Math.min(boundLeft, z.left)
+    boundRight = Math.max(boundRight, z.right)
+    boundTop = Math.min(boundTop, z.top)
+    boundBottom = Math.max(boundBottom, z.bottom)
   }
 
-  for (const index of indices) {
-    extend(zones[index])
+  for (let i = 0; i < indices.length; i += 1) {
+    expandBoundingBox(zones[indices[i]])
   }
 
-  let possiblyBroken = true
+  let hasIncompleteIntersect = true
 
-  while (possiblyBroken) {
-    possiblyBroken = false
+  while (hasIncompleteIntersect) {
+    hasIncompleteIntersect = false
 
-    for (const zone of zones) {
-      const area = (zone.bottom - zone.top) * (zone.right - zone.left)
+    for (let zIdx = 0; zIdx < zones.length; zIdx += 1) {
+      const currentZone = zones[zIdx]
+      const totalArea = (currentZone.bottom - currentZone.top) * (currentZone.right - currentZone.left)
 
-      const cutLeft = Math.max(left, zone.left)
-      const cutRight = Math.min(right, zone.right)
-      const cutTop = Math.max(top, zone.top)
-      const cutBottom = Math.min(bottom, zone.bottom)
+      const intersectedLeft = Math.max(boundLeft, currentZone.left)
+      const intersectedRight = Math.min(boundRight, currentZone.right)
+      const intersectedTop = Math.max(boundTop, currentZone.top)
+      const intersectedBottom = Math.min(boundBottom, currentZone.bottom)
 
-      const newArea = Math.max(0, cutBottom - cutTop) * Math.max(0, cutRight - cutLeft)
+      const overlapArea =
+        Math.max(0, intersectedBottom - intersectedTop) * Math.max(0, intersectedRight - intersectedLeft)
 
-      if (newArea !== 0 && newArea !== area) {
-        // Bad intersection found, extend.
-        extend(zone)
-        possiblyBroken = true
+      if (overlapArea !== 0 && overlapArea !== totalArea) {
+        expandBoundingBox(currentZone)
+        hasIncompleteIntersect = true
       }
     }
   }
 
-  const resultIndices = zones
-    .filter(zone => left <= zone.left && zone.right <= right && top <= zone.top && zone.bottom <= bottom)
-    .map(zone => zone.index)
+  const containedIndices = zones
+    .filter(
+      z => boundLeft <= z.left && z.right <= boundRight && boundTop <= z.top && z.bottom <= boundBottom
+    )
+    .map(z => z.index)
 
-  return { indices: resultIndices, zone: { index: -1, left, right, top, bottom } }
+  return {
+    indices: containedIndices,
+    zone: { bottom: boundBottom, index: -1, left: boundLeft, right: boundRight, top: boundTop }
+  }
 }
 
 export function mergeClosureIndices(model: GridLayout, indices: number[]): number[] {
-  const zones = modelToZones(model)
-
-  return zones ? computeClosure(zones, indices).indices : []
+  const activeZones = modelToZones(model)
+  return activeZones ? computeClosure(activeZones, indices).indices : []
 }
 
 export function doMerge(model: GridLayout, indices: number[]): GridLayout {
@@ -350,25 +308,20 @@ export function doMerge(model: GridLayout, indices: number[]): GridLayout {
     return model
   }
 
-  const zones = modelToZones(model)
-
-  if (!zones) {
+  const activeZones = modelToZones(model)
+  if (!activeZones) {
     return model
   }
 
-  const lowestIndex = Math.min(...indices)
-  const closure = computeClosure(zones, indices)
-  const closureIndices = new Set(closure.indices)
+  const minIndex = Math.min(...indices)
+  const closureResult = computeClosure(activeZones, indices)
+  const closureLookup = new Set(closureResult.indices)
 
-  const remaining = zones.filter(zone => !closureIndices.has(zone.index))
-  remaining.splice(lowestIndex, 0, closure.zone)
+  const survivingZones = activeZones.filter(z => !closureLookup.has(z.index))
+  survivingZones.splice(minIndex, 0, closureResult.zone)
 
-  return zonesToModel(remaining)
+  return zonesToModel(survivingZones)
 }
-
-// ---------------------------------------------------------------------------
-// Split (GridData.CanSplit / Split)
-// ---------------------------------------------------------------------------
 
 export function canSplit(
   model: GridLayout,
@@ -376,19 +329,18 @@ export function canSplit(
   position: number,
   orientation: 'horizontal' | 'vertical'
 ): boolean {
-  const zones = modelToZones(model)
-
-  if (!zones || !zones[zoneIndex]) {
+  const currentZones = modelToZones(model)
+  if (!currentZones || !currentZones[zoneIndex]) {
     return false
   }
 
-  const zone = zones[zoneIndex]
+  const targetZone = currentZones[zoneIndex]
 
   if (orientation === 'horizontal') {
-    return zone.top + MIN_ZONE_SIZE <= position && position <= zone.bottom - MIN_ZONE_SIZE
+    return targetZone.top + MIN_ZONE_SIZE <= position && position <= targetZone.bottom - MIN_ZONE_SIZE
   }
 
-  return zone.left + MIN_ZONE_SIZE <= position && position <= zone.right - MIN_ZONE_SIZE
+  return targetZone.left + MIN_ZONE_SIZE <= position && position <= targetZone.right - MIN_ZONE_SIZE
 }
 
 export function splitZone(
@@ -401,54 +353,51 @@ export function splitZone(
     return model
   }
 
-  const zones = modelToZones(model)!
-  const zone = zones[zoneIndex]
-  const zone1 = { ...zone }
-  const zone2 = { ...zone }
+  const activeZones = modelToZones(model)!
+  const targetZone = activeZones[zoneIndex]
+  const zoneFirst = { ...targetZone }
+  const zoneSecond = { ...targetZone }
 
-  zones.splice(zoneIndex, 1)
+  activeZones.splice(zoneIndex, 1)
 
   if (orientation === 'horizontal') {
-    zone1.bottom = position
-    zone2.top = position
+    zoneFirst.bottom = position
+    zoneSecond.top = position
   } else {
-    zone1.right = position
-    zone2.left = position
+    zoneFirst.right = position
+    zoneSecond.left = position
   }
 
-  zones.splice(zoneIndex, 0, zone1)
-  zones.splice(zoneIndex + 1, 0, zone2)
+  activeZones.splice(zoneIndex, 0, zoneFirst)
+  activeZones.splice(zoneIndex + 1, 0, zoneSecond)
 
-  return zonesToModel(zones)
+  return zonesToModel(activeZones)
 }
 
-// ---------------------------------------------------------------------------
-// Resizer drag (GridData.CanDrag / Drag)
-// ---------------------------------------------------------------------------
-
 export function canDrag(model: GridLayout, resizerIndex: number, delta: number): boolean {
-  const zones = modelToZones(model)
-  const resizers = modelToResizers(model)
-  const resizer = resizers[resizerIndex]
+  const activeZones = modelToZones(model)
+  const activeResizers = modelToResizers(model)
+  const targetResizer = activeResizers[resizerIndex]
 
-  if (!zones || !resizer) {
+  if (!activeZones || !targetResizer) {
     return false
   }
 
-  const getSize = (zoneIndex: number) => {
-    const zone = zones[zoneIndex]
-
-    return resizer.orientation === 'vertical' ? zone.right - zone.left : zone.bottom - zone.top
+  const measureZone = (idx: number) => {
+    const z = activeZones[idx]
+    return targetResizer.orientation === 'vertical' ? z.right - z.left : z.bottom - z.top
   }
 
-  for (const zoneIndex of resizer.positiveSideIndices) {
-    if (getSize(zoneIndex) - delta < MIN_ZONE_SIZE) {
+  for (let i = 0; i < targetResizer.positiveSideIndices.length; i += 1) {
+    const pIdx = targetResizer.positiveSideIndices[i]
+    if (measureZone(pIdx) - delta < MIN_ZONE_SIZE) {
       return false
     }
   }
 
-  for (const zoneIndex of resizer.negativeSideIndices) {
-    if (getSize(zoneIndex) + delta < MIN_ZONE_SIZE) {
+  for (let i = 0; i < targetResizer.negativeSideIndices.length; i += 1) {
+    const nIdx = targetResizer.negativeSideIndices[i]
+    if (measureZone(nIdx) + delta < MIN_ZONE_SIZE) {
       return false
     }
   }
@@ -461,64 +410,59 @@ export function dragResizer(model: GridLayout, resizerIndex: number, delta: numb
     return model
   }
 
-  const zones = modelToZones(model)!
-  const resizer = modelToResizers(model)[resizerIndex]
+  const zonesList = modelToZones(model)!
+  const currentResizer = modelToResizers(model)[resizerIndex]
 
-  for (const zoneIndex of resizer.positiveSideIndices) {
-    const zone = zones[zoneIndex]
-
-    if (resizer.orientation === 'horizontal') {
-      zone.top += delta
+  for (let i = 0; i < currentResizer.positiveSideIndices.length; i += 1) {
+    const z = zonesList[currentResizer.positiveSideIndices[i]]
+    if (currentResizer.orientation === 'horizontal') {
+      z.top += delta
     } else {
-      zone.left += delta
+      z.left += delta
     }
   }
 
-  for (const zoneIndex of resizer.negativeSideIndices) {
-    const zone = zones[zoneIndex]
-
-    if (resizer.orientation === 'horizontal') {
-      zone.bottom += delta
+  for (let i = 0; i < currentResizer.negativeSideIndices.length; i += 1) {
+    const z = zonesList[currentResizer.negativeSideIndices[i]]
+    if (currentResizer.orientation === 'horizontal') {
+      z.bottom += delta
     } else {
-      zone.right += delta
+      z.right += delta
     }
   }
 
-  return zonesToModel(zones)
+  return zonesToModel(zonesList)
 }
 
-// ---------------------------------------------------------------------------
-// Templates + validation (GridLayoutModel)
-// ---------------------------------------------------------------------------
+function generateEqualTrackShares(trackCount: number): number[] {
+  const shares: number[] = []
 
-/** Even track sizes that sum EXACTLY to MULTIPLIER (GridLayoutModel.InitRows note). */
-function evenPercents(count: number): number[] {
-  const out: number[] = []
-
-  for (let i = 0; i < count; i++) {
-    out.push(Math.floor((MULTIPLIER * (i + 1)) / count) - Math.floor((MULTIPLIER * i) / count))
+  for (let i = 0; i < trackCount; i += 1) {
+    shares.push(
+      Math.floor((MULTIPLIER * (i + 1)) / trackCount) - Math.floor((MULTIPLIER * i) / trackCount)
+    )
   }
 
-  return out
+  return shares
 }
 
 export function initColumns(count: number): GridLayout {
   return {
-    rows: 1,
+    cellChildMap: [Array.from({ length: count }, (_, i) => i)],
+    columnPercents: generateEqualTrackShares(count),
     columns: count,
     rowPercents: [MULTIPLIER],
-    columnPercents: evenPercents(count),
-    cellChildMap: [Array.from({ length: count }, (_, i) => i)]
+    rows: 1
   }
 }
 
 export function initRows(count: number): GridLayout {
   return {
-    rows: count,
-    columns: 1,
-    rowPercents: evenPercents(count),
+    cellChildMap: Array.from({ length: count }, (_, i) => [i]),
     columnPercents: [MULTIPLIER],
-    cellChildMap: Array.from({ length: count }, (_, i) => [i])
+    columns: 1,
+    rowPercents: generateEqualTrackShares(count),
+    rows: count
   }
 }
 
@@ -526,63 +470,64 @@ export function initGrid(zoneCount: number): GridLayout {
   let rows = 1
 
   while (Math.floor(zoneCount / rows) >= rows) {
-    rows++
+    rows += 1
   }
 
-  rows--
+  rows -= 1
   let cols = Math.floor(zoneCount / rows)
 
   if (zoneCount % rows !== 0) {
-    cols++
+    cols += 1
   }
 
-  const model: GridLayout = {
-    rows,
+  const generatedGrid: GridLayout = {
+    cellChildMap: Array.from({ length: rows }, () => new Array<number>(cols).fill(0)),
+    columnPercents: generateEqualTrackShares(cols),
     columns: cols,
-    rowPercents: evenPercents(rows),
-    columnPercents: evenPercents(cols),
-    cellChildMap: Array.from({ length: rows }, () => new Array<number>(cols).fill(0))
+    rowPercents: generateEqualTrackShares(rows),
+    rows
   }
 
-  let index = 0
+  let indexTracker = 0
 
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      model.cellChildMap[row][col] = index++
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      generatedGrid.cellChildMap[r][c] = indexTracker
+      indexTracker += 1
 
-      if (index === zoneCount) {
-        index--
+      if (indexTracker === zoneCount) {
+        indexTracker -= 1
       }
     }
   }
 
-  return model
+  return generatedGrid
 }
 
-/**
- * The "Priority Grid" template (GridLayoutModel._priorityData, decoded from
- * its byte format: percents are `hi * 256 + lo`). Falls back to initGrid for
- * counts beyond the table, as in the original.
- */
 export function initPriorityGrid(zoneCount: number): GridLayout {
   if (zoneCount === 2) {
-    return { rows: 1, columns: 2, rowPercents: [MULTIPLIER], columnPercents: [6667, 3333], cellChildMap: [[0, 1]] }
+    return {
+      cellChildMap: [[0, 1]],
+      columnPercents: [6667, 3333],
+      columns: 2,
+      rowPercents: [MULTIPLIER],
+      rows: 1
+    }
   }
 
   if (zoneCount === 3) {
     return {
-      rows: 1,
+      cellChildMap: [[0, 1, 2]],
+      columnPercents: [2500, 5000, 2500],
       columns: 3,
       rowPercents: [MULTIPLIER],
-      columnPercents: [2500, 5000, 2500],
-      cellChildMap: [[0, 1, 2]]
+      rows: 1
     }
   }
 
   return initGrid(zoneCount)
 }
 
-/** GridLayoutModel.IsModelValid, extended with the rectangular-span check. */
 export function isGridValid(model: unknown): model is GridLayout {
   if (!model || typeof model !== 'object') {
     return false
@@ -613,10 +558,10 @@ export function isGridValid(model: unknown): model is GridLayout {
     return false
   }
 
-  const rowPrefix = prefixSum(m.rowPercents)
-  const colPrefix = prefixSum(m.columnPercents)
+  const rowSums = prefixSum(m.rowPercents)
+  const colSums = prefixSum(m.columnPercents)
 
-  if (rowPrefix[m.rows] !== MULTIPLIER || colPrefix[m.columns] !== MULTIPLIER) {
+  if (rowSums[m.rows] !== MULTIPLIER || colSums[m.columns] !== MULTIPLIER) {
     return false
   }
 

@@ -1,32 +1,5 @@
-/**
- * Layout tree model — the Dockview-style structure that replaces the
- * rails/bands grammar. Two node kinds:
- *
- *  - `split`: children laid out along an orientation with fractional weights.
- *  - `group`: a stack of panes (tabs) with one active; may be minimized to
- *    its header strip (DetailPane semantics).
- *
- * Everything the old grammar special-cased is just tree shape here: a "top row
- * spanning the right rail" is a column split; "a cell inside a column" is a
- * stacked group; spans fall out of tree position. All operations are pure and
- * return new trees; `normalize` keeps the structure canonical (no empty
- * groups, no single-child or same-orientation nested splits).
- */
-
 export type Orientation = 'row' | 'column'
 
-/**
- * A zone's STANDING CHOICE about its tab strip. Absent is the third value and
- * the default: AUTO, where the strip's presence is a pure function of what the
- * zone currently holds (see `resolveTabStripVisible`).
- *
- * This replaced a `headerHidden?: boolean` that tried to carry both the user's
- * choice and the layout's own repairs in one field. `false` there meant either
- * "the user wants the strip" or "some code path pinned it visible to escape a
- * dead end" — insert, tab cycling, dock enforcement and pane adoption all wrote
- * it — so a repair permanently overwrote a choice and neither could be read
- * back. Only the user writes `tabStrip`; everything else asks AUTO.
- */
 export type TabStripMode = 'always' | 'never'
 
 export interface SplitNode {
@@ -34,36 +7,33 @@ export interface SplitNode {
   id: string
   orientation: Orientation
   children: LayoutNode[]
-  /** Parallel to children; relative flex weights. */
   weights: number[]
 }
 
 export interface GroupNode {
   type: 'group'
   id: string
-  /** Pane ids stacked in this group (rendered as tabs when > 1). */
   panes: string[]
-  /** The visible pane. */
   active: string
-  /** Collapsed to header strip (chevron restores). */
   minimized?: boolean
-  /** The user's standing choice for this zone's strip; absent = auto. Written
-   *  only by the zone menu and the toggle command. Minimize ignores it — a
-   *  minimized group IS its strip. */
   tabStrip?: TabStripMode
 }
 
 export type LayoutNode = SplitNode | GroupNode
 
-/** Where a dragged pane lands relative to a target group. */
 export type DropPosition = 'center' | 'left' | 'right' | 'top' | 'bottom'
 
 export type RootEdge = 'left' | 'right' | 'top' | 'bottom'
 
-let seq = 0
-export const nodeId = (kind: string) => `${kind}-${Date.now().toString(36)}-${(seq++).toString(36)}`
+let sequenceCounter = 0
 
-export const group = (panes: string[], options?: Partial<Omit<GroupNode, 'type' | 'panes'>>): GroupNode => ({
+export const nodeId = (prefix: string): string =>
+  `${prefix}-${Date.now().toString(36)}-${(sequenceCounter++).toString(36)}`
+
+export const group = (
+  panes: string[],
+  options?: Partial<Omit<GroupNode, 'type' | 'panes'>>
+): GroupNode => ({
   type: 'group',
   id: options?.id ?? nodeId('g'),
   panes,
@@ -85,20 +55,15 @@ export const split = (
   weights: weights ?? children.map(() => 1)
 })
 
-// ---------------------------------------------------------------------------
-// Queries
-// ---------------------------------------------------------------------------
-
 export function findGroup(node: LayoutNode, groupId: string): GroupNode | null {
   if (node.type === 'group') {
     return node.id === groupId ? node : null
   }
 
   for (const child of node.children) {
-    const hit = findGroup(child, groupId)
-
-    if (hit) {
-      return hit
+    const match = findGroup(child, groupId)
+    if (match) {
+      return match
     }
   }
 
@@ -111,10 +76,9 @@ export function findGroupOfPane(node: LayoutNode, paneId: string): GroupNode | n
   }
 
   for (const child of node.children) {
-    const hit = findGroupOfPane(child, paneId)
-
-    if (hit) {
-      return hit
+    const match = findGroupOfPane(child, paneId)
+    if (match) {
+      return match
     }
   }
 
@@ -122,10 +86,12 @@ export function findGroupOfPane(node: LayoutNode, paneId: string): GroupNode | n
 }
 
 export function allPaneIds(node: LayoutNode): string[] {
-  return node.type === 'group' ? [...node.panes] : node.children.flatMap(allPaneIds)
+  if (node.type === 'group') {
+    return [...node.panes]
+  }
+  return node.children.flatMap(allPaneIds)
 }
 
-/** The split whose DIRECT child carries `childId`, or null. */
 export function findParentSplit(node: LayoutNode, childId: string): SplitNode | null {
   if (node.type !== 'split') {
     return null
@@ -136,30 +102,15 @@ export function findParentSplit(node: LayoutNode, childId: string): SplitNode | 
   }
 
   for (const child of node.children) {
-    const hit = findParentSplit(child, childId)
-
-    if (hit) {
-      return hit
+    const match = findParentSplit(child, childId)
+    if (match) {
+      return match
     }
   }
 
   return null
 }
 
-// ---------------------------------------------------------------------------
-// Structural edits (pure)
-// ---------------------------------------------------------------------------
-
-/**
- * Canonical form: unwrap single-child splits, flatten same-orientation
- * nesting (weights scaled into the parent's slot), and PRUNE EMPTY GROUPS —
- * dragging the last pane out of a zone closes the zone and its siblings
- * absorb the space (VS Code semantics). Keeping empties as "stable regions"
- * (the original FancyZones rule) let invisible residue accumulate into
- * corrupt-feeling structure (`row([]|[])` eating half a slot); authored
- * empty zones still exist inside the zone editor's own grid model, and an
- * editor-applied tree keeps them until the first structural op.
- */
 export function normalize(node: LayoutNode): LayoutNode | null {
   if (node.type === 'group') {
     if (node.panes.length === 0) {
@@ -167,11 +118,6 @@ export function normalize(node: LayoutNode): LayoutNode | null {
     }
 
     const active = node.panes.includes(node.active) ? node.active : node.panes[0]
-
-    // `tabStrip` is deliberately untouched: it is the user's standing choice
-    // about this zone, not a derived attribute, so no structural edit may
-    // launder it. (Its predecessor `headerHidden` had to be reasoned about here
-    // precisely because the layout wrote to it too.)
     if (active === node.active) {
       return node
     }
@@ -179,189 +125,166 @@ export function normalize(node: LayoutNode): LayoutNode | null {
     return { ...node, active }
   }
 
-  const children: LayoutNode[] = []
-  const weights: number[] = []
+  const normalizedChildren: LayoutNode[] = []
+  const normalizedWeights: number[] = []
 
-  node.children.forEach((child, i) => {
-    const kept = normalize(child)
-
-    if (!kept) {
+  node.children.forEach((child, index) => {
+    const normalizedChild = normalize(child)
+    if (!normalizedChild) {
       return
     }
 
-    if (kept.type === 'split' && kept.orientation === node.orientation) {
-      // Flatten: distribute this slot's weight across the flattened children
-      // proportionally to their internal weights.
-      const total = kept.weights.reduce((a, b) => a + b, 0) || 1
-      kept.children.forEach((grandchild, j) => {
-        children.push(grandchild)
-        weights.push((node.weights[i] ?? 1) * ((kept.weights[j] ?? 1) / total))
+    const currentWeight = node.weights[index] ?? 1
+
+    if (normalizedChild.type === 'split' && normalizedChild.orientation === node.orientation) {
+      const nestedSum = normalizedChild.weights.reduce((acc, w) => acc + w, 0) || 1
+      normalizedChild.children.forEach((grandchild, gIdx) => {
+        normalizedChildren.push(grandchild)
+        const childRatio = (normalizedChild.weights[gIdx] ?? 1) / nestedSum
+        normalizedWeights.push(currentWeight * childRatio)
       })
-
       return
     }
 
-    children.push(kept)
-    weights.push(node.weights[i] ?? 1)
+    normalizedChildren.push(normalizedChild)
+    normalizedWeights.push(currentWeight)
   })
 
-  if (children.length === 0) {
+  if (normalizedChildren.length === 0) {
     return null
   }
 
-  if (children.length === 1) {
-    return children[0]
+  if (normalizedChildren.length === 1) {
+    return normalizedChildren[0]
   }
 
-  return { ...node, children, weights }
+  return {
+    ...node,
+    children: normalizedChildren,
+    weights: normalizedWeights
+  }
 }
 
-/** Remove a pane wherever it lives. Closing the ACTIVE tab leaves selection on
- *  the neighbor that fills its slot (right; left when it was last) — same rule
- *  as terminals and the preview rail. */
 export function removePane(node: LayoutNode, paneId: string): LayoutNode | null {
-  const walk = (n: LayoutNode): LayoutNode => {
-    if (n.type === 'group') {
-      const at = n.panes.indexOf(paneId)
-
-      if (at === -1) {
-        return n
+  const traverse = (target: LayoutNode): LayoutNode => {
+    if (target.type === 'group') {
+      const index = target.panes.indexOf(paneId)
+      if (index === -1) {
+        return target
       }
 
-      const panes = n.panes.filter(p => p !== paneId)
+      const nextPanes = target.panes.filter(id => id !== paneId)
+      let nextActive = target.active
 
-      // After splice, `at` indexes the old right neighbor (clamp left at end).
-      return { ...n, panes, active: n.active === paneId ? (panes[Math.min(at, panes.length - 1)] ?? '') : n.active }
+      if (target.active === paneId) {
+        const fallbackIdx = Math.min(index, nextPanes.length - 1)
+        nextActive = nextPanes[fallbackIdx] ?? ''
+      }
+
+      return {
+        ...target,
+        panes: nextPanes,
+        active: nextActive
+      }
     }
 
-    return { ...n, children: n.children.map(walk) }
+    return {
+      ...target,
+      children: target.children.map(traverse)
+    }
   }
 
-  return normalize(walk(node))
+  return normalize(traverse(node))
 }
 
-/**
- * Insert `paneId` at `target` group: `center` joins the stack (as a tab);
- * an edge splits the group in that direction. If the neighboring split
- * already runs in that orientation the new group is spliced in beside the
- * target instead of nesting (normalize would flatten it anyway).
- */
 export function insertAtGroup(
   node: LayoutNode,
   targetGroupId: string,
   paneId: string,
   pos: DropPosition,
-  /** Center drops only: stack BEFORE this pane id (`null`/omitted = append) —
-   *  the tab-strip insertion divider's slot. */
   before?: null | string,
-  /** Front the inserted pane — TRUE for a gesture (drop/reveal), FALSE for silent
-   *  adoption (logs stacking into the terminal zone must not steal its tab). */
   activate: boolean = true,
-  /** Edge splits only: the [target zone, added pane] weight pair (default
-   *  even). Lets a re-opened tile take the share it held when it closed
-   *  instead of half the anchor zone. */
   edgeWeights?: readonly [number, number]
 ): LayoutNode | null {
-  const walk = (n: LayoutNode): LayoutNode => {
-    if (n.type === 'group') {
-      if (n.id !== targetGroupId) {
-        return n
+  const traverse = (target: LayoutNode): LayoutNode => {
+    if (target.type === 'group') {
+      if (target.id !== targetGroupId) {
+        return target
       }
 
       if (pos === 'center') {
-        const at = before ? n.panes.indexOf(before) : -1
-        const panes = at >= 0 ? [...n.panes.slice(0, at), paneId, ...n.panes.slice(at)] : [...n.panes, paneId]
+        const targetIndex = before ? target.panes.indexOf(before) : -1
+        const updatedPanes =
+          targetIndex >= 0
+            ? [...target.panes.slice(0, targetIndex), paneId, ...target.panes.slice(targetIndex)]
+            : [...target.panes, paneId]
 
-        // `tabStrip` is NOT touched. Gaining a pane used to pin the strip
-        // visible so a surprise arrival always had a handle, which is how a
-        // deliberate hide came undone by a background adoption. Reachability
-        // is the resolver's job now, and it answers per-pane: a closeable tile
-        // forces the strip open, a stack of tool panels doesn't need it
-        // because tab cycling already reaches every member.
-        // Active moves only on a gesture; an empty target has no prior tab, so
-        // the newcomer takes it regardless.
-        const active = activate || n.panes.length === 0 ? paneId : n.active
+        const updatedActive = activate || target.panes.length === 0 ? paneId : target.active
 
-        return { ...n, panes, active }
+        return {
+          ...target,
+          panes: updatedPanes,
+          active: updatedActive
+        }
       }
 
       const orientation: Orientation = pos === 'left' || pos === 'right' ? 'row' : 'column'
-      const leading = pos === 'left' || pos === 'top'
-      const added = group([paneId])
-      const children = leading ? [added, n] : [n, added]
-      const [targetWeight, addedWeight] = edgeWeights ?? [1, 1]
+      const isLeading = pos === 'left' || pos === 'top'
+      const incomingGroup = group([paneId])
+      const splitChildren = isLeading ? [incomingGroup, target] : [target, incomingGroup]
+      const [anchorWeight, incomingWeight] = edgeWeights ?? [1, 1]
+      const weights = isLeading ? [incomingWeight, anchorWeight] : [anchorWeight, incomingWeight]
 
-      return split(orientation, children, leading ? [addedWeight, targetWeight] : [targetWeight, addedWeight])
+      return split(orientation, splitChildren, weights)
     }
 
-    return { ...n, children: n.children.map(walk) }
+    return {
+      ...target,
+      children: target.children.map(traverse)
+    }
   }
 
-  return normalize(walk(node))
+  return normalize(traverse(node))
 }
 
-/**
- * The tree's VISIBLE shape: pane stacks + split orientations, with empty
- * groups skipped (editor-session trees may still hold them) and single-child
- * runs unwrapped. Two trees with equal signatures are indistinguishable on
- * screen regardless of node ids.
- */
-function shapeSignature(node: LayoutNode): string {
+function computeShapeSignature(node: LayoutNode): string {
   if (node.type === 'group') {
     return node.panes.length > 0 ? `[${node.panes.join(',')}]` : ''
   }
 
-  const children = node.children.map(shapeSignature).filter(Boolean)
-
-  if (children.length === 0) {
+  const childSignatures = node.children.map(computeShapeSignature).filter(Boolean)
+  if (childSignatures.length === 0) {
     return ''
   }
 
-  return children.length === 1 ? children[0] : `${node.orientation}(${children.join('|')})`
+  return childSignatures.length === 1
+    ? childSignatures[0]
+    : `${node.orientation}(${childSignatures.join('|')})`
 }
 
-/**
- * Move = remove + insert. If the target group vanished during removal (the
- * pane was its only occupant), the move is a no-op. A move whose result
- * LOOKS identical to the current layout is also a no-op — e.g. a "split
- * bottom" drop onto the zone the pane already sits alone below would only
- * rebuild the same arrangement under a fresh zone id.
- */
 export function movePane(
   root: LayoutNode,
   paneId: string,
   target: { groupId: string; pos: DropPosition; before?: null | string }
 ): LayoutNode {
-  const from = findGroupOfPane(root, paneId)
-
-  // No-op guards: dropping a pane onto its own single-pane group.
-  if (from && from.id === target.groupId && from.panes.length === 1) {
+  const originGroup = findGroupOfPane(root, paneId)
+  if (originGroup && originGroup.id === target.groupId && originGroup.panes.length === 1) {
     return root
   }
 
-  const without = removePane(root, paneId)
-
-  if (!without) {
-    // The pane was the only thing in the tree.
+  const treeWithoutPane = removePane(root, paneId)
+  if (!treeWithoutPane) {
     return root
   }
 
-  if (!findGroup(without, target.groupId)) {
+  if (!findGroup(treeWithoutPane, target.groupId)) {
     return root
   }
 
-  const next = insertAtGroup(without, target.groupId, paneId, target.pos, target.before) ?? root
-
-  return shapeSignature(next) === shapeSignature(root) ? root : next
+  const nextTree = insertAtGroup(treeWithoutPane, target.groupId, paneId, target.pos, target.before) ?? root
+  return computeShapeSignature(nextTree) === computeShapeSignature(root) ? root : nextTree
 }
 
-/**
- * Move a SELECTION of panes together (multi-tab drag), preserving their strip
- * order. The lead pane lands exactly like a single `movePane` (center joins at
- * `before`, an edge opens the split); the rest stack in behind it. `activeId`
- * (the pressed tab) fronts in the landing group. Same no-op guard as
- * `movePane`: a drop that rebuilds the visible arrangement returns `root`.
- */
 export function movePanes(
   root: LayoutNode,
   paneIds: readonly string[],
@@ -372,71 +295,65 @@ export function movePanes(
     return paneIds.length === 1 ? movePane(root, paneIds[0], target) : root
   }
 
-  let without: LayoutNode | null = root
-
+  let workingTree: LayoutNode | null = root
   for (const id of paneIds) {
-    without = without && removePane(without, id)
+    if (!workingTree) break
+    workingTree = removePane(workingTree, id)
   }
 
-  // The selection was the whole tree, or removal dissolved the target zone
-  // (the selection was its only occupancy) — nowhere left to land.
-  if (!without || !findGroup(without, target.groupId)) {
+  if (!workingTree || !findGroup(workingTree, target.groupId)) {
     return root
   }
 
-  // The lead insert decides geometry; the rest stack into the lead's group at
-  // the same slot (each lands before `before`, so the block keeps its order).
-  // Only the lead activates — `insertAtGroup(activate)` would otherwise front
-  // each follower in turn.
-  const lead = paneIds[0]
-  let next: LayoutNode | null = insertAtGroup(without, target.groupId, lead, target.pos, target.before)
+  const leadPane = paneIds[0]
+  let resultTree: LayoutNode | null = insertAtGroup(
+    workingTree,
+    target.groupId,
+    leadPane,
+    target.pos,
+    target.before
+  )
 
-  for (let i = 1; next && i < paneIds.length; i++) {
-    const leadGroup = findGroupOfPane(next, lead)
-
-    if (!leadGroup) {
+  for (let idx = 1; resultTree && idx < paneIds.length; idx++) {
+    const parent = findGroupOfPane(resultTree, leadPane)
+    if (!parent) {
       return root
     }
 
-    const before = target.pos === 'center' ? (target.before ?? null) : null
-    next = insertAtGroup(next, leadGroup.id, paneIds[i], 'center', before, false)
+    const insertionPoint = target.pos === 'center' ? (target.before ?? null) : null
+    resultTree = insertAtGroup(resultTree, parent.id, paneIds[idx], 'center', insertionPoint, false)
   }
 
-  if (!next) {
+  if (!resultTree) {
     return root
   }
 
-  const landed = findGroupOfPane(next, lead)
-
-  if (landed && landed.panes.includes(activeId)) {
-    next = setActivePane(next, landed.id, activeId)
+  const finalGroup = findGroupOfPane(resultTree, leadPane)
+  if (finalGroup && finalGroup.panes.includes(activeId)) {
+    resultTree = setActivePane(resultTree, finalGroup.id, activeId)
   }
 
-  return shapeSignature(next) === shapeSignature(root) ? root : next
+  return computeShapeSignature(resultTree) === computeShapeSignature(root) ? root : resultTree
 }
 
-/** Group ids of every leaf under a node, in tree order. */
 export function groupLeafIds(node: LayoutNode): string[] {
   return node.type === 'group' ? [node.id] : node.children.flatMap(groupLeafIds)
 }
 
-function sameSet(ids: string[], set: Set<string>): boolean {
+function areSetsIdentical(ids: string[], set: Set<string>): boolean {
   return ids.length === set.size && ids.every(id => set.has(id))
 }
 
-/** The node whose complete leaf set equals `set` (a rectangular region in a
- *  guillotine tree is always exactly one subtree), or null. */
-function findCover(node: LayoutNode, set: Set<string>): LayoutNode | null {
-  if (sameSet(groupLeafIds(node), set)) {
+function findSubtreeCover(node: LayoutNode, set: Set<string>): LayoutNode | null {
+  if (areSetsIdentical(groupLeafIds(node), set)) {
     return node
   }
 
   if (node.type === 'split') {
     for (const child of node.children) {
-      const hit = findCover(child, set)
-
-      if (hit) {
-        return hit
+      const match = findSubtreeCover(child, set)
+      if (match) {
+        return match
       }
     }
   }
@@ -444,134 +361,116 @@ function findCover(node: LayoutNode, set: Set<string>): LayoutNode | null {
   return null
 }
 
-/**
- * FancyZones span: merge the highlighted zones into ONE group holding the
- * dragged pane block (one pane, or a multi-tab selection in strip order),
- * absorbing any panes that lived in those zones as tabs. Only works when the
- * highlighted set forms a rectangular subtree (it always does for a combined
- * zone range on a guillotine tree); returns null otherwise so the caller can
- * fall back to a single-zone drop.
- */
 export function mergeZonesWithPane(
   root: LayoutNode,
   groupIds: string[],
   paneId: string | readonly string[]
 ): LayoutNode | null {
-  const paneIds = typeof paneId === 'string' ? [paneId] : [...paneId]
-  const set = new Set(groupIds)
+  const incomingPaneIds = typeof paneId === 'string' ? [paneId] : [...paneId]
+  const targetGroupSet = new Set(groupIds)
 
-  if (set.size <= 1 || !findCover(root, set)) {
+  if (targetGroupSet.size <= 1 || !findSubtreeCover(root, targetGroupSet)) {
     return null
   }
 
-  // Panes from the merged zones (tree order), minus the dragged block.
-  const panesInSet: string[] = []
-
-  const collect = (n: LayoutNode) => {
+  const panesInsideSet: string[] = []
+  const collectPanes = (n: LayoutNode): void => {
     if (n.type === 'group') {
-      if (set.has(n.id)) {
-        panesInSet.push(...n.panes.filter(p => !paneIds.includes(p)))
+      if (targetGroupSet.has(n.id)) {
+        panesInsideSet.push(...n.panes.filter(p => !incomingPaneIds.includes(p)))
       }
     } else {
-      n.children.forEach(collect)
+      n.children.forEach(collectPanes)
     }
   }
 
-  collect(root)
+  collectPanes(root)
 
-  // Any dragged pane living OUTSIDE the merged set is pulled from its origin
-  // first (leaving that origin an empty zone). Inside the set it's absorbed.
-  let working = root
-
-  for (const id of paneIds) {
-    const origin = findGroupOfPane(working, id)
-
-    if (origin && !set.has(origin.id)) {
-      working = removePane(working, id) ?? working
+  let cleanTree = root
+  for (const id of incomingPaneIds) {
+    const origin = findGroupOfPane(cleanTree, id)
+    if (origin && !targetGroupSet.has(origin.id)) {
+      cleanTree = removePane(cleanTree, id) ?? cleanTree
     }
   }
 
-  const merged = group([...paneIds, ...panesInSet])
+  const mergedGroupNode = group([...incomingPaneIds, ...panesInsideSet])
 
-  const replace = (n: LayoutNode): LayoutNode => {
-    if (sameSet(groupLeafIds(n), set)) {
-      return merged
+  const replaceTargetTree = (n: LayoutNode): LayoutNode => {
+    if (areSetsIdentical(groupLeafIds(n), targetGroupSet)) {
+      return mergedGroupNode
     }
 
-    return n.type === 'split' ? { ...n, children: n.children.map(replace) } : n
+    return n.type === 'split' ? { ...n, children: n.children.map(replaceTargetTree) } : n
   }
 
-  return normalize(replace(working))
+  return normalize(replaceTargetTree(cleanTree))
 }
 
-// ---------------------------------------------------------------------------
-// Attribute edits
-// ---------------------------------------------------------------------------
-
-function mapGroups(node: LayoutNode, fn: (g: GroupNode) => GroupNode): LayoutNode {
-  return node.type === 'group' ? fn(node) : { ...node, children: node.children.map(c => mapGroups(c, fn)) }
+function updateGroupsRecursively(node: LayoutNode, updater: (g: GroupNode) => GroupNode): LayoutNode {
+  return node.type === 'group'
+    ? updater(node)
+    : { ...node, children: node.children.map(child => updateGroupsRecursively(child, updater)) }
 }
 
 export function setActivePane(root: LayoutNode, groupId: string, paneId: string): LayoutNode {
-  return mapGroups(root, g => (g.id === groupId && g.panes.includes(paneId) ? { ...g, active: paneId } : g))
+  return updateGroupsRecursively(root, g =>
+    g.id === groupId && g.panes.includes(paneId) ? { ...g, active: paneId } : g
+  )
 }
 
-/** Reorder a block of panes within a group as one unit (browser-tab drag
- *  semantics; a single-tab drag is a one-id block): the block lands at
- *  `toIndex` among the remaining tabs, keeping its own order. */
 export function reorderPanesInGroup(
   root: LayoutNode,
   groupId: string,
   paneIds: readonly string[],
   toIndex: number
 ): LayoutNode {
-  return mapGroups(root, g => {
-    if (g.id !== groupId || !paneIds.every(p => g.panes.includes(p))) {
+  return updateGroupsRecursively(root, g => {
+    if (g.id !== groupId || !paneIds.every(id => g.panes.includes(id))) {
       return g
     }
 
-    const without = g.panes.filter(p => !paneIds.includes(p))
-    const index = Math.max(0, Math.min(without.length, toIndex))
-    const panes = [...without.slice(0, index), ...paneIds, ...without.slice(index)]
+    const remainingPanes = g.panes.filter(id => !paneIds.includes(id))
+    const clampedIndex = Math.max(0, Math.min(remainingPanes.length, toIndex))
+    const rearranged = [
+      ...remainingPanes.slice(0, clampedIndex),
+      ...paneIds,
+      ...remainingPanes.slice(clampedIndex)
+    ]
 
-    return { ...g, panes }
+    return { ...g, panes: rearranged }
   })
 }
 
 export function setGroupMinimized(root: LayoutNode, groupId: string, minimized: boolean): LayoutNode {
-  return mapGroups(root, g => (g.id === groupId ? { ...g, minimized } : g))
+  return updateGroupsRecursively(root, g => (g.id === groupId ? { ...g, minimized } : g))
 }
 
-/** Write a zone's standing strip choice; `undefined` returns it to auto. */
-export function setGroupTabStrip(root: LayoutNode, groupId: string, tabStrip: TabStripMode | undefined): LayoutNode {
-  return mapGroups(root, g => (g.id === groupId ? { ...g, tabStrip } : g))
+export function setGroupTabStrip(
+  root: LayoutNode,
+  groupId: string,
+  tabStrip: TabStripMode | undefined
+): LayoutNode {
+  return updateGroupsRecursively(root, g => (g.id === groupId ? { ...g, tabStrip } : g))
 }
 
-function replaceNode(node: LayoutNode, id: string, make: (g: GroupNode) => LayoutNode): LayoutNode {
-  if (node.type === 'group') {
-    return node.id === id ? make(node) : node
-  }
-
-  return { ...node, children: node.children.map(c => replaceNode(c, id, make)) }
-}
-
-/** Mirror the layout HORIZONTALLY (the titlebar flip toggle / ⌘\): reverse
- *  every ROW split's child order at EVERY depth, so left↔right flips
- *  everywhere. A right rail lands on the left with its OWN internal order
- *  mirrored too — so preview stays directly beside the file tree instead of
- *  jumping to the far edge (a shallow root-only reverse left nested rails in
- *  place). COLUMN splits keep their top↔bottom order (the terminal stays at
- *  the bottom). Its own involution: flipping twice is the identity. */
 export function mirrorTreeHorizontal(root: LayoutNode): LayoutNode {
   if (root.type === 'group') {
     return root
   }
 
-  const children = root.children.map(mirrorTreeHorizontal)
+  const mirroredChildren = root.children.map(mirrorTreeHorizontal)
 
   return root.orientation === 'row'
-    ? { ...root, children: children.reverse(), weights: [...root.weights].reverse() }
-    : { ...root, children }
+    ? {
+        ...root,
+        children: [...mirroredChildren].reverse(),
+        weights: [...root.weights].reverse()
+      }
+    : {
+        ...root,
+        children: mirroredChildren
+      }
 }
 
 export function setSplitWeights(root: LayoutNode, splitId: string, weights: number[]): LayoutNode {
@@ -580,41 +479,34 @@ export function setSplitWeights(root: LayoutNode, splitId: string, weights: numb
       return { ...root, weights }
     }
 
-    return { ...root, children: root.children.map(c => setSplitWeights(c, splitId, weights)) }
+    return {
+      ...root,
+      children: root.children.map(child => setSplitWeights(child, splitId, weights))
+    }
   }
 
   return root
 }
 
-// ---------------------------------------------------------------------------
-// Validation (persisted trees are untrusted)
-// ---------------------------------------------------------------------------
-
-/**
- * Bring a persisted tree onto the current attribute schema.
- *
- * Retires `headerHidden` outright rather than translating it. A stored `true`
- * could have come from a deliberate "Hide header", or from a double-tap the
- * user never meant (that gesture rode every tab, so an ordinary double-click
- * on a title hid the strip), and nothing on disk distinguishes them. Since the
- * hide also unmounted the only surface offering "Show header", every wrongly
- * hidden zone stayed hidden across restarts — the state people actually
- * reported being stuck in. Carrying those forward as `tabStrip: 'never'` would
- * re-strand exactly them, so the flag is dropped and the zone returns to auto;
- * the strip is now hidden deliberately, from controls that say how to undo it.
- *
- * A stored `false` is dropped for the same reason in reverse: most were written
- * by the layout's own repair paths, not by anyone choosing to see a strip.
- */
 export function migratePersistedTree(node: LayoutNode): LayoutNode {
   if (node.type === 'group') {
-    const { headerHidden, ...rest } = node as GroupNode & { headerHidden?: unknown }
-    const tabStrip = rest.tabStrip === 'always' || rest.tabStrip === 'never' ? rest.tabStrip : undefined
+    const { headerHidden: _ignoredHeaderHidden, ...cleanGroup } = node as GroupNode & {
+      headerHidden?: unknown
+    }
+    const tabStrip =
+      cleanGroup.tabStrip === 'always' || cleanGroup.tabStrip === 'never'
+        ? cleanGroup.tabStrip
+        : undefined
 
-    return headerHidden === undefined && rest.tabStrip === tabStrip ? node : { ...rest, tabStrip }
+    return _ignoredHeaderHidden === undefined && cleanGroup.tabStrip === tabStrip
+      ? node
+      : { ...cleanGroup, tabStrip }
   }
 
-  return { ...node, children: node.children.map(migratePersistedTree) }
+  return {
+    ...node,
+    children: node.children.map(migratePersistedTree)
+  }
 }
 
 export function isLayoutNode(value: unknown): value is LayoutNode {
@@ -622,27 +514,27 @@ export function isLayoutNode(value: unknown): value is LayoutNode {
     return false
   }
 
-  const n = value as Record<string, unknown>
+  const candidate = value as Record<string, unknown>
 
-  if (n.type === 'group') {
+  if (candidate.type === 'group') {
     return (
-      typeof n.id === 'string' &&
-      Array.isArray(n.panes) &&
-      n.panes.every(p => typeof p === 'string') &&
-      typeof n.active === 'string'
+      typeof candidate.id === 'string' &&
+      Array.isArray(candidate.panes) &&
+      candidate.panes.every(item => typeof item === 'string') &&
+      typeof candidate.active === 'string'
     )
   }
 
-  if (n.type === 'split') {
+  if (candidate.type === 'split') {
     return (
-      typeof n.id === 'string' &&
-      (n.orientation === 'row' || n.orientation === 'column') &&
-      Array.isArray(n.children) &&
-      n.children.length > 0 &&
-      n.children.every(isLayoutNode) &&
-      Array.isArray(n.weights) &&
-      n.weights.length === n.children.length &&
-      n.weights.every(w => typeof w === 'number' && Number.isFinite(w) && w > 0)
+      typeof candidate.id === 'string' &&
+      (candidate.orientation === 'row' || candidate.orientation === 'column') &&
+      Array.isArray(candidate.children) &&
+      candidate.children.length > 0 &&
+      candidate.children.every(isLayoutNode) &&
+      Array.isArray(candidate.weights) &&
+      candidate.weights.length === candidate.children.length &&
+      candidate.weights.every(weight => typeof weight === 'number' && Number.isFinite(weight) && weight > 0)
     )
   }
 

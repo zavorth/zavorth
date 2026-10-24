@@ -7,13 +7,12 @@ import { $comboIndex } from '@/store/keybinds'
 import { $activeTreeGroup, $hiddenTreePanes, $hoveredTreeGroup, $layoutTree, treeTabSlotTarget } from './store'
 import { $heldTabModifier } from './tab-key-hint-state'
 
-/** Subscribe in the tiny lead, not the pane/transcript subtree. */
 export function TabKeyHint({ children, groupId, slot }: { children: ReactNode; groupId: string; slot: number }) {
-  const held = useStore($heldTabModifier)
+  const isHeld = useStore($heldTabModifier)
 
   return (
     <span className="relative flex shrink-0 items-center">
-      {held && <HeldTabKeyHint groupId={groupId} slot={slot} />}
+      {isHeld && <HeldTabKeyHint groupId={groupId} slot={slot} />}
       <span className="tab-key-hint-icon flex items-center">{children}</span>
     </span>
   )
@@ -25,9 +24,9 @@ function HeldTabKeyHint({ groupId, slot }: { groupId: string; slot: number }) {
   useStore($layoutTree)
   useStore($hiddenTreePanes)
   useStore($registryVersion)
-  const bindings = useStore($comboIndex)
+  const activeKeybindings = useStore($comboIndex)
 
-  if (slot > 9 || bindings.get(`mod+${slot}`) !== `profile.switch.${slot}` || treeTabSlotTarget()?.id !== groupId) {
+  if (slot > 9 || activeKeybindings.get(`mod+${slot}`) !== `profile.switch.${slot}` || treeTabSlotTarget()?.id !== groupId) {
     return null
   }
 
