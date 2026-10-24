@@ -1,3 +1,7 @@
+/**
+ * Test suite: CollapsedIndicator
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -22,7 +26,7 @@ describe('ComposerStatusStack collapsed todo indicator', () => {
     $todosBySession.set({})
   })
 
-  it('shows a running indicator while the todo group is expanded', () => {
+  it('displays a running indicator while the todo group is expanded', () => {
     $todosBySession.set({
       'session-1': [{ content: 'Wire the status stack', id: '1', status: 'in_progress' }]
     })
@@ -38,7 +42,7 @@ describe('ComposerStatusStack collapsed todo indicator', () => {
     expect(screen.getByText('Tasks 0/1')).toBeTruthy()
   })
 
-  it('shows a running indicator next to the collapsed todo label', () => {
+  it('displays a running indicator next to the collapsed todo label', () => {
     $todosBySession.set({
       'session-1': [{ content: 'Wire the status stack', id: '1', status: 'in_progress' }]
     })

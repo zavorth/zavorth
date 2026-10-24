@@ -1,3 +1,7 @@
+/**
+ * Test suite: ChromeSectionAddButton
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -40,7 +44,7 @@ describe('SidebarSectionAddButton', () => {
     expect(onNewSessionSplit).not.toHaveBeenCalled()
   })
 
-  it('starts the new-session drag on pointer-down and creates at the drop placement', () => {
+  it('starts the new-session drag on pointer-down and instantiates at the drop placement', () => {
     const onPlainClick = vi.fn()
     const onNewSessionSplit = vi.fn()
 
@@ -56,7 +60,6 @@ describe('SidebarSectionAddButton', () => {
 
     expect(startNewSessionDrag).toHaveBeenCalledOnce()
 
-    // Simulate the drag committing over a zone (stack at a strip slot).
     const onCreate = startNewSessionDrag.mock.calls[0]?.[0] as (placement: {
       anchor: string
       before?: null | string
@@ -70,7 +73,7 @@ describe('SidebarSectionAddButton', () => {
     expect(onPlainClick).not.toHaveBeenCalled()
   })
 
-  it('drags the project variant when the + creates a project (project-overview mode)', () => {
+  it('drags the project variant when the + instantiates a project (project-overview mode)', () => {
     const onArm = vi.fn()
     const onPlainClick = vi.fn()
     const onNewSessionSplit = vi.fn()
@@ -87,13 +90,10 @@ describe('SidebarSectionAddButton', () => {
     fireEvent.pointerDown(screen.getByRole('button', { name: 'New project' }), { button: 0 })
 
     expect(startNewProjectDrag).toHaveBeenCalledOnce()
-    // The arm callback is what the resolver calls with the dropped placement.
     expect(startNewProjectDrag.mock.calls[0]?.[0]).toBe(onArm)
-    // The plain click rides along as the drag's tap action (same dialog).
     expect((startNewProjectDrag.mock.calls[0]?.[2] as { onTap?: () => void } | undefined)?.onTap).toBe(onPlainClick)
     expect(startNewSessionDrag).not.toHaveBeenCalled()
 
-    // A committed drop forwards through the arm, not the session path.
     const onArmFromResolver = startNewProjectDrag.mock.calls[0]?.[0] as (placement: unknown) => void
 
     onArmFromResolver({ anchor: 'workspace', dir: 'center' })

@@ -1,3 +1,7 @@
+/**
+ * Test suite: ActiveResize
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { observeActiveTerminalResize } from './active-resize'
@@ -54,7 +58,6 @@ describe('observeActiveTerminalResize', () => {
     const host = document.createElement('div')
     const dispose = observeActiveTerminalResize(host, { onActivate, onFit })
 
-    // ResizeObserver's initial delivery is absorbed by the activation frame.
     expect(raf.pending()).toBe(1)
     raf.flush()
     expect(onFit).toHaveBeenCalledTimes(1)
@@ -119,11 +122,9 @@ describe('observeActiveTerminalResize', () => {
     raf.flush()
     expect(onFit).toHaveBeenCalledTimes(1)
 
-    // Browser initial delivery: the activation fit already covered this size.
     resize.current?.([], {} as ResizeObserver)
     expect(raf.pending()).toBe(0)
 
-    // A later real resize schedules exactly one fit.
     resize.current?.([], {} as ResizeObserver)
     expect(raf.pending()).toBe(1)
     raf.flush()

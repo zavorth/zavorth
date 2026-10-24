@@ -1,3 +1,7 @@
+/**
+ * Test suite: LargePaste
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { LARGE_PASTE_ATTACHMENT_THRESHOLD, pasteSizeLabel, shouldConvertPasteToAttachment } from './large-paste'

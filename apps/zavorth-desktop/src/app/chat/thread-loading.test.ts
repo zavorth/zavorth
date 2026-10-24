@@ -1,3 +1,7 @@
+/**
+ * Test suite: ThreadLoading
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import type { ChatMessage } from '@/lib/chat-messages'
@@ -14,11 +18,11 @@ function message(id: string, role: ChatMessage['role'], hidden = false): ChatMes
 }
 
 describe('thread loading state', () => {
-  it('returns session when routed session is still hydrating', () => {
+  it('resolves session when routed session is still hydrating', () => {
     expect(threadLoadingState(true, true, true, false)).toBe('session')
   })
 
-  it('returns response while awaiting an assistant reply to the last visible user message', () => {
+  it('resolves response while awaiting an assistant reply to the last visible user message', () => {
     const messages = [message('u1', 'user'), message('a1', 'assistant', true)]
 
     expect(lastVisibleMessageIsUser(messages)).toBe(true)

@@ -1,4 +1,7 @@
-// @vitest-environment jsdom
+/**
+ * Test suite: UseTerminalFont
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

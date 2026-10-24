@@ -1,3 +1,7 @@
+/**
+ * Test suite: SubagentSection
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -22,7 +26,7 @@ afterEach(() => {
   $subagentsBySession.set({})
 })
 
-it('shows live work only from the composer session and keeps it hidden after collapse and progress', () => {
+it('displays live work only from the composer session and keeps it hidden after collapse and progress', () => {
   for (let i = 0; i < 5; i++) {
     upsertSubagent('owner', { subagent_id: `child-${i}`, goal: `Task ${i}`, status: i ? 'queued' : 'running' })
   }

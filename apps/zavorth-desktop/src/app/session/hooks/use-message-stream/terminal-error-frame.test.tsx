@@ -1,3 +1,7 @@
+/**
+ * Test suite: TerminalErrorFrame
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -41,7 +45,6 @@ describe('terminal error message.complete frames', () => {
     await start()
     await delta('…')
 
-    // "Error: <detail>" does not match the legacy completionErrorText regexes.
     await completeWithError({ text: 'Error: invalid model slug', error: 'invalid model slug', recoverable: true })
 
     const bubble = lastAssistant()
@@ -68,7 +71,7 @@ describe('terminal error message.complete frames', () => {
     expect(bubble?.pending).toBe(false)
   })
 
-  it('falls back to the frame text when no error field is present', async () => {
+  it('defaults to the frame text when no error field is present', async () => {
     mountStream()
     await start()
     await delta('…')
@@ -96,7 +99,7 @@ describe('terminal error message.complete frames', () => {
     expect(bubble?.errorSurface).toEqual({ layer: 'provider', code: 'rate_limit', retryable: true })
   })
 
-  it('ignores a garbled error_surface payload (older/foreign backends)', async () => {
+  it('disregards a garbled error_surface payload (older/foreign backends)', async () => {
     mountStream()
     await start()
     await delta('…')

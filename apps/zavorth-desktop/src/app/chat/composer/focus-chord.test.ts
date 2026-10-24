@@ -1,3 +1,7 @@
+/**
+ * Test suite: FocusChord
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { $workspaceIsPage } from '@/app/routes'
@@ -6,13 +10,10 @@ import { closeSwitcher } from '@/store/session-switcher'
 import { onComposerFocusRequest } from './focus'
 import { handleComposerFocusChord } from './focus-chord'
 
-// jsdom is not macOS, so the chord is Ctrl+L. isComposerChord reads
-// ctrlKey on other systems and metaKey on macOS.
 function chordEvent(init: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, key: 'l', ...init })
 }
 
-/** The bus defers dispatch by one macrotask. This helper flushes it. */
 const flushBus = () => new Promise(resolve => setTimeout(resolve, 1))
 
 async function focusRequests(event: KeyboardEvent): Promise<string[]> {
@@ -40,9 +41,8 @@ describe('handleComposerFocusChord', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
-  it('ignores non-chord keys (plain letter, shifted chord)', async () => {
+  it('disregards non-chord keys (plain letter, shifted chord)', async () => {
     expect(await focusRequests(chordEvent({ ctrlKey: false }))).toEqual([])
-    // Shift+chord is the default for view.showBrowser, not for this handler.
     expect(await focusRequests(chordEvent({ shiftKey: true }))).toEqual([])
   })
 

@@ -1,10 +1,7 @@
 /**
- * The regression that motivates this file: cmdk calls the root
- * `onValueChange` only in controlled mode (a set `value` prop). The palette
- * is uncontrolled, so a highlight preview wired to that prop never fires.
- * The watcher must read the cmdk store instead, which works in both modes.
+ * Test suite: HighlightWatcher
+ * Sovereign Zavorth Desktop Verification Contract
  */
-
 import { render } from '@testing-library/react'
 import { Command } from 'cmdk'
 import { describe, expect, it, vi } from 'vitest'
@@ -32,7 +29,6 @@ describe('HighlightWatcher', () => {
 
     render(palette(onValue))
 
-    // cmdk auto-highlights the first item on mount.
     expect(onValue).toHaveBeenCalledWith('alpha')
   })
 
@@ -42,9 +38,6 @@ describe('HighlightWatcher', () => {
 
     render(palette(onValue, onRootValueChange))
 
-    // The store-based watcher fires. The prop the first implementation used
-    // does not. If cmdk starts to fire it in uncontrolled mode, the watcher
-    // becomes removable — this assertion is the signal.
     expect(onValue).toHaveBeenCalledWith('alpha')
     expect(onRootValueChange).not.toHaveBeenCalled()
   })

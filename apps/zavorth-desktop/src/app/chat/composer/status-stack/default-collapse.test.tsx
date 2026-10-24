@@ -1,3 +1,7 @@
+/**
+ * Test suite: DefaultCollapse
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
@@ -70,7 +74,7 @@ it('auto-expands only todos and keeps other groups closed as activity arrives', 
   expect(screen.getByText('Worker task')).toBeTruthy()
 })
 
-it('starts structured goals collapsed and preserves manual queue expansion when parked', () => {
+it('starts structured goals collapsed and retains manual queue expansion when parked', () => {
   $sessionControlBySession.set({
     owner: {
       capability: 'supported',

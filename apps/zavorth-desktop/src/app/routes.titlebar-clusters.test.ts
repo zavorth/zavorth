@@ -1,9 +1,13 @@
+/**
+ * Test suite: RoutesTitlebarClusters
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { hidesFixedTitlebarClusters, isOverlayView } from './routes'
 
 describe('hidesFixedTitlebarClusters', () => {
-  it('hides clusters on contributed full pages and overlays', () => {
+  it('suppresses clusters on contributed full pages and overlays', () => {
     expect(hidesFixedTitlebarClusters('extension')).toBe(true)
     expect(hidesFixedTitlebarClusters('settings')).toBe(true)
   })

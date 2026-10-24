@@ -1,3 +1,7 @@
+/**
+ * Test suite: ReasoningPill
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, render, screen } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -39,7 +43,7 @@ afterEach(() => {
 })
 
 describe('ReasoningPill', () => {
-  it("shows THIS surface's live effort, falling back to the profile default when the session has none", () => {
+  it("displays THIS surface's live effort, falling back to the profile default when the session has none", () => {
     $defaultReasoningEffort.set('high')
 
     const { unmount } = render(
@@ -60,7 +64,7 @@ describe('ReasoningPill', () => {
     expect(screen.getByTestId('reasoning-pill').textContent).toBe('High')
   })
 
-  it('hides when the catalog says the model has no reasoning control, but not while that is unknown', () => {
+  it('suppresses when the catalog says the model has no reasoning control, but not while that is unknown', () => {
     const { unmount } = render(
       <SessionViewProvider value={tileView('medium')}>
         <ReasoningPill disabled={false} model={modelState({ supportsReasoning: false })} />

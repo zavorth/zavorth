@@ -1,4 +1,7 @@
-// @vitest-environment jsdom
+/**
+ * Test suite: TitlebarControls
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -67,7 +70,7 @@ describe('TitlebarControls fixed clusters', () => {
     expect(appControls()).not.toBeNull()
   })
 
-  it('hides the app clusters on an overlay', () => {
+  it('suppresses the app clusters on an overlay', () => {
     renderControls('/settings')
 
     expect(windowControls()).toBeNull()
@@ -100,12 +103,10 @@ describe('TitlebarControls fixed clusters', () => {
     })
 
     afterEach(() => {
-      // The mounted controls subscribe to titleBar.* areas — dispose inside
-      // act so the unmount-time registry update doesn't warn.
       act(() => disposeChrome())
     })
 
-    it('hides the app clusters on a contributed full-page route', () => {
+    it('suppresses the app clusters on a contributed full-page route', () => {
       renderControls('/kanban')
 
       expect(windowControls()).toBeNull()
@@ -126,7 +127,7 @@ describe('TitlebarControls fixed clusters', () => {
       expect(pluginTool()).not.toBeNull()
     })
 
-    it('hides plugin titlebar contributions on an overlay', () => {
+    it('suppresses plugin titlebar contributions on an overlay', () => {
       renderControls('/settings')
 
       expect(pluginChrome()).toBeNull()

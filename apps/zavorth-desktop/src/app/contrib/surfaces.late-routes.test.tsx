@@ -1,11 +1,6 @@
 /**
- * A plugin page route registered AFTER the workspace surface mounts must
- * become navigable. Regression for late-loaded desktop plugins (disk plugins
- * load async): the route table was compiled into a memo slot keyed on
- * unrelated props, so a late `routes`-area registration never entered the
- * table — the sidebar row rendered but navigating to the path fell through
- * to the `:sessionId` chat route. Uses the REAL useContributions + registry
- * (unlike surfaces.test.tsx) because the reactive flow is the subject.
+ * Test suite: SurfacesLateRoutes
+ * Sovereign Zavorth Desktop Verification Contract
  */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { atom } from 'nanostores'
@@ -42,7 +37,7 @@ afterEach(() => {
 })
 
 describe('ChatRoutesSurface late-registered plugin routes', () => {
-  it('renders a page whose route registers after mount', () => {
+  it('mounts and displays a page whose route registers after mount', () => {
     const actions = {} as unknown as WiringActions
 
     render(
@@ -51,7 +46,6 @@ describe('ChatRoutesSurface late-registered plugin routes', () => {
       </MemoryRouter>
     )
 
-    // Before registration the path falls through to the chat catch-all.
     expect(screen.queryByTestId('late-page')).toBeNull()
     expect(screen.getByTestId('chat-view')).toBeTruthy()
 
@@ -65,8 +59,6 @@ describe('ChatRoutesSurface late-registered plugin routes', () => {
       })
     })
 
-    // The late registration must reach the route table and win over the
-    // `:sessionId` dynamic route.
     expect(screen.getByTestId('late-page')).toBeTruthy()
     expect(screen.queryByTestId('chat-view')).toBeNull()
 

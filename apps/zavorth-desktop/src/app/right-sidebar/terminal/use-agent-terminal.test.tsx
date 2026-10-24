@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseAgentTerminal
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

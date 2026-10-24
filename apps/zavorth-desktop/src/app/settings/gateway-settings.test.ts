@@ -1,3 +1,7 @@
+/**
+ * Test suite: GatewaySettings
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { normalizeGatewaySettingsState, savedCloudConnectionUrl } from './gateway-settings'
@@ -18,7 +22,7 @@ describe('normalizeGatewaySettingsState', () => {
     expect(normalized.secureTokenStorage).toBe(true)
   })
 
-  it('returns an independent default state for invalid persisted data', () => {
+  it('resolves an independent default state for invalid persisted data', () => {
     const first = normalizeGatewaySettingsState(null)
     const second = normalizeGatewaySettingsState(undefined)
 

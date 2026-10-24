@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseVoiceConversation
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,12 +10,6 @@ import type { BargeMonitorCallbacks } from '@/lib/voice-barge-in'
 import type { MicRecording } from './use-mic-recorder'
 import { useVoiceConversation } from './use-voice-conversation'
 
-// The full-duplex contract: the barge monitor is live across the WHOLE agent
-// turn — generation (thinking) and playback (speaking) — so speaking over the
-// model interrupts it mid-generation instead of the mic being deaf until TTS
-// starts (the Windows report: interruption "never works" because the deaf
-// window covered generation, and playback bleed made the old monitor's
-// trigger unreachable).
 
 const monitorCalls: BargeMonitorCallbacks[] = []
 const stopMonitor = vi.fn()
@@ -78,7 +76,6 @@ interface HookProps {
 function renderConversation(overrides: { onInterrupt?: () => void; transcript?: string } = {}) {
   const onInterrupt = overrides.onInterrupt ?? vi.fn()
 
-  // Mirrors the real app: submitting a turn makes the agent busy.
   const onBusyChange: { current: (busy: boolean) => void } = { current: () => undefined }
 
   const onSubmit = vi.fn(async () => {
@@ -87,8 +84,6 @@ function renderConversation(overrides: { onInterrupt?: () => void; transcript?: 
 
   const onStopWord = vi.fn()
 
-  // First transcription is the turn that starts the conversation; subsequent
-  // ones are barge captures (the overridable transcript).
   let transcriptions = 0
 
   const onTranscribeAudio = vi.fn(async () =>
@@ -115,7 +110,6 @@ function renderConversation(overrides: { onInterrupt?: () => void; transcript?: 
   return { hook, onInterrupt, onStopWord, onSubmit, onTranscribeAudio }
 }
 
-/** Drive the hook into the generation phase (turn submitted, model working). */
 async function enterThinking(hook: ReturnType<typeof renderConversation>['hook']) {
   await act(async () => {
     await hook.result.current.start()
@@ -153,7 +147,6 @@ describe('useVoiceConversation full-duplex barge-in', () => {
     await enterThinking(hook)
 
     await waitFor(() => expect(hook.result.current.status).toBe('thinking'))
-    // busy=true + thinking → the full-duplex monitor must be live.
     await waitFor(() => expect(monitorCalls.length).toBeGreaterThan(0))
   })
 
@@ -190,7 +183,6 @@ describe('useVoiceConversation full-duplex barge-in', () => {
       monitor?.onSpeech()
     })
 
-    // Interrupt lands → the turn ends → busy flips false.
     hook.rerender({ busy: false })
 
     await act(async () => {
@@ -209,7 +201,6 @@ describe('useVoiceConversation full-duplex barge-in', () => {
     await enterThinking(hook)
     await waitFor(() => expect(monitorCalls.length).toBeGreaterThan(0))
 
-    // Turn finished; playback phase.
     hook.rerender({ busy: false })
 
     act(() => {
@@ -241,7 +232,6 @@ describe('useVoiceConversation full-duplex barge-in', () => {
     })
 
     await waitFor(() => expect(onStopWord).toHaveBeenCalledTimes(1))
-    // Only the kickoff turn was submitted — the "stop" capture never was.
     expect(onSubmit).toHaveBeenCalledTimes(1)
     expect(onSubmit).not.toHaveBeenCalledWith('stop')
   })
@@ -257,7 +247,6 @@ describe('useVoiceConversation full-duplex barge-in', () => {
 
     const armed = monitorCalls.length
 
-    // Effect re-runs (busy toggles, status changes) must not open more mics.
     hook.rerender({ busy: true })
     hook.rerender({ busy: true })
 

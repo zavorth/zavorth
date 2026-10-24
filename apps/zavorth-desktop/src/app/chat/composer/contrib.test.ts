@@ -1,3 +1,7 @@
+/**
+ * Test suite: Contrib
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { registry } from '@/contrib/registry'
@@ -30,14 +34,14 @@ describe('runComposerMiddleware', () => {
     expect(await runComposerMiddleware({ text: 'x' })).toEqual({ text: 'xab' })
   })
 
-  it('cancels the send when a handler returns null', async () => {
+  it('cancels the send when a handler resolves null', async () => {
     addMiddleware('gate', () => null)
     addMiddleware('later', d => ({ ...d, text: 'never' }), 99)
 
     expect(await runComposerMiddleware({ text: 'x' })).toBeNull()
   })
 
-  it('treats a throwing handler as pass-through', async () => {
+  it('interprets a throwing handler as pass-through', async () => {
     addMiddleware('boom', () => {
       throw new Error('broken plugin')
     })

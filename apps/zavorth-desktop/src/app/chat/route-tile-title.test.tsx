@@ -1,8 +1,6 @@
 /**
- * A route tile opened BEFORE its plugin route registers must pick up the
- * contribution's title once registration lands. `paneMirror` recomputes titles
- * only when one of its atoms changes; without a routes-area signal the tab
- * kept the humanized-path fallback forever while the pane content healed.
+ * Test suite: RouteTileTitle
+ * Sovereign Zavorth Desktop Verification Contract
  */
 import { afterEach, beforeAll, expect, it } from 'vitest'
 

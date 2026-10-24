@@ -1,3 +1,7 @@
+/**
+ * Test suite: LatestActions
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it, vi } from 'vitest'
 
 import type { SidebarNavItem } from '../types'
@@ -90,13 +94,6 @@ describe('latestActions adapters', () => {
     expect(latestNavigate).toHaveBeenCalledWith(item)
   })
 
-  // An absent optional handler must stay absent through the adapter. Children
-  // gate on PRESENCE, not just invocation: onDismissError renders the dismiss
-  // button only when defined, onRestoreToMessage gates the restore-confirm
-  // flow, and onTranscribeAudio gates voice recording. Wrapping an undefined
-  // field in an arrow function makes it unconditionally truthy, which would
-  // paint a dead dismiss button and let voice recording run with no
-  // transcription backend.
   it('leaves absent optional handlers undefined instead of always-truthy wrappers', () => {
     const chat = makeChatActions()
     chat.onDismissError = undefined

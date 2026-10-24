@@ -1,3 +1,7 @@
+/**
+ * Test suite: SingleFlightResume
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -17,7 +21,6 @@ describe('singleFlightSessionResume', () => {
   it('two concurrent resume callers for the same stored id produce ONE session.resume RPC', async () => {
     const requestGateway = vi.fn(async (method: string) => {
       expect(method).toBe('session.resume')
-      // Yield so both callers are in flight before either resolves.
       await new Promise(resolve => setTimeout(resolve, 10))
 
       return { session_id: 'rt-fresh' }
@@ -92,9 +95,7 @@ describe('drift-abort recovered-runtime cache', () => {
       })
     ).rejects.toThrow(SessionRecoveryAborted)
 
-    // The freshly-minted runtime is NOT abandoned: the next action reuses it.
     expect(takeRecoveredRuntime('stored-a')).toBe('rt-recovered')
-    // Take-semantics: consumed exactly once.
     expect(takeRecoveredRuntime('stored-a')).toBeUndefined()
   })
 
@@ -126,7 +127,7 @@ describe('drift-abort recovered-runtime cache', () => {
     expect(requestGateway).not.toHaveBeenCalled()
   })
 
-  it('takeRecoveredRuntime skips a cached id the caller already knows is dead', () => {
+  it('takeRecoveredRuntime bypasses a cached id the caller already knows is dead', () => {
     registerRecoveredRuntime('stored-a', 'rt-dead')
 
     expect(takeRecoveredRuntime('stored-a', 'rt-dead')).toBeUndefined()

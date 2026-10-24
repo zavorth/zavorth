@@ -1,3 +1,7 @@
+/**
+ * Test suite: TriggerPopoverParity
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -36,8 +40,6 @@ function slashItem(command: string, group: string, meta = '') {
 
 const noop = () => {}
 
-/** The rendered shape of one row: does it have an icon, and how is it laid out?
- *  Icons are codicons — an `<i class="codicon codicon-<name>">`, not an SVG. */
 function rowShape(root: HTMLElement) {
   const row = root.querySelector('button') as HTMLElement
   const icon = row.querySelector('i.codicon')
@@ -78,17 +80,15 @@ describe('@ and / are one menu', () => {
 
     const slashShape = rowShape(slash.container)
 
-    // The whole point: `/` used to render a stacked, icon-less row.
     expect(slashShape.hasIcon).toBe(true)
     expect(atShape.hasIcon).toBe(true)
     expect(slashShape.classes).toBe(atShape.classes)
 
-    // And the glyph reflects the kind, not one generic bullet.
     expect(slashShape.iconName).toBe('zap')
     expect(atShape.iconName).toBe('folder')
   })
 
-  it('renders the name and description for both kinds', () => {
+  it('mounts and displays the name and description for both kinds', () => {
     const { rerender } = render(
       <ComposerTriggerPopover
         activeIndex={0}

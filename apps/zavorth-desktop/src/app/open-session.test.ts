@@ -1,3 +1,7 @@
+/**
+ * Test suite: OpenSession
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const focusOpenSession = vi.fn()
@@ -31,12 +35,6 @@ import { $activeSessionId, $selectedStoredSessionId } from '@/store/session'
 
 import { mainChatOccupied, openSession, openSessionIntentFromModifiers } from './open-session'
 
-/**
- * The question behind both the sidebar "+" and a palette open: is there a
- * conversation on main that must not be discarded? A create affordance stacks a
- * tab rather than replacing a chat that may still be mid-turn, and an open from
- * nowhere does the same.
- */
 describe('mainChatOccupied', () => {
   it('is occupied once a conversation is on screen', () => {
     expect(mainChatOccupied('runtime-a', 'stored-a')).toBe(true)
@@ -62,7 +60,7 @@ describe('openSessionIntentFromModifiers', () => {
     expect(openSessionIntentFromModifiers({})).toBe('in-place')
   })
 
-  it('returns the caller base for an unmodified select', () => {
+  it('resolves the caller base for an unmodified select', () => {
     expect(openSessionIntentFromModifiers(undefined, 'stack')).toBe('stack')
     expect(openSessionIntentFromModifiers({}, 'stack')).toBe('stack')
   })
@@ -223,7 +221,7 @@ describe('openSession', () => {
     expect(openSessionTile).not.toHaveBeenCalled()
   })
 
-  it('window falls back to a tab when pop-out is unavailable', () => {
+  it('window defaults to a tab when pop-out is unavailable', () => {
     canOpenSessionWindow.mockReturnValue(false)
     focusOpenSession.mockReturnValue(null)
     openSession('s1', navigate, 'window')

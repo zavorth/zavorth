@@ -1,3 +1,7 @@
+/**
+ * Test suite: ServerRequests
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createClientSessionState } from '@/lib/chat-runtime'

@@ -1,3 +1,7 @@
+/**
+ * Test suite: GoalIndicator
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,7 +11,6 @@ import { $goalsBySession, type SessionGoal } from '@/store/goals'
 
 import { ComposerStatusStack } from './index'
 
-// The stack measures itself into a surface var — jsdom has no ResizeObserver.
 class ResizeObserverStub {
   observe() {}
   unobserve() {}
@@ -45,13 +48,13 @@ describe('ComposerStatusStack goal indicator', () => {
     $goalsBySession.set({})
   })
 
-  it('renders nothing when the session has no goal', () => {
+  it('mounts and displays nothing when the session has no goal', () => {
     const view = renderStack()
 
     expect(view.container.firstChild).toBeNull()
   })
 
-  it('shows an active goal with its title', () => {
+  it('displays an active goal with its title', () => {
     $goalsBySession.set({ [SID]: goal('active') })
 
     renderStack()
@@ -73,7 +76,7 @@ describe('ComposerStatusStack goal indicator', () => {
     expect(screen.getByText('ship the feature')).toBeTruthy()
   })
 
-  it('shows the continuation detail line for an active goal', () => {
+  it('displays the continuation detail line for an active goal', () => {
     $goalsBySession.set({ [SID]: goal('active', 'ship it', 'Continuing toward goal (3/20)') })
 
     renderStack()

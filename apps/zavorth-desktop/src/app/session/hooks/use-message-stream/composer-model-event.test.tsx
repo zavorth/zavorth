@@ -1,3 +1,7 @@
+/**
+ * Test suite: ComposerModelEvent
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

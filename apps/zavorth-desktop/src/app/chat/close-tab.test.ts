@@ -1,3 +1,7 @@
+/**
+ * Test suite: CloseTab
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { atom } from 'nanostores'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -18,8 +22,6 @@ vi.mock('@/store/session-states', () => ({
 }))
 
 vi.mock('@/store/profile', () => ({
-  // The layout store reads the sidebar's profile scope; this suite only cares
-  // about the fresh-session call.
   $showAllProfiles: atom(false),
   requestFreshSession: () => requestFreshSession(),
   setShowAllProfiles: () => {}
@@ -43,7 +45,6 @@ function fileTarget(path: string): PreviewTarget {
   }
 }
 
-/** Main is holding a loaded chat and nothing else is stacked with it. */
 function loadedMainOnly() {
   $selectedStoredSessionId.set('stored-a')
   $activeSessionId.set('runtime-a')
@@ -69,26 +70,16 @@ afterEach(() => {
 })
 
 describe('closeActiveTab', () => {
-  // Preview tabs are layout-tree panes now, so ⌘W reaches them through the
-  // focused-zone rungs (closeFocusedSessionTab / closeFocusedToolTab → the
-  // pane's registered closer) rather than a rail-shaped special case. Open
-  // previews must therefore NOT claim the key on their own.
   it('leaves ⌘W to the zone rungs even with previews open', () => {
     openPreview(fileTarget('/work/notes.md'), 'manual')
     closeFocusedToolTab.mockReturnValue(true)
 
     expect($previewTabs.get()).toHaveLength(1)
     expect(closeActiveTab()).toBe(true)
-    // The zone closed its own tab; the rail store was never consulted.
     expect($previewTabs.get()).toHaveLength(1)
   })
 })
 
-/**
- * The main tab's own close. The workspace pane can never leave the tree, so
- * every answer here is about what FILLS it — a stacked session, or an empty
- * draft. The gesture used to dead-end whenever main was the only tab.
- */
 describe('closeWorkspaceTab', () => {
   it('shifts the next stacked session into main', () => {
     loadedMainOnly()
@@ -98,11 +89,10 @@ describe('closeWorkspaceTab', () => {
     expect(closeWorkspaceTab(load)).toBe(true)
     expect(closeSessionTile).toHaveBeenCalledWith('stored-b')
     expect(load).toHaveBeenCalledWith('stored-b')
-    // Promotion refills main — it must not ALSO blank it.
     expect(requestFreshSession).not.toHaveBeenCalled()
   })
 
-  it('drops a lone loaded main to a fresh draft', () => {
+  it('discards a lone loaded main to a fresh draft', () => {
     loadedMainOnly()
 
     expect(closeWorkspaceTab(vi.fn())).toBe(true)
@@ -116,12 +106,12 @@ describe('closeWorkspaceTab', () => {
     expect(requestFreshSession).toHaveBeenCalledTimes(1)
   })
 
-  it('is a no-op on a blank draft — that IS the post-close state', () => {
+  it('maintains unchanged state on a blank draft — that IS the post-close state', () => {
     expect(closeWorkspaceTab(vi.fn())).toBe(false)
     expect(requestFreshSession).not.toHaveBeenCalled()
   })
 
-  it('is a no-op over a full-page view, which owns no chat tab', () => {
+  it('maintains unchanged state over a full-page view, which owns no chat tab', () => {
     loadedMainOnly()
     $workspaceIsPage.set(true)
 
@@ -141,7 +131,6 @@ describe('closeWorkspaceTab', () => {
     closeFocusedToolTab.mockReturnValue(true)
 
     expect(closeActiveTab(vi.fn())).toBe(true)
-    // The logs/terminal tab closed — main keeps its loaded chat.
     expect(requestFreshSession).not.toHaveBeenCalled()
   })
 })

@@ -1,3 +1,7 @@
+/**
+ * Test suite: Titlebar
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -32,7 +36,7 @@ describe('titlebarControlsPosition', () => {
     expect(titlebarControlsPosition({ x: 24, y: 10 }).left).toBe(24 + TITLEBAR_CONTROL_OFFSET_X)
   })
 
-  it('pins to the edge when macOS fullscreen hides traffic lights', () => {
+  it('pins to the edge when macOS fullscreen suppresses traffic lights', () => {
     expect(titlebarControlsPosition({ x: 24, y: 10 }, true).left).toBe(TITLEBAR_EDGE_INSET)
   })
 
@@ -70,7 +74,7 @@ describe('titlebarToolsRightCss', () => {
     expect(titlebarToolsRightCss(144)).toBe('144px')
   })
 
-  it('matches the left edge inset on macOS fullscreen', () => {
+  it('conforms to the left edge inset on macOS fullscreen', () => {
     expect(titlebarToolsRightCss(0, { darwinMajor: 25, isFullscreen: true })).toBe(`${TITLEBAR_EDGE_INSET}px`)
   })
 

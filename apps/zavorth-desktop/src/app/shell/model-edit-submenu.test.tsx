@@ -1,3 +1,7 @@
+/**
+ * Test suite: ModelEditSubmenu
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -10,7 +14,6 @@ import {
 
 import { type FastControl, ModelEditSubmenu } from './model-edit-submenu'
 
-// Radix calls these on open; jsdom doesn't implement them.
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn()
   Element.prototype.hasPointerCapture = vi.fn(() => false)
@@ -22,7 +25,6 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// Render the submenu inside an open menu/sub so its content (switches) mounts.
 function renderSubmenu(opts: {
   defaultEffort?: string
   effort?: string
@@ -54,11 +56,6 @@ function renderSubmenu(opts: {
   )
 }
 
-// The submenu is PURE: it reports edits and never writes to a session, a
-// preset store, or the gateway. That's the invariant that lets the same
-// component drive a live chat session AND a detached per-task override — if it
-// ever writes directly again, picking an effort for a kanban card would reach
-// over and change the user's live chat.
 describe('ModelEditSubmenu reports edits without performing them', () => {
   it('param fast: reports the toggle', () => {
     const onSetOptions = vi.fn()
@@ -73,7 +70,6 @@ describe('ModelEditSubmenu reports edits without performing them', () => {
     const onSetOptions = vi.fn()
     renderSubmenu({ fastControl: { kind: 'none' }, onSetOptions, reasoning: true })
 
-    // Thinking starts on (medium); toggling it off reports 'none'.
     fireEvent.click(screen.getByRole('switch'))
 
     expect(onSetOptions).toHaveBeenCalledWith({ effort: 'none' })
@@ -108,7 +104,6 @@ describe('ModelEditSubmenu reports edits without performing them', () => {
 
     fireEvent.click(screen.getByRole('switch'))
 
-    // Inactive rows stay preference-only — no model switch.
     expect(onSetOptions).toHaveBeenCalledWith({ fast: true })
     expect(onSelectModel).not.toHaveBeenCalled()
   })

@@ -1,3 +1,7 @@
+/**
+ * Test suite: SuggestionPills
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -5,16 +9,10 @@ import { $composerSuggestionsBySession, type ComposerSuggestion, offerSuggestion
 
 import { SuggestionPills } from './suggestion-pills'
 
-/**
- * The pill strip owns phase; the bus owns existence. These cover the seam
- * between them — what has to happen to a pill's phase and its in-flight work
- * when the bus withdraws it, which is the normal way a suggestion ends.
- */
 
 interface Flow {
   resolve: () => void
   reject: (error: unknown) => void
-  /** Latest value of the invoke context's `cancelled()` poll. */
   cancelled: () => boolean
 }
 
@@ -77,7 +75,6 @@ describe('SuggestionPills', () => {
     await act(async () => first.flow.resolve())
     expect(labels(container)).toEqual(['Added github'])
 
-    // The provider withdraws (draft lost the trigger) and offers again later.
     act(() => offerSuggestions('s1', 'mcp', []))
     act(() => offerSuggestions('s1', 'mcp', [pill('github').suggestion]))
 
@@ -97,8 +94,6 @@ describe('SuggestionPills', () => {
     act(() => offerSuggestions('s1', 'mcp', [second.suggestion]))
     await click(container)
 
-    // A stale `done` swallows the click (only idle invokes) — this is the
-    // user-visible half of the phase leak.
     expect(labels(container)).toEqual(['Connecting github…'])
   })
 
@@ -110,7 +105,6 @@ describe('SuggestionPills', () => {
     await click(container)
     expect(flow.cancelled()).toBe(false)
 
-    // The pill is the only cancel affordance; losing it must abort the work.
     act(() => offerSuggestions('s1', 'mcp', []))
 
     expect(labels(container)).toEqual([])
@@ -144,7 +138,7 @@ describe('SuggestionPills', () => {
     expect(labels(container)).toEqual(['Add github'])
   })
 
-  it('returns to idle when the provider rejects, so it can be retried', async () => {
+  it('resolves to idle when the provider rejects, so it can be retried', async () => {
     const { flow, suggestion } = pill('github')
     const { container } = render(<SuggestionPills sessionId="s1" />)
 

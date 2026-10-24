@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseEnteredProjectSessions
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -8,7 +12,7 @@ import { useEnteredProjectSessions } from './use-entered-project-sessions'
 vi.mock('@/store/projects', () => ({ fetchProjectSessions: vi.fn() }))
 afterEach(cleanup)
 
-it('ignores departed drill-ins and clears failure on retry', async () => {
+it('disregards departed drill-ins and clears failure on retry', async () => {
   let failOld!: (error: Error) => void
   vi.mocked(fetchProjectSessions)
     .mockImplementationOnce(

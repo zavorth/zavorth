@@ -1,3 +1,7 @@
+/**
+ * Test suite: FloatingSurface
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, expect, it } from 'vitest'
@@ -105,7 +109,7 @@ it.each([false, true])('keeps pointer-selected ownership through delayed events 
   expect(getActiveComposer()).toBe('b')
 })
 
-it('hands the floating recipient to a visible tab when its old tab hides or closes', async () => {
+it('hands the floating recipient to a visible tab when its old tab suppresses or closes', async () => {
   function Tabs() {
     const [first, setFirst] = useState(true)
 

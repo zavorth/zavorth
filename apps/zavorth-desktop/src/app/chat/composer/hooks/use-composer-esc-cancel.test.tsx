@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseComposerEscCancel
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -37,8 +41,6 @@ describe('useComposerEscCancel', () => {
     const onCancel = vi.fn()
     render(<Harness busy onCancel={onCancel} />)
 
-    // OverlayView stamps `data-overlay-surface` on its root — the same signal
-    // the type-to-focus path uses to stand down while an overlay is open.
     const overlay = document.createElement('div')
     overlay.setAttribute('data-overlay-surface', '')
     document.body.appendChild(overlay)

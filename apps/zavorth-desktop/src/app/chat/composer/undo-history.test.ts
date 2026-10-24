@@ -1,3 +1,7 @@
+/**
+ * Test suite: UndoHistory
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
@@ -31,7 +35,7 @@ describe('undo/redo shortcut recognition', () => {
     expect(isRedoShortcut(key({ altKey: true, ctrlKey: true, key: 'y' }))).toBe(false)
   })
 
-  it('never treats one keystroke as both undo and redo', () => {
+  it('never interprets one keystroke as both undo and redo', () => {
     const chords = [
       key({ metaKey: true }),
       key({ ctrlKey: true }),
@@ -92,7 +96,6 @@ describe('composer undo history', () => {
     now += 50
     history.record(snap('he'), { coalesce: true })
 
-    // One burst → one entry, back to the state before the burst started.
     expect(history.undo(snap('hel'))?.text).toBe('')
     expect(history.undo(snap(''))).toBeNull()
   })
@@ -115,14 +118,13 @@ describe('composer undo history', () => {
 
     history.record(snap(''), { coalesce: true })
     now += 20
-    // A paste is a discrete edit — no coalesce flag.
     history.record(snap('typed '))
 
     expect(history.undo(snap('typed PASTED'))?.text).toBe('typed ')
     expect(history.undo(snap('typed '))?.text).toBe('')
   })
 
-  it('drops the redo stack once a new edit lands', () => {
+  it('discards the redo stack once a new edit lands', () => {
     const history = createComposerUndoHistory()
 
     history.record(snap('one'))
@@ -132,7 +134,7 @@ describe('composer undo history', () => {
     expect(history.redo(snap('one three'))).toBeNull()
   })
 
-  it('ignores a no-op edit so undo never looks stuck for a press', () => {
+  it('disregards a no-op edit so undo never looks stuck for a press', () => {
     const history = createComposerUndoHistory()
 
     history.record(snap('same'))
@@ -200,7 +202,6 @@ describe('caret offsets in composerPlainText coordinates', () => {
     )
 
     const chipText = '@file:`src/a.ts`'
-    // Caret at the very end = everything before it.
     placeCaretAtOffset(editor, composerPlainText(editor).length)
 
     expect(caretOffsetInEditor(editor)).toBe(4 + chipText.length + 4)
@@ -209,7 +210,6 @@ describe('caret offsets in composerPlainText coordinates', () => {
   it('lands the caret before a chip rather than splitting it', () => {
     editor.append(document.createTextNode('a '), refChipElement('file', '`x.ts`'))
 
-    // An offset that falls midway through the chip's serialized text.
     placeCaretAtOffset(editor, 2 + 3)
 
     expect(caretOffsetInEditor(editor)).toBe(2)

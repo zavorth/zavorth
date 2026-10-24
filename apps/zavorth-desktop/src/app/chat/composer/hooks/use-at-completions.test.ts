@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseAtCompletions
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -28,7 +32,6 @@ function setup(latencyMs = 40) {
   return { calls, result }
 }
 
-/** Type a burst of keystrokes `gapMs` apart, like a person. */
 async function type(
   result: { current: { adapter: { search?: (q: string) => unknown } } },
   queries: string[],
@@ -51,7 +54,6 @@ describe('PERF: @ path completions are cached and skip the debounce', () => {
 
     const { calls, result } = setup()
 
-    // First visit to `apps/` pays the round trip.
     await type(result, ['apps/'], 0)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200)
@@ -61,14 +63,11 @@ describe('PERF: @ path completions are cached and skip the debounce', () => {
 
     expect(afterFirst).toBe(1)
 
-    // Walk away and come back — Tab in, Backspace out, retype. Every one of
-    // these used to be a fresh git ls-files + rank on the backend.
     await type(result, ['apps/desktop/', 'apps/', 'apps/desktop/', 'apps/'], 0)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200)
     })
 
-    // Two distinct paths, so exactly two round trips total — the repeats are free.
     expect(calls.length).toBe(2)
     expect(result.current.loading).toBe(false)
 
@@ -88,9 +87,6 @@ describe('PERF: @ path completions are cached and skip the debounce', () => {
 
     expect(calls.length).toBe(1)
 
-    // Re-ask for the cached query and advance by far less than the 60ms
-    // debounce. A cached answer resolves in a microtask, so it must paint
-    // without the timer and without ever flipping the spinner on.
     act(() => {
       result.current.adapter.search?.('apps/')
     })

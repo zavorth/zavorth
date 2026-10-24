@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseVoiceConversationRearm
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 

@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseComposerUrlDialog
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -6,14 +10,13 @@ import { useComposerUrlDialog } from './use-composer-url-dialog'
 vi.mock('@/lib/haptics', () => ({ triggerHaptic: () => {} }))
 
 describe('useComposerUrlDialog', () => {
-  it('drops an @url: directive into the draft when there is no host onAddUrl', () => {
+  it('discards an @url: directive into the draft when there is no host onAddUrl', () => {
     const insertText = vi.fn()
     const { result } = renderHook(() => useComposerUrlDialog({ insertText }))
 
     act(() => result.current.setUrlValue('  https://example.dev  '))
     act(() => result.current.submitUrl())
 
-    // The trailing/leading whitespace is trimmed before building the directive.
     expect(insertText).toHaveBeenCalledWith('@url:https://example.dev')
   })
 

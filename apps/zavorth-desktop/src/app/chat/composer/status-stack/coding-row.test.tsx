@@ -1,3 +1,7 @@
+/**
+ * Test suite: CodingRow
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { atom } from 'nanostores'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -49,11 +53,8 @@ describe('CodingStatusRow', () => {
   it('wraps the click targets without adding a layout box', () => {
     const { container } = render(<CodingStatusRow onOpen={() => undefined} repoPath="/repo" />)
 
-    // `display: contents` is what keeps the branch label and the counts direct
-    // flex children of the row — the hit areas cost nothing visually.
     expect(screen.getByText('bb/hitbox').parentElement?.classList.contains('contents')).toBe(true)
     expect(screen.getByText('12').closest('button')?.classList.contains('contents')).toBe(true)
-    // The glyph button fills the row's existing 3.5 leading slot exactly.
     expect(container.querySelector('button[class~="size-3.5"]')).not.toBeNull()
   })
 
@@ -62,10 +63,6 @@ describe('CodingStatusRow', () => {
 
     const path = screen.getByText('~/www/repo')
 
-    // The path sizes to its content and the glyph is its immediate sibling, so
-    // the pair reads as one unit. `flex-1` belongs to the wrapper (which holds
-    // the row's slack open) — on the label it stretched the text and pushed the
-    // glyph out to the kebab.
     expect(path.classList.contains('flex-1')).toBe(false)
     expect(path.parentElement?.classList.contains('flex-1')).toBe(true)
     expect(path.nextElementSibling?.tagName).toBe('BUTTON')
@@ -78,7 +75,6 @@ describe('CodingStatusRow', () => {
 
     render(<CodingStatusRow onOpen={() => undefined} repoPath="/Users/someone/www/repo" />)
 
-    // Painted tildified, copied raw.
     expect(screen.getByText('~/www/repo')).toBeTruthy()
 
     const copy = screen.getByRole('button', { name: 'Copy path' })
@@ -86,7 +82,6 @@ describe('CodingStatusRow', () => {
     fireEvent.click(copy)
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('/Users/someone/www/repo'))
-    // Confirmation is the button turning into a checkmark, not a notification.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy())
     expect($notifications.get()).toHaveLength(0)
   })

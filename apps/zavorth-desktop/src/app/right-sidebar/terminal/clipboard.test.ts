@@ -1,3 +1,7 @@
+/**
+ * Test suite: Clipboard
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { mirrorSelection, terminalClipboardIntent } from './clipboard'
@@ -83,8 +87,6 @@ describe('mirrorSelection', () => {
     mirrorSelection(el, 'stale terminal scrap')
 
     expect(textarea.value).toBe('stale terminal scrap')
-    // No `select()` — caret may sit at the end after the value write, but the
-    // range must stay collapsed so the OS copy command still sees chat text.
     expect(textarea.selectionStart).toBe(textarea.selectionEnd)
     expect(document.activeElement).toBe(outside)
   })
@@ -118,7 +120,7 @@ describe('mirrorSelection', () => {
     expect(textarea.value).toBe('')
   })
 
-  it('is a no-op before xterm has mounted its textarea', () => {
+  it('maintains unchanged state before xterm has mounted its textarea', () => {
     expect(() => mirrorSelection(document.createElement('div'), 'text')).not.toThrow()
   })
 })

@@ -1,4 +1,7 @@
-// @vitest-environment jsdom
+/**
+ * Test suite: GatewayGroups
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'

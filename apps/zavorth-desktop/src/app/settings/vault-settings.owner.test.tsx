@@ -1,3 +1,7 @@
+/**
+ * Test suite: VaultSettingsOwner
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
@@ -5,8 +9,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { stubResizeObserver } from '@/test/jsdom'
 
-// Every vault RPC is routed to the OWNER profile's socket; the mock records which profile each
-// call targeted so the tests can prove a draft never crosses owners.
 const { calls } = vi.hoisted(() => ({
   calls: [] as { method: string; params: Record<string, unknown>; profile: string }[]
 }))
@@ -39,8 +41,6 @@ const sources = [
   { name: 'bitwarden', display_name: 'Bitwarden', enabled: true, needs_unlock: true, unlocked: false, installed: true }
 ]
 
-// Mirrors the production mount site (settings/index.tsx): the panel is keyed by its owner, so an
-// owner change remounts it and every dialog/draft is gone by construction.
 function KeyedVault() {
   const profile = useStore($settingsScopeProfile)
 
@@ -80,7 +80,6 @@ it('a master-password draft is wiped on a profile switch and never submitted to 
 
   await waitFor(() => expect(screen.queryByPlaceholderText('Master password')).toBeNull())
   expect(calls.filter(c => c.method === 'vault.unlock')).toHaveLength(0)
-  // Reads for the new owner target the new profile, not the old one.
   await waitFor(() => expect(calls.some(c => c.profile === 'other-profile' && c.method === 'vault.list')).toBe(true))
 })
 

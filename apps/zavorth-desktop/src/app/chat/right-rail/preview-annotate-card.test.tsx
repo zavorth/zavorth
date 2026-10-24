@@ -1,3 +1,7 @@
+/**
+ * Test suite: PreviewAnnotateCard
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -34,7 +38,7 @@ describe('placeAnnotateCard', () => {
 })
 
 describe('PreviewAnnotateCard', () => {
-  it('shows a dark comment pill with a send control and no microphone', () => {
+  it('displays a dark comment pill with a send control and no microphone', () => {
     const onSave = vi.fn()
     const onCancel = vi.fn()
     const onChange = vi.fn()

@@ -1,3 +1,7 @@
+/**
+ * Test suite: UrlRefs
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import type { KeyboardEvent } from 'react'
 import { describe, expect, it } from 'vitest'
 
@@ -10,8 +14,6 @@ import {
   selectionLinkLabel
 } from './url-refs'
 
-/** An editor holding `text` with a collapsed caret at `caret`, plus the space
- *  keydown the composer would hand `chipTypedUrlOnSpace`. */
 const spaceOn = (text: string, caret: number) => {
   const editor = document.createElement('div')
   editor.dataset.slot = RICH_INPUT_SLOT
@@ -38,7 +40,7 @@ describe('linkifyUrls', () => {
     expect(linkifyUrls('read https://example.dev/a. then stop')).toBe('read @url:`https://example.dev/a`. then stop')
   })
 
-  it('keeps balanced parens but drops the one that closed the sentence', () => {
+  it('keeps balanced parens but discards the one that closed the sentence', () => {
     expect(linkifyUrls('(see https://en.wikipedia.org/wiki/A_(b))')).toBe(
       '(see @url:`https://en.wikipedia.org/wiki/A_(b)`)'
     )
@@ -98,7 +100,7 @@ describe('selectionLinkLabel', () => {
     return editor
   }
 
-  it('returns the selected text', () => {
+  it('resolves the selected text', () => {
     const editor = selectAll(node => {
       node.textContent = 'the docs'
     })
@@ -165,7 +167,7 @@ describe('chipTypedUrlOnSpace', () => {
     editor.remove()
   })
 
-  it('ignores a caret that is not sitting on a link', () => {
+  it('disregards a caret that is not sitting on a link', () => {
     const { editor, event } = spaceOn('https://example.dev is nice', 27)
 
     expect(chipTypedUrlOnSpace(event)).toBe(false)
@@ -174,7 +176,7 @@ describe('chipTypedUrlOnSpace', () => {
     editor.remove()
   })
 
-  it('ignores a scheme with no host yet', () => {
+  it('disregards a scheme with no host yet', () => {
     const { editor, event } = spaceOn('https://', 8)
 
     expect(chipTypedUrlOnSpace(event)).toBe(false)

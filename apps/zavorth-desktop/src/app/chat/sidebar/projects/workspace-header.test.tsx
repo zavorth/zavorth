@@ -1,3 +1,7 @@
+/**
+ * Test suite: WorkspaceHeader
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,9 +31,6 @@ vi.mock('@/store/projects', () => ({
   revealPath: vi.fn()
 }))
 
-// StartWorkButton no longer renders a dialog. It publishes an intent to the one
-// WorktreeDialog that is mounted in the sidebar. Stub the store action, so this
-// test keeps the button separate from the git probes of the resolver.
 vi.mock('@/store/coding-status', () => ({
   openWorktreeDialog: vi.fn()
 }))

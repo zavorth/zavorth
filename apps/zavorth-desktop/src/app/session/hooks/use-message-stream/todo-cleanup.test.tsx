@@ -1,3 +1,7 @@
+/**
+ * Test suite: TodoCleanup
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -29,7 +33,7 @@ describe('useMessageStream turn-end todo cleanup', () => {
     vi.restoreAllMocks()
   })
 
-  it('drops a still-active task list when the turn completes', () => {
+  it('discards a still-active task list when the turn completes', () => {
     mountStream()
     setSessionTodos(SID, [todo('a', 'completed'), todo('b', 'in_progress')])
 
@@ -38,17 +42,16 @@ describe('useMessageStream turn-end todo cleanup', () => {
     expect($todosBySession.get()[SID]).toBeUndefined()
   })
 
-  it('keeps a finished list on completion so its linger shows the final checkmarks', () => {
+  it('keeps a finished list on completion so its linger displays the final checkmarks', () => {
     mountStream()
     setSessionTodos(SID, [todo('a', 'completed')])
 
     complete()
 
-    // Not cleared immediately — the finished-list linger still owns it.
     expect($todosBySession.get()[SID]).toHaveLength(1)
   })
 
-  it('drops a still-active task list when the turn errors out', () => {
+  it('discards a still-active task list when the turn errors out', () => {
     mountStream()
     setSessionTodos(SID, [todo('a', 'in_progress')])
 
@@ -78,8 +81,6 @@ describe('useMessageStream todo tool naming', () => {
     clearSessionTodos(SID)
   })
 
-  // The backend renamed the tool to `todo_list` (core-tool deferral); the
-  // composer status stack must follow the wire name, not only the legacy alias.
   it('feeds the task panel from a tool.complete named todo_list', () => {
     mountStream()
 

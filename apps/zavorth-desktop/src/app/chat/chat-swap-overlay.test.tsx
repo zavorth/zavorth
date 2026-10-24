@@ -1,8 +1,7 @@
-// The overlay used to run its own 80ms setInterval + setState braille ticker —
-// the same mechanism class (per-tick DOM mutation scheduling a style recalc)
-// that GlyphSpinner was rewritten to remove. It now renders GlyphSpinner, so
-// what needs pinning is that no timer comes back, that the label still survives
-// the fade-out, and that the spinner stops animating once the swap is done.
+/**
+ * Test suite: ChatSwapOverlay
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -46,9 +45,7 @@ describe('ChatSwapOverlay', () => {
 
     rerender(<ChatSwapOverlay profile={null} />)
 
-    // Label held so the overlay doesn't blank while it fades.
     expect(screen.getByText(/turqoise/)).toBeTruthy()
-    // ...and the spinner stops, the way clearing the interval used to stop it.
     expect(container.querySelector('.glyph-spinner')?.getAttribute('data-paused')).toBe('true')
   })
 })

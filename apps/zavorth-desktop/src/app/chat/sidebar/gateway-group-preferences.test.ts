@@ -1,4 +1,7 @@
-// @vitest-environment jsdom
+/**
+ * Test suite: GatewayGroupPreferences
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { expect, it, vi } from 'vitest'
 
 import {

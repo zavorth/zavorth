@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseComposerQueue
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -17,11 +21,6 @@ import type { ChatBarProps } from '../types'
 
 import { useComposerQueue } from './use-composer-queue'
 
-// The park ↔ drain contract at the hook level. The store tests pin the pure
-// pieces (shouldAutoDrain, park bookkeeping); these pin the wiring — the
-// auto-drain effect honoring the park, and send-now-while-busy lifting it so
-// the settle drain still flows (the regression that sank the old blanket
-// interrupt latch).
 
 const SESSION_KEY = 'stored-session-queue-hook'
 
@@ -142,7 +141,6 @@ describe('useComposerQueue park integration', () => {
 
     const { hook, onSubmit } = renderQueueHook({ busy: true })
 
-    // The Stop settle: busy flips false with the park in place.
     hook.rerender({ busy: false })
 
     await act(async () => {
@@ -179,12 +177,9 @@ describe('useComposerQueue park integration', () => {
       hook.result.current.sendQueuedNow(target.id)
     })
 
-    // The interrupt fired and the park lifted — this interrupt exists to reach
-    // the queue, not to halt it.
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(isQueueParked(SESSION_KEY)).toBe(false)
 
-    // Turn settles → the promoted entry drains.
     hook.rerender({ busy: false })
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
@@ -201,7 +196,6 @@ describe('useComposerQueue park integration', () => {
     })
 
     expect(onSteer).toHaveBeenCalledWith('steer me')
-    // A redirect rides the live turn: no interrupt, no submit.
     expect(onCancel).not.toHaveBeenCalled()
     expect(onSubmit).not.toHaveBeenCalled()
     expect(getQueuedPrompts(SESSION_KEY)).toHaveLength(0)
@@ -218,7 +212,6 @@ describe('useComposerQueue park integration', () => {
 
     expect(getQueuedPrompts(SESSION_KEY)).toHaveLength(1)
 
-    // Turn settles → the surviving entry drains normally.
     hook.rerender({ busy: false })
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0]?.[0]).toBe('kept on reject')
@@ -228,9 +221,6 @@ describe('useComposerQueue park integration', () => {
     const slash = enqueueQueuedPrompt(SESSION_KEY, { attachments: [], text: '/compress' })
     const onSteer = vi.fn(async () => true)
 
-    // Busy, but a slash command never steers. (Idle needs no case of its own:
-    // an idle session auto-drains its queue, so there is never an entry left
-    // to steer — asserting that here would just re-test auto-drain.)
     const busy = renderQueueHook({ busy: true, onSteer })
 
     await act(async () => {

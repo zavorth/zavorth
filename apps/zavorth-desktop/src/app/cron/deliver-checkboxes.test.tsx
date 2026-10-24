@@ -1,3 +1,7 @@
+/**
+ * Test suite: DeliverCheckboxes
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -8,10 +12,6 @@ import { DeliverCheckboxes } from './index'
 
 afterEach(cleanup)
 
-// Regression for the delivery-target group losing its accessible name: `Field`
-// renders the visible label as `<label htmlFor>`, which only associates with
-// labelable elements (input, select, ...) — not a `div[role="group"]`. The
-// group must pick up the label via `aria-labelledby` instead.
 describe('DeliverCheckboxes accessible name', () => {
   it('exposes the Field label as the group name', () => {
     render(

@@ -1,9 +1,12 @@
+/**
+ * Test suite: PasteToFocus
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { onComposerAttachImagesRequest, onComposerFocusRequest, onComposerInsertRequest } from './focus'
 import { handleWindowPaste, routeClipboardToComposer } from './paste-to-focus'
 
-/** Minimal DataTransfer stand-in: text/plain + optional image file items. */
 function clipboard({ files = [] as File[], text = '' } = {}): DataTransfer {
   return {
     files: { item: (i: number) => files[i] ?? null, length: files.length },
@@ -14,7 +17,6 @@ function clipboard({ files = [] as File[], text = '' } = {}): DataTransfer {
 
 const image = (name = 'shot.png') => new File([new Uint8Array(8192)], name, { type: 'image/png' })
 
-/** The bus defers dispatch a macrotask; flush it. */
 const flushBus = () => new Promise(resolve => setTimeout(resolve, 1))
 
 function pasteEvent(clip: DataTransfer, target: EventTarget = document.body): ClipboardEvent {

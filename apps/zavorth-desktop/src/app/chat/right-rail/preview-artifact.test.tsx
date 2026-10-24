@@ -1,3 +1,7 @@
+/**
+ * Test suite: PreviewArtifact
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -30,7 +34,7 @@ describe('ArtifactPreview', () => {
     $artifactVersionSelection.set({})
   })
 
-  it('renders html in a scripts-only sandboxed frame the parent app is unreachable from', async () => {
+  it('mounts and displays html in a scripts-only sandboxed frame the parent app is unreachable from', async () => {
     const { artifactId } = register('Dashboard', 'html', '<h1>Hi</h1>')
     await renderArtifact(artifactId)
 
@@ -38,11 +42,10 @@ describe('ArtifactPreview', () => {
 
     expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
     expect(frame.srcdoc).toContain('<h1>Hi</h1>')
-    // No allow-same-origin: scripts inside cannot reach the renderer's origin.
     expect(frame.getAttribute('sandbox')).not.toContain('same-origin')
   })
 
-  it('strips scripts out of svg before it renders inline', async () => {
+  it('strips scripts out of svg before it mounts and displays inline', async () => {
     const { artifactId } = register(
       'Logo',
       'svg',
@@ -62,7 +65,7 @@ describe('ArtifactPreview', () => {
     expect(screen.queryByRole('button', { name: /rendered/i })).toBeNull()
   })
 
-  it('shows the version stepper once an artifact has history, and follows the selection', async () => {
+  it('displays the version stepper once an artifact has history, and follows the selection', async () => {
     register('Dashboard', 'html', '<h1>v1</h1>')
     const { artifactId } = register('Dashboard', 'html', '<h1>v2</h1>')
     await renderArtifact(artifactId)
@@ -78,7 +81,7 @@ describe('ArtifactPreview', () => {
     expect((screen.getByTitle('Dashboard') as HTMLIFrameElement).srcdoc).toContain('v1')
   })
 
-  it('hides the stepper for a single-version artifact', async () => {
+  it('suppresses the stepper for a single-version artifact', async () => {
     const { artifactId } = register('Dashboard', 'html', '<h1>only</h1>')
     await renderArtifact(artifactId)
 
@@ -96,7 +99,7 @@ describe('ArtifactPreview', () => {
     expect((screen.getByTitle('Dashboard') as HTMLIFrameElement).srcdoc).toContain('v2')
   })
 
-  it('falls back to an empty state when the registry no longer has the artifact', async () => {
+  it('defaults to an empty state when the registry no longer has the artifact', async () => {
     const { artifactId } = register('Dashboard', 'html', '<h1>gone</h1>')
     const record = $artifactRegistry.get()['session-1']!.find(item => item.id === artifactId)!
     const target = artifactPreviewTarget(record)

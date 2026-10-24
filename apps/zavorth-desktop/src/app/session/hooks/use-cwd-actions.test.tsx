@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseCwdActions
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import type { MutableRefObject } from 'react'
 import { useEffect } from 'react'
@@ -55,7 +59,7 @@ describe('useCwdActions draft workspace target', () => {
     vi.restoreAllMocks()
   })
 
-  it('ignores stale draft cwd normalization after a newer no-workspace target wins', async () => {
+  it('disregards stale draft cwd normalization after a newer no-workspace target wins', async () => {
     const projectInfo = deferred<{ branch?: string; cwd?: string }>()
     const requestGateway = vi.fn(async () => projectInfo.promise as never)
     const activeSessionIdRef: MutableRefObject<string | null> = { current: null }

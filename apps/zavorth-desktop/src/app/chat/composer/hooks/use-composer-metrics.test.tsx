@@ -1,3 +1,7 @@
+/**
+ * Test suite: UseComposerMetrics
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { cleanup, render } from '@testing-library/react'
 import { type RefObject, StrictMode, useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,9 +14,6 @@ vi.mock('@assistant-ui/react', () => ({
   useAuiState: (selector: (state: { composer: { text: string } }) => unknown) => selector({ composer: { text: '' } })
 }))
 
-// The shared ResizeObserver delivers once per observed element after
-// observe(); replay that by hand so the hook's initial measurement runs where
-// it would in Chromium.
 const observers: FakeResizeObserver[] = []
 
 class FakeResizeObserver implements ResizeObserver {
@@ -91,9 +92,6 @@ describe('useComposerMetrics — published clearance survives an effect replay',
   })
 
   it('republishes the dock height after StrictMode replays the cleanup', () => {
-    // StrictMode replays every effect: mount → cleanup → mount. The cleanup
-    // clears the surface vars; the replayed measurement must write them back
-    // even though the dock's size has not changed since the first write.
     const { container } = render(
       <StrictMode>
         <Harness dockHeight={200} surfaceHeight={120} />
@@ -108,7 +106,7 @@ describe('useComposerMetrics — published clearance survives an effect replay',
     expect(surface.style.getPropertyValue(COMPOSER_SURFACE_HEIGHT_VAR)).toBe('120px')
   })
 
-  it('skips the write when the bucketed height is unchanged within one mount', () => {
+  it('bypasses the write when the bucketed height is unchanged within one mount', () => {
     const { container } = render(<Harness dockHeight={200} surfaceHeight={120} />)
 
     deliverResize()

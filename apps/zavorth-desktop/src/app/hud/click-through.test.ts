@@ -1,9 +1,11 @@
+/**
+ * Test suite: ClickThrough
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { hudIgnoresMouse } from './click-through'
 
-/** The HUD's real shape: a React mount wrapping the shell, the bar inside it,
- *  and a portalled overlay as a sibling of the mount under <body>. */
 function hud() {
   document.body.innerHTML = ''
 
@@ -49,10 +51,6 @@ describe('hudIgnoresMouse', () => {
   it('keeps the native HUD window solid while the composer holds the caret', () => {
     const { bar, mount, shell } = hud()
 
-    // On Windows, making the native window click-through while its editor owns
-    // focus can immediately hand the mouse activation back to the app below.
-    // The caret then flashes, focus leaves, and the transcript collapses before
-    // the user can read it.
     expect(hudIgnoresMouse(shell, mount, bar, true)).toBe(false)
   })
 
@@ -77,7 +75,7 @@ describe('hudIgnoresMouse', () => {
     expect(hudIgnoresMouse(shell, mount, overlay, false)).toBe(true)
   })
 
-  it('treats an unfocused document body as nothing holding focus', () => {
+  it('interprets an unfocused document body as nothing holding focus', () => {
     const { mount, shell } = hud()
 
     expect(hudIgnoresMouse(shell, mount, document.body, true)).toBe(true)
@@ -89,8 +87,6 @@ describe('hudIgnoresMouse', () => {
     handle.setAttribute('data-hud-grabbing', '')
     shell.append(handle)
 
-    // The corner resize grows the window out from under the cursor, so the hit
-    // test reports the scaffolding — handing the mouse away mid-gesture.
     expect(hudIgnoresMouse(shell, mount, null, true)).toBe(false)
     expect(hudIgnoresMouse(shell, null, null, true)).toBe(false)
   })

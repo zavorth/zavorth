@@ -1,3 +1,7 @@
+/**
+ * Test suite: LiveStatusReap
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { buildToolView } from '@/components/assistant-ui/tool/fallback-model'
@@ -13,14 +17,6 @@ import {
 
 import { rehydrateLiveSessionStatuses } from './use-background-sync'
 
-/**
- * `session.active_list` is the authoritative snapshot of what is RUNNING in the
- * polled gateway process. A session that finished while Desktop was looking
- * elsewhere — or whose runtime id was recycled by a backend respawn — simply
- * stops appearing in the response. Absence is therefore a completion signal,
- * not "no news": if nothing reaps it, the row spins forever and the
- * busy→idle edge that paints the green "your turn" dot never fires.
- */
 describe('rehydrateLiveSessionStatuses — reaping vanished runtimes', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -43,7 +39,6 @@ describe('rehydrateLiveSessionStatuses — reaping vanished runtimes', () => {
 
     expect($workingSessionIds.get()).toEqual(['stored-a'])
 
-    // The turn finished and the gateway reaped the session between polls.
     rehydrateLiveSessionStatuses({ sessions: [] })
 
     expect($workingSessionIds.get()).toEqual([])
@@ -72,9 +67,6 @@ describe('rehydrateLiveSessionStatuses — reaping vanished runtimes', () => {
   })
 
   it('leaves runtimes this poll never seeded alone', () => {
-    // A background PROFILE's sessions are served by a different gateway and
-    // never appear in this profile's active_list. Reaping them would dark out
-    // every other profile's running rows.
     rehydrateLiveSessionStatuses(
       { sessions: [{ id: 'runtime-other', session_key: 'stored-other', status: 'working' }] },
       Date.now(),
@@ -102,8 +94,6 @@ describe('rehydrateLiveSessionStatuses — reaping vanished runtimes', () => {
       messages: [{ id: 'a1', role: 'assistant', parts: [openTool], pending: false } as never]
     })
 
-    // Keep the runtime referenced so the settled state stays in the store
-    // instead of being evicted as no-longer-needed.
     $activeSessionId.set('runtime-tools')
 
     rehydrateLiveSessionStatuses({
@@ -122,7 +112,6 @@ describe('rehydrateLiveSessionStatuses — reaping vanished runtimes', () => {
       throw new Error('Missing tool call')
     }
 
-    // Reaping ends liveness without inventing evidence of a successful result.
     expect(part.completedAt).toBeDefined()
     expect(part.result).toBeUndefined()
     expect(buildToolView(part, '').status).toBe('warning')
