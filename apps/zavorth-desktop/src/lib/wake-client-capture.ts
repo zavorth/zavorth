@@ -1,19 +1,9 @@
-/**
- * Client-side mic capture for remote wake word.
- *
- * When the backend arms with `capture: "client"`, PortAudio runs on a headless
- * VM with no mic. The desktop opens getUserMedia here, resamples to 16 kHz
- * mono int16 frames, and pushes them via `wake.feed` so openWakeWord still
- * runs server-side without requiring a server sound device.
- */
-
-const TARGET_RATE = 16_000
-const DEFAULT_FRAME = 1280 // 80 ms @ 16 kHz — matches tools/wake_word.py
+const TARGET_SAMPLE_RATE = 16_000
+const DEFAULT_FRAME_SIZE = 1280
 
 export type WakeFeedRequester = (method: string, params?: Record<string, unknown>) => Promise<unknown>
 
 export interface ClientWakeCaptureOptions {
-  /** Samples per frame at 16 kHz (from wake.start response). */
   frameLength?: number
   request: WakeFeedRequester
   onError?: (error: Error) => void
@@ -24,70 +14,66 @@ export interface ClientWakeCaptureHandle {
   readonly active: boolean
 }
 
-function downsampleTo16k(input: Float32Array, inputRate: number): Float32Array {
-  if (inputRate === TARGET_RATE) {
-    return input
+function resampleBufferTo16k(inputSignal: Float32Array, originalRate: number): Float32Array {
+  if (originalRate === TARGET_SAMPLE_RATE) {
+    return inputSignal
   }
 
-  if (inputRate <= 0) {
+  if (originalRate <= 0) {
     return new Float32Array(0)
   }
 
-  const ratio = inputRate / TARGET_RATE
-  const outLen = Math.max(1, Math.floor(input.length / ratio))
-  const out = new Float32Array(outLen)
+  const compressionRatio = originalRate / TARGET_SAMPLE_RATE
+  const calculatedOutputLength = Math.max(1, Math.floor(inputSignal.length / compressionRatio))
+  const resampledSignal = new Float32Array(calculatedOutputLength)
 
-  for (let i = 0; i < outLen; i++) {
-    const start = Math.floor(i * ratio)
-    const end = Math.min(input.length, Math.floor((i + 1) * ratio))
-    let sum = 0
-    let count = 0
+  for (let idx = 0; idx < calculatedOutputLength; idx += 1) {
+    const startOffset = Math.floor(idx * compressionRatio)
+    const endOffset = Math.min(inputSignal.length, Math.floor((idx + 1) * compressionRatio))
+    let accumulator = 0
+    let sampleTally = 0
 
-    for (let j = start; j < end; j++) {
-      sum += input[j] ?? 0
-      count++
+    for (let j = startOffset; j < endOffset; j += 1) {
+      accumulator += inputSignal[j] ?? 0
+      sampleTally += 1
     }
 
-    out[i] = count > 0 ? sum / count : 0
+    resampledSignal[idx] = sampleTally > 0 ? accumulator / sampleTally : 0
   }
 
-  return out
+  return resampledSignal
 }
 
-function floatToInt16LE(input: Float32Array): ArrayBuffer {
-  const buf = new ArrayBuffer(input.length * 2)
-  const view = new DataView(buf)
+function convertFloatPcmToInt16LittleEndian(floatPcm: Float32Array): ArrayBuffer {
+  const outputBuffer = new ArrayBuffer(floatPcm.length * 2)
+  const dataView = new DataView(outputBuffer)
 
-  for (let i = 0; i < input.length; i++) {
-    const s = Math.max(-1, Math.min(1, input[i] ?? 0))
-    view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true)
+  for (let i = 0; i < floatPcm.length; i += 1) {
+    const clampedSample = Math.max(-1, Math.min(1, floatPcm[i] ?? 0))
+    dataView.setInt16(i * 2, clampedSample < 0 ? clampedSample * 0x8000 : clampedSample * 0x7fff, true)
   }
 
-  return buf
+  return outputBuffer
 }
 
-function bytesToBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf)
-  let binary = ''
-  const chunk = 0x8000
+function encodeArrayBufferToBase64(buffer: ArrayBuffer): string {
+  const byteView = new Uint8Array(buffer)
+  let binaryString = ''
+  const sliceSize = 0x8000
 
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  for (let offset = 0; offset < byteView.length; offset += sliceSize) {
+    binaryString += String.fromCharCode(...byteView.subarray(offset, offset + sliceSize))
   }
 
-  return btoa(binary)
+  return btoa(binaryString)
 }
 
-/**
- * Start streaming the default microphone to `wake.feed`.
- * Returns a handle whose `stop()` ends tracks + audio graph.
- */
 export async function startClientWakeCapture(options: ClientWakeCaptureOptions): Promise<ClientWakeCaptureHandle> {
-  const frameLength = Math.max(160, Math.trunc(options.frameLength || DEFAULT_FRAME))
-  const audioWindow = window as Window & { webkitAudioContext?: typeof AudioContext }
-  const AudioContextCtor = window.AudioContext || audioWindow.webkitAudioContext
+  const effectiveFrameLength = Math.max(160, Math.trunc(options.frameLength || DEFAULT_FRAME_SIZE))
+  const globalWindow = window as Window & { webkitAudioContext?: typeof AudioContext }
+  const AudioContextConstructor = window.AudioContext || globalWindow.webkitAudioContext
 
-  if (!AudioContextCtor) {
+  if (!AudioContextConstructor) {
     throw new Error('AudioContext unavailable for client wake capture')
   }
 
@@ -95,140 +81,133 @@ export async function startClientWakeCapture(options: ClientWakeCaptureOptions):
     throw new Error('getUserMedia unavailable for client wake capture')
   }
 
-  const stream = await navigator.mediaDevices.getUserMedia({
+  const mediaStream = await navigator.mediaDevices.getUserMedia({
     audio: {
+      autoGainControl: true,
       channelCount: 1,
       echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true
+      noiseSuppression: true
     },
     video: false
   })
 
-  const context = new AudioContextCtor()
-  const source = context.createMediaStreamSource(stream)
-  // ScriptProcessor is deprecated but widely available and simple for PCM export.
-  // Buffer size 4096 keeps callback rate reasonable on desktop.
-  const processor = context.createScriptProcessor(4096, 1, 1)
-  const mute = context.createGain()
-  mute.gain.value = 0
+  const audioCtx = new AudioContextConstructor()
+  const audioSourceNode = audioCtx.createMediaStreamSource(mediaStream)
+  const audioProcessorNode = audioCtx.createScriptProcessor(4096, 1, 1)
+  const silenceGainNode = audioCtx.createGain()
+  silenceGainNode.gain.value = 0
 
-  let pending = new Float32Array(0)
-  let stopped = false
-  // Bounded ordered queue of 16 kHz frames. We never drop the frame that is
-  // currently being sent; under remote latency we drop the oldest queued
-  // frames so the detector still sees contiguous recent PCM rather than gaps
-  // from fire-and-forget discard-while-inflight.
-  const MAX_QUEUED_FRAMES = 24 // ~1.9s at 80 ms/frame
-  // Coalesce queued frames into one wake.feed call (backend splits them back
-  // into engine frames). 4 × 80 ms ≈ 3 RPCs/s steady-state instead of 12.5.
-  const MAX_FRAMES_PER_FEED = 4
-  const queue: Float32Array[] = []
-  let draining = false
+  let residualPcm = new Float32Array(0)
+  let isCaptureHalted = false
 
-  const drainQueue = async () => {
-    if (draining) {
+  const MAXIMUM_BUFFERED_FRAMES = 24
+  const BATCH_DISPATCH_SIZE = 4
+  const frameQueue: Float32Array[] = []
+  let isFlushingQueue = false
+
+  const flushPcmQueue = async (): Promise<void> => {
+    if (isFlushingQueue) {
       return
     }
 
-    draining = true
+    isFlushingQueue = true
 
     try {
-      while (!stopped && queue.length > 0) {
-        const batch = queue.splice(0, MAX_FRAMES_PER_FEED)
+      while (!isCaptureHalted && frameQueue.length > 0) {
+        const frameChunk = frameQueue.splice(0, BATCH_DISPATCH_SIZE)
 
-        if (batch.length === 0) {
+        if (frameChunk.length === 0) {
           break
         }
 
         try {
-          const merged = new Float32Array(batch.length * frameLength)
-          batch.forEach((frame, i) => merged.set(frame, i * frameLength))
-          const pcm = floatToInt16LE(merged)
+          const concatenatedChunk = new Float32Array(frameChunk.length * effectiveFrameLength)
+          frameChunk.forEach((subframe, idx) => concatenatedChunk.set(subframe, idx * effectiveFrameLength))
+          const int16Buffer = convertFloatPcmToInt16LittleEndian(concatenatedChunk)
+
           await options.request('wake.feed', {
-            pcm: bytesToBase64(pcm),
-            sample_rate: TARGET_RATE
+            pcm: encodeArrayBufferToBase64(int16Buffer),
+            sample_rate: TARGET_SAMPLE_RATE
           })
-        } catch (error) {
-          options.onError?.(error instanceof Error ? error : new Error(String(error)))
-          // Keep draining later frames; one failed RPC should not freeze the ear.
+        } catch (dispatchError) {
+          options.onError?.(dispatchError instanceof Error ? dispatchError : new Error(String(dispatchError)))
         }
       }
     } finally {
-      draining = false
+      isFlushingQueue = false
 
-      if (!stopped && queue.length > 0) {
-        void drainQueue()
+      if (!isCaptureHalted && frameQueue.length > 0) {
+        void flushPcmQueue()
       }
     }
   }
 
-  const enqueueFrame = (frame: Float32Array) => {
-    if (stopped) {
+  const pushFrameToQueue = (pcmFrame: Float32Array): void => {
+    if (isCaptureHalted) {
       return
     }
 
-    queue.push(frame)
+    frameQueue.push(pcmFrame)
 
-    while (queue.length > MAX_QUEUED_FRAMES) {
-      queue.shift()
+    while (frameQueue.length > MAXIMUM_BUFFERED_FRAMES) {
+      frameQueue.shift()
     }
 
-    void drainQueue()
+    void flushPcmQueue()
   }
 
-  processor.onaudioprocess = event => {
-    if (stopped) {
+  audioProcessorNode.onaudioprocess = audioEvent => {
+    if (isCaptureHalted) {
       return
     }
 
-    const input = event.inputBuffer.getChannelData(0)
-    const at16k = downsampleTo16k(input, context.sampleRate)
-    // Append to pending and emit full frames
-    const merged = new Float32Array(pending.length + at16k.length)
-    merged.set(pending, 0)
-    merged.set(at16k, pending.length)
-    let offset = 0
+    const channelData = audioEvent.inputBuffer.getChannelData(0)
+    const downsampledSignal = resampleBufferTo16k(channelData, audioCtx.sampleRate)
 
-    while (offset + frameLength <= merged.length) {
-      const frame = merged.subarray(offset, offset + frameLength)
-      offset += frameLength
-      enqueueFrame(new Float32Array(frame))
+    const mergedBuffer = new Float32Array(residualPcm.length + downsampledSignal.length)
+    mergedBuffer.set(residualPcm, 0)
+    mergedBuffer.set(downsampledSignal, residualPcm.length)
+
+    let cursor = 0
+    while (cursor + effectiveFrameLength <= mergedBuffer.length) {
+      const slice = mergedBuffer.subarray(cursor, cursor + effectiveFrameLength)
+      cursor += effectiveFrameLength
+      pushFrameToQueue(new Float32Array(slice))
     }
 
-    pending = merged.subarray(offset)
+    residualPcm = mergedBuffer.subarray(cursor)
   }
 
-  source.connect(processor)
-  processor.connect(mute)
-  mute.connect(context.destination)
+  audioSourceNode.connect(audioProcessorNode)
+  audioProcessorNode.connect(silenceGainNode)
+  silenceGainNode.connect(audioCtx.destination)
 
-  if (context.state === 'suspended') {
-    await context.resume().catch(() => undefined)
+  if (audioCtx.state === 'suspended') {
+    await audioCtx.resume().catch(() => undefined)
   }
 
   return {
     get active() {
-      return !stopped
+      return !isCaptureHalted
     },
     stop() {
-      if (stopped) {
+      if (isCaptureHalted) {
         return
       }
 
-      stopped = true
-      queue.length = 0
+      isCaptureHalted = true
+      frameQueue.length = 0
 
       try {
-        processor.disconnect()
-        source.disconnect()
-        mute.disconnect()
+        audioProcessorNode.disconnect()
+        audioSourceNode.disconnect()
+        silenceGainNode.disconnect()
       } catch {
-        // ignore
+        // Disconnection fallback
       }
 
-      void context.close().catch(() => undefined)
-      stream.getTracks().forEach(t => t.stop())
+      void audioCtx.close().catch(() => undefined)
+      mediaStream.getTracks().forEach(track => track.stop())
     }
   }
 }

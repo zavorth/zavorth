@@ -1,23 +1,14 @@
-/** Comparing two paths for identity or containment, across host spellings.
- *
- *  A cwd reaches us from the backend, a picker, a session row and a project
- *  record, and the four don't agree on separator, trailing slash or drive-letter
- *  case. Compare through these rather than `===` / `startsWith`.
- */
+export const cleanPath = (rawPath: string): string =>
+  rawPath.trim().replace(/\\/g, '/').replace(/\/+$/, '') || '/'
 
-/** POSIX-style spelling: one separator, no trailing slash. */
-export const cleanPath = (path: string): string => path.trim().replace(/\\/g, '/').replace(/\/+$/, '') || '/'
+export const comparisonPath = (pathString: string): string =>
+  /^[A-Za-z]:(?:\/|$)/.test(pathString) || pathString.startsWith('//')
+    ? pathString.toLowerCase()
+    : pathString
 
-/** Case-folded comparison key. Windows drive/UNC paths are case-insensitive;
- *  POSIX paths are not, and callers that display a path want its real spelling,
- *  so fold only the key. Expects an already-`cleanPath`ed value. */
-export const comparisonPath = (path: string): string =>
-  /^[A-Za-z]:(?:\/|$)/.test(path) || path.startsWith('//') ? path.toLowerCase() : path
+export const isUnderPath = (parentDirectory: string, childPath: string): boolean => {
+  const normalizedParent = comparisonPath(cleanPath(parentDirectory))
+  const normalizedChild = comparisonPath(cleanPath(childPath))
 
-/** True when `child` IS `parent` or lives underneath it. */
-export const isUnderPath = (parent: string, child: string): boolean => {
-  const p = comparisonPath(cleanPath(parent))
-  const c = comparisonPath(cleanPath(child))
-
-  return c === p || c.startsWith(`${p}/`)
+  return normalizedChild === normalizedParent || normalizedChild.startsWith(`${normalizedParent}/`)
 }

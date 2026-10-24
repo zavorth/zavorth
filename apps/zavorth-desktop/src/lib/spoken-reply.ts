@@ -1,16 +1,3 @@
-/**
- * Spoken-reply identity for Desktop auto-speak / Read Aloud.
- *
- * The live assistant row id (`assistant-stream-*`, `inflight-assistant-*`) is
- * not stable: hydrate rewrites that row under its durable backend id. Keying
- * "already spoken" on id alone then re-reads the same turn at the playback-idle
- * edge. A content fingerprint would swallow a later distinct turn that happens
- * to say the same thing ("Done.").
- *
- * Anchor on the assistant-role ordinal (nth visible assistant bubble). The
- * rewrite keeps that slot; a new turn appends and the ordinal moves.
- */
-
 export interface SpokenReplyAnchor {
   id: string
   ordinal: number
@@ -22,42 +9,40 @@ export interface SpokenReplyMessage {
   role: string
 }
 
-const NO_SESSION = '\0'
+const UNBOUND_SESSION_KEY = '\0'
 
-const lastSpokenBySession = new Map<string, SpokenReplyAnchor>()
+const spokenReplyRegistry = new Map<string, SpokenReplyAnchor>()
 
 export function isLiveTailReplyId(id: string): boolean {
   return id.startsWith('assistant-stream-') || id.startsWith('inflight-assistant-')
 }
 
-function sessionKey(sessionId: string | null | undefined): string {
-  return sessionId ?? NO_SESSION
+function resolveSessionMapKey(sessionId: string | null | undefined): string {
+  return sessionId ?? UNBOUND_SESSION_KEY
 }
 
 export function assistantReplyOrdinal(messages: readonly SpokenReplyMessage[], id: string): number {
-  let ordinal = -1
+  let counter = -1
 
-  for (const message of messages) {
-    if (message.role !== 'assistant' || message.hidden) {
+  for (const msg of messages) {
+    if (msg.role !== 'assistant' || msg.hidden) {
       continue
     }
 
-    ordinal += 1
+    counter += 1
 
-    if (message.id === id) {
-      return ordinal
+    if (msg.id === id) {
+      return counter
     }
   }
 
   return -1
 }
 
-function lastVisibleAssistant(messages: readonly SpokenReplyMessage[]): SpokenReplyMessage | undefined {
-  return messages.findLast(message => message.role === 'assistant' && !message.hidden)
+function findTrailingAssistantMessage(messages: readonly SpokenReplyMessage[]): SpokenReplyMessage | undefined {
+  return messages.findLast(m => m.role === 'assistant' && !m.hidden)
 }
 
-/** If a spoken live-tail row vanished and the same assistant slot now has a
- *  durable id, migrate the anchor. Leave durable ids and later turns alone. */
 export function absorbSpokenReplyRewrite(
   spoken: SpokenReplyAnchor | null,
   messages: readonly SpokenReplyMessage[]
@@ -74,27 +59,25 @@ export function absorbSpokenReplyRewrite(
     return spoken
   }
 
-  const last = lastVisibleAssistant(messages)
-
-  if (!last) {
+  const trailing = findTrailingAssistantMessage(messages)
+  if (!trailing) {
     return spoken
   }
 
-  const ordinal = assistantReplyOrdinal(messages, last.id)
-
-  if (ordinal !== spoken.ordinal) {
+  const calculatedOrdinal = assistantReplyOrdinal(messages, trailing.id)
+  if (calculatedOrdinal !== spoken.ordinal) {
     return spoken
   }
 
-  return { id: last.id, ordinal }
+  return { id: trailing.id, ordinal: calculatedOrdinal }
 }
 
 export function spokenReplyOf(sessionId: string | null | undefined): SpokenReplyAnchor | null {
-  return lastSpokenBySession.get(sessionKey(sessionId)) ?? null
+  return spokenReplyRegistry.get(resolveSessionMapKey(sessionId)) ?? null
 }
 
-function markSpokenReply(sessionId: string | null | undefined, anchor: SpokenReplyAnchor): void {
-  lastSpokenBySession.set(sessionKey(sessionId), anchor)
+function recordSpokenAnchor(sessionId: string | null | undefined, anchor: SpokenReplyAnchor): void {
+  spokenReplyRegistry.set(resolveSessionMapKey(sessionId), anchor)
 }
 
 export function markAssistantIdSpoken(
@@ -108,56 +91,46 @@ export function markAssistantIdSpoken(
     return
   }
 
-  markSpokenReply(sessionId, { id, ordinal })
+  recordSpokenAnchor(sessionId, { id, ordinal })
 }
 
-/**
- * Carry the spoken anchor when a chat gets a real session id (null → created)
- * mid voice-conversation. Do not copy across two real sessions — that would
- * leak "already spoken" into a different transcript. The null-session entry is
- * moved, not copied: left behind, it would mark the NEXT new chat's first reply
- * as already spoken.
- */
 export function adoptSpokenReplySession(
   fromSessionId: string | null | undefined,
   toSessionId: string | null | undefined
 ): void {
-  const fromKey = sessionKey(fromSessionId)
-  const toKey = sessionKey(toSessionId)
+  const fromKey = resolveSessionMapKey(fromSessionId)
+  const toKey = resolveSessionMapKey(toSessionId)
 
-  if (fromKey !== NO_SESSION || toKey === NO_SESSION) {
+  if (fromKey !== UNBOUND_SESSION_KEY || toKey === UNBOUND_SESSION_KEY) {
     return
   }
 
-  const from = lastSpokenBySession.get(fromKey)
-
-  if (!from) {
+  const currentAnchor = spokenReplyRegistry.get(fromKey)
+  if (!currentAnchor) {
     return
   }
 
-  // Dropped even when not adopted below: the anchor belongs to this chat.
-  lastSpokenBySession.delete(fromKey)
+  spokenReplyRegistry.delete(fromKey)
 
-  if (!lastSpokenBySession.has(toKey)) {
-    lastSpokenBySession.set(toKey, from)
+  if (!spokenReplyRegistry.has(toKey)) {
+    spokenReplyRegistry.set(toKey, currentAnchor)
   }
 }
 
-/** Current spoken anchor, migrated in place when the live row was rewritten. */
 export function resolveSpokenReply(
   sessionId: string | null | undefined,
   messages: readonly SpokenReplyMessage[]
 ): SpokenReplyAnchor | null {
   const current = spokenReplyOf(sessionId)
-  const next = absorbSpokenReplyRewrite(current, messages)
+  const updated = absorbSpokenReplyRewrite(current, messages)
 
-  if (next && next.id !== current?.id) {
-    markSpokenReply(sessionId, next)
+  if (updated && updated.id !== current?.id) {
+    recordSpokenAnchor(sessionId, updated)
   }
 
-  return next
+  return updated
 }
 
 export function clearSpokenRepliesForTests(): void {
-  lastSpokenBySession.clear()
+  spokenReplyRegistry.clear()
 }

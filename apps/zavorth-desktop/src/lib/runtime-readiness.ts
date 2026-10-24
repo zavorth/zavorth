@@ -1,15 +1,9 @@
 export interface SetupStatusSnapshot {
   provider_configured?: boolean
-  /** Additive launch-profile fields (newer backends only; absent on older
-   *  ones). Carried for consumers that read the record — readiness itself
-   *  still keys on `provider_configured` + `setup.runtime_check`. */
   ready?: boolean
   free_tier?: boolean
   other_providers?: boolean
   inference_provider?: string
-  /** Present only when the boot bootstrap could not create the free-tier
-   *  identity: the failure code, its sentence, and whether / when a retry can
-   *  succeed. Same shape as `free_tier.status`. */
   error?: string
   error_code?: string
   retryable?: boolean
@@ -18,8 +12,6 @@ export interface SetupStatusSnapshot {
 
 export interface RuntimeCheckSnapshot {
   error?: string
-  /** True when the resolved route is the free tier rather than a credential of
-   *  the user's own. Absent on older backends. */
   free_tier?: boolean
   model?: string
   ok?: boolean
@@ -27,10 +19,10 @@ export interface RuntimeCheckSnapshot {
 }
 
 export interface RuntimeReadinessSignals {
-  setup: null | SetupStatusSnapshot
-  setupError: null | string
-  runtime: null | RuntimeCheckSnapshot
-  runtimeError: null | string
+  setup: SetupStatusSnapshot | null
+  setupError: string | null
+  runtime: RuntimeCheckSnapshot | null
+  runtimeError: string | null
 }
 
 export interface RuntimeReadinessOptions {
@@ -41,15 +33,10 @@ export interface RuntimeReadinessOptions {
 
 export interface RuntimeReadinessResult {
   checksDisagree: boolean
-  /** Passed through from `setup.runtime_check`: the resolved route is the free
-   *  tier. Undefined when the check did not answer (older backend, transport
-   *  fallback) — never read it as "not free tier". */
   freeTier?: boolean
-  /** Passed through from `setup.runtime_check`: the model the route resolved
-   *  to. Undefined when the check did not answer. */
   model?: string
   ready: boolean
-  reason: null | string
+  reason: string | null
   source: 'fallback' | 'runtime_check' | 'setup_status'
 }
 
@@ -57,39 +44,36 @@ export type RuntimeReadinessDisplay = 'checking' | 'needs_setup' | 'ready' | 'un
 
 export type RuntimeReadinessRequester = <T = unknown>(method: string, params?: Record<string, unknown>) => Promise<T>
 
-const DEFAULT_NOT_READY_REASON = 'Add a provider credential before sending your first message.'
+const DEFAULT_CREDENTIALS_REASON = 'Add a provider credential before sending your first message.'
 
-function toErrorMessage(error: unknown): null | string {
-  if (error instanceof Error) {
-    return error.message
+function extractErrorMessage(err: unknown): string | null {
+  if (err instanceof Error) {
+    return err.message
   }
-
-  if (typeof error === 'string') {
-    return error
+  if (typeof err === 'string') {
+    return err
   }
-
-  if (error === null || error === undefined) {
+  if (err === null || err === undefined) {
     return null
   }
-
-  return String(error)
+  return String(err)
 }
 
-function normalizeMessage(value: null | string | undefined): null | string {
-  const next = value?.trim()
-
-  return next ? next : null
+function sanitizeStringMessage(text: string | null | undefined): string | null {
+  const clean = text?.trim()
+  return clean ? clean : null
 }
 
-async function requestWithFallback<T>(
-  requestGateway: RuntimeReadinessRequester,
+async function safeRpcCall<T>(
+  requester: RuntimeReadinessRequester,
   method: string,
   params?: Record<string, unknown>
-): Promise<{ error: null | string; value: null | T }> {
+): Promise<{ error: string | null; value: T | null }> {
   try {
-    return { error: null, value: await requestGateway<T>(method, params) }
-  } catch (error) {
-    return { error: toErrorMessage(error), value: null }
+    const res = await requester<T>(method, params)
+    return { error: null, value: res }
+  } catch (err) {
+    return { error: extractErrorMessage(err), value: null }
   }
 }
 
@@ -97,18 +81,18 @@ export async function fetchRuntimeReadinessSignals(
   requestGateway: RuntimeReadinessRequester,
   requestedProvider?: string
 ): Promise<RuntimeReadinessSignals> {
-  const runtimeParams = requestedProvider?.trim() ? { provider: requestedProvider.trim() } : undefined
+  const params = requestedProvider?.trim() ? { provider: requestedProvider.trim() } : undefined
 
-  const [setup, runtime] = await Promise.all([
-    requestWithFallback<SetupStatusSnapshot>(requestGateway, 'setup.status'),
-    requestWithFallback<RuntimeCheckSnapshot>(requestGateway, 'setup.runtime_check', runtimeParams)
+  const [setupResult, runtimeResult] = await Promise.all([
+    safeRpcCall<SetupStatusSnapshot>(requestGateway, 'setup.status'),
+    safeRpcCall<RuntimeCheckSnapshot>(requestGateway, 'setup.runtime_check', params)
   ])
 
   return {
-    setup: setup.value,
-    setupError: setup.error,
-    runtime: runtime.value,
-    runtimeError: runtime.error
+    runtime: runtimeResult.value,
+    runtimeError: runtimeResult.error,
+    setup: setupResult.value,
+    setupError: setupResult.error
   }
 }
 
@@ -116,68 +100,72 @@ export function interpretRuntimeReadiness(
   signals: RuntimeReadinessSignals,
   options: RuntimeReadinessOptions = {}
 ): RuntimeReadinessResult {
-  const defaultReason = options.defaultReason ?? DEFAULT_NOT_READY_REASON
+  const defaultReason = options.defaultReason ?? DEFAULT_CREDENTIALS_REASON
   const unknownReady = options.unknownReady ?? false
 
-  const setupConfigured =
-    typeof signals.setup?.provider_configured === 'boolean' ? Boolean(signals.setup.provider_configured) : undefined
+  const hasConfiguredSetup =
+    typeof signals.setup?.provider_configured === 'boolean'
+      ? Boolean(signals.setup.provider_configured)
+      : undefined
 
-  const runtimeOk = typeof signals.runtime?.ok === 'boolean' ? Boolean(signals.runtime.ok) : undefined
-  const runtimeFailure = normalizeMessage(signals.runtime?.error) ?? normalizeMessage(signals.runtimeError)
-  const setupFailure = normalizeMessage(signals.setupError)
+  const isRuntimeExecutionOk =
+    typeof signals.runtime?.ok === 'boolean' ? Boolean(signals.runtime.ok) : undefined
 
-  // Route facts the check reported, carried through untouched so consumers
-  // (free-tier chrome) don't have to re-issue setup.runtime_check. Left
-  // undefined when the check said nothing — "absent" and "false" differ.
-  const route = {
+  const runtimeErrorMsg =
+    sanitizeStringMessage(signals.runtime?.error) ?? sanitizeStringMessage(signals.runtimeError)
+  const setupErrorMsg = sanitizeStringMessage(signals.setupError)
+
+  const activeRouteDetails = {
     freeTier: typeof signals.runtime?.free_tier === 'boolean' ? signals.runtime.free_tier : undefined,
-    model: normalizeMessage(signals.runtime?.model) ?? undefined
+    model: sanitizeStringMessage(signals.runtime?.model) ?? undefined
   }
 
-  const checksDisagree =
-    typeof setupConfigured === 'boolean' && typeof runtimeOk === 'boolean' && setupConfigured !== runtimeOk
+  const checksConflict =
+    typeof hasConfiguredSetup === 'boolean' &&
+    typeof isRuntimeExecutionOk === 'boolean' &&
+    hasConfiguredSetup !== isRuntimeExecutionOk
 
-  if (typeof runtimeOk === 'boolean') {
-    if (runtimeOk) {
+  if (typeof isRuntimeExecutionOk === 'boolean') {
+    if (isRuntimeExecutionOk) {
       return {
-        ...route,
-        checksDisagree,
+        ...activeRouteDetails,
+        checksDisagree: checksConflict,
         ready: true,
         reason: null,
         source: 'runtime_check'
       }
     }
 
-    let reason = runtimeFailure ?? defaultReason
+    let finalReason = runtimeErrorMsg ?? defaultReason
 
-    if (checksDisagree && setupConfigured) {
-      reason = `${reason} setup.status reports configured credentials, but runtime resolution still failed.`
+    if (checksConflict && hasConfiguredSetup) {
+      finalReason = `${finalReason} setup.status reports configured credentials, but runtime resolution still failed.`
     }
 
     return {
-      ...route,
-      checksDisagree,
+      ...activeRouteDetails,
+      checksDisagree: checksConflict,
       ready: false,
-      reason,
+      reason: finalReason,
       source: 'runtime_check'
     }
   }
 
-  if (typeof setupConfigured === 'boolean') {
+  if (typeof hasConfiguredSetup === 'boolean') {
     return {
-      ...route,
+      ...activeRouteDetails,
       checksDisagree: false,
-      ready: setupConfigured,
-      reason: setupConfigured ? null : (runtimeFailure ?? setupFailure ?? defaultReason),
+      ready: hasConfiguredSetup,
+      reason: hasConfiguredSetup ? null : (runtimeErrorMsg ?? setupErrorMsg ?? defaultReason),
       source: 'setup_status'
     }
   }
 
   return {
-    ...route,
+    ...activeRouteDetails,
     checksDisagree: false,
     ready: unknownReady,
-    reason: unknownReady ? null : (runtimeFailure ?? setupFailure ?? defaultReason),
+    reason: unknownReady ? null : (runtimeErrorMsg ?? setupErrorMsg ?? defaultReason),
     source: 'fallback'
   }
 }
@@ -191,9 +179,6 @@ export function runtimeReadinessDisplay(status: RuntimeReadinessResult | null): 
     return 'ready'
   }
 
-  // Credentials exist but runtime resolution failed. Calling that "needs
-  // setup" sends users back through onboarding for provider/quota failures
-  // that setup cannot repair; the reason tooltip carries the specific cause.
   return status.checksDisagree ? 'unavailable' : 'needs_setup'
 }
 
@@ -201,7 +186,6 @@ export async function evaluateRuntimeReadiness(
   requestGateway: RuntimeReadinessRequester,
   options: RuntimeReadinessOptions = {}
 ): Promise<RuntimeReadinessResult> {
-  const signals = await fetchRuntimeReadinessSignals(requestGateway, options.requestedProvider)
-
-  return interpretRuntimeReadiness(signals, options)
+  const fetchedSignals = await fetchRuntimeReadinessSignals(requestGateway, options.requestedProvider)
+  return interpretRuntimeReadiness(fetchedSignals, options)
 }

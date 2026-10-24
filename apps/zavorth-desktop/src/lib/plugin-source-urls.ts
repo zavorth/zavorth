@@ -1,4 +1,4 @@
-const GITHUB_BROWSER_SEGMENTS = new Set(['tree', 'blob', 'commit'])
+const GITHUB_VIEW_ACTIONS = new Set(['tree', 'blob', 'commit'])
 
 export interface PluginSourceLinks {
   gitUrl: string
@@ -7,78 +7,81 @@ export interface PluginSourceLinks {
 }
 
 function resolvePluginGitUrl(identifier: string): { gitUrl: string; subdir: string | null } {
-  const trimmed = identifier.trim()
+  const cleanId = identifier.trim()
 
-  if (!trimmed) {
+  if (!cleanId) {
     throw new Error('Plugin identifier is required.')
   }
 
-  if (/^(https?:\/\/|git@|ssh:\/\/|file:\/\/)/.test(trimmed)) {
-    if (trimmed.startsWith('https://github.com/')) {
-      const rest = trimmed.slice('https://github.com/'.length).split(/[?#]/)[0].replace(/\/+$/, '')
-      const parts = rest.split('/').filter(Boolean)
+  if (/^(https?:\/\/|git@|ssh:\/\/|file:\/\/)/.test(cleanId)) {
+    if (cleanId.startsWith('https://github.com/')) {
+      const remainingPath = cleanId.slice('https://github.com/'.length).split(/[?#]/)[0].replace(/\/+$/, '')
+      const pathSegments = remainingPath.split('/').filter(Boolean)
 
-      if (parts.length >= 3 && parts[2] && GITHUB_BROWSER_SEGMENTS.has(parts[2])) {
-        const repo = parts[1].replace(/\.git$/, '')
-        let subdir: string | null = null
+      if (pathSegments.length >= 3 && pathSegments[2] && GITHUB_VIEW_ACTIONS.has(pathSegments[2])) {
+        const repository = pathSegments[1].replace(/\.git$/, '')
+        let subdirectory: string | null = null
 
-        if (parts[2] === 'tree' && parts.length >= 5) {
-          subdir = parts.slice(4).join('/').replace(/\/+$/, '') || null
+        if (pathSegments[2] === 'tree' && pathSegments.length >= 5) {
+          subdirectory = pathSegments.slice(4).join('/').replace(/\/+$/, '') || null
         }
 
-        return { gitUrl: `https://github.com/${parts[0]}/${repo}.git`, subdir }
+        return {
+          gitUrl: `https://github.com/${pathSegments[0]}/${repository}.git`,
+          subdir: subdirectory
+        }
       }
     }
 
-    if (trimmed.includes('#')) {
-      const hashIdx = trimmed.indexOf('#')
-      const gitUrl = trimmed.slice(0, hashIdx)
-      const subdir = trimmed.slice(hashIdx + 1).replace(/^\/+|\/+$/g, '') || null
+    if (cleanId.includes('#')) {
+      const hashPosition = cleanId.indexOf('#')
+      const repositoryUrl = cleanId.slice(0, hashPosition)
+      const subpath = cleanId.slice(hashPosition + 1).replace(/^\/+|\/+$/g, '') || null
 
-      return { gitUrl, subdir }
+      return { gitUrl: repositoryUrl, subdir: subpath }
     }
 
-    const marker = '.git/'
+    const dotGitSeparator = '.git/'
 
-    if (trimmed.includes(marker)) {
-      const idx = trimmed.indexOf(marker)
-      const gitUrl = trimmed.slice(0, idx + marker.length - 1)
-      const subdir = trimmed.slice(idx + marker.length).replace(/^\/+|\/+$/g, '') || null
+    if (cleanId.includes(dotGitSeparator)) {
+      const separatorIdx = cleanId.indexOf(dotGitSeparator)
+      const repositoryUrl = cleanId.slice(0, separatorIdx + dotGitSeparator.length - 1)
+      const subpath = cleanId.slice(separatorIdx + dotGitSeparator.length).replace(/^\/+|\/+$/g, '') || null
 
-      return { gitUrl, subdir }
+      return { gitUrl: repositoryUrl, subdir: subpath }
     }
 
-    return { gitUrl: trimmed, subdir: null }
+    return { gitUrl: cleanId, subdir: null }
   }
 
-  const parts = trimmed.split('/').filter(Boolean)
+  const parts = cleanId.split('/').filter(Boolean)
 
   if (parts.length >= 2) {
-    const [owner, repo, ...rest] = parts
-    const gitUrl = `https://github.com/${owner}/${repo}.git`
-    const subdir = rest.join('/').replace(/\/+$/, '') || null
+    const [org, repoName, ...trailing] = parts
+    const repositoryUrl = `https://github.com/${org}/${repoName}.git`
+    const subpath = trailing.join('/').replace(/\/+$/, '') || null
 
-    return { gitUrl, subdir }
+    return { gitUrl: repositoryUrl, subdir: subpath }
   }
 
   throw new Error('Invalid plugin identifier.')
 }
 
-function githubBrowseBase(gitUrl: string): string | null {
-  const sshMatch = gitUrl.match(/^git@github\.com:([^/]+)\/(.+?)(?:\.git)?$/i)
+function extractGithubBrowsePrefix(gitUrl: string): string | null {
+  const scpMatch = gitUrl.match(/^git@github\.com:([^/]+)\/(.+?)(?:\.git)?$/i)
 
-  if (sshMatch) {
-    return `https://github.com/${sshMatch[1]}/${sshMatch[2].replace(/\.git$/, '')}`
+  if (scpMatch) {
+    return `https://github.com/${scpMatch[1]}/${scpMatch[2].replace(/\.git$/, '')}`
   }
 
   try {
-    const url = new URL(gitUrl)
+    const parsed = new URL(gitUrl)
 
-    if (url.hostname.toLowerCase() === 'github.com') {
-      const parts = url.pathname.replace(/\/+$/, '').split('/').filter(Boolean)
+    if (parsed.hostname.toLowerCase() === 'github.com') {
+      const elements = parsed.pathname.replace(/\/+$/, '').split('/').filter(Boolean)
 
-      if (parts.length >= 2) {
-        return `https://github.com/${parts[0]}/${parts[1].replace(/\.git$/, '')}`
+      if (elements.length >= 2) {
+        return `https://github.com/${elements[0]}/${elements[1].replace(/\.git$/, '')}`
       }
     }
   } catch {
@@ -88,17 +91,16 @@ function githubBrowseBase(gitUrl: string): string | null {
   return null
 }
 
-function browseUrlFromGitUrl(gitUrl: string, subdir: string | null): string | null {
-  const githubBase = githubBrowseBase(gitUrl)
+function deriveBrowseUrl(gitUrl: string, subdir: string | null): string | null {
+  const ghBase = extractGithubBrowsePrefix(gitUrl)
 
-  if (githubBase) {
-    return subdir ? `${githubBase}/tree/HEAD/${subdir}` : githubBase
+  if (ghBase) {
+    return subdir ? `${ghBase}/tree/HEAD/${subdir}` : ghBase
   }
 
   if (/^https?:\/\//.test(gitUrl)) {
-    const base = gitUrl.replace(/\.git$/, '')
-
-    return subdir ? `${base}/tree/HEAD/${subdir}` : base
+    const rawBase = gitUrl.replace(/\.git$/, '')
+    return subdir ? `${rawBase}/tree/HEAD/${subdir}` : rawBase
   }
 
   return null
@@ -109,8 +111,8 @@ export function resolvePluginSourceLinks(identifier: string): PluginSourceLinks 
     const { gitUrl, subdir } = resolvePluginGitUrl(identifier)
 
     return {
+      browseUrl: deriveBrowseUrl(gitUrl, subdir),
       gitUrl,
-      browseUrl: browseUrlFromGitUrl(gitUrl, subdir),
       subdir
     }
   } catch {
