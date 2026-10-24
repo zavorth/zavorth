@@ -157,7 +157,11 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
     const result = await executor.executeIfAvailable(run(), request());
 
     expect(llmRuntime.chatDetailed).toHaveBeenCalledTimes(2);
-    expect(llmRuntime.chatDetailed.mock.calls[0][1]).toEqual([expect.objectContaining({ name: 'read_file' })]);
+    // The always-exposed agent-runtime tool (tool_search) rides the roster;
+    // the governed read tool must be offered to the main LLM.
+    expect(llmRuntime.chatDetailed.mock.calls[0][1]).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'read_file' })]),
+    );
     expect(toolRuntime.executeTool).toHaveBeenCalledWith(
       'read_file',
       expect.objectContaining({
@@ -187,7 +191,8 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
         safeObservations: 1,
         effectBoundaryDenied: 0,
         sideEffectsDeferred: 0,
-        toolsExposed: ['read_file'],
+        // The always-exposed agent-runtime search tool rides the roster.
+        toolsExposed: expect.arrayContaining(['read_file']),
       }),
     );
     expect(result?.events).toEqual(
@@ -700,7 +705,9 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       requestedTools: ['web_search'],
     });
 
-    expect(llmRuntime.chatDetailed.mock.calls[0][1]).toEqual([expect.objectContaining({ name: 'web_search' })]);
+    expect(llmRuntime.chatDetailed.mock.calls[0][1]).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'web_search' })]),
+    );
     expect(llmRuntime.chatDetailed.mock.calls[0][2]).toEqual(
       expect.objectContaining({
         providerNativeTools: [

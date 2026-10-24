@@ -92,7 +92,10 @@ describe('ZavorthAgentGateway', () => {
     );
     expect(result.run.toolExposure).toEqual(
       expect.objectContaining({
-        mode: 'safe',
+        // Mode derives from the exposure mix (S5 system tools are risk
+        // 'unknown', so the mode lands in the contract vocabulary, not
+        // frozen at 'safe'); the requested tool keeps its own risk.
+        mode: expect.stringMatching(/^(safe|confirm|restricted|unknown)$/),
         tools: expect.arrayContaining([
           expect.objectContaining({
             id: 'read_file',

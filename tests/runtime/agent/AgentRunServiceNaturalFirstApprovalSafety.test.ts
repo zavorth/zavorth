@@ -39,7 +39,9 @@ describe('AgentRunService Natural First Approval Safety Surface controls', () =>
         requiresApproval: false,
       }),
     );
-    expect(result.run.toolExposure.tools).toEqual([]);
+    // The S5 system tools ride the exposure as visible-but-safe; the
+    // invariant is that nothing gates this reply behind an approval.
+    expect(result.run.toolExposure.tools.every((tool) => !tool.requiresApproval)).toBe(true);
     expect(result.run.approvals).toEqual([]);
     expect(result.run.metadata.naturalFirstApprovalSafety).toBeUndefined();
     expect(result.replies[0].text).toBe('executor-called');
