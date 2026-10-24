@@ -2,12 +2,13 @@ import { useStore } from '@nanostores/react'
 
 import { $backdrop } from '@/store/backdrop'
 
-const assetPath = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`
+const resolveAssetUrl = (relativePath: string): string =>
+  `${import.meta.env.BASE_URL}${relativePath.replace(/^\/+/, '')}`
 
 export function Backdrop() {
-  const on = useStore($backdrop)
+  const isBackdropActive = useStore($backdrop)
 
-  if (!on) {
+  if (!isBackdropActive) {
     return null
   }
 
@@ -17,7 +18,7 @@ export function Backdrop() {
         alt=""
         className="h-[160dvh] w-auto min-w-dvw object-cover object-left-top [filter:invert(var(--backdrop-invert-mul,1))]"
         fetchPriority="low"
-        src={assetPath('ds-assets/filler-bg0.jpg')}
+        src={resolveAssetUrl('ds-assets/filler-bg0.jpg')}
       />
     </div>
   )

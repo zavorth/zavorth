@@ -22,9 +22,9 @@ interface IntroRevealGateProps {
 }
 
 export function IntroRevealGate({ enabled }: IntroRevealGateProps) {
-  const onboarding = useStore($desktopOnboarding)
-  const intro = useStore($introReveal)
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const onboardingState = useStore($desktopOnboarding)
+  const introState = useStore($introReveal)
+  const prefersReducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
   useEffect(() => {
     if (enabled && isIntroRevealEnabled()) {
@@ -37,9 +37,6 @@ export function IntroRevealGate({ enabled }: IntroRevealGateProps) {
       return
     }
 
-    // Observe the store edge directly: a failed native open can finish before
-    // React renders the playing phase. Take the guide's shape on the same
-    // tick: finishIntroReveal shows the main window right after this fires.
     return $introReveal.listen((state, previous) => {
       if (state.phase === 'hidden' && previous?.phase !== 'hidden') {
         queueGuideAfterIntro()
@@ -53,39 +50,34 @@ export function IntroRevealGate({ enabled }: IntroRevealGateProps) {
       return
     }
 
-    // skipIntro turns the film off; the guided chat behind it must still run.
-    // Take the guide's shape on this tick, exactly like the film's completion
-    // edge, so no full-size shell paints while the guide session comes up.
     if (isIntroRevealSkipped()) {
-      if (intro.phase === 'hidden') {
-        beginOnboardingFlowWithoutIntro(onboarding.firstRunSkipped)
+      if (introState.phase === 'hidden') {
+        beginOnboardingFlowWithoutIntro(onboardingState.firstRunSkipped)
         takeGuideShape()
       }
-
       return
     }
 
-    if (intro.phase === 'hidden' && shouldPlayFirstRunIntro(onboarding.firstRunSkipped)) {
+    if (introState.phase === 'hidden' && shouldPlayFirstRunIntro(onboardingState.firstRunSkipped)) {
       beginOnboardingFlow()
       startIntroReveal()
     }
-  }, [enabled, intro.phase, onboarding.firstRunSkipped])
+  }, [enabled, introState.phase, onboardingState.firstRunSkipped])
 
-  // The native surface runs the frame loop: the hidden main renderer's animation frames are throttled.
   useEffect(() => {
-    if (intro.phase === 'hidden') {
+    if (introState.phase === 'hidden') {
       return
     }
 
-    const total = reduceMotion ? 2600 : INTRO_DEADMAN_MS
+    const durationLimit = prefersReducedMotion ? 2600 : INTRO_DEADMAN_MS
 
-    const id = window.setTimeout(
-      intro.phase === 'leaving' ? finishIntroReveal : leaveIntroReveal,
-      intro.phase === 'leaving' ? INTRO_EXIT_MS : total
+    const timeoutTimer = window.setTimeout(
+      introState.phase === 'leaving' ? finishIntroReveal : leaveIntroReveal,
+      introState.phase === 'leaving' ? INTRO_EXIT_MS : durationLimit
     )
 
-    return () => window.clearTimeout(id)
-  }, [intro.phase, reduceMotion])
+    return () => window.clearTimeout(timeoutTimer)
+  }, [introState.phase, prefersReducedMotion])
 
   return null
 }

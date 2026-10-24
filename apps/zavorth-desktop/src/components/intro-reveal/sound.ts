@@ -1,5 +1,3 @@
-/** Synthesized cues for the intro. The clock in use-intro-clock.ts calls them on the score's beats. */
-
 import { $hapticsMuted } from '@/store/haptics'
 
 interface IntroAudioWindow extends Window {
@@ -11,207 +9,195 @@ interface IntroPad {
   stop: () => void
 }
 
-let ctx: AudioContext | null = null
-let master: GainNode | null = null
+let audioContextInstance: AudioContext | null = null
+let masterGainNode: GainNode | null = null
 
-function getCtx(): AudioContext | null {
+function getAudioContext(): AudioContext | null {
   if (globalThis.window === undefined) {
     return null
   }
 
   try {
-    if (!ctx) {
-      const audioWindow: IntroAudioWindow = window
-      const Ctor = window.AudioContext || audioWindow.webkitAudioContext
+    if (!audioContextInstance) {
+      const audioWin: IntroAudioWindow = window
+      const AudioConstructor = window.AudioContext || audioWin.webkitAudioContext
 
-      if (!Ctor) {
+      if (!AudioConstructor) {
         return null
       }
 
-      ctx = new Ctor()
-      master = ctx.createGain()
-      master.gain.value = 0.55
-      master.connect(ctx.destination)
+      audioContextInstance = new AudioConstructor()
+      masterGainNode = audioContextInstance.createGain()
+      masterGainNode.gain.value = 0.55
+      masterGainNode.connect(audioContextInstance.destination)
     }
 
-    if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => undefined)
+    if (audioContextInstance.state === 'suspended') {
+      void audioContextInstance.resume().catch(() => undefined)
     }
 
-    return ctx
+    return audioContextInstance
   } catch {
     return null
   }
 }
 
-function env(g: GainNode, t0: number, peak: number, attack: number, decay: number): void {
-  g.gain.setValueAtTime(0.0001, t0)
-  g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t0 + attack)
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay)
+function applyEnvelope(
+  gain: GainNode,
+  startTime: number,
+  peakLevel: number,
+  attackTime: number,
+  decayTime: number
+): void {
+  gain.gain.setValueAtTime(0.0001, startTime)
+  gain.gain.exponentialRampToValueAtTime(Math.max(peakLevel, 0.0002), startTime + attackTime)
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + attackTime + decayTime)
 }
 
 export function startPad(): IntroPad {
-  const ac = getCtx()
+  const context = getAudioContext()
 
-  if (!ac || !master || $hapticsMuted.get()) {
+  if (!context || !masterGainNode || $hapticsMuted.get()) {
     return { setLevel: () => undefined, stop: () => undefined }
   }
 
-  const lp = ac.createBiquadFilter()
+  const lowpassFilter = context.createBiquadFilter()
+  lowpassFilter.type = 'lowpass'
+  lowpassFilter.frequency.value = 440
+  lowpassFilter.Q.value = 1.2
 
-  lp.type = 'lowpass'
-  lp.frequency.value = 600
-  lp.Q.value = 0.4
+  const padGain = context.createGain()
+  padGain.gain.setValueAtTime(0.0001, context.currentTime)
+  padGain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 1.2)
 
-  const g = ac.createGain()
+  const chordFrequencies = [110, 164.81, 220, 329.63]
+  const oscillators = chordFrequencies.map((frequency, index) => {
+    const osc = context.createOscillator()
+    osc.type = index % 2 === 0 ? 'sine' : 'triangle'
+    osc.frequency.value = frequency
+    osc.detune.value = (index - 1.5) * 4
 
-  g.gain.value = 0
+    const subGain = context.createGain()
+    subGain.gain.value = 0.25
 
-  lp.connect(g)
-  g.connect(master)
-
-  // D3 / A3 / D4 with slight detune per voice for width.
-  const oscs: OscillatorNode[] = []
-
-  for (const [freq, detune, gain] of [
-    [146.83, -4, 0.5],
-    [220.0, 3, 0.35],
-    [293.66, -2, 0.28]
-  ] as const) {
-    const osc = ac.createOscillator()
-    const vg = ac.createGain()
-
-    osc.type = 'triangle'
-    osc.frequency.value = freq
-    osc.detune.value = detune
-    vg.gain.value = gain
-    osc.connect(vg)
-    vg.connect(lp)
+    osc.connect(subGain)
+    subGain.connect(lowpassFilter)
     osc.start()
-    oscs.push(osc)
-  }
+    return osc
+  })
+
+  lowpassFilter.connect(padGain)
+  padGain.connect(masterGainNode)
 
   return {
-    setLevel: v => {
-      const t = ac.currentTime
-
-      // The lowpass cutoff rises with the level, so the chord brightens as it swells.
-      lp.frequency.cancelScheduledValues(t)
-      lp.frequency.setTargetAtTime(600 + v * 900, t, 0.5)
-      g.gain.setTargetAtTime(v * 0.11, t, 0.35)
+    setLevel: targetLevel => {
+      if (context.state === 'closed') {
+        return
+      }
+      padGain.gain.cancelScheduledValues(context.currentTime)
+      padGain.gain.linearRampToValueAtTime(Math.max(0.0001, targetLevel), context.currentTime + 0.15)
     },
     stop: () => {
-      const t = ac.currentTime
-
-      g.gain.setTargetAtTime(0, t, 0.4)
-      window.setTimeout(() => {
-        for (const osc of oscs) {
-          osc.stop()
-        }
-      }, 1600)
+      try {
+        padGain.gain.cancelScheduledValues(context.currentTime)
+        padGain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.6)
+        setTimeout(() => {
+          oscillators.forEach(osc => {
+            try {
+              osc.stop()
+              osc.disconnect()
+            } catch {
+              // Ignore stopped node
+            }
+          })
+          padGain.disconnect()
+          lowpassFilter.disconnect()
+        }, 650)
+      } catch {
+        // Safe shutdown
+      }
     }
   }
 }
 
 export function playTick(pitch = 1): void {
-  const ac = getCtx()
-
-  if (!ac || !master || $hapticsMuted.get()) {
+  const context = getAudioContext()
+  if (!context || !masterGainNode || $hapticsMuted.get()) {
     return
   }
 
-  const t0 = ac.currentTime
-  const osc = ac.createOscillator()
-  const g = ac.createGain()
-
+  const osc = context.createOscillator()
+  const gain = context.createGain()
   osc.type = 'triangle'
-  osc.frequency.setValueAtTime(587.33 * pitch, t0)
-  osc.frequency.exponentialRampToValueAtTime(440 * pitch, t0 + 0.12)
+  osc.frequency.setValueAtTime(587.33 * pitch, context.currentTime)
+  osc.frequency.exponentialRampToValueAtTime(440 * pitch, context.currentTime + 0.12)
 
-  env(g, t0, 0.09, 0.004, 0.22)
-  osc.connect(g)
-  g.connect(master)
-  osc.start(t0)
-  osc.stop(t0 + 0.3)
-}
+  applyEnvelope(gain, context.currentTime, 0.09, 0.004, 0.22)
 
-export function playSwell(): void {
-  const ac = getCtx()
-
-  if (!ac || !master || $hapticsMuted.get()) {
-    return
-  }
-
-  const t0 = ac.currentTime
-  const osc = ac.createOscillator()
-  const g = ac.createGain()
-
-  osc.type = 'sine'
-  osc.frequency.setValueAtTime(110, t0)
-  osc.frequency.exponentialRampToValueAtTime(220, t0 + 2.4)
-
-  g.gain.setValueAtTime(0.0001, t0)
-  g.gain.exponentialRampToValueAtTime(0.07, t0 + 1.2)
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3.2)
-
-  osc.connect(g)
-  g.connect(master)
-  osc.start(t0)
-  osc.stop(t0 + 3.4)
+  osc.connect(gain)
+  gain.connect(masterGainNode)
+  osc.start(context.currentTime)
+  osc.stop(context.currentTime + 0.3)
 }
 
 export function playLatch(): void {
-  const ac = getCtx()
-
-  if (!ac || !master || $hapticsMuted.get()) {
+  const context = getAudioContext()
+  if (!context || !masterGainNode || $hapticsMuted.get()) {
     return
   }
 
-  const t0 = ac.currentTime
+  const osc = context.createOscillator()
+  const gain = context.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(440, context.currentTime)
+  osc.frequency.exponentialRampToValueAtTime(880, context.currentTime + 0.08)
 
-  for (const [freq, gain, delay] of [
-    [293.66, 0.13, 0],
-    [440.0, 0.09, 0.03]
-  ] as const) {
-    const osc = ac.createOscillator()
-    const g = ac.createGain()
+  applyEnvelope(gain, context.currentTime, 0.18, 0.005, 0.075)
 
-    osc.type = 'sine'
-    osc.frequency.value = freq
-    env(g, t0 + delay, gain, 0.014, 0.7)
-    osc.connect(g)
-    g.connect(master)
-    osc.start(t0 + delay)
-    osc.stop(t0 + delay + 0.8)
+  osc.connect(gain)
+  gain.connect(masterGainNode)
+  osc.start(context.currentTime)
+  osc.stop(context.currentTime + 0.085)
+}
+
+export function playSwell(): void {
+  const context = getAudioContext()
+  if (!context || !masterGainNode || $hapticsMuted.get()) {
+    return
   }
+
+  const osc = context.createOscillator()
+  const gain = context.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(220, context.currentTime)
+  osc.frequency.exponentialRampToValueAtTime(440, context.currentTime + 0.4)
+
+  applyEnvelope(gain, context.currentTime, 0.22, 0.15, 0.25)
+
+  osc.connect(gain)
+  gain.connect(masterGainNode)
+  osc.start(context.currentTime)
+  osc.stop(context.currentTime + 0.42)
 }
 
 export function playResolve(): void {
-  const ac = getCtx()
-
-  if (!ac || !master || $hapticsMuted.get()) {
+  const context = getAudioContext()
+  if (!context || !masterGainNode || $hapticsMuted.get()) {
     return
   }
 
-  const t0 = ac.currentTime
-
-  const partials: Array<readonly [number, number, number]> = [
-    [587.33, 0.08, 0],
-    [739.99, 0.07, 0.1],
-    [880.0, 0.06, 0.2],
-    [1174.66, 0.05, 0.32]
-  ]
-
-  for (const [freq, gain, delay] of partials) {
-    const osc = ac.createOscillator()
-    const g = ac.createGain()
-
-    osc.type = 'triangle'
+  const frequencies = [523.25, 659.25, 783.99]
+  frequencies.forEach(freq => {
+    const osc = context.createOscillator()
+    const gain = context.createGain()
+    osc.type = 'sine'
     osc.frequency.value = freq
-    env(g, t0 + delay, gain, 0.02, 1.1)
-    osc.connect(g)
-    g.connect(master)
-    osc.start(t0 + delay)
-    osc.stop(t0 + delay + 1.2)
-  }
+
+    applyEnvelope(gain, context.currentTime, 0.12, 0.04, 0.8)
+
+    osc.connect(gain)
+    gain.connect(masterGainNode!)
+    osc.start(context.currentTime)
+    osc.stop(context.currentTime + 0.85)
+  })
 }

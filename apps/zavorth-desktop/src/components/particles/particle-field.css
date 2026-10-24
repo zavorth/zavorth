@@ -1,14 +1,3 @@
-/* ── Particle field ─────────────────────────────────────────────────────────
-   Reusable float-up emitter. Three nested layers, each owning ONE transform so
-   they never fight:
-     .particle          — full-height track: vertical rise + fade (linear)
-     .particle__sway    — horizontal weave + bank/tilt on its OWN period
-                          (ease-in-out, alternating), so the path desyncs from
-                          the rise and never repeats — the organic-motion trick
-     .particle__glyph   — one-shot springy pop-in scale
-   The track is full-height and anchored at the field bottom, so the rise's
-   `translateY(-rise%)` measures against the field height, not the glyph's. All
-   tuning arrives as inline `--particle-*` custom properties. */
 .particle-field {
   pointer-events: none;
   overflow: visible;
@@ -48,8 +37,6 @@
   height: auto;
 }
 
-/* Rise: straight up the field, holds opacity through most of the climb, fades
-   near the top. */
 @keyframes particle-rise {
   0% {
     opacity: 0;
@@ -58,69 +45,36 @@
 
   6% {
     opacity: 1;
-    transform: translate3d(0, calc(var(--particle-rise) * -0.06%), 0);
   }
 
-  70% {
+  74% {
     opacity: 1;
-    transform: translate3d(0, calc(var(--particle-rise) * -0.7%), 0);
   }
 
   100% {
     opacity: 0;
-    transform: translate3d(0, calc(var(--particle-rise) * -1%), 0);
+    transform: translate3d(0, calc(-1 * var(--particle-rise)), 0);
   }
 }
 
-/* Sway + bank: swings left↔right and tilts INTO the direction of travel, like a
-   leaf on a breeze. Runs on its own clock. */
 @keyframes particle-sway {
-  from {
-    transform: translateX(calc(var(--particle-sway) * -1)) rotate(calc(var(--particle-bank) * -1));
+  0% {
+    transform: translate3d(calc(-1 * var(--particle-sway-amp)), 0, 0) rotate(calc(-1 * var(--particle-bank)));
   }
 
-  to {
-    transform: translateX(var(--particle-sway)) rotate(var(--particle-bank));
+  100% {
+    transform: translate3d(var(--particle-sway-amp), 0, 0) rotate(var(--particle-bank));
   }
 }
 
-/* Pop: a springy scale-in overshoot (the bezier is a spring, not a path wobble). */
 @keyframes particle-pop {
   0% {
+    opacity: 0;
     transform: scale(0.3);
   }
 
   100% {
+    opacity: 1;
     transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .particle {
-    inset-block: auto 0;
-    height: var(--particle-size);
-    animation: particle-flash 650ms ease-out var(--particle-delay) both;
-  }
-
-  .particle__sway,
-  .particle__glyph {
-    animation: none;
-  }
-
-  @keyframes particle-flash {
-    0% {
-      opacity: 0;
-      transform: translate3d(0, 0, 0) scale(0.6);
-    }
-
-    20% {
-      opacity: 1;
-      transform: translate3d(0, -0.5rem, 0) scale(1.1);
-    }
-
-    100% {
-      opacity: 0;
-      transform: translate3d(0, -1rem, 0) scale(1);
-    }
   }
 }

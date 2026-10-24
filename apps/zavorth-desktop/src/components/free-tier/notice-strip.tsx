@@ -10,51 +10,33 @@ import { ackFreeTierNotice, claimFreeTierNotice, freeTierNoticeClaim, releaseFre
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { setModelPickerOpen } from '@/store/session'
 
-/**
- * Which mounted composer gets to paint the strip. Several can be on screen at
- * once (split zones, a popout mid-dock); the first to mount claims it and the
- * rest report false, so one pending notice never paints N times. The CALLER
- * asks, so a non-owning stack adds no empty row to its card.
- */
 export function useFreeTierNoticeOwner(): boolean {
-  const id = useId()
-  const claim = useStore(freeTierNoticeClaim())
+  const instanceId = useId()
+  const activeClaimOwner = useStore(freeTierNoticeClaim())
 
   useEffect(() => {
-    claimFreeTierNotice(id)
+    claimFreeTierNotice(instanceId)
 
-    return () => releaseFreeTierNotice(id)
-  }, [id])
+    return () => releaseFreeTierNotice(instanceId)
+  }, [instanceId])
 
-  // When the owner unmounts it releases the claim; a composer still mounted takes it over,
-  // so the notice does not vanish until some later mount.
   useEffect(() => {
-    if (claim === null) {
-      claimFreeTierNotice(id)
+    if (activeClaimOwner === null) {
+      claimFreeTierNotice(instanceId)
     }
-  }, [claim, id])
+  }, [activeClaimOwner, instanceId])
 
-  return claim === id
+  return activeClaimOwner === instanceId
 }
 
-/**
- * The quiet half of the free-tier introduction: shown when the user already has
- * a provider of their own carrying inference, so the free models are an offer
- * rather than the only road. It lives in the composer status stack — the same
- * lane as the billing wall — and never blocks the composer.
- *
- * Backend-latched: `notice_pending` is the only source of truth, so any of the
- * three actions retires it everywhere at once and no renderer flag can strand a
- * strip the backend considers seen.
- */
 export function FreeTierNoticeStrip() {
   const { requestGateway } = useGatewayRequest()
   const { t } = useI18n()
-  const copy = t.freeTier
+  const localizedCopy = t.freeTier
 
-  const consume = (after?: () => void) => {
+  const handleActionClick = (callbackAction?: () => void) => {
     void ackFreeTierNotice(requestGateway)
-    after?.()
+    callbackAction?.()
   }
 
   return (
@@ -64,38 +46,38 @@ export function FreeTierNoticeStrip() {
         <>
           <Button
             className="text-foreground/90 hover:text-foreground"
-            onClick={() => consume(() => setModelPickerOpen(true))}
+            onClick={() => handleActionClick(() => setModelPickerOpen(true))}
             size="micro"
             type="button"
             variant="text"
           >
-            {copy.openModelPicker}
+            {localizedCopy.openModelPicker}
           </Button>
           <Button
             className="text-foreground/90 hover:text-foreground"
-            onClick={() => consume(() => openFreeTierSignIn())}
+            onClick={() => handleActionClick(() => openFreeTierSignIn())}
             size="micro"
             type="button"
             variant="text"
           >
-            {copy.signIn}
+            {localizedCopy.signIn}
           </Button>
           <Button
             className="text-muted-foreground/75 hover:text-foreground/90"
-            onClick={() => consume()}
+            onClick={() => handleActionClick()}
             size="micro"
             type="button"
             variant="text"
           >
-            {copy.dismiss}
+            {localizedCopy.dismiss}
           </Button>
         </>
       }
       trailingVisible
     >
       <span className="min-w-0 truncate text-[0.73rem] leading-4 text-foreground/92">
-        <span className="font-medium">{copy.stripTitle}</span>
-        <span className="text-muted-foreground/80"> {copy.stripBody}</span>
+        <span className="font-medium">{localizedCopy.stripTitle}</span>
+        <span className="text-muted-foreground/80"> {localizedCopy.stripBody}</span>
       </span>
     </StatusRow>
   )

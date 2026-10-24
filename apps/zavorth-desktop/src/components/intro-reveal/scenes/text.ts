@@ -1,17 +1,15 @@
-const SCRAMBLE_CHARS = '/\\|-_=+<>~:*'
+const SCRAMBLE_ALPHABET = '/\\|-_=+<>~:*'
 
 export const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏']
 
-export const scrambleGlyph = (i: number, tick: number) => {
-  const n = (i * 2654435761 + tick * 40503) >>> 0
-
-  return SCRAMBLE_CHARS[n % SCRAMBLE_CHARS.length]
+export const scrambleGlyph = (index: number, tickCounter: number): string => {
+  const hash = (index * 2654435761 + tickCounter * 40503) >>> 0
+  return SCRAMBLE_ALPHABET[hash % SCRAMBLE_ALPHABET.length]
 }
 
-/** Spaces stay fixed so word boundaries survive the scramble. */
-export function decoded(text: string, bornAt: number, tick: number, spanMs = 520): string {
-  const age = tick * 45 - bornAt
-  const resolved = Math.max(0, Math.min(text.length, Math.ceil((age / spanMs) * text.length)))
+export function decoded(text: string, bornAt: number, tickCounter: number, spanDurationMs = 520): string {
+  const currentAge = tickCounter * 45 - bornAt
+  const resolvedCharCount = Math.max(0, Math.min(text.length, Math.ceil((currentAge / spanDurationMs) * text.length)))
 
-  return Array.from(text, (ch, i) => (ch === ' ' || i < resolved ? ch : scrambleGlyph(i, tick))).join('')
+  return Array.from(text, (char, i) => (char === ' ' || i < resolvedCharCount ? char : scrambleGlyph(i, tickCounter))).join('')
 }
