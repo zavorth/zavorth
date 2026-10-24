@@ -1,95 +1,78 @@
 import { atom } from 'nanostores'
 
-// Client-side cache eviction (Apollo-style optimistic layer): ids the user just
-// deleted/archived. The backend tree is a snapshot that still lists them until
-// its next refresh, so the render-time overlay strips these so the tree matches
-// the live `$sessions` cache exactly — same as the flat Recents list. Pruned on
-// refresh once the server snapshot has caught up.
-//
-// This lives beside the session stores rather than in `projects.ts` so the
-// resume path can consult it without importing the project tree (which itself
-// reads `store/session`).
 export const $removedSessionIds = atom<Set<string>>(new Set())
 
-export function tombstoneSessions(ids: Array<null | string | undefined>): void {
-  const next = new Set($removedSessionIds.get())
-  const before = next.size
+export function tombstoneSessions(idsList: Array<null | string | undefined>): void {
+  const nextSet = new Set($removedSessionIds.get())
+  const initialSize = nextSet.size
 
-  for (const id of ids) {
-    const trimmed = id?.trim()
-
-    if (trimmed) {
-      next.add(trimmed)
+  for (const candidateId of idsList) {
+    const sanitized = candidateId?.trim()
+    if (sanitized) {
+      nextSet.add(sanitized)
     }
   }
 
-  if (next.size !== before) {
-    $removedSessionIds.set(next)
+  if (nextSet.size !== initialSize) {
+    $removedSessionIds.set(nextSet)
   }
 }
 
-export function untombstoneSessions(ids: Array<null | string | undefined>): void {
-  const current = $removedSessionIds.get()
+export function untombstoneSessions(idsList: Array<null | string | undefined>): void {
+  const currentSet = $removedSessionIds.get()
 
-  if (!current.size) {
+  if (currentSet.size === 0) {
     return
   }
 
-  const next = new Set(current)
+  const nextSet = new Set(currentSet)
 
-  for (const id of ids) {
-    const trimmed = id?.trim()
-
-    if (trimmed) {
-      next.delete(trimmed)
+  for (const candidateId of idsList) {
+    const sanitized = candidateId?.trim()
+    if (sanitized) {
+      nextSet.delete(sanitized)
     }
   }
 
-  if (next.size !== current.size) {
-    $removedSessionIds.set(next)
+  if (nextSet.size !== currentSet.size) {
+    $removedSessionIds.set(nextSet)
   }
 }
 
-// Ids whose delete/archive RPC is still in flight. Their tombstones are pinned
-// against the projects.tree prune: a refresh whose snapshot predates the
-// mutation completing must NOT drop the tombstone, or the row flashes back until
-// the backend catches up. Keyed by id, so concurrent deletes stay independent.
 export const $sessionMutationsInFlight = atom<Set<string>>(new Set())
 
-function mutateInFlight(ids: Array<null | string | undefined>, add: boolean): void {
-  const current = $sessionMutationsInFlight.get()
-  const next = new Set(current)
+function adjustInFlightMutations(idsList: Array<null | string | undefined>, shouldAdd: boolean): void {
+  const currentSet = $sessionMutationsInFlight.get()
+  const nextSet = new Set(currentSet)
 
-  for (const id of ids) {
-    const trimmed = id?.trim()
-
-    if (trimmed) {
-      add ? next.add(trimmed) : next.delete(trimmed)
+  for (const candidateId of idsList) {
+    const sanitized = candidateId?.trim()
+    if (sanitized) {
+      if (shouldAdd) {
+        nextSet.add(sanitized)
+      } else {
+        nextSet.delete(sanitized)
+      }
     }
   }
 
-  if (next.size !== current.size) {
-    $sessionMutationsInFlight.set(next)
+  if (nextSet.size !== currentSet.size) {
+    $sessionMutationsInFlight.set(nextSet)
   }
 }
 
-export const beginSessionMutation = (ids: Array<null | string | undefined>): void => mutateInFlight(ids, true)
-export const endSessionMutation = (ids: Array<null | string | undefined>): void => mutateInFlight(ids, false)
+export const beginSessionMutation = (idsList: Array<null | string | undefined>): void =>
+  adjustInFlightMutations(idsList, true)
 
-/** The session is on its way out: already tombstoned, or its delete/archive RPC
- *  is still in flight. Either way the durable row is doomed, so nothing may
- *  resume it — a resume would 404 and toast "Resume failed / Session not found"
- *  for a chat the user deliberately removed.
- *
- *  Deletion tombstones synchronously and only untombstones if the RPC fails
- *  (which restores the row and the route), so this predicate is the single
- *  answer every resume actuator asks. */
-export function isSessionRemovalPending(sessionId: null | string | undefined): boolean {
-  const id = sessionId?.trim()
+export const endSessionMutation = (idsList: Array<null | string | undefined>): void =>
+  adjustInFlightMutations(idsList, false)
 
-  if (!id) {
+export function isSessionRemovalPending(candidateSessionId: null | string | undefined): boolean {
+  const sanitizedId = candidateSessionId?.trim()
+
+  if (!sanitizedId) {
     return false
   }
 
-  return $removedSessionIds.get().has(id) || $sessionMutationsInFlight.get().has(id)
+  return $removedSessionIds.get().has(sanitizedId) || $sessionMutationsInFlight.get().has(sanitizedId)
 }
