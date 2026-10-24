@@ -1,11 +1,3 @@
-// Dev-only: registers the stores worth attributing during a streaming turn.
-//
-// Deliberately NOT every atom in the app — a churn counter that reports 200
-// rows is as useless as none. These are the stores on or adjacent to the
-// streaming hot path, plus the sidebar's inputs, so a recording answers one
-// question directly: while an agent is typing, what is being published, and
-// who re-renders because of it?
-
 import { $projects, $projectTree } from '@/store/projects'
 import {
   $activeSessionId,
@@ -34,19 +26,14 @@ import {
 
 import { watchAtom } from './atom-churn'
 
-/** Streaming hot path — written per token / per delta flush. */
-const HOT = {
+const STREAMING_CORE = {
   $awaitingResponse,
   $busy,
-  // The global mirror the workspace pane paints from.
   $messages,
-  // Republished on EVERY delta: the per-session source of truth.
   $sessionStates
 }
 
-/** Derived from the hot path. These SHOULD stay quiet during a turn — any
- *  notification here is a candidate for the "wasted" column. */
-const DERIVED = {
+const STREAMING_DERIVED = {
   $attentionSessionIds,
   $currentUsage,
   $focusedRuntimeId,
@@ -56,9 +43,7 @@ const DERIVED = {
   $workingSessionIds
 }
 
-/** Sidebar inputs. Expected to be cold during a turn — if any of these notify
- *  while an agent is typing, that is the bug. */
-const SIDEBAR = {
+const SIDEBAR_STATE = {
   $activeSessionId,
   $cronSessions,
   $currentCwd,
@@ -72,10 +57,11 @@ const SIDEBAR = {
   $sessionTiles
 }
 
-export function watchSessionAtoms() {
-  for (const group of [HOT, DERIVED, SIDEBAR]) {
-    for (const [name, store] of Object.entries(group)) {
-      watchAtom(name, store)
+export function watchSessionAtoms(): void {
+  const categories = [STREAMING_CORE, STREAMING_DERIVED, SIDEBAR_STATE]
+  for (const group of categories) {
+    for (const [storeName, atomInstance] of Object.entries(group)) {
+      watchAtom(storeName, atomInstance)
     }
   }
 }

@@ -3,63 +3,69 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { modePref, skinPref } from './context'
 import { DEFAULT_SKIN_NAME } from './presets'
 
-// Skin and mode share one per-profile contract, so assert it once over both.
-interface Pref {
-  resolve: (profile: string) => string
-  assign: (profile: string, value: string) => void
+interface ProfilePreferenceBinding {
+  resolve: (profileName: string) => string
+  assign: (profileName: string, preferenceValue: string) => void
 }
 
-const cases = [
+const preferenceScenarios = [
   {
     name: 'skin',
-    pref: skinPref as unknown as Pref,
+    pref: skinPref as unknown as ProfilePreferenceBinding,
     fallback: DEFAULT_SKIN_NAME,
-    a: 'ember',
-    b: 'catppuccin',
-    junk: 'nope'
+    valA: 'ember',
+    valB: 'catppuccin',
+    invalidVal: 'unknown-skin'
   },
-  { name: 'mode', pref: modePref as unknown as Pref, fallback: 'system', a: 'dark', b: 'light', junk: 'dusk' }
+  {
+    name: 'mode',
+    pref: modePref as unknown as ProfilePreferenceBinding,
+    fallback: 'system',
+    valA: 'dark',
+    valB: 'light',
+    invalidVal: 'unknown-mode'
+  }
 ]
 
-describe.each(cases)('per-profile $name', ({ pref, fallback, a, b, junk }) => {
-  beforeEach(() => window.localStorage.clear())
+describe.each(preferenceScenarios)('profile preference isolation: $name', ({ pref, fallback, valA, valB, invalidVal }) => {
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
 
-  it('falls back to the default when unassigned', () => {
+  it('provides default fallback for unconfigured profile namespaces', () => {
     expect(pref.resolve('default')).toBe(fallback)
-    expect(pref.resolve('work')).toBe(fallback)
+    expect(pref.resolve('dev-workspace')).toBe(fallback)
   })
 
-  it('keeps each profile on its own value', () => {
-    pref.assign('work', a)
-    pref.assign('default', b)
-    expect(pref.resolve('work')).toBe(a)
-    expect(pref.resolve('default')).toBe(b)
+  it('maintains state partitions between distinct profiles', () => {
+    pref.assign('dev-workspace', valA)
+    pref.assign('default', valB)
+    expect(pref.resolve('dev-workspace')).toBe(valA)
+    expect(pref.resolve('default')).toBe(valB)
   })
 
-  it('lets unassigned profiles inherit the default profile as the global fallback', () => {
-    pref.assign('default', a)
-    expect(pref.resolve('never-themed')).toBe(a)
+  it('allows unassigned profiles to inherit default profile settings', () => {
+    pref.assign('default', valA)
+    expect(pref.resolve('unvisited-profile')).toBe(valA)
   })
 
-  it('normalizes an unknown stored value back to the default', () => {
-    pref.assign('work', junk)
-    expect(pref.resolve('work')).toBe(fallback)
+  it('safely recovers to default fallback upon encountering corrupt storage state', () => {
+    pref.assign('dev-workspace', invalidVal)
+    expect(pref.resolve('dev-workspace')).toBe(fallback)
   })
 })
 
-// A fresh profile follows the OS. This defaulted to `light`, so a dark-mode
-// desktop got a white window on first launch — and, once translucency became
-// per-appearance, light's much heavier tint along with it. Main already
-// defaulted its own themeSource to 'system', so the two disagreed at boot.
-describe('a profile that has never chosen a mode', () => {
-  beforeEach(() => window.localStorage.clear())
-
-  it('follows the OS rather than forcing light', () => {
-    expect(modePref.resolve('default')).toBe('system')
-    expect(modePref.resolve('work')).toBe('system')
+describe('initial mode resolution on fresh workspace boot', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
   })
 
-  it('still honours an explicit choice', () => {
+  it('aligns with host operating system instead of forcing static light mode', () => {
+    expect(modePref.resolve('default')).toBe('system')
+    expect(modePref.resolve('staging')).toBe('system')
+  })
+
+  it('respects explicitly recorded mode overrides', () => {
     modePref.assign('default', 'light')
     expect(modePref.resolve('default')).toBe('light')
   })
