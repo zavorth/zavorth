@@ -11,6 +11,7 @@ import {
 
 const actor = { kind: 'user' as const, actorId: 'user-1' };
 const sessionId = 'canvas-session-1';
+const spaceId = 'space:studio-space-1';
 const tree = {
   artifactId: 'design-1',
   kind: 'artifact.design' as const,
@@ -52,7 +53,7 @@ function createAttempt(id: string, revisionTree = tree): CanvasAttemptSnapshot {
 function createSession(attempt = createAttempt('attempt-1')): CanvasSessionSnapshot {
   return {
     sessionId,
-    metadata: { studioActiveAttemptId: attempt.id },
+    metadata: { studioActiveAttemptId: attempt.id, studioSpaceId: spaceId },
     engineId: 'lite',
     designMode: 'draft',
     sandboxRunId: null,
@@ -100,6 +101,7 @@ function createSessionService(initialSession = createSession()) {
 function createProposal(revisionId = 'attempt-1') {
   const target = createStudioTarget({
     sessionId,
+    spaceId,
     revisionId,
     locator: { type: 'node', id: 'heading-1' },
   });
@@ -143,6 +145,7 @@ describe('Canvas Studio surface module', () => {
     const module = createCanvasStudioSurfaceModule({ sessions: service });
     const target = createStudioTarget({
       sessionId,
+      spaceId,
       revisionId: 'attempt-1',
       locator: { type: 'node', id: 'heading-1' },
     });

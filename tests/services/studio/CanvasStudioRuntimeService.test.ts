@@ -1,13 +1,18 @@
+import Database from 'better-sqlite3';
 import type { CanvasAttemptCreateInput, CanvasSessionCreateInput, CanvasSessionService } from '../../../src/services/CanvasSessionService.js';
 import { CanvasSessionService as PersistentCanvasSessionService } from '../../../src/services/CanvasSessionService.js';
 import type { CanvasPreviewServer } from '../../../src/services/CanvasPreviewServer.js';
 import type { GlassBoxTraceService } from '../../../src/services/GlassBoxTraceService.js';
 import type { CanvasAttemptSnapshot, CanvasSessionSnapshot } from '../../../src/contracts/runtime/ExecutionEngineContract.js';
-import type { StudioProposal, StudioProposalRepository } from '../../../src/domain/studio/application/StudioProposalRepository.js';
+import type { StudioProposal } from '../../../src/domain/studio/contracts/StudioContracts.js';
+import type { StudioProposalRepository } from '../../../src/domain/studio/application/StudioProposalRepository.js';
 import type { CanvasShareLinkService } from '../../../src/services/design/CanvasShareLinkService.js';
+import { SqliteStudioSpaceRepository } from '../../../src/infrastructure/studio/SqliteStudioSpaceRepository.js';
 import { CanvasStudioRuntimeService } from '../../../src/services/studio/CanvasStudioRuntimeService.js';
 
-function makeAttempt(input: CanvasAttemptCreateInput, round: number): CanvasAttemptSnapshot {
+type AttemptSeed = Partial<Pick<CanvasAttemptCreateInput, 'status' | 'summary' | 'files' | 'diffs' | 'logs' | 'metadata'>>;
+
+function makeAttempt(input: AttemptSeed, round: number): CanvasAttemptSnapshot {
   const now = new Date().toISOString();
   return {
     id: `attempt:${round}`,
@@ -19,8 +24,8 @@ function makeAttempt(input: CanvasAttemptCreateInput, round: number): CanvasAtte
     diffs: input.diffs ?? [],
     logs: input.logs ?? [],
     previewUrl: null,
-    createdAt: now,
     metadata: input.metadata,
+    createdAt: now,
   };
 }
 
@@ -106,22 +111,46 @@ function createProposalRepository(): StudioProposalRepository {
   };
 }
 
+const openDatabases: Database.Database[] = [];
+
+function createSpaceRepository() {
+  const database = new Database(':memory:');
+  openDatabases.push(database);
+  const repository = new SqliteStudioSpaceRepository({ database });
+  return { repository, database };
+}
+
+afterEach(() => {
+  for (const database of openDatabases.splice(0)) {
+    database.close();
+  }
+});
+
+type StudioSessionService = Pick<CanvasSessionService, 'list' | 'create' | 'addAttempt' | 'mergeSessionMetadata'>;
+
+function createRuntime(sessions: StudioSessionService) {
+  const spaces = createSpaceRepository();
+  const runtime = new CanvasStudioRuntimeService({
+    sessions,
+    proposals: createProposalRepository(),
+    spaces: spaces.repository,
+    links: {
+      async createShareLink() { throw new Error('Unused in this test.'); },
+      getShareLink() { return null; },
+      revokeShareLink() { return false; },
+    } as Pick<CanvasShareLinkService, 'createShareLink' | 'getShareLink' | 'revokeShareLink'>,
+  });
+  return { runtime, spaces };
+}
+
 describe('CanvasStudioRuntimeService', () => {
   it('creates durable design revisions, scopes discovery to the authenticated owner, and resolves exact item context', async () => {
     const sessions = createSessions();
-    const runtime = new CanvasStudioRuntimeService({
-      sessions,
-      proposals: createProposalRepository(),
-      links: {
-        async createShareLink() { throw new Error('Unused in this test.'); },
-        getShareLink() { return null; },
-        revokeShareLink() { return false; },
-      } as Pick<CanvasShareLinkService, 'createShareLink' | 'getShareLink' | 'revokeShareLink'>,
-    });
+    const { runtime } = createRuntime(sessions);
 
     const design = await runtime.create('user-1', 'Project brief');
     expect(design).toMatchObject({
-      spaceId: 'space:canvas:runtime-test',
+      spaceId: expect.stringMatching(/^space:/),
       itemId: 'design:canvas:runtime-test',
       contentType: 'artifact.design',
       title: 'Project brief',
@@ -145,7 +174,7 @@ describe('CanvasStudioRuntimeService', () => {
     await expect(runtime.list('user-1')).resolves.toMatchObject([{ revisionId: design.revisionId }]);
     await expect(runtime.open('user-1', { itemId: design.itemId })).resolves.toMatchObject({ revisionId: design.revisionId });
     await expect(runtime.list('user-2')).resolves.toEqual([]);
-    await expect(runtime.open('user-2', { itemId: design.itemId })).rejects.toThrow('not accessible');
+    await expect(runtime.open('user-2', { itemId: design.itemId })).rejects.toThrow('lacks permission');
 
     const opened = await runtime.open('user-1', design);
     expect(opened.revisionId).toBe(design.revisionId);
@@ -162,16 +191,7 @@ describe('CanvasStudioRuntimeService', () => {
 
   it('lets an agent capability create a persisted proposal that the owner can review and accept', async () => {
     const sessions = createSessions();
-    const proposals = createProposalRepository();
-    const runtime = new CanvasStudioRuntimeService({
-      sessions,
-      proposals,
-      links: {
-        async createShareLink() { throw new Error('Unused in this test.'); },
-        getShareLink() { return null; },
-        revokeShareLink() { return false; },
-      } as Pick<CanvasShareLinkService, 'createShareLink' | 'getShareLink' | 'revokeShareLink'>,
-    });
+    const { runtime } = createRuntime(sessions);
     const design = await runtime.create('user-1', 'Project brief');
     const initialAttempt = sessions.list()[0]?.attempts[1];
     const tree = initialAttempt?.metadata?.artifactTree as { nodes: Array<{ nodeId: string }> };
@@ -214,15 +234,7 @@ describe('CanvasStudioRuntimeService', () => {
 
   it('keeps a Studio design owned and open after the real Canvas service prepends a visual artifact', async () => {
     const sessions = createPersistentSessions();
-    const runtime = new CanvasStudioRuntimeService({
-      sessions,
-      proposals: createProposalRepository(),
-      links: {
-        async createShareLink() { throw new Error('Unused in this test.'); },
-        getShareLink() { return null; },
-        revokeShareLink() { return false; },
-      } as Pick<CanvasShareLinkService, 'createShareLink' | 'getShareLink' | 'revokeShareLink'>,
-    });
+    const { runtime } = createRuntime(sessions);
 
     const design = await runtime.create('user-1', 'Studio ownership regression');
     const sessionId = design.itemId.slice('design:'.length);
@@ -239,16 +251,83 @@ describe('CanvasStudioRuntimeService', () => {
   });
 
   it('requires a server-authenticated user before creating a design', async () => {
-    const runtime = new CanvasStudioRuntimeService({
-      sessions: createSessions(),
-      proposals: createProposalRepository(),
-      links: {
-        async createShareLink() { throw new Error('Unused in this test.'); },
-        getShareLink() { return null; },
-        revokeShareLink() { return false; },
-      } as Pick<CanvasShareLinkService, 'createShareLink' | 'getShareLink' | 'revokeShareLink'>,
-    });
+    const { runtime } = createRuntime(createSessions());
 
     await expect(runtime.create(null, 'Private')).rejects.toThrow('authenticated user');
+  });
+
+  it('gives every user a personal default Space and keeps it out of reach from other users', async () => {
+    const { runtime } = createRuntime(createSessions());
+
+    const page = await runtime.listSpaces('user-1');
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]).toMatchObject({ isDefault: true, currentRole: 'owner', memberCount: 1 });
+    expect(page.items[0]?.name).toBe('My Studio');
+
+    const otherPage = await runtime.listSpaces('user-2');
+    expect(otherPage.items[0]?.id).not.toBe(page.items[0]?.id);
+    await expect(runtime.listSpaces('user-2')).resolves.toMatchObject({
+      items: [{ currentRole: 'owner' }],
+    });
+  });
+
+  it('shares a Space with a member and revokes that access immediately when the member is removed', async () => {
+    const sessions = createSessions();
+    const { runtime } = createRuntime(sessions);
+
+    const space = await runtime.createSpace('user-1', { name: 'Shared design' });
+    const design = await runtime.create('user-1', 'Collaborative brief', space.id);
+    expect(design.spaceId).toBe(space.id);
+
+    await runtime.addSpaceMember('user-1', { spaceId: space.id, actorId: 'user-2', role: 'editor' });
+    await expect(runtime.listSpaceMembers('user-1', space.id)).resolves.toMatchObject({
+      spaceId: space.id,
+      members: [{ actorId: 'user-2', role: 'editor' }],
+    });
+    await expect(runtime.list('user-2')).resolves.toMatchObject([{ itemId: design.itemId }]);
+    await expect(runtime.open('user-2', { itemId: design.itemId })).resolves.toMatchObject({ revisionId: design.revisionId });
+
+    await expect(runtime.removeSpaceMember('user-1', { spaceId: space.id, actorId: 'user-2' })).resolves.toEqual({ ok: true });
+    await expect(runtime.list('user-2')).resolves.toEqual([]);
+    await expect(runtime.open('user-2', { itemId: design.itemId })).rejects.toThrow('lacks permission');
+    await expect(runtime.listSpaceMembers('user-1', space.id)).resolves.toMatchObject({ members: [] });
+  });
+
+  it('refuses Space management to a member who is not the owner', async () => {
+    const { runtime } = createRuntime(createSessions());
+    const space = await runtime.createSpace('user-1', { name: 'Owned space' });
+    await runtime.addSpaceMember('user-1', { spaceId: space.id, actorId: 'user-2', role: 'editor' });
+
+    await expect(runtime.renameSpace('user-2', { spaceId: space.id, name: 'Hijacked' })).rejects.toThrow('lacks permission');
+    await expect(runtime.addSpaceMember('user-2', { spaceId: space.id, actorId: 'user-3', role: 'viewer' }))
+      .rejects.toThrow('lacks permission');
+    await expect(runtime.listSpaceMembers('user-2', space.id)).rejects.toThrow('lacks permission');
+    await expect(runtime.removeSpaceMember('user-2', { spaceId: space.id, actorId: 'user-1' }))
+      .rejects.toThrow('lacks permission');
+  });
+
+  it('refuses to create a design in a Space where the user only has viewer access', async () => {
+    const { runtime } = createRuntime(createSessions());
+    const space = await runtime.createSpace('user-1', { name: 'Read only space' });
+    await runtime.addSpaceMember('user-1', { spaceId: space.id, actorId: 'user-2', role: 'viewer' });
+
+    await expect(runtime.create('user-2', 'Not allowed', space.id)).rejects.toThrow('lacks permission');
+  });
+
+  it('migrates a legacy owner-scoped design into the personal Space of its owner', async () => {
+    const sessions = createSessions();
+    await sessions.create({
+      sessionId: 'canvas:legacy-design',
+      summary: 'Legacy design',
+      sessionMetadata: { studioOwnerActorId: 'user-legacy' },
+      metadata: { studioOwnerActorId: 'user-legacy', artifactTree: { artifactId: 'legacy-1', kind: 'artifact.design' } },
+    });
+    const { runtime } = createRuntime(sessions);
+
+    await expect(runtime.list('user-legacy')).resolves.toMatchObject([{ itemId: 'design:canvas:legacy-design' }]);
+    const migrated = sessions.list()[0];
+    expect(migrated?.metadata?.studioSpaceId).toMatch(/^space:/);
+    const personal = await runtime.listSpaces('user-legacy');
+    expect(personal.items[0]).toMatchObject({ isDefault: true, currentRole: 'owner' });
   });
 });

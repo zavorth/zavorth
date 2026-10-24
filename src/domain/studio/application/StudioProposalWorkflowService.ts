@@ -15,6 +15,7 @@ import {
   type StudioProposalDecision,
   type StudioProposalOperation,
   type StudioProposalReviewModel,
+  type StudioPermissionRole,
   type StudioSurfaceCurrentRevision,
 } from '../contracts/StudioContracts.js';
 import type { StudioProposalRepository } from './StudioProposalRepository.js';
@@ -23,7 +24,7 @@ import type { StudioSurfaceRegistry } from './StudioSurfaceRegistry.js';
 export interface StudioProposalWorkflowDependencies {
   readonly registry: StudioSurfaceRegistry;
   readonly proposals: StudioProposalRepository;
-  readonly authorize: (actor: StudioActor, target: StudioContextTarget) => Promise<void>;
+  readonly authorize: (actor: StudioActor, target: StudioContextTarget, requiredRole: StudioPermissionRole) => Promise<void>;
   readonly createId?: () => string;
   readonly now?: () => Date;
 }
@@ -64,7 +65,7 @@ export class StudioProposalWorkflowService {
     const target = StudioContextTargetSchema.parse(input.target);
     const createdBy = StudioActorSchema.parse(input.createdBy);
     const operations = input.operations.map((operation) => StudioProposalOperationSchema.parse(operation));
-    await this.dependencies.authorize(createdBy, target);
+    await this.dependencies.authorize(createdBy, target, 'editor');
     const surface = this.dependencies.registry.requireCapability(target.contentType, 'proposal');
     const context = await surface.module.resolveAgentContext?.(target);
 
@@ -95,7 +96,7 @@ export class StudioProposalWorkflowService {
 
   public async review(proposalId: string, actor: StudioActor): Promise<StudioProposalReviewModel> {
     const proposal = await this.requireProposal(proposalId);
-    await this.dependencies.authorize(actor, proposal.target);
+    await this.dependencies.authorize(actor, proposal.target, 'viewer');
     const module = this.dependencies.registry.requireCapability(proposal.target.contentType, 'proposal-review').module;
     const model = await module.createReviewModel?.(proposal);
 
@@ -109,7 +110,8 @@ export class StudioProposalWorkflowService {
   public async decide(rawDecision: StudioProposalDecision): Promise<StudioProposalDecisionResult> {
     const decision = StudioProposalDecisionSchema.parse(rawDecision);
     const proposal = await this.requireProposal(decision.proposalId);
-    await this.dependencies.authorize(decision.decidedBy, proposal.target);
+    await this.dependencies.authorize(decision.decidedBy, proposal.target,
+      decision.decision === 'reject' || decision.decision === 'request-changes' ? 'commenter' : 'editor');
     this.assertDecisionAllowed(proposal);
 
     if (proposal.status === 'applying' && (decision.decision === 'reject' || decision.decision === 'request-changes')) {

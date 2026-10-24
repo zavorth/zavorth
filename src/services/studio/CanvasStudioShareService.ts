@@ -6,19 +6,19 @@ import {
   type StudioContextTarget,
   type StudioShareRecord,
   type StudioShareRequest,
+  type StudioPermissionRole,
 } from '../../domain/studio/contracts/StudioContracts.js';
 import type { CanvasShareLinkService } from '../design/CanvasShareLinkService.js';
 import type { CanvasSessionService } from '../CanvasSessionService.js';
 
 const DESIGN_ITEM_PREFIX = 'design:';
-const SPACE_PREFIX = 'space:';
 const SHARE_ID_PREFIX = 'studio-share:';
 const DEFAULT_SHARE_TTL_MS = 30 * 60 * 1000;
 
 export interface CanvasStudioShareDependencies {
   readonly sessions: Pick<CanvasSessionService, 'list'>;
   readonly links: Pick<CanvasShareLinkService, 'createShareLink' | 'getShareLink' | 'revokeShareLink'>;
-  readonly authorize: (actor: StudioActor, target: StudioContextTarget) => Promise<void>;
+  readonly authorize: (actor: StudioActor, target: StudioContextTarget, requiredRole: StudioPermissionRole) => Promise<void>;
   readonly now?: () => Date;
 }
 
@@ -41,7 +41,7 @@ export class CanvasStudioShareService {
     }
     const actor = StudioActorSchema.parse(request.createdBy);
     const target = this.resolvePreviewTarget(request);
-    await this.dependencies.authorize(actor, target);
+    await this.dependencies.authorize(actor, target, 'editor');
 
     const session = this.dependencies.sessions.list().find((candidate) => candidate.sessionId === target.sessionId);
     if (!session || !session.attempts.some((attempt) => attempt.id === target.revisionId)) {
@@ -76,14 +76,17 @@ export class CanvasStudioShareService {
       return false;
     }
 
+    const session = this.dependencies.sessions.list().find((candidate) => candidate.sessionId === link.sessionId);
+    const spaceId = session?.metadata?.studioSpaceId;
+    if (typeof spaceId !== 'string') return false;
     const target: StudioContextTarget = {
-      spaceId: `${SPACE_PREFIX}${link.sessionId}`,
+      spaceId,
       itemId: `${DESIGN_ITEM_PREFIX}${link.sessionId}`,
       contentType: 'artifact.design',
       revisionId: link.attemptId,
       locator: null,
     };
-    await this.dependencies.authorize(validatedActor, target);
+    await this.dependencies.authorize(validatedActor, target, 'editor');
     return this.dependencies.links.revokeShareLink(token);
   }
 
@@ -99,7 +102,8 @@ export class CanvasStudioShareService {
     const sessionId = resource.itemId.startsWith(DESIGN_ITEM_PREFIX)
       ? resource.itemId.slice(DESIGN_ITEM_PREFIX.length)
       : '';
-    if (!sessionId || resource.spaceId !== `${SPACE_PREFIX}${sessionId}`) {
+    const session = sessionId ? this.dependencies.sessions.list().find((candidate) => candidate.sessionId === sessionId) : null;
+    if (!sessionId || session?.metadata?.studioSpaceId !== resource.spaceId) {
       throw new Error('Studio preview share resource is not a valid Canvas Space item.');
     }
     if (resource.previewId !== `preview:${resource.revisionId}`) {

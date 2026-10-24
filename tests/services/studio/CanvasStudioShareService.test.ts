@@ -10,6 +10,7 @@ describe('CanvasStudioShareService', () => {
     const calls: Array<{ ttlMs: number | undefined; createdBy: string | undefined }> = [];
     const session = {
       sessionId: 'canvas:studio-share',
+      metadata: { studioSpaceId: 'space:studio-space-1' },
       attempts: [{ id: 'revision:1' }],
     } as unknown as CanvasSessionSnapshot;
     const service = new CanvasStudioShareService({
@@ -42,7 +43,7 @@ describe('CanvasStudioShareService', () => {
   const baseRequest = {
     resource: {
       kind: 'preview' as const,
-      spaceId: 'space:canvas:studio-share',
+      spaceId: 'space:studio-space-1',
       itemId: 'design:canvas:studio-share',
       revisionId: 'revision:1',
       previewId: 'preview:revision:1',

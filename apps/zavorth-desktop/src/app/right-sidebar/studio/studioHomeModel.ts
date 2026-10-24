@@ -7,6 +7,33 @@ export interface StudioWorkspaceGroup {
   sessionIds: string[]
 }
 
+export interface StudioSpaceSummary {
+  readonly id: string
+  readonly isDefault: boolean
+}
+
+export function selectStudioSpaceId(
+  spaces: readonly StudioSpaceSummary[],
+  currentSpaceId: string | null
+): string | null {
+  if (currentSpaceId && spaces.some(space => space.id === currentSpaceId)) {
+    return currentSpaceId
+  }
+
+  return spaces.find(space => space.isDefault)?.id ?? spaces[0]?.id ?? null
+}
+
+export function filterDesignsBySpace<T extends { readonly spaceId: string }>(
+  designs: readonly T[],
+  spaceId: string | null
+): T[] {
+  if (!spaceId) {
+    return []
+  }
+
+  return designs.filter(design => design.spaceId === spaceId)
+}
+
 export function matchesStudioSearch(item: ArtifactRecord, query: string): boolean {
   if (!query) {
     return true

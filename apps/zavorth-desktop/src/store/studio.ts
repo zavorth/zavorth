@@ -39,7 +39,7 @@ export const $studioActiveTab = atom<StudioTab>('preview')
 // View choice is presentation state, scoped to this renderer window.
 export const $studioView = atom<StudioView>('home')
 export const $studioActiveSessionId = atom<string | null>(null)
-export const $studioLoadedDocument = atom<{ itemId: string; revisionId: string; html: string } | null>(null)
+export const $studioLoadedDocument = atom<{ itemId: string; spaceId: string; revisionId: string; html: string } | null>(null)
 export const $studioScale = atom<number>(100)
 
 export function openStudio(sessionId?: string | null): void {

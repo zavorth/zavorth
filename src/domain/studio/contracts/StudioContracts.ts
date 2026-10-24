@@ -19,20 +19,72 @@ export const StudioActorSchema = z.object({
 }).strict();
 export type StudioActor = z.infer<typeof StudioActorSchema>;
 
+export const StudioPermissionRoleSchema = z.enum(['owner', 'editor', 'commenter', 'viewer']);
+export type StudioPermissionRole = z.infer<typeof StudioPermissionRoleSchema>;
+
 export const StudioSpaceSchema = z.object({
   id: StudioIdentifierSchema,
   name: z.string().trim().min(1).max(200),
   owner: StudioActorSchema,
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
+  isDefault: z.boolean(),
+  currentRole: StudioPermissionRoleSchema,
+  memberCount: z.number().int().nonnegative(),
 }).strict();
 export type StudioSpace = z.infer<typeof StudioSpaceSchema>;
 
 export const StudioItemStatusSchema = z.enum(['active', 'archived']);
 export type StudioItemStatus = z.infer<typeof StudioItemStatusSchema>;
 
-export const StudioPermissionRoleSchema = z.enum(['owner', 'editor', 'commenter', 'viewer']);
-export type StudioPermissionRole = z.infer<typeof StudioPermissionRoleSchema>;
+export const StudioSpaceMemberRoleSchema = z.enum(['editor', 'commenter', 'viewer']);
+export type StudioSpaceMemberRole = z.infer<typeof StudioSpaceMemberRoleSchema>;
+
+export const StudioSpaceMemberSchema = z.object({
+  actorId: StudioIdentifierSchema,
+  role: StudioSpaceMemberRoleSchema,
+  addedBy: StudioActorSchema,
+  addedAt: z.string().datetime(),
+}).strict();
+export type StudioSpaceMember = z.infer<typeof StudioSpaceMemberSchema>;
+
+export const StudioSpaceMemberListSchema = z.object({
+  spaceId: StudioIdentifierSchema,
+  members: z.array(StudioSpaceMemberSchema),
+}).strict();
+export type StudioSpaceMemberList = z.infer<typeof StudioSpaceMemberListSchema>;
+
+export const StudioSpaceListRequestSchema = z.object({
+  cursor: z.string().max(512).optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+}).strict();
+export type StudioSpaceListRequest = z.infer<typeof StudioSpaceListRequestSchema>;
+
+export const StudioSpacePageSchema = z.object({
+  items: z.array(StudioSpaceSchema),
+  nextCursor: z.string().nullable(),
+}).strict();
+export type StudioSpacePage = z.infer<typeof StudioSpacePageSchema>;
+
+export const StudioSpaceCreateRequestSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+}).strict();
+
+export const StudioSpaceRenameRequestSchema = z.object({
+  spaceId: StudioIdentifierSchema,
+  name: z.string().trim().min(1).max(200),
+}).strict();
+
+export const StudioSpaceMemberAddRequestSchema = z.object({
+  spaceId: StudioIdentifierSchema,
+  actorId: StudioIdentifierSchema,
+  role: StudioSpaceMemberRoleSchema,
+}).strict();
+
+export const StudioSpaceMemberRemoveRequestSchema = z.object({
+  spaceId: StudioIdentifierSchema,
+  actorId: StudioIdentifierSchema,
+}).strict();
 
 export const StudioPermissionGrantSchema = z.object({
   subject: z.discriminatedUnion('kind', [

@@ -178,11 +178,12 @@ export function createCanvasStudioSurfaceModule(
 
 export function createStudioTarget(input: {
   readonly sessionId: string;
+  readonly spaceId: string;
   readonly revisionId: string;
   readonly locator?: StudioContextTarget['locator'];
 }): StudioContextTarget {
   return StudioContextTargetSchema.parse({
-    spaceId: toSpaceId(input.sessionId),
+    spaceId: input.spaceId,
     itemId: toItemId(input.sessionId),
     contentType: CONTENT_TYPE,
     revisionId: input.revisionId,
@@ -219,13 +220,14 @@ function requireSession(
   spaceId?: string,
 ): CanvasSessionSnapshot {
   const sessionId = parseItemId(itemId);
-  if (spaceId && spaceId !== toSpaceId(sessionId)) {
-    throw new Error('Studio design item does not belong to the requested Space.');
-  }
-
   const session = sessions.list().find((candidate) => candidate.sessionId === sessionId);
   if (!session) {
     throw new Error(`Canvas design session "${sessionId}" was not found.`);
+  }
+
+  const persistedSpaceId = session.metadata?.studioSpaceId;
+  if (typeof persistedSpaceId !== 'string' || (spaceId && persistedSpaceId !== spaceId)) {
+    throw new Error('Studio design item does not belong to the requested Space.');
   }
 
   return session;
@@ -459,8 +461,4 @@ function parseItemId(itemId: string): string {
 
 function toItemId(sessionId: string): string {
   return `design:${sessionId}`;
-}
-
-function toSpaceId(sessionId: string): string {
-  return `space:${sessionId}`;
 }

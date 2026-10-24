@@ -6,13 +6,23 @@ import {
   StudioProposalDecisionSchema,
   StudioProposalOperationSchema,
   StudioShareRequestSchema,
+  StudioSpaceCreateRequestSchema,
+  StudioSpaceMemberAddRequestSchema,
+  StudioSpaceMemberRemoveRequestSchema,
+  StudioSpaceRenameRequestSchema,
+  StudioSpaceListRequestSchema,
+  type StudioPermissionRole,
   type StudioActor,
   type StudioContextTarget,
 } from '../../domain/studio/contracts/StudioContracts.js';
 import { StudioProposalWorkflowService } from '../../domain/studio/application/StudioProposalWorkflowService.js';
 import type { StudioProposalRepository } from '../../domain/studio/application/StudioProposalRepository.js';
+import { StudioSpaceService } from '../../domain/studio/application/StudioSpaceService.js';
+import type { StudioSpaceRepository } from '../../domain/studio/application/StudioSpaceRepository.js';
 import { StudioSurfaceRegistry } from '../../domain/studio/application/StudioSurfaceRegistry.js';
 import { SqliteStudioProposalRepository } from '../../infrastructure/studio/SqliteStudioProposalRepository.js';
+import { SqliteStudioSpaceRepository } from '../../infrastructure/studio/SqliteStudioSpaceRepository.js';
+import type { CanvasAttemptSnapshot, CanvasSessionSnapshot } from '../../contracts/runtime/ExecutionEngineContract.js';
 import { CanvasSessionService } from '../CanvasSessionService.js';
 import { getDefaultCanvasShareLinkService, type CanvasShareLinkService } from '../design/CanvasShareLinkService.js';
 import { getRuntimeEngineApiState } from '../RuntimeEngineApiStateService.js';
@@ -27,6 +37,7 @@ const DESIGN_ITEM_PREFIX = 'design:';
 export interface CanvasStudioRuntimeDependencies {
   readonly sessions: Pick<CanvasSessionService, 'list' | 'create' | 'addAttempt' | 'mergeSessionMetadata'>;
   readonly proposals?: StudioProposalRepository;
+  readonly spaces?: StudioSpaceRepository;
   readonly links?: Pick<CanvasShareLinkService, 'createShareLink' | 'getShareLink' | 'revokeShareLink'>;
 }
 
@@ -45,18 +56,24 @@ export class CanvasStudioRuntimeService {
   private readonly proposalWorkflow: StudioProposalWorkflowService;
   private readonly shareService: CanvasStudioShareService;
   private readonly proposals: StudioProposalRepository;
+  private readonly spaces: StudioSpaceService;
+  private legacySpacesReady: Promise<void> | null = null;
   private readonly agentProposalGrants = new Map<string, { actor: StudioActor; target: StudioContextTarget; expiresAt: number }>();
 
   private readonly sessions: CanvasStudioRuntimeDependencies['sessions'];
 
   public constructor(dependencies: CanvasStudioRuntimeDependencies) {
     this.sessions = dependencies.sessions;
-    migrateLegacyStudioMetadata(this.sessions);
+    const spaceRepository = dependencies.spaces ?? new SqliteStudioSpaceRepository();
+    this.spaces = new StudioSpaceService(spaceRepository);
     const surface = createCanvasStudioSurfaceModule({ sessions: this.sessions });
     this.registry.register(surface);
 
-    const authorize = async (actor: StudioActor, target: StudioContextTarget): Promise<void> => {
-      assertOwnedSession(this.sessions, actor, target.itemId);
+    const authorize = async (actor: StudioActor, target: StudioContextTarget, role: StudioPermissionRole): Promise<void> => {
+      await this.ensureLegacySpaces();
+      const session = findSession(this.sessions, target.itemId);
+      if (session.metadata?.studioSpaceId !== target.spaceId) throw new Error('Studio target does not belong to the selected Space.');
+      await this.spaces.requireRole(target.spaceId, actor.actorId, role);
     };
     this.proposals = dependencies.proposals ?? new SqliteStudioProposalRepository();
     this.proposalWorkflow = new StudioProposalWorkflowService({
@@ -73,15 +90,17 @@ export class CanvasStudioRuntimeService {
 
   public async list(userId: string | null): Promise<readonly CanvasStudioListItem[]> {
     const actor = requireUserActor(userId);
+    await this.ensureLegacySpaces();
+    const allowedSpaceIds = await this.getAllAccessibleSpaceIds(actor.actorId);
     return this.sessions.list()
-      .filter((session) => session.metadata?.[OWNER_METADATA_KEY] === actor.actorId)
+      .filter((session) => typeof session.metadata?.studioSpaceId === 'string' && allowedSpaceIds.has(session.metadata.studioSpaceId))
       .map((session) => {
         const revisionId = getStudioActiveAttempt(session)?.id;
         if (!revisionId) return null;
         const attempt = session.attempts.find((candidate) => candidate.id === revisionId);
         if (!attempt) return null;
         return {
-          spaceId: `space:${session.sessionId}`,
+          spaceId: String(session.metadata?.studioSpaceId),
           itemId: `${DESIGN_ITEM_PREFIX}${session.sessionId}`,
           contentType: 'artifact.design' as const,
           title: attempt.summary || 'Untitled design',
@@ -93,15 +112,20 @@ export class CanvasStudioRuntimeService {
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   }
 
-  public async create(userId: string | null, title: string): Promise<CanvasStudioListItem> {
+  public async create(userId: string | null, title: string, requestedSpaceId?: string): Promise<CanvasStudioListItem> {
     const actor = requireUserActor(userId);
+    await this.ensureLegacySpaces();
+    const space = requestedSpaceId
+      ? await this.spaces.requireAccessible(requestedSpaceId, actor.actorId)
+      : await this.spaces.ensureDefault(actor);
+    await this.spaces.requireRole(space.id, actor.actorId, 'editor');
     const normalizedTitle = title.trim();
     if (!normalizedTitle || normalizedTitle.length > 300) {
       throw new Error('Studio design title must contain between 1 and 300 characters.');
     }
     const session = await this.sessions.create({
       summary: normalizedTitle,
-      sessionMetadata: { [OWNER_METADATA_KEY]: actor.actorId },
+      sessionMetadata: { [OWNER_METADATA_KEY]: actor.actorId, studioSpaceId: space.id },
     });
     const tree = ArtifactTreeSchema.parse({
       artifactId: `studio-artifact:${randomUUID()}`,
@@ -156,9 +180,14 @@ export class CanvasStudioRuntimeService {
 
   public async open(userId: string | null, input: { itemId: string; spaceId?: string; revisionId?: string }) {
     const actor = requireUserActor(userId);
-    const session = this.requireOwnedSession(actor, input.itemId);
+    await this.ensureLegacySpaces();
+    const session = findSession(this.sessions, input.itemId);
+    const persistedSpaceId = session.metadata?.studioSpaceId;
+    if (typeof persistedSpaceId !== 'string') throw new Error('Studio item has not been assigned to a Space.');
+    await this.spaces.requireRole(persistedSpaceId, actor.actorId, 'viewer');
     const target = createStudioTarget({
       sessionId: session.sessionId,
+      spaceId: persistedSpaceId,
       revisionId: input.revisionId ?? getStudioActiveAttempt(session)?.id ?? '',
     });
     if (input.spaceId && input.spaceId !== target.spaceId) {
@@ -213,9 +242,13 @@ export class CanvasStudioRuntimeService {
 
   public async listProposals(userId: string | null, itemId: string) {
     const actor = requireUserActor(userId);
-    const session = this.requireOwnedSession(actor, itemId);
+    await this.ensureLegacySpaces();
+    const session = findSession(this.sessions, itemId);
+    const spaceId = session.metadata?.studioSpaceId;
+    if (typeof spaceId !== 'string') throw new Error('Studio item has not been assigned to a Space.');
+    await this.spaces.requireRole(spaceId, actor.actorId, 'viewer');
     const proposals = await this.proposals.listForItem(`${DESIGN_ITEM_PREFIX}${session.sessionId}`);
-    return proposals.filter((proposal) => proposal.target.spaceId === `space:${session.sessionId}`);
+    return proposals.filter((proposal) => proposal.target.spaceId === spaceId);
   }
 
   public async createProposal(userId: string | null, input: { target: unknown; summary: string; operations: unknown[] }) {
@@ -254,12 +287,81 @@ export class CanvasStudioRuntimeService {
     return this.shareService.revoke(shareId, requireUserActor(userId));
   }
 
-  private async authorize(actor: StudioActor, target: StudioContextTarget): Promise<void> {
-    assertOwnedSession(this.sessions, actor, target.itemId);
+  public async listSpaces(userId: string | null, rawQuery: unknown = {}) {
+    const actor = requireUserActor(userId);
+    await this.ensureLegacySpaces();
+    await this.spaces.ensureDefault(actor);
+    const query = StudioSpaceListRequestSchema.parse(rawQuery);
+    return this.spaces.list(actor.actorId, query.cursor ?? null, query.limit ?? 50);
   }
 
-  private requireOwnedSession(actor: StudioActor, itemId: string) {
-    return assertOwnedSession(this.sessions, actor, itemId);
+  public async createSpace(userId: string | null, rawInput: unknown) {
+    const actor = requireUserActor(userId);
+    const input = StudioSpaceCreateRequestSchema.parse(rawInput);
+    return this.spaces.create(actor, input.name);
+  }
+
+  public async renameSpace(userId: string | null, rawInput: unknown) {
+    const actor = requireUserActor(userId);
+    const input = StudioSpaceRenameRequestSchema.parse(rawInput);
+    return this.spaces.rename(actor, input.spaceId, input.name);
+  }
+
+  public async listSpaceMembers(userId: string | null, spaceId: string) {
+    const actor = requireUserActor(userId);
+    const members = await this.spaces.listMembers(actor, spaceId);
+    return { spaceId, members };
+  }
+
+  public async addSpaceMember(userId: string | null, rawInput: unknown) {
+    const actor = requireUserActor(userId);
+    const input = StudioSpaceMemberAddRequestSchema.parse(rawInput);
+    await this.spaces.addMember(actor, input.spaceId, input.actorId, input.role);
+    return { ok: true };
+  }
+
+  public async removeSpaceMember(userId: string | null, rawInput: unknown) {
+    const actor = requireUserActor(userId);
+    const input = StudioSpaceMemberRemoveRequestSchema.parse(rawInput);
+    return { ok: await this.spaces.removeMember(actor, input.spaceId, input.actorId) };
+  }
+
+  private async authorize(actor: StudioActor, target: StudioContextTarget, role: StudioPermissionRole = 'viewer'): Promise<void> {
+    await this.ensureLegacySpaces();
+    const session = findSession(this.sessions, target.itemId);
+    if (session.metadata?.studioSpaceId !== target.spaceId) throw new Error('Studio target does not belong to the selected Space.');
+    await this.spaces.requireRole(target.spaceId, actor.actorId, role);
+  }
+
+  private ensureLegacySpaces(): Promise<void> {
+    if (!this.legacySpacesReady) {
+      this.legacySpacesReady = (async () => {
+        for (const session of this.sessions.list()) {
+          const ownerActorId = findLegacyOwnerActorId(session) ?? session.metadata?.[OWNER_METADATA_KEY];
+          if (typeof ownerActorId !== 'string' || !ownerActorId.trim()) continue;
+          const owner = StudioActorSchema.parse({ kind: 'user', actorId: ownerActorId });
+          const defaultSpace = await this.spaces.ensureDefault(owner);
+          const metadata: Record<string, unknown> = {};
+          if (!session.metadata?.[OWNER_METADATA_KEY]) metadata[OWNER_METADATA_KEY] = owner.actorId;
+          if (!session.metadata?.studioSpaceId) metadata.studioSpaceId = defaultSpace.id;
+          const activeAttempt = getStudioActiveAttempt(session);
+          if (activeAttempt && session.metadata?.studioActiveAttemptId !== activeAttempt.id) metadata.studioActiveAttemptId = activeAttempt.id;
+          if (Object.keys(metadata).length) this.sessions.mergeSessionMetadata(session.sessionId, metadata);
+        }
+      })().catch((error: unknown) => { this.legacySpacesReady = null; throw error; });
+    }
+    return this.legacySpacesReady;
+  }
+
+  private async getAllAccessibleSpaceIds(actorId: string): Promise<Set<string>> {
+    const ids = new Set<string>();
+    let cursor: string | null = null;
+    do {
+      const page = await this.spaces.list(actorId, cursor, 100);
+      page.items.forEach((space) => ids.add(space.id));
+      cursor = page.nextCursor;
+    } while (cursor);
+    return ids;
   }
 
   private pruneAgentProposalGrants(): void {
@@ -300,26 +402,11 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function assertOwnedSession(sessions: Pick<CanvasSessionService, 'list'>, actor: StudioActor, itemId: string) {
+function findSession(sessions: Pick<CanvasSessionService, 'list'>, itemId: string) {
   const sessionId = parseSessionId(itemId);
   const session = sessions.list().find((candidate) => candidate.sessionId === sessionId);
-  if (!session || session.metadata?.[OWNER_METADATA_KEY] !== actor.actorId) {
-    throw new Error('Studio item was not found or is not accessible to this user.');
-  }
+  if (!session) throw new Error('Studio item was not found or is not accessible to this user.');
   return session;
-}
-
-function migrateLegacyStudioMetadata(sessions: CanvasStudioRuntimeDependencies['sessions']): void {
-  for (const session of sessions.list()) {
-    const ownerActorId = findLegacyOwnerActorId(session);
-    const studioAttempt = getStudioActiveAttempt(session);
-    const metadata: Record<string, unknown> = {};
-    if (!session.metadata?.[OWNER_METADATA_KEY] && ownerActorId) metadata[OWNER_METADATA_KEY] = ownerActorId;
-    if (studioAttempt && session.metadata?.studioActiveAttemptId !== studioAttempt.id) {
-      metadata.studioActiveAttemptId = studioAttempt.id;
-    }
-    if (Object.keys(metadata).length > 0) sessions.mergeSessionMetadata(session.sessionId, metadata);
-  }
 }
 
 function findLegacyOwnerActorId(session: CanvasSessionSnapshot): string | null {

@@ -218,7 +218,31 @@ export async function handleGatewayControlSocketMessage(input: {
           break;
         case 'studio.create':
           if (!input.deps.studioCreate) throw new Error('Studio is unavailable on this gateway.');
-          payload = await input.deps.studioCreate(userId, String(params.title || ''));
+          payload = await input.deps.studioCreate(userId, String(params.title || ''), typeof params.spaceId === 'string' ? params.spaceId : undefined);
+          break;
+        case 'studio.space.list':
+          if (!input.deps.studioSpaceList) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioSpaceList(userId, params);
+          break;
+        case 'studio.space.create':
+          if (!input.deps.studioSpaceCreate) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioSpaceCreate(userId, params);
+          break;
+        case 'studio.space.rename':
+          if (!input.deps.studioSpaceRename) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioSpaceRename(userId, params);
+          break;
+        case 'studio.space.members.list':
+          if (!input.deps.studioSpaceMembersList) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioSpaceMembersList(userId, String(params.spaceId || ''));
+          break;
+        case 'studio.space.member.add':
+          if (!input.deps.studioSpaceMemberAdd) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioSpaceMemberAdd(userId, params);
+          break;
+        case 'studio.space.member.remove':
+          if (!input.deps.studioSpaceMemberRemove) throw new Error('Studio is unavailable on this gateway.');
+          payload = await input.deps.studioSpaceMemberRemove(userId, params);
           break;
         case 'studio.open':
           if (!input.deps.studioOpen) throw new Error('Studio is unavailable on this gateway.');

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ArtifactRecord } from '@/store/artifacts'
 import type { SessionInfo } from '@/types/zavorth'
 
-import { groupSessionsByWorkspace, matchesStudioSearch, pathsMatch, resolveStoredStudioSessionId } from './studioHomeModel'
+import { filterDesignsBySpace, groupSessionsByWorkspace, matchesStudioSearch, pathsMatch, resolveStoredStudioSessionId, selectStudioSpaceId } from './studioHomeModel'
 
 function session(overrides: Partial<SessionInfo> & Pick<SessionInfo, 'id'>): SessionInfo {
   return {
@@ -79,5 +79,29 @@ describe('Studio home model', () => {
     expect(pathsMatch('/tmp/project', null)).toBe(false)
     expect(pathsMatch('/tmp/project', '/tmp/project-copy')).toBe(false)
     expect(pathsMatch('/tmp/Project', '/tmp/project')).toBe(false)
+  })
+
+  it('keeps the selected Space and falls back to the personal Space when the selection disappears', () => {
+    const spaces = [
+      { id: 'space:team', isDefault: false },
+      { id: 'space:personal', isDefault: true }
+    ]
+
+    expect(selectStudioSpaceId(spaces, 'space:team')).toBe('space:team')
+    expect(selectStudioSpaceId(spaces, 'space:removed')).toBe('space:personal')
+    expect(selectStudioSpaceId(spaces, null)).toBe('space:personal')
+    expect(selectStudioSpaceId([{ id: 'space:only', isDefault: false }], null)).toBe('space:only')
+    expect(selectStudioSpaceId([], null)).toBeNull()
+  })
+
+  it('shows only the designs that belong to the selected Space', () => {
+    const designs = [
+      { itemId: 'design:a', spaceId: 'space:personal' },
+      { itemId: 'design:b', spaceId: 'space:team' }
+    ]
+
+    expect(filterDesignsBySpace(designs, 'space:team')).toEqual([{ itemId: 'design:b', spaceId: 'space:team' }])
+    expect(filterDesignsBySpace(designs, 'space:personal')).toHaveLength(1)
+    expect(filterDesignsBySpace(designs, null)).toEqual([])
   })
 })

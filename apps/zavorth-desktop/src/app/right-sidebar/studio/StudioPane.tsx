@@ -17,7 +17,7 @@ import {
 } from './studioAccessibilityAudit'
 import { $artifactRegistry, getArtifact, openArtifact, type ArtifactRecord } from '@/store/artifacts'
 import { $activeSessionId, $currentCwd, $selectedStoredSessionId, $sessions } from '@/store/session'
-import { groupSessionsByWorkspace, matchesStudioSearch, pathsMatch, resolveStoredStudioSessionId } from './studioHomeModel'
+import { filterDesignsBySpace, groupSessionsByWorkspace, matchesStudioSearch, pathsMatch, resolveStoredStudioSessionId, selectStudioSpaceId } from './studioHomeModel'
 import {
   $studioActiveSessionId,
   $studioActiveTab,
@@ -194,6 +194,19 @@ interface StudioDesignListItem {
   updatedAt: string
 }
 
+interface StudioSpaceListItem {
+  id: string
+  name: string
+  isDefault: boolean
+  currentRole: 'owner' | 'editor' | 'commenter' | 'viewer'
+  memberCount: number
+}
+
+interface StudioSpaceMemberItem {
+  actorId: string
+  role: 'editor' | 'commenter' | 'viewer'
+}
+
 async function openDesign(
   item: StudioDesignListItem,
   requestGateway: ReturnType<typeof useGatewayRequest>['requestGateway']
@@ -207,21 +220,21 @@ async function openDesign(
   const html = content?.attempt?.files?.find(file => /(^|\/)index\.html?$/i.test(file.path))?.content
   if (typeof html !== 'string') throw new Error('Studio design has no HTML preview file.')
   const sessionId = item.itemId.startsWith('design:') ? item.itemId.slice('design:'.length) : null
-  $studioLoadedDocument.set({ itemId: item.itemId, revisionId: item.revisionId, html })
+  $studioLoadedDocument.set({ itemId: item.itemId, spaceId: item.spaceId, revisionId: item.revisionId, html })
   $studioActiveSessionId.set(sessionId)
 }
 
 async function persistDirectEdit(input: {
   itemId: string
+  spaceId: string
   revisionId: string
   nodeId: string
   previousText: string
   newText: string
   requestGateway: ReturnType<typeof useGatewayRequest>['requestGateway']
 }): Promise<string> {
-  const sessionId = input.itemId.slice('design:'.length)
   const target = {
-    spaceId: `space:${sessionId}`,
+    spaceId: input.spaceId,
     itemId: input.itemId,
     contentType: 'artifact.design',
     revisionId: input.revisionId,
@@ -312,6 +325,13 @@ function StudioHome({ onOpenCanvas, surfaceRegistry }: StudioHomeProps) {
   const [selectedSpaceId, setSelectedSpaceId] = useState<string | null | undefined>(undefined)
   const [openError, setOpenError] = useState<string | null>(null)
   const [designs, setDesigns] = useState<StudioDesignListItem[]>([])
+  const [studioSpaces, setStudioSpaces] = useState<StudioSpaceListItem[]>([])
+  const [selectedStudioSpaceId, setSelectedStudioSpaceId] = useState<string | null>(null)
+  const [newSpaceName, setNewSpaceName] = useState('')
+  const [spaceRenameName, setSpaceRenameName] = useState('')
+  const [memberActorId, setMemberActorId] = useState('')
+  const [memberRole, setMemberRole] = useState<StudioSpaceMemberItem['role']>('viewer')
+  const [spaceMembers, setSpaceMembers] = useState<StudioSpaceMemberItem[]>([])
   const [isLoadingDesigns, setIsLoadingDesigns] = useState(false)
 
   const refreshDesigns = useCallback(async () => {
@@ -328,18 +348,118 @@ function StudioHome({ onOpenCanvas, surfaceRegistry }: StudioHomeProps) {
 
   useEffect(() => { void refreshDesigns() }, [refreshDesigns])
 
+  const refreshSpaces = useCallback(async () => {
+    try {
+      const result = await requestGateway<{ items: StudioSpaceListItem[] }>('studio.space.list', { limit: 100 })
+      const next = Array.isArray(result?.items) ? result.items : []
+      setStudioSpaces(next)
+      setSelectedStudioSpaceId(current => selectStudioSpaceId(next, current))
+    } catch {
+      setOpenError(t.studio.spaceActionFailed)
+    }
+  }, [requestGateway, t.studio.spaceActionFailed])
+
+  useEffect(() => { void refreshSpaces() }, [refreshSpaces])
+
+  useEffect(() => {
+    const selected = studioSpaces.find(space => space.id === selectedStudioSpaceId)
+    setSpaceRenameName(selected?.name ?? '')
+  }, [selectedStudioSpaceId, studioSpaces])
+
+  const spaceRoleLabel = useCallback((role: StudioSpaceListItem['currentRole'] | StudioSpaceMemberItem['role']) => {
+    if (role === 'owner') return t.studio.spaceRoleOwner
+    if (role === 'editor') return t.studio.spaceRoleEditor
+    if (role === 'commenter') return t.studio.spaceRoleCommenter
+    return t.studio.spaceRoleViewer
+  }, [t])
+
+  const refreshMembers = useCallback(async (spaceId: string) => {
+    try {
+      const result = await requestGateway<{ members: StudioSpaceMemberItem[] }>('studio.space.members.list', { spaceId })
+      setSpaceMembers(result.members)
+    } catch {
+      setSpaceMembers([])
+    }
+  }, [requestGateway])
+
+  useEffect(() => {
+    const selected = studioSpaces.find(space => space.id === selectedStudioSpaceId)
+    if (selected?.currentRole === 'owner' && selectedStudioSpaceId) void refreshMembers(selectedStudioSpaceId)
+    else setSpaceMembers([])
+  }, [refreshMembers, selectedStudioSpaceId, studioSpaces])
+
   const createDesign = useCallback(async () => {
     try {
-      const item = await requestGateway<StudioDesignListItem>('studio.create', { title: t.studio.designTitle })
+      const item = await requestGateway<StudioDesignListItem>('studio.create', {
+        title: t.studio.designTitle,
+        ...(selectedStudioSpaceId ? { spaceId: selectedStudioSpaceId } : {})
+      })
       setDesigns(current => [item, ...current.filter(existing => existing.itemId !== item.itemId)])
       await openDesign(item, requestGateway)
       $studioView.set('canvas')
     } catch {
       setOpenError(t.studio.createFailed)
     }
-  }, [requestGateway, t.studio.createFailed, t.studio.designTitle])
+  }, [requestGateway, selectedStudioSpaceId, t.studio.createFailed, t.studio.designTitle])
+
+  const createSpace = useCallback(async () => {
+    const name = newSpaceName.trim()
+    if (!name) return
+    try {
+      const space = await requestGateway<StudioSpaceListItem>('studio.space.create', { name })
+      setStudioSpaces(current => [space, ...current.filter(item => item.id !== space.id)])
+      setSelectedStudioSpaceId(space.id)
+      setNewSpaceName('')
+    } catch {
+      setOpenError(t.studio.spaceActionFailed)
+    }
+  }, [newSpaceName, requestGateway, t.studio.spaceActionFailed])
+
+  const renameSpace = useCallback(async () => {
+    if (!selectedStudioSpaceId) return
+    const name = spaceRenameName.trim()
+    if (!name) return
+    try {
+      const space = await requestGateway<StudioSpaceListItem>('studio.space.rename', { spaceId: selectedStudioSpaceId, name })
+      setStudioSpaces(current => current.map(item => item.id === space.id ? space : item))
+      setOpenError(null)
+    } catch {
+      setOpenError(t.studio.spaceActionFailed)
+    }
+  }, [requestGateway, selectedStudioSpaceId, spaceRenameName, t.studio.spaceActionFailed])
+
+  const addSpaceMember = useCallback(async () => {
+    if (!selectedStudioSpaceId || !memberActorId.trim()) return
+    try {
+      await requestGateway('studio.space.member.add', { spaceId: selectedStudioSpaceId, actorId: memberActorId.trim(), role: memberRole })
+      setMemberActorId('')
+      await refreshMembers(selectedStudioSpaceId)
+      await refreshSpaces()
+    } catch {
+      setOpenError(t.studio.spaceActionFailed)
+    }
+  }, [memberActorId, memberRole, refreshMembers, refreshSpaces, requestGateway, selectedStudioSpaceId, t.studio.spaceActionFailed])
+
+  const removeSpaceMember = useCallback(async (actorId: string) => {
+    if (!selectedStudioSpaceId) return
+    try {
+      await requestGateway('studio.space.member.remove', { spaceId: selectedStudioSpaceId, actorId })
+      await refreshMembers(selectedStudioSpaceId)
+      await refreshSpaces()
+    } catch {
+      setOpenError(t.studio.spaceActionFailed)
+    }
+  }, [refreshMembers, refreshSpaces, requestGateway, selectedStudioSpaceId, t.studio.spaceActionFailed])
 
   const spaces = useMemo(() => groupSessionsByWorkspace(sessions), [sessions])
+  const visibleDesigns = useMemo(
+    () => filterDesignsBySpace(designs, selectedStudioSpaceId),
+    [designs, selectedStudioSpaceId]
+  )
+  const selectedStudioSpace = useMemo(
+    () => studioSpaces.find(space => space.id === selectedStudioSpaceId) ?? null,
+    [selectedStudioSpaceId, studioSpaces]
+  )
   const activeSessionSpace = spaces.find(space => space.sessionIds.includes(sessionId ?? ''))
   const currentWorkspaceSpace = spaces.find(space => pathsMatch(space.id, currentCwd))
   const automaticSpaceId = activeSessionSpace?.id ?? currentWorkspaceSpace?.id ?? null
@@ -405,6 +525,35 @@ function StudioHome({ onOpenCanvas, surfaceRegistry }: StudioHomeProps) {
       </header>
 
       <div className="shrink-0 px-3 py-2">
+        <div className="mb-2 flex gap-1">
+          <select aria-label={t.studio.spaces} className="min-w-0 flex-1 rounded border border-(--ui-border-subtle) bg-(--ui-bg-surface) px-2 py-1 text-xs" onChange={event => setSelectedStudioSpaceId(event.target.value || null)} value={selectedStudioSpaceId ?? ''}>
+            {studioSpaces.map(space => <option key={space.id} value={space.id}>{space.name} · {spaceRoleLabel(space.currentRole)}</option>)}
+          </select>
+          <Button variant="ghost" size="sm" onClick={() => void refreshSpaces()}>{t.studio.spaces}</Button>
+        </div>
+        <form className="mb-2 flex gap-1" onSubmit={event => { event.preventDefault(); void createSpace() }}>
+          <input aria-label={t.studio.spaceName} className="min-w-0 flex-1 rounded border border-(--ui-border-subtle) bg-(--ui-bg-surface) px-2 py-1 text-xs" onChange={event => setNewSpaceName(event.target.value)} placeholder={t.studio.spaceName} value={newSpaceName} />
+          <Button variant="ghost" size="sm" type="submit"><Codicon name="add" />{t.studio.createSpace}</Button>
+        </form>
+        {selectedStudioSpace?.currentRole === 'owner' ? (
+          <div className="mb-2 rounded border border-(--ui-border-subtle) p-2">
+            <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-(--ui-text-tertiary)">{t.studio.shareSpace}</div>
+            <form className="mb-2 flex gap-1" onSubmit={event => { event.preventDefault(); void renameSpace() }}>
+              <input aria-label={t.studio.renameSpace} className="min-w-0 flex-1 rounded border border-(--ui-border-subtle) bg-(--ui-bg-surface) px-2 py-1 text-xs" onChange={event => setSpaceRenameName(event.target.value)} placeholder={t.studio.spaceName} value={spaceRenameName} />
+              <Button variant="ghost" size="sm" type="submit">{t.studio.renameSpace}</Button>
+            </form>
+            <form className="flex flex-wrap gap-1" onSubmit={event => { event.preventDefault(); void addSpaceMember() }}>
+              <input aria-label={t.studio.memberActorId} className="min-w-0 flex-1 rounded border border-(--ui-border-subtle) bg-(--ui-bg-surface) px-2 py-1 text-xs" onChange={event => setMemberActorId(event.target.value)} placeholder={t.studio.memberActorId} value={memberActorId} />
+              <select aria-label={t.studio.memberRole} className="rounded border border-(--ui-border-subtle) bg-(--ui-bg-surface) px-1 text-xs" onChange={event => setMemberRole(event.target.value as StudioSpaceMemberItem['role'])} value={memberRole}>
+                <option value="viewer">{t.studio.spaceRoleViewer}</option><option value="commenter">{t.studio.spaceRoleCommenter}</option><option value="editor">{t.studio.spaceRoleEditor}</option>
+              </select>
+              <Button variant="ghost" size="sm" type="submit">{t.studio.addMember}</Button>
+            </form>
+            {spaceMembers.map(member => <div className="flex items-center justify-between gap-2 pt-1 text-[10px]" key={member.actorId}><span className="truncate">{member.actorId} · {spaceRoleLabel(member.role)}</span><button className="text-(--ui-text-tertiary) hover:text-destructive" onClick={() => void removeSpaceMember(member.actorId)} type="button">{t.studio.removeMember}</button></div>)}
+          </div>
+        ) : selectedStudioSpace ? (
+          <p className="mb-2 m-0 text-[10px] text-(--ui-text-tertiary)">{t.studio.ownerOnlySpaceManagement}</p>
+        ) : null}
         <SearchField
           aria-label={t.artifacts.search}
           containerClassName="w-full"
@@ -462,11 +611,11 @@ function StudioHome({ onOpenCanvas, surfaceRegistry }: StudioHomeProps) {
         </div>
         <div className="flex items-center justify-between py-1 text-[10px] font-medium uppercase tracking-wide text-(--ui-text-tertiary)">
           <span>{t.studio.designs}</span>
-          <span>{isLoadingDesigns ? '…' : designs.length}</span>
+          <span>{isLoadingDesigns ? '…' : visibleDesigns.length}</span>
         </div>
-        {designs.length > 0 ? (
+        {visibleDesigns.length > 0 ? (
           <ul className="m-0 list-none p-0">
-            {designs.map(item => (
+            {visibleDesigns.map(item => (
               <li key={item.itemId}>
                 <button
                   className="group flex w-full min-w-0 items-center gap-2 py-2 text-left transition-colors hover:text-(--ui-text-primary)"
@@ -658,6 +807,7 @@ function StudioCanvas() {
             }
             void persistDirectEdit({
               itemId: loadedDocument.itemId,
+              spaceId: loadedDocument.spaceId,
               revisionId: loadedDocument.revisionId,
               nodeId: elementId,
               previousText,
@@ -666,7 +816,7 @@ function StudioCanvas() {
             }).then(async revisionId => {
               const item = {
                 itemId: loadedDocument.itemId,
-                spaceId: `space:${loadedDocument.itemId.slice('design:'.length)}`,
+                spaceId: loadedDocument.spaceId,
                 contentType: 'artifact.design' as const,
                 title: 'Studio design',
                 revisionId,
@@ -716,7 +866,7 @@ function StudioCanvas() {
       const result = await requestGateway<{ url: string; record: { id: string } }>('studio.share.create', {
         resource: {
           kind: 'preview',
-          spaceId: `space:${loadedDocument.itemId.slice('design:'.length)}`,
+          spaceId: loadedDocument.spaceId,
           itemId: loadedDocument.itemId,
           revisionId: loadedDocument.revisionId,
           previewId: `preview:${loadedDocument.revisionId}`
@@ -755,7 +905,7 @@ function StudioCanvas() {
     if (!loadedDocument || !activeSessionId) return
     try {
       const target = {
-        spaceId: `space:${loadedDocument.itemId.slice('design:'.length)}`,
+        spaceId: loadedDocument.spaceId,
         itemId: loadedDocument.itemId,
         contentType: 'artifact.design',
         revisionId: loadedDocument.revisionId,
@@ -818,7 +968,7 @@ function StudioCanvas() {
         if (!revisionId) throw new Error('Accepted Studio proposal did not return its applied revision.')
         await openDesign({
           itemId: loadedDocument.itemId,
-          spaceId: `space:${loadedDocument.itemId.slice('design:'.length)}`,
+          spaceId: loadedDocument.spaceId,
           contentType: 'artifact.design',
           title: proposal.summary,
           revisionId,
