@@ -320,7 +320,8 @@
     "zavorth:memory-encryption:check": "node scripts/zavorth-memory-encryption-check.mjs",
     "zavorth:memory-encryption:sqlcipher-smoke": "node scripts/zavorth-memory-encryption-sqlcipher-smoke.mjs",
     "zavorth:zavorthControl-visual-qa": "npx tsx scripts/zavorth-control-visual-qa.ts",
-    "zavorth:zavorthControl-visual-qa:check": "node scripts/zavorth-control-visual-qa-check.mjs"
+    "zavorth:zavorthControl-visual-qa:check": "node scripts/zavorth-control-visual-qa-check.mjs",
+    "guard:ui-design-system": "node scripts/guard-ui-design-system.mjs"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^0.21.1",
