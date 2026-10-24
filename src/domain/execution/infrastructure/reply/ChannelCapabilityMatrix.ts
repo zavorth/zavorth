@@ -1,131 +1,41 @@
 import type { UniversalReplyPortKind } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
-import { UNIVERSAL_AGENT_CHANNELS } from '../../../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { findSurfaceProfileForChannel } from '../../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
 
 export type ChannelReplyCapabilities = {
   kind: UniversalReplyPortKind;
+  /** Reply text cap in characters: the channel's declared limit, or the safe baseline. */
   maxTextLength: number;
-  supportsChunks: boolean;
-  supportsEdit: boolean;
-  supportsArtifacts: boolean;
-  supportsTyping: boolean;
 };
 
-const BASELINE_CAPABILITIES: Omit<ChannelReplyCapabilities, 'kind'> = {
-  maxTextLength: 4_000,
-  supportsChunks: true,
-  supportsEdit: false,
-  supportsArtifacts: true,
-  supportsTyping: false,
-};
+/** Safe default for ports whose channel has no adopted surface profile. */
+const BASELINE_MAX_TEXT_LENGTH = 4_000;
 
-// Per-channel overrides beyond the baseline. Channels not listed here inherit
-// BASELINE_CAPABILITIES, so a newly registered channel gets sane reply limits
-// without editing this matrix.
-const CHANNEL_CAPABILITY_OVERRIDES: Partial<Record<UniversalReplyPortKind, Omit<ChannelReplyCapabilities, 'kind'>>> = {
-  web: {
-    maxTextLength: 16_000,
-    supportsChunks: true,
-    supportsEdit: true,
-    supportsArtifacts: true,
-    supportsTyping: true,
-  },
-  cli: {
-    maxTextLength: 32_000,
-    supportsChunks: true,
-    supportsEdit: false,
-    supportsArtifacts: true,
-    supportsTyping: false,
-  },
-  telegram: {
-    maxTextLength: 4_096,
-    supportsChunks: true,
-    supportsEdit: true,
-    supportsArtifacts: true,
-    supportsTyping: true,
-  },
-  discord: {
-    maxTextLength: 2_000,
-    supportsChunks: true,
-    supportsEdit: true,
-    supportsArtifacts: true,
-    supportsTyping: true,
-  },
-  api: {
-    maxTextLength: 32_000,
-    supportsChunks: true,
-    supportsEdit: false,
-    supportsArtifacts: true,
-    supportsTyping: false,
-  },
-  whatsapp: {
-    maxTextLength: 4_096,
-    supportsChunks: true,
-    supportsEdit: false,
-    supportsArtifacts: true,
-    supportsTyping: true,
-  },
-  slack: {
-    maxTextLength: 4_000,
-    supportsChunks: true,
-    supportsEdit: true,
-    supportsArtifacts: true,
-    supportsTyping: true,
-  },
-  signal: {
-    maxTextLength: 2_000,
-    supportsChunks: true,
-    supportsEdit: false,
-    supportsArtifacts: true,
-    supportsTyping: false,
-  },
-  teams: {
-    maxTextLength: 4_000,
-    supportsChunks: true,
-    supportsEdit: true,
-    supportsArtifacts: true,
-    supportsTyping: true,
-  },
-  email: {
-    maxTextLength: 32_000,
-    supportsChunks: true,
-    supportsEdit: false,
-    supportsArtifacts: true,
-    supportsTyping: false,
-  },
-  unknown: {
-    maxTextLength: 4_000,
-    supportsChunks: true,
-    supportsEdit: false,
-    supportsArtifacts: false,
-    supportsTyping: false,
-  },
-};
+export type ChannelReplyCapabilitiesOverride = Partial<ChannelReplyCapabilities>;
 
-const DEFAULT_CAPABILITIES = Object.fromEntries(
-  UNIVERSAL_AGENT_CHANNELS.map((kind) => [
-    kind,
-    { kind, ...BASELINE_CAPABILITIES, ...(CHANNEL_CAPABILITY_OVERRIDES[kind] ?? {}) },
-  ]),
-) as Record<UniversalReplyPortKind, ChannelReplyCapabilities>;
-
+/**
+ * Reply-side capability lookup.
+ *
+ * There is no per-channel table here: the declared reply limit comes from the
+ * channel's adopted surface profile (registration adopts plugin declarations),
+ * and ports without an adopted profile get the safe baseline. Composition may
+ * still override a port explicitly.
+ */
 export class ChannelCapabilityMatrix {
-  private readonly capabilities: Record<UniversalReplyPortKind, ChannelReplyCapabilities>;
+  private readonly overrides: Partial<Record<UniversalReplyPortKind, ChannelReplyCapabilitiesOverride>>;
 
-  constructor(overrides: Partial<Record<UniversalReplyPortKind, Partial<ChannelReplyCapabilities>>> = {}) {
-    this.capabilities = Object.fromEntries(
-      Object.entries(DEFAULT_CAPABILITIES).map(([kind, capabilities]) => [
-        kind,
-        {
-          ...capabilities,
-          ...(overrides[kind as UniversalReplyPortKind] || {}),
-          kind: kind as UniversalReplyPortKind,
-          maxTextLength: Math.max(1, overrides[kind as UniversalReplyPortKind]?.maxTextLength || capabilities.maxTextLength),
-        },
-      ]),
-    ) as Record<UniversalReplyPortKind, ChannelReplyCapabilities>;
+  constructor(
+    overrides: Partial<Record<UniversalReplyPortKind, ChannelReplyCapabilitiesOverride>> = {},
+  ) {
+    this.overrides = overrides;
   }
 
   public get(kind: UniversalReplyPortKind): ChannelReplyCapabilities {
-    return this.capabilities[kind] || this.capabilities.unknown;
+    const surface = findSurfaceProfileForChannel(kind);
+    const declared = surface?.limits?.maxTextLength;
+    return {
+      kind,
+      maxTextLength: declared && declared > 0 ? declared : BASELINE_MAX_TEXT_LENGTH,
+      ...(this.overrides[kind] || {}),
+    };
   }
 }

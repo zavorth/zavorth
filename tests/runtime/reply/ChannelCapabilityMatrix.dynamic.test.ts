@@ -19,8 +19,8 @@ describe('UNIVERSAL_AGENT_CHANNELS', () => {
   });
 });
 
-describe('ChannelCapabilityMatrix (dynamic derivation)', () => {
-  it('returns capabilities for every known agent channel', () => {
+describe('ChannelCapabilityMatrix (declaration-derived)', () => {
+  it('returns reply caps for every known agent channel', () => {
     const matrix = new ChannelCapabilityMatrix();
     for (const channel of UNIVERSAL_AGENT_CHANNELS) {
       const capabilities = matrix.get(channel);
@@ -29,19 +29,27 @@ describe('ChannelCapabilityMatrix (dynamic derivation)', () => {
     }
   });
 
-  it('grants baseline capabilities to channels without explicit overrides', () => {
+  it('derives the declared reply limit from the adopted surface profile', () => {
     const matrix = new ChannelCapabilityMatrix();
-    const dynamicChannel = normalizeChannelId('feishu');
-    const capabilities = matrix.get(dynamicChannel as (typeof UNIVERSAL_AGENT_CHANNELS)[number]);
-    expect(capabilities.kind).toBe('feishu');
-    expect(capabilities.supportsChunks).toBe(true);
-    expect(capabilities.supportsArtifacts).toBe(true);
+    // Declared by the plugins' own surface declarations (chat-interactive
+    // preset and explicit limits) — the matrix carries no channel data.
+    expect(matrix.get('telegram').maxTextLength).toBe(4_096);
+    expect(matrix.get('discord').maxTextLength).toBe(2_000);
+    expect(matrix.get('whatsapp').maxTextLength).toBe(3_500);
+    expect(matrix.get('signal').maxTextLength).toBe(1_800);
   });
 
-  it('keeps per-channel overrides intact (discord tightest, unknown safest)', () => {
+  it('keeps the safe baseline for ports without an adopted profile', () => {
     const matrix = new ChannelCapabilityMatrix();
+    const dynamicChannel = normalizeChannelId('feishu');
+    expect(matrix.get(dynamicChannel as (typeof UNIVERSAL_AGENT_CHANNELS)[number]).maxTextLength).toBe(4_000);
+    expect(matrix.get('unknown').maxTextLength).toBe(4_000);
+  });
+
+  it('lets composition override a port', () => {
+    const matrix = new ChannelCapabilityMatrix({ telegram: { maxTextLength: 100 } });
+    expect(matrix.get('telegram').maxTextLength).toBe(100);
+    // Other ports stay declaration-derived.
     expect(matrix.get('discord').maxTextLength).toBe(2_000);
-    expect(matrix.get('unknown').supportsArtifacts).toBe(false);
-    expect(matrix.get('telegram').supportsEdit).toBe(true);
   });
 });
