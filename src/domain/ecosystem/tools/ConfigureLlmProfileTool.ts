@@ -1,3 +1,4 @@
+import { CREDENTIAL_HONESTY_INSTRUCTION } from '../../../security/CredentialHonestyInstruction.js';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 import { EnvFileService } from '../../../services/EnvFileService.js';
@@ -40,7 +41,8 @@ interface MutableConfigProxy {
 export class ConfigureLlmProfileTool extends BaseTool {
   public readonly name = 'configure_llm_profile';
   public readonly description =
-    'Lists, changes, or onboards Zavorth default conversational provider/model persistently in .env.';
+    'Lists, changes, or onboards Zavorth default conversational provider/model persistently in .env. '
+    + CREDENTIAL_HONESTY_INSTRUCTION;
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

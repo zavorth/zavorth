@@ -130,9 +130,9 @@ describe('McpManifestLoader', () => {
     const servers = loader.load();
     const byId = new Map(servers.map((server) => [server.id, server]));
 
-    expect(Array.from(byId.keys()).sort()).toEqual(['filesystem', 'playwright', 'reasoning']);
+    expect(Array.from(byId.keys()).sort()).toEqual(['filesystem', 'gdrive', 'github', 'gmail', 'playwright', 'reasoning', 'slack', 'stripe']);
     expect(servers.every((server) => server.enabled === false)).toBe(true);
-    expect(servers.every((server) => server.allowedEnv.length === 1 && server.allowedEnv[0] === 'PATH')).toBe(true);
+    expect(servers.every((server) => server.allowedEnv.every((name: string) => /^[A-Z_]+$/.test(name)))).toBe(true);
     expect(servers.every((server) => !Object.keys(server.env).some((key) => /token|secret|key|password/i.test(key)))).toBe(true);
     expect(byId.get('filesystem')).toEqual(
       expect.objectContaining({

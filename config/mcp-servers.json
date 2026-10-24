@@ -8,11 +8,10 @@
       "@modelcontextprotocol/server-filesystem",
       "${workspaceRoot}"
     ],
-    "env": {
-      "ZAVORTH_MCP_WORKSPACE": "${workspaceRoot}"
-    },
+    "env": {},
     "allowedEnv": [
-      "PATH"
+      "PATH",
+      "ZAVORTH_MCP_WORKSPACE"
     ],
     "capability": "filesystem"
   },
@@ -55,9 +54,7 @@
       "-y",
       "@modelcontextprotocol/server-github"
     ],
-    "env": {
-      "GITHUB_PERSONAL_ACCESS_TOKEN": ""
-    },
+    "env": {},
     "allowedEnv": [
       "PATH",
       "GITHUB_PERSONAL_ACCESS_TOKEN"
@@ -73,10 +70,7 @@
       "-y",
       "@modelcontextprotocol/server-slack"
     ],
-    "env": {
-      "SLACK_BOT_TOKEN": "",
-      "SLACK_TEAM_ID": ""
-    },
+    "env": {},
     "allowedEnv": [
       "PATH",
       "SLACK_BOT_TOKEN",
@@ -95,7 +89,9 @@
     ],
     "env": {},
     "allowedEnv": [
-      "PATH"
+      "PATH",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET"
     ],
     "capability": "gdrive"
   },
@@ -109,9 +105,7 @@
       "@stripe/mcp",
       "--tools-all"
     ],
-    "env": {
-      "STRIPE_SECRET_KEY": ""
-    },
+    "env": {},
     "allowedEnv": [
       "PATH",
       "STRIPE_SECRET_KEY"
@@ -129,7 +123,9 @@
     ],
     "env": {},
     "allowedEnv": [
-      "PATH"
+      "PATH",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET"
     ],
     "capability": "gmail"
   }
