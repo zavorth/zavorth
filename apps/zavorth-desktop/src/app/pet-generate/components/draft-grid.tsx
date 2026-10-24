@@ -7,17 +7,22 @@ import { PawPrint } from '@/lib/icons'
 import { selectableCardClass } from '@/lib/selectable-card'
 import { cn } from '@/lib/utils'
 
-const VARIANT_COUNT = 4
+const CONCURRENT_DRAFT_VARIANTS = 4
 
-interface DraftGridProps {
-  drafts: { index: number; dataUri: string }[]
-  generating: boolean
-  hasDrafts: boolean
-  onCancel: () => void
-  onHatch: () => void
-  onRemix: (draft: { index: number; dataUri: string }) => void
-  onSelect: (index: number) => void
-  selected: number | null
+export interface PetDraftEntry {
+  readonly index: number
+  readonly dataUri: string
+}
+
+export interface DraftGridProps {
+  readonly drafts: readonly PetDraftEntry[]
+  readonly generating: boolean
+  readonly hasDrafts: boolean
+  readonly onCancel: () => void
+  readonly onHatch: () => void
+  readonly onRemix: (draft: PetDraftEntry) => void
+  readonly onSelect: (index: number) => void
+  readonly selected: number | null
 }
 
 export function DraftGrid({
@@ -33,40 +38,48 @@ export function DraftGrid({
   const { t } = useI18n()
   const copy = t.commandCenter.generatePet
 
-  const slots = generating
-    ? Array.from({ length: VARIANT_COUNT }, (_, i) => drafts.find(draft => draft.index === i) ?? null)
+  const draftSlots = generating
+    ? Array.from(
+        { length: CONCURRENT_DRAFT_VARIANTS },
+        (_, idx) => drafts.find(draft => draft.index === idx) ?? null
+      )
     : drafts
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
-        <span className={cn(generating && 'shimmer shimmer-color-primary opacity-40', !generating && 'invisible')}>
+        <span
+          className={cn(
+            generating && 'shimmer shimmer-color-primary opacity-40',
+            !generating && 'invisible'
+          )}
+        >
           {copy.generating}
         </span>
         <span className="tabular-nums">
-          {Math.min(drafts.length, VARIANT_COUNT)}/{VARIANT_COUNT}
+          {Math.min(drafts.length, CONCURRENT_DRAFT_VARIANTS)}/{CONCURRENT_DRAFT_VARIANTS}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {slots.map((draft, i) => {
-          // A streamed draft is selectable immediately — even mid-generation —
-          // so the user can commit to one without waiting for the rest.
-          const isSelected = draft != null && selected === draft.index
+        {draftSlots.map((draft, idx) => {
+          const isSlotSelected = draft != null && selected === draft.index
 
           return (
-            <div className="group relative aspect-[192/208]" key={draft ? `draft-${draft.index}` : `slot-${i}`}>
+            <div
+              className="group relative aspect-[192/208]"
+              key={draft ? `draft-${draft.index}` : `incubating-${idx}`}
+            >
               <button
                 className={cn(
                   'absolute inset-0 flex items-center justify-center overflow-hidden',
-                  selectableCardClass({ active: isSelected, prominent: true })
+                  selectableCardClass({ active: isSlotSelected, prominent: true })
                 )}
                 disabled={draft == null}
                 onClick={() => draft != null && onSelect(draft.index)}
                 type="button"
               >
                 {draft != null ? (
-                  // Hatches into place as each draft streams back.
                   <img
                     alt=""
                     className="pet-reveal size-full object-contain p-1.5"
@@ -74,15 +87,13 @@ export function DraftGrid({
                     src={draft.dataUri}
                   />
                 ) : (
-                  // Incubating: a creme egg bouncing on its contact shadow.
                   <div className="relative z-10 flex flex-col items-center">
-                    <PixelEggSprite index={i} mode="bounce" size={48} />
+                    <PixelEggSprite index={idx} mode="bounce" size={48} />
                     <span className="pet-egg-shadow pet-egg-shadow--sm" style={{ marginTop: '-0.3rem' }} />
                   </div>
                 )}
               </button>
 
-              {/* Remix: branch a new round off this look. Revealed on hover/focus. */}
               {draft != null && !generating && (
                 <Tip label={copy.remix}>
                   <Button
@@ -109,8 +120,6 @@ export function DraftGrid({
         })}
       </div>
 
-      {/* Same abort/go-back text link in both states (sits right under the grid);
-          once drafts land, the full-width Hatch drops in below it. */}
       <Button className="self-center" onClick={onCancel} size="xs" variant="text">
         {t.common.cancel}
       </Button>

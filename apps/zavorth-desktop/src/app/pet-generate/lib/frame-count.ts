@@ -1,8 +1,6 @@
-import { type PetInfo } from '@/store/pet'
+import type { PetInfo } from '@/store/pet'
 
-// Sprite row → the PetInfo frame-count key it resolves to (directional walks and
-// aliases collapse onto their base state).
-const ROW_TO_FRAME_KEY: Record<string, string> = {
+const ANIMATION_ROW_ALIAS_MAP: Readonly<Record<string, string>> = {
   idle: 'idle',
   wave: 'wave',
   waving: 'wave',
@@ -17,16 +15,19 @@ const ROW_TO_FRAME_KEY: Record<string, string> = {
   waiting: 'waiting'
 }
 
-// Real frame count for a row, preferring the concrete per-row count, then the
-// per-state count, then the mapped base state, then the sheet-wide default.
-export function frameCountForRow(pet: PetInfo, row: string): number {
-  const mapped = ROW_TO_FRAME_KEY[row]
+/**
+ * Resolves the accurate animation frame count for a specified pet sprite row,
+ * evaluating per-row overrides, state-level configurations, semantic aliases,
+ * or global fallback counts.
+ */
+export function frameCountForRow(petMetadata: PetInfo, animationRow: string): number {
+  const normalizedAlias = ANIMATION_ROW_ALIAS_MAP[animationRow]
 
   return (
-    pet.framesByRow?.[row] ??
-    pet.framesByState?.[row] ??
-    (mapped ? pet.framesByState?.[mapped] : undefined) ??
-    pet.framesPerState ??
+    petMetadata.framesByRow?.[animationRow] ??
+    petMetadata.framesByState?.[animationRow] ??
+    (normalizedAlias ? petMetadata.framesByState?.[normalizedAlias] : undefined) ??
+    petMetadata.framesPerState ??
     0
   )
 }

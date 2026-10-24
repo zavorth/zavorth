@@ -10,14 +10,14 @@ import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { Loader2, PawPrint, RefreshCw } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
-import { type PetInfo } from '@/store/pet'
+import type { PetInfo } from '@/store/pet'
 
 import { frameCountForRow } from '../lib/frame-count'
 
-const PREVIEW_SCALE = 0.7
-const PREVIEW_STATE_MS = 1400
+const PREVIEW_SPRITE_SCALE = 0.7
+const PREVIEW_CYCLE_INTERVAL_MS = 1400
 
-const PREVIEW_ROWS = [
+const CANDIDATE_PREVIEW_ROWS: readonly string[] = [
   'idle',
   'waving',
   'running-right',
@@ -29,90 +29,80 @@ const PREVIEW_ROWS = [
   'waiting'
 ]
 
-interface HatchPreviewProps {
-  pet: PetInfo
-  adopting: boolean
-  error: string | null
-  onAdopt: (name: string) => void
-  onDiscard: () => void
+export interface HatchPreviewProps {
+  readonly pet: PetInfo
+  readonly adopting: boolean
+  readonly error: string | null
+  readonly onAdopt: (name: string) => void
+  readonly onDiscard: () => void
 }
 
 export function HatchPreview({ pet, adopting, error, onAdopt, onDiscard }: HatchPreviewProps) {
   const { t } = useI18n()
   const copy = t.commandCenter.generatePet
-  // Empty so the "Name your pet" placeholder shows; blank adopt keeps the
-  // provisional name from the prompt.
-  const [name, setName] = useState('')
-  // Play the egg's crack/hatch frames once before swapping in the live pet.
-  const [revealed, setRevealed] = useState(false)
-  // Right after the egg cracks the pet plays its "yay" jump a couple times, then
-  // hands off to the normal state-cycling preview.
-  const [celebrating, setCelebrating] = useState(false)
-  const [stateIndex, setStateIndex] = useState(0)
+  const [petCustomName, setPetCustomName] = useState('')
+  const [isHatchRevealed, setIsHatchRevealed] = useState(false)
+  const [isCelebratingArrival, setIsCelebratingArrival] = useState(false)
+  const [currentCycleIndex, setCurrentCycleIndex] = useState(0)
 
-  const previewRows = (pet.stateRows?.length ? pet.stateRows : PREVIEW_ROWS).filter(
+  const availableRows = (pet.stateRows?.length ? pet.stateRows : CANDIDATE_PREVIEW_ROWS).filter(
     row => frameCountForRow(pet, row) > 0
   )
 
-  const rows = previewRows.length > 0 ? previewRows : ['idle']
-  const activeRow = rows[stateIndex % rows.length] ?? 'idle'
-  const canJump = frameCountForRow(pet, 'jumping') > 0
-  const rowOverride = celebrating && canJump ? 'jumping' : activeRow
+  const effectiveRows = availableRows.length > 0 ? availableRows : ['idle']
+  const cyclingRowName = effectiveRows[currentCycleIndex % effectiveRows.length] ?? 'idle'
+  const hasJumpAnimation = frameCountForRow(pet, 'jumping') > 0
+  const renderedAnimationRow = isCelebratingArrival && hasJumpAnimation ? 'jumping' : cyclingRowName
 
   useEffect(() => {
-    const id = setInterval(() => setStateIndex(i => (i + 1) % rows.length), PREVIEW_STATE_MS)
+    const cycleTimer = setInterval(
+      () => setCurrentCycleIndex(idx => (idx + 1) % effectiveRows.length),
+      PREVIEW_CYCLE_INTERVAL_MS
+    )
+    return () => clearInterval(cycleTimer)
+  }, [effectiveRows.length])
 
-    return () => clearInterval(id)
-  }, [rows.length])
-
-  // On reveal: celebrate (jump) ~2 loops, then drop into the cycling preview.
   useEffect(() => {
-    if (!revealed) {
+    if (!isHatchRevealed) {
       return
     }
 
-    setCelebrating(true)
+    setIsCelebratingArrival(true)
+    const celebrationTimer = setTimeout(() => {
+      setIsCelebratingArrival(false)
+      setCurrentCycleIndex(0)
+    }, 2 * (pet.loopMs ?? 1100))
 
-    const id = setTimeout(
-      () => {
-        setCelebrating(false)
-        setStateIndex(0)
-      },
-      2 * (pet.loopMs ?? 1100)
-    )
-
-    return () => clearTimeout(id)
-  }, [revealed, pet.loopMs])
+    return () => clearTimeout(celebrationTimer)
+  }, [isHatchRevealed, pet.loopMs])
 
   useEffect(() => {
-    setStateIndex(0)
-    setName('')
-    setRevealed(false)
-    setCelebrating(false)
+    setCurrentCycleIndex(0)
+    setPetCustomName('')
+    setIsHatchRevealed(false)
+    setIsCelebratingArrival(false)
   }, [pet.slug])
 
-  const previewInfo: PetInfo = { ...pet, scale: PREVIEW_SCALE }
+  const scaledPreviewMetadata: PetInfo = { ...pet, scale: PREVIEW_SPRITE_SCALE }
 
   return (
     <div className="flex flex-col items-center gap-2">
-      {/* Fills the (now narrow) dialog so the pet frame is the screen width. */}
       <div className="relative flex aspect-[192/208] w-full items-center justify-center overflow-hidden rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary)">
-        {revealed ? (
+        {isHatchRevealed ? (
           <>
             <div className="relative inline-block">
               <span aria-hidden className="pet-contact-shadow" />
               <div className="pet-reveal relative z-10">
-                <PetSprite info={previewInfo} rowOverride={rowOverride} />
+                <PetSprite info={scaledPreviewMetadata} rowOverride={renderedAnimationRow} />
               </div>
             </div>
             <PetStarShower />
           </>
         ) : (
-          // The egg cracks open, then we swap in the live pet.
           <PixelEggSprite
             mode="hatch"
             onDone={() => {
-              setRevealed(true)
+              setIsHatchRevealed(true)
               triggerHaptic('crisp')
             }}
             size={150}
@@ -123,15 +113,15 @@ export function HatchPreview({ pet, adopting, error, onAdopt, onDiscard }: Hatch
       <Input
         autoFocus
         className="w-full"
-        onChange={event => setName(event.target.value)}
+        onChange={event => setPetCustomName(event.target.value)}
         onKeyDown={event => {
           if (isSubmitEnter(event)) {
             event.preventDefault()
-            onAdopt(name)
+            onAdopt(petCustomName)
           }
         }}
         placeholder={copy.namePlaceholder}
-        value={name}
+        value={petCustomName}
       />
 
       {error && (
@@ -145,7 +135,7 @@ export function HatchPreview({ pet, adopting, error, onAdopt, onDiscard }: Hatch
           <RefreshCw />
           {copy.startOver}
         </Button>
-        <Button className="flex-1" disabled={adopting} onClick={() => onAdopt(name)}>
+        <Button className="flex-1" disabled={adopting} onClick={() => onAdopt(petCustomName)}>
           {adopting ? <Loader2 className="animate-spin" /> : <PawPrint />}
           {copy.adopt}
         </Button>
