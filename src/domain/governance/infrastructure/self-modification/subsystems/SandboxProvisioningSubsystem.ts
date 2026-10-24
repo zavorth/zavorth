@@ -12,7 +12,11 @@ import {
 } from '../../sandbox/SandboxProvisioningLedger.js';
 import { spawnCommand } from '../../../../../shared/runtime/core/CommandSpawn.js';
 import { DockerSandboxRuntime } from '../../sandbox/DockerSandboxRuntime.js';
-import { getSystemLifecycleBus } from '../../lifecycle/SystemLifecycleBus.js';
+import {
+  getSystemLifecycleBus,
+  type SystemLifecycleEventKey,
+  type SystemLifecycleEvents,
+} from '../../lifecycle/SystemLifecycleBus.js';
 import { config } from '../../../../../config/index.js';
 import { logger } from '../../../../../logger.js';
 
@@ -135,13 +139,16 @@ export class SandboxProvisioningSubsystem implements SelfConfigSubsystem {
   public validate(change: Record<string, unknown>): SelfConfigValidation {
     const errors: string[] = [];
     const operation = typeof change.operation === 'string' ? change.operation.trim() : '';
-    const language = typeof change.language === 'string' ? (change.language.trim() as SandboxLanguage) : '';
+    const parsedLanguage = typeof change.language === 'string' ? change.language.trim() : '';
+    const language = (SANDBOX_PROVISIONING_LANGUAGES as readonly string[]).includes(parsedLanguage)
+      ? (parsedLanguage as SandboxLanguage)
+      : '';
 
     if (operation !== 'provision' && operation !== 'teardown') {
       errors.push(`Invalid operation "${operation}". Allowed: provision, teardown.`);
     }
-    if (!SANDBOX_PROVISIONING_LANGUAGES.includes(language)) {
-      errors.push(`Invalid language "${language}". Allowed: ${SANDBOX_PROVISIONING_LANGUAGES.join(', ')}.`);
+    if (language === '') {
+      errors.push(`Invalid language "${parsedLanguage}". Allowed: ${SANDBOX_PROVISIONING_LANGUAGES.join(', ')}.`);
       return errors.length > 0 ? { ok: false, errors } : { ok: true };
     }
 
@@ -374,9 +381,15 @@ export function composeProvisioningPorts(overrides: Partial<SandboxProvisioningP
       let closed = false;
       let ticks = 0;
       const executionId = `sandbox-provisioning-${operation}-${Date.now()}`;
-      const publish = (event: Record<string, unknown>) => {
+      const publish = <E extends SystemLifecycleEventKey>(
+        event: { readonly kind: E } & SystemLifecycleEvents[E],
+      ): void => {
         try {
-          void getSystemLifecycleBus().publish(String(event.kind), event);
+          void getSystemLifecycleBus()
+            .publish(event.kind, event)
+            .catch(() => {
+              // never break the flow for a stream
+            });
         } catch {
           // never break the flow for a stream
         }

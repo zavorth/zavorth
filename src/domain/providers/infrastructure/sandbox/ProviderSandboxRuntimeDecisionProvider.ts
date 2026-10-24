@@ -27,6 +27,7 @@ import {
 import { DockerProviderExecutor } from './DockerProviderExecutor.js';
 import { SupervisedProcessProviderExecutor } from './SupervisedProcessProviderExecutor.js';
 import { ProviderSandboxExecutorRegistry } from './ProviderSandboxExecutorRegistry.js';
+import type { ProviderSandboxExecutor } from './ProviderSandboxExecutorPort.js';
 
 /** The action registered with the unified approval harness. */
 export const PROVIDER_SANDBOX_RUN_ACTION = 'provider.sandbox.run';

@@ -214,6 +214,28 @@ function createFallbackConfigRoot(): ConfigRoot {
     togetherModel: 'meta-llama/Llama-3-70b-chat-hf',
     ai21Model: 'jamba-1.5-large',
     inflectionModel: 'inflection-3-pi',
+    // The AIGateway face of the runtime: the fallback keeps the gateway
+    // DISABLED and points at the documented local defaults, so a process
+    // without the dynamic config module still type-checks and fails closed.
+    AIGatewayBaseUrl: 'http://127.0.0.1:21128/v1',
+    AIGatewayUpstreamBaseUrl: 'http://127.0.0.1:20128/v1',
+    AIGatewayGatewayStatusFile: path.join(root, 'data', 'runtime', 'ai-gateway-last.json'),
+    AIGatewayOverlayFile: path.join(root, 'config', 'AIGateway-overlay.json'),
+    zavorthAIGatewayGatewayEnabled: false,
+    zavorthAIGatewayGatewayHost: '127.0.0.1',
+    zavorthAIGatewayGatewayPort: 21128,
+    zavorthAIGatewayGatewayBaseUrl: 'http://127.0.0.1:21128',
+    // Credentials never live in the static fallback: empty means unconfigured.
+    deepseekApiKey: '',
+    deepgramApiKey: '',
+    geminiApiKey: '',
+    geminiApiKeys: [],
+    minimaxApiKey: '',
+    openaiApiKey: '',
+    openaiApiKeys: [],
+    openCodeApiKey: '',
+    openRouterApiKey: '',
+    puterAuthToken: '',
   };
   return {
     config: fallbackConfig,

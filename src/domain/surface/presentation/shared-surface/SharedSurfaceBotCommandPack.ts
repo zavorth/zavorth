@@ -488,8 +488,14 @@ export class SharedSurfaceBotCommandPack {
             avatar: sparkMention.spark.avatar,
             systemPrompt: sparkMention.spark.systemPrompt,
             isolationMode: sparkMention.spark.isolationMode,
-            allowedTools: sparkMention.spark.allowedTools,
-            allowedDomains: sparkMention.spark.allowedDomains,
+            // Sparks do not declare passive inspection: fail closed to false.
+            passiveInspectionEnabled: false,
+            allowedTools: sparkMention.spark.allowedTools
+              ? [...sparkMention.spark.allowedTools]
+              : null,
+            allowedDomains: sparkMention.spark.allowedDomains
+              ? [...sparkMention.spark.allowedDomains]
+              : null,
             createdAt: sparkMention.spark.createdAt,
             updatedAt: sparkMention.spark.updatedAt,
           },

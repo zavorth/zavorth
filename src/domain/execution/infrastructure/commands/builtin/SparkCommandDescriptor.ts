@@ -25,7 +25,7 @@ export class SparkCommandDescriptor implements UniversalCommandDescriptor<SparkC
   public readonly description = 'Chat-first management and invocation of autonomous Zavorth Sparks.';
   public readonly toolName = 'spark_command';
   public readonly slashAliases = ['/spark', '/sparks'] as const;
-  public readonly group = 'automation' as const;
+  public readonly group = 'general' as const;
   public readonly riskLevel = 'safe_mutation' as const;
   public readonly requiresApproval = false;
 
@@ -168,7 +168,7 @@ export class SparkCommandDescriptor implements UniversalCommandDescriptor<SparkC
           id: targetId,
           name,
           role: role || 'Autonomous Specialist',
-          soul: `# Soul of ${name}\n\nYou are ${name}, an autonomous Zavorth Spark specializing in ${role || 'problem solving'}.`,
+          systemPrompt: `# Soul of ${name}\n\nYou are ${name}, an autonomous Zavorth Spark specializing in ${role || 'problem solving'}.`,
         });
         const output = `⚡ Spark "${created.name}" created successfully (ID: ${created.id}).\nRole: ${created.role}\nSwarm Mesh: ${created.swarmEnabled ? 'Enabled' : 'Disabled'}`;
         return {
@@ -294,7 +294,7 @@ export class SparkCommandDescriptor implements UniversalCommandDescriptor<SparkC
     lines.push(`⚡ Spark Details: ${spark.name} (${spark.id})`);
     lines.push('====================================');
     lines.push(`Role: ${spark.role}`);
-    lines.push(`Description: ${spark.description || 'None'}`);
+    lines.push(`SOUL: ${spark.systemPrompt ? 'declared' : 'None'}`);
     lines.push(`Isolation: ${spark.isolationMode}`);
     lines.push(`Swarm Mesh: ${spark.swarmEnabled ? 'Active Peer' : 'Disabled'}`);
     lines.push(`Model Preference: ${spark.modelPreference || 'Inherit'}`);

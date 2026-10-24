@@ -41,6 +41,41 @@ export type SystemLifecycleEvents = {
     readonly reason?: string;
     readonly count?: number;
   };
+  'delegation.started': {
+    readonly executionId: string;
+    readonly agentId: string;
+    readonly capabilityId: string;
+    readonly at: string;
+    readonly sessionId: string | null;
+    readonly channel: string | null;
+    readonly surfaceChatId: string | null;
+    readonly isolationKind: string | null;
+    readonly transportKind: string | null;
+  };
+  'delegation.tick': {
+    readonly executionId: string;
+    readonly agentId: string;
+    readonly capabilityId: string;
+    readonly at: string;
+    readonly outputBytes: number;
+    readonly tail: string;
+  };
+  'delegation.completed': {
+    readonly executionId: string;
+    readonly agentId: string;
+    readonly capabilityId: string;
+    readonly at: string;
+    readonly summary: string;
+    readonly ticks: number;
+  };
+  'delegation.failed': {
+    readonly executionId: string;
+    readonly agentId: string;
+    readonly capabilityId: string;
+    readonly at: string;
+    readonly reason: string;
+    readonly ticks: number;
+  };
   'trust:graduated': {
     readonly entityId: string;
     readonly namespace: string;

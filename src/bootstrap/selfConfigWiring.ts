@@ -116,7 +116,7 @@ export function wireSelfConfigToolRuntime(
   toolRegistry.register(sandboxSelectTool, {
     toolName: 'sandbox_select',
     surface: 'native-tool',
-    capabilities: ['sandbox', 'selection'],
+    capabilities: ['sandbox'],
     defaultRisk: 'safe',
     requiresConfirmation: false,
     description:
