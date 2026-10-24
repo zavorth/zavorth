@@ -6,38 +6,31 @@ import { controlVariants } from '@/components/ui/control'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 
-/**
- * cmdk filter score for one option. Case-insensitive substring match, with
- * the final path segment (after the last "/") ranked above matches anywhere
- * else so "york" ranks "America/New_York" over "America/New_York/Special".
- * Exported for tests.
- */
-export function rankSearchOption(option: string, search: string): number {
-  const lower = search.toLowerCase()
-  const itemLower = option.toLowerCase()
-  const slash = itemLower.lastIndexOf('/')
+export function rankSearchOption(candidate: string, query: string): number {
+  const needle = query.toLowerCase()
+  const haystack = candidate.toLowerCase()
+  const delimiterIndex = haystack.lastIndexOf('/')
 
-  if (slash !== -1 && itemLower.slice(slash + 1).includes(lower)) {
+  if (delimiterIndex !== -1 && haystack.slice(delimiterIndex + 1).includes(needle)) {
     return 2
   }
 
-  if (itemLower.includes(lower)) {
+  if (haystack.includes(needle)) {
     return 1
   }
 
   return 0
 }
 
-/**
- * Searchable select for large option lists (e.g. ~590 IANA timezones).
- * Built on Popover + cmdk Command — the same stack as Shadcn's Combobox.
- *
- * The trigger renders like the existing closed `<Select>` but opens into a
- * searchable Command palette. Closed-world only: the user must pick from the
- * list; arbitrary text entry is not supported.
- *
- * `ConfigField` routes here when `schema.searchable === true`.
- */
+export interface SearchableSelectProps {
+  readonly value: string
+  readonly onChange: (value: string) => void
+  readonly options: string[]
+  readonly placeholder?: string
+  readonly emptyMessage?: string
+  readonly clearLabel?: string
+}
+
 export function SearchableSelect({
   value,
   onChange,
@@ -45,34 +38,25 @@ export function SearchableSelect({
   placeholder = 'Search…',
   emptyMessage = 'No results found.',
   clearLabel
-}: {
-  value: string
-  onChange: (value: string) => void
-  options: string[]
-  placeholder?: string
-  emptyMessage?: string
-  /** When set, prepends a "clear" item that sets the value to ''.
-   *  Matches the existing <Select> pattern of EMPTY_SELECT_VALUE + "(none)". */
-  clearLabel?: string
-}) {
-  const [open, setOpen] = useState(false)
-  const triggerRef = useRef<HTMLButtonElement>(null)
+}: SearchableSelectProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const triggerButtonRef = useRef<HTMLButtonElement>(null)
 
-  const handleSelect = useCallback(
-    (selected: string) => {
-      onChange(selected)
-      setOpen(false)
+  const handleSelectOption = useCallback(
+    (chosen: string) => {
+      onChange(chosen)
+      setIsOpen(false)
     },
     [onChange]
   )
 
-  const displayValue = value !== '' && value !== undefined ? value : placeholder
+  const renderedLabel = value !== '' && value !== undefined ? value : placeholder
 
   return (
-    <Popover onOpenChange={setOpen} open={open}>
+    <Popover onOpenChange={setIsOpen} open={isOpen}>
       <PopoverTrigger asChild>
         <button
-          aria-expanded={open}
+          aria-expanded={isOpen}
           aria-haspopup="listbox"
           className={cn(
             controlVariants(),
@@ -80,18 +64,14 @@ export function SearchableSelect({
             !value && 'text-muted-foreground'
           )}
           data-slot="searchable-select-trigger"
-          ref={triggerRef}
+          ref={triggerButtonRef}
           role="combobox"
           type="button"
         >
-          <span className="truncate">{displayValue}</span>
-          <Codicon className="shrink-0 opacity-60" name={open ? 'chevron-up' : 'chevron-down'} size="1rem" />
+          <span className="truncate">{renderedLabel}</span>
+          <Codicon className="shrink-0 opacity-60" name={isOpen ? 'chevron-up' : 'chevron-down'} size="1rem" />
         </button>
       </PopoverTrigger>
-      {/* min-w, not w: the trigger shrink-wraps to its current value inside the
-          settings grid, so a width pinned to it clipped every IANA row after
-          "Africa/A…". The popover keeps its own width and only grows to cover a
-          trigger wider than that. */}
       <PopoverContent align="start" className="min-w-(--radix-popover-trigger-width) p-0">
         <Command filter={rankSearchOption}>
           <CommandInput autoFocus placeholder={placeholder} />
@@ -99,15 +79,20 @@ export function SearchableSelect({
             <CommandEmpty>{emptyMessage}</CommandEmpty>
             <CommandGroup>
               {clearLabel && (
-                <CommandItem onSelect={() => handleSelect('')} value={clearLabel}>
-                  <Codicon className={cn('mr-2 size-4', value === '' ? 'opacity-100' : 'opacity-0')} name="check" />
-                  {clearLabel}
+                <CommandItem onSelect={() => handleSelectOption('')} value="__clear__">
+                  <span className="italic text-muted-foreground">{clearLabel}</span>
                 </CommandItem>
               )}
-              {options.map(option => (
-                <CommandItem key={option} onSelect={() => handleSelect(option)} value={option}>
-                  <Codicon className={cn('mr-2 size-4', option === value ? 'opacity-100' : 'opacity-0')} name="check" />
-                  {option}
+              {options.map(item => (
+                <CommandItem
+                  key={item}
+                  onSelect={() => handleSelectOption(item)}
+                  value={item}
+                >
+                  <span className="truncate">{item}</span>
+                  {item === value && (
+                    <Codicon className="ml-auto shrink-0 opacity-80" name="check" size="0.9rem" />
+                  )}
                 </CommandItem>
               ))}
             </CommandGroup>

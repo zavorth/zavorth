@@ -1,23 +1,25 @@
 import { SKILLS_ROUTE } from '../routes'
 
-// Settings tabs that now live in Capabilities → the row-selector param each
-// carries (`?server=` for MCP, `?plugin=` for Plugins). Old bookmarks and
-// palette links keep resolving to the same row on the new page.
-const MOVED_TO_CAPABILITIES: Record<string, string> = { mcp: 'server', plugins: 'plugin' }
+const CAPABILITY_TAB_ROUTING: Readonly<Record<string, string>> = {
+  mcp: 'server',
+  plugins: 'plugin',
+}
 
-/** The Capabilities URL an old `/settings?tab=<moved>` query should land on,
- *  or null when the tab still belongs to Settings. */
-export function movedSettingsTabRedirect(search: string): null | string {
-  const params = new URLSearchParams(search)
-  const tab = params.get('tab')
-  const rowParam = tab ? MOVED_TO_CAPABILITIES[tab] : undefined
+/**
+ * Maps legacy settings tab links to their modern Capabilities destination route.
+ * Returns null if the specified query does not match a migrated tab.
+ */
+export function movedSettingsTabRedirect(queryString: string): string | null {
+  const queryParams = new URLSearchParams(queryString)
+  const tabName = queryParams.get('tab')
+  const rowQueryKey = tabName ? CAPABILITY_TAB_ROUTING[tabName] : undefined
 
-  if (!tab || rowParam === undefined) {
+  if (!tabName || rowQueryKey === undefined) {
     return null
   }
 
-  const row = params.get(rowParam)
-  const suffix = row ? `&${rowParam}=${encodeURIComponent(row)}` : ''
+  const selectedRow = queryParams.get(rowQueryKey)
+  const rowParamSuffix = selectedRow ? `&${rowQueryKey}=${encodeURIComponent(selectedRow)}` : ''
 
-  return `${SKILLS_ROUTE}?tab=${tab}${suffix}`
+  return `${SKILLS_ROUTE}?tab=${tabName}${rowParamSuffix}`
 }

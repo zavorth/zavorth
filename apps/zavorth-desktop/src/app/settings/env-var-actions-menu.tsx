@@ -15,25 +15,20 @@ import { triggerHaptic } from '@/lib/haptics'
 import { ExternalLink, Eye, EyeOff, KeyRound, Trash2 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
-interface EnvVarActions {
-  clearDisabled?: boolean
-  docsUrl?: string | null
-  isRevealed?: boolean
-  isSet: boolean
-  label: string
-  onClear?: () => void
-  onEdit: () => void
-  /** Internal navigation to Settings → API Keys with this key highlighted.
-   *  Rendered only when provided AND the key is set (an unset key is managed
-   *  right here via Set). */
-  onManageKeys?: () => void
-  onReveal?: () => void
-  showReveal?: boolean
+export interface EnvVarActions {
+  readonly clearDisabled?: boolean
+  readonly docsUrl?: string | null
+  readonly isRevealed?: boolean
+  readonly isSet: boolean
+  readonly label: string
+  readonly onClear?: () => void
+  readonly onEdit: () => void
+  readonly onManageKeys?: () => void
+  readonly onReveal?: () => void
+  readonly showReveal?: boolean
 }
 
-// The shared action rows, rendered identically by the kebab dropdown and the
-// row's right-click menu so the two never drift.
-function useEnvVarItems({
+function useEnvVarActionsList({
   clearDisabled = false,
   docsUrl,
   isRevealed = false,
@@ -46,29 +41,29 @@ function useEnvVarItems({
 }: EnvVarActions) {
   const { t } = useI18n()
   const copy = t.settings.envActions
-  const hasClear = isSet && onClear
-  const hasReveal = isSet && showReveal && onReveal
-  const hasManageKeys = isSet && onManageKeys
-  const hasDocs = Boolean(docsUrl?.trim())
+  const canClear = isSet && Boolean(onClear)
+  const canReveal = isSet && showReveal && Boolean(onReveal)
+  const canManage = isSet && Boolean(onManageKeys)
+  const hasDocumentation = Boolean(docsUrl?.trim())
 
   return (kit: MenuKit) => {
-    const rows: ActionItemSpec[] = []
+    const actionSpecs: ActionItemSpec[] = []
 
-    if (hasDocs) {
-      rows.push({
+    if (hasDocumentation && docsUrl) {
+      actionSpecs.push({
         iconNode: <ExternalLink className="size-3.5" />,
         key: 'docs',
         label: copy.docs,
         onSelect: event => {
           event.preventDefault()
           triggerHaptic('selection')
-          openExternalLink(docsUrl!)
+          openExternalLink(docsUrl)
         }
       })
     }
 
-    if (hasReveal) {
-      rows.push({
+    if (canReveal && onReveal) {
+      actionSpecs.push({
         iconNode: isRevealed ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />,
         key: 'reveal',
         label: isRevealed ? copy.hideValue : copy.revealValue,
@@ -79,7 +74,7 @@ function useEnvVarItems({
       })
     }
 
-    rows.push({
+    actionSpecs.push({
       icon: 'edit',
       key: 'edit',
       label: isSet ? copy.replace : copy.set,
@@ -89,8 +84,8 @@ function useEnvVarItems({
       }
     })
 
-    if (hasManageKeys) {
-      rows.push({
+    if (canManage && onManageKeys) {
+      actionSpecs.push({
         iconNode: <KeyRound className="size-3.5" />,
         key: 'manage-keys',
         label: copy.manageInKeys,
@@ -103,8 +98,8 @@ function useEnvVarItems({
 
     return (
       <>
-        {rows.map(row => renderActionItem(kit, row))}
-        {hasClear && (
+        {actionSpecs.map(spec => renderActionItem(kit, spec))}
+        {canClear && onClear && (
           <>
             <kit.Separator />
             {renderActionItem(kit, {
@@ -125,35 +120,45 @@ function useEnvVarItems({
   }
 }
 
-interface EnvVarActionsMenuProps
+export interface EnvVarActionsMenuProps
   extends EnvVarActions, Pick<React.ComponentProps<typeof ActionsMenu>, 'align' | 'sideOffset'> {
-  children: React.ReactNode
+  readonly children: React.ReactNode
 }
 
-export function EnvVarActionsMenu({ align = 'end', children, sideOffset = 6, ...actions }: EnvVarActionsMenuProps) {
+export function EnvVarActionsMenu({
+  align = 'end',
+  children,
+  sideOffset = 6,
+  ...actions
+}: EnvVarActionsMenuProps) {
   const { t } = useI18n()
   const copy = t.settings.envActions
-  const items = useEnvVarItems(actions)
+  const menuItems = useEnvVarActionsList(actions)
 
   return (
-    <ActionsMenu align={align} ariaLabel={copy.actions} contentClassName="w-44" items={items} sideOffset={sideOffset}>
+    <ActionsMenu
+      align={align}
+      ariaLabel={copy.actions}
+      contentClassName="w-44"
+      items={menuItems}
+      sideOffset={sideOffset}
+    >
       {children}
     </ActionsMenu>
   )
 }
 
-interface EnvVarContextMenuProps extends EnvVarActions {
-  children: React.ReactNode
+export interface EnvVarContextMenuProps extends EnvVarActions {
+  readonly children: React.ReactNode
 }
 
-/** Wrap an env-var row so right-clicking it opens the same menu as its kebab. */
 export function EnvVarContextMenu({ children, ...actions }: EnvVarContextMenuProps) {
   const { t } = useI18n()
   const copy = t.settings.envActions
-  const items = useEnvVarItems(actions)
+  const menuItems = useEnvVarActionsList(actions)
 
   return (
-    <ActionsContextMenu ariaLabel={copy.actions} contentClassName="w-44" items={items}>
+    <ActionsContextMenu ariaLabel={copy.actions} contentClassName="w-44" items={menuItems}>
       {children}
     </ActionsContextMenu>
   )
@@ -161,7 +166,7 @@ export function EnvVarContextMenu({ children, ...actions }: EnvVarContextMenuPro
 
 export function EnvVarActionsTrigger({
   className,
-  ...props
+  ...buttonProps
 }: Omit<React.ComponentProps<typeof Button>, 'size' | 'variant'>) {
   const { t } = useI18n()
   const copy = t.settings.envActions
@@ -172,7 +177,7 @@ export function EnvVarActionsTrigger({
       className={cn('text-muted-foreground hover:text-foreground', className)}
       size="icon-sm"
       variant="ghost"
-      {...props}
+      {...buttonProps}
     >
       <Codicon name="ellipsis" size="0.875rem" />
     </Button>

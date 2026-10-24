@@ -10,9 +10,12 @@ import { cn } from '@/lib/utils'
 
 import { PAGE_INSET_X } from '../layout-constants'
 
-// `bare` drops the page gutters + tall bottom pad for embedding in a tighter
-// surface (e.g. the boot-failure recovery card owns its own padding).
-export function SettingsContent({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
+export interface SettingsContentProps {
+  readonly children: ReactNode
+  readonly bare?: boolean
+}
+
+export function SettingsContent({ children, bare = false }: SettingsContentProps) {
   return (
     <section className="min-h-0 overflow-hidden">
       <div className={cn('h-full min-h-0 overflow-y-auto', bare ? 'px-5 pb-6' : cn('pb-20', PAGE_INSET_X))}>
@@ -22,7 +25,7 @@ export function SettingsContent({ children, bare = false }: { children: ReactNod
   )
 }
 
-const PILL_VARIANT = {
+const TONE_BADGE_VARIANT_MAP = {
   muted: 'muted',
   primary: 'default',
   success: 'success',
@@ -30,35 +33,27 @@ const PILL_VARIANT = {
   destructive: 'destructive'
 } as const
 
-// Rest props spread through to the Badge's DOM node — REQUIRED for Radix
-// `asChild` composition (wrapping a Pill in `Tip` clones it with the hover
-// handlers and ref as props; swallowing them left every tooltip on a Pill
-// silently dead).
-export function Pill({
-  tone = 'muted',
-  children,
-  ...props
-}: { tone?: keyof typeof PILL_VARIANT; children: ReactNode } & Omit<ComponentProps<typeof Badge>, 'variant'>) {
+export interface PillProps extends Omit<ComponentProps<typeof Badge>, 'variant'> {
+  readonly tone?: keyof typeof TONE_BADGE_VARIANT_MAP
+  readonly children: ReactNode
+}
+
+export function Pill({ tone = 'muted', children, ...restProps }: PillProps) {
   return (
-    <Badge variant={PILL_VARIANT[tone]} {...props}>
+    <Badge variant={TONE_BADGE_VARIANT_MAP[tone]} {...restProps}>
       {children}
     </Badge>
   )
 }
 
-export function SectionHeading({
-  aside,
-  icon: Icon,
-  meta,
-  title
-}: {
-  // Right-aligned trailing content on the heading row (e.g. a compact status +
-  // action), so a single-item section needn't repeat its own label as a row.
-  aside?: ReactNode
-  icon: IconComponent
-  meta?: string
-  title: string
-}) {
+export interface SectionHeadingProps {
+  readonly aside?: ReactNode
+  readonly icon: IconComponent
+  readonly meta?: string
+  readonly title: string
+}
+
+export function SectionHeading({ aside, icon: Icon, meta, title }: SectionHeadingProps) {
   return (
     <div className="mb-2.5 flex items-center gap-2 pt-2 text-[length:var(--conversation-text-font-size)] font-medium">
       <Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -69,22 +64,15 @@ export function SectionHeading({
   )
 }
 
-// A titled section: heading + body with the shared vertical rhythm. Keeps the
-// heading and its content welded together so pages stop hand-rolling
-// `<div className="mb-…"><SectionHeading/>…</div>` at every call site.
-export function SettingsSection({
-  aside,
-  children,
-  icon,
-  meta,
-  title
-}: {
-  aside?: ReactNode
-  children: ReactNode
-  icon: IconComponent
-  meta?: string
-  title: string
-}) {
+export interface SettingsSectionProps {
+  readonly aside?: ReactNode
+  readonly children: ReactNode
+  readonly icon: IconComponent
+  readonly meta?: string
+  readonly title: string
+}
+
+export function SettingsSection({ aside, children, icon, meta, title }: SettingsSectionProps) {
   return (
     <section className="mb-6">
       <SectionHeading aside={aside} icon={icon} meta={meta} title={title} />
@@ -93,17 +81,14 @@ export function SettingsSection({
   )
 }
 
-export function NavLink({
-  icon: Icon,
-  label,
-  active,
-  onClick
-}: {
-  icon: IconComponent
-  label: string
-  active: boolean
-  onClick: () => void
-}) {
+export interface NavLinkProps {
+  readonly icon: IconComponent
+  readonly label: string
+  readonly active: boolean
+  readonly onClick: () => void
+}
+
+export function NavLink({ icon: Icon, label, active, onClick }: NavLinkProps) {
   return (
     <Button
       className={cn(
@@ -123,6 +108,18 @@ export function NavLink({
   )
 }
 
+export interface ListRowProps {
+  readonly title: ReactNode
+  readonly description?: ReactNode
+  readonly hint?: ReactNode
+  readonly action?: ReactNode
+  readonly below?: ReactNode
+  readonly 'data-tour'?: string
+  readonly id?: string
+  readonly wide?: boolean
+  readonly className?: string
+}
+
 export function ListRow({
   title,
   description,
@@ -133,22 +130,8 @@ export function ListRow({
   id,
   wide = false,
   className
-}: {
-  title: ReactNode
-  description?: ReactNode
-  hint?: ReactNode
-  action?: ReactNode
-  below?: ReactNode
-  /** Durable handle for tours (see lib/tour) — usually the field's schema key. */
-  'data-tour'?: string
-  id?: string
-  wide?: boolean
-  className?: string
-}) {
+}: ListRowProps) {
   return (
-    // Container-queried, not viewport-queried: the label/control split keys on
-    // the row's own pane width, so a narrow detail column (messaging, split
-    // views) stacks instead of squishing the label against minmax(15rem,…).
     <div className={cn('@container', className)} data-tour={dataTour} id={id}>
       <div
         className={cn(
@@ -172,20 +155,15 @@ export function ListRow({
   )
 }
 
-// A labelled on/off row — the canonical device-pref switch (haptic baked in).
-export function ToggleRow({
-  checked,
-  description,
-  disabled,
-  label,
-  onChange
-}: {
-  checked: boolean
-  description?: string
-  disabled?: boolean
-  label: string
-  onChange: (on: boolean) => void
-}) {
+export interface ToggleRowProps {
+  readonly checked: boolean
+  readonly description?: string
+  readonly disabled?: boolean
+  readonly label: string
+  readonly onChange: (on: boolean) => void
+}
+
+export function ToggleRow({ checked, description, disabled, label, onChange }: ToggleRowProps) {
   return (
     <ListRow
       action={
@@ -205,8 +183,6 @@ export function ToggleRow({
   )
 }
 
-// Skeleton primitives mirroring the settings layout rhythm — a loading page keeps
-// its shape (like ModelSettings) instead of collapsing to a centered spinner.
 export function SectionHeadingSkeleton() {
   return (
     <div className="mb-2.5 flex items-center gap-2 pt-2">
@@ -216,7 +192,7 @@ export function SectionHeadingSkeleton() {
   )
 }
 
-export function ListRowSkeleton({ wide = false }: { wide?: boolean }) {
+export function ListRowSkeleton({ wide = false }: { readonly wide?: boolean }) {
   return (
     <div className="@container">
       <div
@@ -235,21 +211,25 @@ export function ListRowSkeleton({ wide = false }: { wide?: boolean }) {
   )
 }
 
-// A full settings page in its loading shape: an optional leading search field
-// over one or more sections, each an optional heading above a run of rows.
-// `<SettingsSkeleton search sections={[{ heading, rows }]} />`.
+export interface SettingsSkeletonSectionSpec {
+  readonly heading?: boolean
+  readonly rows: number
+}
+
+export interface SettingsSkeletonProps {
+  readonly search?: boolean
+  readonly sections?: readonly SettingsSkeletonSectionSpec[]
+}
+
 export function SettingsSkeleton({
   search = false,
   sections = [{ rows: 4 }]
-}: {
-  search?: boolean
-  sections?: { heading?: boolean; rows: number }[]
-}) {
+}: SettingsSkeletonProps) {
   return (
     <SettingsContent>
       {search && <Skeleton className="mb-3 h-8 w-full" />}
-      {sections.map((section, i) => (
-        <section className={cn(i > 0 && 'mt-6')} key={i}>
+      {sections.map((section, idx) => (
+        <section className={cn(idx > 0 && 'mt-6')} key={idx}>
           {section.heading && <SectionHeadingSkeleton />}
           <div className="grid gap-1">
             {Array.from({ length: section.rows }, (_, r) => (
@@ -262,6 +242,4 @@ export function SettingsSkeleton({
   )
 }
 
-// Canonical implementation lives in components/ui; re-exported so the many
-// settings call sites keep their import path.
 export { EmptyState } from '@/components/ui/empty-state'

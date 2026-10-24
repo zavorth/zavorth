@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, type CSSProperties, type PointerEvent, type ReactElement } from 'react'
 
 import { Codicon } from '@/components/ui/codicon'
 
@@ -6,13 +6,11 @@ import type { TimeAxis } from './time-axis'
 
 interface TimelineProps {
   axis: TimeAxis
-  // Colour for memory stars — matches the map's memory glyph.
   memoryColor?: string
   onScrub: (reveal: number) => void
   onTogglePlay: () => void
   playing: boolean
   revealStore: RevealSignal
-  // Reveal positions (0–1) where rings spawn — drawn as anchor ticks.
   ringStops?: number[]
 }
 
@@ -33,73 +31,55 @@ interface Star {
 
 const ACTIVE_MARKER_CLASS = 'opacity-100'
 const INACTIVE_MARKER_CLASS = 'opacity-30'
-// Busiest bucket gets this many stars; quieter ones scale down proportionally.
 const MAX_STARS_PER_BUCKET = 7
 
-// Deterministic PRNG (mulberry32) so a bucket's stars stay put across renders.
-function rng(seed: number): () => number {
-  let a = seed >>> 0
+function createDeterministicRng(seedValue: number): () => number {
+  let seed = seedValue >>> 0
 
   return () => {
-    a += 0x6d2b79f5
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    seed += 0x6d2b79f5
+    let temp = seed
+    temp = Math.imul(temp ^ (temp >>> 15), temp | 1)
+    temp ^= temp + Math.imul(temp ^ (temp >>> 7), temp | 61)
+    return ((temp ^ (temp >>> 14)) >>> 0) / 4294967296
   }
 }
 
-// Scatter each time bucket's activity into stars: count ∝ events, split between
-// skill- and memory-coloured stars, jittered within the bucket's horizontal slot
-// and across the track height. Vertical placement is biased toward the midline
-// (a triangular distribution) so stars cluster near the centre more often than
-// the edges. A starmap timeline for a starmap.
 function buildStars(axis: TimeAxis): Star[] {
-  const n = Math.max(1, axis.buckets.length)
-  const stars: Star[] = []
+  const bucketCount = Math.max(1, axis.buckets.length)
+  const starCollection: Star[] = []
 
-  axis.buckets.forEach((b, i) => {
-    if (b.total === 0) {
+  axis.buckets.forEach((bucket, bucketIdx) => {
+    if (bucket.total === 0) {
       return
     }
 
-    const intensity = axis.maxTotal > 0 ? b.total / axis.maxTotal : 0
-    // sqrt curve so a single co-timed burst (a packed core ring) doesn't crush
-    // every quieter bucket down to the 1-star floor and read as blank.
-    const count = Math.max(1, Math.round(Math.sqrt(intensity) * MAX_STARS_PER_BUCKET))
-    const skillCount = Math.round((b.skill / b.total) * count)
-    const r = rng(i * 9973 + 7)
-    const slot = 1 / n
-    const center = (i + 0.5) / n
+    const intensity = axis.maxTotal > 0 ? bucket.total / axis.maxTotal : 0
+    const starCount = Math.max(1, Math.round(Math.sqrt(intensity) * MAX_STARS_PER_BUCKET))
+    const skillCount = Math.round((bucket.skill / bucket.total) * starCount)
+    const random = createDeterministicRng(bucketIdx * 9973 + 7)
+    const slotWidth = 1 / bucketCount
+    const centerOffset = (bucketIdx + 0.5) / bucketCount
 
-    for (let s = 0; s < count; s++) {
-      const jitter = (r() - 0.5) * slot * 0.9
-      // Average of two uniforms → triangular peak at 0.5, pulling stars toward
-      // the midline more often while still reaching the edges occasionally.
-      const vertical = (r() + r()) / 2
+    for (let starIndex = 0; starIndex < starCount; starIndex++) {
+      const horizontalJitter = (random() - 0.5) * slotWidth * 0.9
+      const verticalBias = (random() + random()) / 2
 
-      stars.push({
-        delay: r() * 3,
-        duration: 2.4 + r() * 2.6,
-        kind: s < skillCount ? 'skill' : 'memory',
-        leftPct: Math.max(0, Math.min(1, center + jitter)) * 100,
-        // Brighter, slightly larger stars are rarer.
-        opacity: 0.5 + r() * 0.5,
-        // Floor at 2px so a lone star in a quiet bucket still reads on black.
-        size: 2 + Math.round(r() * r() * 2.2),
-        topPct: 12 + vertical * 76
+      starCollection.push({
+        delay: random() * 3,
+        duration: 2.4 + random() * 2.6,
+        kind: starIndex < skillCount ? 'skill' : 'memory',
+        leftPct: Math.max(0, Math.min(1, centerOffset + horizontalJitter)) * 100,
+        opacity: 0.5 + random() * 0.5,
+        size: 2 + Math.round(random() * random() * 2.2),
+        topPct: 12 + verticalBias * 76
       })
     }
   })
 
-  return stars
+  return starCollection
 }
 
-// Playback scrubber as a constellation: dim stars are the unrevealed future; a
-// scanner sweep ignites them (bright + twinkling) left→right as the reveal
-// advances. The bright layer is clipped by the reveal CSS var, so the rAF sweep
-// in StarMap drives it with zero per-frame JS.
 export const Timeline = memo(function Timeline({
   axis,
   memoryColor = 'var(--theme-secondary)',
@@ -108,77 +88,73 @@ export const Timeline = memo(function Timeline({
   playing,
   revealStore,
   ringStops = []
-}: TimelineProps) {
+}: TimelineProps): ReactElement {
   const trackRef = useRef<HTMLDivElement | null>(null)
-  const draggingRef = useRef(false)
+  const isDraggingRef = useRef(false)
   const markerRefs = useRef<HTMLDivElement[]>([])
 
-  const stars = useMemo(() => buildStars(axis), [axis])
+  const starList = useMemo(() => buildStars(axis), [axis])
 
-  const syncReveal = useCallback(
-    (value: number) => {
-      const reveal = Math.max(0, Math.min(1, value))
-      const track = trackRef.current
+  const syncRevealState = useCallback(
+    (targetValue: number) => {
+      const normalizedReveal = Math.max(0, Math.min(1, targetValue))
+      const trackElement = trackRef.current
 
-      if (track) {
-        track.style.setProperty('--starmap-reveal', String(reveal))
-        track.setAttribute('aria-valuenow', String(Math.round(reveal * 100)))
+      if (trackElement) {
+        trackElement.style.setProperty('--starmap-reveal', String(normalizedReveal))
+        trackElement.setAttribute('aria-valuenow', String(Math.round(normalizedReveal * 100)))
       }
 
-      ringStops.forEach((stop, i) => {
-        const el = markerRefs.current[i]
-
-        if (!el) {
+      ringStops.forEach((stopPosition, stopIdx) => {
+        const markerElement = markerRefs.current[stopIdx]
+        if (!markerElement) {
           return
         }
 
-        const active = stop <= reveal
-
-        el.classList.toggle(ACTIVE_MARKER_CLASS, active)
-        el.classList.toggle(INACTIVE_MARKER_CLASS, !active)
+        const isStopReached = stopPosition <= normalizedReveal
+        markerElement.classList.toggle(ACTIVE_MARKER_CLASS, isStopReached)
+        markerElement.classList.toggle(INACTIVE_MARKER_CLASS, !isStopReached)
       })
     },
     [ringStops]
   )
 
-  useEffect(() => revealStore.subscribe(syncReveal), [revealStore, syncReveal])
+  useEffect(() => revealStore.subscribe(syncRevealState), [revealStore, syncRevealState])
 
   useEffect(() => {
     markerRefs.current.length = ringStops.length
-    syncReveal(revealStore.get())
-  }, [revealStore, ringStops.length, syncReveal])
+    syncRevealState(revealStore.get())
+  }, [revealStore, ringStops.length, syncRevealState])
 
-  const ratioAt = (clientX: number): number => {
-    const rect = trackRef.current?.getBoundingClientRect()
-
-    if (!rect || rect.width === 0) {
+  const calculateRatioAtClientX = (clientX: number): number => {
+    const trackBoundingRect = trackRef.current?.getBoundingClientRect()
+    if (!trackBoundingRect || trackBoundingRect.width === 0) {
       return revealStore.get()
     }
-
-    return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
+    return Math.max(0, Math.min(1, (clientX - trackBoundingRect.left) / trackBoundingRect.width))
   }
 
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    draggingRef.current = true
-    e.currentTarget.setPointerCapture(e.pointerId)
-    onScrub(ratioAt(e.clientX))
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    isDraggingRef.current = true
+    event.currentTarget.setPointerCapture(event.pointerId)
+    onScrub(calculateRatioAtClientX(event.clientX))
   }
 
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (draggingRef.current) {
-      onScrub(ratioAt(e.clientX))
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (isDraggingRef.current) {
+      onScrub(calculateRatioAtClientX(event.clientX))
     }
   }
 
-  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    draggingRef.current = false
-
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId)
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    isDraggingRef.current = false
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
     }
   }
 
-  const colorFor = (kind: Star['kind']) => (kind === 'skill' ? 'var(--theme-primary)' : memoryColor)
+  const resolveStarColor = (starKind: Star['kind']) =>
+    starKind === 'skill' ? 'var(--theme-primary)' : memoryColor
 
   return (
     <div className="pointer-events-auto flex w-[28rem] max-w-full items-center gap-3 [-webkit-app-region:no-drag]">
@@ -199,28 +175,26 @@ export const Timeline = memo(function Timeline({
         aria-valuemin={0}
         aria-valuenow={Math.round(revealStore.get() * 100)}
         className="relative h-7 min-w-0 flex-1 cursor-pointer select-none touch-none"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
         ref={trackRef}
         role="slider"
-        style={{ '--starmap-reveal': revealStore.get() } as React.CSSProperties}
+        style={{ '--starmap-reveal': revealStore.get() } as CSSProperties}
         tabIndex={0}
       >
-        {/* Dashed midline — a faint horizontal axis the stars ride over. */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-dashed border-foreground/5"
         />
 
-        {/* Dim constellation — the unrevealed future. */}
         <div aria-hidden className="absolute inset-0">
-          {stars.map((star, i) => (
+          {starList.map((star, starIdx) => (
             <div
               className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
-              key={i}
+              key={starIdx}
               style={{
-                backgroundColor: colorFor(star.kind),
+                backgroundColor: resolveStarColor(star.kind),
                 height: star.size,
                 left: `${star.leftPct}%`,
                 opacity: 0.22,
@@ -231,53 +205,50 @@ export const Timeline = memo(function Timeline({
           ))}
         </div>
 
-        {/* Ignited constellation — bright + twinkling, clipped to the reveal. */}
         <div
           aria-hidden
           className="absolute inset-0"
           style={{ clipPath: 'inset(0 calc((1 - var(--starmap-reveal, 1)) * 100%) 0 0)' }}
         >
-          {stars.map((star, i) => {
-            const color = colorFor(star.kind)
+          {starList.map((star, starIdx) => {
+            const starColor = resolveStarColor(star.kind)
 
             return (
               <div
                 className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
-                key={i}
+                key={starIdx}
                 style={
                   {
                     '--o': star.opacity,
                     animation: `starmap-twinkle ${star.duration}s ease-in-out ${star.delay}s infinite`,
-                    backgroundColor: color,
+                    backgroundColor: starColor,
                     height: star.size,
                     left: `${star.leftPct}%`,
                     opacity: star.opacity,
                     top: `${star.topPct}%`,
                     width: star.size
-                  } as React.CSSProperties
+                  } as CSSProperties
                 }
               />
             )
           })}
         </div>
 
-        {/* Ring-spawn anchor ticks — small bright stars that light up on pass. */}
         <div aria-hidden className="absolute inset-0">
-          {ringStops.map((stop, i) => (
+          {ringStops.map((stopRatio, stopIdx) => (
             <div
               className={`pointer-events-none absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--theme-primary)] ${INACTIVE_MARKER_CLASS}`}
-              key={i}
-              ref={el => {
-                if (el) {
-                  markerRefs.current[i] = el
+              key={stopIdx}
+              ref={element => {
+                if (element) {
+                  markerRefs.current[stopIdx] = element
                 }
               }}
-              style={{ left: `${stop * 100}%` }}
+              style={{ left: `${stopRatio * 100}%` }}
             />
           ))}
         </div>
 
-        {/* Playhead — a thin white sweep line. */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-foreground"
