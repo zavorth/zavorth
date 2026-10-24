@@ -26,6 +26,11 @@ const EXCLUDED_FILES = [
   'SearchQueryService.ts',
   'EnvironmentDiscoveryService.ts',
   'DeclarativeWireSchemaCompiler.ts',
+  // Studio canvas preview (client-side): the renderer panel POSTs preview-code
+  // to the app's OWN governed route (/api/web/canvas/workspace) — same-origin
+  // UI-to-own-backend, mirroring the panel's inline port verbatim. This is not
+  // an agent/server egress path.
+  'CanvasPreviewRegistryService.ts',
 ];
 
 const EXCLUDED_SEGMENTS = [

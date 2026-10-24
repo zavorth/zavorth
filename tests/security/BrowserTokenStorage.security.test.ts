@@ -3,26 +3,28 @@ import path from 'node:path';
 
 
 describe('browser authentication token storage', () => {
-  it('reads control bearer tokens from sessionStorage first, localStorage as fallback', () => {
-    const repositoryRoot = path.resolve(__dirname, '..', '..');
-    const controlSource = fs.readFileSync(
-      path.join(repositoryRoot, 'apps/zavorth-control-vite-shell/src/app.ts'),
-      'utf8',
-    );
+  const repositoryRoot = path.resolve(__dirname, '..', '..');
+  const runtimeShellSeg2 = fs.readFileSync(
+    path.join(
+      repositoryRoot,
+      'src/domain/surface/presentation/web-console/web-console-runtime-shell-script/part1-seg2.ts',
+    ),
+    'utf8',
+  );
 
-    // Source reads from sessionStorage first, then falls back to localStorage
-    expect(controlSource).toContain("sessionStorage.getItem('zavorth.zavorthControl.webToken')");
-    expect(controlSource).toContain("localStorage.getItem('zavorth.zavorthControl.webToken')");
+  it('reads control bearer tokens from sessionStorage first, migrating any localStorage legacy', () => {
+    // Source reads from sessionStorage first, then falls back to a legacy
+    // localStorage token — and migrates it into sessionStorage, removing it
+    // from localStorage (strictly stronger than the old fallback-only rule).
+    expect(runtimeShellSeg2).toContain('window.sessionStorage.getItem(AUTH_STORAGE_KEY)');
+    expect(runtimeShellSeg2).toContain('window.localStorage.getItem(AUTH_STORAGE_KEY)');
+    expect(runtimeShellSeg2).toContain('window.sessionStorage.setItem(AUTH_STORAGE_KEY, legacyToken)');
+    expect(runtimeShellSeg2).toContain('window.localStorage.removeItem(AUTH_STORAGE_KEY)');
   });
 
-  it('uses tab-scoped sessionStorage for control session identifiers', () => {
-    const repositoryRoot = path.resolve(__dirname, '..', '..');
-    const controlSource = fs.readFileSync(
-      path.join(repositoryRoot, 'apps/zavorth-control-vite-shell/src/app.ts'),
-      'utf8',
-    );
-
-    expect(controlSource).toContain("sessionStorage.getItem('zavorth.zavorthControl.sessionId')");
+  it('writes control bearer tokens only to tab-scoped sessionStorage', () => {
+    expect(runtimeShellSeg2).toContain('window.sessionStorage.setItem(AUTH_STORAGE_KEY, value)');
+    expect(runtimeShellSeg2).toContain('window.localStorage.removeItem(AUTH_STORAGE_KEY)');
   });
 
   it('stores mobile supervision tokens via the mobile service session mechanism', () => {

@@ -87,6 +87,8 @@ describe('ToolExecutor hooks', () => {
     const result = await executor.executeTool('read_file', { path: 'README.md' });
 
     expect(result).toBe('conteudo');
+    // The full success sequence: runtime before → tool before → runtime
+    // after → tool after (tool-scoped hooks bracket each tool run).
     expect(run).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
@@ -96,11 +98,26 @@ describe('ToolExecutor hooks', () => {
     expect(run).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
+        event: 'tool.before_execute',
+        context: expect.objectContaining({
+          toolName: 'read_file',
+        }),
+      }),
+    );
+    expect(run).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({
         event: 'runtime.after_execute',
         context: expect.objectContaining({
           toolName: 'read_file',
           resultLength: 8,
         }),
+      }),
+    );
+    expect(run).toHaveBeenNthCalledWith(
+      4,
+      expect.objectContaining({
+        event: 'tool.after_execute',
       }),
     );
   });

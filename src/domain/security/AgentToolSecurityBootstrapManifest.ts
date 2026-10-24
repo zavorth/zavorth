@@ -210,4 +210,5 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'StudioProposalTool', toolName: 'zavorth_studio_propose' },
   { className: 'SandboxServeTool', toolName: 'zavorth_sandbox_serve' },
   { className: 'WebCaptureTool', toolName: 'zavorth_web_capture' },
+  { className: 'CompanionBoardTool', toolName: 'zavorth_companion_board' },
 ] as const;

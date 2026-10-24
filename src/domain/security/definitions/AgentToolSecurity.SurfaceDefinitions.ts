@@ -411,7 +411,7 @@ export const SURFACE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinitio
     surface: 'native-tool',
     capabilities: ['local-observation', 'untrusted-input'],
     defaultRisk: 'review',
-    requiresConfirmation: false,
+    requiresConfirmation: true,
     canExfiltrateData: false,
     canExecuteCode: false,
     canMutateHost: false,

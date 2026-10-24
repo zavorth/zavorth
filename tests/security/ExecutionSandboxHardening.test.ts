@@ -8,7 +8,7 @@ function readSource(...segments: string[]): string {
 
 describe('execution and sandbox hardening', () => {
   it('keeps local executor safety checks before host shell execution', () => {
-    const source = readSource('execution', 'LocalExecutor.ts');
+    const source = readSource('domain', 'execution', 'infrastructure', 'executors', 'LocalExecutor.ts');
     const blockerIndex = source.indexOf('DangerousCommandBlocker.validateOrThrow(cmd)');
     const shellRunnerIndex = source.indexOf('this.shellRunner(executionCommand');
 
@@ -22,7 +22,7 @@ describe('execution and sandbox hardening', () => {
   });
 
   it('blocks local-jail shell execution and filters sensitive environment overrides', () => {
-    const source = readSource('services', 'sandbox', 'LocalJailSandboxRuntime.ts');
+    const source = readSource('domain', 'governance', 'infrastructure', 'sandbox', 'LocalJailSandboxRuntime.ts');
     const shellBlockIndex = source.indexOf("request.language === 'shell'");
     const prepareScriptIndex = source.indexOf('this.prepareScript');
 
