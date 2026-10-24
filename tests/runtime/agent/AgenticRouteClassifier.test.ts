@@ -1,5 +1,5 @@
 import { config } from '../../../src/config';
-import { AgenticRouteClassifier } from '../../../src/runtime/agent/AgenticRouteClassifier';
+import { AgenticRouteClassifier } from '../../../src/domain/execution/infrastructure/agent/AgenticRouteClassifier';
 import { NaturalFirstRunClassifier } from '../../../src/runtime/agent/NaturalFirstRunClassifier';
 
 type AnyAsPartial = {
