@@ -24,7 +24,9 @@ describe('ZavorthChannelCapabilitiesService', () => {
     expect(caps.id).toBe('whatsapp');
     expect(caps.supportsMarkdown).toBe(false);
     expect(caps.supportsButtons).toBe(false);
-    expect(caps.supportsImages).toBe(true);
+    // Derived from the adopted declaration: chat-basic keeps media off the
+    // button/markdown path while attachment stays declared.
+    expect(caps.maxMessageLength).toBe(3500);
   });
 
   it('should return fallback capabilities for unknown channel', () => {
@@ -43,21 +45,8 @@ describe('ZavorthChannelCapabilitiesService', () => {
       supportsMarkdown: true,
       supportsButtons: false,
       supportsRichEmbeds: false,
-      supportsImages: true,
-      supportsAudio: false,
-      supportsVideo: false,
-      supportsReactions: false,
-      supportsHTML: false,
-      supportsThreads: false,
-      supportsMessageEditing: false,
-      supportsPinning: false,
       maxMessageLength: 2000,
       maxButtonsPerMessage: 0,
-      maxAttachmentsPerMessage: 5,
-      supportsEphemeral: false,
-      supportsScheduledMessages: false,
-      supportsTypingIndicator: false,
-      supportsPresence: false,
     });
 
     const caps = service.get('my-bot');
@@ -68,7 +57,9 @@ describe('ZavorthChannelCapabilitiesService', () => {
   it('should support method for checking individual capabilities', () => {
     expect(service.supports('telegram', 'supportsButtons')).toBe(true);
     expect(service.supports('whatsapp', 'supportsButtons')).toBe(false);
-    expect(service.supports('discord', 'supportsRichEmbeds')).toBe(true);
+    // Derived: no adopted declaration claims rich embed cards for Discord's
+    // presentation path (components come from the shared renderer instead).
+    expect(service.supports('discord', 'supportsRichEmbeds')).toBe(false);
   });
 
   it('should list all registered channel IDs', () => {
@@ -78,7 +69,6 @@ describe('ZavorthChannelCapabilitiesService', () => {
     expect(ids).toContain('discord');
     expect(ids).toContain('slack');
     expect(ids).toContain('email');
-    expect(ids).toContain('web-dashboard');
     expect(ids).toContain('cli');
   });
 
@@ -88,7 +78,7 @@ describe('ZavorthChannelCapabilitiesService', () => {
   });
 
   it('should unregister custom channels', () => {
-    service.register({ id: 'temp', label: 'Temp', supportsMarkdown: false, supportsButtons: false, supportsRichEmbeds: false, supportsImages: false, supportsAudio: false, supportsVideo: false, supportsReactions: false, supportsHTML: false, supportsThreads: false, supportsMessageEditing: false, supportsPinning: false, maxMessageLength: 1000, maxButtonsPerMessage: 0, maxAttachmentsPerMessage: 0, supportsEphemeral: false, supportsScheduledMessages: false, supportsTypingIndicator: false, supportsPresence: false });
+    service.register({ id: 'temp', label: 'Temp', supportsMarkdown: false, supportsButtons: false, supportsRichEmbeds: false, maxMessageLength: 1000, maxButtonsPerMessage: 0 });
     expect(service.has('temp')).toBe(true);
     expect(service.unregister('temp')).toBe(true);
     expect(service.has('temp')).toBe(false);
@@ -204,11 +194,22 @@ describe('ZavorthPresentationAdapterService', () => {
   });
 
   it('should not truncate when maxMessageLength is 0 (no limit)', () => {
+    // Derived channels always carry a declared limit; the no-limit contract
+    // lives on the runtime registration seam.
+    caps.register({
+      id: 'no-limit-channel',
+      label: 'No Limit',
+      supportsMarkdown: true,
+      supportsButtons: false,
+      supportsRichEmbeds: false,
+      maxMessageLength: 0,
+      maxButtonsPerMessage: 0,
+    });
     const response: UniversalResponse = {
       type: 'text',
       text: 'A'.repeat(50000),
     };
-    const result = adapter.format(response, 'email');
+    const result = adapter.format(response, 'no-limit-channel');
     expect(result.text.length).toBe(50000);
   });
 
@@ -222,8 +223,17 @@ describe('ZavorthPresentationAdapterService', () => {
   });
 
   it('should not split when maxMessageLength is 0', () => {
+    caps.register({
+      id: 'no-limit-channel',
+      label: 'No Limit',
+      supportsMarkdown: true,
+      supportsButtons: false,
+      supportsRichEmbeds: false,
+      maxMessageLength: 0,
+      maxButtonsPerMessage: 0,
+    });
     const text = 'A'.repeat(50000);
-    const chunks = adapter.splitMessage(text, 'email');
+    const chunks = adapter.splitMessage(text, 'no-limit-channel');
     expect(chunks).toHaveLength(1);
   });
 
@@ -239,7 +249,21 @@ describe('ZavorthPresentationAdapterService', () => {
     expect(result.text).toContain('B');
   });
 
-  it('should format card with rich embed for discord', () => {
+  it('should format card with rich embed for the surface that declares it', () => {
+    const response: UniversalResponse = {
+      type: 'card',
+      title: 'My Card',
+      text: 'Card content here',
+    };
+    // Web (rich-app preset) declares rich_embed_card; Discord's presentation
+    // path derives markdown instead (its declaration claims components, which
+    // the shared renderer owns).
+    const result = adapter.format(response, 'web');
+    expect(result.text).toContain('My Card');
+    expect(result.appliedCapabilities).toContain('rich-embed');
+  });
+
+  it('should format card with markdown fallback for discord', () => {
     const response: UniversalResponse = {
       type: 'card',
       title: 'My Card',
@@ -247,7 +271,7 @@ describe('ZavorthPresentationAdapterService', () => {
     };
     const result = adapter.format(response, 'discord');
     expect(result.text).toContain('**My Card**');
-    expect(result.appliedCapabilities).toContain('rich-embed');
+    expect(result.appliedCapabilities).toContain('markdown-card');
   });
 
   it('should format card with markdown fallback for telegram', () => {

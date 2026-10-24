@@ -42,13 +42,13 @@ describe('PresentationAdapter — Real-world simulation across channels', () => 
       expect(result.appliedCapabilities).toContain('plain-card');
     });
 
-    it('Discord — rich embed card', () => {
+    it('Discord — markdown card (components come from the shared renderer)', () => {
       const result = adapter.format(reminder, 'discord');
       console.log('\n=== DISCORD ===');
       console.log(result.text);
 
       expect(result.text).toContain('**Daily Summary**');
-      expect(result.appliedCapabilities).toContain('rich-embed');
+      expect(result.appliedCapabilities).toContain('markdown-card');
     });
 
     it('Email — plain text with HTML fallback', () => {
@@ -381,21 +381,8 @@ describe('PresentationAdapter — Real-world simulation across channels', () => 
         supportsMarkdown: true,
         supportsButtons: false,
         supportsRichEmbeds: false,
-        supportsImages: true,
-        supportsAudio: false,
-        supportsVideo: false,
-        supportsReactions: false,
-        supportsHTML: false,
-        supportsThreads: false,
-        supportsMessageEditing: false,
-        supportsPinning: false,
         maxMessageLength: 1500,
         maxButtonsPerMessage: 0,
-        maxAttachmentsPerMessage: 3,
-        supportsEphemeral: false,
-        supportsScheduledMessages: false,
-        supportsTypingIndicator: false,
-        supportsPresence: false,
       });
     });
 
@@ -460,8 +447,19 @@ describe('PresentationAdapter — Real-world simulation across channels', () => 
     });
 
     it('should not split when channel has no limit', () => {
+      // Derived channels always carry a declared limit; the no-limit contract
+      // lives on the runtime registration seam.
+      caps.register({
+        id: 'no-limit-channel',
+        label: 'No Limit',
+        supportsMarkdown: true,
+        supportsButtons: false,
+        supportsRichEmbeds: false,
+        maxMessageLength: 0,
+        maxButtonsPerMessage: 0,
+      });
       const text = 'X'.repeat(100000);
-      const chunks = adapter.splitMessage(text, 'email');
+      const chunks = adapter.splitMessage(text, 'no-limit-channel');
       expect(chunks).toHaveLength(1);
     });
 

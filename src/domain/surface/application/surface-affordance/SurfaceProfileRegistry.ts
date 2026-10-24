@@ -39,6 +39,9 @@ const BUILTIN_SURFACE_SPECS: BuiltinSurfaceSpec[] = [
       affordances: {
         terminal_command_actions: true,
         first_class_task_source: true,
+        // Terminals display markdown text raw: fenced code and emphasis are
+        // legible, so the CLI claims safe markdown presentation.
+        safe_markdown: true,
       },
     },
   },
