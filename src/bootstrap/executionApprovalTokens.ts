@@ -1,4 +1,4 @@
-import type { ServiceToken } from './ServiceTokens.js';
+import { registerDynamicToken } from './ServiceTokens.js';
 import type { ZavorthProactivePermissionService } from '../services/ZavorthProactivePermissionService.js';
 import type { PendingExecutionStoreService } from '../domain/execution/infrastructure/PendingExecutionStoreService.js';
 
@@ -9,16 +9,11 @@ import type { PendingExecutionStoreService } from '../domain/execution/infrastru
  * pending-execution store the echo runtime resolves approvals through. Any
  * bounded context that needs to born-unapproved actions (companion vigilance,
  * swarm planes, connectors) must resolve these instances instead of creating
- * isolated copies — an approval nobody can see is an approval that never
- * happens.
+ * isolated copies - an approval nobody can see is an approval that never
+ * happens. Tokens are born through registerDynamicToken so the registry's
+ * anti-forgery validation accepts them.
  */
 export const ExecutionApprovalTokens = {
-  ProactivePermissionLedger: {
-    id: Symbol.for('zavorth.ProactivePermissionLedger'),
-    description: 'Canonical proactive permission ledger shared by every surface that requests approvals.',
-  } as ServiceToken<ZavorthProactivePermissionService>,
-  PendingExecutionStore: {
-    id: Symbol.for('zavorth.PendingExecutionStore'),
-    description: 'Canonical pending-execution store the echo runtime resolves approvals from.',
-  } as ServiceToken<PendingExecutionStoreService>,
+  ProactivePermissionLedger: registerDynamicToken<ZavorthProactivePermissionService>('execution.ProactivePermissionLedger'),
+  PendingExecutionStore: registerDynamicToken<PendingExecutionStoreService>('execution.PendingExecutionStore'),
 } as const;

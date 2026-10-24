@@ -1,9 +1,10 @@
 import { ServiceRegistry } from './ServiceRegistry.js';
-import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
+import { ServiceTokens, registerDynamicToken } from './ServiceTokens.js';
 import { ExecutionApprovalTokens } from './executionApprovalTokens.js';
 import { CompanionVigilanceService } from '../domain/companion/application/services/CompanionVigilanceService.js';
 import { DailyBriefService } from '../domain/companion/application/services/DailyBriefService.js';
 import { ConversationCoordinatorService } from '../domain/companion/application/services/ConversationCoordinatorService.js';
+import { CompanionBoardService } from '../domain/companion/application/services/CompanionBoardService.js';
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
 import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
@@ -11,22 +12,24 @@ import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/Runt
 import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
 import { ChannelBriefDeliveryAdapter } from '../infrastructure/companion/adapters/ChannelBriefDeliveryAdapter.js';
 import { SwarmScalePlanePortAdapter } from '../infrastructure/companion/adapters/SwarmScalePlanePortAdapter.js';
+import { SwarmBoardReaderAdapter } from '../infrastructure/companion/adapters/SwarmBoardReaderAdapter.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { logger } from '../logger.js';
 
+/**
+ * Companion bounded-context composition (F0-F5).
+ *
+ * Tokens are born through registerDynamicToken - the canonical mechanism for
+ * bounded contexts that own their registration surface without editing the
+ * shared token file. Hand-rolled tokens would be rejected by the registry's
+ * anti-forgery validation.
+ */
 export const CompanionServiceTokens = {
-  CompanionVigilanceService: {
-    id: Symbol.for('zavorth.CompanionVigilanceService'),
-    description: 'CompanionVigilanceService',
-  } as ServiceToken<CompanionVigilanceService>,
-  DailyBriefService: {
-    id: Symbol.for('zavorth.DailyBriefService'),
-    description: 'DailyBriefService',
-  } as ServiceToken<DailyBriefService>,
-  ConversationCoordinatorService: {
-    id: Symbol.for('zavorth.ConversationCoordinatorService'),
-    description: 'ConversationCoordinatorService',
-  } as ServiceToken<ConversationCoordinatorService>,
+  CompanionVigilanceService: registerDynamicToken<CompanionVigilanceService>('companion.CompanionVigilanceService'),
+  DailyBriefService: registerDynamicToken<DailyBriefService>('companion.DailyBriefService'),
+  ConversationCoordinatorService: registerDynamicToken<ConversationCoordinatorService>('companion.ConversationCoordinatorService'),
+  SwarmScalePlane: registerDynamicToken<SwarmScalePlaneService>('companion.SwarmScalePlane'),
+  CompanionBoardService: registerDynamicToken<CompanionBoardService>('companion.CompanionBoardService'),
 };
 
 export function registerCompanionServices(): void {
@@ -102,25 +105,31 @@ export function registerCompanionServices(): void {
     });
   });
 
+  ServiceRegistry.registerOnce(CompanionServiceTokens.SwarmScalePlane, () => {
+    const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
+    const swarmLlmRuntime: SwarmScaleLlmRuntimePort = {
+      chatDetailed: (messages, tools, options) => llmRuntime.chatDetailed(messages, tools, options),
+    };
+    return new SwarmScalePlaneService({ llmRuntime: swarmLlmRuntime });
+  });
+
   ServiceRegistry.registerOnce(CompanionServiceTokens.ConversationCoordinatorService, () => {
     const eventBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
       ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus)
       : null;
 
-    const llmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
-    const swarmLlmRuntime: SwarmScaleLlmRuntimePort = {
-      chatDetailed: (messages, tools, options) => llmRuntime.chatDetailed(messages, tools, options),
-    };
-
-    const swarmPlane = new SwarmScalePlaneService({
-      llmRuntime: swarmLlmRuntime,
-    });
+    const swarmPlane = ServiceRegistry.get(CompanionServiceTokens.SwarmScalePlane);
 
     return new ConversationCoordinatorService({
       swarmPlane: new SwarmScalePlanePortAdapter(swarmPlane),
       eventBus,
       defaults: { desiredAgents: 3, maxAgents: 8, maxSteps: 120, maxConcurrency: 3 },
     });
+  });
+
+  ServiceRegistry.registerOnce(CompanionServiceTokens.CompanionBoardService, () => {
+    const swarmPlane = ServiceRegistry.get(CompanionServiceTokens.SwarmScalePlane);
+    return new CompanionBoardService({ reader: new SwarmBoardReaderAdapter(swarmPlane) });
   });
 }
 
