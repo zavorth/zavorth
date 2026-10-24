@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { SystemConfigTool } from '../../../../../src/tools/SystemConfigTool.js';
+import { SystemConfigTool } from '../../../../../src/domain/ecosystem/tools/SystemConfigTool.js';
 import { SubsystemRegistry } from '../../../../../src/domain/governance/infrastructure/self-modification/SubsystemRegistry';
 import { TrustSubsystem } from '../../../../../src/domain/governance/infrastructure/self-modification/TrustSubsystem';
 import { GrantVaultSqliteStore } from '../../../../../src/domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
