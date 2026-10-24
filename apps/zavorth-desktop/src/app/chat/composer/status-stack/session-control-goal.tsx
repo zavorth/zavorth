@@ -44,108 +44,101 @@ import type { ConfirmState } from './session-control-utils'
 
 interface GoalSectionProps {
   goal: SessionControlGoal
-  sessionId: string
-  pendingAction: SessionControlAction | null
-  onSubmit?: (value: string, options?: SubmitTextOptions) => Promise<boolean> | boolean
   onFeedback: (error: string | null, success: string | null) => void
+  onSubmit?: (value: string, options?: SubmitTextOptions) => Promise<boolean> | boolean
+  pendingAction: SessionControlAction | null
+  sessionId: string
 }
 
 export const SessionControlGoalSection = memo(function SessionControlGoalSection({
   goal,
-  sessionId,
-  pendingAction,
+  onFeedback,
   onSubmit,
-  onFeedback
+  pendingAction,
+  sessionId
 }: GoalSectionProps) {
   const { t } = useI18n()
-  const s = t.statusStack
-  const ctrl = s.control
+  const statusLocale = t.statusStack
+  const controlLocale = statusLocale.control
 
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const [addCriterionOpen, setAddCriterionOpen] = useState(false)
-  const [addCriterionError, setAddCriterionError] = useState<string | null>(null)
-  const [newCriterionText, setNewCriterionText] = useState('')
-  const [confirmState, setConfirmState] = useState<ConfirmState | null>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+  const [isAddCriterionOpen, setIsAddCriterionOpen] = useState(false)
+  const [criterionErrorMessage, setCriterionErrorMessage] = useState<string | null>(null)
+  const [criterionInputText, setCriterionInputText] = useState('')
+  const [activeConfirmation, setActiveConfirmation] = useState<ConfirmState | null>(null)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
-  const isBusy = Boolean(pendingAction)
+  const isOperationBusy = Boolean(pendingAction)
 
-  const handleAction = useCallback(
+  const dispatchGoalAction = useCallback(
     async (
       action: SessionControlAction,
       args?: SessionControlActionArgs,
-      onFailure?: (message: string) => void
+      onFailure?: (msg: string) => void
     ): Promise<boolean> => {
       onFeedback(null, null)
 
       try {
-        const dispatch = await runSessionControlAction(sessionId, action, args)
+        const dispatchResult = await runSessionControlAction(sessionId, action, args)
 
-        if (dispatch.type === 'send') {
-          if (!dispatch.message || !onSubmit) {
-            onFeedback(ctrl.continuationFailed, null)
-            onFailure?.(ctrl.continuationFailed)
-
+        if (dispatchResult.type === 'send') {
+          if (!dispatchResult.message || !onSubmit) {
+            onFeedback(controlLocale.continuationFailed, null)
+            onFailure?.(controlLocale.continuationFailed)
             return false
           }
 
-          // The backend has already resumed the goal; if a turn is running the
-          // kickoff must queue (same as a typed `/goal resume`, slash.ts), not
-          // read as a failure.
-          const queued = queueKickoffIfSessionBusy({
-            displayText: dispatch.display ?? undefined,
+          const queueOutcome = queueKickoffIfSessionBusy({
+            displayText: dispatchResult.display ?? undefined,
             sessionId,
-            text: dispatch.message
+            text: dispatchResult.message
           })
 
-          if (queued !== 'idle') {
-            const copy = queued === 'queued' ? ctrl.continuationQueued : ctrl.continuationBusy
-            onFeedback(queued === 'queued' ? null : copy, queued === 'queued' ? copy : null)
-
-            return queued === 'queued'
+          if (queueOutcome !== 'idle') {
+            const feedbackText =
+              queueOutcome === 'queued' ? controlLocale.continuationQueued : controlLocale.continuationBusy
+            onFeedback(queueOutcome === 'queued' ? null : feedbackText, queueOutcome === 'queued' ? feedbackText : null)
+            return queueOutcome === 'queued'
           }
 
-          const submitted = await onSubmit(dispatch.message, {
+          const wasSubmitted = await onSubmit(dispatchResult.message, {
             displayKind: 'hidden',
             sessionId
           })
 
-          if (!submitted) {
-            onFeedback(ctrl.continuationFailed, null)
-            onFailure?.(ctrl.continuationFailed)
-
+          if (!wasSubmitted) {
+            onFeedback(controlLocale.continuationFailed, null)
+            onFailure?.(controlLocale.continuationFailed)
             return false
           }
         }
 
-        onFeedback(null, ctrl.actionSucceeded)
-
+        onFeedback(null, controlLocale.actionSucceeded)
         return true
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        const failure = ctrl.actionFailed(msg)
-        onFeedback(failure, null)
-        onFailure?.(failure)
-
+        const failureMessage = err instanceof Error ? err.message : String(err)
+        const formattedFailure = controlLocale.actionFailed(failureMessage)
+        onFeedback(formattedFailure, null)
+        onFailure?.(formattedFailure)
         return false
       }
     },
-    [sessionId, onSubmit, onFeedback, ctrl]
+    [sessionId, onSubmit, onFeedback, controlLocale]
   )
 
-  const copyCriterionText = useCallback(
-    async (text: string) => {
+  const copyCriterion = useCallback(
+    async (textToCopy: string) => {
       try {
-        await navigator.clipboard.writeText(text)
-        onFeedback(null, ctrl.copySuccess)
+        await navigator.clipboard.writeText(textToCopy)
+        onFeedback(null, controlLocale.copySuccess)
       } catch {
-        onFeedback(ctrl.copyFailure, null)
+        onFeedback(controlLocale.copyFailure, null)
       }
     },
-    [onFeedback, ctrl]
+    [onFeedback, controlLocale]
   )
 
-  const visibleState: 'waiting' | 'active' | 'paused' | 'done' = goal.wait_barrier
+  const computedDisplayState: 'active' | 'done' | 'paused' | 'waiting' = goal.wait_barrier
     ? 'waiting'
     : goal.status === 'paused'
       ? 'paused'
@@ -153,136 +146,136 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
         ? 'done'
         : 'active'
 
-  const iconClass =
+  const resolvedIconColorClass =
     goal.last_verdict === 'blocked'
       ? 'text-red-500'
-      : visibleState === 'done'
+      : computedDisplayState === 'done'
         ? 'text-muted-foreground/70'
-        : visibleState === 'active'
+        : computedDisplayState === 'active'
           ? 'text-emerald-500'
           : 'text-amber-500'
 
-  const stateLabel =
+  const currentStatusTitle =
     goal.last_verdict === 'blocked'
-      ? s.goalBlocked
-      : visibleState === 'waiting'
-        ? s.goalWaiting
-        : visibleState === 'paused'
-          ? s.goalPaused
-          : visibleState === 'done'
-            ? s.goalDone
-            : s.goalActive
+      ? statusLocale.goalBlocked
+      : computedDisplayState === 'waiting'
+        ? statusLocale.goalWaiting
+        : computedDisplayState === 'paused'
+          ? statusLocale.goalPaused
+          : computedDisplayState === 'done'
+            ? statusLocale.goalDone
+            : statusLocale.goalActive
 
-  const headerLabel =
-    visibleState === 'done'
-      ? `${stateLabel} · ${ctrl.goalDoneTurns(goal.turns_used)}`
+  const combinedHeaderTitle =
+    computedDisplayState === 'done'
+      ? `${currentStatusTitle} · ${controlLocale.goalDoneTurns(goal.turns_used)}`
       : goal.max_turns > 0
-        ? `${stateLabel} · ${ctrl.goalActiveTurns(goal.turns_used, goal.max_turns)}`
+        ? `${currentStatusTitle} · ${controlLocale.goalActiveTurns(goal.turns_used, goal.max_turns)}`
         : goal.turns_used > 0
-          ? `${stateLabel} · ${ctrl.goalTurn(goal.turns_used)}`
-          : stateLabel
+          ? `${currentStatusTitle} · ${controlLocale.goalTurn(goal.turns_used)}`
+          : currentStatusTitle
 
-  const confirmClearGoal = () => {
-    setConfirmState({
-      title: ctrl.clearGoalConfirmTitle,
-      description: ctrl.clearGoalConfirmBody,
+  const requestClearGoalConfirmation = () => {
+    setActiveConfirmation({
+      confirmLabel: controlLocale.clearGoal,
+      description: controlLocale.clearGoalConfirmBody,
       destructive: true,
-      confirmLabel: ctrl.clearGoal,
       onConfirm: async () => {
-        await handleAction('goal.clear')
-      }
+        await dispatchGoalAction('goal.clear')
+      },
+      title: controlLocale.clearGoalConfirmTitle
     })
   }
 
-  const confirmRemoveCriterion = (index: number) => {
-    setConfirmState({
-      title: ctrl.removeCriterionConfirmTitle(index),
-      description: ctrl.removeCriterionConfirmBody(index),
+  const requestRemoveCriterionConfirmation = (criterionIndex: number) => {
+    setActiveConfirmation({
+      confirmLabel: controlLocale.removeCriterion(criterionIndex),
+      description: controlLocale.removeCriterionConfirmBody(criterionIndex),
       destructive: true,
-      confirmLabel: ctrl.removeCriterion(index),
       onConfirm: async () => {
-        await handleAction('subgoal.remove', { index })
-      }
+        await dispatchGoalAction('subgoal.remove', { index: criterionIndex })
+      },
+      title: controlLocale.removeCriterionConfirmTitle(criterionIndex)
     })
   }
 
-  const confirmClearCriteria = () => {
-    setConfirmState({
-      title: ctrl.clearCriteriaConfirmTitle,
-      description: ctrl.clearCriteriaConfirmBody,
+  const requestClearCriteriaConfirmation = () => {
+    setActiveConfirmation({
+      confirmLabel: controlLocale.clearCriteria,
+      description: controlLocale.clearCriteriaConfirmBody,
       destructive: true,
-      confirmLabel: ctrl.clearCriteria,
       onConfirm: async () => {
-        await handleAction('subgoal.clear')
-      }
+        await dispatchGoalAction('subgoal.clear')
+      },
+      title: controlLocale.clearCriteriaConfirmTitle
     })
   }
 
-  const openAddCriterion = () => {
-    setAddCriterionError(null)
-    setAddCriterionOpen(true)
+  const handleOpenAddCriterion = () => {
+    setCriterionErrorMessage(null)
+    setIsAddCriterionOpen(true)
   }
 
-  const renderMenuItems = (isContext = false) => {
-    const Item = isContext ? ContextMenuItem : DropdownMenuItem
-    const Sep = isContext ? ContextMenuSeparator : DropdownMenuSeparator
+  const hasExpandedContractDetails = Boolean(
+    goal.contract.outcome ||
+      goal.contract.verification ||
+      goal.contract.constraints ||
+      goal.contract.boundaries ||
+      goal.contract.stop_when ||
+      goal.wait_barrier ||
+      goal.gates.length > 0
+  )
+
+  const renderActionMenuItems = (isContextMenuVariant = false) => {
+    const MenuItemComponent = isContextMenuVariant ? ContextMenuItem : DropdownMenuItem
+    const SeparatorComponent = isContextMenuVariant ? ContextMenuSeparator : DropdownMenuSeparator
 
     return (
       <>
-        {hasDetails && (
-          <Item disabled={isBusy} onSelect={() => setDetailsOpen(true)}>
+        {hasExpandedContractDetails && (
+          <MenuItemComponent disabled={isOperationBusy} onSelect={() => setIsDetailsOpen(true)}>
             <Codicon name="eye" size="0.8rem" />
-            <span>{ctrl.viewDetails}</span>
-          </Item>
+            <span>{controlLocale.viewDetails}</span>
+          </MenuItemComponent>
         )}
-        {visibleState !== 'done' && (
-          <Item disabled={isBusy} onSelect={openAddCriterion}>
+        {computedDisplayState !== 'done' && (
+          <MenuItemComponent disabled={isOperationBusy} onSelect={handleOpenAddCriterion}>
             <Codicon name="add" size="0.8rem" />
-            <span>{ctrl.addCriterion}</span>
-          </Item>
+            <span>{controlLocale.addCriterion}</span>
+          </MenuItemComponent>
         )}
-        {(hasDetails || visibleState !== 'done') && <Sep />}
-        {visibleState === 'active' && (
-          <Item disabled={isBusy} onSelect={() => void handleAction('goal.pause')}>
+        {(hasExpandedContractDetails || computedDisplayState !== 'done') && <SeparatorComponent />}
+        {computedDisplayState === 'active' && (
+          <MenuItemComponent disabled={isOperationBusy} onSelect={() => void dispatchGoalAction('goal.pause')}>
             <Codicon name="debug-pause" size="0.8rem" />
-            <span>{ctrl.pauseGoal}</span>
-          </Item>
+            <span>{controlLocale.pauseGoal}</span>
+          </MenuItemComponent>
         )}
-        {visibleState === 'paused' && (
-          <Item disabled={isBusy} onSelect={() => void handleAction('goal.resume')}>
+        {computedDisplayState === 'paused' && (
+          <MenuItemComponent disabled={isOperationBusy} onSelect={() => void dispatchGoalAction('goal.resume')}>
             <Codicon name="play" size="0.8rem" />
-            <span>{ctrl.resumeGoal}</span>
-          </Item>
+            <span>{controlLocale.resumeGoal}</span>
+          </MenuItemComponent>
         )}
-        {visibleState === 'waiting' && (
+        {computedDisplayState === 'waiting' && (
           <>
-            <Item disabled={isBusy} onSelect={() => void handleAction('goal.unwait')}>
+            <MenuItemComponent disabled={isOperationBusy} onSelect={() => void dispatchGoalAction('goal.unwait')}>
               <Codicon name="play" size="0.8rem" />
-              <span>{ctrl.resumeNow}</span>
-            </Item>
-            <Item disabled={isBusy} onSelect={() => void handleAction('goal.pause')}>
+              <span>{controlLocale.resumeNow}</span>
+            </MenuItemComponent>
+            <MenuItemComponent disabled={isOperationBusy} onSelect={() => void dispatchGoalAction('goal.pause')}>
               <Codicon name="debug-pause" size="0.8rem" />
-              <span>{ctrl.pauseGoal}</span>
-            </Item>
+              <span>{controlLocale.pauseGoal}</span>
+            </MenuItemComponent>
           </>
         )}
-        <Item disabled={isBusy} onSelect={confirmClearGoal} variant="destructive">
+        <MenuItemComponent disabled={isOperationBusy} onSelect={requestClearGoalConfirmation} variant="destructive">
           <Codicon name="trash" size="0.8rem" />
-          <span>{ctrl.clearGoal}</span>
-        </Item>
+          <span>{controlLocale.clearGoal}</span>
+        </MenuItemComponent>
       </>
     )
   }
-
-  const hasDetails = Boolean(
-    goal.contract.outcome ||
-    goal.contract.verification ||
-    goal.contract.constraints ||
-    goal.contract.boundaries ||
-    goal.contract.stop_when ||
-    goal.wait_barrier ||
-    goal.gates.length > 0
-  )
 
   return (
     <>
@@ -291,25 +284,23 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
           <div data-slot="session-control-goal">
             <StatusSection
               accessory={
-                <DropdownMenu onOpenChange={setMenuOpen} open={menuOpen}>
+                <DropdownMenu onOpenChange={setIsMenuOpen} open={isMenuOpen}>
                   <span className="inline-flex">
                     <DropdownMenuTrigger asChild>
                       <Button
                         aria-haspopup="menu"
-                        aria-label={ctrl.goalActions}
+                        aria-label={controlLocale.goalActions}
                         className="size-6 rounded-md text-muted-foreground/70 hover:text-foreground/90"
-                        disabled={isBusy}
+                        disabled={isOperationBusy}
                         onClick={event => {
-                          // Radix opens pointer interactions from pointerdown. Keyboard,
-                          // assistive-tech, and programmatic clicks have no pointer sequence.
                           if (event.detail === 0) {
-                            setMenuOpen(true)
+                            setIsMenuOpen(true)
                           }
                         }}
-                        onKeyDown={e => {
-                          if (e.key === 'F10' && e.shiftKey) {
-                            e.preventDefault()
-                            setMenuOpen(true)
+                        onKeyDown={event => {
+                          if (event.key === 'F10' && event.shiftKey) {
+                            event.preventDefault()
+                            setIsMenuOpen(true)
                           }
                         }}
                         size="icon-xs"
@@ -321,22 +312,22 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
                     </DropdownMenuTrigger>
                   </span>
                   <DropdownMenuContent align="end" className="w-44">
-                    {renderMenuItems(false)}
+                    {renderActionMenuItems(false)}
                   </DropdownMenuContent>
                 </DropdownMenu>
               }
-              icon={<Codicon className={iconClass} name="target" size="0.8rem" />}
-              label={headerLabel}
+              icon={<Codicon className={resolvedIconColorClass} name="target" size="0.8rem" />}
+              label={combinedHeaderTitle}
             >
               <div>
                 <StatusControlRow className="text-[0.73rem] leading-4 text-foreground/92 break-words" icon="flag">
                   {goal.title}
                 </StatusControlRow>
-                {!detailsOpen && goal.wait_barrier && (
+                {!isDetailsOpen && goal.wait_barrier && (
                   <StatusControlRow>
                     {goal.wait_barrier.reason
-                      ? `${ctrl.waitBarrierTitle}: ${goal.wait_barrier.reason}`
-                      : ctrl.waitBarrierTitle}
+                      ? `${controlLocale.waitBarrierTitle}: ${goal.wait_barrier.reason}`
+                      : controlLocale.waitBarrierTitle}
                   </StatusControlRow>
                 )}
                 {!goal.wait_barrier && goal.paused_reason && (
@@ -345,21 +336,20 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
                 {!goal.wait_barrier && !goal.paused_reason && goal.last_reason && (
                   <StatusControlRow>{goal.last_reason}</StatusControlRow>
                 )}
-                {hasDetails && (
+                {hasExpandedContractDetails && (
                   <StatusControlRow icon="eye">
                     <Button
                       className="text-[0.7rem] text-muted-foreground/75 hover:text-foreground/90"
-                      onClick={() => setDetailsOpen(true)}
+                      onClick={() => setIsDetailsOpen(true)}
                       size="inline"
                       type="button"
                       variant="text"
                     >
-                      {ctrl.viewDetails}
+                      {controlLocale.viewDetails}
                     </Button>
                   </StatusControlRow>
                 )}
 
-                {/* Criteria subsection */}
                 <div className="mt-1.5 border-t border-(--ui-stroke-tertiary)/40 pt-1.5">
                   <StatusRow
                     className="text-[0.68rem] font-medium text-muted-foreground/75"
@@ -372,51 +362,51 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
                       <div className="flex items-center gap-1">
                         <Button
                           className="text-[0.68rem] text-muted-foreground/75 hover:text-foreground/90"
-                          disabled={isBusy}
-                          onClick={openAddCriterion}
+                          disabled={isOperationBusy}
+                          onClick={handleOpenAddCriterion}
                           size="micro"
                           type="button"
                           variant="text"
                         >
-                          {ctrl.addCriterion}
+                          {controlLocale.addCriterion}
                         </Button>
                         {goal.subgoals.length > 0 && (
                           <Button
                             className="text-[0.68rem] text-muted-foreground/60 hover:text-destructive"
-                            disabled={isBusy}
-                            onClick={confirmClearCriteria}
+                            disabled={isOperationBusy}
+                            onClick={requestClearCriteriaConfirmation}
                             size="micro"
                             type="button"
                             variant="text"
                           >
-                            {ctrl.clearCriteria}
+                            {controlLocale.clearCriteria}
                           </Button>
                         )}
                       </div>
                     }
                     trailingVisible
                   >
-                    {ctrl.criteriaHeader(goal.subgoals.length)}
+                    {controlLocale.criteriaHeader(goal.subgoals.length)}
                   </StatusRow>
 
-                  {goal.subgoals.length > 0 ? (
+                  {goal.subgoals.length > 0 && (
                     <div>
-                      {goal.subgoals.map((subgoal, idx) => {
-                        const index = idx + 1
+                      {goal.subgoals.map((subgoalText, index) => {
+                        const displayNumber = index + 1
 
                         return (
                           <StatusRow
                             className="text-xs leading-4 text-foreground/85"
                             depth={1}
-                            key={`${index}-${subgoal}`}
+                            key={`${displayNumber}-${subgoalText}`}
                             leading={<StatusPendingIcon />}
                             trailing={
                               <div className="flex shrink-0 items-center gap-0.5">
-                                <Tip label={ctrl.copyCriterion(index)}>
+                                <Tip label={controlLocale.copyCriterion(displayNumber)}>
                                   <Button
-                                    aria-label={ctrl.copyCriterion(index)}
+                                    aria-label={controlLocale.copyCriterion(displayNumber)}
                                     className="size-6 rounded text-muted-foreground/60 hover:text-foreground/90"
-                                    onClick={() => void copyCriterionText(subgoal)}
+                                    onClick={() => void copyCriterion(subgoalText)}
                                     size="icon-xs"
                                     type="button"
                                     variant="ghost"
@@ -425,10 +415,10 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
                                   </Button>
                                 </Tip>
                                 <Button
-                                  aria-label={ctrl.removeCriterion(index)}
+                                  aria-label={controlLocale.removeCriterion(displayNumber)}
                                   className="size-6 rounded text-muted-foreground/60 hover:text-destructive"
-                                  disabled={isBusy}
-                                  onClick={() => confirmRemoveCriterion(index)}
+                                  disabled={isOperationBusy}
+                                  onClick={() => requestRemoveCriterionConfirmation(displayNumber)}
                                   size="icon-xs"
                                   type="button"
                                   variant="ghost"
@@ -438,102 +428,104 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
                               </div>
                             }
                           >
-                            <span className="sr-only">{index}.</span>
-                            <span className="break-words">{subgoal}</span>
+                            <span className="sr-only">{displayNumber}.</span>
+                            <span className="break-words">{subgoalText}</span>
                           </StatusRow>
                         )
                       })}
                     </div>
-                  ) : null}
+                  )}
                 </div>
               </div>
             </StatusSection>
           </div>
         </ContextMenuTrigger>
-        <ContextMenuContent className="w-44">{renderMenuItems(true)}</ContextMenuContent>
+        <ContextMenuContent className="w-44">{renderActionMenuItems(true)}</ContextMenuContent>
       </ContextMenu>
 
-      {/* Add Criterion Dialog */}
       <Dialog
-        onOpenChange={open => {
-          if (!open) {
-            setAddCriterionOpen(false)
-            setAddCriterionError(null)
+        onOpenChange={isOpen => {
+          if (!isOpen) {
+            setIsAddCriterionOpen(false)
+            setCriterionErrorMessage(null)
           }
         }}
-        open={addCriterionOpen}
+        open={isAddCriterionOpen}
       >
         <DialogContent className="max-w-md">
           <form
-            onSubmit={async e => {
-              e.preventDefault()
-              const text = newCriterionText.trim()
+            onSubmit={async event => {
+              event.preventDefault()
+              const sanitizedText = criterionInputText.trim()
 
-              if (!text || isBusy) {
+              if (!sanitizedText || isOperationBusy) {
                 return
               }
 
-              setAddCriterionError(null)
-              const ok = await handleAction('subgoal.add', { text }, setAddCriterionError)
+              setCriterionErrorMessage(null)
+              const wasAdded = await dispatchGoalAction('subgoal.add', { text: sanitizedText }, setCriterionErrorMessage)
 
-              if (ok) {
-                setNewCriterionText('')
-                setAddCriterionOpen(false)
+              if (wasAdded) {
+                setCriterionInputText('')
+                setIsAddCriterionOpen(false)
               }
             }}
           >
             <DialogHeader>
-              <DialogTitle>{ctrl.addCriterionDialogTitle}</DialogTitle>
-              <DialogDescription>{ctrl.addCriterionPlaceholder}</DialogDescription>
+              <DialogTitle>{controlLocale.addCriterionDialogTitle}</DialogTitle>
+              <DialogDescription>{controlLocale.addCriterionPlaceholder}</DialogDescription>
             </DialogHeader>
             <div className="py-2">
               <textarea
-                aria-label={ctrl.criterionLabel}
+                aria-label={controlLocale.criterionLabel}
                 autoFocus
                 className="w-full rounded-md border border-(--ui-stroke-secondary) bg-transparent p-2 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary"
-                disabled={isBusy}
-                onChange={e => setNewCriterionText(e.target.value)}
-                placeholder={ctrl.addCriterionPlaceholder}
+                disabled={isOperationBusy}
+                onChange={event => setCriterionInputText(event.target.value)}
+                placeholder={controlLocale.addCriterionPlaceholder}
                 rows={3}
-                value={newCriterionText}
+                value={criterionInputText}
               />
             </div>
-            {addCriterionError && (
+            {criterionErrorMessage && (
               <div className="text-xs text-destructive" role="alert">
-                {addCriterionError}
+                {criterionErrorMessage}
               </div>
             )}
             <DialogFooter>
-              <Button disabled={isBusy} onClick={() => setAddCriterionOpen(false)} type="button" variant="ghost">
+              <Button
+                disabled={isOperationBusy}
+                onClick={() => setIsAddCriterionOpen(false)}
+                type="button"
+                variant="ghost"
+              >
                 {t.common.cancel}
               </Button>
-              <Button disabled={isBusy || !newCriterionText.trim()} type="submit">
-                {ctrl.add}
+              <Button disabled={isOperationBusy || !criterionInputText.trim()} type="submit">
+                {controlLocale.add}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Goal Details Dialog */}
-      <Dialog onOpenChange={open => !open && setDetailsOpen(false)} open={detailsOpen}>
+      <Dialog onOpenChange={isOpen => !isOpen && setIsDetailsOpen(false)} open={isDetailsOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{ctrl.goalDetailsTitle}</DialogTitle>
+            <DialogTitle>{controlLocale.goalDetailsTitle}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2 text-xs">
             <div>
               <div className="font-semibold text-muted-foreground/75 uppercase tracking-wider text-[0.68rem]">
-                {ctrl.objectiveLabel}
+                {controlLocale.objectiveLabel}
               </div>
               <div className="mt-0.5 text-foreground leading-relaxed break-words">{goal.title}</div>
             </div>
 
-            {/* Contract fields */}
             {goal.contract.outcome && (
               <div>
                 <div className="font-semibold text-muted-foreground/75 uppercase tracking-wider text-[0.68rem]">
-                  {ctrl.contractOutcome}
+                  {controlLocale.contractOutcome}
                 </div>
                 <div className="mt-0.5 text-foreground/90 leading-relaxed">{goal.contract.outcome}</div>
               </div>
@@ -541,7 +533,7 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
             {goal.contract.verification && (
               <div>
                 <div className="font-semibold text-muted-foreground/75 uppercase tracking-wider text-[0.68rem]">
-                  {ctrl.contractVerification}
+                  {controlLocale.contractVerification}
                 </div>
                 <div className="mt-0.5 text-foreground/90 leading-relaxed">{goal.contract.verification}</div>
               </div>
@@ -549,7 +541,7 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
             {goal.contract.constraints && (
               <div>
                 <div className="font-semibold text-muted-foreground/75 uppercase tracking-wider text-[0.68rem]">
-                  {ctrl.contractConstraints}
+                  {controlLocale.contractConstraints}
                 </div>
                 <div className="mt-0.5 text-foreground/90 leading-relaxed">{goal.contract.constraints}</div>
               </div>
@@ -557,7 +549,7 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
             {goal.contract.boundaries && (
               <div>
                 <div className="font-semibold text-muted-foreground/75 uppercase tracking-wider text-[0.68rem]">
-                  {ctrl.contractBoundaries}
+                  {controlLocale.contractBoundaries}
                 </div>
                 <div className="mt-0.5 text-foreground/90 leading-relaxed">{goal.contract.boundaries}</div>
               </div>
@@ -565,23 +557,22 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
             {goal.contract.stop_when && (
               <div>
                 <div className="font-semibold text-muted-foreground/75 uppercase tracking-wider text-[0.68rem]">
-                  {ctrl.contractStopWhen}
+                  {controlLocale.contractStopWhen}
                 </div>
                 <div className="mt-0.5 text-foreground/90 leading-relaxed">{goal.contract.stop_when}</div>
               </div>
             )}
 
-            {/* Wait Barrier */}
             {goal.wait_barrier && (
               <div>
                 <div className="font-semibold text-muted-foreground/75 uppercase tracking-wider text-[0.68rem]">
-                  {ctrl.waitBarrierTitle}
+                  {controlLocale.waitBarrierTitle}
                 </div>
                 <div className="mt-0.5 text-foreground/90 leading-relaxed">
                   {goal.wait_barrier.type === 'until' &&
-                    ctrl.waitUntil(new Date(goal.wait_barrier.until_at * 1000).toLocaleTimeString())}
-                  {goal.wait_barrier.type === 'session' && ctrl.waitSession(goal.wait_barrier.target)}
-                  {goal.wait_barrier.type === 'pid' && ctrl.waitPid(goal.wait_barrier.target)}
+                    controlLocale.waitUntil(new Date(goal.wait_barrier.until_at * 1000).toLocaleTimeString())}
+                  {goal.wait_barrier.type === 'session' && controlLocale.waitSession(goal.wait_barrier.target)}
+                  {goal.wait_barrier.type === 'pid' && controlLocale.waitPid(goal.wait_barrier.target)}
                   {goal.wait_barrier.reason && (
                     <div className="italic text-muted-foreground/80 mt-0.5">{goal.wait_barrier.reason}</div>
                   )}
@@ -589,11 +580,10 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
               </div>
             )}
 
-            {/* Quality Gates */}
             {goal.gates.length > 0 && (
               <div>
                 <div className="font-semibold text-muted-foreground/75 uppercase tracking-wider text-[0.68rem]">
-                  {ctrl.qualityGatesTitle}
+                  {controlLocale.qualityGatesTitle}
                 </div>
                 <div className="mt-1 space-y-1.5">
                   {goal.gates.map((gate, i) => (
@@ -603,11 +593,11 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
                     >
                       <div className="font-mono text-[0.7rem] text-foreground/95">{gate.command}</div>
                       <div className="mt-1 flex items-center gap-2 text-[0.68rem] text-muted-foreground/80">
-                        <span>{ctrl.gateAttempts(gate.attempts, gate.max_retries)}</span>
+                        <span>{controlLocale.gateAttempts(gate.attempts, gate.max_retries)}</span>
                         <span className="text-muted-foreground/40">·</span>
-                        <span>{ctrl.gateTimeout(gate.timeout_seconds)}</span>
+                        <span>{controlLocale.gateTimeout(gate.timeout_seconds)}</span>
                         <span className="text-muted-foreground/40">·</span>
-                        <span>{ctrl.gateLastExit(gate.last_exit_code)}</span>
+                        <span>{controlLocale.gateLastExit(gate.last_exit_code)}</span>
                       </div>
                     </div>
                   ))}
@@ -616,24 +606,23 @@ export const SessionControlGoalSection = memo(function SessionControlGoalSection
             )}
           </div>
           <DialogFooter>
-            <Button onClick={() => setDetailsOpen(false)} type="button">
+            <Button onClick={() => setIsDetailsOpen(false)} type="button">
               {t.common.close}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Confirmation Dialog */}
-      {confirmState && (
+      {activeConfirmation && (
         <ConfirmDialog
           cancelLabel={t.common.cancel}
-          confirmLabel={confirmState.confirmLabel}
-          description={confirmState.description}
-          destructive={confirmState.destructive}
-          onClose={() => setConfirmState(null)}
-          onConfirm={confirmState.onConfirm}
-          open={Boolean(confirmState)}
-          title={confirmState.title}
+          confirmLabel={activeConfirmation.confirmLabel}
+          description={activeConfirmation.description}
+          destructive={activeConfirmation.destructive}
+          onClose={() => setActiveConfirmation(null)}
+          onConfirm={activeConfirmation.onConfirm}
+          open={Boolean(activeConfirmation)}
+          title={activeConfirmation.title}
         />
       )}
     </>

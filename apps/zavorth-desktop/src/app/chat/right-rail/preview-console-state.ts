@@ -1,13 +1,13 @@
 import { atom, computed } from 'nanostores'
 
-type Updater<T> = T | ((current: T) => T)
+type StoreUpdater<T> = T | ((current: T) => T)
 
-interface WritableStore<T> {
+interface WritableStoreContract<T> {
   get: () => T
   set: (value: T) => void
 }
 
-const DEFAULT_CONSOLE_HEIGHT = 240
+const DEFAULT_CONSOLE_PANE_HEIGHT = 240
 
 export interface ConsoleEntry {
   id: number
@@ -24,17 +24,21 @@ export interface ConsoleEntryInput {
   source?: string
 }
 
-function updateAtom<T>(store: WritableStore<T>, next: Updater<T>) {
-  store.set(typeof next === 'function' ? (next as (current: T) => T)(store.get()) : next)
+function applyStoreUpdate<T>(targetStore: WritableStoreContract<T>, updateValue: StoreUpdater<T>): void {
+  targetStore.set(
+    typeof updateValue === 'function'
+      ? (updateValue as (current: T) => T)(targetStore.get())
+      : updateValue
+  )
 }
 
 export function createPreviewConsoleState() {
-  const $height = atom(DEFAULT_CONSOLE_HEIGHT)
+  const $height = atom(DEFAULT_CONSOLE_PANE_HEIGHT)
   const $logs = atom<ConsoleEntry[]>([])
-  const $logCount = computed($logs, logs => logs.length)
+  const $logCount = computed($logs, logEntries => logEntries.length)
   const $open = atom(false)
   const $selectedLogIds = atom<ReadonlySet<number>>(new Set())
-  let nextLogId = 0
+  let logIdSequence = 0
 
   return {
     $height,
@@ -43,7 +47,7 @@ export function createPreviewConsoleState() {
     $open,
     $selectedLogIds,
     append(entry: ConsoleEntryInput) {
-      $logs.set([...$logs.get().slice(-199), { ...entry, id: ++nextLogId }])
+      $logs.set([...$logs.get().slice(-199), { ...entry, id: ++logIdSequence }])
     },
     clear() {
       $logs.set([])
@@ -53,28 +57,25 @@ export function createPreviewConsoleState() {
       if ($selectedLogIds.get().size === 0) {
         return
       }
-
       $selectedLogIds.set(new Set())
     },
     reset() {
-      nextLogId = 0
+      logIdSequence = 0
       $logs.set([])
       $selectedLogIds.set(new Set())
     },
-    setHeight(next: Updater<number>) {
-      updateAtom($height, next)
+    setHeight(nextHeight: StoreUpdater<number>) {
+      applyStoreUpdate($height, nextHeight)
     },
-    setOpen(next: Updater<boolean>) {
-      updateAtom($open, next)
+    setOpen(nextOpen: StoreUpdater<boolean>) {
+      applyStoreUpdate($open, nextOpen)
     },
     toggleSelection(id: number) {
-      const next = new Set($selectedLogIds.get())
-
-      if (!next.delete(id)) {
-        next.add(id)
+      const updated = new Set($selectedLogIds.get())
+      if (!updated.delete(id)) {
+        updated.add(id)
       }
-
-      $selectedLogIds.set(next)
+      $selectedLogIds.set(updated)
     }
   }
 }

@@ -17,65 +17,53 @@ interface PreviewStatusRowProps {
   onDismiss: (id: string) => void
 }
 
-/** One detected artifact, single line, always visible: filename + open + close. */
 export const PreviewStatusRow = memo(function PreviewStatusRow({ item, onDismiss }: PreviewStatusRowProps) {
   const { t } = useI18n()
-  const openSources = useStore($previewTabSources)
-  const [opening, setOpening] = useState(false)
-  // A tab open IS a pane in the tree now, so its presence is the whole answer.
-  const isOpen = openSources.includes(item.target)
+  const activeOpenSources = useStore($previewTabSources)
+  const [isOpeningTarget, setIsOpeningTarget] = useState(false)
+  const isTargetOpenInTree = activeOpenSources.includes(item.target)
 
-  const resolveTarget = async () => {
-    const target = await normalizeOrLocalPreviewTarget(item.target, item.cwd || undefined)
-
-    if (!target) {
+  const resolveTargetEntity = async () => {
+    const resolvedTarget = await normalizeOrLocalPreviewTarget(item.target, item.cwd || undefined)
+    if (!resolvedTarget) {
       throw new Error(`Could not open preview target: ${item.target}`)
     }
-
-    return target
+    return resolvedTarget
   }
 
-  const togglePreview = async () => {
-    if (opening) {
+  const toggleTargetPreview = async () => {
+    if (isOpeningTarget) {
       return
     }
 
-    if (isOpen) {
+    if (isTargetOpenInTree) {
       closePreviewForSource(item.target)
-
       return
     }
 
-    setOpening(true)
+    setIsOpeningTarget(true)
 
     try {
-      openPreview(await resolveTarget(), 'tool-result')
-    } catch (error) {
-      notifyError(error, t.preview.unavailable)
+      openPreview(await resolveTargetEntity(), 'tool-result')
+    } catch (err) {
+      notifyError(err, t.preview.unavailable)
     } finally {
-      setOpening(false)
+      setIsOpeningTarget(false)
     }
   }
 
-  const openDefaultTarget = async () => {
+  const handleDefaultOpen = async () => {
     try {
-      const target = await resolveTarget()
+      const resolvedTarget = await resolveTargetEntity()
 
-      // A file:// URL resolved in remote mode names a file on the backend
-      // host, not on the machine running Electron. Keep local files and
-      // ordinary URLs on the browser path, but route remote files through the
-      // in-app preview pane so its filesystem adapter reads via the gateway.
-      // (Remote HTML stays on openPreviewTargetInBrowser, which stages a
-      // sanitized local copy before opening it.)
-      if (target.kind === 'file' && target.previewKind !== 'html' && isDesktopFsRemoteMode()) {
-        openPreview(target, 'tool-result')
-
+      if (resolvedTarget.kind === 'file' && resolvedTarget.previewKind !== 'html' && isDesktopFsRemoteMode()) {
+        openPreview(resolvedTarget, 'tool-result')
         return
       }
 
-      await openPreviewTargetInBrowser(target)
-    } catch (error) {
-      notifyError(error, t.preview.unavailable)
+      await openPreviewTargetInBrowser(resolvedTarget)
+    } catch (err) {
+      notifyError(err, t.preview.unavailable)
     }
   }
 
@@ -85,19 +73,16 @@ export const PreviewStatusRow = memo(function PreviewStatusRow({ item, onDismiss
       leading={
         <Codicon
           aria-hidden
-          className={cn('text-muted-foreground/70', opening && 'animate-pulse')}
+          className={cn('text-muted-foreground/70', isOpeningTarget && 'animate-pulse')}
           name="globe"
           size="0.8rem"
         />
       }
-      // Plain click opens the link in the browser, except remote files which
-      // only the in-app gateway-backed preview can read. ⌘/Ctrl-click always
-      // uses the in-app preview pane. (isOpen still toggles the pane closed.)
       onActivate={event => {
         if (event.metaKey || event.ctrlKey) {
-          void togglePreview()
+          void toggleTargetPreview()
         } else {
-          void openDefaultTarget()
+          void handleDefaultOpen()
         }
       }}
     >

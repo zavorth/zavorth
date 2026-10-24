@@ -18,21 +18,11 @@ interface AutoSpeakReply {
 interface UseAutoSpeakReplies {
   conversationActive: boolean
   failureLabel: string
-  /** Mark the current last reply spoken — shared dedupe with the conversation consumer. */
   markSpoken: () => void
-  /** Latest completed assistant reply, or null; `pending` true while still streaming. */
   pendingReply: () => AutoSpeakReply | null
-  /** Re-arm on session switch so opening a chat never reads its existing last reply. */
   sessionId: string | null | undefined
 }
 
-/**
- * Pure-TTS auto-speak: when `voice.auto_tts` is on, read each completed assistant
- * turn aloud — no dictation, no conversation loop. Stays off while a full voice
- * conversation runs (it speaks replies itself) and never overlaps clips: a reply
- * landing mid-playback is held and spoken on the playback-idle edge. Always reads
- * the latest reply, so a backlog collapses to the newest.
- */
 export function useAutoSpeakReplies({
   conversationActive,
   failureLabel,
@@ -40,52 +30,50 @@ export function useAutoSpeakReplies({
   pendingReply,
   sessionId
 }: UseAutoSpeakReplies) {
-  const enabled = useStore($autoSpeakReplies)
-  // Wake on THIS composer's transcript: a tile subscribed to the primary's
-  // would never fire on its own replies (and would fire on someone else's).
+  const isAutoSpeakEnabled = useStore($autoSpeakReplies)
   const { $messages } = useComposerScope()
-  const latest = useRef({ conversationActive, failureLabel, markSpoken, pendingReply })
-  latest.current = { conversationActive, failureLabel, markSpoken, pendingReply }
+  const optionsRef = useRef({ conversationActive, failureLabel, markSpoken, pendingReply })
+  optionsRef.current = { conversationActive, failureLabel, markSpoken, pendingReply }
 
   useEffect(() => {
-    if (!enabled) {
+    if (!isAutoSpeakEnabled) {
       return undefined
     }
 
-    // Don't read whatever reply already sits at the bottom when the toggle flips
-    // on (or a chat opens) — consume it so only later replies are spoken.
-    latest.current.markSpoken()
+    optionsRef.current.markSpoken()
 
-    const speakLatest = () => {
-      const { conversationActive, failureLabel, markSpoken, pendingReply } = latest.current
+    const processLatestAssistantTurn = () => {
+      const {
+        conversationActive: isConversationActive,
+        failureLabel: localizedFailureLabel,
+        markSpoken: registerSpoken,
+        pendingReply: getPendingReply
+      } = optionsRef.current
 
-      if (conversationActive || $voicePlayback.get().status !== 'idle') {
+      if (isConversationActive || $voicePlayback.get().status !== 'idle') {
         return
       }
 
-      const reply = pendingReply()
-
-      if (!reply || reply.pending) {
+      const activeReply = getPendingReply()
+      if (!activeReply || activeReply.pending) {
         return
       }
 
-      markSpoken()
-      // Only one window voices a given reply when the same chat is open in
-      // several (reply.id is the shared backend message id). markSpoken already
-      // ran in every window, so peers just stay quiet.
-      void ownsAmbientCue(`speak:${reply.id}`).then(owns => {
-        if (owns) {
-          void playSpeechText(reply.text, { messageId: reply.id, source: 'read-aloud' }).catch(error =>
-            notifyError(error, failureLabel)
+      registerSpoken()
+      void ownsAmbientCue(`speak:${activeReply.id}`).then(isPrimarySpeaker => {
+        if (isPrimarySpeaker) {
+          void playSpeechText(activeReply.text, { messageId: activeReply.id, source: 'read-aloud' }).catch(err =>
+            notifyError(err, localizedFailureLabel)
           )
         }
       })
     }
 
-    // Re-check on a reply completing ($messages) and on the prior clip ending
-    // ($voicePlayback → idle), which frees us to read the next held reply.
-    const stops = [$messages.subscribe(speakLatest), $voicePlayback.listen(speakLatest)]
+    const unbindListeners = [
+      $messages.subscribe(processLatestAssistantTurn),
+      $voicePlayback.listen(processLatestAssistantTurn)
+    ]
 
-    return () => stops.forEach(f => f())
-  }, [$messages, enabled, sessionId])
+    return () => unbindListeners.forEach(unbind => unbind())
+  }, [$messages, isAutoSpeakEnabled, sessionId])
 }

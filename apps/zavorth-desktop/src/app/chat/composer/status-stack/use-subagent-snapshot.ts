@@ -9,29 +9,29 @@ export const rejectUnownedSubagentRequest = async <T>(): Promise<T> => {
   throw new Error('Subagent owner unavailable')
 }
 
-/** Hydrate even an empty composer; live events remain authoritative over reads. */
-export function useSubagentSnapshot(sessionId: string | null) {
+export function useSubagentSnapshot(sessionId: string | null): void {
   const gatewayState = useStore($gatewayState)
+
   useEffect(() => {
     if (!sessionId) {
       return
     }
 
-    let cancelled = false
-    let pending = false
-    let failures = 0
+    let isTerminated = false
+    let isRequestInProgress = false
+    let failureCount = 0
 
-    const refresh = async () => {
-      if (cancelled || pending || failures >= 3) {
+    const syncSubagents = async () => {
+      if (isTerminated || isRequestInProgress || failureCount >= 3) {
         return
       }
 
-      pending = true
-      const before = $subagentsBySession.get()[sessionId]
-      const owner = JSON.stringify(knownOwnerForSession(sessionId))
+      isRequestInProgress = true
+      const previousState = $subagentsBySession.get()[sessionId]
+      const ownerSnapshot = JSON.stringify(knownOwnerForSession(sessionId))
 
       try {
-        const snapshot = await requestForOwnedSession<{ subagents: SubagentPayload[] }>(
+        const payload = await requestForOwnedSession<{ subagents: SubagentPayload[] }>(
           sessionId,
           rejectUnownedSubagentRequest,
           'subagent.list',
@@ -39,37 +39,36 @@ export function useSubagentSnapshot(sessionId: string | null) {
         )
 
         if (
-          !cancelled &&
-          owner === JSON.stringify(knownOwnerForSession(sessionId)) &&
-          before === $subagentsBySession.get()[sessionId] &&
-          Array.isArray(snapshot.subagents)
+          !isTerminated &&
+          ownerSnapshot === JSON.stringify(knownOwnerForSession(sessionId)) &&
+          previousState === $subagentsBySession.get()[sessionId] &&
+          Array.isArray(payload.subagents)
         ) {
-          reconcileSubagentSnapshot(sessionId, snapshot.subagents)
+          reconcileSubagentSnapshot(sessionId, payload.subagents)
         }
 
-        failures = 0
+        failureCount = 0
       } catch {
-        // Older backends retain their event-fed frame; don't hot-loop a missing RPC.
-        failures++
+        failureCount++
       } finally {
-        pending = false
+        isRequestInProgress = false
       }
     }
 
-    void refresh()
-    const timer = window.setInterval(() => void refresh(), 5000)
+    void syncSubagents()
+    const pollingHandle = window.setInterval(() => void syncSubagents(), 5000)
 
-    const retry = () => {
-      failures = 0
-      void refresh()
+    const handleWindowFocus = () => {
+      failureCount = 0
+      void syncSubagents()
     }
 
-    window.addEventListener('focus', retry)
+    window.addEventListener('focus', handleWindowFocus)
 
     return () => {
-      cancelled = true
-      window.clearInterval(timer)
-      window.removeEventListener('focus', retry)
+      isTerminated = true
+      window.clearInterval(pollingHandle)
+      window.removeEventListener('focus', handleWindowFocus)
     }
   }, [sessionId, gatewayState])
 }

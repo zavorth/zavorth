@@ -1,26 +1,10 @@
-/**
- * PREVIEW READER — the read_preview tool's window into the preview pane, the
- * preview analog of the terminal's buffer registry (see right-sidebar/
- * terminal/buffer.ts).
- *
- * A URL/HTML preview renders in a sandboxed <webview> owned by PreviewPane;
- * that pane registers a PAGE READER here (url + title + rendered text), keyed
- * by tab id. `readActivePreview` resolves the ACTIVE tab from the store and
- * owns the windowing: a registered reader answers with the live page's text;
- * a tab with no reader (a file peek, an artifact) still answers with its
- * identity and a note pointing the agent at the tool that reads that content
- * directly (read_file / the conversation's artifact).
- */
-
 import { $rightRailActiveTabId } from '@/store/layout'
 import { $previewTabs } from '@/store/preview'
 
 import { nudgeOverlay } from './preview-nudge'
 
 export interface PreviewReadOptions {
-  /** Characters to return from `start` (capped at PREVIEW_READ_MAX_CHARS). */
   count?: number
-  /** 0-indexed character offset into the page text. */
   start?: number
 }
 
@@ -36,7 +20,6 @@ export interface PreviewReadResult {
   url: string
 }
 
-/** What a pane's page reader extracts — the reader module owns the windowing. */
 interface PreviewPage {
   text: string
   title: string
@@ -45,74 +28,71 @@ interface PreviewPage {
 
 type PageReader = () => Promise<PreviewPage>
 
-/** Default + hard cap on one read — a page's innerText can be megabytes, and
- *  this crosses the gateway into model context. Page with start/count. */
 export const PREVIEW_READ_MAX_CHARS = 24_000
 
-const readers = new Map<string, PageReader>()
+const activePageReaders = new Map<string, PageReader>()
 
-/** Register a live preview's page reader; returns an idempotent unregister. */
 export function registerPreviewPageReader(tabId: string, reader: PageReader): () => void {
-  readers.set(tabId, reader)
+  activePageReaders.set(tabId, reader)
 
   return () => {
-    if (readers.get(tabId) === reader) {
-      readers.delete(tabId)
+    if (activePageReaders.get(tabId) === reader) {
+      activePageReaders.delete(tabId)
     }
   }
 }
 
-function windowText(
-  base: Omit<PreviewReadResult, 'end' | 'start' | 'text' | 'total_chars'>,
-  text: string,
-  opts: PreviewReadOptions
+function slicePageText(
+  baseInfo: Omit<PreviewReadResult, 'end' | 'start' | 'text' | 'total_chars'>,
+  fullText: string,
+  options: PreviewReadOptions
 ): PreviewReadResult {
-  const total = text.length
-  const from = Math.max(0, Math.min(opts.start ?? 0, total))
-  const want = Math.min(Math.max(1, opts.count ?? PREVIEW_READ_MAX_CHARS), PREVIEW_READ_MAX_CHARS)
-  const to = Math.max(from, Math.min(from + want, total))
+  const totalLength = fullText.length
+  const startIndex = Math.max(0, Math.min(options.start ?? 0, totalLength))
+  const requestedCount = Math.min(Math.max(1, options.count ?? PREVIEW_READ_MAX_CHARS), PREVIEW_READ_MAX_CHARS)
+  const endIndex = Math.max(startIndex, Math.min(startIndex + requestedCount, totalLength))
 
-  return { ...base, end: to, start: from, text: text.slice(from, to), total_chars: total }
+  return {
+    ...baseInfo,
+    end: endIndex,
+    start: startIndex,
+    text: fullText.slice(startIndex, endIndex),
+    total_chars: totalLength
+  }
 }
 
-/** Read the ACTIVE preview tab. Null only when no tab is open at all. */
-export async function readActivePreview(opts: PreviewReadOptions = {}): Promise<PreviewReadResult | null> {
-  const tabs = $previewTabs.get()
-  const tab = tabs.find(t => t.id === $rightRailActiveTabId.get()) ?? tabs[0]
+export async function readActivePreview(options: PreviewReadOptions = {}): Promise<PreviewReadResult | null> {
+  const currentTabs = $previewTabs.get()
+  const activeTab = currentTabs.find(tab => tab.id === $rightRailActiveTabId.get()) ?? currentTabs[0]
 
-  if (!tab) {
+  if (!activeTab) {
     return null
   }
 
-  const { target } = tab
-  const reader = readers.get(tab.id)
+  const { target } = activeTab
+  const pageReader = activePageReaders.get(activeTab.id)
 
-  if (reader) {
+  if (pageReader) {
     try {
-      const page = await reader()
-
-      // Say it on the page. Reading is by far the cheapest thing the agent
-      // does — a few hundredths of a second against a model round trip either
-      // side of it — so a run of reads used to leave the pane dark for the
-      // twenty seconds it took to page through a document, immediately after
-      // the one moment that showed anything.
+      const pageData = await pageReader()
       nudgeOverlay('read')
 
-      return windowText(
-        { kind: target.kind, path: target.path, title: page.title || target.label, url: page.url || target.url },
-        page.text,
-        opts
+      return slicePageText(
+        {
+          kind: target.kind,
+          path: target.path,
+          title: pageData.title || target.label,
+          url: pageData.url || target.url
+        },
+        pageData.text,
+        options
       )
     } catch {
-      // Webview not ready (still booting / just navigated) — fall through to
-      // the identity answer, whose note says to retry.
+      // Fall through to fallback metadata if webview is busy or loading
     }
   }
 
-  // No live webview behind the tab (a file peek, an artifact, or a page still
-  // booting): answer with the tab's identity so the agent knows what's on
-  // screen and which of its own tools reads the content directly.
-  return windowText(
+  return slicePageText(
     {
       kind: target.kind,
       note:
@@ -126,6 +106,6 @@ export async function readActivePreview(opts: PreviewReadOptions = {}): Promise<
       url: target.url
     },
     '',
-    opts
+    options
   )
 }

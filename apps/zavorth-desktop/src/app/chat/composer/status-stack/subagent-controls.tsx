@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent, type ReactElement } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,43 +12,59 @@ interface SubagentControlsProps {
   setText: (text: string) => void
 }
 
-export function SubagentControls({ sessionId, subagentId, text, setText }: SubagentControlsProps) {
+export function SubagentControls({
+  sessionId,
+  subagentId,
+  text,
+  setText
+}: SubagentControlsProps): ReactElement {
   const { t } = useI18n()
-  const [pending, setPending] = useState(false)
-  const [feedback, setFeedback] = useState('')
-  const [failed, setFailed] = useState(false)
+  const agentTranslations = t.agents
+  const [isBusy, setIsBusy] = useState(false)
+  const [feedbackNotice, setFeedbackNotice] = useState('')
+  const [hasError, setHasError] = useState(false)
 
-  const send = async (action: 'steer' | 'interrupt') => {
-    setPending(true)
-    setFeedback('')
-    setFailed(false)
+  const dispatchSubagentCommand = async (action: 'steer' | 'interrupt') => {
+    setIsBusy(true)
+    setFeedbackNotice('')
+    setHasError(false)
 
     try {
-      // Unlike global chrome, a child control must NEVER fall back to whichever
-      // gateway happens to be active, even on a legacy unbound session.
-      const result = await requestForOwnedSession<{ found?: boolean; status?: string }>(
+      const response = await requestForOwnedSession<{ found?: boolean; status?: string }>(
         sessionId,
         async () => {
-          throw new Error(t.agents.requestRejected)
+          throw new Error(agentTranslations.requestRejected)
         },
         `subagent.${action}`,
-        { session_id: sessionId, subagent_id: subagentId, ...(action === 'steer' ? { text: text.trim() } : {}) }
+        {
+          session_id: sessionId,
+          subagent_id: subagentId,
+          ...(action === 'steer' ? { text: text.trim() } : {})
+        }
       )
 
-      if (action === 'steer' ? result.status !== 'queued' : !result.found) {
-        throw new Error(t.agents.requestRejected)
+      if (action === 'steer' ? response.status !== 'queued' : !response.found) {
+        throw new Error(agentTranslations.requestRejected)
       }
 
-      setFeedback(action === 'steer' ? t.agents.steerQueued : t.agents.stopRequested)
+      setFeedbackNotice(action === 'steer' ? agentTranslations.steerQueued : agentTranslations.stopRequested)
 
       if (action === 'steer') {
         setText('')
       }
     } catch {
-      setFailed(true)
-      setFeedback(t.agents.requestRejected)
+      setHasError(true)
+      setFeedbackNotice(agentTranslations.requestRejected)
     } finally {
-      setPending(false)
+      setIsBusy(false)
+    }
+  }
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (text.trim() && !isBusy) {
+      void dispatchSubagentCommand('steer')
     }
   }
 
@@ -56,33 +72,32 @@ export function SubagentControls({ sessionId, subagentId, text, setText }: Subag
     <form
       className="grid gap-1 pb-3"
       onKeyDown={event => event.stopPropagation()}
-      onSubmit={event => {
-        event.preventDefault()
-        event.stopPropagation()
-
-        if (text.trim() && !pending) {
-          void send('steer')
-        }
-      }}
+      onSubmit={handleSubmit}
     >
       <div className="flex min-w-0 items-center gap-1">
         <Input
-          aria-label={t.agents.steerPlaceholder}
-          disabled={pending}
+          aria-label={agentTranslations.steerPlaceholder}
+          disabled={isBusy}
           onChange={event => setText(event.target.value)}
-          placeholder={t.agents.steerPlaceholder}
+          placeholder={agentTranslations.steerPlaceholder}
           value={text}
         />
-        <Button disabled={pending || !text.trim()} size="xs" type="submit" variant="secondary">
-          {t.agents.steer}
+        <Button disabled={isBusy || !text.trim()} size="xs" type="submit" variant="secondary">
+          {agentTranslations.steer}
         </Button>
-        <Button disabled={pending} onClick={() => void send('interrupt')} size="xs" type="button" variant="text">
+        <Button
+          disabled={isBusy}
+          onClick={() => void dispatchSubagentCommand('interrupt')}
+          size="xs"
+          type="button"
+          variant="text"
+        >
           {t.statusStack.stop}
         </Button>
       </div>
-      {feedback && (
-        <p className="text-xs text-(--ui-text-secondary)" role={failed ? 'alert' : 'status'}>
-          {feedback}
+      {feedbackNotice && (
+        <p className="text-xs text-(--ui-text-secondary)" role={hasError ? 'alert' : 'status'}>
+          {feedbackNotice}
         </p>
       )}
     </form>

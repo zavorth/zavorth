@@ -5,52 +5,44 @@ import { $statusItemsBySession } from '@/store/composer-status'
 import { $previewStatusBySession } from '@/store/preview-status'
 import { $sessionControlBySession } from '@/store/session-control'
 
-/** Structural view of the per-session feeds — they hold different item
- *  types, and all this hook needs from each is "does this key have rows". */
 interface PresenceFeed {
-  get(): Record<string, undefined | unknown[]>
+  get(): Record<string, unknown[] | undefined>
   listen(listener: () => void): () => void
 }
 
-const FEEDS: PresenceFeed[] = [$statusItemsBySession, $composerActionsBySession, $previewStatusBySession]
+const PRESENCE_FEEDS: PresenceFeed[] = [$statusItemsBySession, $composerActionsBySession, $previewStatusBySession]
 
-const subscribe = (onChange: () => void) => {
-  const offs = [...FEEDS.map(feed => feed.listen(onChange)), $sessionControlBySession.listen(onChange)]
+const subscribePresenceFeeds = (onChange: () => void) => {
+  const unsubscribeCallbacks = [
+    ...PRESENCE_FEEDS.map(feed => feed.listen(onChange)),
+    $sessionControlBySession.listen(onChange)
+  ]
 
   return () => {
-    for (const off of offs) {
-      off()
+    for (const unsubscribe of unsubscribeCallbacks) {
+      unsubscribe()
     }
   }
 }
 
-/**
- * Whether a session has any status items, micro actions, previews, or
- * structured session controls (goal, loop, heartbeat), as a coarse *edge*:
- * the boolean only flips when the stack appears/disappears.
- * ChatBar uses it to toggle a styling data-attr — subscribing to the whole
- * `$statusItemsBySession` (a `computed` that rebuilds the entire map) /
- * `$previewStatusBySession` maps re-rendered the ~1.4k ChatBar on every
- * per-item mutation (a subagent tick, a 5s background poll) and on churn in
- * OTHER sessions. The boolean snapshot bails out of all of that, re-rendering
- * only on the actual show/hide transition.
- */
 export function useSessionStatusPresence(sessionId: string | null): boolean {
-  return useSyncExternalStore(subscribe, () => {
+  return useSyncExternalStore(subscribePresenceFeeds, () => {
     if (!sessionId) {
       return false
     }
 
-    if (FEEDS.some(feed => (feed.get()[sessionId]?.length ?? 0) > 0)) {
+    if (PRESENCE_FEEDS.some(feed => (feed.get()[sessionId]?.length ?? 0) > 0)) {
       return true
     }
 
-    const control = $sessionControlBySession.get()[sessionId]
+    const sessionControl = $sessionControlBySession.get()[sessionId]
 
     return Boolean(
-      control?.error ||
-      (control?.snapshot &&
-        (control.snapshot.goal !== null || control.snapshot.loop !== null || control.snapshot.heartbeat !== null))
+      sessionControl?.error ||
+      (sessionControl?.snapshot &&
+        (sessionControl.snapshot.goal !== null ||
+          sessionControl.snapshot.loop !== null ||
+          sessionControl.snapshot.heartbeat !== null))
     )
   })
 }

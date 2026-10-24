@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react'
+import { memo, useCallback, useState, type ReactElement } from 'react'
 
 import { StatusControlRow } from '@/components/chat/status-control-row'
 import { StatusSection } from '@/components/chat/status-section'
@@ -41,108 +41,105 @@ export const SessionControlLoopSection = memo(function SessionControlLoopSection
   sessionId,
   pendingAction,
   onFeedback
-}: LoopSectionProps) {
+}: LoopSectionProps): ReactElement {
   const { t } = useI18n()
-  const s = t.statusStack
-  const ctrl = s.control
+  const ctrlTranslations = t.statusStack.control
 
-  const [confirmState, setConfirmState] = useState<ConfirmState | null>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const isBusy = Boolean(pendingAction)
+  const [confirmPrompt, setConfirmPrompt] = useState<ConfirmState | null>(null)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const isOperationBusy = Boolean(pendingAction)
 
-  const iconClass =
+  const loopToneClass =
     loop.status === 'done'
       ? 'text-muted-foreground/70'
       : loop.status === 'paused' || loop.deferred_by_goal
         ? 'text-amber-500'
         : 'text-emerald-500'
 
-  const handleAction = useCallback(
+  const executeControlAction = useCallback(
     async (action: SessionControlAction, args?: SessionControlActionArgs): Promise<boolean> => {
       onFeedback(null, null)
-
       try {
         await runSessionControlAction(sessionId, action, args)
-        onFeedback(null, ctrl.actionSucceeded)
-
+        onFeedback(null, ctrlTranslations.actionSucceeded)
         return true
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        onFeedback(ctrl.actionFailed(msg), null)
-
+        const failureDetails = err instanceof Error ? err.message : String(err)
+        onFeedback(ctrlTranslations.actionFailed(failureDetails), null)
         return false
       }
     },
-    [sessionId, onFeedback, ctrl]
+    [sessionId, onFeedback, ctrlTranslations]
   )
 
-  const stateLabel = loop.deferred_by_goal
-    ? ctrl.loopDeferred
+  const stateDescriptor = loop.deferred_by_goal
+    ? ctrlTranslations.loopDeferred
     : loop.status === 'paused'
-      ? ctrl.loopPaused
+      ? ctrlTranslations.loopPaused
       : loop.status === 'done'
-        ? ctrl.loopFinished
+        ? ctrlTranslations.loopFinished
         : loop.awaiting_response
-          ? `${ctrl.loopActive} · ${ctrl.loopAwaitingResponse}`
-          : ctrl.loopActive
+          ? `${ctrlTranslations.loopActive} · ${ctrlTranslations.loopAwaitingResponse}`
+          : ctrlTranslations.loopActive
 
-  const runCountLabel =
-    loop.times > 0 ? ctrl.loopRunCount(loop.ticks_fired, loop.times) : ctrl.loopRuns(loop.ticks_fired)
+  const cycleCountDescriptor =
+    loop.times > 0
+      ? ctrlTranslations.loopRunCount(loop.ticks_fired, loop.times)
+      : ctrlTranslations.loopRuns(loop.ticks_fired)
 
-  const nextRunLabel =
+  const nextCycleDescriptor =
     loop.status === 'active' && !loop.deferred_by_goal && loop.next_due_at
-      ? ` · ${ctrl.loopNext(formatApproximateTime(loop.next_due_at))}`
+      ? ` · ${ctrlTranslations.loopNext(formatApproximateTime(loop.next_due_at))}`
       : ''
 
-  const headerLabel = `${stateLabel} · ${runCountLabel}${nextRunLabel}`
+  const compositeHeaderLabel = `${stateDescriptor} · ${cycleCountDescriptor}${nextCycleDescriptor}`
 
-  const confirmStopLoop = () => {
+  const requestLoopTermination = () => {
     if (loop.status === 'done') {
-      void handleAction('loop.stop')
-
+      void executeControlAction('loop.stop')
       return
     }
 
-    setConfirmState({
-      title: ctrl.stopLoopConfirmTitle,
-      description: ctrl.stopLoopConfirmBody,
+    setConfirmPrompt({
+      title: ctrlTranslations.stopLoopConfirmTitle,
+      description: ctrlTranslations.stopLoopConfirmBody,
       destructive: true,
-      confirmLabel: ctrl.stopLoop,
+      confirmLabel: ctrlTranslations.stopLoop,
       onConfirm: async () => {
-        await handleAction('loop.stop')
+        await executeControlAction('loop.stop')
       }
     })
   }
 
-  const renderMenuItems = (isContext = false) => {
-    const Item = isContext ? ContextMenuItem : DropdownMenuItem
-    const Sep = isContext ? ContextMenuSeparator : DropdownMenuSeparator
+  const renderActionItems = (isContextMenu = false) => {
+    const MenuItemComponent = isContextMenu ? ContextMenuItem : DropdownMenuItem
+    const SeparatorComponent = isContextMenu ? ContextMenuSeparator : DropdownMenuSeparator
 
     return (
       <>
         {loop.status === 'active' && (
-          <Item disabled={isBusy} onSelect={() => void handleAction('loop.pause')}>
+          <MenuItemComponent disabled={isOperationBusy} onSelect={() => void executeControlAction('loop.pause')}>
             <Codicon name="debug-pause" size="0.8rem" />
-            <span>{ctrl.pauseLoop}</span>
-          </Item>
+            <span>{ctrlTranslations.pauseLoop}</span>
+          </MenuItemComponent>
         )}
         {loop.status === 'paused' && (
-          <Item disabled={isBusy} onSelect={() => void handleAction('loop.resume')}>
+          <MenuItemComponent disabled={isOperationBusy} onSelect={() => void executeControlAction('loop.resume')}>
             <Codicon name="play" size="0.8rem" />
-            <span>{ctrl.resumeLoop}</span>
-          </Item>
+            <span>{ctrlTranslations.resumeLoop}</span>
+          </MenuItemComponent>
         )}
-        {loop.status !== 'done' && <Sep />}
+        {loop.status !== 'done' && <SeparatorComponent />}
         {loop.status === 'done' ? (
-          <Item disabled={isBusy} onSelect={() => void handleAction('loop.stop')}>
+          <MenuItemComponent disabled={isOperationBusy} onSelect={() => void executeControlAction('loop.stop')}>
             <Codicon name="close" size="0.8rem" />
-            <span>{ctrl.dismissLoop}</span>
-          </Item>
+            <span>{ctrlTranslations.dismissLoop}</span>
+          </MenuItemComponent>
         ) : (
-          <Item disabled={isBusy} onSelect={confirmStopLoop} variant="destructive">
+          <MenuItemComponent disabled={isOperationBusy} onSelect={requestLoopTermination} variant="destructive">
             <Codicon name="stop-circle" size="0.8rem" />
-            <span>{ctrl.stopLoop}</span>
-          </Item>
+            <span>{ctrlTranslations.stopLoop}</span>
+          </MenuItemComponent>
         )}
       </>
     )
@@ -155,25 +152,23 @@ export const SessionControlLoopSection = memo(function SessionControlLoopSection
           <div data-slot="session-control-loop">
             <StatusSection
               accessory={
-                <DropdownMenu onOpenChange={setMenuOpen} open={menuOpen}>
+                <DropdownMenu onOpenChange={setIsMenuOpen} open={isMenuOpen}>
                   <span className="inline-flex">
                     <DropdownMenuTrigger asChild>
                       <Button
                         aria-haspopup="menu"
-                        aria-label={ctrl.loopActions}
+                        aria-label={ctrlTranslations.loopActions}
                         className="size-6 rounded-md text-muted-foreground/70 hover:text-foreground/90"
-                        disabled={isBusy}
+                        disabled={isOperationBusy}
                         onClick={event => {
-                          // Radix opens pointer interactions from pointerdown. Keyboard,
-                          // assistive-tech, and programmatic clicks have no pointer sequence.
                           if (event.detail === 0) {
-                            setMenuOpen(true)
+                            setIsMenuOpen(true)
                           }
                         }}
-                        onKeyDown={e => {
-                          if (e.key === 'F10' && e.shiftKey) {
-                            e.preventDefault()
-                            setMenuOpen(true)
+                        onKeyDown={event => {
+                          if (event.key === 'F10' && event.shiftKey) {
+                            event.preventDefault()
+                            setIsMenuOpen(true)
                           }
                         }}
                         size="icon-xs"
@@ -185,13 +180,13 @@ export const SessionControlLoopSection = memo(function SessionControlLoopSection
                     </DropdownMenuTrigger>
                   </span>
                   <DropdownMenuContent align="end" className="w-40">
-                    {renderMenuItems(false)}
+                    {renderActionItems(false)}
                   </DropdownMenuContent>
                 </DropdownMenu>
               }
               defaultCollapsed={true}
-              icon={<Codicon className={iconClass} name="sync" size="0.8rem" />}
-              label={headerLabel}
+              icon={<Codicon className={loopToneClass} name="sync" size="0.8rem" />}
+              label={compositeHeaderLabel}
             >
               <div>
                 <StatusControlRow className="text-[0.73rem] leading-4 text-foreground/92 break-words" icon="comment">
@@ -199,22 +194,22 @@ export const SessionControlLoopSection = memo(function SessionControlLoopSection
                 </StatusControlRow>
                 <StatusControlRow icon="clock">
                   <span>
-                    {ctrl.loopCadenceLabel}:{' '}
-                    {loop.mode === 'self_paced' ? ctrl.loopSelfPaced : formatInterval(loop.interval_seconds, t)}
+                    {ctrlTranslations.loopCadenceLabel}:{' '}
+                    {loop.mode === 'self_paced' ? ctrlTranslations.loopSelfPaced : formatInterval(loop.interval_seconds, t)}
                   </span>
                 </StatusControlRow>
                 {loop.until && (
                   <StatusControlRow icon="flag">
                     <span>
-                      {ctrl.loopUntilLabel}: {loop.until}
+                      {ctrlTranslations.loopUntilLabel}: {loop.until}
                     </span>
                   </StatusControlRow>
                 )}
                 {loop.deferred_by_goal && (
-                  <StatusControlRow>{ctrl.loopDeferredNotice}</StatusControlRow>
+                  <StatusControlRow>{ctrlTranslations.loopDeferredNotice}</StatusControlRow>
                 )}
                 {loop.awaiting_response && (
-                  <StatusControlRow>{ctrl.loopAwaitingResponse}</StatusControlRow>
+                  <StatusControlRow>{ctrlTranslations.loopAwaitingResponse}</StatusControlRow>
                 )}
                 {loop.paused_reason && (
                   <StatusControlRow>{loop.paused_reason}</StatusControlRow>
@@ -226,19 +221,19 @@ export const SessionControlLoopSection = memo(function SessionControlLoopSection
             </StatusSection>
           </div>
         </ContextMenuTrigger>
-        <ContextMenuContent className="w-40">{renderMenuItems(true)}</ContextMenuContent>
+        <ContextMenuContent className="w-40">{renderActionItems(true)}</ContextMenuContent>
       </ContextMenu>
 
-      {confirmState && (
+      {confirmPrompt && (
         <ConfirmDialog
           cancelLabel={t.common.cancel}
-          confirmLabel={confirmState.confirmLabel}
-          description={confirmState.description}
-          destructive={confirmState.destructive}
-          onClose={() => setConfirmState(null)}
-          onConfirm={confirmState.onConfirm}
-          open={Boolean(confirmState)}
-          title={confirmState.title}
+          confirmLabel={confirmPrompt.confirmLabel}
+          description={confirmPrompt.description}
+          destructive={confirmPrompt.destructive}
+          onClose={() => setConfirmPrompt(null)}
+          onConfirm={confirmPrompt.onConfirm}
+          open={Boolean(confirmPrompt)}
+          title={confirmPrompt.title}
         />
       )}
     </>
