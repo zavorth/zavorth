@@ -1,25 +1,17 @@
-// Admission for URLs handed up by the preview guest preload
-// (electron/preview-guest-preload.ts, `preview-open-external` channel).
-//
-// A guest page chose this URL, not the user typing it, so the scheme set is
-// strictly the web subset of what main's `openExternalUrl` accepts. `file:`
-// stays out on purpose: main's opener does open local files, but that
-// capability belongs to host-driven surfaces (the artifacts panel), and an
-// untrusted preview page must never reach `shell.openPath` through us.
-
 export const PREVIEW_EXTERNAL_CHANNEL = 'preview-open-external'
 
-export function admitPreviewExternalUrl(rawUrl: string): boolean {
-  const raw = String(rawUrl ?? '').trim()
+const ALLOWED_WEB_PROTOCOLS = new Set<string>(['http:', 'https:'])
 
-  if (!raw) {
+export function admitPreviewExternalUrl(candidateUrl: string): boolean {
+  const sanitizedString = String(candidateUrl ?? '').trim()
+
+  if (!sanitizedString) {
     return false
   }
 
   try {
-    const { protocol } = new URL(raw)
-
-    return protocol === 'https:' || protocol === 'http:'
+    const parsedUri = new URL(sanitizedString)
+    return ALLOWED_WEB_PROTOCOLS.has(parsedUri.protocol)
   } catch {
     return false
   }

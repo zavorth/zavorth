@@ -17,8 +17,6 @@ export interface ModelPickerOwner {
   route?: SessionOwnerRoute
 }
 
-/** Resolve one coherent owner for every picker operation. A tile route wins
- * only when the tile, rather than the primary session, owns keyboard focus. */
 export function resolveModelPickerOwner({
   ambientConnectionId,
   ambientProfile,
@@ -26,14 +24,20 @@ export function resolveModelPickerOwner({
   selectedStoredSessionId,
   sessionTiles
 }: ModelPickerOwnerInput): ModelPickerOwner {
-  const route =
-    focusedStoredSessionId && focusedStoredSessionId !== selectedStoredSessionId
-      ? sessionTiles.find(tile => tile.storedSessionId === focusedStoredSessionId)?.ownerRoute
-      : undefined
+  const isTileFocusDivergent =
+    Boolean(focusedStoredSessionId) && focusedStoredSessionId !== selectedStoredSessionId
+
+  const matchingTileRoute = isTileFocusDivergent
+    ? sessionTiles.find(tile => tile.storedSessionId === focusedStoredSessionId)?.ownerRoute
+    : undefined
+
+  const resolvedConnection = matchingTileRoute?.connectionId || ambientConnectionId
+  const resolvedProfile =
+    matchingTileRoute?.targetProfile || matchingTileRoute?.profile || ambientProfile
 
   return {
-    connectionId: route?.connectionId || ambientConnectionId,
-    profile: route?.targetProfile || route?.profile || ambientProfile,
-    route
+    connectionId: resolvedConnection,
+    profile: resolvedProfile,
+    route: matchingTileRoute
   }
 }

@@ -1,17 +1,30 @@
-// User-defined rail order for named profile squares. Names absent from the
-// order alphabetise at the tail. Pure so both the active strip and the at-rest
-// fleet groups sort identically without pulling stores into fleet-rail.
-export function sortByProfileOrder<T>(items: readonly T[], order: readonly string[], name: (item: T) => string): T[] {
-  const rank = new Map(order.map((entry, index) => [entry, index]))
+export function sortByProfileOrder<TElement>(
+  elements: readonly TElement[],
+  specifiedSequence: readonly string[],
+  nameExtractor: (item: TElement) => string
+): TElement[] {
+  const precedenceLookup = new Map<string, number>(
+    specifiedSequence.map((entry, index) => [entry, index])
+  )
 
-  return [...items].sort((a, b) => {
-    const ra = rank.get(name(a))
-    const rb = rank.get(name(b))
+  return [...elements].sort((first, second) => {
+    const firstName = nameExtractor(first)
+    const secondName = nameExtractor(second)
+    const firstRank = precedenceLookup.get(firstName)
+    const secondRank = precedenceLookup.get(secondName)
 
-    if (ra != null && rb != null) {
-      return ra - rb
+    if (firstRank != null && secondRank != null) {
+      return firstRank - secondRank
     }
 
-    return ra != null ? -1 : rb != null ? 1 : name(a).localeCompare(name(b))
+    if (firstRank != null) {
+      return -1
+    }
+
+    if (secondRank != null) {
+      return 1
+    }
+
+    return firstName.localeCompare(secondName)
   })
 }

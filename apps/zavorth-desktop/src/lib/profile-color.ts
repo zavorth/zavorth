@@ -1,55 +1,45 @@
-// Deterministic per-profile color so a profile is glanceable across the app
-// (the sidebar profile rail). The default/root profile has no color — named
-// profiles get a stable hue derived from the name, so the same profile always
-// reads the same color without persisting anything.
+const PROFILE_SATURATION_PERCENT = 68
+const PROFILE_LIGHTNESS_PERCENT = 58
 
-const PROFILE_TAG_SATURATION = 68
-const PROFILE_TAG_LIGHTNESS = 58
+function computeDeterministicHash(input: string): number {
+  let hashAccumulator = 0
 
-function hashString(value: string): number {
-  let hash = 0
-
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash * 31 + value.charCodeAt(index)) >>> 0
+  for (let charIndex = 0; charIndex < input.length; charIndex += 1) {
+    hashAccumulator = (hashAccumulator * 31 + input.charCodeAt(charIndex)) >>> 0
   }
 
-  return hash
+  return hashAccumulator
 }
 
-// Returns an hsl() string for a named profile, or null for default/empty
-// (rendered neutral / untagged).
-export function profileColor(name: null | string | undefined): null | string {
-  const key = (name ?? '').trim()
+export function profileColor(profileIdentifier: null | string | undefined): null | string {
+  const normalizedKey = (profileIdentifier ?? '').trim()
 
-  if (!key || key === 'default') {
+  if (!normalizedKey || normalizedKey === 'default') {
     return null
   }
 
-  const hue = hashString(key) % 360
-
-  return `hsl(${hue} ${PROFILE_TAG_SATURATION}% ${PROFILE_TAG_LIGHTNESS}%)`
+  const derivedHue = computeDeterministicHash(normalizedKey) % 360
+  return `hsl(${derivedHue} ${PROFILE_SATURATION_PERCENT}% ${PROFILE_LIGHTNESS_PERCENT}%)`
 }
 
-// A profile's effective color: a user-picked override wins, else the
-// deterministic hue. Default/empty stays neutral (null) regardless.
-export function resolveProfileColor(name: null | string | undefined, overrides: Record<string, string>): null | string {
-  const key = (name ?? '').trim()
+export function resolveProfileColor(
+  profileIdentifier: null | string | undefined,
+  userOverrides: Record<string, string>
+): null | string {
+  const normalizedKey = (profileIdentifier ?? '').trim()
 
-  if (!key || key === 'default') {
+  if (!normalizedKey || normalizedKey === 'default') {
     return null
   }
 
-  return overrides[key] ?? profileColor(key)
+  return userOverrides[normalizedKey] ?? profileColor(normalizedKey)
 }
 
-// Curated swatches for the rail color picker — evenly spaced hues at the same
-// saturation/lightness as the deterministic palette, so picks stay cohesive.
 export const PROFILE_SWATCHES: readonly string[] = Array.from(
   { length: 12 },
-  (_, index) => `hsl(${index * 30} ${PROFILE_TAG_SATURATION}% ${PROFILE_TAG_LIGHTNESS}%)`
+  (_, index) => `hsl(${index * 30} ${PROFILE_SATURATION_PERCENT}% ${PROFILE_LIGHTNESS_PERCENT}%)`
 )
 
-// Translucent fill derived from a profile color, for tag backgrounds.
-export function profileColorSoft(color: string, percent = 16): string {
-  return `color-mix(in srgb, ${color} ${percent}%, transparent)`
+export function profileColorSoft(colorExpression: string, mixPercent = 16): string {
+  return `color-mix(in srgb, ${colorExpression} ${mixPercent}%, transparent)`
 }
