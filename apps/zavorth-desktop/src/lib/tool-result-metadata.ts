@@ -1,5 +1,3 @@
-/** Gateway display hints are not the tool's result. Keep them off the raw
- * payload so summaries cannot overwrite evidence, including false/null/"". */
 export interface ToolResultMetadata {
   duration_s?: number
   error?: string | boolean
@@ -15,27 +13,30 @@ export interface ToolResultSource {
   toolResultMetadata?: ToolResultMetadata
 }
 
-/** A derived record for existing presentation code; never stored as the result. */
-export function toolResultRecord(source: ToolResultSource): Record<string, unknown> {
-  let value = source.result
+export function toolResultRecord(sourceDescriptor: ToolResultSource): Record<string, unknown> {
+  let parsedPayload = sourceDescriptor.result
 
-  if (typeof value === 'string') {
+  if (typeof parsedPayload === 'string') {
     try {
-      value = JSON.parse(value)
+      parsedPayload = JSON.parse(parsedPayload)
     } catch {
-      value = undefined
+      parsedPayload = undefined
     }
   }
 
-  const record = value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+  const normalizedObject =
+    parsedPayload && typeof parsedPayload === 'object' && !Array.isArray(parsedPayload)
+      ? (parsedPayload as Record<string, unknown>)
+      : {}
 
-  // Authoritative result fields win over fallible/abbreviated display hints.
-  return { ...source.toolResultMetadata, ...record }
+  return { ...sourceDescriptor.toolResultMetadata, ...normalizedObject }
 }
 
-/** The event's own account of a failure, for calls whose result carries none. */
-export function envelopeErrorText(metadata: ToolResultMetadata | undefined): string {
-  const text = typeof metadata?.error === 'string' ? metadata.error : metadata?.message
+export function envelopeErrorText(metadataDescriptor: ToolResultMetadata | undefined): string {
+  const extracted =
+    typeof metadataDescriptor?.error === 'string'
+      ? metadataDescriptor.error
+      : metadataDescriptor?.message
 
-  return text?.trim() ?? ''
+  return extracted?.trim() ?? ''
 }

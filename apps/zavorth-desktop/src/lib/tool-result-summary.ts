@@ -1,11 +1,8 @@
-// Heuristic JSON → human summary for tool results. Default view; technical
-// mode still gets the raw JSON section.
-
 import { capitalize, normalize } from '@/lib/text'
 
-const WRAPPER_KEYS = ['data', 'result', 'output', 'response', 'payload'] as const
+const ENVELOPE_WRAPPER_KEYS = ['data', 'result', 'output', 'response', 'payload'] as const
 
-const PRIORITY_KEYS = [
+const METADATA_PRIORITY_KEYS = [
   'title',
   'name',
   'path',
@@ -21,458 +18,519 @@ const PRIORITY_KEYS = [
   'description'
 ] as const
 
-const ERROR_KEYS = ['error', 'errors', 'failure', 'exception'] as const
-// 'stderr' deliberately excluded: many CLIs emit informational lines on
-// stderr (npm progress, git's hint:, gcc's `In file included from`) that
-// aren't errors. Treating those as error signal flipped tool cards into
-// destructive styling for healthy commands.
-const ERROR_MSG_KEYS = ['message', 'reason', 'detail'] as const
-const NON_ERROR_TEXT = new Set(['', '0', 'false', 'none', 'null', 'nil', 'ok', 'success', 'n/a', 'na'])
+const DIAGNOSTIC_ERROR_KEYS = ['error', 'errors', 'failure', 'exception'] as const
+const DIAGNOSTIC_MESSAGE_KEYS = ['message', 'reason', 'detail'] as const
+const INNOCUOUS_TOKEN_SET = new Set<string>([
+  '',
+  '0',
+  'false',
+  'none',
+  'null',
+  'nil',
+  'ok',
+  'success',
+  'n/a',
+  'na'
+])
 
-type Json = Record<string, unknown>
+type JsonRecord = Record<string, unknown>
 
-const isRecord = (v: unknown): v is Json => Boolean(v && typeof v === 'object' && !Array.isArray(v))
+const isJsonObject = (val: unknown): val is JsonRecord =>
+  Boolean(val && typeof val === 'object' && !Array.isArray(val))
 
-function tryJson(value: string): unknown {
-  const t = value.trim()
+function parseJsonCandidate(rawText: string): unknown {
+  const sanitized = rawText.trim()
 
-  if (!t) {
+  if (!sanitized) {
     return ''
   }
 
-  if (!/^[{[]|^"/.test(t)) {
-    return value
+  if (!/^[{[]|^"/.test(sanitized)) {
+    return rawText
   }
 
   try {
-    return JSON.parse(t)
+    return JSON.parse(sanitized)
   } catch {
-    return value
+    return rawText
   }
 }
 
-const norm = (v: unknown): unknown => (typeof v === 'string' ? tryJson(v) : v)
+const normalizeStructure = (val: unknown): unknown =>
+  typeof val === 'string' ? parseJsonCandidate(val) : val
 
-const titleCase = (k: string) =>
-  k
+const formatPropertyLabel = (keyIdentifier: string): string =>
+  keyIdentifier
     .split(/[_\-.]+/)
     .filter(Boolean)
     .map(capitalize)
     .join(' ')
 
-const pluralize = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
+const formatCountWithNoun = (count: number, singularNoun: string): string =>
+  `${count} ${singularNoun}${count === 1 ? '' : 's'}`
 
-function clipInline(value: string, max = 180): string {
-  const c = value.replace(/\s+/g, ' ').trim()
-
-  return c.length > max ? `${c.slice(0, max - 1)}…` : c
+function truncateSingleLine(content: string, maximumLength = 180): string {
+  const flattened = content.replace(/\s+/g, ' ').trim()
+  return flattened.length > maximumLength
+    ? `${flattened.slice(0, maximumLength - 1)}…`
+    : flattened
 }
 
-function clipBlock(value: string, maxChars = 1800, maxLines = 18): string {
-  const t = value.trim()
+function truncateMultiLineBlock(
+  content: string,
+  characterLimit = 1800,
+  lineLimit = 18
+): string {
+  const trimmed = content.trim()
 
-  if (!t) {
+  if (!trimmed) {
     return ''
   }
 
-  const lines = t.split('\n')
-  let text = lines.slice(0, maxLines).join('\n')
-  const clipped = lines.length > maxLines || text.length > maxChars
+  const lines = trimmed.split('\n')
+  let resultText = lines.slice(0, lineLimit).join('\n')
+  const isTruncated = lines.length > lineLimit || resultText.length > characterLimit
 
-  if (text.length > maxChars) {
-    text = text.slice(0, maxChars - 1).trimEnd()
+  if (resultText.length > characterLimit) {
+    resultText = resultText.slice(0, characterLimit - 1).trimEnd()
   }
 
-  return clipped && !text.endsWith('…') ? `${text}…` : text
+  return isTruncated && !resultText.endsWith('…') ? `${resultText}…` : resultText
 }
 
-function firstString(record: Json, keys: readonly string[]): string {
-  for (const k of keys) {
-    const v = record[k]
-
-    if (typeof v === 'string' && v.trim()) {
-      return v.trim()
+function extractFirstNonEmptyString(
+  recordMap: JsonRecord,
+  candidateKeys: readonly string[]
+): string {
+  for (const property of candidateKeys) {
+    const rawVal = recordMap[property]
+    if (typeof rawVal === 'string' && rawVal.trim().length > 0) {
+      return rawVal.trim()
     }
   }
+  return ''
+}
+
+function sortKeysByPrecedence(availableKeys: string[]): string[] {
+  const prioritized = METADATA_PRIORITY_KEYS.filter(k => availableKeys.includes(k))
+  const remaining = availableKeys.filter(k => !prioritized.includes(k as never))
+
+  return [...prioritized, ...remaining]
+}
+
+const isEnclosingWrapper = (key: string): boolean =>
+  (ENVELOPE_WRAPPER_KEYS as readonly string[]).includes(key)
+
+const shouldIgnoreField = (key: string, val: unknown): boolean =>
+  isEnclosingWrapper(key) || ((key === 'success' || key === 'ok') && val === true)
+
+function formatPrimitiveValue(val: unknown): string {
+  if (typeof val === 'string') {
+    return truncateSingleLine(val)
+  }
+
+  if (typeof val === 'number' || typeof val === 'boolean') {
+    return String(val)
+  }
 
   return ''
 }
 
-function orderedKeys(keys: string[]): string[] {
-  const priority = PRIORITY_KEYS.filter(k => keys.includes(k))
-  const rest = keys.filter(k => !priority.includes(k as never))
-
-  return [...priority, ...rest]
-}
-
-const isWrapperKey = (k: string) => (WRAPPER_KEYS as readonly string[]).includes(k)
-const skipField = (k: string, v: unknown) => isWrapperKey(k) || ((k === 'success' || k === 'ok') && v === true)
-
-function summarizeScalar(v: unknown): string {
-  if (typeof v === 'string') {
-    return clipInline(v)
+function renderRecordSingleLine(recordMap: JsonRecord, nestingDepth: number): string {
+  if (nestingDepth > 3) {
+    return formatCountWithNoun(Object.keys(recordMap).length, 'field')
   }
 
-  if (typeof v === 'number' || typeof v === 'boolean') {
-    return String(v)
+  const primaryHeading = extractFirstNonEmptyString(recordMap, [
+    'title',
+    'name',
+    'path',
+    'file',
+    'filepath',
+    'url',
+    'href',
+    'link',
+    'id'
+  ])
+  const statusIndicator = extractFirstNonEmptyString(recordMap, ['status', 'category', 'type'])
+  const descriptiveMessage = extractFirstNonEmptyString(recordMap, ['snippet', 'summary', 'description', 'message'])
+
+  if (primaryHeading && statusIndicator) {
+    return `${truncateSingleLine(primaryHeading, 110)} (${truncateSingleLine(statusIndicator, 54)})`
   }
 
-  return ''
-}
-
-function summarizeRecordInline(record: Json, depth: number): string {
-  if (depth > 3) {
-    return pluralize(Object.keys(record).length, 'field')
+  if (primaryHeading && descriptiveMessage && primaryHeading !== descriptiveMessage) {
+    return `${truncateSingleLine(primaryHeading, 90)} - ${truncateSingleLine(descriptiveMessage, 84)}`
   }
 
-  const title = firstString(record, ['title', 'name', 'path', 'file', 'filepath', 'url', 'href', 'link', 'id'])
-  const status = firstString(record, ['status', 'category', 'type'])
-  const message = firstString(record, ['snippet', 'summary', 'description', 'message'])
-
-  if (title && status) {
-    return `${clipInline(title, 110)} (${clipInline(status, 54)})`
+  if (primaryHeading) {
+    return truncateSingleLine(primaryHeading, 150)
   }
 
-  if (title && message && title !== message) {
-    return `${clipInline(title, 90)} - ${clipInline(message, 84)}`
-  }
-
-  if (title) {
-    return clipInline(title, 150)
-  }
-
-  const pairs = orderedKeys(Object.keys(record))
-    .filter(k => !skipField(k, record[k]))
+  const summaryPairs = sortKeysByPrecedence(Object.keys(recordMap))
+    .filter(k => !shouldIgnoreField(k, recordMap[k]))
     .map(k => {
-      const s = summarizeScalar(record[k])
-
-      return s ? `${titleCase(k)}: ${s}` : ''
+      const formatted = formatPrimitiveValue(recordMap[k])
+      return formatted ? `${formatPropertyLabel(k)}: ${formatted}` : ''
     })
     .filter(Boolean)
     .slice(0, 2)
 
-  return pairs.length ? pairs.join(' · ') : pluralize(Object.keys(record).length, 'field')
+  return summaryPairs.length > 0
+    ? summaryPairs.join(' · ')
+    : formatCountWithNoun(Object.keys(recordMap).length, 'field')
 }
 
-function summarizeListItem(item: unknown, depth: number): string {
-  const v = norm(item)
+function renderListItemCompact(element: unknown, depth: number): string {
+  const normalized = normalizeStructure(element)
 
-  if (typeof v === 'string') {
-    return clipInline(v)
+  if (typeof normalized === 'string') {
+    return truncateSingleLine(normalized)
   }
 
-  if (typeof v === 'number' || typeof v === 'boolean') {
-    return String(v)
+  if (typeof normalized === 'number' || typeof normalized === 'boolean') {
+    return String(normalized)
   }
 
-  if (v == null) {
+  if (normalized == null) {
     return ''
   }
 
-  if (Array.isArray(v)) {
-    return pluralize(v.length, 'item')
+  if (Array.isArray(normalized)) {
+    return formatCountWithNoun(normalized.length, 'item')
   }
 
-  if (isRecord(v)) {
-    return summarizeRecordInline(v, depth + 1)
+  if (isJsonObject(normalized)) {
+    return renderRecordSingleLine(normalized, depth + 1)
   }
 
-  return clipInline(String(v))
+  return truncateSingleLine(String(normalized))
 }
 
-function formatFieldValue(value: unknown, depth: number): string {
-  const v = norm(value)
-  const scalar = summarizeScalar(v)
+function formatCompositeFieldValue(val: unknown, depth: number): string {
+  const normalized = normalizeStructure(val)
+  const scalarRepresentation = formatPrimitiveValue(normalized)
 
-  if (scalar) {
-    return scalar
+  if (scalarRepresentation) {
+    return scalarRepresentation
   }
 
-  if (v == null) {
+  if (normalized == null) {
     return ''
   }
 
-  if (Array.isArray(v)) {
-    if (!v.length) {
+  if (Array.isArray(normalized)) {
+    if (normalized.length === 0) {
       return ''
     }
 
-    const scalars = v.map(summarizeScalar).filter(Boolean)
+    const scalarsList = normalized.map(formatPrimitiveValue).filter(Boolean)
 
-    if (scalars.length === v.length && v.length <= 4) {
-      return clipInline(scalars.join(', '))
+    if (scalarsList.length === normalized.length && normalized.length <= 4) {
+      return truncateSingleLine(scalarsList.join(', '))
     }
 
-    const first = summarizeListItem(v[0], depth + 1)
-
-    return first ? `${pluralize(v.length, 'item')} (${first})` : pluralize(v.length, 'item')
+    const initialItem = renderListItemCompact(normalized[0], depth + 1)
+    return initialItem
+      ? `${formatCountWithNoun(normalized.length, 'item')} (${initialItem})`
+      : formatCountWithNoun(normalized.length, 'item')
   }
 
-  if (isRecord(v)) {
-    return summarizeRecordInline(v, depth + 1)
+  if (isJsonObject(normalized)) {
+    return renderRecordSingleLine(normalized, depth + 1)
   }
 
-  return clipInline(String(v))
+  return truncateSingleLine(String(normalized))
 }
 
-// "Returned N items" / "0 items" / "Returned an empty object" are all
-// noise — better to render nothing and let the title carry the signal.
-function formatArraySummary(value: unknown[], depth: number): string {
-  if (!value.length) {
+function buildArraySummaryMarkdown(itemsList: unknown[], depth: number): string {
+  if (itemsList.length === 0) {
     return ''
   }
 
-  const max = 6
-
-  const lines = value
-    .slice(0, max)
-    .map(item => summarizeListItem(item, depth + 1))
+  const displayLimit = 6
+  const itemLines = itemsList
+    .slice(0, displayLimit)
+    .map(element => renderListItemCompact(element, depth + 1))
     .filter(Boolean)
-    .map(l => `- ${l}`)
+    .map(rendered => `- ${rendered}`)
 
-  if (!lines.length) {
+  if (itemLines.length === 0) {
     return ''
   }
 
-  if (value.length > max) {
-    const remaining = value.length - max
-    lines.push(`- … ${remaining} more ${remaining === 1 ? 'item' : 'items'}`)
+  if (itemsList.length > displayLimit) {
+    const unshownCount = itemsList.length - displayLimit
+    itemLines.push(`- … ${unshownCount} more ${unshownCount === 1 ? 'item' : 'items'}`)
   }
 
-  return lines.join('\n')
+  return itemLines.join('\n')
 }
 
-function formatRecordSummary(record: Json, depth: number): string {
-  const keys = Object.keys(record)
+function buildRecordSummaryMarkdown(recordMap: JsonRecord, depth: number): string {
+  const propertyKeys = Object.keys(recordMap)
 
-  if (!keys.length) {
+  if (propertyKeys.length === 0) {
     return ''
   }
 
   if (depth <= 2) {
-    const direct = firstString(record, ['message', 'summary', 'description', 'preview', 'text', 'content'])
-    const meaningful = keys.filter(k => !skipField(k, record[k]) && !isWrapperKey(k))
+    const directPayload = extractFirstNonEmptyString(recordMap, [
+      'message',
+      'summary',
+      'description',
+      'preview',
+      'text',
+      'content'
+    ])
+    const relevantKeys = propertyKeys.filter(
+      k => !shouldIgnoreField(k, recordMap[k]) && !isEnclosingWrapper(k)
+    )
 
-    if (direct && meaningful.length <= 1) {
-      return clipBlock(direct)
+    if (directPayload && relevantKeys.length <= 1) {
+      return truncateMultiLineBlock(directPayload)
     }
   }
 
-  const candidates = orderedKeys(keys).filter(k => !skipField(k, record[k]))
-  const max = 8
-  const lines: string[] = []
+  const eligibleKeys = sortKeysByPrecedence(propertyKeys).filter(
+    k => !shouldIgnoreField(k, recordMap[k])
+  )
+  const lineOutputLimit = 8
+  const markdownRows: string[] = []
 
-  for (const k of candidates) {
-    const v = formatFieldValue(record[k], depth + 1)
+  for (const property of eligibleKeys) {
+    const renderedValue = formatCompositeFieldValue(recordMap[property], depth + 1)
 
-    if (!v) {
+    if (!renderedValue) {
       continue
     }
 
-    lines.push(`- ${titleCase(k)}: ${v}`)
+    markdownRows.push(`- ${formatPropertyLabel(property)}: ${renderedValue}`)
 
-    if (lines.length >= max) {
+    if (markdownRows.length >= lineOutputLimit) {
       break
     }
   }
 
-  if (!lines.length) {
+  if (markdownRows.length === 0) {
     return ''
   }
 
-  if (candidates.length > lines.length) {
-    const remaining = candidates.length - lines.length
-    lines.push(`- … ${remaining} more ${remaining === 1 ? 'field' : 'fields'}`)
+  if (eligibleKeys.length > markdownRows.length) {
+    const omittedFields = eligibleKeys.length - markdownRows.length
+    markdownRows.push(`- … ${omittedFields} more ${omittedFields === 1 ? 'field' : 'fields'}`)
   }
 
-  return lines.join('\n')
+  return markdownRows.join('\n')
 }
 
-function formatSummaryValue(value: unknown, depth: number): string {
+function formatValueHierarchy(targetValue: unknown, depth: number): string {
   if (depth > 4) {
     return ''
   }
 
-  const v = norm(value)
+  const normalized = normalizeStructure(targetValue)
 
-  if (typeof v === 'string') {
-    return clipBlock(v)
+  if (typeof normalized === 'string') {
+    return truncateMultiLineBlock(normalized)
   }
 
-  if (typeof v === 'number' || typeof v === 'boolean') {
-    return String(v)
+  if (typeof normalized === 'number' || typeof normalized === 'boolean') {
+    return String(normalized)
   }
 
-  if (v == null) {
+  if (normalized == null) {
     return ''
   }
 
-  if (Array.isArray(v)) {
-    return formatArraySummary(v, depth + 1)
+  if (Array.isArray(normalized)) {
+    return buildArraySummaryMarkdown(normalized, depth + 1)
   }
 
-  if (isRecord(v)) {
-    return formatRecordSummary(v, depth + 1)
+  if (isJsonObject(normalized)) {
+    return buildRecordSummaryMarkdown(normalized, depth + 1)
   }
 
-  return clipInline(String(v))
+  return truncateSingleLine(String(normalized))
 }
 
-function unwrapPayload(value: unknown): unknown {
-  let cur: unknown = norm(value)
+function peelWrapperLayers(targetValue: unknown): unknown {
+  let activePayload = normalizeStructure(targetValue)
 
-  for (let i = 0; i < 4; i += 1) {
-    if (!isRecord(cur)) {
-      return cur
+  for (let cycle = 0; cycle < 4; cycle += 1) {
+    if (!isJsonObject(activePayload)) {
+      return activePayload
     }
 
-    const record = cur
-    const key = WRAPPER_KEYS.find(k => record[k] != null)
+    const currentRecord = activePayload
+    const matchingKey = ENVELOPE_WRAPPER_KEYS.find(k => currentRecord[k] != null)
 
-    if (!key) {
-      return record
+    if (!matchingKey) {
+      return currentRecord
     }
 
-    cur = norm(record[key])
+    activePayload = normalizeStructure(currentRecord[matchingKey])
   }
 
-  return cur
+  return activePayload
 }
 
-function hasMeaningfulErrorValue(value: unknown): boolean {
-  const v = norm(value)
+function evaluateMeaningfulErrorContent(val: unknown): boolean {
+  const normalized = normalizeStructure(val)
 
-  if (v == null) {
+  if (normalized == null) {
     return false
   }
 
-  if (typeof v === 'string') {
-    return !NON_ERROR_TEXT.has(normalize(v))
+  if (typeof normalized === 'string') {
+    return !INNOCUOUS_TOKEN_SET.has(normalize(normalized))
   }
 
-  if (typeof v === 'boolean') {
-    return v
+  if (typeof normalized === 'boolean') {
+    return normalized
   }
 
-  if (typeof v === 'number') {
-    return v !== 0
+  if (typeof normalized === 'number') {
+    return normalized !== 0
   }
 
-  if (Array.isArray(v)) {
-    return v.some(hasMeaningfulErrorValue)
+  if (Array.isArray(normalized)) {
+    return normalized.some(evaluateMeaningfulErrorContent)
   }
 
-  if (isRecord(v)) {
-    return Object.keys(v).length > 0
+  if (isJsonObject(normalized)) {
+    return Object.keys(normalized).length > 0
   }
 
   return true
 }
 
-function hasErrorSignal(record: Json): boolean {
-  const status = typeof record.status === 'string' ? record.status : ''
+function checkErrorStatePresence(recordMap: JsonRecord): boolean {
+  const statusString = typeof recordMap.status === 'string' ? recordMap.status : ''
 
   return (
-    record.success === false ||
-    record.ok === false ||
-    /^(error|failed|failure|fatal|exception)$/i.test(status.trim()) ||
-    ERROR_KEYS.some(k => hasMeaningfulErrorValue(record[k]))
+    recordMap.success === false ||
+    recordMap.ok === false ||
+    /^(error|failed|failure|fatal|exception)$/i.test(statusString.trim()) ||
+    DIAGNOSTIC_ERROR_KEYS.some(k => evaluateMeaningfulErrorContent(recordMap[k]))
   )
 }
 
-function valueErrorText(value: unknown): string {
-  const v = norm(value)
+function extractErrorDetailSnippet(val: unknown): string {
+  const normalized = normalizeStructure(val)
 
-  if (typeof v === 'string') {
-    return hasMeaningfulErrorValue(v) ? clipBlock(v, 700, 12) : ''
+  if (typeof normalized === 'string') {
+    return evaluateMeaningfulErrorContent(normalized)
+      ? truncateMultiLineBlock(normalized, 700, 12)
+      : ''
   }
 
-  if (Array.isArray(v)) {
-    return clipBlock(v.map(valueErrorText).filter(Boolean).slice(0, 3).join('; '), 700, 12)
+  if (Array.isArray(normalized)) {
+    return truncateMultiLineBlock(
+      normalized
+        .map(extractErrorDetailSnippet)
+        .filter(Boolean)
+        .slice(0, 3)
+        .join('; '),
+      700,
+      12
+    )
   }
 
-  if (isRecord(v)) {
-    const direct = firstString(v, ERROR_MSG_KEYS)
-
-    if (direct) {
-      return clipBlock(direct, 700, 12)
+  if (isJsonObject(normalized)) {
+    const directDiagnostic = extractFirstNonEmptyString(normalized, DIAGNOSTIC_MESSAGE_KEYS)
+    if (directDiagnostic) {
+      return truncateMultiLineBlock(directDiagnostic, 700, 12)
     }
   }
 
   return ''
 }
 
-function findNestedError(value: unknown, depth: number, seen: Set<unknown>, failed = false): string {
+function searchRecursiveErrorDetails(
+  valueCandidate: unknown,
+  depth: number,
+  visitedSet: Set<unknown>,
+  isFailurePreEstablished = false
+): string {
   if (depth > 5) {
     return ''
   }
 
-  const v = norm(value)
+  const normalized = normalizeStructure(valueCandidate)
 
-  if (!v || typeof v !== 'object' || seen.has(v)) {
+  if (!normalized || typeof normalized !== 'object' || visitedSet.has(normalized)) {
     return ''
   }
 
-  seen.add(v)
+  visitedSet.add(normalized)
 
-  if (Array.isArray(v)) {
-    for (const item of v) {
-      const nested = findNestedError(item, depth + 1, seen, failed)
-
-      if (nested) {
-        return nested
+  if (Array.isArray(normalized)) {
+    for (const element of normalized) {
+      const nestedDiagnostic = searchRecursiveErrorDetails(
+        element,
+        depth + 1,
+        visitedSet,
+        isFailurePreEstablished
+      )
+      if (nestedDiagnostic) {
+        return nestedDiagnostic
       }
     }
-
     return ''
   }
 
-  const record = v as Json
+  const record = normalized as JsonRecord
 
   if (record.success === true || record.ok === true) {
     return ''
   }
 
-  for (const k of ERROR_KEYS) {
-    if (!hasMeaningfulErrorValue(record[k])) {
+  for (const errorKey of DIAGNOSTIC_ERROR_KEYS) {
+    if (!evaluateMeaningfulErrorContent(record[errorKey])) {
       continue
     }
 
-    const text = valueErrorText(record[k])
-
-    if (text) {
-      return text
+    const errorSnippet = extractErrorDetailSnippet(record[errorKey])
+    if (errorSnippet) {
+      return errorSnippet
     }
   }
 
-  if (hasErrorSignal(record)) {
-    const direct = firstString(record, ERROR_MSG_KEYS)
-
-    if (direct) {
-      return clipBlock(direct, 700, 12)
+  if (checkErrorStatePresence(record)) {
+    const directDetail = extractFirstNonEmptyString(record, DIAGNOSTIC_MESSAGE_KEYS)
+    if (directDetail) {
+      return truncateMultiLineBlock(directDetail, 700, 12)
     }
   }
 
-  // Returned data and stdout can describe failures without the tool failing.
-  // Only unwrap them to explain a failure already declared by the envelope.
-  const failureDeclared = failed || hasErrorSignal(record)
-  const nestedKeys = failureDeclared ? [...ERROR_KEYS, ...WRAPPER_KEYS, 'details'] : ERROR_KEYS
+  const failureConfirmed = isFailurePreEstablished || checkErrorStatePresence(record)
+  const candidateKeys = failureConfirmed
+    ? [...DIAGNOSTIC_ERROR_KEYS, ...ENVELOPE_WRAPPER_KEYS, 'details']
+    : DIAGNOSTIC_ERROR_KEYS
 
-  for (const k of nestedKeys) {
-    const nested = findNestedError(record[k], depth + 1, seen, failureDeclared)
-
-    if (nested) {
-      return nested
+  for (const property of candidateKeys) {
+    const nestedResult = searchRecursiveErrorDetails(
+      record[property],
+      depth + 1,
+      visitedSet,
+      failureConfirmed
+    )
+    if (nestedResult) {
+      return nestedResult
     }
   }
 
   return ''
 }
 
-export function formatToolResultSummary(value: unknown): string {
-  return formatSummaryValue(unwrapPayload(value), 0) || formatSummaryValue(value, 0)
+export function formatToolResultSummary(rawToolOutput: unknown): string {
+  return (
+    formatValueHierarchy(peelWrapperLayers(rawToolOutput), 0) ||
+    formatValueHierarchy(rawToolOutput, 0)
+  )
 }
 
-export function extractToolErrorMessage(value: unknown): string {
-  return findNestedError(value, 0, new Set())
+export function extractToolErrorMessage(rawToolOutput: unknown): string {
+  return searchRecursiveErrorDetails(rawToolOutput, 0, new Set())
 }

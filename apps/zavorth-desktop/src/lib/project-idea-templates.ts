@@ -1,8 +1,3 @@
-// Fun starter ideas for the new-project dialog. Pills prefill IDEA.md; the set
-// shown is a random handful from this pool (reshuffled on open / via the dice),
-// so creating a project always feels a little playful. Pure content — edit
-// freely, order doesn't matter.
-
 export interface ProjectIdeaTemplate {
   emoji: string
   label: string
@@ -48,42 +43,27 @@ export const PROJECT_IDEA_TEMPLATES: ProjectIdeaTemplate[] = [
   {
     emoji: '💸',
     label: 'Budget tracker',
-    idea: 'A no-nonsense budget tracker.\n\n- Import transactions, tag them fast\n- Monthly burn vs. plan\n- One chart that tells the truth'
+    idea: 'A dead-simple monthly budget.\n\n- Three categories max (needs / wants / savings)\n- Fast entry from mobile\n- A single chart that tells the truth'
   },
   {
-    emoji: '🌱',
-    label: 'Habit tracker',
-    idea: 'A habit tracker that actually sticks.\n\n- A handful of daily checkboxes\n- Streaks without guilt\n- A calm weekly review'
+    emoji: '🎧',
+    label: 'Podcast feed',
+    idea: 'A hand-curated podcast RSS feed.\n\n- Valid XML, hosted anywhere static\n- Cover art + show notes\n- Test in real podcast players'
   },
   {
-    emoji: '🗺️',
-    label: 'Trip planner',
-    idea: 'A trip planner for an upcoming adventure.\n\n- Day-by-day itinerary\n- Map of pins + notes\n- Packing + budget checklist'
+    emoji: '⚡',
+    label: 'CLI utility',
+    idea: 'A tiny command-line tool that scratches one itch.\n\n- One flag, does one thing fast\n- Colorful help text, zero config\n- Easy to install with a one-liner'
   },
   {
-    emoji: '🎵',
-    label: 'Music toy',
-    idea: 'A little music-making toy.\n\n- One instrument or sequencer\n- Web Audio, no installs\n- Record + share a loop'
+    emoji: '🗂️',
+    label: 'Personal wiki',
+    idea: 'A digital garden of interlinked markdown notes.\n\n- Wikilinks between pages\n- Fast fuzzy-search across everything\n- Zero proprietary lock-in'
   },
   {
-    emoji: '🧩',
-    label: 'Puzzle maker',
-    idea: 'A generator for a puzzle I love.\n\n- Procedurally make solvable puzzles\n- Difficulty dial\n- Printable + playable'
-  },
-  {
-    emoji: '📝',
-    label: 'Digital garden',
-    idea: 'A digital garden / personal wiki.\n\n- Atomic notes that link to each other\n- Grows over time, never "done"\n- Publish the public ones'
-  },
-  {
-    emoji: '🛰️',
-    label: 'API wrapper',
-    idea: 'A clean wrapper around an API I keep reaching for.\n\n- Typed client + sensible defaults\n- One example per endpoint\n- Publish it'
-  },
-  {
-    emoji: '🏋️',
-    label: 'Workout plan',
-    idea: 'A workout planner / logger.\n\n- Build a weekly split\n- Log sets fast on mobile\n- Track progress over months'
+    emoji: '📦',
+    label: 'Inventory',
+    idea: 'A tracker for collections, tools, or supplies.\n\n- Barcode/QR scanning from a phone\n- Quantity alerts when running low\n- Export to CSV anytime'
   },
   {
     emoji: '🧠',
@@ -102,15 +82,15 @@ export const PROJECT_IDEA_TEMPLATES: ProjectIdeaTemplate[] = [
   }
 ]
 
-// A shuffled slice of the pool — the pills shown at any moment.
-export function randomIdeaTemplates(count = 6): ProjectIdeaTemplate[] {
-  const pool = [...PROJECT_IDEA_TEMPLATES]
+export function randomIdeaTemplates(sampleSize = 6): ProjectIdeaTemplate[] {
+  const clonedCatalog = [...PROJECT_IDEA_TEMPLATES]
 
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-
-    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  for (let cursor = clonedCatalog.length - 1; cursor > 0; cursor -= 1) {
+    const swapTarget = Math.floor(Math.random() * (cursor + 1))
+    const placeholder = clonedCatalog[cursor]
+    clonedCatalog[cursor] = clonedCatalog[swapTarget]
+    clonedCatalog[swapTarget] = placeholder
   }
 
-  return pool.slice(0, Math.min(count, pool.length))
+  return clonedCatalog.slice(0, Math.min(sampleSize, clonedCatalog.length))
 }
