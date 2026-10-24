@@ -83,21 +83,24 @@ import {
   LegacyAuthorityBridge,
   LegacyModeCommandAdapter,
   ModeApprovalGateway,
+  ModeApprovalCoordinatorBridge,
   ModeDivergenceLog,
   ModeShadowSync,
   ModeTurnBoundaryHook,
   ModeAuthoringService,
-  createLlmRuntimeChatPort,
   createModeRuntime,
   JsonFileSessionModeStore,
   legacyToTier,
   tierToLegacy,
+  type ApprovalCoordinatorBridgePort,
   type LegacyModeSink,
 } from '../../../../../modes/index.js';
+import { createLlmRuntimeChatPort } from '../../../../../../domain/execution/agents/LlmChatPort.js';
 import { getUnifiedApprovalHarness } from '../../../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { LlmRuntimeService } from '../../../../../../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { config } from '../../../../../../config/index.js';
 import { JsonFileModeRepository } from '../../../../../modes/ModeRepository.js';
+import { SecurityTierGuard } from '../../../../../security/SecurityTierGuard.js';
 
 type BotGatewayControllerTarget = {
   bot: Bot;
@@ -210,7 +213,8 @@ export function initializeBotGatewayControllers(
     registerPendingApproval: (input) => getUnifiedApprovalHarness().adaptCoordinatorRegister(input),
     approve: async (ref, opts) => getUnifiedApprovalHarness().adaptCoordinatorApprove(ref, { resolvedBy: opts?.resolvedBy }),
     reject: async (ref, opts) => getUnifiedApprovalHarness().adaptCoordinatorReject(ref, { reason: opts?.reason }),
-  };    const modeCentral = new ModeApprovalCoordinatorBridge(modeApprovalCoordinatorBridge);
+  };
+  const modeCentral = new ModeApprovalCoordinatorBridge(modeApprovalCoordinatorBridge);
   // Wire the coordinator's gateway port: mode proposals routed to the mode
   // system, everything else delegates to the original (no-op) port. This
   // means the coordinator's ALL resolution paths — buttons, free text,
@@ -260,6 +264,14 @@ export function initializeBotGatewayControllers(
   gateway.executionGateway.setModeTurnBoundary(
     new ModeTurnBoundaryHook(modeRuntime.switchService, modeDivergenceLog),
   );
+  // SecurityTierGuard (MIGRATION-MAP step 3): the gateway's tier checks move
+  // onto the SecurityTier axis. The provider reads the same sink the legacy
+  // ModeGuard reads — the dual-written global tier — so enforcement is
+  // identical by construction; behavioral equivalence is pinned by
+  // SecurityTierGuard.equivalence.test.ts, not by a waiting period.
+  gateway.executionGateway.setTierGuard(
+    new SecurityTierGuard(() => modeLegacySink.getTier()),
+  );
 
   gateway.operatorModeService = resolveOrRegister(
     ServiceTokens.OperatorSurfaceModeService,
@@ -276,11 +288,17 @@ export function initializeBotGatewayControllers(
     gateway.operatorModeService,
     gateway.runtimeDiagnostics,
     gateway.wslControl,
+    // 10–12: supervisedRuntimeService, autoRepairService, integrationHubService
+    // — undefined activates their constructor defaults.
     undefined,
     undefined,
     undefined,
     productObservabilityService,
     gateway.capabilityLifecycleService,
+    // 15–17: runtimeAccessManifestService, runtimeBootstrapService,
+    // runtimeOfficialRemoteAccessService — defaults again.
+    undefined,
+    undefined,
     undefined,
     modeCommands,
     modeAuthoring,

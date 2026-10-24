@@ -38,8 +38,8 @@ import { ZavorthExternalAgentOnboardingService } from '../../../../../../service
 import { ZavorthExternalAgentMigrationPackService } from '../../../../../../services/ZavorthExternalAgentMigrationPackService.js';
 import { ExternalAgentOpsCommandService } from '../../../../../../application/external-agents/ExternalAgentOpsCommandService.js';
 import type { ZavorthExternalAgentMigrationPreset } from '../../../../../../contracts/ZavorthExternalAgentMigrationPackContract.js';
-import type { LegacyModeCommandAdapter } from '../../../../modes/integration/LegacyModeCommandAdapter.js';
-import type { ModeAuthoringService } from '../../../../modes/ModeAuthoringService.js';
+import type { LegacyModeCommandAdapter } from '../../../../../modes/integration/LegacyModeCommandAdapter.js';
+import type { ModeAuthoringService } from '../../../../../modes/ModeAuthoringService.js';
 
 interface TelegramInlineKeyboardButton {
   text: string;
@@ -79,7 +79,6 @@ export class TelegramOpsController {
   ) {
     this.administrationCommands = new TelegramOpsAdministrationService({
       auditLogger,
-      executionGateway,
       modeCommands,
       modeAuthoring,
     });

@@ -20,7 +20,7 @@ import type { ModeAuthoringService } from '../ModeAuthoringService.js';
 import type { SecurityTier } from '../SecurityTier.js';
 import { legacyTierNameToTier } from './OperationalModeBridge.js';
 import type { LegacyAuthorityBridge } from './LegacyAuthorityBridge.js';
-import type { CentralApprovalPort } from './ModeApprovalGateway.js';
+import type { CentralApprovalPort, ModeApprovalGateway } from './ModeApprovalGateway.js';
 import { escalationRisk } from './ModeApprovalGateway.js';
 
 export type ModeCommandOutcome =

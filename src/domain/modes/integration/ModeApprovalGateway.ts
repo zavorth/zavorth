@@ -38,6 +38,10 @@ export interface CentralProposalDecision {
 export interface CentralApprovalPort {
   submitProposal(submission: CentralProposalSubmission): Promise<string>;
   onDecision(handler: (decision: CentralProposalDecision) => void): () => void;
+  /** Resolve a pending proposal by its internal id. Throws when unknown. */
+  resolve(proposalId: string, approved: boolean, resolvedBy: string, reason?: string): void;
+  /** Snapshot of the pending proposals. */
+  pending(): readonly { id: string; submission: CentralProposalSubmission }[];
 }
 
 const TIER_RANK: Record<SecurityTier, number> = {

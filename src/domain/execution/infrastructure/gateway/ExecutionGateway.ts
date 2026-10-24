@@ -19,7 +19,7 @@ import { HostIdentityService } from '../../../../services/HostIdentityService.js
 import { SelfHealingService } from '../../../../services/SelfHealingService.js';
 import { ToolHookPipelineService } from '../../../../services/ToolHookPipelineService.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
-import { ModeManager, OperationalMode } from '../../../../security/OperationalMode.js';
+import { ModeManager, OperationalMode } from '../../../security/OperationalMode.js';
 import { PolicyEngine, type PolicyEvaluation } from '../../../../security/PolicyEngine.js';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { config } from '../../../../config/index.js';
@@ -40,6 +40,7 @@ import {
 import { buildExecutionGatewayRequest } from './execution-gateway/ExecutionGatewayRequestSupport.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
 import { ModeGuard, ModeGuardError } from '../../../security/ModeGuard.js';
+import { SecurityTierGuard, SecurityTierGuardError, type TierGuardLike } from '../../../security/SecurityTierGuard.js';
 import {
   ZavorthProcessKillswitch,
   type IProcessKillswitch,
@@ -55,6 +56,8 @@ type ExecutionGatewayRuntime = {
    * starts, so staged mode switches commit at the turn boundary (modes §12.5).
    */
   modeTurnBoundary?: { afterTurnCompletion(sessionId: string | null | undefined): Promise<unknown> };
+  /** SecurityTier-based guard (replaces ModeGuard); when absent, the legacy guard runs. */
+  tierGuard?: SecurityTierGuard;
 };
 
 export interface GatewayDecision {
@@ -87,6 +90,7 @@ export class ExecutionGateway {
   private defaultWorkspace: string | null;
   private hookPipeline: Pick<ToolHookPipelineService, 'run'>;
   private modeTurnBoundary: { afterTurnCompletion(sessionId: string | null | undefined): Promise<unknown> } | null;
+  private tierGuard: SecurityTierGuard | null;
   private correlationTraceService: ZavorthCorrelationTraceService;
   private middlewareChain: MiddlewareChainPort | null;
 
@@ -112,6 +116,7 @@ export class ExecutionGateway {
     this.defaultWorkspace = resolveExecutionGatewayWorkspace(runtime.defaultWorkspace, null);
     this.hookPipeline = runtime.hookPipelineService || new ToolHookPipelineService();
     this.modeTurnBoundary = runtime.modeTurnBoundary ?? null;
+    this.tierGuard = runtime.tierGuard ?? null;
     this.correlationTraceService = new ZavorthCorrelationTraceService();
     this.middlewareChain = runtime.middlewareChain ?? null;
     this.middlewareChain?.register({
@@ -148,6 +153,22 @@ export class ExecutionGateway {
     hook: { afterTurnCompletion(sessionId: string | null | undefined): Promise<unknown> } | null,
   ): void {
     this.modeTurnBoundary = hook;
+  }
+  /**
+   * Late wiring for the SecurityTier-based guard (replaces ModeGuard).
+   * When set, all tier checks go through the new SecurityTier axis.
+   */
+  
+  /**
+   * The active guard: the SecurityTier-based guard when wired, the legacy
+   * ModeGuard as fallback. Both satisfy TierGuardLike structurally, so every
+   * check below is delegated without depending on either concrete class.
+   */
+  private get activeGuard(): TierGuardLike {
+    return this.tierGuard ?? this.modeGuard;
+  }
+  public setTierGuard(guard: SecurityTierGuard | null): void {
+    this.tierGuard = guard;
   }
 
   public async submit(task: Task, plan: Plan, dryRun: boolean = false, options: { signal?: AbortSignal | null } = {}): Promise<GatewayDecision> {
@@ -389,20 +410,20 @@ export class ExecutionGateway {
   private getModeBlockReason(plan: Plan): string | null {
     for (const step of plan.steps) {
       if (step.command) {
-        const commandBlockReason = this.modeGuard.getCommandBlockReason(step.command);
+        const commandBlockReason = this.activeGuard.getCommandBlockReason(step.command);
         if (commandBlockReason) {
           return commandBlockReason;
         }
       }
 
       if (step.tool) {
-        const toolBlockReason = this.modeGuard.getToolBlockReason(step.tool, step.args);
+        const toolBlockReason = this.activeGuard.getToolBlockReason(step.tool, step.args);
         if (toolBlockReason) {
           return toolBlockReason;
         }
       }
 
-      const operationBlockReason = this.modeGuard.getOperationBlockReason(step.type);
+      const operationBlockReason = this.activeGuard.getOperationBlockReason(step.type);
       if (operationBlockReason) {
         return operationBlockReason;
       }
@@ -563,10 +584,11 @@ export class ExecutionGateway {
         plan.workspace_recommendation || task.workspace || '',
         this.defaultWorkspace,
       );
-      if (error instanceof ModeGuardError) {
+      const isGuardError = error instanceof ModeGuardError || error instanceof SecurityTierGuardError;
+      if (isGuardError) {
         decision.mode_sufficient = false;
       }
-      const reason = error instanceof ModeGuardError
+      const reason = isGuardError
         ? `Execution blocked by operational mode: ${err.message}`
         : `Execution error: ${err.message}`;
       this.logRepo.log('error', 'ExecutionGateway', reason);
@@ -623,13 +645,13 @@ export class ExecutionGateway {
   ): Promise<ExecutionResult> {
     // Revalidate at the last responsible moment. A mode transition while the
     // plan was queued must never be bypassed by the executor or by a retry.
-    this.modeGuard.assertRequestAllowed(request);
+    this.activeGuard.assertRequestAllowed(request);
 
     let result = await executor.execute(request);
     const recoveryAttempt = this.executorRecovery.buildRecoveryAttempt(executorName, request, result);
     if (recoveryAttempt) {
       this.logRepo.log('warn', 'ExecutionGateway', `[ExecutorRecovery] ${recoveryAttempt.note}`);
-      this.modeGuard.assertRequestAllowed(recoveryAttempt.request);
+      this.activeGuard.assertRequestAllowed(recoveryAttempt.request);
       const retryResult = await executor.execute(recoveryAttempt.request);
       retryResult.actions_executed = [
         ...(result.actions_executed || []),
@@ -656,7 +678,9 @@ export class ExecutionGateway {
       !result.success &&
       retries < 3 &&
       canAttemptShellPatch &&
-      (this.modeManager.getMode() === OperationalMode.BUILD || this.modeManager.getMode() === OperationalMode.PRIVILEGED)
+      // Self-correction spawns shell commands: only when the active guard
+      // allows exec (equivalent to the legacy BUILD-or-PRIVILEGED check).
+      this.activeGuard.getOperationBlockReason('exec') === null
     ) {
       this.logRepo.log(
         'warn',
@@ -684,14 +708,14 @@ export class ExecutionGateway {
         objective: 'Apply self-correction patch',
         instructions: [fixCommand],
       };
-      this.modeGuard.assertRequestAllowed(patchRequest);
+      this.activeGuard.assertRequestAllowed(patchRequest);
 
       const patchResult = await executor.execute(patchRequest);
       result.actions_executed.push(`[SELF-HEALING] Quick correction attempt: ${fixCommand}`);
 
       if (patchResult.success) {
         this.logRepo.log('info', 'ExecutionGateway', 'Patch applied successfully, re-running original command...');
-        this.modeGuard.assertRequestAllowed(request);
+        this.activeGuard.assertRequestAllowed(request);
         const retryResult = await executor.execute(request);
         retryResult.actions_executed = [...result.actions_executed, ...retryResult.actions_executed];
         result = retryResult;

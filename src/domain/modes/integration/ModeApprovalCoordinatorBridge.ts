@@ -70,6 +70,11 @@ export class ModeApprovalCoordinatorBridge implements CentralApprovalPort {
     return () => this.listeners.delete(handler);
   }
 
+  /** CentralApprovalPort: resolve by the internal proposal id. */
+  resolve(proposalId: string, approved: boolean, resolvedBy: string): void {
+    this.resolveByRef(proposalId, approved, resolvedBy);
+  }
+
   /** Resolve by the user-visible ref (requestId) or the internal proposal id. */
   resolveByRef(ref: string, approved: boolean, actor: string): void {
     const entry = [...this.proposals.entries()].find(([, p]) => p.ref === ref || [...this.proposals.entries()].some(([id]) => id === ref));
@@ -110,7 +115,10 @@ export class ModeApprovalCoordinatorBridge implements CentralApprovalPort {
    */
   static wireGatewayPort(
     bridge: ModeApprovalCoordinatorBridge,
-    port: { approve: (ref: string, options?: unknown) => Promise<unknown>; reject: (ref: string, options?: unknown) => Promise<unknown> },
+    port: {
+      approve(ref: string, options?: unknown): Promise<unknown>;
+      reject(ref: string, options?: unknown): Promise<unknown>;
+    },
   ): void {
     const originalApprove = port.approve;
     const originalReject = port.reject;

@@ -6,8 +6,8 @@ import { asErrorLike } from '../../../../../../utils/errorLike.js';
 import type {
   LegacyModeCommandAdapter,
   ModeCommandOutcome,
-} from '../../../../modes/integration/LegacyModeCommandAdapter.js';
-import type { ModeAuthoringService } from '../../../../modes/ModeAuthoringService.js';
+} from '../../../../../modes/integration/LegacyModeCommandAdapter.js';
+import type { ModeAuthoringService } from '../../../../../modes/ModeAuthoringService.js';
 
 export type TelegramOpsAdministrationServiceDeps = {
   auditLogger: AuditLogger;
@@ -209,7 +209,9 @@ export class TelegramOpsAdministrationService {
       'activation-pending': 'mode activation parked for central approval',
       'mode-activated': 'custom mode activated',
       'mode-rollback': 'mode rolled back to a preserved version',
-      'proposal-resolved': outcome.approved ? 'proposal approved' : 'proposal rejected',
+      'proposal-resolved': outcome.kind === 'proposal-resolved' && outcome.approved
+        ? 'proposal approved'
+        : 'proposal rejected',
     };
     // The audit trail keeps the legacy operational_mode column meaningful:
     // the target of a switch, the tier of an authority change, or the live
@@ -228,9 +230,12 @@ export class TelegramOpsAdministrationService {
         operationalModeText = outcome.authorityLegacyName;
         break;
       case 'draft-created':
-      case 'draft-invalid':
       case 'activation-pending':
-        operationalModeText = outcome.modeId ?? outcome.draftId;
+        // Both carry modeId; draft-invalid carries only the rejection detail.
+        operationalModeText = outcome.modeId;
+        break;
+      case 'draft-invalid':
+        operationalModeText = '';
         break;
       case 'mode-activated':
         operationalModeText = outcome.modeId;

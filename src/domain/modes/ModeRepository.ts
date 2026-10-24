@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ModeErrorCode, ModeSpecError, type ModeSpec } from './ModeSpec.js';
 import { parseModeSpec } from './ModeSpecValidator.js';
+// Unsubscribe lives in ModeEventBus — one shared handle type, no duplicate.
+import type { Unsubscribe } from './ModeEventBus.js';
 
 export interface ModeRecord {
   readonly id: string;
@@ -26,8 +28,6 @@ export interface ModeRecord {
 export type ModeRepositoryChange =
   | { readonly kind: 'saved'; readonly record: ModeRecord }
   | { readonly kind: 'deleted'; readonly id: string };
-
-export type Unsubscribe = () => void;
 
 export interface ModeRepository {
   list(): Promise<ModeRecord[]>;
@@ -190,8 +190,10 @@ export async function loadRepositoryIntoRegistry(
   repository: ModeRepository,
   registry: import('./ModeRegistry.js').ModeRegistry,
 ): Promise<RepositoryLoadReport> {
-  const report: RepositoryLoadReport = { loaded: 0, disabled: [], failed: [] };
   const records = await repository.list();
+  let loaded = 0;
+  const disabled: string[] = [];
+  const failed: string[] = [];
   for (const record of records) {
     try {
       const spec = parseModeSpec(record.spec);
@@ -199,17 +201,17 @@ export async function loadRepositoryIntoRegistry(
         creatorCeiling: undefined,
         allowCoreRegistration: false,
       });
-      report.loaded++;
+      loaded++;
     } catch (error) {
       const message = error instanceof ModeSpecError ? `${error.code}: ${error.message}` : String(error);
       // A record that no longer validates is preserved as disabled — it never
       // enters the active catalog, and it never blocks the boot.
       if (error instanceof ModeSpecError && error.code === ModeErrorCode.ModeIdConflict) {
-        report.failed.push(`${record.id}@${record.version}: ${message}`);
+        failed.push(`${record.id}@${record.version}: ${message}`);
       } else {
-        report.disabled.push(`${record.id}@${record.version}: ${message}`);
+        disabled.push(`${record.id}@${record.version}: ${message}`);
       }
     }
   }
-  return report;
+  return { loaded, disabled, failed };
 }
