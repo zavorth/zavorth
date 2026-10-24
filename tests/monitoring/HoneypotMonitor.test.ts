@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { HoneypotMonitor } from '../../src/monitoring/HoneypotMonitor';
-import { SecurityLockService } from '../../src/services/SecurityLockService';
+import { SecurityLockService } from '../../src/domain/governance/application/services/SecurityLockService';
 
 jest.setTimeout(20000);
 

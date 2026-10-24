@@ -15,7 +15,7 @@ import {
   sanitizeCachedReadinessBadge,
   selectLatestProof,
   serializeTrustLoopCache,
-} from '../../src/services/control/ControlTrustLoopModel';
+} from '../../../../../src/services/control/ControlTrustLoopModel';
 
 import {
   composeTrustLoopPanelModel,

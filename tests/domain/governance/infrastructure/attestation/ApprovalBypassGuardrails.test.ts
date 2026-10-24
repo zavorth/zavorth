@@ -6,8 +6,8 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { RiskBudgetService } from '../../../src/services/risk/RiskBudgetService.js';
-import { TrustedOperatorModeService } from '../../../src/domain/governance/infrastructure/telemetry/TrustedOperatorModeService';
+import { RiskBudgetService } from '../../../../../src/services/risk/RiskBudgetService.js';
+import { TrustedOperatorModeService } from '../../../../../src/domain/governance/infrastructure/telemetry/TrustedOperatorModeService';
 
 
 function readSrc(...parts: string[]): string {

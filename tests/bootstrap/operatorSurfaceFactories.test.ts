@@ -7,7 +7,7 @@ import { OperatorModeService } from '../../src/services/OperatorModeService.js';
 import { HostIdentityService } from '../../src/services/HostIdentityService.js';
 import { EchoOutputStageService } from '../../src/services/EchoOutputStageService.js';
 import { AuditLogger } from '../../src/monitoring/AuditLogger.js';
-import { SecurityLockService } from '../../src/services/SecurityLockService.js';
+import { SecurityLockService } from '../../src/domain/governance/application/services/SecurityLockService';
 import { WslControlService } from '../../src/services/WslControlService.js';
 import type { TelemetryRuntimeService } from '../../src/observability/telemetry/TelemetryRuntimeService.js';
 

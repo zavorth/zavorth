@@ -11,7 +11,7 @@ import {
   formatRiskBudgetLine,
   normalizeProofEvents,
   selectLatestProof,
-} from '../../src/services/control/ControlTrustLoopModel.js';
+} from '../../../../../src/services/control/ControlTrustLoopModel.js';
 import {
   buildControlReadinessItems,
   composeTrustLoopPanelModel,

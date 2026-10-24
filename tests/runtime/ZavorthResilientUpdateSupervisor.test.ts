@@ -4,7 +4,7 @@ import os from 'node:os';
 import {
   ZavorthResilientUpdateSupervisor,
   ZavorthLiveDaemonHandoffBuffer,
-} from '../../src/runtime/updater/ZavorthResilientUpdateSupervisor.js';
+} from '../../src/shared/runtime/updater/ZavorthResilientUpdateSupervisor';
 
 describe('ZavorthResilientUpdateSupervisor', () => {
   let tempDir: string;

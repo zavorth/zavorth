@@ -4,7 +4,7 @@ import {
 } from '../../../src/contracts/ZavorthLiveCanaryExecutionAdapterReviewContract.js';
 import type { ZavorthUxRolloutEvidenceInput } from '../../../src/contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
 import { ZavorthLiveCanaryExecutionAdapterReviewService } from '../../../src/services/ZavorthLiveCanaryExecutionAdapterReviewService.js';
-import { ZavorthUxRolloutEvidenceCanaryService } from '../../../src/services/ZavorthUxRolloutEvidenceCanaryService.js';
+import { ZavorthUxRolloutEvidenceCanaryService } from '../../../src/domain/governance/infrastructure/attestation/ZavorthUxRolloutEvidenceCanaryService';
 import type { ZavorthOperationalRolloutEvalSnapshot } from '../../../src/contracts/ZavorthOperationalRolloutEvalContract.js';
 
 describe('ZavorthLiveCanaryExecutionAdapterReviewService', () => {
