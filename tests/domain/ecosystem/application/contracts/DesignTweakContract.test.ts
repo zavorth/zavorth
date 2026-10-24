@@ -149,6 +149,21 @@ describe('the live contrast check', () => {
     expect(unknown.passesLargeText).toBeNull();
   });
 
+  it('reads hsl() colors, the way stylesheets write them', () => {
+    const ratio = computeContrastRatio('hsl(0, 0%, 0%)', 'hsl(0, 0%, 100%)');
+    expect(ratio).toBeCloseTo(21, 1);
+  });
+
+  it('reads the named colors stylesheets use, composed like the surface renders', () => {
+    // A translucent white over black reads as a light gray, not as white.
+    const solid = computeContrastRatio('white', 'black');
+    const translucent = computeContrastRatio('rgba(255, 255, 255, 0.7)', 'black');
+    expect(solid).toBeCloseTo(21, 1);
+    expect(translucent).not.toBeNull();
+    expect(translucent ?? 0).toBeLessThan(solid ?? 0);
+    expect(translucent ?? 0).toBeGreaterThan(1);
+  });
+
   it('judges a pair of tokens by name', () => {
     const resolution = resolveOrThrow(BRAND);
     const check = auditTokenContrast(resolution, { foreground: 'color-text', background: 'color-surface' });

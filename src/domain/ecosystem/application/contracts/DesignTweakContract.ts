@@ -128,44 +128,105 @@ export function applyDesignTweak(
   return { ok: true, set: patch.set, css: serializeDesignTokensAsCss(resolution.tokens) };
 }
 
-const HEX_PATTERN = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const RGB_PATTERN = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+[\d.]+%?)?\s*\)$/i;
+const HEX_SHORT_PATTERN = /^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f]?)$/i;
+const HEX_LONG_PATTERN = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})?$/i;
+const RGB_PATTERN = /^rgba?\s*\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i;
+const HSL_PATTERN = /^hsla?\s*\(\s*([\d.-]+)(?:deg)?\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%(?:\s*,\s*([\d.]+))?\s*\)$/i;
 
-type Rgb = { r: number; g: number; b: number };
+type Rgb = { r: number; g: number; b: number; a: number };
+
+function hslToRgb(hue: number, saturation: number, lightness: number): Rgb {
+  const sat = saturation / 100;
+  const light = lightness / 100;
+  const chroma = (1 - Math.abs(2 * light - 1)) * sat;
+  const huePrime = (((hue % 360) + 360) % 360) / 60;
+  const x = chroma * (1 - Math.abs((huePrime % 2) - 1));
+  const [r1, g1, b1] = huePrime < 1
+    ? [chroma, x, 0]
+    : huePrime < 2
+      ? [x, chroma, 0]
+      : huePrime < 3
+        ? [0, chroma, x]
+        : huePrime < 4
+          ? [0, x, chroma]
+          : huePrime < 5
+            ? [x, 0, chroma]
+            : [chroma, 0, x];
+  const shift = light - chroma / 2;
+  return {
+    r: Math.round((r1 + shift) * 255),
+    g: Math.round((g1 + shift) * 255),
+    b: Math.round((b1 + shift) * 255),
+    a: 1,
+  };
+}
 
 function parseColor(value: string): Rgb | null {
-  const text = value.trim();
-  if (HEX_PATTERN.test(text)) {
-    const digits = text.slice(1);
-    const expanded = digits.length === 3
-      ? digits.split('').map((digit) => digit + digit).join('')
-      : digits;
+  const clean = value.trim().toLowerCase();
+  if (clean === 'white' || clean === '#fff') {
+    return { r: 255, g: 255, b: 255, a: 1 };
+  }
+  if (clean === 'black' || clean === '#000') {
+    return { r: 0, g: 0, b: 0, a: 1 };
+  }
+  if (clean === 'transparent') {
+    return { r: 255, g: 255, b: 255, a: 0 };
+  }
+  const short = HEX_SHORT_PATTERN.exec(clean);
+  if (short) {
     return {
-      r: Number.parseInt(expanded.slice(0, 2), 16),
-      g: Number.parseInt(expanded.slice(2, 4), 16),
-      b: Number.parseInt(expanded.slice(4, 6), 16),
+      r: Number.parseInt((short[1] ?? '') + (short[1] ?? ''), 16),
+      g: Number.parseInt((short[2] ?? '') + (short[2] ?? ''), 16),
+      b: Number.parseInt((short[3] ?? '') + (short[3] ?? ''), 16),
+      a: short[4] ? Number.parseInt((short[4] ?? '') + (short[4] ?? ''), 16) / 255 : 1,
     };
   }
-  const match = RGB_PATTERN.exec(text);
-  if (match) {
-    return { r: Number(match[1]), g: Number(match[2]), b: Number(match[3]) };
+  const long = HEX_LONG_PATTERN.exec(clean);
+  if (long) {
+    return {
+      r: Number.parseInt(long[1] ?? '0', 16),
+      g: Number.parseInt(long[2] ?? '0', 16),
+      b: Number.parseInt(long[3] ?? '0', 16),
+      a: long[4] ? Number.parseInt(long[4], 16) / 255 : 1,
+    };
+  }
+  const rgb = RGB_PATTERN.exec(clean);
+  if (rgb) {
+    return {
+      r: Number(rgb[1]),
+      g: Number(rgb[2]),
+      b: Number(rgb[3]),
+      a: rgb[4] !== undefined ? Number(rgb[4]) : 1,
+    };
+  }
+  const hsl = HSL_PATTERN.exec(clean);
+  if (hsl) {
+    const converted = hslToRgb(Number(hsl[1]), Number(hsl[2]), Number(hsl[3]));
+    return { ...converted, a: hsl[4] !== undefined ? Number(hsl[4]) : 1 };
   }
   return null;
 }
 
-function relativeLuminance(channel: number): number {
-  const normalized = channel / 255;
-  return normalized <= 0.03928
+function channelLuminance(channel: number): number {
+  const normalized = Math.max(0, Math.min(255, channel)) / 255;
+  return normalized <= 0.04045
     ? normalized / 12.92
     : Math.pow((normalized + 0.055) / 1.055, 2.4);
+}
+
+function luminanceOf(color: Rgb): number {
+  return 0.2126 * channelLuminance(color.r)
+    + 0.7152 * channelLuminance(color.g)
+    + 0.0722 * channelLuminance(color.b);
 }
 
 /**
  * The WCAG contrast ratio of two colors.
  *
  * Pure math: the ratio a lighthouse reads, from 1 (invisible) to 21 (black on
- * white). Colors the parser does not know yield `null` — unknown is never
- * reported as passing.
+ * white). A translucent foreground is composed over its background, the way
+ * the rendered surface actually looks. Colors the parser does not know yield
+ * `null` — unknown is never reported as passing.
  */
 export function computeContrastRatio(foreground: string, background: string): number | null {
   const front = parseColor(foreground);
@@ -173,17 +234,18 @@ export function computeContrastRatio(foreground: string, background: string): nu
   if (!front || !back) {
     return null;
   }
-  const frontLuminance
-    = 0.2126 * relativeLuminance(front.r)
-    + 0.7152 * relativeLuminance(front.g)
-    + 0.0722 * relativeLuminance(front.b);
-  const backLuminance
-    = 0.2126 * relativeLuminance(back.r)
-    + 0.7152 * relativeLuminance(back.g)
-    + 0.0722 * relativeLuminance(back.b);
+  const composed = front.a < 1
+    ? {
+        r: Math.round(front.r * front.a + back.r * (1 - front.a)),
+        g: Math.round(front.g * front.a + back.g * (1 - front.a)),
+        b: Math.round(front.b * front.a + back.b * (1 - front.a)),
+      }
+    : front;
+  const frontLuminance = luminanceOf({ ...composed, a: 1 });
+  const backLuminance = luminanceOf(back);
   const lighter = Math.max(frontLuminance, backLuminance);
   const darker = Math.min(frontLuminance, backLuminance);
-  return (lighter + 0.05) / (darker + 0.05);
+  return Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2));
 }
 
 /** The WCAG AA thresholds the live check judges against. */
