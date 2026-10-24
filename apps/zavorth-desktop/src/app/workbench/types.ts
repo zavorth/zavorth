@@ -1,3 +1,5 @@
+export type DiffDisplayMode = 'inline' | 'split'
+
 export interface WorkbenchTab {
   id: string
   path: string
@@ -9,6 +11,8 @@ export interface WorkbenchTab {
   byteSize?: number
   lineCount?: number
   dataUrl?: string
+  isDiffActive?: boolean
+  diffDisplayMode?: DiffDisplayMode
 }
 
 export type WorkbenchLayoutMode = 'standard' | 'editor-only' | 'split-vertical'

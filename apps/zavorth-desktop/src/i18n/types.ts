@@ -97,6 +97,21 @@ export interface Translations {
     accessibilityControlName: (target: string) => string
     accessibilityHeadingOrder: (target: string) => string
     directEditSaved: string
+    spaces: string
+    createSpace: string
+    spaceName: string
+    shareSpace: string
+    memberActorId: string
+    memberRole: string
+    addMember: string
+    removeMember: string
+    spaceActionFailed: string
+    ownerOnlySpaceManagement: string
+    renameSpace: string
+    spaceRoleOwner: string
+    spaceRoleEditor: string
+    spaceRoleCommenter: string
+    spaceRoleViewer: string
   }
   catalog: {
     listView: string
@@ -4122,6 +4137,18 @@ export interface WorkbenchTranslations {
   activeFile: string
   gitStatus: string
   cleanWorkingTree: string
+  diffView: string
+  inlineDiff: string
+  splitDiff: string
+  acceptAllChanges: string
+  revertAllChanges: string
+  hunkOf: (current: number, total: number) => string
+  noDifferences: string
+  changesBadge: (additions: number, deletions: number) => string
+  reviewChanges: string
+  editFile: string
+  nextChange: string
+  previousChange: string
 }
 
 export interface BotsTranslations {
