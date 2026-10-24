@@ -1,17 +1,16 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from 'react'
 
-const GROUP = '[data-slot="aui_message-group"]'
-const PROMPT = '[data-slot="aui_user-message-root"]'
-const CLIP = '--sticky-prompt-clip'
+const GROUP_SELECTOR = '[data-slot="aui_message-group"]'
+const PROMPT_SELECTOR = '[data-slot="aui_user-message-root"]'
+const CLIP_PROP = '--sticky-prompt-clip'
 
-interface StickyPromptClipOptions {
+export interface StickyPromptClipOptions {
   contentRef: RefObject<HTMLElement | null>
   scrollRef: RefObject<HTMLElement | null>
   paneVisible: boolean
   rows: ReactNode
 }
 
-/** Clip covered content instead of painting a solid rectangle over the glass. */
 export function useStickyPromptClip({ contentRef, scrollRef, paneVisible, rows }: StickyPromptClipOptions) {
   const controller = useRef<ReturnType<typeof observeStickyPromptClip> | null>(null)
 
@@ -27,8 +26,6 @@ export function useStickyPromptClip({ contentRef, scrollRef, paneVisible, rows }
 
     if (paneVisible && viewport && content) {
       controller.current ??= observeStickyPromptClip(viewport, content)
-      // Reconcile before paint without tearing down surviving clips when a
-      // stream appends a message or the history window changes its rows.
       controller.current.reconcile()
     }
   }, [contentRef, scrollRef, paneVisible, rows])
@@ -43,23 +40,20 @@ export function useStickyPromptClip({ contentRef, scrollRef, paneVisible, rows }
 }
 
 function observeStickyPromptClip(viewport: HTMLElement, content: HTMLElement) {
-  const observed = new Set<HTMLElement>()
-  const visible = new Set<HTMLElement>()
-  const clipped = new Set<HTMLElement>()
+  const observedGroups = new Set<HTMLElement>()
+  const visibleGroups = new Set<HTMLElement>()
+  const clippedElements = new Set<HTMLElement>()
   let frame = 0
 
-  const measure = () => {
+  const measureClips = () => {
     frame = 0
     const viewportTop = viewport.getBoundingClientRect().top
-    const next = new Map<HTMLElement, number>()
+    const nextClips = new Map<HTMLElement, number>()
     let activePrompt: HTMLElement | null = null
     let exclusionBottom = viewportTop
 
-    for (const group of visible) {
-      // Read only intersecting groups: measuring a skipped turn's descendants
-      // would defeat content-visibility and wake the entire transcript.
-      const prompt = group.querySelector<HTMLElement>(PROMPT)
-
+    for (const group of visibleGroups) {
+      const prompt = group.querySelector<HTMLElement>(PROMPT_SELECTOR)
       if (!prompt) {
         continue
       }
@@ -71,8 +65,6 @@ function observeStickyPromptClip(viewport: HTMLElement, content: HTMLElement) {
         continue
       }
 
-      // During the handoff, the later prompt supersedes the one being pushed
-      // out. Its exclusion region also covers preceding turns in the top gap.
       if (!activePrompt || activePrompt.compareDocumentPosition(prompt) & Node.DOCUMENT_POSITION_FOLLOWING) {
         activePrompt = prompt
         exclusionBottom = promptRect.bottom
@@ -80,9 +72,7 @@ function observeStickyPromptClip(viewport: HTMLElement, content: HTMLElement) {
     }
 
     if (activePrompt) {
-      // Follow only the ancestor path to the active prompt. Other groups can
-      // be clipped whole, including old prompts and standalone assistant rows.
-      const collect = (element: HTMLElement) => {
+      const collectClipped = (element: HTMLElement) => {
         if (element === activePrompt) {
           return
         }
@@ -90,129 +80,116 @@ function observeStickyPromptClip(viewport: HTMLElement, content: HTMLElement) {
         if (element.contains(activePrompt)) {
           for (const child of element.children) {
             if (child instanceof HTMLElement) {
-              collect(child)
+              collectClipped(child)
             }
           }
-
           return
         }
 
         const rect = element.getBoundingClientRect()
-
         if (rect.height > 0 && rect.top < exclusionBottom) {
-          next.set(element, Math.min(rect.height, exclusionBottom - rect.top))
+          nextClips.set(element, Math.min(rect.height, exclusionBottom - rect.top))
         }
       }
 
-      for (const group of visible) {
-        // Keep the IO target itself unmasked; clipping it would change its
-        // intersection and oscillate between hiding and revealing the group.
+      for (const group of visibleGroups) {
         for (const child of group.children) {
           if (child instanceof HTMLElement) {
-            collect(child)
+            collectClipped(child)
           }
         }
       }
     }
 
-    // All geometry reads precede writes. Clipping changes no layout, scroll
-    // position, or React state; only covered siblings get a style update.
-    for (const element of clipped) {
-      if (!next.has(element)) {
-        element.style.removeProperty(CLIP)
+    for (const element of clippedElements) {
+      if (!nextClips.has(element)) {
+        element.style.removeProperty(CLIP_PROP)
         element.removeAttribute('data-sticky-prompt-clip')
       }
     }
 
-    clipped.clear()
+    clippedElements.clear()
 
-    for (const [element, inset] of next) {
+    for (const [element, inset] of nextClips) {
       const value = `${inset}px`
-
-      if (element.style.getPropertyValue(CLIP) !== value) {
-        element.style.setProperty(CLIP, value)
+      if (element.style.getPropertyValue(CLIP_PROP) !== value) {
+        element.style.setProperty(CLIP_PROP, value)
         element.setAttribute('data-sticky-prompt-clip', '')
       }
-
-      clipped.add(element)
+      clippedElements.add(element)
     }
   }
 
-  const schedule = () => {
+  const scheduleMeasure = () => {
     if (!frame) {
-      frame = requestAnimationFrame(measure)
+      frame = requestAnimationFrame(measureClips)
     }
   }
 
-  const sizes = new ResizeObserver(schedule)
+  const resizeObserver = new ResizeObserver(scheduleMeasure)
 
-  const intersections = new IntersectionObserver(
+  const intersectionObserver = new IntersectionObserver(
     entries => {
       for (const entry of entries) {
         const group = entry.target as HTMLElement
-
         if (entry.isIntersecting) {
-          visible.add(group)
-          sizes.observe(group)
+          visibleGroups.add(group)
+          resizeObserver.observe(group)
         } else {
-          visible.delete(group)
-          sizes.unobserve(group)
+          visibleGroups.delete(group)
+          resizeObserver.unobserve(group)
         }
       }
-
-      schedule()
+      scheduleMeasure()
     },
     { root: viewport }
   )
 
   const reconcile = () => {
-    const groups = new Set(content.querySelectorAll<HTMLElement>(GROUP))
+    const currentDomGroups = new Set(content.querySelectorAll<HTMLElement>(GROUP_SELECTOR))
     const viewportRect = viewport.getBoundingClientRect()
 
-    for (const group of observed) {
-      if (!groups.has(group)) {
-        intersections.unobserve(group)
-        sizes.unobserve(group)
-        observed.delete(group)
-        visible.delete(group)
+    for (const group of observedGroups) {
+      if (!currentDomGroups.has(group)) {
+        intersectionObserver.unobserve(group)
+        resizeObserver.unobserve(group)
+        observedGroups.delete(group)
+        visibleGroups.delete(group)
       }
     }
 
-    for (const group of groups) {
-      if (!observed.has(group)) {
-        intersections.observe(group)
-        observed.add(group)
+    for (const group of currentDomGroups) {
+      if (!observedGroups.has(group)) {
+        intersectionObserver.observe(group)
+        observedGroups.add(group)
       }
 
-      // A row commit can rehome a turn before IO delivers. Measure only outer
-      // boxes here; never force layout inside content-visibility's skipped rows.
       const rect = group.getBoundingClientRect()
-
       if (rect.bottom > viewportRect.top && rect.top < viewportRect.bottom) {
-        visible.add(group)
-        sizes.observe(group)
+        visibleGroups.add(group)
+        resizeObserver.observe(group)
       } else {
-        visible.delete(group)
-        sizes.unobserve(group)
+        visibleGroups.delete(group)
+        resizeObserver.unobserve(group)
       }
     }
 
     cancelAnimationFrame(frame)
-    measure()
+    measureClips()
   }
 
-  sizes.observe(viewport)
-  sizes.observe(content)
-  viewport.addEventListener('scroll', schedule, { passive: true })
+  resizeObserver.observe(viewport)
+  resizeObserver.observe(content)
+  viewport.addEventListener('scroll', scheduleMeasure, { passive: true })
 
   const dispose = () => {
-    intersections.disconnect()
-    sizes.disconnect()
-    viewport.removeEventListener('scroll', schedule)
+    intersectionObserver.disconnect()
+    resizeObserver.disconnect()
+    viewport.removeEventListener('scroll', scheduleMeasure)
     cancelAnimationFrame(frame)
 
-    for (const element of clipped) {
-      element.style.removeProperty(CLIP)
+    for (const element of clippedElements) {
+      element.style.removeProperty(CLIP_PROP)
       element.removeAttribute('data-sticky-prompt-clip')
     }
   }

@@ -5,7 +5,7 @@ import { publishThreadMessagesBelow } from '@/store/thread-scroll'
 const MESSAGE_ROOTS =
   '[data-slot="aui_user-message-root"], [data-slot="aui_assistant-message-root"], [data-slot="aui_system-message-root"]'
 
-interface MessagesBelowOptions {
+export interface MessagesBelowOptions {
   contentRef: RefObject<HTMLElement | null>
   scrollRef: RefObject<HTMLElement | null>
   isAtBottom: boolean
@@ -15,7 +15,6 @@ interface MessagesBelowOptions {
   sessionId: string | null
 }
 
-/** Only measure inside the viewport's turn; leave skipped off-screen content asleep. */
 export function countMessagesBelow(viewport: HTMLElement, content: HTMLElement): number {
   const bottom = viewport.getBoundingClientRect().bottom
   let count = 0
@@ -31,13 +30,11 @@ export function countMessagesBelow(viewport: HTMLElement, content: HTMLElement):
 
     if (rect.top >= bottom) {
       count += messages.length
-
       continue
     }
 
     for (const message of messages) {
       const messageRect = message.getBoundingClientRect()
-
       if (messageRect.height > 0 && messageRect.bottom > bottom + 1) {
         count++
       }
@@ -63,7 +60,6 @@ export function useMessagesBelow({
 
     if (isAtBottom) {
       publishThreadMessagesBelow(0, { paneVisible, sessionId })
-
       return
     }
 

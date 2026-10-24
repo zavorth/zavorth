@@ -9,16 +9,15 @@ interface GroupMessage {
   metadata?: { custom?: Record<string, unknown> }
 }
 
-/** Background deliveries continue the response without becoming human prompts. */
 export function responseMessageRole(message: GroupMessage): string {
   const custom = message.metadata?.custom
 
-  const background =
+  const isBackground =
     message.role === 'system'
       ? Boolean(custom?.asyncResult || custom?.asyncResultKind)
       : message.role === 'user' && PROCESS_NOTIFICATION_RE.test(messageContentText(message.content))
 
-  return background ? 'background' : message.role
+  return isBackground ? 'background' : message.role
 }
 
 export const ResponseMessageIds = createContext<readonly string[]>([])
@@ -42,14 +41,11 @@ interface ResponseSection {
   response: boolean
 }
 
-/** Keep message runtimes intact; only their visual container and footer are shared. */
 export function ResponseMessages({ components, indices }: ResponseMessagesProps) {
   const signature = useAuiState(s =>
     JSON.stringify(
       indices.flatMap(index => {
         const message = s.thread.messages[index]
-
-        // A history replacement can notify this row before its parent updates indices.
         return message
           ? [{ index, id: message.id, role: responseMessageRole(message), hasText: contentHasVisibleText(message.content) }]
           : []
@@ -62,11 +58,11 @@ export function ResponseMessages({ components, indices }: ResponseMessagesProps)
     const result: ResponseSection[] = []
 
     for (const row of rows) {
-      const response = row.role === 'assistant' || row.role === 'background'
+      const isResponse = row.role === 'assistant' || row.role === 'background'
       const previous = result.at(-1)
 
       const section: ResponseSection =
-        response && previous?.response ? previous : { key: row.id, indices: [], assistantIds: [], response }
+        isResponse && previous?.response ? previous : { key: row.id, indices: [], assistantIds: [], response: isResponse }
 
       if (section !== previous) {
         result.push(section)

@@ -13,30 +13,18 @@ import { displayPath } from '@/lib/display-path'
 import { cn } from '@/lib/utils'
 import { openReviewForPath, revealReview } from '@/store/review'
 
-// ~5 rows. A turn that rewrites twenty files should still read as one card in
-// the transcript, not a wall the user has to scroll past to reach the composer.
-const MAX_ROWS_HEIGHT = '9.375rem'
+const MAX_CHANGED_ROWS_HEIGHT = '9.375rem'
 
-/**
- * Cursor-style "N files changed" summary closing out the newest assistant turn:
- * one row per file it edited with that file's +/-, and a Review action opening
- * the diff pane (⌘G). A row click opens that file's diff directly.
- *
- * Wears the shared `WIDGET_SHELL_CLASS` so it reads as the same panel as the
- * transcript's other inline widgets rather than inventing its own chrome.
- */
 export const ChangedFilesCard: FC<{ parts: readonly unknown[] }> = ({ parts }) => {
   const { t } = useI18n()
   const copy = t.assistant.thread
-  const files = useMemo(() => deriveChangedFiles(parts), [parts])
-  // Review THIS surface's repo: a tile transcript pins the pane to the tile's
-  // worktree; the primary passes null (follow the active session, as before).
-  const view = useSessionView()
-  const viewCwd = useStore(view.$cwd)
-  const scopeCwd = view.kind === 'primary' ? null : viewCwd || null
+  const changedFiles = useMemo(() => deriveChangedFiles(parts), [parts])
+  const sessionView = useSessionView()
+  const viewCwd = useStore(sessionView.$cwd)
+  const scopedCwd = sessionView.kind === 'primary' ? null : viewCwd || null
   const composerScope = useComposerScope()
 
-  if (files.length === 0) {
+  if (changedFiles.length === 0) {
     return null
   }
 
@@ -46,21 +34,23 @@ export const ChangedFilesCard: FC<{ parts: readonly unknown[] }> = ({ parts }) =
       data-slot="aui_changed-files"
     >
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-(--ui-text-primary)">{copy.filesChanged(files.length)}</span>
+        <span className="min-w-0 flex-1 truncate text-(--ui-text-primary)">
+          {copy.filesChanged(changedFiles.length)}
+        </span>
         <button
           className="shrink-0 cursor-pointer text-(--ui-text-tertiary) transition-colors hover:text-(--ui-text-primary)"
-          onClick={() => revealReview(scopeCwd, composerScope.target)}
+          onClick={() => revealReview(scopedCwd, composerScope.target)}
           type="button"
         >
           {copy.reviewChanges}
         </button>
       </div>
-      <FadeScroll className="-mx-1.5 mt-1.5 flex flex-col overscroll-y-auto px-1.5" maxHeight={MAX_ROWS_HEIGHT}>
-        {files.map(file => (
+      <FadeScroll className="-mx-1.5 mt-1.5 flex flex-col overscroll-y-auto px-1.5" maxHeight={MAX_CHANGED_ROWS_HEIGHT}>
+        {changedFiles.map(file => (
           <button
             className="row-hover flex shrink-0 items-center gap-2 rounded-md px-1.5 py-1 text-left"
             key={file.path}
-            onClick={() => void openReviewForPath(file.path, scopeCwd, composerScope.target)}
+            onClick={() => void openReviewForPath(file.path, scopedCwd, composerScope.target)}
             title={displayPath(file.path)}
             type="button"
           >

@@ -1,4 +1,4 @@
 export interface RestoreMessageTarget {
-  text: string
-  userOrdinal: number | null
+  readonly text: string
+  readonly userOrdinal: number | null
 }

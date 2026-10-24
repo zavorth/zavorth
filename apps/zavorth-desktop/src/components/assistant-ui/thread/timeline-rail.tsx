@@ -7,28 +7,27 @@ import { Tip } from '@/components/ui/tooltip'
 
 import { timelineBarWidth, type TimelineEntry } from './timeline-data'
 
-interface TimelineRailProps {
+export interface TimelineRailProps {
   activeIndex: number
   entries: TimelineEntry[]
   loadingId: string | null
   onJump: (id: string) => void
 }
 
-/** Only the visible slice owns DOM or tooltip instances. Pointer paint is local. */
 export function TimelineRail({ activeIndex, entries, loadingId, onJump }: TimelineRailProps) {
-  const root = useRef<HTMLDivElement>(null)
-  const hover = useRef<number | null>(null)
-  const pointerY = useRef<number | null>(null)
-  const frame = useRef(0)
-  const focused = useRef(false)
-  const pendingFocus = useRef<number | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const hoverRef = useRef<number | null>(null)
+  const pointerYRef = useRef<number | null>(null)
+  const animFrameRef = useRef(0)
+  const isFocusedRef = useRef(false)
+  const pendingFocusIndexRef = useRef<number | null>(null)
   const [pitch, setPitch] = useState(7)
 
   const virtualizer = useVirtualizer({
     count: entries.length,
     estimateSize: () => pitch,
     getItemKey: index => entries[index].id,
-    getScrollElement: () => root.current,
+    getScrollElement: () => rootRef.current,
     initialRect: { height: 300, width: 48 },
     overscan: 4
   })
@@ -37,34 +36,35 @@ export function TimelineRail({ activeIndex, entries, loadingId, onJump }: Timeli
   const visibleKey = `${items[0]?.index}:${items.at(-1)?.index}`
 
   useLayoutEffect(() => {
-    const element = root.current
-
+    const element = rootRef.current
     if (!element) {
       return
     }
 
-    const measure = () => {
+    const measurePitch = () => {
       const rem = parseFloat(getComputedStyle(element.ownerDocument.documentElement).fontSize)
-
-      if (Number.isFinite(rem) && rem > 0) {setPitch(rem * 0.4375)}
+      if (Number.isFinite(rem) && rem > 0) {
+        setPitch(rem * 0.4375)
+      }
     }
 
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(measurePitch)
     observer.observe(element)
-    measure()
+    measurePitch()
 
     return () => observer.disconnect()
   }, [])
 
   useEffect(() => virtualizer.measure(), [pitch, virtualizer])
 
-  const paint = useCallback(() => {
-    frame.current = 0
+  const paintBars = useCallback(() => {
+    animFrameRef.current = 0
 
-    for (const bar of root.current?.querySelectorAll<HTMLElement>('[data-slot="timeline-bar"]') ?? []) {
-      const width = pointerY.current === null
-        ? '0.5rem'
-        : `${Number(timelineBarWidth(Number(bar.dataset.index), activeIndex, hover.current).toFixed(4))}rem`
+    for (const bar of rootRef.current?.querySelectorAll<HTMLElement>('[data-slot="timeline-bar"]') ?? []) {
+      const width =
+        pointerYRef.current === null
+          ? '0.5rem'
+          : `${Number(timelineBarWidth(Number(bar.dataset.index), activeIndex, hoverRef.current).toFixed(4))}rem`
 
       if (bar.style.width !== width) {
         bar.style.width = width
@@ -72,47 +72,47 @@ export function TimelineRail({ activeIndex, entries, loadingId, onJump }: Timeli
     }
   }, [activeIndex])
 
-  const schedule = useCallback(() => {
-    if (!frame.current) {
-      frame.current = requestAnimationFrame(paint)
+  const schedulePaint = useCallback(() => {
+    if (!animFrameRef.current) {
+      animFrameRef.current = requestAnimationFrame(paintBars)
     }
-  }, [paint])
+  }, [paintBars])
 
   useLayoutEffect(() => {
-    paint()
+    paintBars()
 
-    if (pendingFocus.current !== null) {
-      const button = root.current?.querySelector<HTMLButtonElement>(`[data-timeline-index="${pendingFocus.current}"]`)
-
+    if (pendingFocusIndexRef.current !== null) {
+      const button = rootRef.current?.querySelector<HTMLButtonElement>(
+        `[data-timeline-index="${pendingFocusIndexRef.current}"]`
+      )
       if (button) {
         button.focus({ preventScroll: true })
-        pendingFocus.current = null
+        pendingFocusIndexRef.current = null
       }
     }
 
     return () => {
-      cancelAnimationFrame(frame.current)
-      frame.current = 0
+      cancelAnimationFrame(animFrameRef.current)
+      animFrameRef.current = 0
     }
-  }, [paint, visibleKey])
+  }, [paintBars, visibleKey])
 
   useEffect(() => {
-    if (hover.current === null && !focused.current) {
+    if (hoverRef.current === null && !isFocusedRef.current) {
       virtualizer.scrollToIndex(activeIndex, { align: 'auto' })
     }
   }, [activeIndex, virtualizer])
 
-  const updatePointer = useCallback(() => {
-    const scroller = root.current
-
-    if (!scroller || pointerY.current === null) {
+  const updatePointerState = useCallback(() => {
+    const scroller = rootRef.current
+    if (!scroller || pointerYRef.current === null) {
       return
     }
 
-    const y = pointerY.current - scroller.getBoundingClientRect().top + scroller.scrollTop
-    hover.current = Math.max(0, Math.min(entries.length - 1, y / pitch - 0.5))
-    schedule()
-  }, [entries.length, pitch, schedule])
+    const y = pointerYRef.current - scroller.getBoundingClientRect().top + scroller.scrollTop
+    hoverRef.current = Math.max(0, Math.min(entries.length - 1, y / pitch - 0.5))
+    schedulePaint()
+  }, [entries.length, pitch, schedulePaint])
 
   return (
     <div
@@ -120,9 +120,9 @@ export function TimelineRail({ activeIndex, entries, loadingId, onJump }: Timeli
       data-slot="thread-timeline-ticks"
       onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
-          focused.current = false
-          hover.current = null
-          schedule()
+          isFocusedRef.current = false
+          hoverRef.current = null
+          schedulePaint()
         }
       }}
       onKeyDown={event => {
@@ -131,29 +131,28 @@ export function TimelineRail({ activeIndex, entries, loadingId, onJump }: Timeli
         )
 
         const next = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: entries.length - 1 }[event.key]
-
         if (next === undefined || !Number.isFinite(next)) {
           return
         }
 
         event.preventDefault()
-        pendingFocus.current = Math.max(0, Math.min(entries.length - 1, next))
-        virtualizer.scrollToIndex(pendingFocus.current, { align: 'auto' })
-        root.current
-          ?.querySelector<HTMLButtonElement>(`[data-timeline-index="${pendingFocus.current}"]`)
+        pendingFocusIndexRef.current = Math.max(0, Math.min(entries.length - 1, next))
+        virtualizer.scrollToIndex(pendingFocusIndexRef.current, { align: 'auto' })
+        rootRef.current
+          ?.querySelector<HTMLButtonElement>(`[data-timeline-index="${pendingFocusIndexRef.current}"]`)
           ?.focus({ preventScroll: true })
       }}
       onPointerLeave={() => {
-        pointerY.current = null
-        hover.current = null
-        schedule()
+        pointerYRef.current = null
+        hoverRef.current = null
+        schedulePaint()
       }}
       onPointerMove={event => {
-        pointerY.current = event.clientY
-        updatePointer()
+        pointerYRef.current = event.clientY
+        updatePointerState()
       }}
-      onScroll={updatePointer}
-      ref={root}
+      onScroll={updatePointerState}
+      ref={rootRef}
     >
       <div className="thread-timeline-track" style={{ height: virtualizer.getTotalSize() }}>
         {items.map(item => {
@@ -176,9 +175,9 @@ export function TimelineRail({ activeIndex, entries, loadingId, onJump }: Timeli
                 data-timeline-index={item.index}
                 onClick={() => onJump(entry.id)}
                 onFocus={() => {
-                  focused.current = true
-                  hover.current = item.index
-                  schedule()
+                  isFocusedRef.current = true
+                  hoverRef.current = item.index
+                  schedulePaint()
                 }}
                 style={{ top: item.start, height: pitch }}
                 type="button"

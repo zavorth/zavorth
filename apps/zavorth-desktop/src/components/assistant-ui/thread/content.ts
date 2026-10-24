@@ -12,7 +12,6 @@ export function partText(part: unknown): string {
   }
 
   const row = part as { text?: unknown; type?: unknown }
-
   return (!row.type || row.type === 'text') && typeof row.text === 'string' ? row.text : ''
 }
 
@@ -24,10 +23,6 @@ export function messageContentText(content: unknown): string {
   return Array.isArray(content) ? content.map(partText).join('').trim() : ''
 }
 
-// Cheap streaming-stable "does this message have visible text" check: returns
-// on the first non-whitespace text part without concatenating the whole
-// message. Used as a useAuiState selector so its boolean output stays stable
-// across token flushes (flips false→true once per turn).
 export function contentHasVisibleText(content: unknown): boolean {
   if (typeof content === 'string') {
     return content.trim().length > 0
@@ -60,6 +55,5 @@ export function pickPrimaryPreviewTarget(targets: string[]): string[] {
   }
 
   const localUrl = targets.find(value => /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i.test(value))
-
   return [localUrl || targets[targets.length - 1]]
 }

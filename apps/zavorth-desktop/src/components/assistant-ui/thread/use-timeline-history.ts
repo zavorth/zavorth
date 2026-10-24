@@ -8,11 +8,10 @@ import { transcriptTailState } from '@/store/transcript-tail'
 
 import { cachedTimelineIndex, fetchTimelineIndex, type TimelineIndex, timelineIndexKey } from './timeline-index'
 
-/** A bounded metadata page after paint; more titles load only on explicit demand. */
 export function useTimelineHistory() {
-  const view = useSessionView()
-  const storedId = useStoreSelector(view.$storedId, id => id)
-  const runtimeId = useStoreSelector(view.$runtimeId, id => id)
+  const sessionView = useSessionView()
+  const storedId = useStoreSelector(sessionView.$storedId, id => id)
+  const runtimeId = useStoreSelector(sessionView.$runtimeId, id => id)
 
   const connectionId = useStoreSelector(
     $connection,
@@ -31,7 +30,7 @@ export function useTimelineHistory() {
 
   const key = timelineIndexKey(storedId ?? '', scope)
   const [index, setIndex] = useState<{ key: string; value: TimelineIndex } | null>(null)
-  const [failed, setFailed] = useState<string | null>(null)
+  const [failedKey, setFailedKey] = useState<string | null>(null)
 
   const loadMore = useCallback(async () => {
     if (!storedId) {
@@ -40,18 +39,14 @@ export function useTimelineHistory() {
 
     try {
       const value = await fetchTimelineIndex(storedId, scope)
-
-      if (view.$storedId.get() === storedId && view.$runtimeId.get() === runtimeId) {
+      if (sessionView.$storedId.get() === storedId && sessionView.$runtimeId.get() === runtimeId) {
         setIndex({ key, value })
-        setFailed(null)
+        setFailedKey(null)
       }
     } catch {
-      // Old backends keep the loaded rail and their explicit Show earlier path.
-      setFailed(key)
+      setFailedKey(key)
     }
-    // Owner is represented by key; do not restart on object identity alone.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, storedId, runtimeId, view])
+  }, [key, storedId, runtimeId, sessionView, scope])
 
   useEffect(() => {
     if (!storedId) {
@@ -67,5 +62,5 @@ export function useTimelineHistory() {
 
   const value = index?.key === key ? index.value : cachedTimelineIndex(key)
 
-  return { ...value, failed: failed === key, loadMore }
+  return { ...value, failed: failedKey === key, loadMore }
 }

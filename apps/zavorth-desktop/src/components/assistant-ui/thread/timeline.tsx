@@ -21,45 +21,41 @@ import { TimelineRail } from './timeline-rail'
 import { useTranscriptWindow } from './transcript-window'
 import { useTimelineHistory } from './use-timeline-history'
 
-const VIEWPORT = '[data-slot="aui_thread-viewport"]'
+const VIEWPORT_SELECTOR = '[data-slot="aui_thread-viewport"]'
 
-/** A kept-alive neighbor must never receive this rail's navigation. */
 export const ownViewport = (root: HTMLElement | null): HTMLElement | null =>
-  (root?.closest('[data-session-anchor]') ?? document).querySelector<HTMLElement>(VIEWPORT)
+  (root?.closest('[data-session-anchor]') ?? document).querySelector<HTMLElement>(VIEWPORT_SELECTOR)
 
-/** Hidden panes do not subscribe to streaming messages or measure layout. */
 export const ThreadTimeline: FC = () => (usePaneVisible() ? <ActiveThreadTimeline /> : null)
 
 const ActiveThreadTimeline: FC = () => {
-  const view = useSessionView()
+  const sessionView = useSessionView()
   const { t } = useI18n()
-  const history = useTranscriptWindow()
+  const transcriptHistory = useTranscriptWindow()
   const historyIndex = useTimelineHistory()
   const { entries: indexedEntries, complete: indexComplete, failed: indexFailed, loadMore } = historyIndex
-  const aui = useAui()
-  const auiRef = useRef(aui)
-  auiRef.current = aui
+  const auiRuntime = useAui()
+  const auiRef = useRef(auiRuntime)
+  auiRef.current = auiRuntime
 
-  // The store contains older prompts even when the runtime/DOM only paints a tail.
-  // Read text only when user IDs change, never for assistant streaming deltas.
-  const storeIds = useStoreSelector(view.$messages, messages =>
+  const storeUserIds = useStoreSelector(sessionView.$messages, messages =>
     messages
       .filter(m => m.role === 'user')
       .map(m => m.id)
       .join('\n')
   )
 
-  const runtimeIds = useAuiState(s =>
+  const runtimeUserIds = useAuiState(s =>
     s.thread.messages
       .filter(m => m.role === 'user')
       .map(m => m.id)
       .join('\n')
   )
 
-  const previous = useRef<TimelineEntry[]>([])
+  const previousEntriesRef = useRef<TimelineEntry[]>([])
 
-  const entries = useMemo(() => {
-    const all = view.$messages.get()
+  const derivedEntries = useMemo(() => {
+    const all = sessionView.$messages.get()
 
     const rows: TimelineSourceMessage[] = all.length
       ? all
@@ -73,72 +69,87 @@ const ActiveThreadTimeline: FC = () => {
 
     const next = deriveTimelineEntries(rows)
 
-    if (sameTimelineEntries(previous.current, next)) {
-      return previous.current
+    if (sameTimelineEntries(previousEntriesRef.current, next)) {
+      return previousEntriesRef.current
     }
 
-    previous.current = next
-
+    previousEntriesRef.current = next
     return next
-    // The IDs are the change signal; the source messages are read only here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeIds, runtimeIds, view])
+  }, [storeUserIds, runtimeUserIds, sessionView])
 
   const railEntries = useMemo(() => {
     const indexed = indexedEntries ?? []
-    const selected = history.isHistorical ? deriveTimelineEntries((history.currentMessages ?? []).map(message => ({ id: message.id, rowId: message.rowId, role: message.role, text: messageContentText(message.parts) }))) : []
-    const loaded = new Map([...entries, ...selected].filter(entry => entry.rowId !== undefined).map(entry => [entry.rowId, entry]))
+    const selected = transcriptHistory.isHistorical
+      ? deriveTimelineEntries(
+          (transcriptHistory.currentMessages ?? []).map(message => ({
+            id: message.id,
+            rowId: message.rowId,
+            role: message.role,
+            text: messageContentText(message.parts)
+          }))
+        )
+      : []
+
+    const loaded = new Map(
+      [...derivedEntries, ...selected]
+        .filter(entry => entry.rowId !== undefined)
+        .map(entry => [entry.rowId, entry])
+    )
     const seen = new Set(indexed.map(entry => entry.rowId))
 
     const merged = [
       ...indexed.map(entry => loaded.get(entry.rowId) ?? entry),
-      ...entries.filter(entry => entry.rowId === undefined || !seen.has(entry.rowId))
+      ...derivedEntries.filter(entry => entry.rowId === undefined || !seen.has(entry.rowId))
     ]
 
-    return (history.olderAvailable || indexedEntries) && !indexComplete
+    return (transcriptHistory.olderAvailable || indexedEntries) && !indexComplete
       ? [{ id: EARLIER_TIMELINE_ID, preview: t.assistant.thread.showEarlier }, ...merged]
       : merged
-  }, [entries, indexedEntries, indexComplete, history.olderAvailable, history.currentMessages, history.isHistorical, t.assistant.thread.showEarlier])
+  }, [
+    derivedEntries,
+    indexedEntries,
+    indexComplete,
+    transcriptHistory.olderAvailable,
+    transcriptHistory.currentMessages,
+    transcriptHistory.isHistorical,
+    t.assistant.thread.showEarlier
+  ])
 
-  const root = useRef<HTMLDivElement>(null)
-  const jumpFrame = useRef(0)
-  const pending = useRef<AbortController | null>(null)
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [loadingId, setLoadingId] = useState<string | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const jumpFrameRef = useRef(0)
+  const pendingAbortControllerRef = useRef<AbortController | null>(null)
+  const [activeEntryIndex, setActiveEntryIndex] = useState(0)
+  const [activeLoadingId, setActiveLoadingId] = useState<string | null>(null)
 
-  const cancelJump = useCallback(() => {
-    pending.current?.abort()
-    pending.current = null
-    cancelAnimationFrame(jumpFrame.current)
-    setLoadingId(null)
+  const cancelPendingJump = useCallback(() => {
+    pendingAbortControllerRef.current?.abort()
+    pendingAbortControllerRef.current = null
+    cancelAnimationFrame(jumpFrameRef.current)
+    setActiveLoadingId(null)
   }, [])
 
-  useEffect(() => cancelJump, [cancelJump, view])
+  useEffect(() => cancelPendingJump, [cancelPendingJump, sessionView])
 
-  const jump = useCallback(
+  const jumpToMessage = useCallback(
     async (id: string) => {
-      cancelJump()
+      cancelPendingJump()
 
       if (id === EARLIER_TIMELINE_ID && indexedEntries && !indexComplete && !indexFailed) {
         await loadMore()
-
         return
       }
 
-      const viewport = ownViewport(root.current)
-
+      const viewport = ownViewport(rootRef.current)
       if (!viewport) {
         return
       }
 
       const controller = new AbortController()
-      pending.current = controller
-      setLoadingId(id)
+      pendingAbortControllerRef.current = controller
+      setActiveLoadingId(id)
       triggerHaptic('selection')
 
       try {
-        // The list owns loading and render budgets. Request it on THIS viewport,
-        // then wait for its commit rather than clicking a translated button label.
         const revealed = await new Promise<string | false>(resolve => {
           let settled = false
 
@@ -146,7 +157,6 @@ const ActiveThreadTimeline: FC = () => {
             if (settled) {
               return
             }
-
             settled = true
             clearTimeout(timeout)
             resolve(value)
@@ -154,7 +164,12 @@ const ActiveThreadTimeline: FC = () => {
 
           const timeout = window.setTimeout(() => finish(false), 15000)
           controller.signal.addEventListener('abort', () => finish(false), { once: true })
-          const detail: TimelineRevealRequest = { id, rowId: railEntries.find(entry => entry.id === id)?.rowId, signal: controller.signal, complete: finish }
+          const detail: TimelineRevealRequest = {
+            id,
+            rowId: railEntries.find(entry => entry.id === id)?.rowId,
+            signal: controller.signal,
+            complete: finish
+          }
           viewport.dispatchEvent(new CustomEvent(TIMELINE_REVEAL_EVENT, { detail }))
         })
 
@@ -163,19 +178,13 @@ const ActiveThreadTimeline: FC = () => {
         }
 
         const node = viewport.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(revealed)}"]`)
-
         if (!node) {
           return
         }
 
         const start = viewport.scrollTop
         const turn = node.closest<HTMLElement>('[data-slot="aui_turn-pair"]') ?? node
-
-        const destination = Math.max(
-          0,
-          start + turn.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 8
-        )
-
+        const destination = Math.max(0, start + turn.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 8)
         const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 170
         const began = performance.now()
 
@@ -188,23 +197,22 @@ const ActiveThreadTimeline: FC = () => {
           viewport.scrollTop = start + (destination - start) * (1 - (1 - progress) ** 3)
 
           if (progress < 1) {
-            jumpFrame.current = requestAnimationFrame(step)
+            jumpFrameRef.current = requestAnimationFrame(step)
           }
         }
 
-        jumpFrame.current = requestAnimationFrame(step)
+        jumpFrameRef.current = requestAnimationFrame(step)
       } finally {
-        if (pending.current === controller) {
-          setLoadingId(null)
+        if (pendingAbortControllerRef.current === controller) {
+          setActiveLoadingId(null)
         }
       }
     },
-    [cancelJump, indexedEntries, indexComplete, indexFailed, loadMore, railEntries]
+    [cancelPendingJump, indexedEntries, indexComplete, indexFailed, loadMore, railEntries]
   )
 
   useEffect(() => {
-    const viewport = ownViewport(root.current)
-
+    const viewport = ownViewport(rootRef.current)
     if (!viewport) {
       return
     }
@@ -212,12 +220,11 @@ const ActiveThreadTimeline: FC = () => {
     let frame = 0
     const indexes = new Map(railEntries.map((entry, index) => [entry.id, index]))
 
-    const compute = () => {
+    const computeActive = () => {
       frame = 0
 
-      if (viewport.dataset.following === 'true' && !history.isHistorical) {
-        setActiveIndex(Math.max(0, railEntries.length - 1))
-
+      if (viewport.dataset.following === 'true' && !transcriptHistory.isHistorical) {
+        setActiveEntryIndex(Math.max(0, railEntries.length - 1))
         return
       }
 
@@ -225,10 +232,8 @@ const ActiveThreadTimeline: FC = () => {
       let first = -1
       let active = -1
 
-      // Walk only mounted messages, never every archived prompt in the rail.
       for (const node of viewport.querySelectorAll<HTMLElement>('[data-message-id]')) {
         const index = indexes.get(node.dataset.messageId!)
-
         if (index === undefined) {
           continue
         }
@@ -238,39 +243,38 @@ const ActiveThreadTimeline: FC = () => {
         }
 
         const turn = node.closest<HTMLElement>('[data-slot="aui_turn-pair"]') ?? node
-
         if (turn.getBoundingClientRect().top - top <= 8) {
           active = index
         }
       }
 
-      setActiveIndex(active === -1 ? Math.max(0, first) : active)
+      setActiveEntryIndex(active === -1 ? Math.max(0, first) : active)
     }
 
-    const schedule = () => {
+    const scheduleCompute = () => {
       if (!frame) {
-        frame = requestAnimationFrame(compute)
+        frame = requestAnimationFrame(computeActive)
       }
     }
 
-    const observer = new MutationObserver(schedule)
+    const observer = new MutationObserver(scheduleCompute)
     const content = viewport.querySelector('[data-slot="aui_thread-content"]')
 
     if (content) {
       observer.observe(content, { childList: true })
     }
 
-    viewport.addEventListener('scroll', schedule, { passive: true })
-    viewport.addEventListener('wheel', cancelJump, { passive: true })
-    schedule()
+    viewport.addEventListener('scroll', scheduleCompute, { passive: true })
+    viewport.addEventListener('wheel', cancelPendingJump, { passive: true })
+    scheduleCompute()
 
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
-      viewport.removeEventListener('scroll', schedule)
-      viewport.removeEventListener('wheel', cancelJump)
+      viewport.removeEventListener('scroll', scheduleCompute)
+      viewport.removeEventListener('wheel', cancelPendingJump)
     }
-  }, [cancelJump, railEntries, history.isHistorical])
+  }, [cancelPendingJump, railEntries, transcriptHistory.isHistorical])
 
   if (!railEntries.length) {
     return null
@@ -281,7 +285,7 @@ const ActiveThreadTimeline: FC = () => {
       aria-label="Conversation timeline"
       data-slot="thread-timeline"
       data-suppress-pane-reveal=""
-      ref={root}
+      ref={rootRef}
       role="navigation"
       style={{
         position: 'absolute',
@@ -294,10 +298,10 @@ const ActiveThreadTimeline: FC = () => {
       }}
     >
       <TimelineRail
-        activeIndex={activeIndex}
+        activeIndex={activeEntryIndex}
         entries={railEntries}
-        loadingId={loadingId}
-        onJump={id => void jump(id)}
+        loadingId={activeLoadingId}
+        onJump={id => void jumpToMessage(id)}
       />
     </div>
   )
