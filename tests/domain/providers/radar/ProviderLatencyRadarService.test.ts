@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach } from '@jest/globals';
 import { ProviderLatencyRadarService } from '../../../../src/domain/providers/application/services/ProviderLatencyRadarService.js';
 
 describe('ProviderLatencyRadarService', () => {
@@ -6,7 +6,7 @@ describe('ProviderLatencyRadarService', () => {
 
   beforeEach(() => {
     service = new ProviderLatencyRadarService();
-    vi.restoreAllMocks();
+    jest.restoreAllMocks();
   });
 
   it('exposes known default provider endpoints', () => {
@@ -30,12 +30,12 @@ describe('ProviderLatencyRadarService', () => {
 
   it('probes a provider successfully and estimates TTFT', async () => {
     // Mock global fetch
-    const mockFetch = vi.fn().mockResolvedValue({
+    const mockFetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
       statusText: 'OK'
     });
-    vi.stubGlobal('fetch', mockFetch);
+    (globalThis as { fetch?: unknown }).fetch = mockFetch;
 
     const metric = await service.probeProvider('openai');
     expect(metric.providerId).toBe('openai');
@@ -51,8 +51,8 @@ describe('ProviderLatencyRadarService', () => {
   });
 
   it('handles network failure gracefully and marks status as offline', async () => {
-    const mockFetch = vi.fn().mockRejectedValue(new Error('Connection refused'));
-    vi.stubGlobal('fetch', mockFetch);
+    const mockFetch = jest.fn().mockRejectedValue(new Error('Connection refused'));
+    (globalThis as { fetch?: unknown }).fetch = mockFetch;
 
     const metric = await service.probeProvider('ollama');
     expect(metric.providerId).toBe('ollama');
@@ -62,11 +62,11 @@ describe('ProviderLatencyRadarService', () => {
   });
 
   it('probes multiple providers concurrently', async () => {
-    const mockFetch = vi.fn().mockResolvedValue({
+    const mockFetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200
     });
-    vi.stubGlobal('fetch', mockFetch);
+    (globalThis as { fetch?: unknown }).fetch = mockFetch;
 
     const results = await service.probeAllActiveProviders(['openai', 'anthropic', 'google']);
     expect(results).toHaveLength(3);

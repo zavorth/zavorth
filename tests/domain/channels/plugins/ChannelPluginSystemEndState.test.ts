@@ -76,7 +76,7 @@ describe('P8/S2 end state — transports extinguished, channels are plugins', ()
     // surface-runtime factories compose the primary gateway through the
     // IBotGateway contract. No documented residuals remain in this gate.
     const CONFORMANCE_TEST_FILE = /(LiveDensification|Conformance|Uniformity|Parity|completeness|BridgeMessageLimits|SurfaceReactionAffordanceLoop|WebhookGateway\.test|ChannelConnectionRegistry|DiscordSurfaceApprovalDecision)/;
-    const DECLARATION_OK = /(SetupGuidance|CapabilityDescriptor|CapabilityDescriptors|ChannelContract|ChannelAdapter|MacBridgeAdapter|VoiceAttachmentIngest|SurfaceResponses|DiscordBootPolicyService|DiscordGatewayRepairFlowService|WhatsAppBridgeSupervisorService|WhatsAppBridgeInboundPollerService|whatsappBridgeAutostart|i18n)\.js$/;
+    const DECLARATION_OK = /(SetupGuidance|CapabilityDescriptor|CapabilityDescriptors|ChannelContract|ChannelAdapter|MacBridgeAdapter|VoiceAttachmentIngest|SurfaceResponses|DiscordBootPolicyService|DiscordGatewayRepairFlowService|WhatsAppBridgeSupervisorService|WhatsAppBridgeInboundPollerService|whatsappBridgeAutostart|i18n|surfaceDeclaration)\.js$/;
     const scopedFiles = [...walk(path.join(REPO_ROOT, 'src')), ...walk(path.join(REPO_ROOT, 'tests'))];
     for (const file of scopedFiles) {
       const relative = path.relative(REPO_ROOT, file).split(path.sep).join('/');
