@@ -37,7 +37,7 @@ const FORBIDDEN_HOTPATH_MARKERS: Array<{ label: string; re: RegExp; files: strin
   {
     label: 'free-text bare approve phrase dictionary',
     re: /\\b(aprovo|autorizo|pode continuar|pode seguir)\\b/,
-    files: ['src/runtime/agent/UniversalApprovalIntentResolver.ts'],
+    files: ['src/domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.ts'],
   },
   {
     label: 'UX router free-text feature phrase maps',
@@ -73,7 +73,7 @@ const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string;
     ],
   },
   {
-    file: 'src/runtime/agent/UniversalApprovalIntentResolver.ts',
+    file: 'src/domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.ts',
     markers: [
       { label: 'free-text never keyword-routes approve', re: /Free text never keyword-routes into approve/i },
       { label: 'explicit slash only', re: /Explicit slash only/i },
@@ -108,7 +108,7 @@ const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string;
 /** Default EN product strings on critical free-text/approval paths (i18n via locale files only). */
 const EN_CRITICAL_FILES: Array<{ file: string; forbidden: RegExp; allowlist?: RegExp[] }> = [
   {
-    file: 'src/runtime/agent/UniversalApprovalIntentResolver.ts',
+    file: 'src/domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.ts',
     // Accented PT / common product PT leftovers in reason strings
     forbidden:
       /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]|\b(nao parece|Nenhum approval|Ha mais|Aprovado|Rejeitado|Confirmacao|Rejeicao resolvida|Approval resolvido)\b/,

@@ -11,9 +11,7 @@ describe('TelegramPriorityCommandService (agent-first slash only)', () => {
   function createService() {
     const deps = {
       opsController: {
-        parseRemoteModeCommand: jest.fn().mockReturnValue(null),
         parseRuntimeMaintenanceCommand: jest.fn().mockReturnValue(null),
-        handleRemoteMode: jest.fn().mockResolvedValue(undefined),
         handleChanges: jest.fn().mockResolvedValue(undefined),
         handleAutoRepair: jest.fn().mockResolvedValue(undefined),
         handleSelfUpdate: jest.fn().mockResolvedValue(undefined),
@@ -40,22 +38,24 @@ describe('TelegramPriorityCommandService (agent-first slash only)', () => {
     const { deps, service } = createService();
     const handled = await service.handle(asPartial({ reply: jest.fn() }), 'activate remote mode please');
     expect(handled).toBe(false);
-    expect(deps.opsController.parseRemoteModeCommand).not.toHaveBeenCalled();
+    expect(deps.opsController.parseRuntimeMaintenanceCommand).not.toHaveBeenCalled();
   });
 
   it('blocks priority slash commands while the security lock is active', async () => {
     const { deps, service } = createService();
     deps.securityLock.isLocked.mockReturnValue(true);
-    deps.opsController.parseRemoteModeCommand.mockReturnValue('activate');
+    deps.opsController.parseRuntimeMaintenanceCommand.mockReturnValue({
+      action: 'autorepair',
+    });
     const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
     });
 
-    const handled = await service.handle(ctx, '/remote on');
+    const handled = await service.handle(ctx, '/autorepair');
 
     expect(handled).toBe(true);
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Zavorth locked');
-    expect(deps.opsController.handleRemoteMode).not.toHaveBeenCalled();
+    expect(deps.opsController.handleAutoRepair).not.toHaveBeenCalled();
   });
 
   it('maps autorepair maintenance flags to the legacy handler args', async () => {
@@ -76,20 +76,26 @@ describe('TelegramPriorityCommandService (agent-first slash only)', () => {
 
   it('keeps the priority command contract deterministic when parsers overlap', async () => {
     const { deps, service } = createService();
-    deps.opsController.parseRemoteModeCommand.mockReturnValue('activate');
+    // Both the maintenance parser and the bridge prompt parser claim the
+    // token: the maintenance plane wins deterministically (checked first in
+    // handle()), and the bridge handler is never reached.
     deps.opsController.parseRuntimeMaintenanceCommand.mockReturnValue({
       action: 'autorepair',
       force: true,
     });
+    deps.zavorthBridgeController.parsePromptCommand.mockReturnValue({
+      model: 'gemini',
+      prompt: 'overlap',
+    });
 
-    const handled = await service.handle(asPartial({ reply: jest.fn() }), '/remote on');
+    const handled = await service.handle(asPartial({ reply: jest.fn() }), '/overlap');
 
     expect(handled).toBe(true);
-    expect(deps.opsController.handleRemoteMode).toHaveBeenCalledWith(
+    expect(deps.opsController.handleAutoRepair).toHaveBeenCalledWith(
       expect.anything(),
-      'activate',
+      'force',
     );
-    expect(deps.opsController.handleAutoRepair).not.toHaveBeenCalled();
+    expect(deps.zavorthBridgeController.handlePrompt).not.toHaveBeenCalled();
   });
 
   it('does not redirect raw free-text model phrases', async () => {

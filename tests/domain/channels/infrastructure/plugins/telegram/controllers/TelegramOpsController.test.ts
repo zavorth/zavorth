@@ -1175,7 +1175,7 @@ describe('TelegramOpsController', () => {
     expect(getRecentEvents).toHaveBeenCalledWith(20);
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Ultimos 2 eventos do audit log|Latest 2 audit log events/i);
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('BLOCK [12:34:56] SECURITY_BLOCK');
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Authority ceiling: BUILD/);
+    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(/Authority ceiling: execute/);
   });
 
   it('/modes with no args reports the authority ceiling and the shared catalog', async () => {
@@ -1187,7 +1187,7 @@ describe('TelegramOpsController', () => {
     await controller.handleOperationalMode(ctx as unknown as Parameters<typeof controller.handleOperationalMode>[0], '');
 
     const reply = String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'));
-    expect(reply).toMatch(/Authority ceiling: WORKSPACE \(workspace\)/);
+    expect(reply).toMatch(/Authority ceiling: workspace/);
     expect(reply).toContain('core/plan');
   });
 

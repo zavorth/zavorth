@@ -6,6 +6,8 @@ jest.mock('../../../../../../../src/services/DeepSearchService', () => ({
 }));
 
 import { LocalExecutor } from '../../../../../../../src/execution/LocalExecutor';
+import { SecurityTierGuard } from '../../../../../../../src/domain/security/SecurityTierGuard';
+import { SecurityTier } from '../../../../../../../src/domain/modes/SecurityTier';
 import { TelegramExecutionController } from '../../../../../../../src/telegram/controllers/TelegramExecutionController';
 import type { TelegramExecutionControllerDeps } from '../../../../../../../src/telegram/controllers/TelegramExecutionController';
 import type { Task } from '../../../../../../../src/contracts/TaskContract';
@@ -70,10 +72,7 @@ describe('TelegramExecutionController', () => {
         log: jest.fn(),
       } as import('../../../../../../../src/storage/LogRepository').LogRepository,
       executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({
-          getMode: jest.fn().mockReturnValue('BUILD'),
-          isSufficientFor: jest.fn().mockReturnValue(true),
-        }),
+        getActiveGuard: jest.fn().mockReturnValue(new SecurityTierGuard(() => SecurityTier.Execute)),
         getPolicyEngine: jest.fn().mockReturnValue({
           isCommandBlocked: jest.fn().mockReturnValue(false),
         }),
@@ -139,10 +138,7 @@ describe('TelegramExecutionController', () => {
     const task = createTask();
     const { controller, deps } = createController({
       executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({
-          getMode: jest.fn().mockReturnValue('BUILD'),
-          isSufficientFor: jest.fn().mockReturnValue(true),
-        }),
+        getActiveGuard: jest.fn().mockReturnValue(new SecurityTierGuard(() => SecurityTier.Execute)),
         getPolicyEngine: jest.fn().mockReturnValue({
           isCommandBlocked: jest.fn().mockReturnValue(false),
         }),
@@ -228,7 +224,7 @@ describe('TelegramExecutionController', () => {
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('active session reused');
   });
 
-  it('executes local shell commands without routing them through the gateway', async () => {
+  it('routes local shell commands through the execution gateway — no direct LocalExecutor bypass', async () => {
     const ctx = {
       reply: jest.fn().mockResolvedValue(undefined),
     } as unknown as Context;
@@ -250,8 +246,11 @@ describe('TelegramExecutionController', () => {
 
     await controller.resumeTaskExecution(ctx, task);
 
-    expect(executeDirect).toHaveBeenCalledWith(task, ['npm test'], 'C:/repo', false);
-    expect(deps.executionGateway.submit).not.toHaveBeenCalled();
+    // The direct-shell plan is routed through ExecutionGateway (with the tier
+    // guard in the path) — the design explicitly forbids a LocalExecutor
+    // bypass for Telegram shell resumes.
+    expect(executeDirect).not.toHaveBeenCalled();
+    expect(deps.executionGateway.submit).toHaveBeenCalled();
     expect(ctx.reply).toHaveBeenCalledWith(
       expect.stringMatching(/Shell local: (pronto|ready)|Local shell: (pronto|ready)/i),
       expect.objectContaining({}),
@@ -389,7 +388,7 @@ describe('TelegramExecutionController', () => {
     };
     const { controller, deps } = createController({
       executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({ getMode: jest.fn().mockReturnValue('BUILD') }),
+        getActiveGuard: jest.fn().mockReturnValue(new SecurityTierGuard(() => SecurityTier.Execute)),
         getPolicyEngine: jest.fn(),
         submit: jest.fn().mockResolvedValue({
           requires_confirmation: false,
@@ -603,7 +602,7 @@ describe('TelegramExecutionController', () => {
     };
     const { controller, deps } = createController({
       executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({ getMode: jest.fn().mockReturnValue('BUILD') }),
+        getActiveGuard: jest.fn().mockReturnValue(new SecurityTierGuard(() => SecurityTier.Execute)),
         getPolicyEngine: jest.fn(),
         submit: jest.fn().mockResolvedValue({
           requires_confirmation: false,
@@ -663,7 +662,7 @@ describe('TelegramExecutionController', () => {
     });
     const { controller, deps } = createController({
       executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({ getMode: jest.fn().mockReturnValue('BUILD') }),
+        getActiveGuard: jest.fn().mockReturnValue(new SecurityTierGuard(() => SecurityTier.Execute)),
         getPolicyEngine: jest.fn(),
         submit: jest.fn().mockResolvedValue({
           requires_confirmation: false,
@@ -706,7 +705,7 @@ describe('TelegramExecutionController', () => {
     });
     const { controller, deps } = createController({
       executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({ getMode: jest.fn().mockReturnValue('BUILD') }),
+        getActiveGuard: jest.fn().mockReturnValue(new SecurityTierGuard(() => SecurityTier.Execute)),
         getPolicyEngine: jest.fn(),
         submit: jest.fn().mockResolvedValue({
           requires_confirmation: false,
@@ -885,7 +884,7 @@ describe('TelegramExecutionController', () => {
     });
     const { controller } = createController({
       executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({ getMode: jest.fn().mockReturnValue('BUILD') }),
+        getActiveGuard: jest.fn().mockReturnValue(new SecurityTierGuard(() => SecurityTier.Execute)),
         getPolicyEngine: jest.fn(),
         submit: jest.fn().mockResolvedValue({
           requires_confirmation: false,
@@ -929,7 +928,7 @@ describe('TelegramExecutionController', () => {
     });
     const { controller } = createController({
       executionGateway: {
-        getModeManager: jest.fn().mockReturnValue({ getMode: jest.fn().mockReturnValue('BUILD') }),
+        getActiveGuard: jest.fn().mockReturnValue(new SecurityTierGuard(() => SecurityTier.Execute)),
         getPolicyEngine: jest.fn(),
         submit: jest.fn().mockResolvedValue({
           requires_confirmation: false,
