@@ -1,6 +1,7 @@
 import { atom } from 'nanostores'
 
-export const DEFAULT_TERMINAL_FONT_FAMILY = "'JetBrains Mono', 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace"
+export const DEFAULT_TERMINAL_FONT_FAMILY =
+  "'JetBrains Mono', 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace"
 
 export const TERMINAL_FONT_SUGGESTIONS = [
   'MesloLGS NF',
@@ -15,44 +16,44 @@ export const TERMINAL_FONT_SUGGESTIONS = [
   'Cascadia Code'
 ] as const
 
-/** The profile-backed value as written in config.yaml. Empty means bundled default. */
 export const $terminalFontFamily = atom('')
 
-export function normalizeTerminalFontFamily(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
+export function normalizeTerminalFontFamily(inputValue: unknown): string {
+  return typeof inputValue === 'string' ? inputValue.trim() : ''
 }
 
-function quoteSingleFamily(value: string): string {
-  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+function quoteFontFamilyString(familyValue: string): string {
+  return `'${familyValue.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
 }
 
-/** Accept a friendly single family name or an authored CSS font stack. */
-export function resolveTerminalFontFamily(value: unknown): string {
-  const configured = normalizeTerminalFontFamily(value)
+export function resolveTerminalFontFamily(inputValue: unknown): string {
+  const normalizedFamily = normalizeTerminalFontFamily(inputValue)
 
-  if (!configured) {
+  if (!normalizedFamily) {
     return DEFAULT_TERMINAL_FONT_FAMILY
   }
 
-  const preferred = configured.includes(',') || /['"]/.test(configured) ? configured : quoteSingleFamily(configured)
+  const primaryFontFamily =
+    normalizedFamily.includes(',') || /['"]/.test(normalizedFamily)
+      ? normalizedFamily
+      : quoteFontFamilyString(normalizedFamily)
 
-  return `${preferred}, ${DEFAULT_TERMINAL_FONT_FAMILY}`
+  return `${primaryFontFamily}, ${DEFAULT_TERMINAL_FONT_FAMILY}`
 }
 
-export function setTerminalFontFamilyFromConfig(value: unknown): void {
-  $terminalFontFamily.set(normalizeTerminalFontFamily(value))
+export function setTerminalFontFamilyFromConfig(inputValue: unknown): void {
+  $terminalFontFamily.set(normalizeTerminalFontFamily(inputValue))
 }
 
-type FontFaceLoader = Pick<FontFaceSet, 'load'>
+type FontFaceSetLoader = Pick<FontFaceSet, 'load'>
 
-function browserFontSet(): FontFaceLoader | undefined {
+function getBrowserFontFaceSet(): FontFaceSetLoader | undefined {
   return typeof document === 'undefined' ? undefined : document.fonts
 }
 
-/** Warm every face xterm uses before WebGL builds its glyph texture atlas. */
 export async function warmTerminalFontFamily(
   fontFamily: string,
-  fontSet: FontFaceLoader | undefined = browserFontSet()
+  fontSet: FontFaceSetLoader | undefined = getBrowserFontFaceSet()
 ): Promise<void> {
   if (!fontSet?.load) {
     return
@@ -65,32 +66,27 @@ export async function warmTerminalFontFamily(
   )
 }
 
-/**
- * Wait for the newest requested family before mounting xterm. Config can arrive
- * after the terminal component renders; this loop prevents opening WebGL with
- * stale fallback metrics and then immediately rebuilding it.
- */
 export async function prepareTerminalFontFamily(
-  getLatest: () => string,
-  isCurrent: () => boolean,
-  warm: (fontFamily: string) => Promise<void> = warmTerminalFontFamily
+  getLatestFont: () => string,
+  isSubscriptionActive: () => boolean,
+  warmFamily: (fontFamily: string) => Promise<void> = warmTerminalFontFamily
 ): Promise<string | null> {
-  let candidate = getLatest()
+  let activeCandidate = getLatestFont()
 
-  while (isCurrent()) {
-    await warm(candidate)
+  while (isSubscriptionActive()) {
+    await warmFamily(activeCandidate)
 
-    if (!isCurrent()) {
+    if (!isSubscriptionActive()) {
       return null
     }
 
-    const latest = getLatest()
+    const currentLatest = getLatestFont()
 
-    if (latest === candidate) {
-      return candidate
+    if (currentLatest === activeCandidate) {
+      return activeCandidate
     }
 
-    candidate = latest
+    activeCandidate = currentLatest
   }
 
   return null
@@ -111,7 +107,6 @@ interface ApplyTerminalFontOptions {
   warm?: (fontFamily: string) => Promise<void>
 }
 
-/** Apply a live font change without recreating the xterm instance or its PTY. */
 export async function applyTerminalFontFamily({
   clearTextureAtlas,
   fit,

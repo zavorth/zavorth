@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -8,24 +8,22 @@ import { readDesktopDir, setDesktopFsRemotePicker } from '@/lib/desktop-fs'
 import { displayPath, pathLeaf } from '@/lib/display-path'
 import { cn } from '@/lib/utils'
 
-function clean(path: string) {
-  return path.replace(/\/+$/, '') || '/'
+function sanitizeFolderPath(inputPath: string): string {
+  return inputPath.replace(/\/+$/, '') || '/'
 }
 
-function parentDir(path: string) {
-  const value = clean(path)
-
-  if (value === '/') {
+function resolveParentDirectory(inputPath: string): string {
+  const sanitized = sanitizeFolderPath(inputPath)
+  if (sanitized === '/') {
     return '/'
   }
 
-  const parent = value.slice(0, value.lastIndexOf('/'))
-
-  return parent || '/'
+  const parentSegment = sanitized.slice(0, sanitized.lastIndexOf('/'))
+  return parentSegment || '/'
 }
 
-function pathName(path: string) {
-  return pathLeaf(path) || path
+function resolvePathLeafName(inputPath: string): string {
+  return pathLeaf(inputPath) || inputPath
 }
 
 interface PendingSelection {
@@ -34,112 +32,121 @@ interface PendingSelection {
   title: string
 }
 
-export function RemoteFolderPicker() {
+export function RemoteFolderPicker(): ReactElement {
   const { t } = useI18n()
-  const r = t.rightSidebar
-  const [pending, setPending] = useState<PendingSelection | null>(null)
-  const [currentPath, setCurrentPath] = useState('/')
-  const [entries, setEntries] = useState<Array<{ name: string; path: string }>>([])
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const sidebarTranslations = t.rightSidebar
+  const [activePendingSelection, setActivePendingSelection] = useState<PendingSelection | null>(null)
+  const [currentDirectory, setCurrentDirectory] = useState('/')
+  const [folderEntries, setFolderEntries] = useState<Array<{ name: string; path: string }>>([])
+  const [directoryError, setDirectoryError] = useState<string | null>(null)
+  const [isLoadingDirectory, setIsLoadingDirectory] = useState(false)
 
   useEffect(() => {
     setDesktopFsRemotePicker({
-      selectPaths: options =>
+      selectPaths: pickerOptions =>
         new Promise(resolve => {
-          const defaultPath = clean(options?.defaultPath || '/')
-          setCurrentPath(defaultPath)
-          setPending({ defaultPath, resolve, title: options?.title || r.remotePickerTitle })
+          const startingPath = sanitizeFolderPath(pickerOptions?.defaultPath || '/')
+          setCurrentDirectory(startingPath)
+          setActivePendingSelection({
+            defaultPath: startingPath,
+            resolve,
+            title: pickerOptions?.title || sidebarTranslations.remotePickerTitle
+          })
         })
     })
 
     return () => setDesktopFsRemotePicker(null)
-  }, [r.remotePickerTitle])
+  }, [sidebarTranslations.remotePickerTitle])
 
   useEffect(() => {
-    if (!pending) {
+    if (!activePendingSelection) {
       return
     }
 
-    let active = true
-    setLoading(true)
-    setError(null)
+    let isOperationActive = true
+    setIsLoadingDirectory(true)
+    setDirectoryError(null)
 
-    void readDesktopDir(currentPath)
-      .then(result => {
-        if (!active) {
+    void readDesktopDir(currentDirectory)
+      .then(readResult => {
+        if (!isOperationActive) {
           return
         }
 
-        if (result.error) {
-          setError(result.error)
-          setEntries([])
-
+        if (readResult.error) {
+          setDirectoryError(readResult.error)
+          setFolderEntries([])
           return
         }
 
-        setEntries(
-          result.entries.filter(entry => entry.isDirectory).map(entry => ({ name: entry.name, path: entry.path }))
+        setFolderEntries(
+          readResult.entries
+            .filter(entry => entry.isDirectory)
+            .map(entry => ({ name: entry.name, path: entry.path }))
         )
       })
       .catch(err => {
-        if (active) {
-          setError(err instanceof Error ? err.message : String(err))
-          setEntries([])
+        if (isOperationActive) {
+          setDirectoryError(err instanceof Error ? err.message : String(err))
+          setFolderEntries([])
         }
       })
       .finally(() => {
-        if (active) {
-          setLoading(false)
+        if (isOperationActive) {
+          setIsLoadingDirectory(false)
         }
       })
 
     return () => {
-      active = false
+      isOperationActive = false
     }
-  }, [currentPath, pending])
+  }, [currentDirectory, activePendingSelection])
 
-  const crumbs = useMemo(() => {
-    const parts = clean(currentPath).split('/').filter(Boolean)
-    const out = [{ label: '/', path: '/' }]
-    let acc = ''
+  const navigationBreadcrumbs = useMemo(() => {
+    const rawSegments = sanitizeFolderPath(currentDirectory).split('/').filter(Boolean)
+    const breadcrumbList = [{ label: '/', path: '/' }]
+    let accumulatedPath = ''
 
-    for (const part of parts) {
-      acc += `/${part}`
-      out.push({ label: part, path: acc })
+    for (const segment of rawSegments) {
+      accumulatedPath += `/${segment}`
+      breadcrumbList.push({ label: segment, path: accumulatedPath })
     }
 
-    return out
-  }, [currentPath])
+    return breadcrumbList
+  }, [currentDirectory])
 
-  const close = (paths: string[] = []) => {
-    pending?.resolve(paths)
-    setPending(null)
-    setEntries([])
-    setError(null)
+  const handleCloseDialog = (resolvedPaths: string[] = []) => {
+    activePendingSelection?.resolve(resolvedPaths)
+    setActivePendingSelection(null)
+    setFolderEntries([])
+    setDirectoryError(null)
   }
 
   return (
-    <Dialog onOpenChange={open => !open && close()} open={Boolean(pending)}>
+    <Dialog onOpenChange={isOpen => !isOpen && handleCloseDialog()} open={Boolean(activePendingSelection)}>
       <DialogContent
         bodyClassName="flex min-h-0 flex-col gap-0 overflow-hidden p-0"
         className="h-[min(36rem,calc(100vh-4rem))] max-w-lg"
       >
         <div className="shrink-0 border-b border-border/70 px-4 py-3">
-          <DialogTitle className="text-sm">{pending?.title || r.remotePickerTitle}</DialogTitle>
-          <DialogDescription className="mt-1 text-xs">{r.remotePickerDescription}</DialogDescription>
+          <DialogTitle className="text-sm">
+            {activePendingSelection?.title || sidebarTranslations.remotePickerTitle}
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-xs">
+            {sidebarTranslations.remotePickerDescription}
+          </DialogDescription>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="shrink-0 flex flex-wrap items-center gap-1 border-b border-border/50 px-3 py-2 text-xs text-muted-foreground">
-            {crumbs.map((crumb, index) => (
+            {navigationBreadcrumbs.map((crumb, crumbIndex) => (
               <button
                 className={cn(
                   'rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground',
-                  index === crumbs.length - 1 && 'text-foreground'
+                  crumbIndex === navigationBreadcrumbs.length - 1 && 'text-foreground'
                 )}
                 key={crumb.path}
-                onClick={() => setCurrentPath(crumb.path)}
+                onClick={() => setCurrentDirectory(crumb.path)}
                 type="button"
               >
                 {crumb.label}
@@ -149,35 +156,45 @@ export function RemoteFolderPicker() {
 
           <div className="min-h-0 flex-1 overflow-y-auto p-2">
             <FolderRow
-              disabled={currentPath === '/'}
+              disabled={currentDirectory === '/'}
               name=".."
-              onClick={() => setCurrentPath(parentDir(currentPath))}
+              onClick={() => setCurrentDirectory(resolveParentDirectory(currentDirectory))}
             />
-            {loading ? (
+            {isLoadingDirectory ? (
               <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
                 <Codicon name="loading" size="0.8rem" spinning />
-                {r.loadingFiles}
+                {sidebarTranslations.loadingFiles}
               </div>
-            ) : error ? (
-              <div className="px-2 py-3 text-xs text-destructive">{r.unreadableBody(error)}</div>
-            ) : entries.length === 0 ? (
-              <div className="px-2 py-3 text-xs text-muted-foreground">{r.emptyBody}</div>
+            ) : directoryError ? (
+              <div className="px-2 py-3 text-xs text-destructive">
+                {sidebarTranslations.unreadableBody(directoryError)}
+              </div>
+            ) : folderEntries.length === 0 ? (
+              <div className="px-2 py-3 text-xs text-muted-foreground">
+                {sidebarTranslations.emptyBody}
+              </div>
             ) : (
-              entries.map(entry => (
-                <FolderRow key={entry.path} name={pathName(entry.path)} onClick={() => setCurrentPath(entry.path)} />
+              folderEntries.map(entry => (
+                <FolderRow
+                  key={entry.path}
+                  name={resolvePathLeafName(entry.path)}
+                  onClick={() => setCurrentDirectory(entry.path)}
+                />
               ))
             )}
           </div>
         </div>
 
         <div className="shrink-0 flex items-center justify-between gap-2 border-t border-border/70 px-4 py-3">
-          <div className="min-w-0 truncate text-xs text-muted-foreground">{displayPath(currentPath)}</div>
+          <div className="min-w-0 truncate text-xs text-muted-foreground">
+            {displayPath(currentDirectory)}
+          </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Button onClick={() => close()} size="sm" variant="ghost">
+            <Button onClick={() => handleCloseDialog()} size="sm" variant="ghost">
               {t.common.cancel}
             </Button>
-            <Button onClick={() => close([currentPath])} size="sm">
-              {r.remotePickerSelect}
+            <Button onClick={() => handleCloseDialog([currentDirectory])} size="sm">
+              {sidebarTranslations.remotePickerSelect}
             </Button>
           </div>
         </div>
@@ -186,7 +203,15 @@ export function RemoteFolderPicker() {
   )
 }
 
-function FolderRow({ disabled = false, name, onClick }: { disabled?: boolean; name: string; onClick: () => void }) {
+function FolderRow({
+  disabled = false,
+  name,
+  onClick
+}: {
+  disabled?: boolean
+  name: string
+  onClick: () => void
+}): ReactElement {
   return (
     <button
       className="row-hover flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-(--ui-text-secondary) hover:text-foreground disabled:pointer-events-none disabled:opacity-40"

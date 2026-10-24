@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useRef, useState } from 'react'
+import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react'
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import {
@@ -33,70 +33,68 @@ import { notifyError } from '@/store/notifications'
 
 const IS_WIN = typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent || '')
 
-// F2 starts a rename anywhere; Enter starts one when a row is focused (VS Code).
 export function isRenameShortcut(event: KeyboardEvent | ReactKeyboardEvent): boolean {
   return event.key === 'F2' || event.key === 'Enter'
 }
 
-/** The platform-appropriate "reveal in file manager" label (Finder / Explorer
- *  / containing folder). Shared so every file menu reads consistently. */
-export function pickRevealLabel(finder: string, explorer: string, fileManager: string): string {
-  return IS_MAC ? finder : IS_WIN ? explorer : fileManager
+export function pickRevealLabel(finderLabel: string, explorerLabel: string, fileManagerLabel: string): string {
+  return IS_MAC ? finderLabel : IS_WIN ? explorerLabel : fileManagerLabel
 }
 
 interface FileEntryContextMenuProps {
   children: ReactNode
   isDirectory: boolean
-  /** Display name (basename). */
   name: string
-  /** Absolute path on disk. */
   path: string
-  /** Base dir for "Copy Relative Path" (the cwd / repo root). Omit to hide it. */
   relativeTo?: null | string
 }
 
-/** Right-click menu shared by both file trees (browser + review/git). */
-export function FileEntryContextMenu({ children, isDirectory, name, path, relativeTo }: FileEntryContextMenuProps) {
+export function FileEntryContextMenu({
+  children,
+  isDirectory,
+  name,
+  path,
+  relativeTo
+}: FileEntryContextMenuProps): ReactElement {
   const { t } = useI18n()
-  const m = t.fileMenu
-  // Reveal / rename / delete need the local filesystem; hide them on a remote
-  // backend (copy-path still works everywhere). Download uses the existing
-  // gateway save bridge so a remote file can land on this machine.
-  const localFs = !isDesktopFsRemoteMode()
-  const remoteDownload = shouldOfferRemoteFileDownload(isDirectory)
-  const target: FileActionTarget = { isDirectory, name, path }
-  const revealLabel = pickRevealLabel(m.revealFinder, m.revealExplorer, m.revealFileManager)
+  const menuTranslations = t.fileMenu
+  const isLocalFilesystem = !isDesktopFsRemoteMode()
+  const canOfferRemoteDownload = shouldOfferRemoteFileDownload(isDirectory)
+  const targetDescriptor: FileActionTarget = { isDirectory, name, path }
+  const revealCommandLabel = pickRevealLabel(
+    menuTranslations.revealFinder,
+    menuTranslations.revealExplorer,
+    menuTranslations.revealFileManager
+  )
 
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      {/* Don't restore focus to the row on close: "Rename" mounts an autofocused
-          inline input, and the default focus-return would blur it immediately. */}
       <ContextMenuContent onCloseAutoFocus={event => event.preventDefault()}>
-        {localFs && (
+        {isLocalFilesystem && (
           <>
-            <ContextMenuItem onSelect={() => void revealFile(path)}>{revealLabel}</ContextMenuItem>
+            <ContextMenuItem onSelect={() => void revealFile(path)}>{revealCommandLabel}</ContextMenuItem>
             <ContextMenuSeparator />
           </>
         )}
-        <ContextMenuItem onSelect={() => void copyFilePath(path)}>{m.copyPath}</ContextMenuItem>
+        <ContextMenuItem onSelect={() => void copyFilePath(path)}>{menuTranslations.copyPath}</ContextMenuItem>
         {relativeTo && (
           <ContextMenuItem onSelect={() => void copyFilePath(toRelativePath(path, relativeTo))}>
-            {m.copyRelativePath}
+            {menuTranslations.copyRelativePath}
           </ContextMenuItem>
         )}
-        {remoteDownload && (
+        {canOfferRemoteDownload && (
           <>
             <ContextMenuSeparator />
-            <ContextMenuItem onSelect={() => void downloadRemoteFile(path)}>{m.download}</ContextMenuItem>
+            <ContextMenuItem onSelect={() => void downloadRemoteFile(path)}>{menuTranslations.download}</ContextMenuItem>
           </>
         )}
-        {localFs && (
+        {isLocalFilesystem && (
           <>
             <ContextMenuSeparator />
-            <ContextMenuItem onSelect={() => beginInlineRename(path)}>{m.rename}</ContextMenuItem>
-            <ContextMenuItem onSelect={() => requestFileDelete(target)} variant="destructive">
-              {m.delete}
+            <ContextMenuItem onSelect={() => beginInlineRename(path)}>{menuTranslations.rename}</ContextMenuItem>
+            <ContextMenuItem onSelect={() => requestFileDelete(targetDescriptor)} variant="destructive">
+              {menuTranslations.delete}
             </ContextMenuItem>
           </>
         )}
@@ -105,12 +103,10 @@ export function FileEntryContextMenu({ children, isDirectory, name, path, relati
   )
 }
 
-/** Mounted once near the app root: the delete confirm dialog for shared file
- *  actions. Rename is inline (see {@link InlineRenameInput}). */
-export function FileActionDialogs() {
+export function FileActionDialogs(): ReactElement {
   const { t } = useI18n()
-  const dialog = useStore($fileActionDialog)
-  const deleting = dialog?.kind === 'delete'
+  const activeDialog = useStore($fileActionDialog)
+  const isDeletionActive = activeDialog?.kind === 'delete'
 
   return (
     <ConfirmDialog
@@ -119,49 +115,40 @@ export function FileActionDialogs() {
       destructive
       onClose={closeFileActionDialog}
       onConfirm={() => {
-        if (deleting) {
-          return executeFileDelete(dialog.path)
+        if (isDeletionActive) {
+          return executeFileDelete(activeDialog.path)
         }
       }}
-      open={deleting}
-      title={deleting ? t.fileMenu.deleteTitle(dialog.name) : ''}
+      open={isDeletionActive}
+      title={isDeletionActive ? t.fileMenu.deleteTitle(activeDialog.name) : ''}
     />
   )
 }
 
 interface InlineRenameInputProps {
   className?: string
-  /** Display name (basename) to seed the editor. */
   name: string
-  /** Absolute path being renamed. */
   path: string
 }
 
-/** The in-row rename editor (VS Code style): seeded with the name (stem
- *  pre-selected), commits on Enter/blur, cancels on Esc. Render it in place of a
- *  row's label when `$renamingPath === path`. */
-export function InlineRenameInput({ className, name, path }: InlineRenameInputProps) {
-  const [value, setValue] = useState(name)
-  // Enter then the resulting blur must not both commit; latch on first finish.
-  const done = useRef(false)
-  // Focus churn right after mount (context-menu close, arborist refocus, the
-  // fall-through click on the row) would blur→commit→cancel instantly; ignore
-  // blurs in this window and grab focus back instead.
-  const mountedAt = useRef(Date.now())
+export function InlineRenameInput({ className, name, path }: InlineRenameInputProps): ReactElement {
+  const [currentValue, setCurrentValue] = useState(name)
+  const isCommittedRef = useRef(false)
+  const componentMountTimestamp = useRef(Date.now())
 
-  const finish = async (commit: boolean) => {
-    if (done.current) {
+  const handleFinishRename = async (shouldCommit: boolean) => {
+    if (isCommittedRef.current) {
       return
     }
 
-    done.current = true
-    const next = value.trim()
+    isCommittedRef.current = true
+    const sanitizedName = currentValue.trim()
 
-    if (commit && next && next !== name) {
+    if (shouldCommit && sanitizedName && sanitizedName !== name) {
       try {
-        await executeFileRename(path, next)
-      } catch (error) {
-        notifyError(error, translateNow('errors.genericFailure'))
+        await executeFileRename(path, sanitizedName)
+      } catch (err) {
+        notifyError(err, translateNow('errors.genericFailure'))
       }
     }
 
@@ -180,34 +167,34 @@ export function InlineRenameInput({ className, name, path }: InlineRenameInputPr
         className
       )}
       onBlur={event => {
-        if (Date.now() - mountedAt.current < 250) {
+        if (Date.now() - componentMountTimestamp.current < 250) {
           event.currentTarget.focus()
-
           return
         }
-
-        void finish(true)
+        void handleFinishRename(true)
       }}
-      onChange={event => setValue(event.target.value)}
+      onChange={event => setCurrentValue(event.target.value)}
       onClick={event => event.stopPropagation()}
       onDoubleClick={event => event.stopPropagation()}
       onFocus={event => {
-        const dot = event.currentTarget.value.lastIndexOf('.')
-        event.currentTarget.setSelectionRange(0, dot > 0 ? dot : event.currentTarget.value.length)
+        const extensionIndex = event.currentTarget.value.lastIndexOf('.')
+        event.currentTarget.setSelectionRange(
+          0,
+          extensionIndex > 0 ? extensionIndex : event.currentTarget.value.length
+        )
       }}
       onKeyDown={event => {
         event.stopPropagation()
-
         if (isSubmitEnter(event)) {
           event.preventDefault()
-          void finish(true)
+          void handleFinishRename(true)
         } else if (event.key === 'Escape') {
           event.preventDefault()
-          void finish(false)
+          void handleFinishRename(false)
         }
       }}
       spellCheck={false}
-      value={value}
+      value={currentValue}
     />
   )
 }

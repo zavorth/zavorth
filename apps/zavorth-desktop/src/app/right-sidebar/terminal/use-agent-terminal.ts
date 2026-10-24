@@ -19,9 +19,6 @@ import { registerTerminalContextMenu } from './terminal-context-menu'
 import { prepareTerminalFontFamily } from './terminal-font'
 import { useTerminalFontController } from './use-terminal-font'
 
-// Read-only terminal for an agent background process: a write-only xterm (no PTY,
-// no input) fed live by the backend output stream, keyed by process id. Shares
-// the user terminal's look so the two read as one surface.
 export function useAgentTerminal({ active, id, procId }: { active: boolean; id: string; procId: string }) {
   const { renderedMode, theme, themeName } = useTheme()
   const hostRef = useRef<HTMLDivElement | null>(null)
@@ -34,15 +31,11 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
   const surfaceTheme = () => {
     const ansi = renderedMode === 'dark' ? (theme.darkTerminal ?? theme.terminal) : theme.terminal
     const base = terminalTheme(renderedMode, ansi)
-    // Fall back to the palette's own background, not white — a hardcoded
-    // '#ffffff' flashes a white slab in dark mode whenever the probe can't read
-    // the token (pre-paint mount). Same contract as the user terminal.
     const surface = resolveSurfaceColor(base.background ?? '#ffffff')
 
     return { ...base, background: surface, cursorAccent: surface }
   }
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     const host = hostRef.current
 
@@ -50,10 +43,8 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
       return
     }
 
-    let disposed = false
-
-    let unregister = () => {}
-
+    let isDisposed = false
+    let unregisterWriter = () => {}
     let unregisterReader = () => {}
 
     const term = new Terminal({
@@ -80,13 +71,8 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
     term.loadAddon(terminalWebLinksAddon())
     term.unicode.activeVersion = '11'
 
-    // Read-only mirror, but the output is exactly what people want to copy.
-    // No paste path: this terminal has no PTY to paste into.
     const selectionDisposable = term.onSelectionChange(() => mirrorSelection(host, term.getSelection()))
 
-    // Right-clicks resolve through the app context menu; the handle carries
-    // the xterm selection the DOM resolver cannot see. paste stays null —
-    // there is nothing to paste into.
     const contextMenuDisposable = registerTerminalContextMenu(host, {
       getSelection: () => term.getSelection(),
       paste: null,
@@ -105,7 +91,7 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
 
       event.preventDefault()
       void writeClipboardText(term.getSelection()).catch(() => {
-        // Clipboard unavailable — leave the selection so the user can retry.
+        // Clipboard unavailable
       })
       term.clearSelection()
       triggerHaptic('selection')
@@ -119,13 +105,13 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
           fit.fit()
           markRightPanePerf(visible ? 'terminal-fit-active' : 'terminal-fit-hidden', id)
         } catch {
-          // Mid-transition layout — the next observer tick refits.
+          // Mid-transition layout
         }
       }
     }
 
     const mount = () => {
-      if (disposed || !host.isConnected) {
+      if (isDisposed || !host.isConnected) {
         return
       }
 
@@ -142,20 +128,19 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
         term.loadAddon(webgl)
         webglRef.current = webgl
       } catch {
-        // No WebGL — xterm falls back to the DOM renderer.
+        // DOM renderer fallback
       }
 
       fitRef.current?.(active)
       initialActiveFitRef.current = active
 
-      // Stream live output straight into the terminal (replays backlog on attach).
-      unregister = registerAgentTerminalWriter(procId, chunk => term.write(chunk))
+      unregisterWriter = registerAgentTerminalWriter(procId, chunk => term.write(chunk))
       unregisterReader = registerTerminalReader(id, makeTerminalReader(term))
     }
 
     void prepareTerminalFontFamily(
       () => latestFontFamilyRef.current,
-      () => !disposed && host.isConnected
+      () => !isDisposed && host.isConnected
     ).then(fontFamily => {
       if (!fontFamily) {
         return
@@ -166,9 +151,9 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
     })
 
     return () => {
-      disposed = true
+      isDisposed = true
       mountedRef.current = false
-      unregister()
+      unregisterWriter()
       unregisterReader()
       selectionDisposable.dispose()
       contextMenuDisposable()
@@ -177,12 +162,10 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
       termRef.current = null
       webglRef.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [id, procId])
 
   useEffect(() => {
     const term = termRef.current
-
     if (!term) {
       return
     }
@@ -193,21 +176,15 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
     })
 
     return () => cancelAnimationFrame(raf)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renderedMode, themeName])
 
-  // Keep inactive agent terminals mounted for their backlog, but do not observe
-  // or fit them until they become the visible tab.
-  // eslint-disable-next-line no-restricted-syntax -- lifecycle flag prevents a duplicate first-mount fit
   useEffect(() => {
     if (!active) {
       initialActiveFitRef.current = false
-
       return
     }
 
     const host = hostRef.current
-
     if (!host) {
       return
     }
@@ -220,12 +197,8 @@ export function useAgentTerminal({ active, id, procId }: { active: boolean; id: 
       onFit: () => fitRef.current?.(true),
       onActivate: () => {
         const term = termRef.current
-
         webglRef.current?.clearTextureAtlas()
         term?.refresh(0, term.rows - 1)
-        // Take focus on activation (parity with the user terminal) so the active
-        // agent tab holds focus and ⌘W's isFocusWithin('[data-terminal]') routes
-        // the close to this tab rather than to a preview.
         term?.focus()
       }
     })

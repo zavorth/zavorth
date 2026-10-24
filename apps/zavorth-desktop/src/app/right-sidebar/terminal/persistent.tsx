@@ -1,6 +1,6 @@
 import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react'
 
 import { isElementInHiddenPane, PANE_HIDDEN_ATTR } from '@/components/pane-shell/pane-visibility'
 import { $layoutTree } from '@/components/pane-shell/tree/store'
@@ -13,141 +13,122 @@ import { $terminalTakeover } from '../store'
 import { ensureTerminal } from './terminals'
 import { TerminalWorkspace } from './workspace'
 
-/**
- * One xterm Terminal mounted at the layout root and CSS-overlayed onto
- * whichever `<TerminalSlot />` is active. Moving the host DOM detaches xterm's
- * WebGL renderer (it observes its own attachment) and resets the screen, so
- * the host stays put and we chase the slot's bounding rect with position:fixed.
- */
+const $terminalHostSlot = atom<HTMLElement | null>(null)
 
-const $slot = atom<HTMLElement | null>(null)
+const DEFAULT_SLOT_CLASS = 'relative flex min-h-0 min-w-0 flex-1 flex-col'
 
-const SLOT_CLASS = 'relative flex min-h-0 min-w-0 flex-1 flex-col'
-
-export function TerminalSlot({ className = SLOT_CLASS }: { className?: string }) {
-  const ref = useRef<HTMLDivElement | null>(null)
+export function TerminalSlot({ className = DEFAULT_SLOT_CLASS }: { className?: string }): ReactElement {
+  const slotRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    const el = ref.current
-
-    if (!el) {
+    const element = slotRef.current
+    if (!element) {
       return
     }
 
-    $slot.set(el)
+    $terminalHostSlot.set(element)
 
     return () => {
-      if ($slot.get() === el) {
-        $slot.set(null)
+      if ($terminalHostSlot.get() === element) {
+        $terminalHostSlot.set(null)
       }
     }
   }, [])
 
-  return <div className={className} data-terminal-slot="" ref={ref} />
+  return <div className={className} data-terminal-slot="" ref={slotRef} />
 }
 
 interface PersistentTerminalProps {
   onAddSelectionToChat: (text: string, label?: string) => void
 }
 
-interface Rect {
-  hidden: boolean
-  top: number
-  left: number
-  width: number
+interface TerminalBoundingRect {
   height: number
+  hidden: boolean
+  left: number
+  top: number
+  width: number
 }
 
-const sameRect = (a: Rect | null, b: Rect) =>
-  !!a && a.hidden === b.hidden && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height
+const areRectanglesIdentical = (first: TerminalBoundingRect | null, second: TerminalBoundingRect): boolean =>
+  Boolean(
+    first &&
+      first.hidden === second.hidden &&
+      first.top === second.top &&
+      first.left === second.left &&
+      first.width === second.width &&
+      first.height === second.height
+  )
 
-export function PersistentTerminal({ onAddSelectionToChat }: PersistentTerminalProps) {
-  const slot = useStore($slot)
-  const terminalTakeover = useStore($terminalTakeover)
-  const [rect, setRect] = useState<Rect | null>(null)
-  const [ready, setReady] = useState(false)
-
-  // VS Code parity: once the pane has ever been opened, keep the terminals
-  // mounted — and their shells alive — even while hidden. Hiding the pane just
-  // collapses the slot, so the overlay below goes invisible; nothing is torn
-  // down. Only an explicit per-tab close kills a PTY. Re-opening re-ensures one
-  // terminal exists (covers having closed the last tab).
-  const [mounted, setMounted] = useState(false)
+export function PersistentTerminal({ onAddSelectionToChat }: PersistentTerminalProps): ReactElement {
+  const currentSlot = useStore($terminalHostSlot)
+  const isTerminalTakeoverActive = useStore($terminalTakeover)
+  const [cachedRect, setCachedRect] = useState<TerminalBoundingRect | null>(null)
+  const [isReadyForRender, setIsReadyForRender] = useState(false)
+  const [isTerminalMounted, setIsTerminalMounted] = useState(false)
 
   useEffect(() => {
-    if (terminalTakeover && ready) {
-      setMounted(true)
+    if (isTerminalTakeoverActive && isReadyForRender) {
+      setIsTerminalMounted(true)
       ensureTerminal()
     }
-  }, [terminalTakeover, ready])
+  }, [isTerminalTakeoverActive, isReadyForRender])
 
   useLayoutEffect(() => {
-    if (!slot) {
-      setRect(null)
-
+    if (!currentSlot) {
+      setCachedRect(null)
       return
     }
 
-    let prev: Rect | null = null
-    let frame = 0
-    let stopped = false
-    let pendingReason = 'initial'
-    let pauseController: ReturnType<typeof createRendererLoopPauseController> | null = null
+    let lastKnownRect: TerminalBoundingRect | null = null
+    let animationFrameHandle = 0
+    let isTrackingStopped = false
+    let pendingMeasureReason = 'initial'
+    let pauseLoopController: ReturnType<typeof createRendererLoopPauseController> | null = null
 
-    const rendererPaused = () => pauseController?.isPaused() ?? document.visibilityState === 'hidden'
+    const isRendererLoopPaused = () =>
+      pauseLoopController?.isPaused() ?? document.visibilityState === 'hidden'
 
-    const cancelFrame = () => {
-      if (frame !== 0) {
-        window.cancelAnimationFrame(frame)
-        frame = 0
+    const clearActiveFrame = () => {
+      if (animationFrameHandle !== 0) {
+        window.cancelAnimationFrame(animationFrameHandle)
+        animationFrameHandle = 0
       }
     }
 
-    // Visibility is CORRECTNESS, not perf. The rect chase below forces layout,
-    // so it stays gated on the renderer pause — but `hidden` is a cheap
-    // attribute walk, and skipping it while paused strands the overlay over a
-    // tab the user has already switched away from: the terminal keeps covering
-    // the chat, opaque and pointer-interactive, until something refocuses the
-    // window. Sample it on every wake, paused or not.
-    const syncHidden = () => {
-      const hidden = isElementInHiddenPane(slot)
-
-      if (prev && prev.hidden !== hidden) {
-        prev = { ...prev, hidden }
-        setRect(prev)
+    const synchronizeHiddenState = () => {
+      const isHidden = isElementInHiddenPane(currentSlot)
+      if (lastKnownRect && lastKnownRect.hidden !== isHidden) {
+        lastKnownRect = { ...lastKnownRect, hidden: isHidden }
+        setCachedRect(lastKnownRect)
       }
     }
 
-    const measure = (reason: string): boolean => {
-      if (rendererPaused()) {
-        syncHidden()
-
+    const performMeasurement = (reason: string): boolean => {
+      if (isRendererLoopPaused()) {
+        synchronizeHiddenState()
         return false
       }
 
       markRightPanePerf('terminal-measure', reason)
-      const r = slot.getBoundingClientRect()
-      // floor top/left + ceil right/bottom: overlay always covers the slot's
-      // full pixel footprint, so half-pixel rects can't leak page bg through.
-      const top = Math.floor(r.top)
-      const left = Math.floor(r.left)
+      const clientRect = currentSlot.getBoundingClientRect()
+      const normalizedTop = Math.floor(clientRect.top)
+      const normalizedLeft = Math.floor(clientRect.left)
 
-      // Inactive keep-alive panes deliberately retain the same rect as the
-      // foreground pane, so visibility must be sampled independently.
-      const next: Rect = {
-        hidden: isElementInHiddenPane(slot),
-        top,
-        left,
-        width: Math.ceil(r.right) - left,
-        height: Math.ceil(r.bottom) - top
+      const measuredRect: TerminalBoundingRect = {
+        height: Math.ceil(clientRect.bottom) - normalizedTop,
+        hidden: isElementInHiddenPane(currentSlot),
+        left: normalizedLeft,
+        top: normalizedTop,
+        width: Math.ceil(clientRect.right) - normalizedLeft
       }
 
-      if (!sameRect(prev, next)) {
-        prev = next
-        setRect(next)
+      if (!areRectanglesIdentical(lastKnownRect, measuredRect)) {
+        lastKnownRect = measuredRect
+        setCachedRect(measuredRect)
 
-        if (next.width > 0 && next.height > 0) {
-          setReady(true)
+        if (measuredRect.width > 0 && measuredRect.height > 0) {
+          setIsReadyForRender(true)
         }
 
         return true
@@ -156,139 +137,122 @@ export function PersistentTerminal({ onAddSelectionToChat }: PersistentTerminalP
       return false
     }
 
-    const scheduleMeasure = (reason = 'unknown') => {
-      if (stopped) {
+    const queueMeasurement = (reason = 'unknown') => {
+      if (isTrackingStopped) {
         return
       }
 
-      // Paused: no frame is coming (and none is wanted — the rect chase is the
-      // expensive half). Still settle visibility synchronously so a tab switch
-      // while the window is unfocused can't leave the overlay stranded.
-      if (rendererPaused()) {
-        syncHidden()
-
+      if (isRendererLoopPaused()) {
+        synchronizeHiddenState()
         return
       }
 
-      if (frame !== 0) {
+      if (animationFrameHandle !== 0) {
         return
       }
 
-      pendingReason = reason
-      frame = window.requestAnimationFrame(() => {
-        frame = 0
-        const reason = pendingReason
+      pendingMeasureReason = reason
+      animationFrameHandle = window.requestAnimationFrame(() => {
+        animationFrameHandle = 0
+        const activeReason = pendingMeasureReason
 
-        if (measure(reason)) {
-          scheduleMeasure('settle')
+        if (performMeasurement(activeReason)) {
+          queueMeasurement('settle')
         }
       })
     }
 
-    const handleVisibilityChange = () => {
-      if (rendererPaused()) {
-        cancelFrame()
-        syncHidden()
-
+    const handleVisibilityTransition = () => {
+      if (isRendererLoopPaused()) {
+        clearActiveFrame()
+        synchronizeHiddenState()
         return
       }
 
-      scheduleMeasure('visibility')
+      queueMeasurement('visibility')
     }
 
-    const observer =
+    const resizeObserver =
       typeof ResizeObserver === 'undefined'
         ? null
         : new ResizeObserver(() => {
-            scheduleMeasure('resize-observer')
+            queueMeasurement('resize-observer')
           })
 
-    const positionObserver =
+    const domMutationObserver =
       typeof MutationObserver === 'undefined'
         ? null
         : new MutationObserver(() => {
-            scheduleMeasure('ancestor-mutation')
+            queueMeasurement('ancestor-mutation')
           })
 
-    pauseController = createRendererLoopPauseController(handleVisibilityChange, { pauseWhenUnfocused: true })
+    pauseLoopController = createRendererLoopPauseController(handleVisibilityTransition, {
+      pauseWhenUnfocused: true
+    })
 
-    if (measure('initial')) {
-      scheduleMeasure('settle')
+    if (performMeasurement('initial')) {
+      queueMeasurement('settle')
     }
 
-    observer?.observe(slot)
+    resizeObserver?.observe(currentSlot)
 
-    const handleScroll = () => scheduleMeasure('scroll')
-    const scrollTargets: Array<HTMLElement | Window> = [window]
-    window.addEventListener('scroll', handleScroll)
+    const handleScrollEvent = () => queueMeasurement('scroll')
+    const activeScrollTargets: Array<HTMLElement | Window> = [window]
+    window.addEventListener('scroll', handleScrollEvent)
 
-    for (let node: HTMLElement | null = slot; node; node = node.parentElement) {
-      positionObserver?.observe(node, {
+    for (let node: HTMLElement | null = currentSlot; node; node = node.parentElement) {
+      domMutationObserver?.observe(node, {
         attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'data-state', PANE_HIDDEN_ATTR],
         attributes: true,
         childList: true,
         subtree: false
       })
-      // Scroll does not bubble. Listen only on the slot's own ancestor chain,
-      // so a transcript/file-tree/xterm viewport scroll elsewhere cannot wake
-      // terminal positioning.
-      node.addEventListener('scroll', handleScroll)
-      scrollTargets.push(node)
+      node.addEventListener('scroll', handleScrollEvent)
+      activeScrollTargets.push(node)
     }
 
-    // Nested layout-tree and pane-state commits can move the slot without
-    // changing its own size. Subscribe to the actual layout authorities instead
-    // of observing every descendant mutation under every ancestor (chat stream
-    // and file-tree updates are unrelated and used to wake this tracker).
-    const unsubscribeLayout = $layoutTree.listen(() => scheduleMeasure('layout-tree'))
-    const unsubscribePanes = $paneStates.listen(() => scheduleMeasure('pane-state'))
+    const unsubscribeLayout = $layoutTree.listen(() => queueMeasurement('layout-tree'))
+    const unsubscribePanes = $paneStates.listen(() => queueMeasurement('pane-state'))
 
-    const handleResize = () => scheduleMeasure('window-resize')
-
-    window.addEventListener('resize', handleResize)
+    const handleWindowResize = () => queueMeasurement('window-resize')
+    window.addEventListener('resize', handleWindowResize)
 
     return () => {
-      stopped = true
-      cancelFrame()
-      observer?.disconnect()
-      positionObserver?.disconnect()
+      isTrackingStopped = true
+      clearActiveFrame()
+      resizeObserver?.disconnect()
+      domMutationObserver?.disconnect()
       unsubscribeLayout()
       unsubscribePanes()
-      window.removeEventListener('resize', handleResize)
-      scrollTargets.forEach(target => target.removeEventListener('scroll', handleScroll))
-      pauseController?.dispose()
+      window.removeEventListener('resize', handleWindowResize)
+      activeScrollTargets.forEach(target => target.removeEventListener('scroll', handleScrollEvent))
+      pauseLoopController?.dispose()
     }
-  }, [slot])
+  }, [currentSlot])
 
-  const visible = Boolean(rect && !rect.hidden && rect.width > 0 && rect.height > 0)
+  const isTerminalVisible = Boolean(
+    cachedRect && !cachedRect.hidden && cachedRect.width > 0 && cachedRect.height > 0
+  )
 
-  const style: CSSProperties = {
-    position: 'fixed',
-    top: rect?.top ?? 0,
-    left: rect?.left ?? 0,
-    width: rect?.width ?? 0,
-    height: rect?.height ?? 0,
+  const containerStyle: CSSProperties = {
+    backgroundColor: 'var(--ui-terminal-surface-background)',
+    contain: 'layout size paint',
     display: 'flex',
     flexDirection: 'column',
-    visibility: visible ? 'visible' : 'hidden',
-    // Electron may keep xterm's WebGL canvas visually composited after an
-    // ancestor becomes visibility:hidden. Opacity clears that compositor layer
-    // while preserving the mounted DOM, terminal dimensions, and live PTY.
-    opacity: visible ? 1 : 0,
-    pointerEvents: visible ? 'auto' : 'none',
-    zIndex: 4,
-    // Match the live skin surface so the header strip (transparent) and body
-    // read as one cohesive pane instead of revealing a near-black slab behind.
-    backgroundColor: 'var(--ui-terminal-surface-background)',
-    contain: 'layout size paint'
+    height: cachedRect?.height ?? 0,
+    left: cachedRect?.left ?? 0,
+    opacity: isTerminalVisible ? 1 : 0,
+    pointerEvents: isTerminalVisible ? 'auto' : 'none',
+    position: 'fixed',
+    top: cachedRect?.top ?? 0,
+    visibility: isTerminalVisible ? 'visible' : 'hidden',
+    width: cachedRect?.width ?? 0,
+    zIndex: 4
   }
 
-  // Defer the FIRST mount until the pane is open and the slot has real dims —
-  // booting xterm/node-pty at 0×0 starts the shell at 80×24 and spawns a visible
-  // conhost on Windows. After that `mounted` latches: shells persist while hidden.
   return (
-    <div aria-hidden={!visible} data-persistent-terminal="" style={style}>
-      {mounted && <TerminalWorkspace onAddSelectionToChat={onAddSelectionToChat} />}
+    <div aria-hidden={!isTerminalVisible} data-persistent-terminal="" style={containerStyle}>
+      {isTerminalMounted && <TerminalWorkspace onAddSelectionToChat={onAddSelectionToChat} />}
     </div>
   )
 }

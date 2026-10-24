@@ -1,4 +1,5 @@
 import { useStore } from '@nanostores/react'
+import type { ReactElement } from 'react'
 
 import { FileDiffPanel } from '@/components/chat/diff-lines'
 import { DiffSkeleton, TreeSkeleton } from '@/components/chat/skeletons'
@@ -39,78 +40,72 @@ import { PaneEmptyState, RightSidebarSectionHeader } from '../index'
 import { ReviewFileTree } from './file-tree'
 import { ReviewShipBar } from './ship-bar'
 
-// Compact header/diff action buttons — micro hit targets packed tight, matching
-// the rest of the app's icon-action rows.
-const ACTION_BTN = 'size-5'
+const ACTION_BUTTON_SIZE_CLASS = 'size-5'
 
-export function ReviewPane() {
+export function ReviewPane(): ReactElement {
   const { t } = useI18n()
-  const c = t.statusStack.coding
-  const panesFlipped = useStore($panesFlipped)
-  const files = useStore($reviewFiles)
-  const loading = useStore($reviewLoading)
-  const isRepo = useStore($reviewIsRepo)
-  const selectedPath = useStore($reviewSelectedPath)
-  const diff = useStore($reviewDiff)
-  const diffLoading = useStore($reviewDiffLoading)
-  const revertTarget = useStore($reviewRevertTarget)
-  const treeMode = useStore($reviewTreeMode)
+  const codingTranslations = t.statusStack.coding
+  const isPanesFlipped = useStore($panesFlipped)
+  const modifiedFiles = useStore($reviewFiles)
+  const isLoading = useStore($reviewLoading)
+  const isRepository = useStore($reviewIsRepo)
+  const activeSelectedPath = useStore($reviewSelectedPath)
+  const currentDiff = useStore($reviewDiff)
+  const isDiffLoading = useStore($reviewDiffLoading)
+  const activeRevertTarget = useStore($reviewRevertTarget)
+  const activeTreeMode = useStore($reviewTreeMode)
 
-  const selectedFile = files.find(file => file.path === selectedPath)
-  const hasFiles = files.length > 0
-  // `{ path: null }` → revert all; `{ path: '…' }` → revert one file.
-  const revertingAll = revertTarget?.path == null
-  // Delay the skeletons so fast loads (most project switches) just blank → content
-  // instead of flashing a jarring loading state.
-  const showTreeSkeleton = useDelayedTrue(loading && !hasFiles)
-  const showDiffSkeleton = useDelayedTrue(diffLoading)
+  const selectedFileDescriptor = modifiedFiles.find(file => file.path === activeSelectedPath)
+  const hasModifiedFiles = modifiedFiles.length > 0
+  const isRevertingAllChanges = activeRevertTarget?.path == null
+
+  const shouldRenderTreeSkeleton = useDelayedTrue(isLoading && !hasModifiedFiles)
+  const shouldRenderDiffSkeleton = useDelayedTrue(isDiffLoading)
 
   return (
     <aside
-      aria-label={c.review}
+      aria-label={codingTranslations.review}
       className={cn(
         'before:pointer-events-none relative flex h-full w-full min-w-0 flex-col overflow-hidden border-(--ui-stroke-secondary) bg-(--ui-sidebar-surface-background) pt-(--titlebar-height) text-(--ui-text-tertiary)',
-        panesFlipped
+        isPanesFlipped
           ? 'border-r shadow-[inset_-0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
           : 'border-l shadow-[inset_0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
       )}
     >
-      {(loading || isRepo) && (
+      {(isLoading || isRepository) && (
         <RightSidebarSectionHeader data-suppress-pane-reveal-side="">
           <div className="flex min-w-0 flex-1">
-            {/* Pure self-naming label — redundant under a zone tab that already
-                says "review", so the zone header hides it (styles.css). */}
-            <SidebarPanelLabel data-pane-self-label="">{c.review}</SidebarPanelLabel>
+            <SidebarPanelLabel data-pane-self-label="">{codingTranslations.review}</SidebarPanelLabel>
           </div>
-          <Tip label={treeMode === 'tree' ? c.viewAsList : c.viewAsTree}>
+          <Tip label={activeTreeMode === 'tree' ? codingTranslations.viewAsList : codingTranslations.viewAsTree}>
             <Button
-              aria-label={treeMode === 'tree' ? c.viewAsList : c.viewAsTree}
-              className={ACTION_BTN}
-              disabled={!hasFiles}
+              aria-label={activeTreeMode === 'tree' ? codingTranslations.viewAsList : codingTranslations.viewAsTree}
+              className={ACTION_BUTTON_SIZE_CLASS}
+              disabled={!hasModifiedFiles}
               onClick={toggleReviewTreeMode}
               size="icon-xs"
               variant="ghost"
             >
-              <Codicon name={treeMode === 'tree' ? 'list-flat' : 'list-tree'} size="0.8125rem" />
+              <Codicon name={activeTreeMode === 'tree' ? 'list-flat' : 'list-tree'} size="0.8125rem" />
             </Button>
           </Tip>
-          <Tip label={c.stageAll}>
+          <Tip label={codingTranslations.stageAll}>
             <Button
-              aria-label={c.stageAll}
-              className={ACTION_BTN}
-              disabled={!hasFiles}
-              onClick={() => void stageReviewFile(null).catch(err => notifyError(err, c.stageAll))}
+              aria-label={codingTranslations.stageAll}
+              className={ACTION_BUTTON_SIZE_CLASS}
+              disabled={!hasModifiedFiles}
+              onClick={() => void stageReviewFile(null).catch(err => notifyError(err, codingTranslations.stageAll))}
               size="icon-xs"
               variant="ghost"
             >
               <Codicon name="add" size="0.8125rem" />
             </Button>
           </Tip>
-          <Tip label={c.revertAll}>
+          <Tip label={codingTranslations.revertAll}>
             <Button
-              aria-label={c.revertAll}
-              className={ACTION_BTN}
-              disabled={!hasFiles}
+              aria-label={codingTranslations.revertAll}
+              className={ACTION_BUTTON_SIZE_CLASS}
+              disabled={!hasModifiedFiles}
               onClick={() => requestRevert(null)}
               size="icon-xs"
               variant="ghost"
@@ -121,64 +116,74 @@ export function ReviewPane() {
           <Tip label={t.rightSidebar.refreshTree}>
             <Button
               aria-label={t.rightSidebar.refreshTree}
-              className={ACTION_BTN}
+              className={ACTION_BUTTON_SIZE_CLASS}
               onClick={() => void refreshReview()}
               size="icon-xs"
               variant="ghost"
             >
-              <Codicon name="refresh" size="0.8125rem" spinning={loading} />
+              <Codicon name="refresh" size="0.8125rem" spinning={isLoading} />
             </Button>
           </Tip>
-          <Button aria-label={c.close} className={ACTION_BTN} onClick={closeReview} size="icon-xs" variant="ghost">
+          <Button
+            aria-label={codingTranslations.close}
+            className={ACTION_BUTTON_SIZE_CLASS}
+            onClick={closeReview}
+            size="icon-xs"
+            variant="ghost"
+          >
             <Codicon name="close" size="0.8125rem" />
           </Button>
         </RightSidebarSectionHeader>
       )}
 
-      {loading || isRepo ? (
-        hasFiles ? (
+      {isLoading || isRepository ? (
+        hasModifiedFiles ? (
           <ReviewFileTree />
-        ) : showTreeSkeleton ? (
+        ) : shouldRenderTreeSkeleton ? (
           <TreeSkeleton />
-        ) : loading ? (
+        ) : isLoading ? (
           <div className="min-h-0 flex-1" />
         ) : (
           <PaneEmptyState label={t.rightSidebar.noDiffs} />
         )
       ) : (
-        // No repo at all → same terse empty state, just without the chrome.
         <PaneEmptyState label={t.rightSidebar.noDiffs} />
       )}
 
-      {/* Selected file's diff — reuses the shiki-highlighted FileDiffPanel. */}
-      {selectedFile && (
+      {selectedFileDescriptor && (
         <div className="flex max-h-[55%] shrink-0 flex-col border-t border-(--ui-stroke-secondary)">
           <div className="flex items-center gap-1 px-2.5 py-1.5" data-suppress-pane-reveal-side="">
             <span
               className="min-w-0 flex-1 truncate font-mono text-[0.66rem] text-(--ui-text-secondary)"
-              title={displayPath(selectedFile.path)}
+              title={displayPath(selectedFileDescriptor.path)}
             >
-              {displayPath(selectedFile.path)}
+              {displayPath(selectedFileDescriptor.path)}
             </span>
-            <DiffCount added={selectedFile.added} className="text-[0.64rem] leading-4" removed={selectedFile.removed} />
-            <Tip label={selectedFile.staged ? c.unstage : c.stage}>
+            <DiffCount
+              added={selectedFileDescriptor.added}
+              className="text-[0.64rem] leading-4"
+              removed={selectedFileDescriptor.removed}
+            />
+            <Tip label={selectedFileDescriptor.staged ? codingTranslations.unstage : codingTranslations.stage}>
               <Button
-                aria-label={selectedFile.staged ? c.unstage : c.stage}
-                className={ACTION_BTN}
+                aria-label={selectedFileDescriptor.staged ? codingTranslations.unstage : codingTranslations.stage}
+                className={ACTION_BUTTON_SIZE_CLASS}
                 onClick={() =>
                   void (
-                    selectedFile.staged ? unstageReviewFile(selectedFile.path) : stageReviewFile(selectedFile.path)
-                  ).catch(err => notifyError(err, c.stage))
+                    selectedFileDescriptor.staged
+                      ? unstageReviewFile(selectedFileDescriptor.path)
+                      : stageReviewFile(selectedFileDescriptor.path)
+                  ).catch(err => notifyError(err, codingTranslations.stage))
                 }
                 size="icon-xs"
                 variant="ghost"
               >
-                <Codicon name={selectedFile.staged ? 'remove' : 'add'} size="0.8rem" />
+                <Codicon name={selectedFileDescriptor.staged ? 'remove' : 'add'} size="0.8rem" />
               </Button>
             </Tip>
             <Button
-              aria-label={c.close}
-              className={ACTION_BTN}
+              aria-label={codingTranslations.close}
+              className={ACTION_BUTTON_SIZE_CLASS}
               onClick={clearReviewSelection}
               size="icon-xs"
               variant="ghost"
@@ -187,14 +192,21 @@ export function ReviewPane() {
             </Button>
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-1 pb-1">
-            {diffLoading ? (
-              showDiffSkeleton ? (
+            {isDiffLoading ? (
+              shouldRenderDiffSkeleton ? (
                 <DiffSkeleton />
               ) : null
-            ) : diff ? (
-              <FileDiffPanel className="mx-0 mb-0 h-full max-h-none" diff={diff} path={selectedFile.path} virtualized />
+            ) : currentDiff ? (
+              <FileDiffPanel
+                className="mx-0 mb-0 h-full max-h-none"
+                diff={currentDiff}
+                path={selectedFileDescriptor.path}
+                virtualized
+              />
             ) : (
-              <div className="py-6 text-center text-[0.66rem] text-muted-foreground/60">{c.noDiff}</div>
+              <div className="py-6 text-center text-[0.66rem] text-muted-foreground/60">
+                {codingTranslations.noDiff}
+              </div>
             )}
           </div>
         </div>
@@ -203,28 +215,26 @@ export function ReviewPane() {
       <ReviewShipBar />
 
       <ConfirmDialog
-        confirmLabel={revertingAll ? c.revertAll : c.revert}
+        confirmLabel={isRevertingAllChanges ? codingTranslations.revertAll : codingTranslations.revert}
         description={
           <>
-            {revertingAll ? c.revertAllConfirm : c.revertConfirm}
-            {!revertingAll && revertTarget?.path && (
+            {isRevertingAllChanges ? codingTranslations.revertAllConfirm : codingTranslations.revertConfirm}
+            {!isRevertingAllChanges && activeRevertTarget?.path && (
               <span
                 className="mt-2 block truncate font-mono text-[0.7rem] text-(--ui-text-secondary)"
-                title={displayPath(revertTarget.path)}
+                title={displayPath(activeRevertTarget.path)}
               >
-                {displayPath(revertTarget.path)}
+                {displayPath(activeRevertTarget.path)}
               </span>
             )}
           </>
         }
         destructive
-        // confirmRevert closes the dialog itself, then reverts in the
-        // background — so the failure lands in a toast, not inline.
         dismissOnConfirm
         onClose={cancelRevert}
-        onConfirm={() => confirmRevert().catch(err => void notifyError(err, c.revert))}
-        open={revertTarget !== undefined}
-        title={revertingAll ? c.revertAll : c.revert}
+        onConfirm={() => confirmRevert().catch(err => void notifyError(err, codingTranslations.revert))}
+        open={activeRevertTarget !== undefined}
+        title={isRevertingAllChanges ? codingTranslations.revertAll : codingTranslations.revert}
       />
     </aside>
   )

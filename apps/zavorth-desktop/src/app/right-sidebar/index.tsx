@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 
 import { TreeSkeleton } from '@/components/chat/skeletons'
 import { ErrorBoundary } from '@/components/error-boundary'
@@ -25,18 +25,20 @@ interface RightSidebarPaneProps {
   onActivateFolder: (path: string) => void
 }
 
-export function RightSidebarPane({ onActivateFile, onActivateFolder }: RightSidebarPaneProps) {
+export function RightSidebarPane({
+  onActivateFile,
+  onActivateFolder
+}: RightSidebarPaneProps): ReactElement {
   const { t } = useI18n()
-  const r = t.rightSidebar
-  const panesFlipped = useStore($panesFlipped)
-  const currentCwd = useStore($currentCwd).trim()
-  const selectedStoredSessionId = useStore($selectedStoredSessionId)
-  const workspaceCwdOwner = useStore($workspaceCwdOwner)
+  const sidebarTranslations = t.rightSidebar
+  const isPanesFlipped = useStore($panesFlipped)
+  const currentDirectoryPath = useStore($currentCwd).trim()
+  const activeSelectedSessionId = useStore($selectedStoredSessionId)
+  const activeWorkspaceOwner = useStore($workspaceCwdOwner)
 
-  // A transition intentionally retains the old CWD until the new session
-  // confirms its workspace. Do not issue a filesystem read against that path:
-  // under a gateway switch it may belong to a different remote machine.
-  const hasWorkspace = Boolean(currentCwd) && (workspaceCwdOwner ?? null) === (selectedStoredSessionId ?? null)
+  const hasConfirmedWorkspace =
+    Boolean(currentDirectoryPath) &&
+    (activeWorkspaceOwner ?? null) === (activeSelectedSessionId ?? null)
 
   const {
     collapseAll,
@@ -49,55 +51,53 @@ export function RightSidebarPane({ onActivateFile, onActivateFolder }: RightSide
     rootError,
     rootLoading,
     setNodeOpen
-  } = useProjectTree(hasWorkspace ? currentCwd : '')
+  } = useProjectTree(hasConfirmedWorkspace ? currentDirectoryPath : '')
 
-  const cwdName =
+  const directoryDisplayName =
     effectiveCwd
       .split(/[\\/]+/)
       .filter(Boolean)
       .pop() ?? effectiveCwd
 
-  const canCollapse = Object.values(openState).some(Boolean)
+  const canTriggerCollapse = Object.values(openState).some(Boolean)
 
-  const previewFile = async (path: string) => {
+  const handlePreviewFile = async (filePath: string) => {
     try {
-      const preview = await normalizeOrLocalPreviewTarget(path, effectiveCwd || undefined)
-
-      if (!preview) {
-        throw new Error(r.couldNotPreview(path))
+      const previewCandidate = await normalizeOrLocalPreviewTarget(filePath, effectiveCwd || undefined)
+      if (!previewCandidate) {
+        throw new Error(sidebarTranslations.couldNotPreview(filePath))
       }
-
-      openPreview(preview, 'file-browser')
-    } catch (error) {
-      notifyError(error, r.previewUnavailable)
+      openPreview(previewCandidate, 'file-browser')
+    } catch (err) {
+      notifyError(err, sidebarTranslations.previewUnavailable)
     }
   }
 
   return (
     <aside
-      aria-label={r.aria}
+      aria-label={sidebarTranslations.aria}
       className={cn(
         'before:pointer-events-none relative flex h-full w-full min-w-0 flex-col overflow-hidden border-(--ui-stroke-secondary) bg-(--ui-sidebar-surface-background) pt-(--titlebar-height) text-(--ui-text-tertiary)',
-        panesFlipped
+        isPanesFlipped
           ? 'border-r shadow-[inset_-0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
           : 'border-l shadow-[inset_0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
       )}
     >
       <FilesystemTab
-        canCollapse={canCollapse}
+        canCollapse={canTriggerCollapse}
         collapseNonce={collapseNonce}
         cwd={effectiveCwd}
-        cwdName={cwdName}
+        cwdName={directoryDisplayName}
         data={data}
         error={rootError}
-        hasWorkspace={hasWorkspace}
+        hasWorkspace={hasConfirmedWorkspace}
         loading={rootLoading}
         onActivateFile={onActivateFile}
         onActivateFolder={onActivateFolder}
         onCollapseAll={collapseAll}
         onLoadChildren={loadChildren}
         onNodeOpenChange={setNodeOpen}
-        onPreviewFile={previewFile}
+        onPreviewFile={handlePreviewFile}
         onRefresh={() => void refreshRoot()}
         openState={openState}
       />
@@ -113,12 +113,10 @@ interface FilesystemTabProps extends FileTreeBodyProps {
   onRefresh: () => void
 }
 
-// Sidebar palette + hover-reveal: header actions stay reachable while moving
-// from the project label to the action buttons.
-const HEADER_ACTION_CLASS =
+const ACTION_BUTTON_BASE_STYLES =
   'text-sidebar-foreground/70 hover:bg-sidebar-accent! hover:text-sidebar-accent-foreground! focus-visible:bg-sidebar-accent! focus-visible:text-sidebar-accent-foreground! focus-visible:ring-sidebar-ring'
 
-const HEADER_ACTION_LABEL_REVEAL = `${HEADER_ACTION_CLASS} pointer-events-none opacity-0 transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 group-focus-within/project-header:pointer-events-auto group-focus-within/project-header:opacity-100 group-hover/project-header:pointer-events-auto group-hover/project-header:opacity-100`
+const ACTION_BUTTON_REVEAL_STYLES = `${ACTION_BUTTON_BASE_STYLES} pointer-events-none opacity-0 transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 group-focus-within/project-header:pointer-events-auto group-focus-within/project-header:opacity-100 group-hover/project-header:pointer-events-auto group-hover/project-header:opacity-100`
 
 function FilesystemTab({
   canCollapse,
@@ -137,14 +135,12 @@ function FilesystemTab({
   onPreviewFile,
   onRefresh,
   openState
-}: FilesystemTabProps) {
+}: FilesystemTabProps): ReactElement {
   const { t } = useI18n()
-  const r = t.rightSidebar
+  const sidebarTranslations = t.rightSidebar
 
-  // No working directory (a bare/detached chat) → no tree, just a terse hint.
-  // Switching workspace is a project/worktree action, never a raw folder picker.
   if (!hasWorkspace) {
-    return <PaneEmptyState label={r.noProjectOpen} />
+    return <PaneEmptyState label={sidebarTranslations.noProjectOpen} />
   }
 
   return (
@@ -153,10 +149,10 @@ function FilesystemTab({
         <div className="flex min-w-0 flex-1">
           <SidebarPanelLabel>{cwdName}</SidebarPanelLabel>
         </div>
-        <Tip label={r.refreshTree}>
+        <Tip label={sidebarTranslations.refreshTree}>
           <Button
-            aria-label={r.refreshTree}
-            className={HEADER_ACTION_LABEL_REVEAL}
+            aria-label={sidebarTranslations.refreshTree}
+            className={ACTION_BUTTON_REVEAL_STYLES}
             disabled={loading}
             onClick={onRefresh}
             size="icon-xs"
@@ -165,10 +161,10 @@ function FilesystemTab({
             <Codicon name="refresh" size="0.8125rem" spinning={loading} />
           </Button>
         </Tip>
-        <Tip label={r.collapseAll}>
+        <Tip label={sidebarTranslations.collapseAll}>
           <Button
-            aria-label={r.collapseAll}
-            className={cn(HEADER_ACTION_CLASS, !canCollapse && 'pointer-events-none opacity-0')}
+            aria-label={sidebarTranslations.collapseAll}
+            className={cn(ACTION_BUTTON_BASE_STYLES, !canCollapse && 'pointer-events-none opacity-0')}
             disabled={!canCollapse}
             onClick={onCollapseAll}
             size="icon-xs"
@@ -196,7 +192,11 @@ function FilesystemTab({
   )
 }
 
-export function RightSidebarSectionHeader({ children, className, ...props }: ComponentProps<'div'>) {
+export function RightSidebarSectionHeader({
+  children,
+  className,
+  ...props
+}: ComponentProps<'div'>): ReactElement {
   return (
     <div className={cn('group/project-header flex h-7 shrink-0 items-center px-2.5', className)} {...props}>
       {children}
@@ -215,8 +215,6 @@ interface FileTreeBodyProps {
   onLoadChildren: (id: string) => void | Promise<void>
   onNodeOpenChange: (id: string, open: boolean) => void
   onPreviewFile?: (path: string) => void
-  /** Force-reload the root. The hook also auto-retries while errored, so this
-   *  is the impatient-user path. */
   onRetry?: () => void
   openState: ReturnType<typeof useProjectTree>['openState']
 }
@@ -234,28 +232,26 @@ function FileTreeBody({
   onPreviewFile,
   onRetry,
   openState
-}: FileTreeBodyProps) {
+}: FileTreeBodyProps): ReactElement {
   const { t } = useI18n()
-  const r = t.rightSidebar
-  // Stay blank for a beat, then skeleton — so a fast project switch doesn't
-  // flash a jarring loading state.
-  const showSkeleton = useDelayedTrue(loading && data.length === 0)
+  const sidebarTranslations = t.rightSidebar
+  const showSkeletonLoader = useDelayedTrue(loading && data.length === 0)
 
   if (!cwd) {
-    return <EmptyState body={r.noProjectBody} title={r.noProjectTitle} />
+    return <EmptyState body={sidebarTranslations.noProjectBody} title={sidebarTranslations.noProjectTitle} />
   }
 
   if (error) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
-        <EmptyState body={r.unreadableBody(error)} title={r.unreadableTitle} />
+        <EmptyState body={sidebarTranslations.unreadableBody(error)} title={sidebarTranslations.unreadableTitle} />
         {onRetry && (
           <button
             className="text-[0.68rem] font-medium text-muted-foreground transition hover:text-foreground"
             onClick={onRetry}
             type="button"
           >
-            {r.tryAgain}
+            {sidebarTranslations.tryAgain}
           </button>
         )}
       </div>
@@ -263,24 +259,24 @@ function FileTreeBody({
   }
 
   if (loading && data.length === 0) {
-    return showSkeleton ? <FileTreeLoadingState /> : <div className="min-h-0 flex-1" />
+    return showSkeletonLoader ? <FileTreeLoadingState /> : <div className="min-h-0 flex-1" />
   }
 
   if (data.length === 0) {
-    return <EmptyState body={r.emptyBody} title={r.emptyTitle} />
+    return <EmptyState body={sidebarTranslations.emptyBody} title={sidebarTranslations.emptyTitle} />
   }
 
   return (
     <ErrorBoundary
       fallback={({ reset }) => (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
-          <EmptyState body={r.treeErrorBody} title={r.treeErrorTitle} />
+          <EmptyState body={sidebarTranslations.treeErrorBody} title={sidebarTranslations.treeErrorTitle} />
           <button
             className="text-[0.68rem] font-medium text-muted-foreground transition hover:text-foreground"
             onClick={reset}
             type="button"
           >
-            {r.tryAgain}
+            {sidebarTranslations.tryAgain}
           </button>
         </div>
       )}
@@ -302,7 +298,7 @@ function FileTreeBody({
   )
 }
 
-function FileTreeLoadingState() {
+function FileTreeLoadingState(): ReactElement {
   const { t } = useI18n()
 
   return (
@@ -312,10 +308,7 @@ function FileTreeLoadingState() {
   )
 }
 
-// Terse pane empty state ("No files" / "No diffs"): the panel label itself —
-// same uppercase/tracking + dither dot — just muted instead of theme-primary,
-// centered. Shared by the file tree and review panes so both read identically.
-export function PaneEmptyState({ label }: { label: string }) {
+export function PaneEmptyState({ label }: { label: string }): ReactElement {
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center px-4">
       <SidebarPanelLabel className="pl-0 text-(--ui-text-quaternary)">{label}</SidebarPanelLabel>
@@ -323,8 +316,7 @@ export function PaneEmptyState({ label }: { label: string }) {
   )
 }
 
-// Richer empty/error state (title + body) for the file tree's read failures.
-export function EmptyState({ body, title }: { body: string; title?: string }) {
+export function EmptyState({ body, title }: { body: string; title?: string }): ReactElement {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-4 text-center">
       {title && (
