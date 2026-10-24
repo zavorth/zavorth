@@ -19,6 +19,25 @@ export class CompositeAgentRunRuntimeEventBus implements AgentRunRuntimeEventBus
     return this.buses.map((bus) => bus.snapshot?.());
   }
 
+  /**
+   * Subscribes a listener on every child bus that supports subscriptions.
+   * Emit-only children are skipped - listeners hear everything emitted
+   * through the composite as long as one capable child is attached.
+   */
+  public subscribe(listener: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>): () => void {
+    const unsubscribers: Array<() => void> = [];
+    for (const bus of this.buses) {
+      const subscribe = (bus as AgentRunRuntimeEventBus & { subscribe?: unknown }).subscribe;
+      if (typeof subscribe === 'function') {
+        const off = (subscribe as (l: typeof listener) => (() => void) | void).call(bus, listener);
+        if (typeof off === 'function') unsubscribers.push(off);
+      }
+    }
+    return () => {
+      for (const off of unsubscribers) off();
+    };
+  }
+
   public addBus(bus: AgentRunRuntimeEventBus): void {
     this.buses.push(bus);
   }

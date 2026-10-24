@@ -67,10 +67,16 @@ export class DailyBriefService {
    */
   public start(): void {
     if (this.unsubscribe) return;
-    this.unsubscribe = this.busListener.onEvent((type, payload) => {
-      this.accumulateEvent(type, payload);
-    });
-    logger.info('[DailyBrief] Bus listener started. Accumulating events matching monitored patterns.');
+    try {
+      this.unsubscribe = this.busListener.onEvent((type, payload) => {
+        this.accumulateEvent(type, payload);
+      });
+      logger.info('[DailyBrief] Bus listener started. Accumulating events matching monitored patterns.');
+    } catch (error: unknown) {
+      logger.warn('[DailyBrief] Bus does not support subscriptions; brief will run on schedule without event accumulation.', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   public stop(): void {
