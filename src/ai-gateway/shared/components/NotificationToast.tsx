@@ -11,38 +11,41 @@
 
 import { useNotificationStore } from "@/store/notificationStore";
 import { useState } from "react";
+import {
+  IconCheck,
+  IconX,
+  IconAlertTriangle,
+  IconInfoCircle as IconInfo,
+} from "@tabler/icons-react";
 
-const ICONS = {
-  success: "✓",
-  error: "✕",
-  warning: "⚠",
-  info: "ℹ",
-};
-
-const COLORS = {
+const TYPE_CONFIG = {
   success: {
-    bg: "rgba(16, 185, 129, 0.15)",
-    border: "rgba(16, 185, 129, 0.4)",
-    icon: "#10b981",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/40",
+    icon: "text-emerald-500",
+    iconComponent: IconCheck,
   },
   error: {
-    bg: "rgba(239, 68, 68, 0.15)",
-    border: "rgba(239, 68, 68, 0.4)",
-    icon: "#ef4444",
+    bg: "bg-rose-500/10",
+    border: "border-rose-500/40",
+    icon: "text-rose-500",
+    iconComponent: IconX,
   },
   warning: {
-    bg: "rgba(245, 158, 11, 0.15)",
-    border: "rgba(245, 158, 11, 0.4)",
-    icon: "#f59e0b",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/40",
+    icon: "text-amber-500",
+    iconComponent: IconAlertTriangle,
   },
   info: {
-    bg: "rgba(59, 130, 246, 0.15)",
-    border: "rgba(59, 130, 246, 0.4)",
-    icon: "#3b82f6",
+    bg: "bg-blue-500/10",
+    border: "border-blue-500/40",
+    icon: "text-blue-500",
+    iconComponent: IconInfo,
   },
 };
 
-function Toast({ notification, onDismiss }) {
+function Toast({ notification, onDismiss }: { notification: any; onDismiss: (id: string) => void }) {
   const [isExiting, setIsExiting] = useState(false);
 
   const handleDismiss = () => {
@@ -50,59 +53,28 @@ function Toast({ notification, onDismiss }) {
     setTimeout(() => onDismiss(notification.id), 200);
   };
 
-  const color = COLORS[notification.type] || COLORS.info;
+  const config = TYPE_CONFIG[notification.type] || TYPE_CONFIG.info;
 
   return (
     <div
       role="alert"
       aria-live="polite"
-      style={{
-        display: "flex",
-        alignItems: "flex-start",
-        gap: "12px",
-        padding: "14px 16px",
-        borderRadius: "10px",
-        backgroundColor: color.bg,
-        border: `1px solid ${color.border}`,
-        backdropFilter: "blur(12px)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
-        minWidth: "320px",
-        maxWidth: "420px",
-        animation: isExiting ? "toastOut 0.2s ease-in forwards" : "toastIn 0.3s ease-out forwards",
-        transition: "all 0.2s ease",
-      }}
+      className={`flex items-start gap-3 p-4 rounded-xl border backdrop-blur-xl min-w-[320px] max-w-[420px] animation-toast-in transition-all duration-200 ${
+        config.bg
+      } ${config.border} ${
+        isExiting ? "opacity-0 scale-95" : ""
+      }`}
     >
-      <span
-        style={{
-          fontSize: "18px",
-          color: color.icon,
-          fontWeight: "bold",
-          lineHeight: 1,
-          marginTop: "2px",
-        }}
-      >
-        {ICONS[notification.type]}
-      </span>
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className={config.icon + " w-5 h-5 mt-0.5"}>
+        <config.iconComponent />
+      </div>
+      <div className="flex-1 min-w-0">
         {notification.title && (
-          <div
-            style={{
-              fontWeight: 600,
-              fontSize: "14px",
-              color: "var(--text-primary, #fff)",
-              marginBottom: "2px",
-            }}
-          >
+          <div className="font-semibold text-text-primary text-sm mb-1">
             {notification.title}
           </div>
         )}
-        <div
-          style={{
-            fontSize: "13px",
-            color: "var(--text-secondary, #ccc)",
-            lineHeight: 1.4,
-          }}
-        >
+        <div className="text-sm text-text-secondary leading-relaxed">
           {notification.message}
         </div>
       </div>
@@ -110,21 +82,9 @@ function Toast({ notification, onDismiss }) {
         <button
           onClick={handleDismiss}
           aria-label="Dismiss notification"
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: "var(--text-secondary, #999)",
-            fontSize: "16px",
-            padding: "0 2px",
-            lineHeight: 1,
-            opacity: 0.6,
-            transition: "opacity 0.15s",
-          }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.6")}
+          className="p-1 text-text-secondary hover:text-text-main transition-opacity opacity-60 hover:opacity-100"
         >
-          X
+          <IconX className="w-4 h-4" />
         </button>
       )}
     </div>
@@ -138,36 +98,13 @@ export default function NotificationToast() {
 
   return (
     <>
-      <style>{`
-        @keyframes toastIn {
-          from { opacity: 0; transform: translateX(100%) scale(0.95); }
-          to   { opacity: 1; transform: translateX(0) scale(1); }
-        }
-        @keyframes toastOut {
-          from { opacity: 1; transform: translateX(0) scale(1); }
-          to   { opacity: 0; transform: translateX(100%) scale(0.95); }
-        }
-      `}</style>
-      <div
-        aria-live="polite"
-        aria-atomic="false"
-        style={{
-          position: "fixed",
-          top: "20px",
-          right: "20px",
-          zIndex: 9999,
-          display: "flex",
-          flexDirection: "column",
-          gap: "10px",
-          pointerEvents: "none",
-        }}
-      >
-        {notifications.map((n) => (
-          <div key={n.id} style={{ pointerEvents: "auto" }}>
-            <Toast notification={n} onDismiss={removeNotification} />
-          </div>
-        ))}
-      </div>
+      {notifications.map((notification) => (
+        <Toast
+          key={notification.id}
+          notification={notification}
+          onDismiss={removeNotification}
+        />
+      ))}
     </>
   );
 }

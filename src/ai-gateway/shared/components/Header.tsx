@@ -14,6 +14,11 @@ import LanguageSelector from "./LanguageSelector";
 import ProviderIcon from "./ProviderIcon";
 import { useTranslations } from "next-intl";
 import {
+  IconMenu,
+  IconChevronRight,
+  IconLogout,
+} from "@tabler/icons-react";
+import {
   OAUTH_PROVIDERS,
   APIKEY_PROVIDERS,
   FREE_PROVIDERS,
@@ -33,7 +38,6 @@ function usePageInfo(pathname: string | null): {
 
   if (!pathname) return { title: "", description: "", breadcrumbs: [] };
 
-  // Provider detail page: /zavorthControl/providers/[id]
   const providerMatch = pathname.match(/\/providers\/([^/]+)$/);
   if (providerMatch) {
     const providerId = providerMatch[1];
@@ -86,25 +90,13 @@ function usePageInfo(pathname: string | null): {
   }
 
   if (pathname.includes("/providers"))
-    return {
-      title: t("providers"),
-      description: t("providerDescription"),
-      breadcrumbs: [],
-    };
+    return { title: t("providers"), description: t("providerDescription"), breadcrumbs: [] };
   if (pathname.includes("/combos"))
     return { title: t("combos"), description: t("comboDescription"), breadcrumbs: [] };
   if (pathname.includes("/usage"))
-    return {
-      title: t("usage"),
-      description: t("usageDescription"),
-      breadcrumbs: [],
-    };
+    return { title: t("usage"), description: t("usageDescription"), breadcrumbs: [] };
   if (pathname.includes("/analytics"))
-    return {
-      title: t("analytics"),
-      description: t("analyticsDescription"),
-      breadcrumbs: [],
-    };
+    return { title: t("analytics"), description: t("analyticsDescription"), breadcrumbs: [] };
   if (pathname.includes("/cli-tools"))
     return { title: t("cliTools"), description: t("cliToolsDescription"), breadcrumbs: [] };
   if (pathname === "/zavorthControl")
@@ -123,7 +115,6 @@ function usePageInfo(pathname: string | null): {
     return { title: t("endpoint"), description: t("endpointDescription"), breadcrumbs: [] };
   if (pathname.includes("/profile"))
     return { title: t("settings"), description: t("settingsDescription"), breadcrumbs: [] };
-  // Note: /themes page removed – theme settings live in /settings → AppearanceTab
 
   return { title: "", description: "", breadcrumbs: [] };
 }
@@ -152,12 +143,9 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
 
   return (
     <header
-      className="sticky top-0 z-10 flex items-center justify-between border-b border-black/5 bg-bg/80 px-8 py-5 backdrop-blur-xl dark:border-white/5"
-      style={{
-        paddingTop: isMacElectron
-          ? "calc(1.25rem + var(--desktop-safe-top))"
-          : undefined,
-      }}
+      className={`sticky top-0 z-10 flex items-center justify-between border-b border-black/5 bg-bg/80 px-8 py-5 backdrop-blur-xl dark:border-white/5 ${
+        isMacElectron ? "pt-[calc(1.25rem+var(--desktop-safe-top))]" : ""
+      }`}
     >
       {/* Mobile menu button */}
       <div className="flex items-center gap-3 lg:hidden">
@@ -166,7 +154,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
             onClick={onMenuClick}
             className="text-text-main hover:text-primary transition-colors"
           >
-            <span className="material-symbols-outlined">menu</span>
+            <IconMenu className="w-5 h-5" />
           </button>
         )}
       </div>
@@ -181,9 +169,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
                 className="flex items-center gap-2"
               >
                 {index > 0 && (
-                  <span className="material-symbols-outlined text-text-muted text-base">
-                    chevron_right
-                  </span>
+                  <IconChevronRight className="w-3 h-3 text-text-muted" />
                 )}
                 {crumb.href ? (
                   <Link
@@ -244,7 +230,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
           className="flex items-center justify-center p-2 rounded-lg text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-all"
           title={t("logout")}
         >
-          <span className="material-symbols-outlined">logout</span>
+          <IconLogout className="w-4 h-4" />
         </button>
       </div>
     </header>

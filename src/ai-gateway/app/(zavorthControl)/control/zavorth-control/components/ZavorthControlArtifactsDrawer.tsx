@@ -385,12 +385,6 @@ export function ZavorthControlArtifactsDrawer({
               </ul>
 
               {/* Instant Text / IconCode Preview Pane */}
-              const PreviewIcon = selectedArtifact
-                ? resolveArtifactIcon(
-                    resolveArtifactName(selectedArtifact),
-                    resolveArtifactMime(selectedArtifact),
-                  )
-                : null;
               {selectedArtifact ? (
                 <section
                   className="zv-artifacts-drawer__preview-pane"
@@ -400,9 +394,15 @@ export function ZavorthControlArtifactsDrawer({
                   <header className="zv-artifacts-drawer__preview-header">
                     <div className="zv-artifacts-drawer__preview-title-group">
                       <span className="zv-artifacts-drawer__preview-icon">
-                        {PreviewIcon ? (
-                          <PreviewIcon className="zv-artifacts-drawer__preview-icon-svg" />
-                        ) : null}
+                        {(() => {
+                          const PreviewComponent = resolveArtifactIcon(
+                            resolveArtifactName(selectedArtifact),
+                            resolveArtifactMime(selectedArtifact),
+                          );
+                          return PreviewComponent ? (
+                            <PreviewComponent className="zv-artifacts-drawer__preview-icon-svg" />
+                          ) : null;
+                        })()}
                       </span>
                       <div>
                         <h3 className="zv-artifacts-drawer__preview-filename">

@@ -51,3 +51,7 @@ export const IconActivity = TablerIconUsage;
 export const IconSettings = TablerIconSettings;
 export const IconBook = TablerIconBook;
 export const IconClose = TablerIconX;
+export const IconChat = IconMessage;
+export const IconGrid = IconLayout;
+export const IconCard = IconCreditCard;
+export const IconUsage = IconActivity;

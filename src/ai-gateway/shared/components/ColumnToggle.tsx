@@ -15,15 +15,16 @@
  */
 
 import { useState, useRef, useEffect } from "react";
+import { IconSettings } from "@tabler/icons-react";
 
-export default function ColumnToggle({ columns = [], visible = {}, onToggle }) {
+export default function ColumnToggle({ columns = [], visible = {}, onToggle }: { columns: { key: string; label: string }[]; visible: Record<string, boolean>; onToggle: (key: string) => void }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   // Close on outside click
   useEffect(() => {
     if (!open) return;
-    const handler = (e) => {
+    const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     };
     document.addEventListener("mousedown", handler);
@@ -31,63 +32,28 @@ export default function ColumnToggle({ columns = [], visible = {}, onToggle }) {
   }, [open]);
 
   return (
-    <div ref={ref} style={{ position: "relative" }}>
+    <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
         title="Toggle columns"
-        style={{
-          padding: "6px 10px",
-          borderRadius: "6px",
-          border: "1px solid rgba(255,255,255,0.1)",
-          background: "rgba(255,255,255,0.05)",
-          color: "var(--text-secondary, #888)",
-          fontSize: "13px",
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          gap: "4px",
-        }}
+        className="px-3 py-2 rounded-md border border-white/10 bg-white/5 text-text-secondary text-xs flex items-center gap-2 cursor-pointer"
       >
-        <span style={{ fontSize: "14px" }}>⚙️</span>
+        <IconSettings className="w-4 h-4" />
         Columns
       </button>
 
       {open && (
-        <div
-          style={{
-            position: "absolute",
-            top: "100%",
-            right: 0,
-            marginTop: "4px",
-            background: "rgba(20,20,30,0.95)",
-            border: "1px solid rgba(255,255,255,0.1)",
-            borderRadius: "8px",
-            padding: "8px",
-            zIndex: 50,
-            minWidth: "160px",
-            backdropFilter: "blur(12px)",
-          }}
-        >
+        <div className="absolute top-full right-0 mt-1 bg-bg/95 border border-white/10 rounded-md p-2 z-50 min-w-[160px] backdrop-blur-xl dark:border-white/5">
           {columns.map((col) => (
             <label
               key={col.key}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "4px 8px",
-                cursor: "pointer",
-                fontSize: "12px",
-                color: visible[col.key] ? "var(--text-primary, #e0e0e0)"
-                  : "var(--text-secondary, #888)",
-                borderRadius: "4px",
-              }}
+              className="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-xs text-text-primary rounded-md hover:bg-white/5"
             >
               <input
                 type="checkbox"
                 checked={visible[col.key] ?? true}
                 onChange={() => onToggle(col.key)}
-                style={{ accentColor: "#6366f1" }}
+                className="accent-accent"
               />
               {col.label}
             </label>

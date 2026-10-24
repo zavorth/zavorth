@@ -5,7 +5,6 @@ import { asErrorLike } from '../../../utils/errorLike';
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { clientLogger } from '@/shared/utils/clientLogger';
 
-import IconCreditCard from "./IconCreditCard";
 import ProxyLogDetail from "./ProxyLogDetail";
 import {
   TYPE_COLORS,
@@ -347,7 +346,7 @@ export default function ProxyLogger() {
       </div>
 
       {/* Table */}
-      <IconCreditCard className="overflow-hidden bg-black/5 dark:bg-black/20">
+      <div className="overflow-hidden bg-black/5 dark:bg-black/20">
         <div className="p-0 overflow-x-auto max-h-[calc(100vh-320px)] overflow-y-auto">
           {loading && logs.length === 0 ? (
             <div className="p-8 text-center text-text-muted">Loading proxy logs...</div>
@@ -546,7 +545,7 @@ export default function ProxyLogger() {
             </table>
           )}
         </div>
-      </IconCreditCard>
+      </div>
 
       {/* Detail Panel */}
       {selectedLog && <ProxyLogDetail log={selectedLog} onClose={() => setSelectedLog(null)} />}

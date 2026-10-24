@@ -11,6 +11,7 @@
 
 import { memo, useState } from "react";
 import Image from "next/image";
+import { IconRobot } from "@tabler/icons-react";
 
 interface ProviderIconProps {
   providerId: string;
@@ -129,10 +130,7 @@ const KNOWN_SVGS = new Set([
 
 function GenericProviderIcon({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ flex: "none" }}>
-      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.5" opacity="0.4" />
-      <path d="M8 12h8M12 8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
+    <IconRobot className="w-full h-full" style={{ width: size, height: size, flex: "none" }} />
   );
 }
 

@@ -13,6 +13,7 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { IconChevronRight } from "@tabler/icons-react";
 
 const PATH_LABELS = {
   zavorthControl: "ZavorthControl",
@@ -31,18 +32,13 @@ const PATH_LABELS = {
   models: "Models",
 };
 
-/**
- * Get a friendly label for a path segment.
- * @param {string} segment
- * @returns {string}
- */
-function getLabel(segment) {
+function getLabel(segment: string) {
   return PATH_LABELS[segment] || segment.charAt(0).toUpperCase() + segment.slice(1);
 }
 
 export default function Breadcrumbs() {
   const pathname = usePathname();
-  if (!pathname || pathname === "/zavorthControl" || pathname === "/zavorthControl") return null;
+  if (!pathname || pathname === "/zavorthControl") return null;
 
   const segments = pathname.split("/").filter(Boolean);
   const crumbs = segments.map((seg, idx) => ({
@@ -52,46 +48,20 @@ export default function Breadcrumbs() {
   }));
 
   return (
-    <nav
-      aria-label="Breadcrumb"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "6px",
-        fontSize: "13px",
-        color: "var(--text-secondary, #888)",
-        padding: "8px 0",
-        marginBottom: "8px",
-      }}
-    >
+    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-text-secondary px-4 py-2 mb-2">
       {crumbs.map((crumb, i) => (
-        <span key={crumb.href} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <span key={crumb.href} className="flex items-center gap-2">
           {i > 0 && (
-            <span style={{ opacity: 0.4, fontSize: "11px" }} aria-hidden="true">
-              ›
-            </span>
+            <IconChevronRight className="w-3 h-3" aria-hidden="true" />
           )}
           {crumb.isLast ? (
-            <span
-              aria-current="page"
-              style={{ color: "var(--text-primary, #e0e0e0)", fontWeight: 500 }}
-            >
+            <span aria-current="page" className="text-text-primary font-medium">
               {crumb.label}
             </span>
           ) : (
             <Link
               href={crumb.href}
-              style={{
-                color: "var(--text-secondary, #888)",
-                textDecoration: "none",
-                transition: "color 0.15s",
-              }}
-              onMouseEnter={(e) =>
-                ((e.currentTarget as HTMLElement).style.color = "var(--accent, #818cf8)")
-              }
-              onMouseLeave={(e) =>
-                ((e.currentTarget as HTMLElement).style.color = "var(--text-secondary, #888)")
-              }
+              className="text-text-secondary no-underline transition-colors duration-150 hover:text-accent"
             >
               {crumb.label}
             </Link>
