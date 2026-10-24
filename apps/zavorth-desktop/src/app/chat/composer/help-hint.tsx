@@ -7,38 +7,37 @@ import { COMPLETION_DRAWER_CLASS } from './completion-drawer'
 
 const COMMON_COMMAND_KEYS = ['/help', '/clear', '/resume', '/details', '/copy', '/quit']
 
-/** Stable ids → i18n `hotkeyDescs` keys. Combos resolve mod labels per OS. */
 const COMPOSER_HOTKEY_ROWS = [
-  { id: 'composer.mention', combos: ['@'] },
-  { id: 'composer.slash', combos: ['/'] },
-  { id: 'composer.help', combos: ['?'] },
-  { id: 'composer.sendNewline', combos: ['enter', 'shift+enter'] },
-  { id: 'composer.sendQueued', combos: ['mod+shift+k'] },
-  { id: 'keybinds.openPanel', combos: ['mod+/'] },
-  { id: 'composer.cancel', combos: ['escape'] },
-  { id: 'composer.history', combos: ['up', 'down'] }
+  { combos: ['@'], id: 'composer.mention' },
+  { combos: ['/'], id: 'composer.slash' },
+  { combos: ['?'], id: 'composer.help' },
+  { combos: ['enter', 'shift+enter'], id: 'composer.sendNewline' },
+  { combos: ['mod+shift+k'], id: 'composer.sendQueued' },
+  { combos: ['mod+/'], id: 'keybinds.openPanel' },
+  { combos: ['escape'], id: 'composer.cancel' },
+  { combos: ['up', 'down'], id: 'composer.history' }
 ] as const
 
 export function HelpHint() {
   const { t } = useI18n()
-  const c = t.composer
+  const composerLocale = t.composer
 
   return (
     <div className={COMPLETION_DRAWER_CLASS} data-slot="composer-completion-drawer" data-state="open" role="dialog">
-      <Section title={c.commonCommands}>
+      <Section title={composerLocale.commonCommands}>
         {COMMON_COMMAND_KEYS.map(key => (
-          <Row description={c.commandDescs[key] ?? ''} key={key} keyLabel={key} mono />
+          <Row description={composerLocale.commandDescs[key] ?? ''} key={key} keyLabel={key} mono />
         ))}
       </Section>
 
-      <Section title={c.hotkeys}>
+      <Section title={composerLocale.hotkeys}>
         {COMPOSER_HOTKEY_ROWS.map(row => (
-          <HotkeyRow combos={[...row.combos]} description={c.hotkeyDescs[row.id] ?? ''} key={row.id} />
+          <HotkeyRow combos={[...row.combos]} description={composerLocale.hotkeyDescs[row.id] ?? ''} key={row.id} />
         ))}
       </Section>
 
       <p className="px-2.5 py-1 text-xs text-muted-foreground/80">
-        <span className="font-mono text-foreground/80">/help</span> {c.helpFooter}
+        <span className="font-mono text-foreground/80">/help</span> {composerLocale.helpFooter}
       </p>
     </div>
   )

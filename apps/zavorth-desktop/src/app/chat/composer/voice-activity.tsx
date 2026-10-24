@@ -32,7 +32,6 @@ function getPlaybackAudioContext(): AudioContext | null {
   }
 
   playbackAudioContext = new AudioContextCtor()
-
   return playbackAudioContext
 }
 
@@ -44,14 +43,14 @@ function formatElapsed(seconds: number) {
   return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
 }
 
-function VoiceLevelBars({ level, active }: { active: boolean; level: number }) {
-  const normalized = Math.max(0, Math.min(level, 1))
-  const bars = [0.5, 0.78, 1, 0.78, 0.5]
+function VoiceLevelBars({ active, level }: { active: boolean; level: number }) {
+  const normalizedLevel = Math.max(0, Math.min(level, 1))
+  const barWeights = [0.5, 0.78, 1, 0.78, 0.5]
 
   return (
     <div aria-hidden="true" className="flex h-4 items-center gap-0.5">
-      {bars.map((weight, index) => {
-        const height = active ? 0.25 + Math.min(0.68, normalized * weight) : 0.25
+      {barWeights.map((weight, idx) => {
+        const computedHeight = active ? 0.25 + Math.min(0.68, normalizedLevel * weight) : 0.25
 
         return (
           <span
@@ -59,8 +58,8 @@ function VoiceLevelBars({ level, active }: { active: boolean; level: number }) {
               'w-0.5 rounded-full bg-current transition-[height,opacity] duration-100 ease-out',
               active ? 'opacity-80' : 'animate-pulse opacity-45'
             )}
-            key={index}
-            style={{ height: `${height * 100}%` }}
+            key={idx}
+            style={{ height: `${computedHeight * 100}%` }}
           />
         )
       })}
@@ -69,98 +68,98 @@ function VoiceLevelBars({ level, active }: { active: boolean; level: number }) {
 }
 
 function getElementAnalyser(audioElement: HTMLAudioElement): ElementAnalyser | null {
-  let entry = elementAnalysers.get(audioElement)
+  let analyserInstance = elementAnalysers.get(audioElement)
 
-  if (!entry) {
-    const context = getPlaybackAudioContext()
-
-    if (!context) {
+  if (!analyserInstance) {
+    const audioContext = getPlaybackAudioContext()
+    if (!audioContext) {
       return null
     }
 
-    const source = context.createMediaElementSource(audioElement)
-    const analyser = context.createAnalyser()
+    const mediaSource = audioContext.createMediaElementSource(audioElement)
+    const analyserNode = audioContext.createAnalyser()
 
-    analyser.fftSize = 512
-    analyser.smoothingTimeConstant = 0.65
-    source.connect(analyser)
-    analyser.connect(context.destination)
-    entry = { analyser }
-    elementAnalysers.set(audioElement, entry)
+    analyserNode.fftSize = 512
+    analyserNode.smoothingTimeConstant = 0.65
+    mediaSource.connect(analyserNode)
+    analyserNode.connect(audioContext.destination)
+    analyserInstance = { analyser: analyserNode }
+    elementAnalysers.set(audioElement, analyserInstance)
   }
 
   void playbackAudioContext?.resume()
-
-  return entry
+  return analyserInstance
 }
 
-const WAVE_W = 88
-const WAVE_H = 16
-const BAR_W = 2
-const BAR_GAP = 5
-const STEP = BAR_W + BAR_GAP
-const BARS = Math.floor((WAVE_W + BAR_GAP) / STEP)
-const X0 = Math.round((WAVE_W - (BARS * STEP - BAR_GAP)) / 2)
+const WAVEFORM_WIDTH = 88
+const WAVEFORM_HEIGHT = 16
+const BAR_WIDTH = 2
+const BAR_GAP_PX = 5
+const BAR_STEP = BAR_WIDTH + BAR_GAP_PX
+const TOTAL_BARS = Math.floor((WAVEFORM_WIDTH + BAR_GAP_PX) / BAR_STEP)
+const HORIZONTAL_OFFSET = Math.round((WAVEFORM_WIDTH - (TOTAL_BARS * BAR_STEP - BAR_GAP_PX)) / 2)
 
 function PlaybackWaveform({ audioElement }: { audioElement: HTMLAudioElement | null }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const waveformCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
-    const canvas = canvasRef.current
-
+    const canvas = waveformCanvasRef.current
     if (!canvas || !audioElement) {
       return
     }
 
-    const entry = getElementAnalyser(audioElement)
-    const ctx = canvas.getContext('2d')
-
-    if (!entry || !ctx) {
+    const analyserEntry = getElementAnalyser(audioElement)
+    const renderContext = canvas.getContext('2d')
+    if (!analyserEntry || !renderContext) {
       return
     }
 
-    const dpr = Math.max(1, window.devicePixelRatio || 1)
-    const { analyser } = entry
-    const buf = new Uint8Array(analyser.frequencyBinCount)
-    const hi = Math.floor(buf.length * 0.9)
+    const deviceScale = Math.max(1, window.devicePixelRatio || 1)
+    const { analyser } = analyserEntry
+    const frequencyBuffer = new Uint8Array(analyser.frequencyBinCount)
+    const upperFrequencyLimit = Math.floor(frequencyBuffer.length * 0.9)
 
-    canvas.width = Math.round(WAVE_W * dpr)
-    canvas.height = Math.round(WAVE_H * dpr)
-    canvas.style.width = `${WAVE_W}px`
-    canvas.style.height = `${WAVE_H}px`
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.imageSmoothingEnabled = false
-    ctx.fillStyle = getComputedStyle(canvas).color
+    canvas.width = Math.round(WAVEFORM_WIDTH * deviceScale)
+    canvas.height = Math.round(WAVEFORM_HEIGHT * deviceScale)
+    canvas.style.width = `${WAVEFORM_WIDTH}px`
+    canvas.style.height = `${WAVEFORM_HEIGHT}px`
+    renderContext.setTransform(deviceScale, 0, 0, deviceScale, 0, 0)
+    renderContext.imageSmoothingEnabled = false
+    renderContext.fillStyle = getComputedStyle(canvas).color
 
-    let raf = 0
+    let frameId = 0
 
-    const tick = () => {
-      analyser.getByteFrequencyData(buf)
-      ctx.clearRect(0, 0, WAVE_W, WAVE_H)
+    const renderTick = () => {
+      analyser.getByteFrequencyData(frequencyBuffer)
+      renderContext.clearRect(0, 0, WAVEFORM_WIDTH, WAVEFORM_HEIGHT)
 
-      for (let i = 0; i < BARS; i++) {
-        const a = Math.floor((i / BARS) * hi)
-        const b = Math.floor(((i + 1) / BARS) * hi)
-        let peak = 0
+      for (let barIdx = 0; barIdx < TOTAL_BARS; barIdx++) {
+        const startBin = Math.floor((barIdx / TOTAL_BARS) * upperFrequencyLimit)
+        const endBin = Math.floor(((barIdx + 1) / TOTAL_BARS) * upperFrequencyLimit)
+        let peakValue = 0
 
-        for (let j = a; j < b; j++) {
-          peak = Math.max(peak, buf[j] ?? 0)
+        for (let binIdx = startBin; binIdx < endBin; binIdx++) {
+          peakValue = Math.max(peakValue, frequencyBuffer[binIdx] ?? 0)
         }
 
-        const amp = Math.sqrt(peak / 255)
-        const bh = Math.max(3, Math.round((0.18 + amp * 0.82) * WAVE_H))
-        ctx.fillRect(X0 + i * STEP, Math.round((WAVE_H - bh) / 2), BAR_W, bh)
+        const normalizedAmplitude = Math.sqrt(peakValue / 255)
+        const barHeight = Math.max(3, Math.round((0.18 + normalizedAmplitude * 0.82) * WAVEFORM_HEIGHT))
+        renderContext.fillRect(
+          HORIZONTAL_OFFSET + barIdx * BAR_STEP,
+          Math.round((WAVEFORM_HEIGHT - barHeight) / 2),
+          BAR_WIDTH,
+          barHeight
+        )
       }
 
-      raf = requestAnimationFrame(tick)
+      frameId = requestAnimationFrame(renderTick)
     }
 
-    tick()
-
-    return () => cancelAnimationFrame(raf)
+    renderTick()
+    return () => cancelAnimationFrame(frameId)
   }, [audioElement])
 
-  return <canvas aria-hidden="true" className="block h-4 w-[88px]" ref={canvasRef} />
+  return <canvas aria-hidden="true" className="block h-4 w-[88px]" ref={waveformCanvasRef} />
 }
 
 export function VoiceActivity({ state }: { state: VoiceActivityState }) {
@@ -170,8 +169,8 @@ export function VoiceActivity({ state }: { state: VoiceActivityState }) {
     return null
   }
 
-  const recording = state.status === 'recording'
-  const title = recording ? t.composer.dictating : t.composer.transcribing
+  const isRecordingState = state.status === 'recording'
+  const activityTitle = isRecordingState ? t.composer.dictating : t.composer.transcribing
 
   return (
     <div
@@ -185,37 +184,37 @@ export function VoiceActivity({ state }: { state: VoiceActivityState }) {
       <div
         className={cn(
           'flex size-5 shrink-0 items-center justify-center rounded-full',
-          recording ? 'bg-primary/15 text-primary' : 'bg-primary/10 text-primary'
+          isRecordingState ? 'bg-primary/15 text-primary' : 'bg-primary/10 text-primary'
         )}
       >
-        {recording ? <Mic className={iconSize.xs} /> : <Loader2 className={cn('animate-spin', iconSize.xs)} />}
+        {isRecordingState ? <Mic className={iconSize.xs} /> : <Loader2 className={cn('animate-spin', iconSize.xs)} />}
       </div>
 
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="truncate font-medium text-foreground/85">{title}</span>
+        <span className="truncate font-medium text-foreground/85">{activityTitle}</span>
         <span className="font-mono text-[0.6875rem] text-muted-foreground/85">
           {formatElapsed(state.elapsedSeconds)}
         </span>
       </div>
 
-      <VoiceLevelBars active={recording} level={state.level} />
+      <VoiceLevelBars active={isRecordingState} level={state.level} />
     </div>
   )
 }
 
 export function VoicePlaybackActivity() {
   const { t } = useI18n()
-  const playback = useStore($voicePlayback)
+  const activePlayback = useStore($voicePlayback)
 
-  if (playback.status === 'idle') {
+  if (activePlayback.status === 'idle') {
     return null
   }
 
-  const preparing = playback.status === 'preparing'
+  const isPreparingPlayback = activePlayback.status === 'preparing'
 
-  const title = preparing
+  const statusLabel = isPreparingPlayback
     ? t.composer.preparingAudio
-    : playback.source === 'voice-conversation'
+    : activePlayback.source === 'voice-conversation'
       ? t.composer.speakingResponse
       : t.composer.readingAloud
 
@@ -229,12 +228,16 @@ export function VoicePlaybackActivity() {
       role="status"
     >
       <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-        {preparing ? <Loader2 className={cn('animate-spin', iconSize.xs)} /> : <Volume2 className={iconSize.xs} />}
+        {isPreparingPlayback ? (
+          <Loader2 className={cn('animate-spin', iconSize.xs)} />
+        ) : (
+          <Volume2 className={iconSize.xs} />
+        )}
       </div>
 
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="truncate font-medium text-foreground/85">{title}</span>
-        {!preparing && <PlaybackWaveform audioElement={playback.audioElement} />}
+        <span className="truncate font-medium text-foreground/85">{statusLabel}</span>
+        {!isPreparingPlayback && <PlaybackWaveform audioElement={activePlayback.audioElement} />}
       </div>
 
       <Button

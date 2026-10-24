@@ -16,68 +16,70 @@ interface ComposerSurfaceProps {
   children: ReactNode
 }
 
-/** Keep each session's editor, drafts and queue alive, but expose only the
- * recipient while floating. Moving a stable portal host avoids editor remounts. */
 export function FloatingComposerSurface({ children }: ComposerSurfaceProps) {
-  const anchorRef = useRef<HTMLDivElement>(null)
-  const id = useComposerSurfaceId()!
-  const groupId = usePaneGroup()
+  const containerAnchorRef = useRef<HTMLDivElement>(null)
+  const surfaceIdentifier = useComposerSurfaceId()!
+  const currentGroupId = usePaneGroup()
 
-  // Identity must exist before descendant layout effects publish measurements.
-  const [host] = useState(() => {
-    const element = document.createElement('div')
-    element.dataset.composerOwner = id
-    element.dataset.treeGroup = groupId
-
-    return element
+  const [hostElement] = useState(() => {
+    const el = document.createElement('div')
+    el.dataset.composerOwner = surfaceIdentifier
+    el.dataset.treeGroup = currentGroupId
+    return el
   })
 
   const { target } = useComposerScope()
-  const paneVisible = usePaneVisible()
-  const enabled = useStore($composerPopoutGesturesEnabled)
-  const floating = useStoreSelector($composerPopout, state => state.poppedOut) && enabled && !isSecondaryWindow()
-  const selected = useStoreSelector($floatingComposerOwner, owner => owner?.id === id)
-  const visible = paneVisible && (!floating || selected)
+  const isPaneVisible = usePaneVisible()
+  const areGesturesEnabled = useStore($composerPopoutGesturesEnabled)
+  const isFloating =
+    useStoreSelector($composerPopout, popoutState => popoutState.poppedOut) &&
+    areGesturesEnabled &&
+    !isSecondaryWindow()
+  const isOwnerSelected = useStoreSelector(
+    $floatingComposerOwner,
+    currentOwner => currentOwner?.id === surfaceIdentifier
+  )
+  const isSurfaceVisible = isPaneVisible && (!isFloating || isOwnerSelected)
 
   useLayoutEffect(() => {
-    const surface = anchorRef.current?.closest<HTMLElement>('[data-chat-surface]')
-
-    if (!surface || !paneVisible) {
+    const chatSurface = containerAnchorRef.current?.closest<HTMLElement>('[data-chat-surface]')
+    if (!chatSurface || !isPaneVisible) {
       return undefined
     }
 
-    return registerFloatingComposer(id, { groupId, target })
-    // Re-register when Fast Refresh replaces the module-local recipient registry.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupId, id, paneVisible, registerFloatingComposer, target])
+    return registerFloatingComposer(surfaceIdentifier, { groupId: currentGroupId, target })
+  }, [currentGroupId, surfaceIdentifier, isPaneVisible, target])
 
   useLayoutEffect(() => {
-    host.dataset.composerOwner = id
-    host.dataset.treeGroup = groupId
+    hostElement.dataset.composerOwner = surfaceIdentifier
+    hostElement.dataset.treeGroup = currentGroupId
 
-    if (floating) {
-      host.dataset.floatingComposerTarget = target
+    if (isFloating) {
+      hostElement.dataset.floatingComposerTarget = target
     } else {
-      delete host.dataset.floatingComposerTarget
+      delete hostElement.dataset.floatingComposerTarget
     }
 
-    host.style.display = visible ? 'contents' : 'none'
-    host.toggleAttribute('data-pane-hidden', !visible)
-    host.inert = !visible
+    hostElement.style.display = isSurfaceVisible ? 'contents' : 'none'
+    hostElement.toggleAttribute('data-pane-hidden', !isSurfaceVisible)
+    hostElement.inert = !isSurfaceVisible
 
-    const parent = floating ? document.body : anchorRef.current
+    const targetContainer = isFloating ? document.body : containerAnchorRef.current
 
-    if (parent && host.parentElement !== parent) {
-      parent.appendChild(host)
+    if (targetContainer && hostElement.parentElement !== targetContainer) {
+      targetContainer.appendChild(hostElement)
     }
-  }, [floating, groupId, host, id, target, visible])
+  }, [isFloating, currentGroupId, hostElement, surfaceIdentifier, target, isSurfaceVisible])
 
-  useLayoutEffect(() => () => host.remove(), [host])
+  useLayoutEffect(() => () => hostElement.remove(), [hostElement])
 
   return (
     <>
-      <div className="contents" ref={anchorRef} {...hiddenPaneProps(!visible)} />
-      {createPortal(<ComposerVisibleContext value={visible}>{children}</ComposerVisibleContext>, host)}
+      <div className="contents" ref={containerAnchorRef} {...hiddenPaneProps(!isSurfaceVisible)} />
+      {createPortal(
+        <ComposerVisibleContext value={isSurfaceVisible}>{children}</ComposerVisibleContext>,
+        hostElement
+      )}
     </>
   )
 }
