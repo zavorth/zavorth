@@ -1,2 +1,2 @@
-export * from './ModeTypes.ts'
-export * from './ModeDraftBuilder.ts'
+export * from './ModeTypes'
+export * from './ModeDraftBuilder'

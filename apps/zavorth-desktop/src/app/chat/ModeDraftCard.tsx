@@ -101,7 +101,7 @@ export function ModeDraftCard({
             <span>{t.modes?.allowedCapabilities ?? 'Allowed Capabilities'}</span>
           </div>
           <ul className="space-y-1 text-white/70">
-            {draft.allowedCapabilities.map(cap => (
+            {draft.allowedCapabilities.map((cap: string) => (
               <li key={cap} className="flex items-center gap-2">
                 <span className="h-1 w-1 rounded-full bg-emerald-400" />
                 <span className="font-mono text-[11px]">{cap}</span>
@@ -117,7 +117,7 @@ export function ModeDraftCard({
             <span>{t.modes?.prohibitedCapabilities ?? 'Prohibited Operations'}</span>
           </div>
           <ul className="space-y-1 text-white/70">
-            {draft.prohibitedCapabilities.map(cap => (
+            {draft.prohibitedCapabilities.map((cap: string) => (
               <li key={cap} className="flex items-center gap-2">
                 <span className="h-1 w-1 rounded-full bg-rose-400" />
                 <span className="font-mono text-[11px]">{cap}</span>
@@ -133,7 +133,7 @@ export function ModeDraftCard({
           <Wrench className="h-3 w-3" />
           {t.modes?.tools ?? 'Tools'}:
         </span>
-        {draft.tools.map(tool => (
+        {draft.tools.map((tool: string) => (
           <span
             key={tool}
             className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-white/70"

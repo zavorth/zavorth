@@ -64,7 +64,14 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../../../node_modules/@zavorth/ui/dist/fonts/Collapse-Bold.woff2') format('woff2');
+  src: url('./fonts/Collapse-Bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Collapse';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/Collapse-Regular.woff2') format('woff2');
 }
 
 /* JetBrains Mono — bundled terminal font (Apache-2.0) so bold/italic share the

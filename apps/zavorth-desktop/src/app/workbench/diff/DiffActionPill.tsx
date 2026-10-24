@@ -44,25 +44,25 @@ export function DiffActionPill({
   const w = t.workbench
 
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-900/90 px-3 py-1.5 shadow-2xl backdrop-blur-2xl">
-      <div className="flex items-center gap-1.5 pr-2 border-r border-white/10">
+    <div className="flex items-center gap-2 rounded-xl border border-(--ui-border-subtle) bg-(--ui-bg-card) px-3 py-1.5 shadow-2xl backdrop-blur-2xl">
+      <div className="flex items-center gap-1.5 pr-2 border-r border-(--ui-border-subtle)">
         <span className="font-mono text-xs font-semibold text-emerald-400">
           +{summary.additions}
         </span>
-        <span className="text-zinc-600 font-mono text-xs">/</span>
+        <span className="text-(--ui-text-tertiary) font-mono text-xs">/</span>
         <span className="font-mono text-xs font-semibold text-rose-400">
           -{summary.deletions}
         </span>
       </div>
 
-      <div className="flex items-center rounded-lg border border-white/5 bg-zinc-950/60 p-0.5">
+      <div className="flex items-center rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-surface) p-0.5">
         <button
           aria-label={w.inlineDiff}
           className={cn(
             'flex h-6 items-center gap-1.5 rounded-md px-2 text-[0.6875rem] font-medium transition-all cursor-pointer',
             displayMode === 'inline'
-              ? 'bg-white/15 text-white shadow-xs'
-              : 'text-zinc-400 hover:text-zinc-200'
+              ? 'bg-(--ui-bg-chrome) text-(--ui-text-primary) shadow-xs'
+              : 'text-(--ui-text-secondary) hover:text-(--ui-text-primary)'
           )}
           onClick={() => onChangeDisplayMode('inline')}
           title={w.inlineDiff}
@@ -77,8 +77,8 @@ export function DiffActionPill({
           className={cn(
             'flex h-6 items-center gap-1.5 rounded-md px-2 text-[0.6875rem] font-medium transition-all cursor-pointer',
             displayMode === 'split'
-              ? 'bg-white/15 text-white shadow-xs'
-              : 'text-zinc-400 hover:text-zinc-200'
+              ? 'bg-(--ui-bg-chrome) text-(--ui-text-primary) shadow-xs'
+              : 'text-(--ui-text-secondary) hover:text-(--ui-text-primary)'
           )}
           onClick={() => onChangeDisplayMode('split')}
           title={w.splitDiff}
@@ -90,15 +90,15 @@ export function DiffActionPill({
       </div>
 
       {totalHunks > 0 && (
-        <div className="flex items-center gap-1 px-1 border-l border-white/10">
-          <span className="font-mono text-[0.6875rem] text-zinc-400">
+        <div className="flex items-center gap-1 px-1 border-l border-(--ui-border-subtle)">
+          <span className="font-mono text-[0.6875rem] text-(--ui-text-secondary)">
             {w.hunkOf(activeHunkIndex + 1, totalHunks)}
           </span>
 
           <div className="flex items-center gap-0.5">
             <button
               aria-label={w.previousChange}
-              className="rounded-md p-1 text-zinc-400 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              className="rounded-md p-1 text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary) transition-colors cursor-pointer"
               onClick={onPreviousHunk}
               title={w.previousChange}
               type="button"
@@ -107,7 +107,7 @@ export function DiffActionPill({
             </button>
             <button
               aria-label={w.nextChange}
-              className="rounded-md p-1 text-zinc-400 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              className="rounded-md p-1 text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary) transition-colors cursor-pointer"
               onClick={onNextHunk}
               title={w.nextChange}
               type="button"
@@ -118,7 +118,7 @@ export function DiffActionPill({
         </div>
       )}
 
-      <div className="flex items-center gap-1.5 pl-2 border-l border-white/10">
+      <div className="flex items-center gap-1.5 pl-2 border-l border-(--ui-border-subtle)">
         <Button
           className="h-6.5 gap-1.5 border border-emerald-500/30 bg-emerald-500/15 px-2.5 text-[0.6875rem] font-medium text-emerald-300 hover:bg-emerald-500/25 cursor-pointer shadow-xs"
           onClick={onAcceptAll}
@@ -138,11 +138,11 @@ export function DiffActionPill({
         </Button>
 
         <Button
-          className="h-6.5 gap-1 border border-white/10 bg-white/5 px-2 text-[0.6875rem] font-medium text-zinc-300 hover:bg-white/10 hover:text-white cursor-pointer"
+          className="h-6.5 gap-1 border border-(--ui-border-subtle) bg-(--ui-bg-surface) px-2 text-[0.6875rem] font-medium text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary) cursor-pointer"
           onClick={onToggleDiff}
           size="sm"
         >
-          <FileCode className="size-3 text-zinc-400" />
+          <FileCode className="size-3 text-(--ui-text-tertiary)" />
           <span>{w.editFile}</span>
         </Button>
       </div>

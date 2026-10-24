@@ -71,12 +71,12 @@ export function TerminalFailureBanner({
           <span className="font-semibold text-amber-200 shrink-0">
             {w.terminalFailureIntercepted}:
           </span>
-          <span className="truncate text-zinc-300 font-mono text-[0.6875rem]">
+          <span className="truncate text-(--ui-text-primary) font-mono text-[0.6875rem]">
             {activeFailure.errorSummary}
           </span>
 
           {primaryFile && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-zinc-900/80 px-1.5 py-0.5 font-mono text-[0.625rem] text-amber-300/80 border border-white/5">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-(--ui-bg-surface) px-1.5 py-0.5 font-mono text-[0.625rem] text-amber-300/90 border border-(--ui-border-subtle)">
               <FileCode2 className="size-2.5" />
               <span className="truncate max-w-40">{primaryFile}</span>
             </span>
@@ -101,7 +101,7 @@ export function TerminalFailureBanner({
 
         <Button
           aria-label={w.dismissFailure}
-          className="size-5 p-0 text-zinc-400 hover:text-white cursor-pointer"
+          className="size-5 p-0 text-(--ui-text-tertiary) hover:text-(--ui-text-primary) cursor-pointer"
           onClick={handleDismiss}
           size="sm"
           variant="ghost"

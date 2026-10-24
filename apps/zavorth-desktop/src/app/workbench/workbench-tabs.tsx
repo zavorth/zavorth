@@ -24,7 +24,7 @@ export function WorkbenchTabs({ activeTabId, onCloseTab, onSelectTab, tabs }: Wo
   return (
     <div
       aria-label={w.editor}
-      className="flex h-9 w-full items-center gap-1 overflow-x-auto border-b border-white/5 bg-zinc-950/60 px-2 backdrop-blur-md"
+      className="flex h-9 w-full items-center gap-1 overflow-x-auto border-b border-(--ui-border-subtle) bg-(--ui-bg-chrome) px-2"
       role="tablist"
     >
       {tabs.map(tab => {
@@ -36,14 +36,14 @@ export function WorkbenchTabs({ activeTabId, onCloseTab, onSelectTab, tabs }: Wo
             className={cn(
               'group relative flex h-7 items-center gap-2 rounded-t-md border-t border-x px-3 text-xs font-medium transition-all select-none cursor-pointer',
               isActive
-                ? 'border-white/10 bg-zinc-900/90 text-emerald-300 shadow-xs'
-                : 'border-transparent bg-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
+                ? 'border-(--ui-border-subtle) bg-(--ui-bg-surface) text-(--ui-text-primary) shadow-xs'
+                : 'border-transparent bg-transparent text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary)'
             )}
             key={tab.id}
             onClick={() => onSelectTab(tab.id)}
             role="tab"
           >
-            <FileCode className={cn('size-3.5 shrink-0', isActive ? 'text-emerald-400' : 'text-zinc-500')} />
+            <FileCode className={cn('size-3.5 shrink-0', isActive ? 'text-emerald-400' : 'text-(--ui-text-tertiary)')} />
             <span className="max-w-40 truncate">{tab.name}</span>
 
             {tab.isDirty && (
@@ -55,7 +55,7 @@ export function WorkbenchTabs({ activeTabId, onCloseTab, onSelectTab, tabs }: Wo
 
             <button
               aria-label={w.closeTab}
-              className="ml-1 rounded-sm p-0.5 text-zinc-500 opacity-60 transition-opacity hover:bg-white/10 hover:text-zinc-200 hover:opacity-100 group-hover:opacity-100"
+              className="ml-1 rounded-sm p-0.5 text-(--ui-text-tertiary) opacity-60 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary) hover:opacity-100 group-hover:opacity-100"
               onClick={e => onCloseTab(tab.id, e)}
               type="button"
             >

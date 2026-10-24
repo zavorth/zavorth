@@ -46,11 +46,11 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
   const folderName = effectiveCwd.split(/[\\/]+/).filter(Boolean).pop() ?? effectiveCwd
 
   return (
-    <div className="flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden border-r border-white/5 bg-zinc-950/70 backdrop-blur-xl">
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/5 px-3">
+    <div className="flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden border-r border-(--ui-border-subtle) bg-(--ui-bg-sidebar)">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-(--ui-border-subtle) px-3">
         <div className="flex items-center gap-1.5 overflow-hidden">
           <FolderTree className="size-3.5 shrink-0 text-emerald-400" />
-          <span className="truncate text-xs font-semibold text-zinc-200">
+          <span className="truncate text-xs font-semibold text-(--ui-text-primary)">
             {folderName || w.files}
           </span>
         </div>
@@ -58,7 +58,7 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
         <div className="flex items-center gap-1">
           <Button
             aria-label={w.refresh}
-            className="size-6 p-0 text-zinc-400 hover:bg-white/10 hover:text-white"
+            className="size-6 p-0 text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary)"
             onClick={refreshRoot}
             size="sm"
             variant="ghost"
@@ -68,7 +68,7 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
 
           <Button
             aria-label={w.openFolder}
-            className="size-6 p-0 text-zinc-400 hover:bg-white/10 hover:text-white"
+            className="size-6 p-0 text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary)"
             onClick={onOpenFolder}
             size="sm"
             variant="ghost"
@@ -81,9 +81,9 @@ export function WorkbenchExplorer({ currentCwd, onOpenFile, onOpenFolder }: Work
       <div className="relative flex-1 min-h-0 min-w-0 overflow-y-auto">
         {!effectiveCwd ? (
           <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-            <p className="text-xs text-zinc-500">{w.noFolderSelected}</p>
+            <p className="text-xs text-(--ui-text-tertiary)">{w.noFolderSelected}</p>
             <Button
-              className="mt-3 gap-1.5 border border-white/10 bg-white/5 text-xs text-zinc-300 hover:bg-white/10"
+              className="mt-3 gap-1.5 border border-(--ui-border-subtle) bg-(--ui-bg-surface) text-xs text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary)"
               onClick={onOpenFolder}
               size="sm"
             >

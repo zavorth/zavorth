@@ -135,16 +135,16 @@ export function WorkbenchEditor({
 
   if (!activeTab) {
     return (
-      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-zinc-950/40 text-center select-none">
+      <div className="relative flex h-full w-full min-h-0 flex-col items-center justify-center p-8 bg-(--ui-bg-surface) text-center select-none">
         <div className="absolute inset-0 bg-radial from-emerald-500/5 via-transparent to-transparent pointer-events-none" />
 
-        <div className="relative flex max-w-md flex-col items-center rounded-2xl border border-white/10 bg-zinc-900/50 p-8 shadow-2xl backdrop-blur-2xl">
+        <div className="relative flex max-w-md flex-col items-center rounded-2xl border border-(--ui-border-subtle) bg-(--ui-bg-card) p-8 shadow-2xl backdrop-blur-2xl">
           <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 shadow-inner">
             <Code2 className="size-7" />
           </div>
 
-          <h3 className="text-lg font-semibold tracking-tight text-white">{w.noFileOpen}</h3>
-          <p className="mt-2 text-xs leading-relaxed text-zinc-400">{w.noFileDescription}</p>
+          <h3 className="text-lg font-semibold tracking-tight text-(--ui-text-primary)">{w.noFileOpen}</h3>
+          <p className="mt-2 text-xs leading-relaxed text-(--ui-text-secondary)">{w.noFileDescription}</p>
 
           <div className="mt-6 flex flex-wrap gap-2">
             <Button
@@ -165,16 +165,16 @@ export function WorkbenchEditor({
   const hasChanges = activeTab.isDirty && hunks.length > 0
 
   return (
-    <div className="relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-zinc-950/80">
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/5 bg-zinc-900/40 px-3 text-xs text-zinc-400 backdrop-blur-md">
+    <div className="relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-(--ui-bg-surface)">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-(--ui-border-subtle) bg-(--ui-bg-chrome) px-3 text-xs text-(--ui-text-secondary) backdrop-blur-md">
         <div className="flex items-center gap-2 truncate">
           <FileCode className="size-3.5 shrink-0 text-emerald-400" />
-          <span className="truncate font-mono text-[0.6875rem] text-zinc-300">{activeTab.path}</span>
+          <span className="truncate font-mono text-[0.6875rem] text-(--ui-text-primary)">{activeTab.path}</span>
         </div>
 
         <div className="flex items-center gap-3">
           {activeTab.lineCount !== undefined && (
-            <span className="font-mono text-[0.6875rem] text-zinc-500">
+            <span className="font-mono text-[0.6875rem] text-(--ui-text-tertiary)">
               {activeTab.lineCount} {w.lines}
             </span>
           )}
@@ -204,7 +204,7 @@ export function WorkbenchEditor({
               'h-6 gap-1.5 px-2.5 text-[0.6875rem] font-medium transition-all cursor-pointer',
               activeTab.isDirty
                 ? 'border border-emerald-500/30 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
-                : 'border border-white/5 bg-transparent text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
+                : 'border border-(--ui-border-subtle) bg-transparent text-(--ui-text-secondary) hover:bg-(--ui-control-hover-background) hover:text-(--ui-text-primary)'
             )}
             disabled={!activeTab.isDirty || isSaving}
             onClick={handleSave}
@@ -215,7 +215,7 @@ export function WorkbenchEditor({
             ) : activeTab.isDirty ? (
               <Save className="size-3 text-emerald-400" />
             ) : (
-              <Check className="size-3 text-zinc-500" />
+              <Check className="size-3 text-(--ui-text-tertiary)" />
             )}
             <span>{isSaving ? w.saving : activeTab.isDirty ? w.save : w.saved}</span>
           </Button>

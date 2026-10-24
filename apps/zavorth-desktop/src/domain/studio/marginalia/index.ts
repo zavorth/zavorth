@@ -1,2 +1,2 @@
-export * from './MarginaliaTypes.ts'
-export * from './MarginaliaEngine.ts'
+export * from './MarginaliaTypes'
+export * from './MarginaliaEngine'

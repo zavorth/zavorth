@@ -179,9 +179,9 @@ export function WorkbenchView() {
   }, [activeTab, handleSave])
 
   return (
-    <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-zinc-950 text-foreground">
+    <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-(--ui-bg-chrome) text-foreground">
       {isExplorerOpen && (
-        <aside className="w-64 shrink-0 h-full min-h-0">
+        <aside className="w-64 shrink-0 h-full min-h-0 border-r border-(--ui-border-subtle) bg-(--ui-bg-sidebar)">
           <WorkbenchExplorer
             currentCwd={currentCwd}
             onOpenFile={handleOpenFile}
@@ -190,7 +190,7 @@ export function WorkbenchView() {
         </aside>
       )}
 
-      <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-zinc-950/60">
+      <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-(--ui-bg-surface)">
         <WorkbenchTabs
           activeTabId={activeTabId}
           onCloseTab={handleCloseTab}
@@ -215,7 +215,7 @@ export function WorkbenchView() {
       </main>
 
       {isInspectorOpen && (
-        <aside className="w-60 shrink-0 h-full min-h-0">
+        <aside className="w-60 shrink-0 h-full min-h-0 border-l border-(--ui-border-subtle) bg-(--ui-bg-sidebar)">
           <WorkbenchInspector
             activeTab={activeTab}
             currentCwd={currentCwd}

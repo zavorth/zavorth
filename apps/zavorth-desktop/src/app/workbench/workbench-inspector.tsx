@@ -22,18 +22,18 @@ export function WorkbenchInspector({ activeTab, currentCwd }: WorkbenchInspector
   }
 
   return (
-    <div className="flex h-full w-full min-h-0 min-w-0 flex-col overflow-y-auto border-l border-white/5 bg-zinc-950/70 p-4 backdrop-blur-xl">
-      <div className="flex items-center gap-2 pb-3 border-b border-white/5">
+    <div className="flex h-full w-full min-h-0 min-w-0 flex-col overflow-y-auto border-l border-(--ui-border-subtle) bg-(--ui-bg-sidebar) p-4">
+      <div className="flex items-center gap-2 pb-3 border-b border-(--ui-border-subtle)">
         <Info className="size-4 text-emerald-400" />
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-(--ui-text-primary)">
           {w.inspector}
         </h4>
       </div>
 
       <div className="mt-4 flex flex-col gap-4 text-xs">
         <div>
-          <span className="text-[0.6875rem] font-medium text-zinc-500">{w.projectDetails}</span>
-          <p className="mt-1 truncate font-mono text-xs text-zinc-300" title={currentCwd}>
+          <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">{w.projectDetails}</span>
+          <p className="mt-1 truncate font-mono text-xs text-(--ui-text-primary)" title={currentCwd}>
             {currentCwd || w.noFolderSelected}
           </p>
         </div>
@@ -41,20 +41,20 @@ export function WorkbenchInspector({ activeTab, currentCwd }: WorkbenchInspector
         {activeTab ? (
           <>
             <div>
-              <span className="text-[0.6875rem] font-medium text-zinc-500">{w.activeFile}</span>
-              <p className="mt-1 font-mono text-xs text-zinc-200 break-all">{activeTab.name}</p>
+              <span className="text-[0.6875rem] font-medium text-(--ui-text-tertiary)">{w.activeFile}</span>
+              <p className="mt-1 font-mono text-xs text-(--ui-text-primary) break-all">{activeTab.name}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-white/5 bg-white/5 p-2.5">
-                <span className="text-[0.625rem] text-zinc-500">{w.fileSize}</span>
+              <div className="rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-surface) p-2.5">
+                <span className="text-[0.625rem] text-(--ui-text-tertiary)">{w.fileSize}</span>
                 <p className="mt-0.5 font-mono text-xs font-semibold text-emerald-400">
                   {activeTab.byteSize ? `${Math.round(activeTab.byteSize / 1024)} KB` : '—'}
                 </p>
               </div>
 
-              <div className="rounded-lg border border-white/5 bg-white/5 p-2.5">
-                <span className="text-[0.625rem] text-zinc-500">{w.lines}</span>
+              <div className="rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-surface) p-2.5">
+                <span className="text-[0.625rem] text-(--ui-text-tertiary)">{w.lines}</span>
                 <p className="mt-0.5 font-mono text-xs font-semibold text-emerald-400">
                   {activeTab.lineCount ?? '—'}
                 </p>
@@ -62,13 +62,13 @@ export function WorkbenchInspector({ activeTab, currentCwd }: WorkbenchInspector
             </div>
 
             {activeTab.language === 'pdf' && (
-              <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                <span className="text-[0.6875rem] font-medium text-zinc-400">PDF Document</span>
-                <p className="mt-1 text-[0.6875rem] text-zinc-500">
+              <div className="rounded-xl border border-(--ui-border-subtle) bg-(--ui-bg-surface) p-3">
+                <span className="text-[0.6875rem] font-medium text-(--ui-text-secondary)">PDF Document</span>
+                <p className="mt-1 text-[0.6875rem] text-(--ui-text-tertiary)">
                   Interactive vector & raster canvas rendering available in editor and side panel.
                 </p>
                 <Button
-                  className="mt-2.5 w-full gap-1.5 border border-white/10 bg-white/5 text-xs text-zinc-200 hover:bg-white/10"
+                  className="mt-2.5 w-full gap-1.5 border border-(--ui-border-subtle) bg-(--ui-bg-card) text-xs text-(--ui-text-primary) hover:bg-(--ui-control-hover-background)"
                   onClick={() =>
                     openPreview({
                       kind: 'file',
@@ -93,7 +93,7 @@ export function WorkbenchInspector({ activeTab, currentCwd }: WorkbenchInspector
                 <Bot className="size-4" />
                 <span className="text-xs font-semibold">Zavorth Agent</span>
               </div>
-              <p className="mt-1.5 text-[0.6875rem] leading-relaxed text-zinc-300">
+              <p className="mt-1.5 text-[0.6875rem] leading-relaxed text-(--ui-text-secondary)">
                 {w.terminalHelp}
               </p>
               <Button
@@ -108,8 +108,8 @@ export function WorkbenchInspector({ activeTab, currentCwd }: WorkbenchInspector
           </>
         ) : (
           <div className="mt-6 flex flex-col items-center justify-center p-4 text-center">
-            <FileText className="size-8 text-zinc-600 mb-2" />
-            <p className="text-xs text-zinc-500">{w.noFileOpen}</p>
+            <FileText className="size-8 text-(--ui-text-tertiary) mb-2" />
+            <p className="text-xs text-(--ui-text-tertiary)">{w.noFileOpen}</p>
           </div>
         )}
       </div>

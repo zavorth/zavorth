@@ -11,7 +11,9 @@ import {
   type ModeDraftSpec,
   type ModeSecurityTier,
   type ModeView
-} from '../domain/modes/index.ts'
+} from '../domain/modes'
+
+export type { ModeDraftSpec, ModeSecurityTier, ModeView }
 
 export const NATIVE_CORE_MODES: readonly ModeView[] = [
   {

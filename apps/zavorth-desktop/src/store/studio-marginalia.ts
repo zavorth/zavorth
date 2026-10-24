@@ -13,7 +13,9 @@ import {
   type MarginaliaAuthor,
   type MarginaliaNote,
   type MarginaliaProposal
-} from '../domain/studio/marginalia/index.ts'
+} from '../domain/studio/marginalia'
+
+export type { MarginaliaAnchor, MarginaliaAuthor, MarginaliaNote, MarginaliaProposal }
 
 export type StudioDocumentUpdater = (newHtml: string) => void
 

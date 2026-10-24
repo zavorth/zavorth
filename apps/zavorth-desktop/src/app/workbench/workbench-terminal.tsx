@@ -1,6 +1,9 @@
 import { ChevronDown, ChevronUp, Terminal as TerminalIcon } from 'lucide-react'
+import { useEffect } from 'react'
 
 import { TerminalPaneChrome } from '@/app/right-sidebar/terminal/chrome'
+import { setTerminalTakeover } from '@/app/right-sidebar/store'
+import { ensureTerminal } from '@/app/right-sidebar/terminal/terminals'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
 import { TerminalFailureBanner } from './terminal/TerminalFailureBanner'
@@ -14,18 +17,25 @@ export function WorkbenchTerminal({ isOpen, onToggle }: WorkbenchTerminalProps) 
   const { t } = useI18n()
   const w = t.workbench
 
+  useEffect(() => {
+    if (isOpen) {
+      setTerminalTakeover(true)
+      ensureTerminal()
+    }
+  }, [isOpen])
+
   return (
-    <div className="flex w-full flex-col border-t border-white/5 bg-zinc-950/90 backdrop-blur-xl transition-all">
-      <div className="flex h-8 shrink-0 items-center justify-between border-b border-white/5 bg-zinc-900/60 px-3">
+    <div className="flex w-full flex-col border-t border-(--ui-border-subtle) bg-(--ui-bg-chrome) transition-all">
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-(--ui-border-subtle) bg-(--ui-bg-surface) px-3">
         <div className="flex items-center gap-2">
           <TerminalIcon className="size-3.5 text-emerald-400" />
-          <span className="text-xs font-semibold text-zinc-300">{w.terminal}</span>
-          <span className="text-[0.625rem] text-zinc-500 font-mono">node-pty / local</span>
+          <span className="text-xs font-semibold text-(--ui-text-primary)">{w.terminal}</span>
+          <span className="text-[0.625rem] text-(--ui-text-tertiary) font-mono">node-pty / local</span>
         </div>
 
         <Button
           aria-label={w.toggleTerminal}
-          className="size-5 p-0 text-zinc-400 hover:text-white cursor-pointer"
+          className="size-5 p-0 text-(--ui-text-secondary) hover:text-(--ui-text-primary) cursor-pointer"
           onClick={onToggle}
           size="sm"
           variant="ghost"
@@ -37,7 +47,7 @@ export function WorkbenchTerminal({ isOpen, onToggle }: WorkbenchTerminalProps) 
       <TerminalFailureBanner />
 
       {isOpen && (
-        <div className="relative h-48 min-h-0 w-full overflow-hidden bg-black/40">
+        <div className="relative h-48 min-h-0 w-full overflow-hidden bg-(--ui-terminal-surface-background)">
           <TerminalPaneChrome />
         </div>
       )}
