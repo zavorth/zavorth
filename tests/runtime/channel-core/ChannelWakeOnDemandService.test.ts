@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-import { ChannelWakeOnDemandService } from '../../../src/runtime/channel-core/ChannelWakeOnDemandService.js';
+import { ChannelWakeOnDemandService } from '../../../src/domain/channels/infrastructure/channel-core/ChannelWakeOnDemandService';
 import { ResidentDeploymentService } from '../../../src/services/resident/ResidentDeploymentService.js';
 import { ZavorthExecutionBackendProviderService } from '../../../src/services/ZavorthExecutionBackendProviderService.js';
 

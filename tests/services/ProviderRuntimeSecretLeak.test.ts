@@ -3,7 +3,7 @@ import { ProviderConfigService } from '../../src/services/ProviderConfigService.
 import { ProviderRuntimeClientFactory } from '../../src/services/ProviderRuntimeClientFactory.js';
 import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore.js';
 import { ProviderInvocationService } from '../../src/services/ProviderInvocationService.js';
-import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger.js';
+import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';
 
 // Mock Config & Store
 jest.mock('../../src/services/ProviderConfigService.js', () => {

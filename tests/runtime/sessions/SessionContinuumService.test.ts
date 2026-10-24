@@ -11,7 +11,7 @@ import { SessionSearchFts5Tool } from '../../../src/tools/SessionSearchFts5Tool.
 import { ZavorthSessionSearchTool } from '../../../src/tools/ZavorthSessionSearchTool.js';
 import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy.js';
 import { resolveToolGroupCatalogEntry } from '../../../src/runtime/agent/tools/ToolGroupCatalog.js';
-import { SAFE_OBSERVATION_TOOL_NAMES } from '../../../src/tools/governance/SafeObservationTools.js';
+import { SAFE_OBSERVATION_TOOL_NAMES } from '../../../src/domain/ecosystem/tools/governance/SafeObservationTools';
 
 function bulkyToolOutput(): string {
   return Array.from({ length: 240 }, (_, index) => `stdout ${index}: repeated build line`).join('\n');

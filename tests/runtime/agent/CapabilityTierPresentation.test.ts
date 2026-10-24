@@ -9,7 +9,7 @@ import {
 } from '../../../src/contracts/runtime/CapabilityTierPresentation.js';
 import { NaturalFirstRunClassifier } from '../../../src/runtime/agent/NaturalFirstRunClassifier.js';
 import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy.js';
-import { TrustedOperatorModeService } from '../../../src/services/power/TrustedOperatorModeService.js';
+import { TrustedOperatorModeService } from '../../../src/domain/governance/infrastructure/telemetry/TrustedOperatorModeService';
 
 describe('Capability tier presentation alignment', () => {
   it('maps every internal risk dialect onto one vocabulary', () => {

@@ -8,7 +8,7 @@ import { translateThinkingBudget } from '../../../src/ai-gateway/open-sse/servic
 import { AnthropicAdapter } from '../../../src/adapters/llm/providers/AnthropicAdapter.js';
 import { OpenAICompatibleAdapter } from '../../../src/adapters/llm/providers/OpenAICompatibleAdapter.js';
 import { AgentRunSteeringFlows } from '../../../src/runtime/agent/AgentRunSteeringFlows.js';
-import { AgentRunSteeringStream } from '../../../src/runtime/agent/AgentRunSteeringStream.js';
+import { AgentRunSteeringStream } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunSteeringStream';
 import type { UniversalAgentRun } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { ScheduledTask } from '../../../src/storage/SchedulerRepository.js';
 

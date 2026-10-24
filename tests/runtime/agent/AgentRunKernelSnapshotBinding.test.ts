@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { AgentRunCanonicalContextService } from '../../../src/runtime/agent/AgentRunCanonicalContextService.js';
-import { AgentRunFactory } from '../../../src/runtime/agent/AgentRunFactory.js';
-import { AgentRunLlmRequestBuilder } from '../../../src/runtime/agent/AgentRunLlmRequestBuilder.js';
+import { AgentRunCanonicalContextService } from '../../../src/domain/execution/infrastructure/agent/AgentRunCanonicalContextService';
+import { AgentRunFactory } from '../../../src/domain/execution/infrastructure/agent/AgentRunFactory';
+import { AgentRunLlmRequestBuilder } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunLlmRequestBuilder';
 import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy.js';
 
 

@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ZavorthAgentGateway } from '../../../src/runtime/agent/ZavorthAgentGateway.js';
-import { TrustedOperatorModeService } from '../../../src/services/power/TrustedOperatorModeService.js';
-import type { TrustedOperatorDecision } from '../../../src/services/power/TrustedOperatorModeService.js';
+import { TrustedOperatorModeService } from '../../../src/domain/governance/infrastructure/telemetry/TrustedOperatorModeService';
+import type { TrustedOperatorDecision } from '../../../src/domain/governance/infrastructure/telemetry/TrustedOperatorModeService';
 
 function createIdFactory() {
   let index = 0;
@@ -136,7 +136,7 @@ describe('Trusted Operator read-only wiring', () => {
 
   it('keeps DiskMutationGate phrase and path re-validation invariants intact', () => {
     const gate = readFileSync(
-      path.resolve(__dirname, '../../../src/services/DiskMutationGateService.ts'),
+      path.resolve(__dirname, '../../../src/domain/governance/infrastructure/control-planes/DiskMutationGateService.ts'),
       'utf8',
     );
     expect(gate).toMatch(/approvalPhrase/);

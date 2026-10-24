@@ -2,7 +2,7 @@ import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthContro
 import { ProviderConfigService } from '../../src/services/ProviderConfigService';
 import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
 import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
-import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger';
+import { SecurityAuditLogger } from '../../src/domain/security/application/services/SecurityAuditLogger';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -14,7 +14,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 jest.mock('../../src/services/ProviderConfigService');
 jest.mock('../../src/services/ProviderSecretStore');
 jest.mock('../../src/domain/security/WorkspaceResolver');
-jest.mock('../../src/services/SecurityAuditLogger');
+jest.mock('../../src/domain/security/application/services/SecurityAuditLogger');
 
 describe('ZavorthControlCoreRouteService Security Tests (provider secrets)', () => {
   let service: ZavorthControlCoreRouteService;
