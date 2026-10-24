@@ -13,7 +13,9 @@ import { McpVigilanceManifestLoader } from '../domain/companion/infrastructure/M
 import type { IVigilanceSource } from '../domain/companion/contracts/CompanionVigilanceContracts.js';
 import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/RuntimeLlmPortAdapter.js';
 import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
-import { ChannelBriefDeliveryAdapter } from '../infrastructure/companion/adapters/ChannelBriefDeliveryAdapter.js';
+import { CentralConversationDeliveryAdapter } from '../infrastructure/companion/adapters/CentralConversationDeliveryAdapter.js';
+import { defaultChannelGatewayRegistry } from '../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js';
+import { COMPANION_EVENT_CYCLE } from '../domain/companion/contracts/CompanionVigilanceContracts.js';
 import { SwarmScalePlanePortAdapter } from '../infrastructure/companion/adapters/SwarmScalePlanePortAdapter.js';
 import { SwarmBoardReaderAdapter } from '../infrastructure/companion/adapters/SwarmBoardReaderAdapter.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
@@ -93,11 +95,7 @@ export function registerCompanionServices(): void {
       });
     }
 
-    const delivery = new ChannelBriefDeliveryAdapter({
-      send: async (channel: string, text: string) => {
-        logger.info('[Companion] Brief delivered to channel', { channel, textLength: text.length });
-      },
-    });
+    const delivery = new CentralConversationDeliveryAdapter({ registry: defaultChannelGatewayRegistry });
 
     return new DailyBriefService({
       busListener,
@@ -195,6 +193,7 @@ export function attachCompanionToScheduler(): void {
   const scheduler = ServiceRegistry.get(ServiceTokens.SchedulerEngine);
 
   attachCompanionVigilanceSources(vigilance);
+  attachCompanionAskNotifier();
 
   scheduler.registerTickListener(() => {
     void vigilance.runVigilanceCycle().catch((error: unknown) => {
@@ -217,4 +216,44 @@ export function attachCompanionToScheduler(): void {
   }
 
   logger.info('[Companion] Vigilance and brief cycles attached to scheduler ticks (self-throttled).');
+}
+
+
+/**
+ * Pushes vigilance "ask" decisions to the user through the CENTRAL channel
+ * system the moment they are born: an approval nobody sees is an approval
+ * that never happens. Channels stay equal plugins; when none is configured
+ * the failure is logged loudly on every ask - never silent.
+ */
+export function attachCompanionAskNotifier(): void {
+  if (!ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)) {
+    logger.warn('[Companion] Runtime event bus unavailable; ask notifications are disabled.');
+    return;
+  }
+  const bus = ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus);
+  if (typeof bus.subscribe !== 'function') {
+    logger.warn('[Companion] Runtime event bus does not support subscriptions; ask notifications are disabled.');
+    return;
+  }
+  const delivery = new CentralConversationDeliveryAdapter({ registry: defaultChannelGatewayRegistry });
+  bus.subscribe((type: string, payload?: Record<string, unknown>) => {
+    if (type !== COMPANION_EVENT_CYCLE || !payload || payload.kind !== 'ask') return;
+    const title = String(payload.title ?? 'Companion decision');
+    const reason = String(payload.reason ?? '');
+    void delivery
+      .deliverNotification(`⚠️ O Companion precisa da tua decisão: ${title}\
+${reason}\
+\
+Aprove pelo painel ou responda aqui.`)
+      .then((result) => {
+        logger.info('[Companion] Ask notification enqueued.', { channels: result.channel });
+      })
+      .catch((error: unknown) => {
+        logger.warn('[Companion] Ask notification failed to reach any channel.', {
+          title,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+  });
+  logger.info('[Companion] Ask notifier attached to the central channel system.');
 }

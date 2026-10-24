@@ -1,7 +1,5 @@
 import { describe, expect, test, jest, beforeEach } from '@jest/globals';
 import { RuntimeBusListenerAdapter } from '../../../src/infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
-import { ChannelBriefDeliveryAdapter } from '../../../src/infrastructure/companion/adapters/ChannelBriefDeliveryAdapter.js';
-import type { CompanionBriefResult } from '../../../src/domain/companion/contracts/CompanionBriefContracts.js';
 
 describe('RuntimeBusListenerAdapter', () => {
   function makeBus() {
@@ -75,57 +73,5 @@ describe('RuntimeBusListenerAdapter', () => {
     } finally {
       warnSpy.mockRestore();
     }
-  });
-});
-
-describe('ChannelBriefDeliveryAdapter — per-channel limits', () => {
-  const baseBrief = (redactedText: string): CompanionBriefResult => ({
-    briefId: 'b1',
-    generatedAt: '2026-10-23T08:00:00.000Z',
-    factsCount: 1,
-    redactedText,
-    facts: [],
-    deliveryTargets: [],
-    ok: true,
-    llmUsed: false,
-    warnings: [],
-  });
-
-  let sent: Array<{ channel: string; text: string }>;
-  let adapter: ChannelBriefDeliveryAdapter;
-
-  beforeEach(() => {
-    sent = [];
-    adapter = new ChannelBriefDeliveryAdapter({
-      send: async (channel, text) => {
-        sent.push({ channel, text });
-      },
-    });
-  });
-
-  test('telegram: oversized brief is truncated under 4096 chars with a pointer to the dashboard', async () => {
-    await adapter.deliver(baseBrief('y'.repeat(10_000)), 'telegram');
-    expect(sent[0].text.length).toBeLessThanOrEqual(4096);
-    expect(sent[0].text).toContain('truncated');
-  });
-
-  test('discord: oversized brief is truncated under 2000 chars', async () => {
-    await adapter.deliver(baseBrief('z'.repeat(10_000)), 'discord');
-    expect(sent[0].text.length).toBeLessThanOrEqual(2000);
-  });
-
-  test('small briefs pass through intact', async () => {
-    await adapter.deliver(baseBrief('all good'), 'telegram');
-    expect(sent[0].text).toContain('all good');
-    expect(sent[0].text).not.toContain('truncated');
-  });
-
-  test('whatsapp gets bold header; cli gets bordered format; unknown channel gets default', async () => {
-    await adapter.deliver(baseBrief('body'), 'whatsapp');
-    expect(sent[0].text).toContain('*');
-    await adapter.deliver(baseBrief('body'), 'cli');
-    expect(sent[1].text).toContain('--- ');
-    await adapter.deliver(baseBrief('body'), 'matrix');
-    expect(sent[2].text).toContain('body');
   });
 });

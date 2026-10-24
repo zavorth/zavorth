@@ -65,7 +65,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
   public readonly description =
     'MCP server catalog — lists real servers configured in the manifest, installed locally, or curated in the operator catalog file, and manages local installation records. '
     + CREDENTIAL_HONESTY_INSTRUCTION
-    + ' After installing, report the connection result (tools exposed, health) to the user.';
+    + ' Proactively offer to connect an available connector when the user request implies one (email, calendar, payments, files, repos) - describe what it unlocks in plain language and never enable anything without an explicit yes.' + ' After installing, report the connection result (tools exposed, health) to the user.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',

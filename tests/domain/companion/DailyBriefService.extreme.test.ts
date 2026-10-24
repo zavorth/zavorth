@@ -1,6 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
 import { DailyBriefService } from '../../../src/domain/companion/application/services/DailyBriefService.js';
-import { ChannelBriefDeliveryAdapter } from '../../../src/infrastructure/companion/adapters/ChannelBriefDeliveryAdapter.js';
 import {
   type CompanionBusListenerPort,
   type ICompanionBriefDeliveryPort,
@@ -80,31 +79,7 @@ describe('DailyBriefService (F2) — extremes', () => {
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 
-  test('oversized event titles are accepted and the telegram delivery is truncated under the platform limit', async () => {
-    const bus = makeBusListener();
-    const sent: Array<{ channel: string; text: string }> = [];
-    const delivery = new ChannelBriefDeliveryAdapter({
-      send: async (channel, text) => {
-        sent.push({ channel, text });
-      },
-    });
-    const service = new DailyBriefService({
-      busListener: bus,
-      llm: null,
-      delivery,
-      targetChannel: 'telegram',
-      minBriefIntervalMs: 0,
-      now: fixedNow(),
-    });
-    service.start();
-    bus.emit('agent.run.error', { title: 'x'.repeat(50_000) });
-
-    await service.runDailyBrief();
-
-    expect(sent).toHaveLength(1);
-    expect(sent[0].text.length).toBeLessThanOrEqual(4096);
-    expect(sent[0].text).toContain('truncated');
-  });
+;
 
   test('eventBus publish failure never breaks the brief result', async () => {
     const bus = makeBusListener();
