@@ -112,6 +112,40 @@ export interface Translations {
     spaceRoleEditor: string
     spaceRoleCommenter: string
     spaceRoleViewer: string
+    marginaliaTitle: string
+    marginaliaAddNote: string
+    marginaliaAnchor: string
+    marginaliaBefore: string
+    marginaliaAfter: string
+    marginaliaAccept: string
+    marginaliaReject: string
+    marginaliaResolve: string
+    marginaliaAskZavorth: string
+    marginaliaNotePlaceholder: string
+    marginaliaStatusProposed: string
+    marginaliaStatusApplied: string
+    marginaliaStatusResolved: string
+  }
+  modes: {
+    title: string
+    createCustomMode: string
+    modeDraft: string
+    modeDraftSummary: string
+    allowedCapabilities: string
+    prohibitedCapabilities: string
+    securityTier: string
+    tools: string
+    approveAndActivate: string
+    adjustPrompt: string
+    discardDraft: string
+    activating: string
+    activated: string
+    authoringPromptPlaceholder: string
+    createWithPrompt: string
+    coreBuild: string
+    corePlan: string
+    coreCompose: string
+    coreMax: string
   }
   catalog: {
     listView: string

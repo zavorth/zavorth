@@ -28,6 +28,8 @@ import {
   $studioView,
   closeStudio
 } from '@/store/studio'
+import { MarginaliaGutter } from './marginalia'
+import { registerStudioDocumentUpdater, setActiveAnchor } from '@/store/studio-marginalia'
 
 const DEFAULT_STUDIO_HTML = `<!doctype html>
 <html lang="en">
@@ -61,6 +63,11 @@ const DEFAULT_STUDIO_HTML = `<!doctype html>
       margin-bottom: 16px;
     }
     h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px 0; color: #fff; }
+    .gradient-glow {
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
     p { font-size: 13px; line-height: 1.5; color: #94a3b8; margin: 0; }
   </style>
 </head>
@@ -153,6 +160,21 @@ function buildWysiwygScript(): string {
 
   document.addEventListener('dblclick', (e) => {
     if (e.target) startInlineEdit(e.target);
+  }, true);
+
+  document.addEventListener('click', (event) => {
+    const el = event.target instanceof Element ? event.target : null;
+    if (!el || el === document.body) return;
+    try {
+      const sel = buildSelector(el);
+      const txt = (el.innerText || el.textContent || '').trim().slice(0, 80);
+      window.parent.postMessage({
+        type: 'zavorth:studio:select-anchor',
+        selector: sel,
+        tag: el.tagName,
+        snippet: txt
+      }, '*');
+    } catch (_) {}
   }, true);
 
   document.addEventListener('mouseup', (event) => {
@@ -711,6 +733,11 @@ function StudioCanvas() {
   const loadedDocument = useStore($studioLoadedDocument)
   const activeSessionId = useStore($activeSessionId)
   const [codeContent, setCodeContent] = useState<string>(DEFAULT_STUDIO_HTML)
+
+  useEffect(() => {
+    registerStudioDocumentUpdater(setCodeContent)
+    return () => registerStudioDocumentUpdater(null)
+  }, [setCodeContent])
   const [lastEditNotice, setLastEditNotice] = useState<string | null>(null)
   const [accessibilityAudit, setAccessibilityAudit] = useState<StudioAccessibilityAuditResult | null>(null)
   const [accessibilityError, setAccessibilityError] = useState<string | null>(null)
@@ -791,6 +818,22 @@ function StudioCanvas() {
       if (!event.data || typeof event.data !== 'object') return
       if (event.data.type === 'zavorth:design:selection') {
         setSelectedNodeId(typeof event.data.nodeId === 'string' ? event.data.nodeId : null)
+        return
+      }
+      if (event.data.type === 'zavorth:studio:select-anchor') {
+        const { selector, tag, snippet } = event.data as {
+          selector?: string
+          tag?: string
+          snippet?: string
+        }
+        if (selector && tag) {
+          setActiveAnchor({
+            targetSelector: selector,
+            elementTag: tag,
+            textSnippet: snippet || '',
+            revision: 1
+          })
+        }
         return
       }
       if (event.data.type === 'zavorth:design:direct-edit' || event.data.type === 'zavorth:design:text-edit') {
@@ -1181,7 +1224,8 @@ function StudioCanvas() {
       )}
 
       {/* Main Content Area */}
-      <div className="relative flex-1 min-h-0 overflow-auto bg-(--ui-bg-subtle) p-3 flex items-center justify-center">
+      <div className="relative flex-1 min-h-0 overflow-hidden flex">
+        <div className="relative flex-1 min-h-0 overflow-auto bg-(--ui-bg-subtle) p-3 flex items-center justify-center">
         {activeTab === 'preview' && (
           <div
             className={cn(
@@ -1255,6 +1299,10 @@ function StudioCanvas() {
             )}
           </div>
         )}
+        </div>
+
+        {/* Studio Marginalia Coauthoring Gutter */}
+        <MarginaliaGutter />
       </div>
 
       {/* Bottom Footer Info */}

@@ -198,5 +198,41 @@ export const pt = defineLocale({
       "accentColor": "Cor de Destaque",
       "cancel": "Cancelar",
       "saveFolder": "Criar"
+  },
+  studio: {
+    marginaliaTitle: 'Anotações em Bloco',
+    marginaliaAddNote: 'Adicionar Nota',
+    marginaliaAnchor: 'Âncora',
+    marginaliaBefore: 'Atual',
+    marginaliaAfter: 'Proposta',
+    marginaliaAccept: 'Aceitar Proposta',
+    marginaliaReject: 'Rejeitar',
+    marginaliaResolve: 'Resolver Nota',
+    marginaliaAskZavorth: 'Perguntar ao Zavorth',
+    marginaliaNotePlaceholder: 'Escreva uma anotação ou instrução de coautoria...',
+    marginaliaStatusProposed: 'Proposta',
+    marginaliaStatusApplied: 'Aplicada',
+    marginaliaStatusResolved: 'Resolvida'
+  },
+  modes: {
+    title: 'Modos',
+    createCustomMode: 'Criar Modo Personalizado',
+    modeDraft: 'Rascunho de Modo',
+    modeDraftSummary: 'Resumo em Linguagem Natural',
+    allowedCapabilities: 'Capacidades Permitidas',
+    prohibitedCapabilities: 'Operações Proibidas',
+    securityTier: 'Nível de Segurança',
+    tools: 'Ferramentas Permitidas',
+    approveAndActivate: 'Aprovar e Ativar',
+    adjustPrompt: 'Ajustar Instrução',
+    discardDraft: 'Descartar Rascunho',
+    activating: 'Ativando...',
+    activated: 'Ativo',
+    authoringPromptPlaceholder: 'Descreva o papel, capacidades e limites em linguagem natural...',
+    createWithPrompt: 'Elaborar Modo com Zavorth',
+    coreBuild: 'Build',
+    corePlan: 'Plan',
+    coreCompose: 'Compose',
+    coreMax: 'Max'
   }
 })

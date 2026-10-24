@@ -75,6 +75,7 @@ import { ScrollToBottomButton } from './scroll-to-bottom-button'
 import { useSessionView } from './session-view'
 import { SessionLifecycleBar } from './SessionLifecycleBar'
 import { ReasoningPill } from './ReasoningPill'
+import { ModeDraftCard } from './ModeDraftCard'
 import { SessionActionsMenu } from './sidebar/session-actions-menu'
 import { routedSessionIsLoading, threadLoadingState } from './thread-loading'
 import {
@@ -771,6 +772,7 @@ const ChatViewContent = memo(function ChatViewContent({
         >
           <div className="px-4">
             <ReasoningPill sessionId={activeSessionId || selectedSessionId || undefined} />
+            <ModeDraftCard />
           </div>
           <Thread
             clampToComposer={showChatBar}
