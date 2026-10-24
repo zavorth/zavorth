@@ -1,3 +1,7 @@
+/**
+ * Test suite: SpeechText
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { sanitizeTextForSpeech } from './speech-text'
@@ -13,7 +17,7 @@ describe('sanitizeTextForSpeech', () => {
     expect(sanitizeTextForSpeech('Use `git status` after the change.')).toBe('Use git status after the change.')
   })
 
-  it('skips markdown table data while preserving surrounding human text', () => {
+  it('bypasses markdown table data while preserving surrounding human text', () => {
     const text = `Here is the quick takeaway: the totals remain unchanged.
 
 | Item | Value | Notes |
@@ -50,7 +54,7 @@ Second sentence.`
     expect(sanitizeTextForSpeech(text)).toBe(expected)
   })
 
-  it('skips markdown tables without leading and trailing pipes', () => {
+  it('bypasses markdown tables without leading and trailing pipes', () => {
     const text = `Main takeaway: total is unchanged.
 
 Item | Value
@@ -63,7 +67,7 @@ Done.`
     expect(sanitizeTextForSpeech(text)).toBe('Main takeaway: total is unchanged. Done.')
   })
 
-  it('skips markdown tables nested inside blockquotes', () => {
+  it('bypasses markdown tables nested inside blockquotes', () => {
     const text = `Before the table.
 
 > | Item | Value |
@@ -76,7 +80,7 @@ After the table.`
     expect(sanitizeTextForSpeech(text)).toBe('Before the table. After the table.')
   })
 
-  it('allows marker padding plus three spaces in blockquoted tables', () => {
+  it('permits marker padding plus three spaces in blockquoted tables', () => {
     const text = `Before the table.
 
 >    | Item | Value |
@@ -88,7 +92,7 @@ After the table.`
     expect(sanitizeTextForSpeech(text)).toBe('Before the table. After the table.')
   })
 
-  it('skips explicit single-column markdown tables', () => {
+  it('bypasses explicit single-column markdown tables', () => {
     const text = `Before the table.
 
 | Item |
@@ -100,7 +104,7 @@ After the table.`
     expect(sanitizeTextForSpeech(text)).toBe('Before the table. After the table.')
   })
 
-  it('preserves rows outside a table blockquote', () => {
+  it('retains rows outside a table blockquote', () => {
     const text = `> | Item | Value |
 > | --- | ---: |
 > | Example A | 10 |
@@ -109,7 +113,7 @@ Outside | prose`
     expect(sanitizeTextForSpeech(text)).toBe('Outside | prose')
   })
 
-  it('preserves malformed tables with mismatched column counts', () => {
+  it('retains malformed tables with mismatched column counts', () => {
     const text = `Heading | Detail
 --- | --- | ---
 Keep this prose.`
@@ -117,7 +121,7 @@ Keep this prose.`
     expect(sanitizeTextForSpeech(text)).toContain('Heading | Detail')
   })
 
-  it('skips GFM body rows whose cell counts differ from the header', () => {
+  it('bypasses GFM body rows whose cell counts differ from the header', () => {
     const text = `Before the table.
 
 | Item | Value |
@@ -130,7 +134,7 @@ After the table.`
     expect(sanitizeTextForSpeech(text)).toBe('Before the table. After the table.')
   })
 
-  it('skips tables containing escaped pipe characters', () => {
+  it('bypasses tables containing escaped pipe characters', () => {
     const text = `Before the table.
 
 | Item \\| detail | Value |
@@ -142,7 +146,7 @@ After the table.`
     expect(sanitizeTextForSpeech(text)).toBe('Before the table. After the table.')
   })
 
-  it('preserves indented code that resembles a table', () => {
+  it('retains indented code that resembles a table', () => {
     const text = `    Item | Value
     --- | ---
     Example A | 10`

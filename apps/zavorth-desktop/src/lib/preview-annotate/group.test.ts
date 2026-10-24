@@ -1,3 +1,7 @@
+/**
+ * Test suite: Group
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { annotateSplitDepth, groupAnnotations } from './group'
@@ -19,8 +23,6 @@ describe('annotateSplitDepth', () => {
   })
 
   it('does not split siblings inside one component', () => {
-    // Differ only at the leaf, so the ancestor paths are identical: the depth
-    // runs to the end of the shared path and both land in the same group.
     const selectors = ['body>div.card>h1', 'body>div.card>p']
 
     expect(annotateSplitDepth(selectors)).toBe(2)
@@ -37,7 +39,7 @@ describe('annotateSplitDepth', () => {
     expect(depth).toBe(2)
   })
 
-  it('handles a single selector and an empty batch', () => {
+  it('processes a single selector and an empty batch', () => {
     expect(annotateSplitDepth(['body>div.only'])).toBe(1)
     expect(annotateSplitDepth([])).toBe(0)
   })
@@ -83,7 +85,7 @@ describe('groupAnnotations', () => {
     expect(loose?.items.map(entry => entry.number)).toEqual([2, 4])
   })
 
-  it('returns one group when every comment lands in the same region', () => {
+  it('resolves one group when every comment lands in the same region', () => {
     const groups = groupAnnotations([item(1, 'body>div.card>h1'), item(2, 'body>div.card>p')])
 
     expect(groups).toHaveLength(1)
@@ -109,8 +111,6 @@ describe('groupAnnotations', () => {
 })
 
 describe('groupAnnotations refinement', () => {
-  // A normal page: header / main / footer part company at the top, so a single
-  // split buries every section under `main`.
   const page = [
     ...['a.logo', 'ul.links>li', 'button.menu'].map((tail, index) => item(index + 1, `body>header.nav>${tail}`)),
     ...['h1', 'p.sub', 'a.cta', 'img.art'].map((tail, index) => item(index + 4, `body>main>section.hero>${tail}`)),

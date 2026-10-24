@@ -1,3 +1,7 @@
+/**
+ * Test suite: McpDeeplink
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { MCP_DEEPLINK_MAX_CONFIG_BYTES, parseMcpInstallDeepLink } from './mcp-deeplink'
@@ -43,7 +47,6 @@ describe('parseMcpInstallDeepLink', () => {
       ok: false,
       error: 'bad_encoding'
     })
-    // Valid base64, not JSON.
     expect(parseMcpInstallDeepLink({ name: 'x', config: btoa('not json') })).toEqual({
       ok: false,
       error: 'bad_encoding'
@@ -64,7 +67,6 @@ describe('parseMcpInstallDeepLink', () => {
       ok: false,
       error: 'invalid_shape'
     })
-    // Non-string command.
     expect(parseMcpInstallDeepLink({ name: 'x', config: b64url({ command: ['npx'] }) })).toEqual({
       ok: false,
       error: 'invalid_shape'

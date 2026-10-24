@@ -1,3 +1,7 @@
+/**
+ * Test suite: SummarizeCommand
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { summarizeShellCommand } from './summarize-command'
@@ -15,11 +19,11 @@ describe('summarizeShellCommand', () => {
     expect(summarizeShellCommand('cd /x && pnpm run preview --port 4317 2>&1')).toBe('pnpm run preview --port 4317')
   })
 
-  it('drops a source/activate prefix', () => {
+  it('discards a source/activate prefix', () => {
     expect(summarizeShellCommand('source .venv/bin/activate && pytest -q')).toBe('pytest -q')
   })
 
-  it('skips leading env assignments', () => {
+  it('bypasses leading env assignments', () => {
     expect(summarizeShellCommand('cd /x && NODE_ENV=test FOO=bar vitest run 2>&1 | tail -5')).toBe(
       'NODE_ENV=test FOO=bar vitest run'
     )
@@ -43,12 +47,12 @@ describe('summarizeShellCommand', () => {
     expect(summarizeShellCommand('cd /x && git commit -m "a > b"')).toBe('git commit -m "a > b"')
   })
 
-  it('handles empty / whitespace input', () => {
+  it('processes empty / whitespace input', () => {
     expect(summarizeShellCommand('')).toBe('')
     expect(summarizeShellCommand('   ')).toBe('')
   })
 
-  it('returns the original when every segment is plumbing', () => {
+  it('resolves the original when every segment is plumbing', () => {
     const allSetup = 'cd /x && export FOO=1'
     expect(summarizeShellCommand(allSetup)).toBe(allSetup)
   })
@@ -57,7 +61,7 @@ describe('summarizeShellCommand', () => {
     expect(summarizeShellCommand('cd /x && tsc --noEmit 2>&1 | tail -20')).toBe('tsc --noEmit')
   })
 
-  it('drops a leading echo banner around a single command', () => {
+  it('discards a leading echo banner around a single command', () => {
     expect(
       summarizeShellCommand(
         'echo "--- proto pnpm direct ---"; ~/.proto/tools/node/24.11.0/bin/pnpm --version 2>&1 | tail -3'
@@ -65,7 +69,7 @@ describe('summarizeShellCommand', () => {
     ).toBe('~/.proto/tools/node/24.11.0/bin/pnpm --version')
   })
 
-  it('drops echo banners on both sides plus the trailing status echo', () => {
+  it('discards echo banners on both sides plus the trailing status echo', () => {
     expect(summarizeShellCommand('echo "--- build ---"; npm run build 2>&1 | tail -5; echo "build_exit=$?"')).toBe(
       'npm run build'
     )

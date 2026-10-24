@@ -1,3 +1,7 @@
+/**
+ * Test suite: Storage
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { persistStringArray, storedStringArray } from './storage'

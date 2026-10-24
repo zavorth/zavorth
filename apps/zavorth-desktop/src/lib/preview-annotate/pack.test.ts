@@ -1,3 +1,7 @@
+/**
+ * Test suite: Pack
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it, vi } from 'vitest'
 
 import { flushAnnotateStack } from './flush'

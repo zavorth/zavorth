@@ -1,9 +1,13 @@
+/**
+ * Test suite: DesktopToolsets
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { isDesktopToolsetVisible } from './desktop-toolsets'
 
 describe('isDesktopToolsetVisible', () => {
-  it('hides platform-coupled and internal toolsets', () => {
+  it('suppresses platform-coupled and internal toolsets', () => {
     for (const name of ['discord', 'discord_admin', 'yuanbao', 'context_engine', 'moa']) {
       expect(isDesktopToolsetVisible(name)).toBe(false)
     }

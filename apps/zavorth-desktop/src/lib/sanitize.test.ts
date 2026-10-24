@@ -1,3 +1,7 @@
+/**
+ * Test suite: Sanitize
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { gitRef, slug } from './sanitize'
@@ -8,7 +12,7 @@ describe('gitRef', () => {
     expect(gitRef('feat/cool thing')).toBe('feat/cool-thing')
   })
 
-  it('drops chars git refs forbid and collapses separators', () => {
+  it('discards chars git refs forbid and collapses separators', () => {
     expect(gitRef('wip~^:?*[]')).toBe('wip')
     expect(gitRef('a   b///c..d')).toBe('a-b/c.d')
   })

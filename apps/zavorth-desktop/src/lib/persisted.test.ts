@@ -1,9 +1,11 @@
+/**
+ * Test suite: Persisted
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { Codecs, persistentAtom } from './persisted'
 
-// Unique key per test run — persistentAtom instances are singletons per call,
-// so tests mint fresh keys instead of sharing one.
 let counter = 0
 const freshKey = () => `test.persisted.${++counter}`
 
@@ -22,10 +24,6 @@ describe('persistentAtom', () => {
   })
 
   it('does NOT write at creation — an empty read must never clobber storage', () => {
-    // A cold boot can evaluate the bundle against a storage snapshot that has
-    // not caught up yet (early hidden/boot load). If creation echoed the
-    // fallback back out, that load would overwrite the real record other
-    // loads are about to read. Creation must be read-only.
     const key = freshKey()
     persistentAtom<Record<string, number>>(key, {})
 
@@ -39,8 +37,6 @@ describe('persistentAtom', () => {
     const $value = persistentAtom<Record<string, number>>(key, { fallback: 1 })
 
     expect($value.get()).toEqual({ fallback: 1 })
-    // The corrupt value survives until a real write replaces it — creation
-    // never writes.
     expect(window.localStorage.getItem(key)).toBe('not json')
   })
 

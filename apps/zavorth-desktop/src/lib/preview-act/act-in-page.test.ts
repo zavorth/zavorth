@@ -1,11 +1,11 @@
+/**
+ * Test suite: ActInPage
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { actEngineSource, actInPage, type PreviewActHolder } from './act-in-page'
 
-/** jsdom lays nothing out, so every rect is 0×0 and the engine's visibility
- *  check would reject the whole page. Give elements a plausible box, honouring
- *  an explicit width/height so a test can lay out a 1px one, and let
- *  `display: none` (which jsdom DOES compute) carry the hiding. */
 function layOutTheDocument() {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const style = getComputedStyle(this)
@@ -23,14 +23,10 @@ function page(html: string): PreviewActHolder {
   return {}
 }
 
-/** Take the inventory the agent would take before acting. */
 function inventory(holder: PreviewActHolder) {
   return actInPage(document, holder, { kind: 'elements' })
 }
 
-/** Take the inventory and hand back the handle for the first thing on the page.
- *  Tests address elements the way the agent does — by asking what they are
- *  called — rather than predicting what the engine will name them. */
 function firstRef(holder: PreviewActHolder) {
   return inventory(holder).elements![0].ref
 }
@@ -39,24 +35,10 @@ beforeEach(() => {
   vi.restoreAllMocks()
   layOutTheDocument()
   Element.prototype.scrollIntoView = vi.fn()
-  // jsdom has no hit-testing at all, so the engine skips the occlusion check
-  // here by default. Tests that stand one in must not leak it into the next.
   delete (document as unknown as { elementFromPoint?: unknown }).elementFromPoint
 })
 
 describe('self-containment', () => {
-  // The pane injects `actEngineSource()` into the guest page, where module
-  // scope does not exist. A single free identifier — a module-level constant,
-  // an imported helper, or a kit factory the assembler forgot to ship — is a
-  // ReferenceError on every call, and Electron reports it only as "Script
-  // failed to execute". Evaluating the bundle the way the guest does is the
-  // only way to catch that here: a plain import of these functions resolves
-  // the very names the guest would be missing.
-  //
-  // It is also the guard on the build. The renderer minifies, so an imported
-  // binding named inside the stringified core would be renamed to something
-  // the bundle never declares — green in dev and in this suite if the source
-  // were assembled any other way, broken only once packaged.
   it('runs after being stringified and eval’d with no module scope', () => {
     const page = document.createElement('div')
     page.innerHTML = '<button id="save">Save</button>'
@@ -78,8 +60,6 @@ describe('self-containment', () => {
 })
 
 describe('elements', () => {
-  // The handle says what the thing is and which one it is, so a delta line the
-  // agent reads ten turns later needs no lookup to make sense of.
   it('names the interactive nodes after their role and label', () => {
     const holder = page(`
       <button id="save">Save</button>
@@ -108,10 +88,6 @@ describe('elements', () => {
     expect(inventory(holder).elements?.map(e => e.ref)).toEqual(['btn-edit', 'btn-edit-1', 'btn-edit-2'])
   })
 
-  // Handing a retired name to a different element would silently redirect a
-  // handle the agent is still holding. The two ids here also disagree, which is
-  // the page saying outright that these are different buttons — so this must
-  // not re-bind despite the identical label.
   it('never reissues the name of an element that went away', () => {
     const holder = page(`
       <div id="host"><button id="a">Edit</button></div>
@@ -142,7 +118,7 @@ describe('elements', () => {
     expect(email.disabled).toBeUndefined()
   })
 
-  it('skips hidden controls and unlabelled ones', () => {
+  it('bypasses hidden controls and unlabelled ones', () => {
     const holder = page(`
       <button id="real">Real</button>
       <button id="gone" style="display: none">Gone</button>
@@ -152,12 +128,7 @@ describe('elements', () => {
     expect(inventory(holder).elements?.map(e => e.label)).toEqual(['Real'])
   })
 
-  // The screen-reader-only recipe is a 1px box parked at the document origin,
-  // and it passed a `width >= 1` check. Skip links and CSS-only menu toggles are
-  // built this way and come FIRST in the document, so they landed on @e1 — the
-  // agent would aim at one and the pointer would fly to the top-left corner and
-  // click nothing.
-  it('skips the visually-hidden controls that sit at the document origin', () => {
+  it('bypasses the visually-hidden controls that sit at the document origin', () => {
     const holder = page(`
       <a href="#content" style="width: 1px; height: 1px; clip: rect(0, 0, 0, 0)">Jump to content</a>
       <input aria-label="Toggle sidebar" style="width: 1px; height: 1px" type="checkbox" />
@@ -168,7 +139,7 @@ describe('elements', () => {
     expect(inventory(holder).elements?.map(e => e.label)).toEqual(['Search'])
   })
 
-  it('skips a control parked off the left edge, which no scroll brings back', () => {
+  it('bypasses a control parked off the left edge, which no scroll brings back', () => {
     const holder = page(`
       <button style="position: absolute; left: -9999px">Hidden</button>
       <button id="real">Search</button>
@@ -177,10 +148,7 @@ describe('elements', () => {
     expect(inventory(holder).elements?.map(e => e.label)).toEqual(['Search'])
   })
 
-  // Wikipedia and friends are full of these: decorative chrome and collapsed
-  // menus that are perfectly solid boxes as far as layout is concerned, but
-  // that the page has already declared are not for anyone to interact with.
-  it('skips controls the page marked aria-hidden or inert', () => {
+  it('bypasses controls the page marked aria-hidden or inert', () => {
     const holder = page(`
       <div aria-hidden="true"><button>Decoration</button></div>
       <div inert><button>Collapsed menu</button></div>
@@ -190,7 +158,7 @@ describe('elements', () => {
     expect(inventory(holder).elements?.map(e => e.label)).toEqual(['Search'])
   })
 
-  it('skips a control buried under another layer, which would take the click instead', () => {
+  it('bypasses a control buried under another layer, which would take the click instead', () => {
     const holder = page(`
       <button style="left: 100px">Accept cookies</button>
       <button id="real" style="left: 300px">Search</button>
@@ -199,8 +167,6 @@ describe('elements', () => {
     const wall = document.createElement('div')
     document.body.append(wall)
 
-    // Stand in for the hit-testing jsdom does not do: every element reports
-    // itself except the buried one, which reports the sheet lying over it.
     document.elementFromPoint = (x: number) => (x === 120 ? wall : document.getElementById('real'))
 
     expect(inventory(holder).elements?.map(e => e.label)).toEqual(['Search'])
@@ -214,9 +180,6 @@ describe('elements', () => {
     expect(inventory(holder).elements?.map(e => e.label)).toEqual(['Home'])
   })
 
-  // The overlay draws far more than the agent is told about, so the two lists
-  // are collected separately: the field is every visible control, the inventory
-  // is the describable subset that refs point into.
   it('parks the whole interactive field for the overlay, not just the inventory', () => {
     const holder = page(`
       <button id="named">Search</button>
@@ -229,9 +192,6 @@ describe('elements', () => {
     expect(holder.field).toEqual([document.getElementById('named'), document.getElementById('mystery')])
   })
 
-  // The positional `:nth-child` chain this used to fall back to was 74% of a
-  // real page's inventory and nothing read it. An identity selector is short
-  // and stable, so it stays; everything else addresses by ref.
   it('carries an identity selector only, and omits it when there is none', () => {
     const holder = page(`
       <div><button data-testid="submit">Send</button></div>
@@ -255,9 +215,6 @@ describe('elements', () => {
   })
 })
 
-// Re-sending the whole inventory after every click is what made a ten-step
-// session cost several times what it needed to: the page barely moves between
-// steps and the agent was charged for a fresh copy of it each time.
 describe('delta', () => {
   it('gives the full inventory the first time it looks at a page', () => {
     const holder = page('<button>Save</button>')
@@ -313,9 +270,6 @@ describe('delta', () => {
     expect(actInPage(document, holder, { kind: 'click', ref }).success).toBe(true)
   })
 
-  // `changed` fires on nearly every step of a long task, so it is the one part
-  // of the payload whose cost compounds. It carries the moved field and the
-  // handle, and nothing the agent already knows.
   it('reports only the field that moved, not the whole element', () => {
     const holder = page(`
       <input id="q" aria-label="Search" />
@@ -344,7 +298,7 @@ describe('delta', () => {
     expect(inventory(holder).delta?.changed).toEqual([{ disabled: false, ref: 'btn-continue' }])
   })
 
-  it('falls back to the whole inventory when most of the page is new', () => {
+  it('defaults to the whole inventory when most of the page is new', () => {
     const holder = page('<div id="host"><button id="save">Save</button></div>')
     inventory(holder)
 
@@ -356,8 +310,6 @@ describe('delta', () => {
     expect(next.elements?.map(e => e.ref)).toEqual(['lnk-a', 'lnk-b', 'lnk-c'])
   })
 
-  // An element that slid past the cap is still clickable, so calling it removed
-  // would be a lie the agent acts on.
   it('does not report an element as removed just because it fell past the cap', () => {
     const holder = page(Array.from({ length: 4 }, (_, i) => `<button>B${i}</button>`).join(''))
     inventory(holder)
@@ -368,9 +320,6 @@ describe('delta', () => {
     expect(actInPage(document, holder, { kind: 'click', ref: 'btn-b3' }).success).toBe(true)
   })
 
-  // The contract the whole delta exists for. Not a fixed byte count — that
-  // would break on any wording change — but the relationship between the two
-  // payloads, which is what has to hold.
   it('costs a fraction of the inventory on a page that mostly held still', () => {
     const holder = page(`
       <nav>${Array.from({ length: 8 }, (_, i) => `<a href="/n${i}">Section ${i}</a>`).join('')}</nav>
@@ -389,9 +338,6 @@ describe('delta', () => {
     const next = inventory(holder)
 
     expect(next.delta?.same).toBe(32)
-    // Measured at roughly 15x on this fixture; the bar is set well below that
-    // so a wording change does not fail the build, but a regression to
-    // re-sending the page would.
     expect(JSON.stringify(next.delta).length * 5).toBeLessThan(baseline.length)
   })
 
@@ -407,13 +353,7 @@ describe('delta', () => {
   })
 })
 
-// The headline case. A framework re-render destroys the node and builds a new
-// one; the agent's handle has to survive that, and it has to hear about it in
-// one word rather than as a removal it must react to plus an addition it must
-// re-read.
 describe('rebind', () => {
-  /** A page with a stable nav around the part that re-renders, so the re-bind
-   *  has to pick its candidate rather than being handed the only one going. */
   function app(inner: string) {
     return page(`
       <nav><a href="/">Home</a><a href="/docs">Docs</a><a href="/pricing">Pricing</a></nav>
@@ -463,7 +403,6 @@ describe('rebind', () => {
     expect(next.delta?.added?.map(e => e.ref)).toEqual(['lnk-continue'])
   })
 
-  // Two unrelated buttons trading places must not trade handles with them.
   it('mints a new handle rather than guess between unrelated candidates', () => {
     const holder = app('<button>Delete account</button>')
     inventory(holder)
@@ -477,8 +416,6 @@ describe('rebind', () => {
     expect(next.delta?.added?.map(e => e.ref)).toEqual(['btn-upload-photo'])
   })
 
-  // Both carry an id and the ids disagree, which is the page saying outright
-  // that these are two different controls however alike they read.
   it('will not move a handle between elements the page marks as distinct', () => {
     const holder = app('<button id="save-draft">Save</button>')
     inventory(holder)
@@ -579,7 +516,7 @@ describe('stale refs', () => {
     expect(actInPage(document, page('<button>Save</button>'), { kind: 'click' }).error).toContain('selector')
   })
 
-  it('reports a selector that matches nothing', () => {
+  it('reports a selector that conforms to nothing', () => {
     expect(actInPage(document, page(''), { kind: 'click', selector: '#nope' }).error).toContain('No element')
   })
 })
@@ -605,9 +542,6 @@ describe('type', () => {
     const holder = page('<input id="who" placeholder="Your name" />')
     const ref = firstRef(holder)
 
-    // React defines its own `value` accessor on the node to track what it last
-    // wrote, and ignores an input event that agrees with it. Writing through
-    // that shadow is exactly how typed text snaps back on the next render.
     const input = document.getElementById('who') as HTMLInputElement
     const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
     const shadowWrites: string[] = []
@@ -686,12 +620,10 @@ describe('scroll', () => {
     expect(scrollBy).toHaveBeenCalledWith({ behavior: 'smooth', top: Math.round(window.innerHeight * 0.9) })
   })
 
-  it('drops the animation for a reader who asked for reduced motion', () => {
+  it('discards the animation for a reader who asked for reduced motion', () => {
     const holder = page('<p>long page</p>')
     const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
 
-    // Passing 'smooth' explicitly overrides the OS preference, so the engine has
-    // to opt back out itself rather than leaving it to the browser.
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
 
     actInPage(document, holder, { kind: 'scroll' })

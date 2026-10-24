@@ -1,9 +1,13 @@
+/**
+ * Test suite: PathCompare
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { cleanPath, comparisonPath, isUnderPath } from './path-compare'
 
 describe('cleanPath', () => {
-  it('unifies separators and drops trailing slashes', () => {
+  it('unifies separators and discards trailing slashes', () => {
     expect(cleanPath('C:\\Repos\\App\\')).toBe('C:/Repos/App')
     expect(cleanPath('  /home/user/repo//  ')).toBe('/home/user/repo')
   })
@@ -22,7 +26,7 @@ describe('comparisonPath', () => {
 })
 
 describe('isUnderPath', () => {
-  it('matches a nested path across separator and case differences', () => {
+  it('conforms to a nested path across separator and case differences', () => {
     expect(isUnderPath('C:\\Repos\\App', 'c:/repos/app/src')).toBe(true)
     expect(isUnderPath('C:/Repos/App/', 'C:\\Repos\\App')).toBe(true)
   })

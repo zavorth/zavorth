@@ -1,9 +1,13 @@
+/**
+ * Test suite: MarkdownCode
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { isLikelyProseCodeBlock, isLikelyProseFence, isLikelyStructuredText } from './markdown-code'
 
 describe('isLikelyProseCodeBlock', () => {
-  it('detects prose that Streamdown mislabels as an unknown language', () => {
+  it('identifies prose that Streamdown mislabels as an unknown language', () => {
     expect(
       isLikelyProseCodeBlock(
         'heads',
@@ -67,7 +71,7 @@ describe('isLikelyStructuredText', () => {
     ).toBe(false)
   })
 
-  it('ignores single-line blocks', () => {
+  it('disregards single-line blocks', () => {
     expect(isLikelyStructuredText('Port 22')).toBe(false)
   })
 })

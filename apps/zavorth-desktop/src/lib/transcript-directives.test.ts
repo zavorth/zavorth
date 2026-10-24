@@ -1,3 +1,7 @@
+/**
+ * Test suite: TranscriptDirectives
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { parseTranscriptDirective } from './transcript-directives'
@@ -22,7 +26,7 @@ describe('parseTranscriptDirective', () => {
     })
   })
 
-  it('lowercases attribute keys but preserves values', () => {
+  it('lowercases attribute keys but retains values', () => {
     expect(parseTranscriptDirective('::vis{File="A.html"}')?.attrs).toEqual({ file: 'A.html' })
   })
 

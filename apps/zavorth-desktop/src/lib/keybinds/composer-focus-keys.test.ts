@@ -1,3 +1,7 @@
+/**
+ * Test suite: ComposerFocusKeys
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { $workspaceIsPage } from '@/app/routes'
@@ -23,12 +27,12 @@ function keydown(init: KeyboardEventInit & { target?: EventTarget }): KeyboardEv
 }
 
 describe('isActivateOnEnterTarget', () => {
-  it('ignores body / null', () => {
+  it('disregards body / null', () => {
     expect(isActivateOnEnterTarget(document.body)).toBe(false)
     expect(isActivateOnEnterTarget(null)).toBe(false)
   })
 
-  it('detects buttons and walks to a wrapping activator', () => {
+  it('identifies buttons and walks to a wrapping activator', () => {
     const button = document.createElement('button')
     const wrap = document.createElement('div')
     wrap.setAttribute('role', 'button')
@@ -82,7 +86,7 @@ describe('composerFocusBlockedBySurface', () => {
     expect(composerFocusBlockedBySurface()).toBe(true)
   })
 
-  it('ignores a clarify card — it yields only its own keys, per-key', () => {
+  it('disregards a clarify card — it yields only its own keys, per-key', () => {
     const card = document.createElement('div')
     card.setAttribute('data-clarify-choices', '2')
     document.body.append(card)
@@ -108,7 +112,7 @@ describe('composerFocusBlockedBySurface', () => {
 })
 
 describe('typeToFocusChar', () => {
-  it('returns printables (case/symbols via event.key)', () => {
+  it('resolves printables (case/symbols via event.key)', () => {
     expect(typeToFocusChar(keydown({ key: 'a', code: 'KeyA' }))).toBe('a')
     expect(typeToFocusChar(keydown({ key: 'A', code: 'KeyA', shiftKey: true }))).toBe('A')
     expect(typeToFocusChar(keydown({ key: '?', code: 'Slash', shiftKey: true }))).toBe('?')
@@ -123,13 +127,11 @@ describe('typeToFocusChar', () => {
 })
 
 describe('composerFocusKeysAllowed', () => {
-  // The clarify resolver reads the zone ladder, so these have to start neutral.
   const resetZones = () => {
     $activeTreeGroup.set(null)
     $hoveredTreeGroup.set(null)
   }
 
-  /** A live clarify card inside its own split zone, both on screen. */
   function cardInZone(zone: string): HTMLElement {
     const group = document.createElement('div')
     group.setAttribute('data-tree-group', zone)
@@ -157,7 +159,7 @@ describe('composerFocusKeysAllowed', () => {
     vi.restoreAllMocks()
   })
 
-  it('passes rebound chords; allows soft keys on the transcript', () => {
+  it('passes rebound chords; permits soft keys on the transcript', () => {
     expect(composerFocusKeysAllowed(keydown({ key: 'i', code: 'KeyI', metaKey: true }), 'mod+i')).toBe(true)
     expect(composerFocusKeysAllowed(keydown({ key: '/', code: 'Slash', target: document.body }), '/')).toBe(true)
     expect(composerFocusKeysAllowed(keydown({ key: 'Enter', code: 'Enter', target: document.body }), 'enter')).toBe(
@@ -166,7 +168,7 @@ describe('composerFocusKeysAllowed', () => {
     expect(composerFocusKeysAllowed(keydown({ key: 'h', code: 'KeyH', target: document.body }), 'type')).toBe(true)
   })
 
-  it('refuses editables; refuses Enter on buttons but allows / and typing', () => {
+  it('refuses editables; refuses Enter on buttons but permits / and typing', () => {
     const input = document.createElement('input')
     const button = document.createElement('button')
     document.body.append(input, button)
@@ -187,14 +189,12 @@ describe('composerFocusKeysAllowed', () => {
 
   it('yields only the keys a live clarify card actually binds', () => {
     const card = document.createElement('div')
-    // Two choices → rows A/B plus the "Other" row C; 1/2/3 are the digit twins.
     card.setAttribute('data-clarify-choices', '2')
     document.body.append(card)
 
     const allowed = (key: string, combo: string) =>
       composerFocusKeysAllowed(keydown({ key, target: document.body }), combo)
 
-    // The card's own shortcuts win over type-to-focus.
     expect(allowed('a', 'type')).toBe(false)
     expect(allowed('B', 'type')).toBe(false)
     expect(allowed('c', 'type')).toBe(false)
@@ -202,8 +202,6 @@ describe('composerFocusKeysAllowed', () => {
     expect(allowed('3', 'type')).toBe(false)
     expect(allowed('Enter', 'enter')).toBe(false)
 
-    // Everything past the last row is not the card's — typing a real message
-    // instead of picking an option must still reach the composer.
     expect(allowed('d', 'type')).toBe(true)
     expect(allowed('z', 'type')).toBe(true)
     expect(allowed('4', 'type')).toBe(true)
@@ -223,12 +221,10 @@ describe('composerFocusKeysAllowed', () => {
     expect(composerFocusKeysAllowed(keydown({ key: 'Enter', target: document.body }), 'enter')).toBe(true)
   })
 
-  it('picks the focused zone when a split shows two visible cards', () => {
+  it('picks the focused zone when a split displays two visible cards', () => {
     const cardA = cardInZone('zone-a')
     const cardB = cardInZone('zone-b')
 
-    // Document order would pin this to zone-a forever, so zone-b's card could
-    // never take its own shortcut. Both directions are asserted for that reason.
     $activeTreeGroup.set('zone-b')
     expect(visibleClarifyCard()).toBe(cardB)
 
@@ -243,8 +239,6 @@ describe('composerFocusKeysAllowed', () => {
     $activeTreeGroup.set('zone-a')
     expect(visibleClarifyCard()).toBe(cardA)
 
-    // Hover-first, like every tab verb: pointing at the other pane arms its card
-    // without clicking into it.
     $hoveredTreeGroup.set('zone-b')
     expect(visibleClarifyCard()).toBe(cardB)
   })
@@ -253,14 +247,10 @@ describe('composerFocusKeysAllowed', () => {
     const cardA = cardInZone('zone-a')
     const cardB = cardInZone('zone-b')
 
-    // Pointer parked on a zone with no pending question — fall through to the
-    // focused zone rather than returning null.
     $hoveredTreeGroup.set('zone-empty')
     $activeTreeGroup.set('zone-b')
     expect(visibleClarifyCard()).toBe(cardB)
 
-    // Neither rung resolves ⇒ document order, deliberately. Returning null here
-    // would leave Enter doing nothing at all.
     resetZones()
     expect(visibleClarifyCard()).toBe(cardA)
     expect(composerFocusKeysAllowed(keydown({ key: 'Enter', target: document.body }), 'enter')).toBe(false)

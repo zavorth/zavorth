@@ -1,3 +1,7 @@
+/**
+ * Test suite: McpImport
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { parseMcpImport } from './mcp-import'
@@ -158,7 +162,7 @@ describe('parseMcpImport', () => {
       ])
     })
 
-    it('handles single-label hosts', () => {
+    it('processes single-label hosts', () => {
       expect(parseMcpImport('http://localhost:8080/mcp')).toEqual([
         { config: { url: 'http://localhost:8080/mcp' }, name: 'localhost' }
       ])
@@ -189,7 +193,7 @@ describe('parseMcpImport', () => {
   })
 
   describe('garbage input', () => {
-    it('returns null for prose, empty text, and unknown commands', () => {
+    it('resolves null for prose, empty text, and unknown commands', () => {
       expect(parseMcpImport('')).toBeNull()
       expect(parseMcpImport('   \n  ')).toBeNull()
       expect(parseMcpImport('hello world this is not a config')).toBeNull()

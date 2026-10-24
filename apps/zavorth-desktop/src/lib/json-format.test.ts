@@ -1,3 +1,7 @@
+/**
+ * Test suite: JsonFormat
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { tryFormatJson } from './json-format'

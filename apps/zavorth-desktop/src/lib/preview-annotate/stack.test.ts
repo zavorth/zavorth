@@ -1,3 +1,7 @@
+/**
+ * Test suite: Stack
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -59,7 +63,7 @@ describe('annotate pin stack', () => {
     expect(stack.pins.map(pin => pin.number)).toEqual([1, 3, 4])
   })
 
-  it('updates a note without sending anything', () => {
+  it('synchronizes a note without sending anything', () => {
     let stack = emptyAnnotateStack()
     stack = addAnnotatePin(stack, draft(''))
     stack = updateAnnotatePinNote(stack, stack.pins[0]!.id, 'make the label wrap')
@@ -75,7 +79,7 @@ describe('annotate pin stack', () => {
     expect(stack.pins[0]?.number).toBe(1)
   })
 
-  it('clearing sent pins preserves numbering for the next comment batch', () => {
+  it('clearing sent pins retains numbering for the next comment batch', () => {
     let stack = emptyAnnotateStack()
     stack = addAnnotatePin(stack, draft('one'))
     stack = addAnnotatePin(stack, draft('two'))

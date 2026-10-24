@@ -1,3 +1,7 @@
+/**
+ * Test suite: D1Consumers
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { fromThreadMessageLike, getAutoStatus } from '@assistant-ui/core/internal'
 import { describe, expect, it } from 'vitest'
 

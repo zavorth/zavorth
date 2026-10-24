@@ -1,3 +1,7 @@
+/**
+ * Test suite: IncrementalExternalStoreRuntime
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { fromThreadMessageLike, getAutoStatus, MessageRepository } from '@assistant-ui/core/internal'
 import type { ExportedMessageRepository, ThreadMessage } from '@assistant-ui/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -10,7 +14,6 @@ function message(id: string, text: string): ThreadMessage {
   return fromThreadMessageLike({ role: 'assistant', content: [{ type: 'text', text }] }, id, STATUS)
 }
 
-/** A real MessageRepository behind the same shape syncRepositoryIncrementally drives. */
 function runtimeWith(items: { message: ThreadMessage; parentId: string | null }[]) {
   const repository = new MessageRepository()
 
@@ -46,7 +49,6 @@ describe('syncRepositoryIncrementally', () => {
     const addOrUpdate = vi.spyOn(repository, 'addOrUpdateMessage')
     const resetHead = vi.spyOn(repository, 'resetHead')
 
-    // One streamed delta: the tail grows, every settled message keeps identity.
     const nextTail = message('m-199', 'body 199 + delta')
     const nextItems = [...items.slice(0, -1), { message: nextTail, parentId: 'm-198' }]
 
@@ -54,7 +56,6 @@ describe('syncRepositoryIncrementally', () => {
 
     expect(addOrUpdate).toHaveBeenCalledTimes(1)
     expect(addOrUpdate).toHaveBeenCalledWith('m-198', nextTail)
-    // The head did not move, so the descendant-pruning reset is skipped.
     expect(resetHead).not.toHaveBeenCalled()
     expect(result).toHaveLength(200)
     expect(result.at(-1)).toBe(nextTail)
@@ -116,7 +117,6 @@ describe('syncRepositoryIncrementally', () => {
       { message: b, parentId: 'a' }
     ])
 
-    // Same ids and same message objects, but `b` moves onto a sibling branch.
     const result = syncRepositoryIncrementally(runtime, {
       headId: 'b',
       messages: [

@@ -1,3 +1,7 @@
+/**
+ * Test suite: Naming
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { identityKit } from './identity'
@@ -12,7 +16,6 @@ function el(html: string): Element {
   return document.body.firstElementChild!
 }
 
-/** A remembered element, with only the fields a given test cares about set. */
 function bound(over: Partial<PreviewActBinding>): PreviewActBinding {
   return {
     el: document.body,
@@ -55,8 +58,6 @@ describe('slug', () => {
 })
 
 describe('stemOf', () => {
-  // The stem is the part of a handle that survives translation: whatever the
-  // button says, `btn-` tells the agent it is a button.
   it('gives each interactive role its own prefix', () => {
     const { stemOf } = naming()
 
@@ -67,7 +68,7 @@ describe('stemOf', () => {
     expect(stemOf('select')).toBe('sel')
   })
 
-  it('treats every other kind of text field as one thing', () => {
+  it('interprets every other kind of text field as one thing', () => {
     const { stemOf } = naming()
 
     expect(stemOf('input:email')).toBe('inp')
@@ -103,8 +104,6 @@ describe('labelOf', () => {
 })
 
 describe('selectorFor', () => {
-  // Identity only. A positional chain was 74% of the inventory and wrong the
-  // moment a sibling appeared.
   it('names the element only when the page gave it a durable name', () => {
     const { selectorFor } = naming()
 
@@ -121,8 +120,6 @@ describe('valueOf', () => {
     expect(naming().valueOf(input)).toBe('shoes')
   })
 
-  // The DOM hands back "on" for an unset checkbox value, so reading the value
-  // first made both states identical to the agent.
   it('reports a checkbox as its state rather than the value the DOM invents', () => {
     const box = el('<input type="checkbox" />') as HTMLInputElement
 
@@ -148,8 +145,6 @@ describe('valueOf', () => {
 })
 
 describe('anchorOf', () => {
-  // Coarse on purpose: a wrapper div appearing in the chain must not change
-  // this string, because that churn is exactly what a re-bind sees through.
   it('places an element by the landmark it sits in', () => {
     document.body.innerHTML = '<nav><div><div><button>Home</button></div></div></nav>'
 
@@ -188,7 +183,6 @@ describe('affinity', () => {
     expect(affinity(bound({ stable: 'save' }), bound({ stable: 'save' }))).toBe(1)
   })
 
-  // The page is telling us outright that these are different things.
   it('refuses outright when two stable attributes disagree', () => {
     expect(affinity(bound({ stable: 'save' }), bound({ stable: 'cancel' }))).toBe(0)
   })
@@ -232,8 +226,6 @@ describe('coin', () => {
     expect(coin('button', 'Edit')).toBe('btn-edit-2')
   })
 
-  // Never rewound, so a retired handle's name is not later handed to a
-  // different element on the same page.
   it('does not reissue a name after the element holding it goes away', () => {
     const coin = mint()
 

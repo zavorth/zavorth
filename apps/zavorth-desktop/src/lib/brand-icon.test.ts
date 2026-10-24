@@ -1,3 +1,7 @@
+/**
+ * Test suite: BrandIcon
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { resolveBrandIcon } from './brand-icon'
@@ -8,7 +12,7 @@ describe('resolveBrandIcon', () => {
     expect(resolveBrandIcon('gitlab.com')).toBeTruthy()
   })
 
-  it('ignores case and a leading www.', () => {
+  it('disregards case and a leading www.', () => {
     const github = resolveBrandIcon('github.com')
 
     expect(resolveBrandIcon('WWW.GitHub.com')).toBe(github)
@@ -29,14 +33,13 @@ describe('resolveBrandIcon', () => {
     expect(docs).not.toBe(google)
   })
 
-  it('returns null for unknown hosts and bare labels', () => {
+  it('resolves null for unknown hosts and bare labels', () => {
     expect(resolveBrandIcon('example.com')).toBeNull()
     expect(resolveBrandIcon('localhost')).toBeNull()
     expect(resolveBrandIcon('')).toBeNull()
   })
 
-  it('never matches on a bare public suffix', () => {
-    // `github.io` is a real entry; a lone `io` must not inherit it.
+  it('never conforms to on a bare public suffix', () => {
     expect(resolveBrandIcon('io')).toBeNull()
     expect(resolveBrandIcon('com')).toBeNull()
   })

@@ -1,3 +1,7 @@
+/**
+ * Test suite: MarkdownWhitespace
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { assistantTextPart, renderMediaTags } from './chat-messages/parts'
@@ -15,20 +19,19 @@ const samples = [
 ]
 
 describe('Markdown whitespace semantics', () => {
-  it('preserves significant whitespace through display preprocessing', () => {
+  it('retains significant whitespace through display preprocessing', () => {
     for (const input of samples) {
       expect(preprocessMarkdown(input)).toBe(input)
       expect(preprocessMarkdown('\n\n' + input)).toBe('\n\n' + input)
     }
   })
 
-  it('preserves text outside removed media and preview spans', () => {
+  it('retains text outside removed media and preview spans', () => {
     const image = 'data:image/png;base64,' + 'A'.repeat(64)
 
     for (const input of samples) {
       expect(assistantTextPart(input)).toMatchObject({ type: 'text', text: input })
       expect(renderMediaTags(input)).toBe(input)
-      // Prefix attachments so the unfinished fence remains the document end.
       expect(stripPreviewTargets('[Preview: x](#preview:test)' + input)).toBe(input)
       expect(extractEmbeddedImages(image + '\n' + input).cleanedText).toBe('\n' + input)
       expect(stripGeneratedImageEchoes('![result](/tmp/image.png)\n' + input, ['/tmp/image.png'])).toBe('\n' + input)

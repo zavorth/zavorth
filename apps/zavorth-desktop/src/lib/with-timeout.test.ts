@@ -1,3 +1,7 @@
+/**
+ * Test suite: WithTimeout
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it, vi } from 'vitest'
 
 import { withTimeout } from './with-timeout'

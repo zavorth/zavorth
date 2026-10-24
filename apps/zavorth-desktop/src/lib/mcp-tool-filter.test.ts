@@ -1,13 +1,17 @@
+/**
+ * Test suite: McpToolFilter
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import { countEnabledTools, isToolEnabled, readToolsFilter, toggleToolInServer } from './mcp-tool-filter'
 
 describe('readToolsFilter', () => {
-  it('returns empty when no tools object', () => {
+  it('resolves empty when no tools object', () => {
     expect(readToolsFilter({ command: 'x' })).toEqual({ exclude: undefined, include: undefined })
   })
 
-  it('reads include/exclude and ignores non-string entries', () => {
+  it('reads include/exclude and disregards non-string entries', () => {
     expect(readToolsFilter({ tools: { exclude: ['c', 2], include: ['a', 'b', null] } })).toEqual({
       exclude: ['c'],
       include: ['a', 'b']
@@ -46,7 +50,7 @@ describe('toggleToolInServer', () => {
     expect(next.tools).toEqual({ exclude: ['a'] })
   })
 
-  it('re-enabling removes the tool and drops the empty exclude/tools', () => {
+  it('re-enabling removes the tool and discards the empty exclude/tools', () => {
     const next = toggleToolInServer({ command: 'x', tools: { exclude: ['a'] } }, 'a')
     expect(next.tools).toBeUndefined()
   })
@@ -67,7 +71,7 @@ describe('toggleToolInServer', () => {
     expect(next.tools).toEqual({ include: ['b', 'a'] })
   })
 
-  it('preserves sibling tools keys like resources/prompts', () => {
+  it('retains sibling tools keys like resources/prompts', () => {
     const next = toggleToolInServer({ tools: { resources: false } }, 'a')
     expect(next.tools).toEqual({ exclude: ['a'], resources: false })
   })

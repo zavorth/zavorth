@@ -1,3 +1,7 @@
+/**
+ * Test suite: Todos
+ * Sovereign Zavorth Desktop Verification Contract
+ */
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -48,7 +52,7 @@ describe('todoTree', () => {
     expect(tree.map(([t]) => t.id).sort()).toEqual(['a', 'b'])
   })
 
-  it('preserves parent through parseTodos', () => {
+  it('retains parent through parseTodos', () => {
     expect(parseTodos([{ content: 'x', id: 'c', parent: 'p', status: 'pending' }])).toEqual([
       { content: 'x', id: 'c', parent: 'p', status: 'pending' }
     ])
@@ -80,7 +84,7 @@ describe('parseTodos', () => {
     ])
   })
 
-  it('returns null for non-todo payloads', () => {
+  it('resolves null for non-todo payloads', () => {
     expect(parseTodos(undefined)).toBeNull()
     expect(parseTodos('not json')).toBeNull()
     expect(parseTodos({ message: 'no todos here' })).toBeNull()
@@ -109,7 +113,7 @@ describe('latestSessionTodos', () => {
     ...extra
   })
 
-  it('returns the last todo list across the transcript (result beats args)', () => {
+  it('resolves the last todo list across the transcript (result beats args)', () => {
     const messages = [
       { parts: [todoPart([{ content: 'Old', id: 'a', status: 'pending' }])] },
       { parts: [{ type: 'text', text: 'hi' }] },
@@ -139,7 +143,7 @@ describe('latestSessionTodos', () => {
     expect(latestSessionTodos(messages)).toEqual([{ content: 'Live', id: 'a', status: 'in_progress' }])
   })
 
-  it('returns null when no todo tool calls exist', () => {
+  it('resolves null when no todo tool calls exist', () => {
     expect(latestSessionTodos([{ parts: [{ type: 'text', text: 'hi' }] }])).toBeNull()
     expect(latestSessionTodos([])).toBeNull()
   })
@@ -152,7 +156,7 @@ describe('mergeTodoItems', () => {
     { content: 'Fix A', id: 'a', status: 'pending' as const }
   ]
 
-  it('updates status by id and keeps the rest of the list', () => {
+  it('synchronizes status by id and keeps the rest of the list', () => {
     expect(mergeTodoItems(list, [{ id: 'c', status: 'completed' }])).toEqual([
       { content: 'Fix C', id: 'c', status: 'completed' },
       { content: 'Fix D', id: 'd', status: 'pending' },
