@@ -76,6 +76,13 @@ export function WorkbenchView() {
     }
   }, [tabs])
 
+  useEffect(() => {
+    if (tabs.length === 0 && currentCwd) {
+      const defaultPath = `${currentCwd.replace(/\\/g, '/')}/package.json`
+      void handleOpenFile(defaultPath)
+    }
+  }, [currentCwd, handleOpenFile, tabs.length])
+
   const handleCloseTab = useCallback((tabId: string, event: MouseEvent) => {
     event.stopPropagation()
     setTabs(prev => {

@@ -4792,7 +4792,11 @@ export const en: Translations = {
     reviewChanges: 'Review Changes',
     editFile: 'Edit File',
     nextChange: 'Next Change',
-    previousChange: 'Previous Change'
+    previousChange: 'Previous Change',
+    terminalFailureIntercepted: 'Terminal failure intercepted',
+    fixErrorWithZavorth: 'Fix Error with Zavorth',
+    dismissFailure: 'Dismiss',
+    autoHealing: 'Auto-healing...'
   },
   capabilities: {
     title: 'Universal Capabilities & Introspection Hub',

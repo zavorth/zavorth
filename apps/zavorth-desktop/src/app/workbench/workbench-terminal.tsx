@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Terminal as TerminalIcon } from 'lucide-react'
 import { TerminalPaneChrome } from '@/app/right-sidebar/terminal/chrome'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
+import { TerminalFailureBanner } from './terminal/TerminalFailureBanner'
 
 interface WorkbenchTerminalProps {
   isOpen: boolean
@@ -24,7 +25,7 @@ export function WorkbenchTerminal({ isOpen, onToggle }: WorkbenchTerminalProps) 
 
         <Button
           aria-label={w.toggleTerminal}
-          className="size-5 p-0 text-zinc-400 hover:text-white"
+          className="size-5 p-0 text-zinc-400 hover:text-white cursor-pointer"
           onClick={onToggle}
           size="sm"
           variant="ghost"
@@ -32,6 +33,8 @@ export function WorkbenchTerminal({ isOpen, onToggle }: WorkbenchTerminalProps) 
           {isOpen ? <ChevronDown className="size-3.5" /> : <ChevronUp className="size-3.5" />}
         </Button>
       </div>
+
+      <TerminalFailureBanner />
 
       {isOpen && (
         <div className="relative h-48 min-h-0 w-full overflow-hidden bg-black/40">

@@ -4149,6 +4149,10 @@ export interface WorkbenchTranslations {
   editFile: string
   nextChange: string
   previousChange: string
+  terminalFailureIntercepted: string
+  fixErrorWithZavorth: string
+  dismissFailure: string
+  autoHealing: string
 }
 
 export interface BotsTranslations {
