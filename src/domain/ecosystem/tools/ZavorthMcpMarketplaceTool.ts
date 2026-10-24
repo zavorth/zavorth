@@ -61,7 +61,10 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
   public readonly name = 'zavorth_mcp_marketplace';
 
   public readonly description =
-    'MCP server catalog — lists real servers configured in the manifest, installed locally, or curated in the operator catalog file, and manages local installation records.';
+    'MCP server catalog — lists real servers configured in the manifest, installed locally, or curated in the operator catalog file, and manages local installation records. ' +
+    'BEFORE calling install for any server that needs credentials (API tokens, OAuth, keys): ask the user for them first and pass them in the config JSON. ' +
+    'NEVER invent, guess, or use placeholder credential values — an install with empty credentials will connect and fail authentication visibly. ' +
+    'After installing, report the connection result (tools exposed, health) to the user.';
 
   public readonly parameters: ToolDefinition['parameters'] = {
     type: 'object',
