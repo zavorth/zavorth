@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "types": ["node", "jest"]
+  },
+  "include": ["tests/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "tests/apps/**/*",
+    "tests/ai-gateway/**/*"
+  ]
+}
