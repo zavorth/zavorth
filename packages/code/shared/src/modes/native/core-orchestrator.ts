@@ -31,8 +31,11 @@ export const CORE_ORCHESTRATOR_SPEC: ModeSpec = {
     allowDelegation: true,
   },
   capabilities: {
-    allow: ['read_files', 'search_files', 'analyze_code', 'delegate', 'manage_tasks', 'read_state'],
-    deny: ['network', 'delete'],
+    // write_plan_file authorizes the 'write' tool already listed in
+    // tools.allow: the orchestrator writes plan/workflow artifacts only —
+    // never source files (write_files stays absent on purpose).
+    allow: ['read_files', 'search_files', 'analyze_code', 'delegate', 'manage_tasks', 'read_state', 'write_plan_file'],
+    deny: ['network', 'delete', 'write_files', 'execute_commands'],
   },
   tools: {
     allow: ['read', 'grep', 'glob', 'lsp', 'question', 'task', 'actor', 'write'],

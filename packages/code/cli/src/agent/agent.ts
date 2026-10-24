@@ -16,7 +16,7 @@ import PROMPT_SUMMARY from "./prompt/summary.txt"
 import PROMPT_COMPACTION from "./prompt/compaction.txt"
 import PROMPT_TITLE from "./prompt/title.txt"
 import { Permission } from "@/permission"
-import { CORE_PLAN_SPEC, deriveHardPermission } from "./modes"
+import { CORE_ORCHESTRATOR_SPEC, CORE_PLAN_SPEC, deriveHardPermission } from "./modes"
 import { mergeDeep, pipe, sortBy, values } from "remeda"
 import { Global } from "@/global"
 import path from "path"
@@ -213,6 +213,18 @@ export const layer = Layer.effect(
                 question: "allow",
               }),
               user,
+            ),
+            // The orchestrator invariants derive from the shared
+            // core/orchestrator spec (one source of truth): an orchestrator
+            // delegates execution — direct shell is denied non-relaxably —
+            // and writes only its plan/workflow artifacts (the write_plan_file
+            // carve-out). Compose skills that need execution dispatch build
+            // subagents.
+            hardPermission: Permission.fromConfig(
+              deriveHardPermission(CORE_ORCHESTRATOR_SPEC, [
+                path.join(".zavorth", "plans", "*.md"),
+                path.relative(Instance.worktree, path.join(Global.Path.data, path.join("plans", "*.md"))),
+              ]),
             ),
             mode: "primary",
             native: true,

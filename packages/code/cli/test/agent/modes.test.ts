@@ -34,12 +34,22 @@ describe("cli agent modes derive from the shared mode domain", () => {
     expect(deriveHardPermission(CORE_BUILD_SPEC)).toEqual({})
   })
 
-  test("compose is not derived yet (documented divergence), but the spec itself gates", () => {
-    // The shared core/orchestrator spec is workspace-tier: no direct shell,
-    // no direct writes. The CLI compose agent does not consume this yet —
-    // aligning it is a behavior decision (see agent/modes.ts).
-    const orchestratorDerived = deriveHardPermission(NATIVE_AGENT_SPECS.compose)
-    expect(orchestratorDerived.bash).toEqual({ "*": "deny" })
-    expect(orchestratorDerived.edit).toEqual({ "*": "deny" })
+  test("compose derives the orchestrator invariants from the shared spec", () => {
+    // The shared core/orchestrator spec: orchestrators delegate execution
+    // (bash denied non-relaxably) and write only plan/workflow artifacts
+    // (the write_plan_file carve-out).
+    const derived = deriveHardPermission(NATIVE_AGENT_SPECS.compose, ["/plans/*.md"])
+    expect(derived).toEqual({
+      bash: { "*": "deny" },
+      edit: { "*": "deny", "/plans/*.md": "allow" },
+    })
+  })
+
+  test("the orchestrator spec authorizes its own write tool via write_plan_file", () => {
+    // Self-consistency: tools.allow includes 'write', so the capability that
+    // authorizes it must exist — and it is the plan-file carve-out only.
+    expect(NATIVE_AGENT_SPECS.compose.capabilities.allow).toContain("write_plan_file")
+    expect(NATIVE_AGENT_SPECS.compose.capabilities.allow).not.toContain("write_files")
+    expect(NATIVE_AGENT_SPECS.compose.capabilities.deny).toContain("execute_commands")
   })
 })

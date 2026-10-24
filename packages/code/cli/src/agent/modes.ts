@@ -10,10 +10,10 @@ import { CORE_BUILD_SPEC, CORE_ORCHESTRATOR_SPEC, CORE_PLAN_SPEC, type ModeSpec 
  * grant becomes a non-relaxable deny; the plan-file carve-out derives from
  * the `write_plan_file` capability.
  *
- * Known divergence (deliberate, not silently changed): the CLI `compose`
- * agent currently runs with full access, while the shared `core/orchestrator`
- * spec is workspace-tier without direct execution. Compose is therefore NOT
- * derived yet — aligning it is a behavior decision, not a refactor.
+ * Compose derives from core/orchestrator: orchestrators delegate execution
+ * (direct shell is denied non-relaxably) and write only plan/workflow
+ * artifacts. Compose skills that need execution dispatch build subagents —
+ * the same contract the backend orchestrator enforces.
  */
 
 /** CLI permission channels the mode domain can gate, pattern → action. */
