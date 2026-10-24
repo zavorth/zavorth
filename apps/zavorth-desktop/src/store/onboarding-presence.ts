@@ -1,30 +1,27 @@
-/** Keeps ambient UI from covering onboarding without importing the
- *  intro-reveal and guided-chat dependency chains into leaf stores. */
-
 import { atom } from 'nanostores'
 
 export type OnboardingSurface = 'intro' | 'solo-chat'
 
-const EMPTY: ReadonlySet<OnboardingSurface> = new Set()
+const IMMUTABLE_EMPTY_SURFACE_SET: ReadonlySet<OnboardingSurface> = new Set()
 
-export const $onboardingSurfaces = atom<ReadonlySet<OnboardingSurface>>(EMPTY)
+export const $onboardingSurfaces = atom<ReadonlySet<OnboardingSurface>>(IMMUTABLE_EMPTY_SURFACE_SET)
 
-export function setOnboardingSurfaceActive(surface: OnboardingSurface, active: boolean): void {
-  const current = $onboardingSurfaces.get()
+export function setOnboardingSurfaceActive(targetSurface: OnboardingSurface, isNowActive: boolean): void {
+  const currentSet = $onboardingSurfaces.get()
 
-  if (current.has(surface) === active) {
+  if (currentSet.has(targetSurface) === isNowActive) {
     return
   }
 
-  const next = new Set(current)
+  const updatedSet = new Set(currentSet)
 
-  if (active) {
-    next.add(surface)
+  if (isNowActive) {
+    updatedSet.add(targetSurface)
   } else {
-    next.delete(surface)
+    updatedSet.delete(targetSurface)
   }
 
-  $onboardingSurfaces.set(next.size === 0 ? EMPTY : next)
+  $onboardingSurfaces.set(updatedSet.size === 0 ? IMMUTABLE_EMPTY_SURFACE_SET : updatedSet)
 }
 
 export function onboardingSurfaceActive(): boolean {
@@ -32,5 +29,5 @@ export function onboardingSurfaceActive(): boolean {
 }
 
 export function resetOnboardingPresenceForTests(): void {
-  $onboardingSurfaces.set(EMPTY)
+  $onboardingSurfaces.set(IMMUTABLE_EMPTY_SURFACE_SET)
 }

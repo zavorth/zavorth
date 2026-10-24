@@ -19,6 +19,6 @@ export const $voicePlayback = atom<VoicePlaybackState>({
   status: 'idle'
 })
 
-export function setVoicePlaybackState(next: VoicePlaybackState) {
-  $voicePlayback.set(next)
+export function setVoicePlaybackState(updatedState: VoicePlaybackState): void {
+  $voicePlayback.set(updatedState)
 }
