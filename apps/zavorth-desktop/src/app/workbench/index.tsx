@@ -7,7 +7,6 @@ import { $currentCwd } from '@/store/session'
 import type { WorkbenchTab } from './types'
 import { WorkbenchEditor } from './workbench-editor'
 import { WorkbenchExplorer } from './workbench-explorer'
-import { WorkbenchInspector } from './workbench-inspector'
 import { WorkbenchTabs } from './workbench-tabs'
 import { WorkbenchTerminal } from './workbench-terminal'
 
@@ -17,7 +16,6 @@ export function WorkbenchView() {
   const [activeTabId, setActiveTabId] = useState<string | null>(null)
   const [isTerminalOpen, setIsTerminalOpen] = useState(true)
   const [isExplorerOpen, setIsExplorerOpen] = useState(true)
-  const [isInspectorOpen, setIsInspectorOpen] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
 
   const activeTab = tabs.find(tab => tab.id === activeTabId) ?? null
@@ -213,15 +211,6 @@ export function WorkbenchView() {
           onToggle={() => setIsTerminalOpen(prev => !prev)}
         />
       </main>
-
-      {isInspectorOpen && (
-        <aside className="w-60 shrink-0 h-full min-h-0 border-l border-(--ui-border-subtle) bg-(--ui-bg-sidebar)">
-          <WorkbenchInspector
-            activeTab={activeTab}
-            currentCwd={currentCwd}
-          />
-        </aside>
-      )}
     </div>
   )
 }
