@@ -1,28 +1,34 @@
 import { useEffect, useState } from 'react'
 
-export const matchesQuery = (query: string) =>
-  typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(query).matches
+export const matchesQuery = (mediaQueryString: string): boolean => {
+  if (typeof window === 'undefined' || !window.matchMedia) {
+    return false
+  }
+  return window.matchMedia(mediaQueryString).matches
+}
 
-/** Read at call time, not render time: animations check this as they start, and
- *  the OS setting can flip mid-session. */
-export const prefersReducedMotion = () => matchesQuery('(prefers-reduced-motion: reduce)')
+export const prefersReducedMotion = (): boolean => {
+  return matchesQuery('(prefers-reduced-motion: reduce)')
+}
 
-export function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => matchesQuery(query))
+export function useMediaQuery(mediaQueryString: string): boolean {
+  const [isMatching, setIsMatching] = useState(() => matchesQuery(mediaQueryString))
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) {
       return
     }
 
-    const mql = window.matchMedia(query)
-    const onChange = () => setMatches(mql.matches)
+    const queryList = window.matchMedia(mediaQueryString)
+    const updateMatch = () => setIsMatching(queryList.matches)
 
-    setMatches(mql.matches)
-    mql.addEventListener('change', onChange)
+    setIsMatching(queryList.matches)
+    queryList.addEventListener('change', updateMatch)
 
-    return () => mql.removeEventListener('change', onChange)
-  }, [query])
+    return () => {
+      queryList.removeEventListener('change', updateMatch)
+    }
+  }, [mediaQueryString])
 
-  return matches
+  return isMatching
 }

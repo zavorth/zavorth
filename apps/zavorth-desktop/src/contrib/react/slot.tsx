@@ -2,25 +2,26 @@ import { ContribBoundary, ContribRender } from './boundary'
 import { useContributions } from './use-contributions'
 
 export interface SlotProps {
-  /** Area id whose contributions render inline, in order. */
   area: string
 }
 
-/** Renders a bar area: ordered inline items `[...core, ...plugin]`. */
 export function Slot({ area }: SlotProps) {
-  const items = useContributions(area)
+  const contributions = useContributions(area)
 
-  if (items.length === 0) {
+  if (contributions.length === 0) {
     return null
   }
 
   return (
     <>
-      {items.map(c => (
-        <ContribBoundary id={c.id} key={`${c.source ?? 'core'}:${c.id}`} variant="chip">
-          {c.render && <ContribRender render={c.render} />}
-        </ContribBoundary>
-      ))}
+      {contributions.map(item => {
+        const key = `${item.source ?? 'core'}:${item.id}`
+        return (
+          <ContribBoundary id={item.id} key={key} variant="chip">
+            {item.render ? <ContribRender render={item.render} /> : null}
+          </ContribBoundary>
+        )
+      })}
     </>
   )
 }

@@ -1,77 +1,76 @@
 import { type MouseEvent as ReactMouseEvent, type RefObject, useState } from 'react'
 
-// Grab-to-pan for overflow containers — the shared primitive behind "scrub the
-// board/timeline by dragging its background" (kanban lanes, trace waterfalls,
-// wide tables). Sibling of lib/trackpad-gestures.ts: that file classifies
-// wheel gestures, this one owns pointer-drag panning, so surfaces stop
-// re-deriving the same interaction (the dashboard kanban and the agent-traces
-// waterfall each hand-rolled a copy).
-//
-// Behavior contract:
-//  - drags translate scrollLeft/scrollTop (both axes, whichever overflow);
-//  - interactive targets never start a pan (buttons, inputs, links,
-//    [draggable] cards keep their own drag semantics);
-//  - the native scrollbar gutters stay untouched as the fallback affordance;
-//  - selection can't start mid-pan (preventDefault on move), and window
-//    blur/mouseup always end it.
-
-const BLOCKED_TARGETS = 'button,input,textarea,select,a,[role="button"],[draggable="true"]'
-const SCROLLBAR_GUTTER_PX = 16
+const IGNORED_ELEMENT_SELECTORS = 'button,input,textarea,select,a,[role="button"],[draggable="true"]'
+const SCROLLBAR_THRESHOLD_PX = 16
 
 export interface GrabScroll {
-  /** True while a pan is in flight — drive `cursor-grabbing` styling. */
   grabbing: boolean
-  /** Spread onto the scroll container. */
   onMouseDown: (event: ReactMouseEvent) => void
 }
 
-export function useGrabScroll(ref: RefObject<HTMLElement | null>): GrabScroll {
-  const [grabbing, setGrabbing] = useState(false)
+export function useGrabScroll(scrollContainerRef: RefObject<HTMLElement | null>): GrabScroll {
+  const [isPanning, setIsPanning] = useState(false)
 
-  const onMouseDown = (event: ReactMouseEvent) => {
-    const el = ref.current
+  const handleMouseDown = (event: ReactMouseEvent) => {
+    const node = scrollContainerRef.current
 
-    if (event.button !== 0 || !el) {
+    if (event.button !== 0 || !node) {
       return
     }
 
-    const canX = el.scrollWidth > el.clientWidth
-    const canY = el.scrollHeight > el.clientHeight
+    const hasHorizontalOverflow = node.scrollWidth > node.clientWidth
+    const hasVerticalOverflow = node.scrollHeight > node.clientHeight
 
-    if ((!canX && !canY) || (event.target as HTMLElement).closest(BLOCKED_TARGETS)) {
+    if (!hasHorizontalOverflow && !hasVerticalOverflow) {
       return
     }
 
-    const rect = el.getBoundingClientRect()
-
-    if (
-      (canX && event.clientY >= rect.bottom - SCROLLBAR_GUTTER_PX) ||
-      (canY && event.clientX >= rect.right - SCROLLBAR_GUTTER_PX)
-    ) {
+    const targetElement = event.target as HTMLElement | null
+    if (targetElement?.closest(IGNORED_ELEMENT_SELECTORS)) {
       return
     }
 
-    const start = { left: el.scrollLeft, top: el.scrollTop, x: event.clientX, y: event.clientY }
-    setGrabbing(true)
+    const bounding = node.getBoundingClientRect()
+    const clickedNearHorizontalGutter = hasHorizontalOverflow && event.clientY >= bounding.bottom - SCROLLBAR_THRESHOLD_PX
+    const clickedNearVerticalGutter = hasVerticalOverflow && event.clientX >= bounding.right - SCROLLBAR_THRESHOLD_PX
 
-    const onMove = (move: MouseEvent) => {
-      el.scrollLeft = start.left - (move.clientX - start.x)
-      el.scrollTop = start.top - (move.clientY - start.y)
-      move.preventDefault()
+    if (clickedNearHorizontalGutter || clickedNearVerticalGutter) {
+      return
     }
 
-    const stop = () => {
-      setGrabbing(false)
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mouseup', stop)
-      window.removeEventListener('blur', stop)
+    const initialViewport = {
+      x: event.clientX,
+      y: event.clientY,
+      scrollX: node.scrollLeft,
+      scrollY: node.scrollTop
     }
 
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', stop, { once: true })
-    window.addEventListener('blur', stop, { once: true })
+    setIsPanning(true)
+
+    const handlePointerMove = (moveEvent: MouseEvent) => {
+      const deltaX = moveEvent.clientX - initialViewport.x
+      const deltaY = moveEvent.clientY - initialViewport.y
+
+      node.scrollLeft = initialViewport.scrollX - deltaX
+      node.scrollTop = initialViewport.scrollY - deltaY
+      moveEvent.preventDefault()
+    }
+
+    const handlePointerRelease = () => {
+      setIsPanning(false)
+      window.removeEventListener('mousemove', handlePointerMove)
+      window.removeEventListener('mouseup', handlePointerRelease)
+      window.removeEventListener('blur', handlePointerRelease)
+    }
+
+    window.addEventListener('mousemove', handlePointerMove)
+    window.addEventListener('mouseup', handlePointerRelease, { once: true })
+    window.addEventListener('blur', handlePointerRelease, { once: true })
     event.preventDefault()
   }
 
-  return { grabbing, onMouseDown }
+  return {
+    grabbing: isPanning,
+    onMouseDown: handleMouseDown
+  }
 }
