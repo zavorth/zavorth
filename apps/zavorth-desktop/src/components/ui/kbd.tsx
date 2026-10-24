@@ -1,26 +1,31 @@
+/**
+ * Zavorth Keyboard Keycap Visual Component.
+ * Formats shortcut key combinations and modifier symbols into physical keycap tokens.
+ */
+
 import { cva, type VariantProps } from 'class-variance-authority'
 import * as React from 'react'
 
 import { comboTokens } from '@/lib/keybinds/combo'
 import { cn } from '@/lib/utils'
 
-const COMPACT_KEY = /^[\p{L}\p{N}⌘⌥⇧⌃↵⇥⌫↑↓←→@/?]$/u
+const SINGLE_GLYPH_KEY = /^[\p{L}\p{N}⌘⌥⇧⌃↵⇥⌫↑↓←→@/?]$/u
 
-const kbdSurface = [
+const SURFACE_BASE = [
   'border-[color-mix(in_srgb,var(--ui-stroke-secondary)_75%,transparent)]',
   'bg-[color-mix(in_srgb,var(--ui-bg-elevated)_94%,var(--dt-foreground)_6%)]',
   'text-[color-mix(in_srgb,var(--dt-foreground)_58%,transparent)]',
   'shadow-[0_1px_0_0_color-mix(in_srgb,var(--ui-stroke-tertiary)_85%,transparent),0_1px_2px_0_color-mix(in_srgb,var(--dt-foreground)_7%,transparent)]'
 ]
 
-const kbdVariants = cva(
+export const kbdVariants = cva(
   'inline-flex shrink-0 items-center justify-center border [font-family:var(--dt-font-kbd)] font-normal leading-none select-none',
   {
     variants: {
       variant: {
-        default: kbdSurface,
+        default: SURFACE_BASE,
         ghost: [
-          ...kbdSurface,
+          ...SURFACE_BASE,
           'text-[color-mix(in_srgb,var(--dt-foreground)_38%,transparent)]',
           'bg-[color-mix(in_srgb,var(--ui-bg-elevated)_72%,var(--dt-foreground)_3%)]',
           'border-[color-mix(in_srgb,var(--ui-stroke-tertiary)_80%,transparent)]'
@@ -50,25 +55,23 @@ const kbdVariants = cva(
   }
 )
 
-function kbdShapeClass(label: string, size: 'sm' | 'md' | null | undefined): string {
-  const compact = COMPACT_KEY.test(label)
-
-  if (size === 'sm') {
-    return compact ? 'size-[1.125rem] px-0' : 'h-[1.125rem] min-w-[1.125rem] px-1'
+function computeShapeClasses(textValue: string, sizeVariant: 'sm' | 'md' | null | undefined): string {
+  const isSingle = SINGLE_GLYPH_KEY.test(textValue)
+  if (sizeVariant === 'sm') {
+    return isSingle ? 'size-[1.125rem] px-0' : 'h-[1.125rem] min-w-[1.125rem] px-1'
   }
-
-  return compact ? 'size-[1.375rem] px-0' : 'h-[1.375rem] min-w-[1.375rem] px-1.5'
+  return isSingle ? 'size-[1.375rem] px-0' : 'h-[1.375rem] min-w-[1.375rem] px-1.5'
 }
 
-interface KbdProps extends React.ComponentProps<'kbd'>, VariantProps<typeof kbdVariants> {}
+export interface KbdProps extends React.ComponentProps<'kbd'>, VariantProps<typeof kbdVariants> {}
 
-function Kbd({ children, className, size, variant, ...props }: KbdProps) {
-  const label = typeof children === 'string' ? children : ''
+export function Kbd({ children, className, size, variant, ...props }: KbdProps): React.JSX.Element {
+  const stringRepresentation = typeof children === 'string' ? children : ''
 
   return (
     <kbd
-      className={cn(kbdVariants({ size, variant }), kbdShapeClass(label, size), className)}
       data-slot="kbd"
+      className={cn(kbdVariants({ size, variant }), computeShapeClasses(stringRepresentation, size), className)}
       {...props}
     >
       {children}
@@ -76,33 +79,33 @@ function Kbd({ children, className, size, variant, ...props }: KbdProps) {
   )
 }
 
-interface KbdGroupProps extends Omit<React.ComponentProps<'span'>, 'children'>, VariantProps<typeof kbdVariants> {
+export interface KbdGroupProps
+  extends Omit<React.ComponentProps<'span'>, 'children'>,
+    VariantProps<typeof kbdVariants> {
   keys: string[]
 }
 
-function KbdGroup({ className, keys, size, variant, ...props }: KbdGroupProps) {
+export function KbdGroup({ className, keys, size, variant, ...props }: KbdGroupProps): React.JSX.Element {
   return (
     <span
+      data-slot="kbd-group"
       aria-label={keys.join(' ')}
       className={cn('inline-flex shrink-0 items-center gap-1', className)}
-      data-slot="kbd-group"
       {...props}
     >
-      {keys.map((key, index) => (
-        <Kbd key={`${key}-${index}`} size={size} variant={variant}>
-          {key}
+      {keys.map((token, idx) => (
+        <Kbd key={`${token}-${idx}`} size={size} variant={variant}>
+          {token}
         </Kbd>
       ))}
     </span>
   )
 }
 
-interface KbdComboProps extends Omit<KbdGroupProps, 'keys'> {
+export interface KbdComboProps extends Omit<KbdGroupProps, 'keys'> {
   combo: string
 }
 
-function KbdCombo({ combo, ...props }: KbdComboProps) {
+export function KbdCombo({ combo, ...props }: KbdComboProps): React.JSX.Element {
   return <KbdGroup keys={comboTokens(combo)} {...props} />
 }
-
-export { Kbd, KbdCombo, KbdGroup, kbdVariants }

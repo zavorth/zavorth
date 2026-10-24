@@ -1,20 +1,30 @@
+/**
+ * Zavorth Collapsible Disclosure Caret.
+ * Responsive rotation arrow indicating disclosure expand/collapse states.
+ */
+
+import * as React from 'react'
+
 import { Codicon, type CodiconProps } from '@/components/ui/codicon'
 import { cn } from '@/lib/utils'
 
-interface DisclosureCaretProps extends Omit<CodiconProps, 'name'> {
+export interface DisclosureCaretProps extends Omit<CodiconProps, 'name'> {
   open: boolean
 }
 
-// Chrome caret for collapsible sections: points right when closed (▶),
-// rotates to point down (▼) when open. Override `className` to layer
-// hover/opacity styling; twMerge resolves transition conflicts.
-export function DisclosureCaret({ className, open, size = '0.75rem', ...props }: DisclosureCaretProps) {
+export function DisclosureCaret({
+  className,
+  open,
+  size = '0.75rem',
+  ...restProps
+}: DisclosureCaretProps): React.JSX.Element {
   return (
     <Codicon
-      className={cn('shrink-0 transition-transform duration-150', open && 'rotate-90', className)}
+      data-slot="disclosure-caret"
       name="chevron-right"
       size={size}
-      {...props}
+      className={cn('shrink-0 transition-transform duration-150', open && 'rotate-90', className)}
+      {...restProps}
     />
   )
 }
