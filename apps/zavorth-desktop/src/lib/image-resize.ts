@@ -1,95 +1,73 @@
-/**
- * Downscale a data URL for preview rendering.
- *
- * Large images (Retina screenshots, 6000×4000+) cause Chromium to build very
- * large paint operations when the original is assigned to an <img>. This
- * utility uses createImageBitmap + OffscreenCanvas to resize before display.
- *
- * Calls share a one-at-a-time queue. Multi-image attach flows must not keep
- * dozens of decoded full-resolution bitmaps alive concurrently while their
- * 512px thumbnails are produced.
- *
- * @param dataUrl  The full-resolution data URL (data:image/...;base64,...)
- * @param maxLongEdge  Maximum pixel dimension on the longest side (default 512)
- * @returns A downscaled PNG data URL, the original if already small enough, or
- *          a 1×1 transparent PNG placeholder if downscaling fails.
- */
-
-/** 1×1 transparent PNG — fail closed so the pill never receives the original. */
-const FALLBACK_PLACEHOLDER =
+const FALLBACK_TRANSPARENT_PIXEL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+GkZcAAAAASUVORK5CYII='
 
-// Composer pills render at 32 CSS pixels. A 512px source stays sharp on
-// high-density displays while keeping a square RGBA decode to 1 MiB. A 2048px
-// thumbnail can decode to 16 MiB and reproduce Chromium's paint-op pressure.
-const DEFAULT_MAX_LONG_EDGE = 512
+const DEFAULT_BOUNDING_BOX_PX = 512
 
-let resizeQueue = Promise.resolve()
+let activeProcessingQueue: Promise<void> = Promise.resolve()
 
-async function downscaleDataUrl(dataUrl: string, maxLongEdge: number): Promise<string> {
+async function processImageResize(sourceUrl: string, maxDimension: number): Promise<string> {
   try {
-    // fetch(data:) decodes base64 natively in C++ and avoids an O(n) atob loop.
-    const blob = await fetch(dataUrl).then(response => response.blob())
-    const bitmap = await createImageBitmap(blob)
+    const rawBlob = await fetch(sourceUrl).then(res => res.blob())
+    const imageBitmap = await createImageBitmap(rawBlob)
 
     try {
-      const { width, height } = bitmap
-      const longEdge = Math.max(width, height)
+      const { width: origWidth, height: origHeight } = imageBitmap
+      const primaryDimension = Math.max(origWidth, origHeight)
 
-      if (longEdge <= maxLongEdge) {
-        return dataUrl
+      if (primaryDimension <= maxDimension) {
+        return sourceUrl
       }
 
-      const scale = maxLongEdge / longEdge
-      const newWidth = Math.max(1, Math.round(width * scale))
-      const newHeight = Math.max(1, Math.round(height * scale))
-      const canvas = new OffscreenCanvas(newWidth, newHeight)
-      const ctx = canvas.getContext('2d')
+      const reductionFactor = maxDimension / primaryDimension
+      const scaledWidth = Math.max(1, Math.round(origWidth * reductionFactor))
+      const scaledHeight = Math.max(1, Math.round(origHeight * reductionFactor))
 
-      if (!ctx) {
-        return FALLBACK_PLACEHOLDER
+      const offscreen = new OffscreenCanvas(scaledWidth, scaledHeight)
+      const renderContext = offscreen.getContext('2d')
+
+      if (!renderContext) {
+        return FALLBACK_TRANSPARENT_PIXEL
       }
 
-      ctx.drawImage(bitmap, 0, 0, newWidth, newHeight)
+      renderContext.drawImage(imageBitmap, 0, 0, scaledWidth, scaledHeight)
 
-      const resultBlob = await canvas.convertToBlob({ type: 'image/png' })
-      const reader = new FileReader()
+      const outputBlob = await offscreen.convertToBlob({ type: 'image/png' })
+      const fileReader = new FileReader()
 
       return await new Promise<string>(resolve => {
-        reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : FALLBACK_PLACEHOLDER)
-        reader.onabort = () => resolve(FALLBACK_PLACEHOLDER)
-        reader.onerror = () => resolve(FALLBACK_PLACEHOLDER)
-        reader.readAsDataURL(resultBlob)
+        fileReader.onloadend = () => {
+          resolve(typeof fileReader.result === 'string' ? fileReader.result : FALLBACK_TRANSPARENT_PIXEL)
+        }
+        fileReader.onabort = () => resolve(FALLBACK_TRANSPARENT_PIXEL)
+        fileReader.onerror = () => resolve(FALLBACK_TRANSPARENT_PIXEL)
+        fileReader.readAsDataURL(outputBlob)
       })
     } finally {
-      bitmap.close()
+      imageBitmap.close()
     }
   } catch {
-    return FALLBACK_PLACEHOLDER
+    return FALLBACK_TRANSPARENT_PIXEL
   }
 }
 
 export async function downscaleDataUrlForPreview(
   dataUrl: string,
-  maxLongEdge = DEFAULT_MAX_LONG_EDGE
+  maxLongEdge = DEFAULT_BOUNDING_BOX_PX
 ): Promise<string> {
-  if (!dataUrl.startsWith('data:image/') || dataUrl.indexOf(',') === -1) {
+  if (!dataUrl.startsWith('data:image/') || !dataUrl.includes(',')) {
     return dataUrl
   }
 
-  // Never hand a full-resolution image to the pill if resize support is absent.
-  // A tiny placeholder is preferable to recreating the renderer failure this
-  // helper exists to prevent.
   if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function') {
-    return FALLBACK_PLACEHOLDER
+    return FALLBACK_TRANSPARENT_PIXEL
   }
 
-  const task = resizeQueue.then(() => downscaleDataUrl(dataUrl, maxLongEdge))
+  const executionTask = activeProcessingQueue.then(() => processImageResize(dataUrl, maxLongEdge))
 
-  resizeQueue = task.then(
+  activeProcessingQueue = executionTask.then(
     () => undefined,
     () => undefined
   )
 
-  return task
+  return executionTask
 }

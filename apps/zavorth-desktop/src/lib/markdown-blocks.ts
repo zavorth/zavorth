@@ -1,138 +1,93 @@
 import { parseMarkdownIntoBlocks } from '@assistant-ui/react-streamdown'
 
-/**
- * Block splitting for the streaming markdown pipeline, without re-lexing the
- * whole message on every token flush.
- *
- * `parseMarkdownIntoBlocks` is a full `marked` lex of the entire text —
- * measured 3.4–9.6ms per call at 64–192KB. During streaming every flush is a
- * new string, so the stock splitter pays that O(full-text) cost ~30×/s on
- * long replies. Two caches remove it:
- *
- * 1. Exact-string cache — the same text always yields the SAME ARRAY. This is
- *    identity, not just cost: `parseMarkdownIntoBlocks` builds a fresh array
- *    every call, and Streamdown mirrors the block list into `useState`, so a
- *    new array identity for unchanged text makes every Streamdown re-render
- *    itself and re-render every Block under it. Short messages used to skip
- *    the cache on the theory that re-lexing them was cheap — the lex is, but
- *    the churn it caused was not (measured: ~105 self-renders of Streamdown
- *    across five idle tiles in six seconds, cascading into 800 Block renders
- *    with nothing streaming). Every length is cached now.
- * 2. Streaming-append cache — when the new text starts with a recently parsed
- *    text (the token-append case), the previous parse's blocks are reused up
- *    to a settled boundary and only the suffix is lexed. The boundary drops
- *    the previous parse's trailing whitespace-only blocks AND its last content
- *    block, because appended text can retroactively change how that last
- *    block parses (open fence, list/table continuation, setext underline, a
- *    lazy blockquote line). Blocks before it are separated by settled blank
- *    lines and cannot be affected. Cross-block reference links can't regress:
- *    Streamdown renders each block as an independent markdown document
- *    already. Verified property: `blocks.join('') === text`, and incremental
- *    output is asserted byte-identical to a full lex in tests across fences,
- *    lists, tables, setext headings, blockquotes, and HTML blocks.
- *
- * Any doubt — no prefix match, reconstruction mismatch — falls back to the
- * full lex, i.e. exactly the previous behavior.
- */
+const EXACT_CACHE_CAPACITY = 256
+const textExactMatchCache = new Map<string, string[]>()
 
-const EXACT_CACHE_MAX = 256
-const exactCache = new Map<string, string[]>()
+const MAX_STREAM_LINEAGES = 4
+const MINIMUM_LINEAGE_BYTE_LENGTH = 2048
+const streamingAppendLineages: Array<{ blocks: string[]; text: string }> = []
 
-// Streaming messages grow monotonically, and only a handful stream at once
-// (main reply + reasoning part, maybe a tile). A tiny ring is enough; each
-// entry holds the last parse for one growing text lineage.
-const APPEND_CACHE_MAX = 4
-const APPEND_CACHE_MIN_LENGTH = 2048
-const appendCache: { blocks: string[]; text: string }[] = []
-
-function rememberAppend(text: string, blocks: string[]): void {
-  if (text.length < APPEND_CACHE_MIN_LENGTH) {
+function trackStreamingLineage(text: string, blocks: string[]): void {
+  if (text.length < MINIMUM_LINEAGE_BYTE_LENGTH) {
     return
   }
 
-  // Replace the lineage this text grew from (its cached prefix), else push.
-  const index = appendCache.findIndex(entry => text.startsWith(entry.text))
-
-  if (index !== -1) {
-    appendCache.splice(index, 1)
+  const existingIndex = streamingAppendLineages.findIndex(entry => text.startsWith(entry.text))
+  if (existingIndex !== -1) {
+    streamingAppendLineages.splice(existingIndex, 1)
   }
 
-  appendCache.push({ blocks, text })
+  streamingAppendLineages.push({ blocks, text })
 
-  if (appendCache.length > APPEND_CACHE_MAX) {
-    appendCache.shift()
+  if (streamingAppendLineages.length > MAX_STREAM_LINEAGES) {
+    streamingAppendLineages.shift()
   }
 }
 
-function lexIncrementally(text: string): null | string[] {
-  const entry = appendCache.find(cached => text.length > cached.text.length && text.startsWith(cached.text))
+function tryIncrementalBlockLex(fullText: string): string[] | null {
+  const matchingLineage = streamingAppendLineages.find(
+    candidate => fullText.length > candidate.text.length && fullText.startsWith(candidate.text)
+  )
 
-  if (!entry) {
+  if (!matchingLineage) {
     return null
   }
 
-  // Settled boundary: drop the last TWO content blocks (skipping any
-  // whitespace-only blocks around them). Dropping only the single last content
-  // block is unsound: appended text can retroactively merge the previous
-  // parse's last two blocks into one. The trigger is a trailing Setext
-  // underline — `marked` only treats `-`/`=` as an underline for the paragraph
-  // ABOVE it, so a settled `"#e\n5\n-"` lexes as ["#e\n", "5\n-"], but growing
-  // the tail to `"#e\n5\n-p2=kj:c"` collapses both into one paragraph. The
-  // block before the last is the deepest an append can reach (the underline
-  // consumes exactly one preceding block), so re-lexing the last two is safe;
-  // earlier blocks are fenced off by settled blank lines. join('') === text
-  // still holds either way, so the reconstruction check below can't catch this.
-  let keep = entry.blocks.length
+  let blocksToRetain = matchingLineage.blocks.length
 
-  for (let dropped = 0; dropped < 2 && keep > 0; dropped += 1) {
-    while (keep > 0 && !entry.blocks[keep - 1].trim()) {
-      keep -= 1
+  for (let droppedCount = 0; droppedCount < 2 && blocksToRetain > 0; droppedCount += 1) {
+    while (blocksToRetain > 0 && !matchingLineage.blocks[blocksToRetain - 1].trim()) {
+      blocksToRetain -= 1
     }
 
-    if (keep > 0) {
-      keep -= 1
+    if (blocksToRetain > 0) {
+      blocksToRetain -= 1
     }
   }
 
-  if (keep === 0) {
+  if (blocksToRetain === 0) {
     return null
   }
 
-  const settled = entry.blocks.slice(0, keep)
-  let settledLength = 0
+  const stablePrefixBlocks = matchingLineage.blocks.slice(0, blocksToRetain)
+  let prefixCharacterLength = 0
 
-  for (const block of settled) {
-    settledLength += block.length
+  for (const block of stablePrefixBlocks) {
+    prefixCharacterLength += block.length
   }
 
-  // Defensive reconstruction check — the splitter's join(blocks) === text
-  // property is what makes offsets exact. If it ever doesn't hold, full lex.
-  if (settledLength > entry.text.length || !text.startsWith(entry.text.slice(0, settledLength), 0)) {
+  if (
+    prefixCharacterLength > matchingLineage.text.length ||
+    !fullText.startsWith(matchingLineage.text.slice(0, prefixCharacterLength), 0)
+  ) {
     return null
   }
 
-  return [...settled, ...parseMarkdownIntoBlocks(text.slice(settledLength))]
+  const remainingSuffix = fullText.slice(prefixCharacterLength)
+  const freshlyLexedSuffixBlocks = parseMarkdownIntoBlocks(remainingSuffix)
+
+  return [...stablePrefixBlocks, ...freshlyLexedSuffixBlocks]
 }
 
-export function parseMarkdownIntoBlocksCached(markdown: string): string[] {
-  const hit = exactCache.get(markdown)
-
-  if (hit) {
-    // Refresh recency (Map iteration order is insertion order).
-    exactCache.delete(markdown)
-    exactCache.set(markdown, hit)
-
-    return hit
+export function parseMarkdownIntoBlocksCached(markdownText: string): string[] {
+  const cachedHit = textExactMatchCache.get(markdownText)
+  if (cachedHit) {
+    textExactMatchCache.delete(markdownText)
+    textExactMatchCache.set(markdownText, cachedHit)
+    return cachedHit
   }
 
-  const blocks = lexIncrementally(markdown) ?? parseMarkdownIntoBlocks(markdown)
+  const resolvedBlocks = tryIncrementalBlockLex(markdownText) ?? parseMarkdownIntoBlocks(markdownText)
 
-  rememberAppend(markdown, blocks)
-  exactCache.set(markdown, blocks)
+  trackStreamingLineage(markdownText, resolvedBlocks)
+  textExactMatchCache.set(markdownText, resolvedBlocks)
 
-  if (exactCache.size > EXACT_CACHE_MAX) {
-    exactCache.delete(exactCache.keys().next().value as string)
+  if (textExactMatchCache.size > EXACT_CACHE_CAPACITY) {
+    const oldestKey = textExactMatchCache.keys().next().value
+    if (oldestKey !== undefined) {
+      textExactMatchCache.delete(oldestKey)
+    }
   }
 
-  return blocks
+  return resolvedBlocks
 }

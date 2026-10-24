@@ -2,17 +2,6 @@ import { deflateSync, inflateSync } from 'fflate'
 
 import { capitalize } from '@/lib/text'
 
-// ── Loadout codec ─────────────────────────────────────────────────────────────
-//
-// A generic, WoW-talent-loadout-style binary share codec: pack *bits and
-// indices* (not JSON), DEFLATE the body, frame it with a version + checksum, and
-// emit a short, opaque, clipboard-safe base64url string under a namespacing
-// prefix. Domain code supplies only the body schema (`write`/`read` over the
-// BitWriter/BitReader); everything else — compression, integrity, framing,
-// whitespace tolerance, typed errors — lives here so a new shareable thing
-// (e.g. an enabled-skills set) is just a new `createLoadout({ … })`.
-
-// ── Little-endian bit writer (WoW's WriteBits, low bit first) ────────────────
 export class BitWriter {
   private bits: number[] = []
 
@@ -21,166 +10,146 @@ export class BitWriter {
   }
 
   uint(value: number, width: number): void {
-    let v = value >>> 0
-
+    let current = value >>> 0
     for (let i = 0; i < width; i += 1) {
-      this.bits.push(v & 1)
-      v >>>= 1
+      this.bits.push(current & 1)
+      current >>>= 1
     }
   }
 
-  // LEB128-style varint: 7 payload bits per group, high "continue" bit set while
-  // more groups follow.
   varint(value: number): void {
-    let v = Math.max(0, Math.floor(value))
+    let current = Math.max(0, Math.floor(value))
 
     do {
-      const group = v & 0x7f
-      v = Math.floor(v / 128)
-      this.bit(v > 0 ? 1 : 0)
-      this.uint(group, 7)
-    } while (v > 0)
+      const lowerGroup = current & 0x7f
+      current = Math.floor(current / 128)
+      this.bit(current > 0 ? 1 : 0)
+      this.uint(lowerGroup, 7)
+    } while (current > 0)
   }
 
-  str(s: string): void {
-    const bytes = new TextEncoder().encode(s)
-    this.varint(bytes.length)
-
-    for (const b of bytes) {
-      this.uint(b, 8)
+  str(text: string): void {
+    const encoded = new TextEncoder().encode(text)
+    this.varint(encoded.length)
+    for (const byte of encoded) {
+      this.uint(byte, 8)
     }
   }
 
   bytes(): Uint8Array {
-    const out = new Uint8Array(Math.ceil(this.bits.length / 8))
+    const totalBytes = Math.ceil(this.bits.length / 8)
+    const result = new Uint8Array(totalBytes)
 
     for (let i = 0; i < this.bits.length; i += 1) {
       if (this.bits[i]) {
-        out[i >> 3]! |= 1 << (i & 7)
+        result[i >> 3]! |= 1 << (i & 7)
       }
     }
 
-    return out
+    return result
   }
 }
 
 export class BitReader {
-  private pos = 0
+  private cursor = 0
 
-  constructor(private readonly buf: Uint8Array) {}
+  constructor(private readonly buffer: Uint8Array) {}
 
   bit(): number {
-    if (this.pos >= this.buf.length * 8) {
-      throw new RangeError('loadout truncated')
+    if (this.cursor >= this.buffer.length * 8) {
+      throw new RangeError('loadout bitstream out of range')
     }
 
-    const i = this.pos++
-
-    return (this.buf[i >> 3]! >> (i & 7)) & 1
+    const pos = this.cursor++
+    return (this.buffer[pos >> 3]! >> (pos & 7)) & 1
   }
 
   uint(width: number): number {
-    let v = 0
-
+    let result = 0
     for (let i = 0; i < width; i += 1) {
-      v |= this.bit() << i
+      result |= this.bit() << i
     }
-
-    return v >>> 0
+    return result >>> 0
   }
 
   varint(): number {
-    let v = 0
-    let shift = 0
+    let accumulated = 0
+    let bitShift = 0
 
-    for (;;) {
-      const cont = this.bit()
-      v += this.uint(7) * 2 ** shift
-      shift += 7
+    while (true) {
+      const hasContinuation = this.bit()
+      accumulated += this.uint(7) * 2 ** bitShift
+      bitShift += 7
 
-      if (!cont) {
-        return v
+      if (!hasContinuation) {
+        return accumulated
       }
     }
   }
 
   str(): string {
-    const len = this.varint()
-    const bytes = new Uint8Array(len)
+    const byteLength = this.varint()
+    const rawBytes = new Uint8Array(byteLength)
 
-    for (let i = 0; i < len; i += 1) {
-      bytes[i] = this.uint(8)
+    for (let i = 0; i < byteLength; i += 1) {
+      rawBytes[i] = this.uint(8)
     }
 
-    return new TextDecoder().decode(bytes)
+    return new TextDecoder().decode(rawBytes)
   }
 }
 
-// Interns repeated strings (labels, categories, …) so each record spends one
-// varint id instead of the full string; DEFLATE then squeezes the dictionary.
 export class Dict {
-  private readonly index = new Map<string, number>()
+  private readonly stringIndex = new Map<string, number>()
   readonly list: string[] = []
 
-  id(s: string): number {
-    const hit = this.index.get(s)
-
-    if (hit !== undefined) {
-      return hit
+  id(text: string): number {
+    const cached = this.stringIndex.get(text)
+    if (cached !== undefined) {
+      return cached
     }
 
-    const id = this.list.length
-    this.index.set(s, id)
-    this.list.push(s)
-
-    return id
+    const assignedIndex = this.list.length
+    this.stringIndex.set(text, assignedIndex)
+    this.list.push(text)
+    return assignedIndex
   }
 }
 
-// Index of `value` in a fixed enum table, clamped to 0 so an unknown value
-// decodes to the table's first (default) member instead of throwing.
 export const idxOf = <T extends readonly string[]>(table: T, value: string): number => {
-  const i = table.indexOf(value as T[number])
-
-  return i < 0 ? 0 : i
+  const position = table.indexOf(value as T[number])
+  return position < 0 ? 0 : position
 }
 
-// Bits needed to address `n` items positionally (fixed-width back-references).
-export const indexBits = (n: number): number => (n <= 1 ? 1 : Math.ceil(Math.log2(n)))
+export const indexBits = (count: number): number => (count <= 1 ? 1 : Math.ceil(Math.log2(count)))
 
-// ── base64url over the raw bytes (URL- and clipboard-safe, no padding) ────────
-function toBase64Url(buf: Uint8Array): string {
-  let bin = ''
-
-  for (const b of buf) {
-    bin += String.fromCharCode(b)
+function encodeBase64UrlSafe(bytes: Uint8Array): string {
+  let asciiString = ''
+  for (const b of bytes) {
+    asciiString += String.fromCharCode(b)
   }
-
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return btoa(asciiString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-function fromBase64Url(s: string): Uint8Array {
-  const b64 = s.replace(/-/g, '+').replace(/_/g, '/')
-  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))
-  const out = new Uint8Array(bin.length)
+function decodeBase64UrlSafe(urlSafeString: string): Uint8Array {
+  const padded = urlSafeString.replace(/-/g, '+').replace(/_/g, '/')
+  const decoded = atob(padded + '='.repeat((4 - (padded.length % 4)) % 4))
+  const byteArray = new Uint8Array(decoded.length)
 
-  for (let i = 0; i < bin.length; i += 1) {
-    out[i] = bin.charCodeAt(i)
+  for (let i = 0; i < decoded.length; i += 1) {
+    byteArray[i] = decoded.charCodeAt(i)
   }
 
-  return out
+  return byteArray
 }
 
-// FNV-1a over the body bytes, low 16 bits — a tamper/corruption gate, not crypto.
-function checksum16(buf: Uint8Array): number {
-  let h = 0x811c9dc5
-
-  for (const b of buf) {
-    h ^= b
-    h = Math.imul(h, 0x01000193)
+function computeFnv1a16(data: Uint8Array): number {
+  let hash = 0x811c9dc5
+  for (const byte of data) {
+    hash ^= byte
+    hash = Math.imul(hash, 0x01000193)
   }
-
-  return (h >>> 0) & 0xffff
+  return (hash >>> 0) & 0xffff
 }
 
 export class LoadoutError extends Error {}
@@ -191,87 +160,83 @@ export interface Loadout<T> {
 }
 
 export interface LoadoutSpec<T> {
-  /** Namespacing prefix (like WoW's leading bytes), e.g. 'HML'. */
   prefix: string
-  /** Bumped whenever the body schema changes incompatibly. */
   version: number
-  /** Write the domain body; framing/compression/checksum are added around it. */
   write: (w: BitWriter, value: T) => void
-  /** Read the domain body back. May throw — it's wrapped as a LoadoutError. */
   read: (r: BitReader) => T
-  /** Noun for user-facing error messages, e.g. 'map code'. Default: 'code'. */
   noun?: string
-  /** Error subclass to throw, so callers can `instanceof` their own type. */
   error?: new (message: string) => LoadoutError
 }
 
-const HEAD_BYTES = 3 // 8-bit version + 16-bit checksum
+const HEADER_SIZE_BYTES = 3
 
-// Build an encode/decode pair for a domain value. The body schema is the only
-// thing a caller writes; everything else (deflate, version+checksum frame,
-// base64url, whitespace tolerance, typed errors) is shared.
 export function createLoadout<T>(spec: LoadoutSpec<T>): Loadout<T> {
-  const Err = spec.error ?? LoadoutError
-  const noun = spec.noun ?? 'code'
-  const Noun = capitalize(noun)
+  const CustomErrorClass = spec.error ?? LoadoutError
+  const entityNoun = spec.noun ?? 'code'
+  const CapitalizedNoun = capitalize(entityNoun)
 
-  const encode = (value: T): string => {
-    const body = new BitWriter()
-    spec.write(body, value)
-    const payload = deflateSync(body.bytes(), { level: 9 })
+  const encode = (data: T): string => {
+    const bitWriter = new BitWriter()
+    spec.write(bitWriter, data)
 
-    const head = new BitWriter()
-    head.uint(spec.version, 8)
-    head.uint(checksum16(payload), 16)
-    const headBytes = head.bytes()
+    const compressedPayload = deflateSync(bitWriter.bytes(), { level: 9 })
 
-    const framed = new Uint8Array(headBytes.length + payload.length)
-    framed.set(headBytes, 0)
-    framed.set(payload, headBytes.length)
+    const headerWriter = new BitWriter()
+    headerWriter.uint(spec.version, 8)
+    headerWriter.uint(computeFnv1a16(compressedPayload), 16)
+    const headerBytes = headerWriter.bytes()
 
-    return spec.prefix + toBase64Url(framed)
+    const finalFramedPayload = new Uint8Array(headerBytes.length + compressedPayload.length)
+    finalFramedPayload.set(headerBytes, 0)
+    finalFramedPayload.set(compressedPayload, headerBytes.length)
+
+    return spec.prefix + encodeBase64UrlSafe(finalFramedPayload)
   }
 
-  const decode = (code: string): T => {
-    // Strip ALL whitespace, not just the ends — a pasted code often picks up soft
-    // wraps / newlines, and base64 decoding chokes on any of it.
-    const cleaned = code.replace(/\s+/g, '')
-    const raw = cleaned.startsWith(spec.prefix) ? cleaned.slice(spec.prefix.length) : cleaned
+  const decode = (codeString: string): T => {
+    const trimmedInput = codeString.replace(/\s+/g, '')
+    const base64Segment = trimmedInput.startsWith(spec.prefix)
+      ? trimmedInput.slice(spec.prefix.length)
+      : trimmedInput
 
-    if (!raw) {
-      throw new Err(`That doesn't look like a ${noun}.`)
+    if (!base64Segment) {
+      throw new CustomErrorClass(`Invalid ${entityNoun} payload.`)
     }
 
-    let framed: Uint8Array
+    let payloadBytes: Uint8Array
 
     try {
-      framed = fromBase64Url(raw)
+      payloadBytes = decodeBase64UrlSafe(base64Segment)
     } catch {
-      throw new Err(`That doesn't look like a ${noun}.`)
+      throw new CustomErrorClass(`Invalid ${entityNoun} encoding.`)
     }
 
-    if (framed.length <= HEAD_BYTES) {
-      throw new Err(`${Noun} is too short to be valid.`)
+    if (payloadBytes.length <= HEADER_SIZE_BYTES) {
+      throw new CustomErrorClass(`${CapitalizedNoun} payload is too short.`)
     }
 
-    const head = new BitReader(framed.subarray(0, HEAD_BYTES))
-    const version = head.uint(8)
-    const storedSum = head.uint(16)
+    const headerReader = new BitReader(payloadBytes.subarray(0, HEADER_SIZE_BYTES))
+    const embeddedVersion = headerReader.uint(8)
+    const storedChecksum = headerReader.uint(16)
 
-    if (version !== spec.version) {
-      throw new Err(`${Noun} is version ${version}; this build reads version ${spec.version}.`)
+    if (embeddedVersion !== spec.version) {
+      throw new CustomErrorClass(
+        `${CapitalizedNoun} version mismatch: received ${embeddedVersion}, expected ${spec.version}.`
+      )
     }
 
-    const payload = framed.subarray(HEAD_BYTES)
+    const bodySegment = payloadBytes.subarray(HEADER_SIZE_BYTES)
 
-    if (checksum16(payload) !== storedSum) {
-      throw new Err(`${Noun} looks corrupted (checksum mismatch).`)
+    if (computeFnv1a16(bodySegment) !== storedChecksum) {
+      throw new CustomErrorClass(`${CapitalizedNoun} integrity failure: checksum mismatch.`)
     }
 
     try {
-      return spec.read(new BitReader(inflateSync(payload)))
+      const decompressedBody = inflateSync(bodySegment)
+      return spec.read(new BitReader(decompressedBody))
     } catch (err) {
-      throw new Err(err instanceof Error ? `${Noun} is malformed: ${err.message}` : `${Noun} is malformed.`)
+      const errorMsg = err instanceof Error ? err.message : 'decompression failed'
+      throw new CustomErrorClass(`${CapitalizedNoun} malformed data: ${errorMsg}`)
     }
   }
 
