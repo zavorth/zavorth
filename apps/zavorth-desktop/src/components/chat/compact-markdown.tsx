@@ -5,12 +5,7 @@ import { Streamdown } from 'streamdown'
 import { ExternalLink } from '@/lib/external-link'
 import { cn } from '@/lib/utils'
 
-// Compact markdown renderer for tool detail bodies. Same Streamdown pipeline
-// as the file preview pane, with tighter typography and external-link routing
-// so tools that emit markdown (tables, headings, links) render properly
-// instead of being dumped as raw text.
-
-const TAG_CLASSES = {
+const MARKDOWN_TAG_CLASSES = {
   blockquote: 'mt-2 mb-2 border-l-2 border-(--ui-stroke-tertiary) pl-2.5 italic text-muted-foreground/85',
   h1: 'mt-3 mb-1.5 text-sm font-semibold tracking-tight text-foreground first:mt-0',
   h2: 'mt-3 mb-1.5 text-[0.82rem] font-semibold tracking-tight text-foreground first:mt-0',
@@ -27,15 +22,13 @@ const TAG_CLASSES = {
   ul: 'mb-2 list-disc pl-5 last:mb-0'
 } as const
 
-function tagged<T extends keyof typeof TAG_CLASSES>(Tag: T) {
+function createTaggedComponent<T extends keyof typeof MARKDOWN_TAG_CLASSES>(tag: T) {
   const Component = (({ className, ...rest }: ComponentProps<T>) => {
-    const Element = Tag as ElementType
-
-    return <Element className={cn(TAG_CLASSES[Tag], className)} {...rest} />
+    const Element = tag as ElementType
+    return <Element className={cn(MARKDOWN_TAG_CLASSES[tag], className)} {...rest} />
   }) as FC<ComponentProps<T>>
 
-  Component.displayName = `Md.${Tag}`
-
+  Component.displayName = `ZavorthMarkdown.${tag}`
   return Component
 }
 
@@ -78,24 +71,24 @@ function MarkdownTable({ className, ...rest }: ComponentProps<'table'>) {
   )
 }
 
-const COMPONENTS = {
+const STREAMDOWN_COMPONENTS = {
   a: MarkdownAnchor,
-  blockquote: tagged('blockquote'),
+  blockquote: createTaggedComponent('blockquote'),
   code: MarkdownCode,
-  h1: tagged('h1'),
-  h2: tagged('h2'),
-  h3: tagged('h3'),
-  h4: tagged('h4'),
-  hr: tagged('hr'),
-  li: tagged('li'),
-  ol: tagged('ol'),
-  p: tagged('p'),
-  pre: tagged('pre'),
+  h1: createTaggedComponent('h1'),
+  h2: createTaggedComponent('h2'),
+  h3: createTaggedComponent('h3'),
+  h4: createTaggedComponent('h4'),
+  hr: createTaggedComponent('hr'),
+  li: createTaggedComponent('li'),
+  ol: createTaggedComponent('ol'),
+  p: createTaggedComponent('p'),
+  pre: createTaggedComponent('pre'),
   table: MarkdownTable,
-  td: tagged('td'),
-  th: tagged('th'),
-  thead: tagged('thead'),
-  ul: tagged('ul')
+  td: createTaggedComponent('td'),
+  th: createTaggedComponent('th'),
+  thead: createTaggedComponent('thead'),
+  ul: createTaggedComponent('ul')
 }
 
 export const CompactMarkdown = memo(function CompactMarkdown({
@@ -107,7 +100,7 @@ export const CompactMarkdown = memo(function CompactMarkdown({
 }) {
   return (
     <div className={cn('max-w-full text-xs leading-relaxed text-muted-foreground/90 wrap-anywhere', className)}>
-      <Streamdown components={COMPONENTS} controls={false} mode="static" parseIncompleteMarkdown={false}>
+      <Streamdown components={STREAMDOWN_COMPONENTS} controls={false} mode="static" parseIncompleteMarkdown={false}>
         {text}
       </Streamdown>
     </div>

@@ -6,7 +6,6 @@ interface StatusDismissButtonProps {
   onDismiss: () => void
 }
 
-/** The leading close control shared by artifacts, background work and queued prompts. */
 export function StatusDismissButton({ label, onDismiss }: StatusDismissButtonProps) {
   return (
     <Button

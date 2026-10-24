@@ -3,13 +3,7 @@ import * as React from 'react'
 import { Codicon, type CodiconProps } from '@/components/ui/codicon'
 import { cn } from '@/lib/utils'
 
-/**
- * Rounded surface for fenced code (and any equivalent: diffs, raw payloads,
- * etc.) sized for the conversation column. Background only — no border, no
- * header, no language label — so a code block reads as a tinted slab of the
- * reply rather than an attached artifact.
- */
-function CodeCard({ className, ...props }: React.ComponentProps<'div'>) {
+export function CodeCard({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
@@ -22,7 +16,7 @@ function CodeCard({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-function CodeCardIcon({ className, ...props }: CodiconProps) {
+export function CodeCardIcon({ className, ...props }: CodiconProps) {
   return (
     <Codicon
       className={cn('shrink-0 text-[0.875rem] leading-none text-muted-foreground', className)}
@@ -32,7 +26,7 @@ function CodeCardIcon({ className, ...props }: CodiconProps) {
   )
 }
 
-function CodeCardBody({ className, ...props }: React.ComponentProps<'div'>) {
+export function CodeCardBody({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
@@ -44,5 +38,3 @@ function CodeCardBody({ className, ...props }: React.ComponentProps<'div'>) {
     />
   )
 }
-
-export { CodeCard, CodeCardBody, CodeCardIcon }

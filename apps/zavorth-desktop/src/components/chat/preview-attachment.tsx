@@ -10,94 +10,95 @@ import { previewName } from '@/lib/preview-targets'
 import { notifyError } from '@/store/notifications'
 import { $previewTabSources, closePreviewForSource, openPreview, type PreviewRecordSource } from '@/store/preview'
 
-export function PreviewAttachment({ source = 'manual', target }: { source?: PreviewRecordSource; target: string }) {
+export interface PreviewAttachmentProps {
+  source?: PreviewRecordSource
+  target: string
+}
+
+export function PreviewAttachment({ source = 'manual', target }: PreviewAttachmentProps) {
   const { t } = useI18n()
-  // This link lives in one session's transcript; resolve it against THAT
-  // session's cwd, not the primary chat's.
-  const cwd = useStore(useSessionView().$cwd)
+  const currentCwd = useStore(useSessionView().$cwd)
   const openSources = useStore($previewTabSources)
   const [opening, setOpening] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
-  const cwdRef = useRef(cwd)
-  const mountedRef = useRef(false)
+
+  const cwdRef = useRef(currentCwd)
+  const isMountedRef = useRef(false)
   const requestTokenRef = useRef(0)
   const targetRef = useRef(target)
-  const name = previewName(target)
-  const isActive = openSources.includes(target)
 
-  cwdRef.current = cwd
+  const displayName = previewName(target)
+  const isCurrentlyActive = openSources.includes(target)
+
+  cwdRef.current = currentCwd
   targetRef.current = target
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    mountedRef.current = true
-
+    isMountedRef.current = true
     return () => {
-      mountedRef.current = false
+      isMountedRef.current = false
       requestTokenRef.current += 1
     }
   }, [])
 
-  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
     requestTokenRef.current += 1
     setOpening(false)
-  }, [cwd, target])
+  }, [currentCwd, target])
 
-  async function togglePreview() {
+  async function handleTogglePreview() {
     if (opening) {
       return
     }
 
-    if (isActive) {
+    if (isCurrentlyActive) {
       closePreviewForSource(target)
-
       return
     }
 
-    const requestToken = ++requestTokenRef.current
-    const requestTarget = target
-    const requestCwd = cwd
+    const token = ++requestTokenRef.current
+    const requestedTarget = target
+    const requestedCwd = currentCwd
 
     setOpening(true)
 
     try {
-      const preview = await normalizeOrLocalPreviewTarget(requestTarget, requestCwd || undefined)
+      const preview = await normalizeOrLocalPreviewTarget(requestedTarget, requestedCwd || undefined)
 
       if (
-        !mountedRef.current ||
-        requestTokenRef.current !== requestToken ||
-        targetRef.current !== requestTarget ||
-        cwdRef.current !== requestCwd
+        !isMountedRef.current ||
+        requestTokenRef.current !== token ||
+        targetRef.current !== requestedTarget ||
+        cwdRef.current !== requestedCwd
       ) {
         return
       }
 
       if (!preview) {
-        throw new Error(`Could not open preview target: ${requestTarget}`)
+        throw new Error(`Could not open preview target: ${requestedTarget}`)
       }
 
       openPreview(preview, source)
     } catch (error) {
       if (
-        !mountedRef.current ||
-        requestTokenRef.current !== requestToken ||
-        targetRef.current !== requestTarget ||
-        cwdRef.current !== requestCwd
+        !isMountedRef.current ||
+        requestTokenRef.current !== token ||
+        targetRef.current !== requestedTarget ||
+        cwdRef.current !== requestedCwd
       ) {
         return
       }
 
       notifyError(error, t.preview.unavailable)
     } finally {
-      if (mountedRef.current && requestTokenRef.current === requestToken) {
+      if (isMountedRef.current && requestTokenRef.current === token) {
         setOpening(false)
       }
     }
   }
 
-  async function downloadFile() {
+  async function handleDownloadFile() {
     if (downloading) {
       return
     }
@@ -105,21 +106,21 @@ export function PreviewAttachment({ source = 'manual', target }: { source?: Prev
     setDownloading(true)
 
     try {
-      // Works in both modes: the Electron main process fetches the bytes
-      // through the session's backend connection (local gateway or remote)
-      // and prompts for a save location.
       const result = await downloadGatewayMediaFile(target)
-
-      if (mountedRef.current && result.saved) {
+      if (isMountedRef.current && result.saved) {
         setDownloaded(true)
-        setTimeout(() => mountedRef.current && setDownloaded(false), 2000)
+        setTimeout(() => {
+          if (isMountedRef.current) {
+            setDownloaded(false)
+          }
+        }, 2000)
       }
     } catch (error) {
-      if (mountedRef.current) {
+      if (isMountedRef.current) {
         notifyError(error, t.fileMenu.downloadFailed)
       }
     } finally {
-      if (mountedRef.current) {
+      if (isMountedRef.current) {
         setDownloading(false)
       }
     }
@@ -131,13 +132,13 @@ export function PreviewAttachment({ source = 'manual', target }: { source?: Prev
         <MonitorPlay className="size-3.5" />
       </span>
       <span className="min-w-0 flex-1 truncate text-[0.78rem] font-medium text-foreground/90" title={target}>
-        {name}
+        {displayName}
       </span>
       <button
         aria-label={t.fileMenu.download}
         className="flex shrink-0 items-center gap-1 rounded-md border border-(--ui-stroke-tertiary) bg-background/40 px-2 py-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground disabled:opacity-50"
         disabled={downloading}
-        onClick={() => void downloadFile()}
+        onClick={() => void handleDownloadFile()}
         title={t.fileMenu.download}
         type="button"
       >
@@ -147,10 +148,10 @@ export function PreviewAttachment({ source = 'manual', target }: { source?: Prev
       <button
         className="shrink-0 rounded-md border border-(--ui-stroke-tertiary) bg-background/40 px-2 py-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:bg-accent/55 hover:text-foreground disabled:opacity-50"
         disabled={opening}
-        onClick={() => void togglePreview()}
+        onClick={() => void handleTogglePreview()}
         type="button"
       >
-        {opening ? t.preview.opening : isActive ? t.preview.hide : t.preview.openPreview}
+        {opening ? t.preview.opening : isCurrentlyActive ? t.preview.hide : t.preview.openPreview}
       </button>
     </div>
   )

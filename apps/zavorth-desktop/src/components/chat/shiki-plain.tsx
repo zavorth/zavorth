@@ -1,4 +1,3 @@
-/** Matches highlighted markup so loading a grammar changes color, not layout. */
 export function PlainShiki({ code }: { code: string }) {
   return (
     <div className="rs-root not-prose">

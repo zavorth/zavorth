@@ -12,27 +12,14 @@ interface StatusRowProps {
   depth?: number
   dismiss?: { label: string; onDismiss: () => void }
   expanded?: boolean
-  /** Leading glyph slot (spinner / status dot / selection circle). */
   leading?: ReactNode
-  /** Makes the whole row activatable (adds `cursor-pointer` + keyboard a11y).
-   *  Receives the originating event so consumers can branch on modifier keys
-   *  (e.g. ⌘/Ctrl-click). Trailing-slot buttons should `stopPropagation` so
-   *  they don't also fire it. */
   onActivate?: (event: KeyboardEvent | MouseEvent) => void
-  /** Right-aligned actions. Revealed on row hover/focus unless `trailingVisible`. */
   trailing?: ReactNode
   trailingVisible?: boolean
-  /** Forwarded to the row's root — lets a wrapper (e.g. a context-menu trigger
-   *  using `asChild`) attach `ref` / `onContextMenu` to the real DOM node. */
   ref?: Ref<HTMLDivElement>
   onContextMenu?: (event: MouseEvent) => void
 }
 
-/**
- * Shared row chrome for everything in the composer status stack — status items
- * (subagents, background) and queued prompts. Icons and dismiss controls align
- * with the first text line; section nesting and row padding share one CSS grid.
- */
 export function StatusRow({
   children,
   className,
@@ -51,7 +38,6 @@ export function StatusRow({
       aria-expanded={expanded}
       className={cn(
         'group/status-row status-row flex min-h-6 items-center gap-2 rounded-md px-1.5 py-1',
-        // row-hover bundles cursor:pointer — only when the row actually activates.
         onActivate ? 'row-hover' : 'hover:bg-(--ui-row-hover-background)',
         className
       )}

@@ -1,4 +1,3 @@
-/** Neutral, unfinished state shared by pending tasks and goal criteria. */
 export function StatusPendingIcon() {
   return (
     <span

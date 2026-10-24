@@ -3,13 +3,7 @@ import type { Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 
-// GitHub "default" palettes, mirroring the read view's Shiki themes
-// (`github-light-default` / `github-dark-default`) so the spot editor matches
-// the preview it replaces. These are token *colors*; CodeMirror tokenizes with
-// Lezer rather than Shiki's TextMate grammars, so it's a palette match rather
-// than a byte-identical one — close enough that switching in/out of edit mode
-// doesn't recolor the file.
-interface GithubPalette {
+interface EditorPalette {
   comment: string
   constant: string
   entity: string
@@ -21,7 +15,7 @@ interface GithubPalette {
   type: string
 }
 
-const DARK: GithubPalette = {
+const DARK_PALETTE: EditorPalette = {
   comment: '#8b949e',
   constant: '#79c0ff',
   entity: '#d2a8ff',
@@ -33,7 +27,7 @@ const DARK: GithubPalette = {
   type: '#ffa657'
 }
 
-const LIGHT: GithubPalette = {
+const LIGHT_PALETTE: EditorPalette = {
   comment: '#6e7781',
   constant: '#0550ae',
   entity: '#8250df',
@@ -45,7 +39,7 @@ const LIGHT: GithubPalette = {
   type: '#953800'
 }
 
-function makeHighlightStyle(p: GithubPalette): HighlightStyle {
+function createSyntaxHighlightingStyle(p: EditorPalette): HighlightStyle {
   return HighlightStyle.define([
     { color: p.keyword, tag: [t.keyword, t.modifier, t.controlKeyword, t.operatorKeyword, t.moduleKeyword] },
     { color: p.string, tag: [t.string, t.special(t.string), t.attributeValue] },
@@ -76,29 +70,25 @@ function makeHighlightStyle(p: GithubPalette): HighlightStyle {
   ])
 }
 
-const DARK_STYLE = makeHighlightStyle(DARK)
-const LIGHT_STYLE = makeHighlightStyle(LIGHT)
+const DARK_HIGHLIGHT_STYLE = createSyntaxHighlightingStyle(DARK_PALETTE)
+const LIGHT_HIGHLIGHT_STYLE = createSyntaxHighlightingStyle(LIGHT_PALETTE)
 
-// Editor chrome (caret, selection, active line, gutters) on a transparent
-// background so the pane surface shows through, paired with the matching
-// GitHub highlight style.
-export function githubEditorTheme(dark: boolean): Extension {
-  const p = dark ? DARK : LIGHT
+export function githubEditorTheme(isDark: boolean): Extension {
+  const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE
 
   return [
     EditorView.theme(
       {
-        '&': { backgroundColor: 'transparent', color: p.fg },
+        '&': { backgroundColor: 'transparent', color: palette.fg },
         '&.cm-focused .cm-selectionBackground, .cm-content ::selection, .cm-selectionBackground': {
-          backgroundColor: dark ? 'rgba(56,139,253,0.25)' : 'rgba(84,174,255,0.28)'
+          backgroundColor: isDark ? 'rgba(56,139,253,0.25)' : 'rgba(84,174,255,0.28)'
         },
-        // Match the read view's gutter: dim, right-aligned line numbers.
-        '.cm-content': { caretColor: p.fg },
-        '.cm-cursor, .cm-dropCursor': { borderLeftColor: p.fg },
+        '.cm-content': { caretColor: palette.fg },
+        '.cm-cursor, .cm-dropCursor': { borderLeftColor: palette.fg },
         '.cm-gutters': { backgroundColor: 'transparent', border: 'none' }
       },
-      { dark }
+      { dark: isDark }
     ),
-    syntaxHighlighting(dark ? DARK_STYLE : LIGHT_STYLE)
+    syntaxHighlighting(isDark ? DARK_HIGHLIGHT_STYLE : LIGHT_HIGHLIGHT_STYLE)
   ]
 }
