@@ -12,7 +12,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
  * White-box seam: the suites assert on the private preflight pipeline order,
  * so this widens exactly that member and keeps the rest type-checked.
  */
-type OrchestratorTestSurface = CoreOrchestrator & {
+type OrchestratorTestSurface = Omit<CoreOrchestrator, 'buildPreflightPipeline'> & {
   buildPreflightPipeline(): Array<{ id: string; priority: number }>;
 };
 
