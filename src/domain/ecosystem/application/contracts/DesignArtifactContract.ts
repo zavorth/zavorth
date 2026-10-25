@@ -40,3 +40,15 @@ export type DesignCritique = {
   readonly evidenceRef: string;
   readonly proposedDelta: string;
 };
+
+/**
+ * DesignReference — a visual reference attached to a design generation
+ * request (mock, screenshot, wireframe). Provider-agnostic: carried as
+ * inline image data; providers without vision reject it loudly instead of
+ * silently ignoring it.
+ */
+export type DesignReference = {
+  readonly mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
+  readonly base64: string;
+  readonly label?: string;
+};

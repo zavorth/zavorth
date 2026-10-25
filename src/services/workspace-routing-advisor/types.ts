@@ -1,4 +1,4 @@
-﻿import type { ParsedCommand } from '../../channels/commands/ChannelCommandParser.js';
+﻿import type { ParsedCommand } from '../../domain/channels/application/commands/ChannelCommandParser.js';
 import type { RouteIntent } from '../../orchestrator/IntentRouter.js';
 import type { WorkspaceProfile } from '../WorkspaceProfileService.js';
 import type { WorkspaceOperationalMemory } from '../../domain/memory/application/services/WorkspaceOperationalMemoryService.js';
