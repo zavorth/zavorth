@@ -5,6 +5,7 @@ import { Compartment, EditorState } from '@codemirror/state'
 import { Decoration, drawSelection, EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { type RefObject, useEffect, useRef } from 'react'
 
+import { isPredictiveSuggestionsEnabled, predictCompletion } from '@/lib/predictive-suggestions'
 import { tryFormatJson } from '@/lib/json-format'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/themes/context'
@@ -247,6 +248,30 @@ export function CodeEditor({
         keymap.of([
           ...defaultKeymap,
           ...historyKeymap,
+          {
+            key: 'Tab',
+            run: view => {
+              if (!isPredictiveSuggestionsEnabled()) {
+                return false
+              }
+              const head = view.state.selection.main.head
+              const line = view.state.doc.lineAt(head)
+              const prefix = line.text.slice(0, head - line.from).trim()
+              if (!prefix) {
+                return false
+              }
+              const completion = predictCompletion(prefix, 'en')
+              if (completion?.suggestion) {
+                const insertText = prefix.endsWith(' ') ? completion.suggestion.trimStart() : completion.suggestion
+                view.dispatch({
+                  changes: { from: head, insert: insertText },
+                  selection: { anchor: head + insertText.length }
+                })
+                return true
+              }
+              return false
+            }
+          },
           indentWithTab,
           { key: 'Mod-s', preventDefault: true, run: save },
           { key: 'Mod-Enter', preventDefault: true, run: save },

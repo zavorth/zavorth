@@ -121,6 +121,36 @@ describe('Universal Agnostic Predictive Suggestion Engine', () => {
     })
   })
 
+  describe('IDE and Code Autocompletion Patterns', () => {
+    it('predicts function completion for calculateTotal', () => {
+      const code = predictCompletion('function calculateTotal(', 'en', { forceEnabled: true })
+      expect(code).not.toBeNull()
+      expect(code?.language).toBe('code')
+      expect(code?.suggestion).toContain('items: any[]')
+    })
+
+    it('predicts React useState hook completion on const declaration', () => {
+      const code = predictCompletion('const [', 'en', { forceEnabled: true })
+      expect(code).not.toBeNull()
+      expect(code?.language).toBe('code')
+      expect(code?.suggestion).toContain('useState')
+    })
+
+    it('predicts interface contracts for TypeScript development', () => {
+      const code = predictCompletion('interface', 'en', { forceEnabled: true })
+      expect(code).not.toBeNull()
+      expect(code?.language).toBe('code')
+      expect(code?.suggestion).toContain('ComponentProps')
+    })
+
+    it('predicts python def function signature', () => {
+      const code = predictCompletion('def', 'en', { forceEnabled: true })
+      expect(code).not.toBeNull()
+      expect(code?.language).toBe('code')
+      expect(code?.suggestion).toContain('process_records')
+    })
+  })
+
   describe('calculateAdaptiveDelay', () => {
     it('returns boundary delay when finishing a word or punctuation', () => {
       expect(calculateAdaptiveDelay('review ')).toBe(150)

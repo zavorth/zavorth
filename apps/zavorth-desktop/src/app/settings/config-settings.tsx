@@ -369,7 +369,7 @@ function ConfigSettingsInner({
         <SettingsContent>
           <SettingsProfileScope className="mb-5" />
           <div className="mb-6">
-            <ModelSettingsSkeleton />
+            <ModelSettings onMainModelChanged={onMainModelChanged} scopeProfile={scopeProfile} />
           </div>
         </SettingsContent>
       )

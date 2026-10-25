@@ -17,8 +17,8 @@ const TERMINAL_TOOLSET_ROUTE = '/skills?tab=toolsets'
 const TOAST_ID = 'terminal-backend-unavailable'
 
 /** The active backend row when it is selected but not ready, else null. */
-export function unavailableTerminalBackend(backends: readonly TerminalBackendInfo[]): TerminalBackendInfo | null {
-  const active = backends.find(backend => backend.active)
+export function unavailableTerminalBackend(backends?: readonly TerminalBackendInfo[]): TerminalBackendInfo | null {
+  const active = backends?.find(backend => backend.active)
 
   return active && active.name !== 'local' && active.status !== 'ready' ? active : null
 }

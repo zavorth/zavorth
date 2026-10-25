@@ -1320,19 +1320,14 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-200">
-              <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-400" />
-              <div className="space-y-1">
-                <p className="font-semibold text-amber-300">Token Consumption Advisory</p>
-                <p className="text-[11px] leading-relaxed text-amber-200/90">
-                  Predictive suggestions are <strong>disabled by default</strong> to protect your token balance. When enabled, pauses while typing send lightweight prompt completion requests. We recommend local models (Ollama / vLLM) for free offline execution, or fast lightweight models (Flash, Haiku, Mini).
-                </p>
-              </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/80 pt-0.5">
+              <span className="inline-block size-1.5 rounded-full bg-emerald-500/70 shrink-0" />
+              <span>Token-safe: pauses trigger lightweight completions via your selected provider. Local models run free.</span>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground pt-1">
-              <span>Shortcut: <kbd className="px-1.5 py-0.5 rounded bg-(--ui-bg-elevado) text-foreground border border-white/10">Tab</kbd> to accept</span>
-              <span>Dismiss: <kbd className="px-1.5 py-0.5 rounded bg-(--ui-bg-elevado) text-foreground border border-white/10">Esc</kbd></span>
+            <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground/60">
+              <span>Shortcut: <kbd className="px-1.5 py-0.5 rounded bg-(--ui-bg-elevado) text-foreground border border-white/10 text-[10px]">Tab</kbd> to accept</span>
+              <span>Dismiss: <kbd className="px-1.5 py-0.5 rounded bg-(--ui-bg-elevado) text-foreground border border-white/10 text-[10px]">Esc</kbd></span>
             </div>
           </div>
         )}

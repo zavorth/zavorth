@@ -50,8 +50,8 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
     touchBackend: async () => ({ ok: true }),
     getPoolLimits: async () => ({ maxBackends: 4, idleMs: 300000 }),
     setPoolLimits: () => {},
-    getGatewayWsUrl: async () => ({ ok: true, url: 'ws://127.0.0.1:5174/mock-gateway' }),
-    getGatewayWsUrlFor: async () => ({ ok: true, url: 'ws://127.0.0.1:5174/mock-gateway' }),
+    getGatewayWsUrl: async () => ({ ok: true, wsUrl: 'ws://127.0.0.1:5174/mock-gateway' }),
+    getGatewayWsUrlFor: async () => ({ ok: true, wsUrl: 'ws://127.0.0.1:5174/mock-gateway' }),
     getAgentRoster: async () => ({ agents: [] }),
     openSessionWindow: async () => ({ ok: true }),
     openSessionInTerminal: async () => ({ ok: true }),
@@ -170,27 +170,67 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
     saveConnectionConfig: async () => ({ ok: true }),
 
     api: async (request: any) => {
-      const url = String(request?.url || '')
+      const url = String(request?.url || request?.path || '')
+      console.log('[SHIM API CALL]', url)
+      if (url.includes('/terminal')) {
+        return { backends: [{ name: 'local', active: true, status: 'ready' }] }
+      }
+      if (url.includes('/model/info')) {
+        return { model: 'meta/llama-3.2-11b-vision-instruct', provider: 'nvidia2' }
+      }
+      if (url.includes('/model/options')) {
+        return {
+          providers: [
+            { name: 'Nvidia NIM', slug: 'nvidia2', authenticated: true, models: ['meta/llama-3.2-11b-vision-instruct', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning'] },
+            { name: 'Google Gemini (TokenRouter)', slug: 'tokenrouter', authenticated: true, models: ['google/gemini-3.5-flash-lite', 'google/gemini-2.5-flash'] },
+            { name: 'Ollama (Local)', slug: 'ollama', authenticated: true, models: ['llama3.2', 'qwen2.5-coder'] }
+          ]
+        }
+      }
+      if (url.includes('/model/auxiliary')) {
+        return {
+          main: { model: 'meta/llama-3.2-11b-vision-instruct', provider: 'nvidia2' },
+          tasks: []
+        }
+      }
+      if (url.includes('/model/moa')) {
+        return {
+          default_preset: 'default',
+          active_preset: 'default',
+          presets: {}
+        }
+      }
       if (url.includes('/profiles')) {
         return { profiles: defaultProfiles }
       }
+      if (url.includes('/config/schema')) {
+        return { fields: {}, category_order: [] }
+      }
+      if (url.includes('/config/defaults')) {
+        return {
+          agent: {
+            model: 'meta/llama-3.2-11b-vision-instruct',
+            provider: 'nvidia2'
+          }
+        }
+      }
       if (url.includes('/config')) {
         return {
-          models: [
-            { id: 'claude-3-5-sonnet', name: 'Claude 3.5 Sonnet', provider: 'anthropic' },
-            { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai' },
-            { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', provider: 'gemini' }
-          ],
-          defaultModel: 'claude-3-5-sonnet',
-          providers: {
-            anthropic: { configured: true, active: true },
-            openai: { configured: true, active: true },
-            gemini: { configured: true, active: true }
+          agent: {
+            model: 'meta/llama-3.2-11b-vision-instruct',
+            provider: 'nvidia2'
           }
         }
       }
       if (url.includes('/skills')) {
         return []
+      }
+      if (url.includes('/sessions/sidebar')) {
+        return {
+          recents: { sessions: [] },
+          cron: { sessions: [] },
+          messaging: { sessions: [] }
+        }
       }
       if (url.includes('/sessions')) {
         return { sessions: [] }
@@ -247,4 +287,67 @@ if (typeof window !== 'undefined' && !window.zavorthDesktop) {
       return undefined
     }
   }) as any
+
+  if (typeof window.WebSocket !== 'undefined') {
+    const OriginalWebSocket = window.WebSocket
+    window.WebSocket = class MockWebSocket extends EventTarget {
+      static readonly CONNECTING = 0
+      static readonly OPEN = 1
+      static readonly CLOSING = 2
+      static readonly CLOSED = 3
+
+      readonly CONNECTING = 0
+      readonly OPEN = 1
+      readonly CLOSING = 2
+      readonly CLOSED = 3
+
+      readyState = 0
+      url: string
+      onopen: ((event: any) => void) | null = null
+      onmessage: ((event: any) => void) | null = null
+      onerror: ((event: any) => void) | null = null
+      onclose: ((event: any) => void) | null = null
+
+      constructor(url: string | URL, protocols?: string | string[]) {
+        super()
+        this.url = String(url)
+        if (this.url.includes('mock-gateway') || this.url.includes('5174')) {
+          this.readyState = 0
+          setTimeout(() => {
+            this.readyState = 1
+            const openEvent = new Event('open')
+            this.dispatchEvent(openEvent)
+            this.onopen?.(openEvent)
+          }, 30)
+        } else {
+          return new OriginalWebSocket(url, protocols) as any
+        }
+      }
+
+      send(data: string) {
+        try {
+          const parsed = JSON.parse(data)
+          if (parsed.id !== undefined) {
+            setTimeout(() => {
+              const resp = {
+                jsonrpc: '2.0',
+                id: parsed.id,
+                result: { ok: true, status: 'ready', agents: [], sessions: [] }
+              }
+              const msgEvent = new MessageEvent('message', { data: JSON.stringify(resp) })
+              this.dispatchEvent(msgEvent)
+              this.onmessage?.(msgEvent)
+            }, 10)
+          }
+        } catch {}
+      }
+
+      close() {
+        this.readyState = 3
+        const closeEvent = new CloseEvent('close', { code: 1000, reason: 'Normal Closure' })
+        this.dispatchEvent(closeEvent)
+        this.onclose?.(closeEvent)
+      }
+    } as any
+  }
 }
