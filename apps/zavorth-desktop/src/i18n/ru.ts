@@ -24,6 +24,14 @@ const RU_NOUN = (count: number | string, one: string, few: string, many: string)
 }
 
 export const ru = defineLocale({
+  connectors: {
+    title: 'Подключите свои приложения',
+    connect: 'Подключить',
+    connected: 'Подключено',
+    notConnected: 'Не подключено',
+    connectErrorFor: app => `Не удалось начать авторизацию для ${app}.`,
+    tokenPrompt: 'Токен доступа'
+  },
   catalog: {
     listView: 'Список',
     cardView: 'Карточки',

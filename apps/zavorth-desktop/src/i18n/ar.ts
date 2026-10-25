@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const ar = defineLocale({
+  connectors: {
+    title: 'اربط تطبيقاتك',
+    connect: 'اربط',
+    connected: 'مرتبط',
+    notConnected: 'غير مرتبط',
+    connectErrorFor: app => `تعذر بدء التفويض لـ ${app}.`,
+    tokenPrompt: 'رمز الوصول'
+  },
   catalog: {
     listView: 'عرض القائمة',
     cardView: 'عرض البطاقات',

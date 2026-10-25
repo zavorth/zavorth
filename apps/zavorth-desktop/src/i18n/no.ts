@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const no = defineLocale({
+  connectors: {
+    title: 'Koble til appene dine',
+    connect: 'Koble til',
+    connected: 'Tilkoblet',
+    notConnected: 'Ikke tilkoblet',
+    connectErrorFor: app => `Kunne ikke starte autorisering for ${app}.`,
+    tokenPrompt: 'Tilgangstoken'
+  },
   sidebar: {
     nav: {
           "new-session": "Ny samtale",

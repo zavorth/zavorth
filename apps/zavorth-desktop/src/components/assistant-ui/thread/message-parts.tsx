@@ -11,6 +11,7 @@ import { type ComponentProps, type FC, type ReactNode, useEffect, useRef, useSta
 
 import { ClarifyTool } from '@/components/assistant-ui/clarify-tool'
 import { ConnectorExecution, ConnectorTool } from '@/components/assistant-ui/connector-tool'
+import { designConnectionCardOfResult, DesignConnectionTool } from '@/components/assistant-ui/design-connection-tool'
 import { MarkdownText, MarkdownTextContent } from '@/components/assistant-ui/markdown-text'
 import { McpSetupTool } from '@/components/assistant-ui/mcp-setup-tool'
 import { AgentDeliveryNotice, deliveryTargetFromCommand } from '@/components/assistant-ui/thread/agent-delivery'
@@ -131,6 +132,14 @@ const ChainToolFallback: FC<TimelineToolCallProps> = props => {
 
   if (connectorCalls(props.toolName, props.args).length > 0) {
     return <ConnectorExecution {...props} />
+  }
+
+  // The design connection card block rides any tool answer: any connection,
+  // current or future, that answers "not connected" with the block gets the
+  // house card here - the detection is by protocol, never by tool name.
+  const designConnectionCard = designConnectionCardOfResult(props.result)
+  if (designConnectionCard) {
+    return <DesignConnectionTool card={designConnectionCard} />
   }
 
   return <ToolFallback {...props} />

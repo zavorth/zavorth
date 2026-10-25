@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const pt = defineLocale({
+  connectors: {
+    title: 'Conecte seus aplicativos',
+    connect: 'Conectar',
+    connected: 'Conectado',
+    notConnected: 'Não conectado',
+    connectErrorFor: app => `Não foi possível iniciar a autorização para ${app}.`,
+    tokenPrompt: 'Token de acesso'
+  },
   sidebar: {
     nav: {
       'new-session': 'Nova conversa',

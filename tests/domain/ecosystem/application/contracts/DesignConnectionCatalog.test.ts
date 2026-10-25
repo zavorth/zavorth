@@ -54,12 +54,37 @@ describe('the connection catalog', () => {
 });
 
 describe('the card protocol', () => {
+  /**
+   * The wire spec sheet: the exact block bytes both sides of the seam pin in
+   * their suites (the desktop leg lives in @zavorth/shared). A serialization
+   * change on either side fails its own gate instead of drifting silently.
+   */
+  const FROZEN_GOOGLE_SLIDES_BLOCK = [
+    '```zavorth-connection',
+    '{',
+    '  "type": "zavorth-connection",',
+    '  "service": "google-slides",',
+    '  "label": "Google Slides",',
+    '  "brandIcon": "googleslides",',
+    '  "description": "Delivers the branded deck straight into your Google account, converted to Slides.",',
+    '  "connected": false,',
+    '  "tokenHint": "In the Google Cloud console: create a project, enable the Google Drive API, create an OAuth client, then get your access token."',
+    '}',
+    '```',
+  ].join('\n');
+
   it('round-trips a card payload through the chat block byte for byte', () => {
     const definition = findDesignConnection('canva');
     if (!definition) throw new Error('unreachable: catalog proven above');
     const payload = buildConnectionCardPayload(definition, false);
     const parsed = parseConnectionCardBlock(formatConnectionCardBlock(payload));
     expect(parsed).toEqual(payload);
+  });
+
+  it('serializes the frozen wire form the desktop leg pins byte for byte', () => {
+    const definition = findDesignConnection('google-slides');
+    if (!definition) throw new Error('unreachable: catalog proven above');
+    expect(formatConnectionCardBlock(buildConnectionCardPayload(definition, false))).toBe(FROZEN_GOOGLE_SLIDES_BLOCK);
   });
 
   it('ignores a malformed block instead of guessing a card', () => {

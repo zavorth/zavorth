@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const he = defineLocale({
+  connectors: {
+    title: 'חבר את האפליקציות שלך',
+    connect: 'חבר',
+    connected: 'מחובר',
+    notConnected: 'לא מחובר',
+    connectErrorFor: app => `לא ניתן היה להתחיל הרשאה עבור ${app}.`,
+    tokenPrompt: 'אסימון גישה'
+  },
   sidebar: {
     nav: {
           "new-session": "שיחה חדשה",

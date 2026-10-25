@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const id = defineLocale({
+  connectors: {
+    title: 'Hubungkan aplikasi Anda',
+    connect: 'Hubungkan',
+    connected: 'Terhubung',
+    notConnected: 'Belum terhubung',
+    connectErrorFor: app => `Tidak dapat memulai otorisasi untuk ${app}.`,
+    tokenPrompt: 'Token akses'
+  },
   sidebar: {
     nav: {
           "new-session": "Obrolan Baru",

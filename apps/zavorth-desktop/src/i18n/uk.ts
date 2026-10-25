@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const uk = defineLocale({
+  connectors: {
+    title: 'Підключіть свої застосунки',
+    connect: 'Підключити',
+    connected: 'Підключено',
+    notConnected: 'Не підключено',
+    connectErrorFor: app => `Не вдалося почати авторизацію для ${app}.`,
+    tokenPrompt: 'Токен доступу'
+  },
   sidebar: {
     nav: {
           "new-session": "Новий чат",

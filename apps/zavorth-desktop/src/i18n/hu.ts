@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const hu = defineLocale({
+  connectors: {
+    title: 'Csatlakoztasd az alkalmazásaidat',
+    connect: 'Csatlakozás',
+    connected: 'Csatlakoztatva',
+    notConnected: 'Nincs csatlakoztatva',
+    connectErrorFor: app => `Nem sikerült elindítani az engedélyezést ehhez: ${app}.`,
+    tokenPrompt: 'Hozzáférési token'
+  },
   sidebar: {
     nav: {
           "new-session": "Új csevegés",

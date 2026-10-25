@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const ga = defineLocale({
+  connectors: {
+    title: 'Ceangail d’aipeanna',
+    connect: 'Ceangail',
+    connected: 'Ceangailte',
+    notConnected: 'Gan cheangal',
+    connectErrorFor: app => `Níorbh fhéidir údarú a thosú do ${app}.`,
+    tokenPrompt: 'Comhartha rochtana'
+  },
   sidebar: {
     nav: {
           "new-session": "Comhrá Nua",

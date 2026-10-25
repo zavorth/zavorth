@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const hi = defineLocale({
+  connectors: {
+    title: 'अपने ऐप्स कनेक्ट करें',
+    connect: 'कनेक्ट करें',
+    connected: 'कनेक्टेड',
+    notConnected: 'कनेक्ट नहीं है',
+    connectErrorFor: app => `${app} के लिए प्राधिकरण शुरू नहीं हो सका।`,
+    tokenPrompt: 'ऐक्सेस टोकन'
+  },
   sidebar: {
     nav: {
           "new-session": "नया चैट",

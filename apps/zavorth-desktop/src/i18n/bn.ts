@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const bn = defineLocale({
+  connectors: {
+    title: 'আপনার অ্যাপ সংযুক্ত করুন',
+    connect: 'সংযুক্ত করুন',
+    connected: 'সংযুক্ত',
+    notConnected: 'সংযুক্ত নয়',
+    connectErrorFor: app => `${app}-এর জন্য অনুমোদন শুরু করা যায়নি।`,
+    tokenPrompt: 'অ্যাক্সেস টোকেন'
+  },
   sidebar: {
     nav: {
           "new-session": "নতুন চ্যাট",

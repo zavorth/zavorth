@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const tr = defineLocale({
+  connectors: {
+    title: 'Uygulamalarını bağla',
+    connect: 'Bağlan',
+    connected: 'Bağlandı',
+    notConnected: 'Bağlı değil',
+    connectErrorFor: app => `${app} için yetkilendirme başlatılamadı.`,
+    tokenPrompt: 'Erişim belirteci'
+  },
   sidebar: {
     nav: {
           "new-session": "Yeni Sohbet",

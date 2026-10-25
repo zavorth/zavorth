@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const nl = defineLocale({
+  connectors: {
+    title: 'Verbind je apps',
+    connect: 'Verbinden',
+    connected: 'Verbonden',
+    notConnected: 'Niet verbonden',
+    connectErrorFor: app => `Kon autorisatie voor ${app} niet starten.`,
+    tokenPrompt: 'Toegangstoken'
+  },
   sidebar: {
     nav: {
           "new-session": "Nieuwe chat",

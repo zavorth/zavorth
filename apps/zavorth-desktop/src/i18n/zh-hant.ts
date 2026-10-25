@@ -3,6 +3,14 @@ import { defineFieldCopy } from '@/app/settings/field-copy'
 import { defineLocale } from './define-locale'
 
 export const zhHant = defineLocale({
+  connectors: {
+    title: '連結你的應用程式',
+    connect: '連結',
+    connected: '已連結',
+    notConnected: '未連結',
+    connectErrorFor: app => `無法為 ${app} 開始授權。`,
+    tokenPrompt: '存取權杖'
+  },
   catalog: {
     listView: '清單檢視',
     cardView: '卡片檢視',

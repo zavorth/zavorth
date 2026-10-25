@@ -143,6 +143,7 @@ export interface Translations {
   connectors: {
     title: string
     connect: string
+    tokenPrompt: string
     skip: string
     cancel: string
     retry: string

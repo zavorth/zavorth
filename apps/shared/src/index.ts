@@ -6,6 +6,12 @@ export {
 } from './annotate-evidence'
 export { backendScopeKey, backendScopePrefix, LOCAL_CONNECTION_ID, registryBackendScopeKey } from './backend-scope'
 export {
+  FROZEN_CONNECTION_CARD_BLOCK,
+  parseDesignConnectionCardBlock,
+  type DesignConnectionCardPayload,
+  ZAVORTH_CONNECTION_CARD_FENCE
+} from './design-connection-card'
+export {
   BILLING_REFUSAL_POLICY,
   type BillingRecovery,
   type BillingRefusalPolicy,

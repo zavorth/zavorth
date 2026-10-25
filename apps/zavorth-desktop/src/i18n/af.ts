@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const af = defineLocale({
+  connectors: {
+    title: 'Koppel jou toepassings',
+    connect: 'Koppel',
+    connected: 'Gekoppel',
+    notConnected: 'Nie gekoppel nie',
+    connectErrorFor: app => `Kon nie magtigting vir ${app} begin nie.`,
+    tokenPrompt: 'Toegangstoken'
+  },
   sidebar: {
     nav: {
           "new-session": "Nuwe klets",

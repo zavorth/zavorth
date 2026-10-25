@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const el = defineLocale({
+  connectors: {
+    title: 'Συνδέστε τις εφαρμογές σας',
+    connect: 'Σύνδεση',
+    connected: 'Συνδεδεμένο',
+    notConnected: 'Μη συνδεδεμένο',
+    connectErrorFor: app => `Δεν ήταν δυνατή η εκκίνηση εξουσιοδότησης για ${app}.`,
+    tokenPrompt: 'Token πρόσβασης'
+  },
   sidebar: {
     nav: {
           "new-session": "Νέα συνομιλία",

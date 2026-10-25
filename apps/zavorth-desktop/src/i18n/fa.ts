@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const fa = defineLocale({
+  connectors: {
+    title: 'اپ‌های خود را متصل کنید',
+    connect: 'اتصال',
+    connected: 'متصل',
+    notConnected: 'متصل نیست',
+    connectErrorFor: app => `شروع مجوز برای ${app} ممکن نشد.`,
+    tokenPrompt: 'توکن دسترسی'
+  },
   sidebar: {
     nav: {
           "new-session": "گفتگوی جدید",

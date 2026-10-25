@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const bg = defineLocale({
+  connectors: {
+    title: 'Свържете вашите приложения',
+    connect: 'Свързване',
+    connected: 'Свързано',
+    notConnected: 'Не е свързано',
+    connectErrorFor: app => `Не успя да стартира упълномощаване за ${app}.`,
+    tokenPrompt: 'Код за достъп'
+  },
   sidebar: {
     nav: {
           "new-session": "Нов чат",

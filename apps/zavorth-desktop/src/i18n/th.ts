@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const th = defineLocale({
+  connectors: {
+    title: 'เชื่อมต่อแอปของคุณ',
+    connect: 'เชื่อมต่อ',
+    connected: 'เชื่อมต่อแล้ว',
+    notConnected: 'ยังไม่เชื่อมต่อ',
+    connectErrorFor: app => `เริ่มการให้สิทธิ์สำหรับ ${app} ไม่สำเร็จ`,
+    tokenPrompt: 'โทเคนการเข้าถึง'
+  },
   sidebar: {
     nav: {
           "new-session": "การสนทนาใหม่",

@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const ko = defineLocale({
+  connectors: {
+    title: '앱 연결',
+    connect: '연결',
+    connected: '연결됨',
+    notConnected: '연결되지 않음',
+    connectErrorFor: app => `${app}에 대한 인증을 시작할 수 없습니다.`,
+    tokenPrompt: '액세스 토큰'
+  },
   sidebar: {
     nav: {
       'new-session': '새 세션',

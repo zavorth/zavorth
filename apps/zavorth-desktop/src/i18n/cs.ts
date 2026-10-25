@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const cs = defineLocale({
+  connectors: {
+    title: 'Připojte své aplikace',
+    connect: 'Připojit',
+    connected: 'Připojeno',
+    notConnected: 'Nepřipojeno',
+    connectErrorFor: app => `Nepodařilo se spustit autorizaci pro ${app}.`,
+    tokenPrompt: 'Přístupový token'
+  },
   sidebar: {
     nav: {
           "new-session": "Nový chat",

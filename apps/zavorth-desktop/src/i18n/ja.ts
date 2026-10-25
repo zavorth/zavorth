@@ -3,6 +3,14 @@ import { defineFieldCopy } from '@/app/settings/field-copy'
 import { defineLocale } from './define-locale'
 
 export const ja = defineLocale({
+  connectors: {
+    title: 'アプリを接続',
+    connect: '接続',
+    connected: '接続済み',
+    notConnected: '未接続',
+    connectErrorFor: app => `${app} の認可を開始できませんでした。`,
+    tokenPrompt: 'アクセストークン'
+  },
   catalog: {
     listView: 'リスト表示',
     cardView: 'カード表示',

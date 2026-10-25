@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const da = defineLocale({
+  connectors: {
+    title: 'Tilslut dine apps',
+    connect: 'Tilslut',
+    connected: 'Tilsluttet',
+    notConnected: 'Ikke tilsluttet',
+    connectErrorFor: app => `Kunne ikke starte godkendelse for ${app}.`,
+    tokenPrompt: 'Adgangstoken'
+  },
   sidebar: {
     nav: {
           "new-session": "Ny samtale",

@@ -45,6 +45,7 @@ export const zh = defineLocale({
   connectors: {
     title: '连接你的应用',
     connect: '连接',
+    tokenPrompt: '访问令牌',
     skip: '暂不连接',
     cancel: '停止等待',
     retry: '重试',

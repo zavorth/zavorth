@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const sk = defineLocale({
+  connectors: {
+    title: 'Pripojte svoje aplikácie',
+    connect: 'Pripojiť',
+    connected: 'Pripojené',
+    notConnected: 'Nepripojené',
+    connectErrorFor: app => `Nepodarilo sa spustiť autorizáciu pre ${app}.`,
+    tokenPrompt: 'Prístupový token'
+  },
   sidebar: {
     nav: {
           "new-session": "Nový čet",

@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const phi = defineLocale({
+  connectors: {
+    title: 'Iugnay ang iyong mga app',
+    connect: 'Iugnay',
+    connected: 'Nakaugnay',
+    notConnected: 'Hindi nakaugnay',
+    connectErrorFor: app => `Hindi masimulan ang awtorisasyon para sa ${app}.`,
+    tokenPrompt: 'Token ng pag-access'
+  },
   sidebar: {
     nav: {
           "new-session": "Bagong Chat",

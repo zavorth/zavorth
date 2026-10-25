@@ -45,6 +45,7 @@ export const en: Translations = {
   connectors: {
     title: 'Connect your apps',
     connect: 'Connect',
+    tokenPrompt: 'Access token',
     skip: 'Not now',
     cancel: 'Stop waiting',
     retry: 'Try again',

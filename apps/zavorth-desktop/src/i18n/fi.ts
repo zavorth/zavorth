@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const fi = defineLocale({
+  connectors: {
+    title: 'Yhdistä sovelluksesi',
+    connect: 'Yhdistä',
+    connected: 'Yhdistetty',
+    notConnected: 'Ei yhdistetty',
+    connectErrorFor: app => `Käyttöoikeuden käynnistäminen kohteelle ${app} epäonnistui.`,
+    tokenPrompt: 'Pääsytunnus'
+  },
   sidebar: {
     nav: {
           "new-session": "Uusi keskustelu",

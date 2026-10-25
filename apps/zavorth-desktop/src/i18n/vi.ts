@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const vi = defineLocale({
+  connectors: {
+    title: 'Kết nối các ứng dụng của bạn',
+    connect: 'Kết nối',
+    connected: 'Đã kết nối',
+    notConnected: 'Chưa kết nối',
+    connectErrorFor: app => `Không thể bắt đầu cấp quyền cho ${app}.`,
+    tokenPrompt: 'Mã truy cập'
+  },
   sidebar: {
     nav: {
           "new-session": "Cuộc trò chuyện mới",

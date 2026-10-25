@@ -1,6 +1,14 @@
 import { defineLocale } from './define-locale'
 
 export const ro = defineLocale({
+  connectors: {
+    title: 'Conectează-ți aplicațiile',
+    connect: 'Conectează',
+    connected: 'Conectat',
+    notConnected: 'Neconectat',
+    connectErrorFor: app => `Nu s-a putut porni autorizarea pentru ${app}.`,
+    tokenPrompt: 'Jeton de acces'
+  },
   sidebar: {
     nav: {
           "new-session": "Conversație nouă",
