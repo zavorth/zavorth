@@ -76,7 +76,7 @@ const fixtures: Record<ZavorthControlZavorthControlFixtureId, Fixture> = {
         id: 'run-safe-001',
         status: 'completed',
         title: 'Read local context',
-        summary: 'Contexto lido without mutation.',
+        summary: 'Local context read without mutation.',
         sessionId: 'session-safe-run',
         events: [{ id: 'tool-read-file', kind: 'tool', title: 'read_file', status: 'done' }],
       },
@@ -239,7 +239,7 @@ const fixtures: Record<ZavorthControlZavorthControlFixtureId, Fixture> = {
     description: 'Automatic delegation with safe limits.',
     input: {
       ...baseInput('auto-subagents'),
-      agentRun: { id: 'run-subagents-001', status: 'running', title: 'Auditoria profunda' },
+      agentRun: { id: 'run-subagents-001', status: 'running', title: 'Deep audit' },
       subagentAutoInvocation: {
         status: 'auto-selected',
         selectedBy: 'implicit-complexity',

@@ -11,7 +11,8 @@ import {
   MessageSquare,
   Wrench,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Upload
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useStore } from '@nanostores/react'
@@ -33,7 +34,8 @@ import {
   loadBots,
   openBotForgeModal,
   openBotInRail,
-  deleteBot
+  deleteBot,
+  importBotPersona
 } from '@/store/bots'
 import { SovereignBotCard } from '@/app/bots/SovereignBotCard'
 import { BotForgeModal } from '@/app/bots/BotForgeModal'
@@ -373,6 +375,28 @@ export function AgentsStudioView() {
                       className="rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-card) py-1.5 pl-8 pr-3 text-xs text-(--ui-text-primary) placeholder-(--ui-text-tertiary) focus:border-(--ui-green)/50 focus:outline-hidden w-64"
                     />
                   </div>
+
+                  <label className="flex items-center gap-1.5 rounded-lg border border-(--ui-border-subtle) bg-(--ui-bg-card) px-3 py-1.5 text-xs font-medium text-(--ui-text-primary) hover:bg-(--ui-control-hover-background) transition-colors cursor-pointer shadow-xs">
+                    <Upload className="size-3.5 text-(--ui-green)" />
+                    <span>Import Persona</span>
+                    <input
+                      type="file"
+                      accept=".json,.zavorth-bot.json"
+                      className="hidden"
+                      onChange={e => {
+                        const file = e.target.files?.[0]
+                        if (!file) return
+                        const reader = new FileReader()
+                        reader.onload = async ev => {
+                          const content = ev.target?.result
+                          if (typeof content === 'string') {
+                            await importBotPersona(content)
+                          }
+                        }
+                        reader.readAsText(file)
+                      }}
+                    />
+                  </label>
 
                   <button
                     type="button"

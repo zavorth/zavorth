@@ -2122,3 +2122,48 @@
 }
 
 
+
+/* Predictive Suggestions & Tab-to-Complete Ghost Text */
+.zv-ghost-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  font-family: var(--zv-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 6px 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+  color: transparent;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  z-index: 1;
+}
+
+.zv-ghost-completion {
+  color: var(--zv-muted, #8e8d94);
+  opacity: 0.65;
+  user-select: none;
+}
+
+.zv-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-family: var(--zv-font-mono, monospace);
+  color: var(--zv-accent, #10b981);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  border-radius: 4px;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  line-height: 1.2;
+}

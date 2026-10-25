@@ -11,6 +11,7 @@ import {
   Edit3,
   Copy,
   Check,
+  Download,
   Trash2,
   Cpu,
   Layers,
@@ -18,7 +19,7 @@ import {
   Clock
 } from 'lucide-react'
 
-import { $botsList, deleteBot, openBotForgeModal } from '@/store/bots'
+import { $botsList, deleteBot, exportBotPersona, openBotForgeModal } from '@/store/bots'
 import { BotPersonaAggregate } from '@/domain/bot/BotPersonaAggregate'
 import { closeRightRailTab, previewTabId, type PreviewTab } from '@/store/preview'
 import { cn } from '@/lib/utils'
@@ -42,6 +43,7 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
   const bots = useStore($botsList)
   const bot = bots.find(b => b.id === botId)
   const [copied, setCopied] = useState(false)
+  const [exported, setExported] = useState(false)
 
   if (!bot) {
     return (
@@ -65,6 +67,14 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
       setTimeout(() => setCopied(false), 2000)
     } catch {
       // Ignore clipboard write failure
+    }
+  }
+
+  const handleExport = async () => {
+    const res = await exportBotPersona(bot)
+    if (res.ok) {
+      setExported(true)
+      setTimeout(() => setExported(false), 2000)
     }
   }
 
@@ -132,6 +142,16 @@ export const BotInspectorPane: React.FC<BotInspectorPaneProps> = ({ botId }) => 
           >
             {copied ? <Check className="size-3 text-(--ui-green)" /> : <Copy className="size-3 text-muted-foreground" />}
             <span>{copied ? 'Copied' : 'Copy Prompt'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExport}
+            className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-(--ui-bg-elevado) px-2.5 py-1 text-xs font-medium text-foreground hover:bg-(--ui-bg-elevado)/80 transition-colors cursor-pointer"
+            title="Download .zavorth-bot.json and copy to clipboard"
+          >
+            {exported ? <Check className="size-3 text-(--ui-green)" /> : <Download className="size-3 text-muted-foreground" />}
+            <span>{exported ? 'Exported' : 'Export Persona'}</span>
           </button>
 
           <button

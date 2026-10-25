@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react'
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 
 import { notify, notifyError } from '@/store/notifications'
+import { setPaneOpen } from '@/store/panes'
 import { $currentCwd } from '@/store/session'
 
 import type { WorkbenchTab } from './types'
@@ -16,7 +17,13 @@ export function WorkbenchView() {
   const [activeTabId, setActiveTabId] = useState<string | null>(null)
   const [isTerminalOpen, setIsTerminalOpen] = useState(true)
   const [isExplorerOpen, setIsExplorerOpen] = useState(true)
+  const [explorerWidth, setExplorerWidth] = useState(250)
   const [isSaving, setIsSaving] = useState(false)
+
+  // Collapse the heavy right drawer when entering workbench
+  useEffect(() => {
+    setPaneOpen('studio', false)
+  }, [])
 
   const activeTab = tabs.find(tab => tab.id === activeTabId) ?? null
 
@@ -179,13 +186,40 @@ export function WorkbenchView() {
   return (
     <div className="relative flex h-full w-full min-h-0 min-w-0 overflow-hidden bg-(--ui-bg-chrome) text-foreground">
       {isExplorerOpen && (
-        <aside className="w-64 shrink-0 h-full min-h-0 border-r border-(--ui-border-subtle) bg-(--ui-bg-sidebar)">
-          <WorkbenchExplorer
-            currentCwd={currentCwd}
-            onOpenFile={handleOpenFile}
-            onOpenFolder={handleOpenFolder}
+        <>
+          <aside
+            style={{ width: `${explorerWidth}px` }}
+            className="shrink-0 h-full min-h-0 border-r border-(--ui-border-subtle) bg-(--ui-bg-sidebar) overflow-hidden"
+          >
+            <WorkbenchExplorer
+              currentCwd={currentCwd}
+              onOpenFile={handleOpenFile}
+              onOpenFolder={handleOpenFolder}
+            />
+          </aside>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            tabIndex={0}
+            onMouseDown={e => {
+              e.preventDefault()
+              const startX = e.clientX
+              const startWidth = explorerWidth
+              const onMouseMove = (moveEvent: globalThis.MouseEvent) => {
+                const nextWidth = Math.max(160, Math.min(500, startWidth + (moveEvent.clientX - startX)))
+                setExplorerWidth(nextWidth)
+              }
+              const onMouseUp = () => {
+                window.removeEventListener('mousemove', onMouseMove)
+                window.removeEventListener('mouseup', onMouseUp)
+              }
+              window.addEventListener('mousemove', onMouseMove)
+              window.addEventListener('mouseup', onMouseUp)
+            }}
+            className="w-1 hover:w-1.5 shrink-0 bg-transparent hover:bg-(--ui-primary)/50 active:bg-(--ui-primary) cursor-col-resize transition-all z-10"
+            title="Drag to resize explorer"
           />
-        </aside>
+        </>
       )}
 
       <main className="flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden bg-(--ui-bg-surface)">

@@ -27,7 +27,7 @@ import type {
 } from '@/zavorth'
 import { useI18n, type Translations } from '@/i18n'
 import { isCodeSkewRestartRequired } from '@/lib/code-skew-error'
-import { AlertTriangle, Cpu, Loader2 } from '@/lib/icons'
+import { AlertTriangle, Brain, Cpu, Loader2 } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
 import { cn } from '@/lib/utils'
 import { setMainModelAssignment } from '@/store/cron-model-impact'
@@ -131,7 +131,8 @@ const AUX_TASKS: readonly AuxTaskMeta[] = [
   { key: 'triage_specifier' },
   { key: 'kanban_decomposer' },
   { key: 'profile_describer' },
-  { key: 'curator' }
+  { key: 'curator' },
+  { key: 'suggestions' }
 ]
 
 const NO_PROVIDERS: readonly ModelOptionProvider[] = [{ name: '—', slug: '', models: [] }]
@@ -238,6 +239,38 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
   const [skewRestart, setSkewRestart] = useState(false)
   const [restartingBackend, setRestartingBackend] = useState(false)
   const [mainModel, setMainModel] = useState<{ model: string; provider: string } | null>(null)
+
+  // Predictive suggestions preferences
+  const [suggestionsEnabled, setSuggestionsEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('zavorth.suggestions.enabled') !== 'false'
+    } catch {
+      return true
+    }
+  })
+  const [suggestionsDelay, setSuggestionsDelay] = useState(() => {
+    try {
+      return localStorage.getItem('zavorth.suggestions.trigger_delay_ms') || '300'
+    } catch {
+      return '300'
+    }
+  })
+
+  const handleToggleSuggestions = (enabled: boolean) => {
+    setSuggestionsEnabled(enabled)
+    try {
+      localStorage.setItem('zavorth.suggestions.enabled', String(enabled))
+      window.dispatchEvent(new Event('zavorth:suggestions-config-updated'))
+    } catch {}
+  }
+
+  const handleSuggestionsDelayChange = (delay: string) => {
+    setSuggestionsDelay(delay)
+    try {
+      localStorage.setItem('zavorth.suggestions.trigger_delay_ms', delay)
+      window.dispatchEvent(new Event('zavorth:suggestions-config-updated'))
+    } catch {}
+  }
   const [providers, setProviders] = useState<ModelOptionProvider[]>([])
   const [selectedProvider, setSelectedProvider] = useState('')
   const [selectedModel, setSelectedModel] = useState('')
@@ -1160,6 +1193,72 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
             )
           })}
         </div>
+      </section>
+
+      {/* Composer & Editor Predictive Suggestions Configuration */}
+      <section className="mt-6 border-t border-(--ui-border-subtle) pt-6">
+        <div className="mb-2.5 flex items-center justify-between">
+          <SectionHeading icon={Brain} title="Composer & Editor Predictive Suggestions" />
+          <Switch
+            checked={suggestionsEnabled}
+            onCheckedChange={handleToggleSuggestions}
+            aria-label="Toggle predictive suggestions"
+          />
+        </div>
+        <p className="mb-4 text-xs text-muted-foreground">
+          Real-time ghost text predictions and Tab-to-complete in the desktop and dashboard composers.
+        </p>
+
+        {suggestionsEnabled && (
+          <div className="grid gap-3 rounded-xl border border-(--ui-border-subtle) bg-(--ui-bg-card)/50 p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+              <div>
+                <label className="text-xs font-semibold text-foreground">Trigger Delay (Debounce / Atraso de Disparo)</label>
+                <p className="text-[11px] text-muted-foreground">
+                  Pause duration required before computing ghost suggestions, preventing keystroke spam.
+                </p>
+              </div>
+              <Select value={suggestionsDelay} onValueChange={handleSuggestionsDelayChange}>
+                <SelectTrigger className="w-48 text-xs font-mono">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="150">150ms · Rapid (Fast typists)</SelectItem>
+                  <SelectItem value="300">300ms · Balanced (Default)</SelectItem>
+                  <SelectItem value="500">500ms · Relaxed (Patient)</SelectItem>
+                  <SelectItem value="1000">1000ms · Deliberate</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+              <div>
+                <label className="text-xs font-semibold text-foreground">Suggestion Provider & Model</label>
+                <p className="text-[11px] text-muted-foreground">
+                  Dynamically bound to your connected model providers (Cloud, Local/Ollama, OpenRouter).
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const element = document.getElementById('aux-task-suggestions')
+                  if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' })
+                    beginAuxiliaryEdit('suggestions')
+                  }
+                }}
+              >
+                Edit Provider / Model
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground pt-1">
+              <span>Shortcut: <kbd className="px-1.5 py-0.5 rounded bg-(--ui-bg-elevado) text-foreground border border-white/10">Tab</kbd> to accept</span>
+              <span>Dismiss: <kbd className="px-1.5 py-0.5 rounded bg-(--ui-bg-elevado) text-foreground border border-white/10">Esc</kbd></span>
+            </div>
+          </div>
+        )}
       </section>
       {moa && currentMoaPreset && (
         <section>

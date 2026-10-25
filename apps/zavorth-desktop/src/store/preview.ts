@@ -31,7 +31,8 @@ export interface PreviewTarget {
   /** `artifact` targets have nothing behind them on disk or on the network —
    * `url` is an id into the artifact registry, which owns the content. They
    * are what lets the rail preview generated HTML the workspace never saw. */
-  kind: 'artifact' | 'file' | 'url'
+  kind: 'artifact' | 'file' | 'url' | 'bot'
+  botId?: string
   label: string
   large?: boolean
   language?: string
@@ -391,6 +392,17 @@ export function openPreview(target: PreviewTarget, source: PreviewRecordSource =
 
   $previewTabs.set(index === -1 ? [...current, tab] : current.map((item, i) => (i === index ? tab : item)))
   selectRightRailTab(id)
+}
+
+/** Open sovereign bot persona inspector in the right preview rail. */
+export function openBotPreview(botId: string, label: string) {
+  openPreview({
+    kind: 'bot',
+    label,
+    source: 'manual',
+    url: `bot://${botId}`,
+    botId
+  })
 }
 
 const blankPage = (): PreviewTarget => ({ kind: 'url', label: 'Browser', source: 'about:blank', url: 'about:blank' })

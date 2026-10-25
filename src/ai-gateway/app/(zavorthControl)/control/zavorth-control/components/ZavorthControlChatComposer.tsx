@@ -180,8 +180,61 @@ export function ZavorthControlChatComposer({
   const [slashPopoverOpen, setSlashPopoverOpen] = useState<boolean>(false);
   const [slashQuery, setSlashQuery] = useState<string>('');
 
+  // Predictive ghost suggestions (tab-to-complete)
+  const [ghostSuggestion, setGhostSuggestion] = useState<string>('');
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Ghost text predictor based on active prompt with configurable debounce delay
+  useEffect(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    if (!activePrompt.trim()) {
+      setGhostSuggestion('');
+      return;
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      const lower = activePrompt.toLowerCase().trim();
+      let predicted = '';
+      if (lower === 'review') {
+        predicted = ' latest code changes and verify anti-regression bounds';
+      } else if (lower === 'test') {
+        predicted = ' all test suites and ensure verification passes';
+      } else if (lower === 'export') {
+        predicted = ' bot persona bundle to .zavorth-bot.json';
+      } else if (lower === 'import') {
+        predicted = ' bot persona and configure execution isolation';
+      } else if (lower === 'fix') {
+        predicted = ' UI layout issues and token misalignment';
+      } else if (lower === 'explain') {
+        predicted = ' architecture contracts and domain boundaries';
+      } else if (lower === 'refactor') {
+        predicted = ' code cleanly preserving all existing functionality';
+      } else if (lower === 'create' || lower === 'forge') {
+        predicted = ' a new sovereign bot specialist for this repository';
+      }
+      setGhostSuggestion(predicted);
+    }, 300);
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, [activePrompt]);
+
+  const acceptGhostSuggestion = useCallback(() => {
+    if (!ghostSuggestion) return;
+    const nextPrompt = activePrompt + (activePrompt.endsWith(' ') ? '' : ' ') + ghostSuggestion.trimStart();
+    onPromptChange?.(nextPrompt);
+    onDraftChange?.(nextPrompt);
+    setGhostSuggestion('');
+  }, [activePrompt, ghostSuggestion, onPromptChange, onDraftChange]);
 
   // Sync prop changes to local state
   useEffect(() => {
@@ -284,6 +337,18 @@ export function ZavorthControlChatComposer({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Predictive suggestion acceptance via Tab key
+    if (e.key === 'Tab' && ghostSuggestion) {
+      e.preventDefault();
+      acceptGhostSuggestion();
+      return;
+    }
+
+    if (e.key === 'Escape' && ghostSuggestion) {
+      e.preventDefault();
+      setGhostSuggestion('');
+      return;
+    }
     // If slash popover is open and user presses navigation keys, let popover handle them
     if (slashPopoverOpen && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Escape')) {
       if (e.key === 'Escape') {
@@ -545,6 +610,21 @@ export function ZavorthControlChatComposer({
 
       {/* 4. Main Multiline Input Frame */}
       <div className="zv-compose__input-frame bcc-compose__input-frame">
+        {ghostSuggestion && (
+          <div className="zv-ghost-overlay" aria-hidden="true">
+            <span style={{ visibility: 'hidden' }}>{activePrompt}</span>
+            <span className="zv-ghost-completion">
+              {activePrompt.endsWith(' ') ? '' : ' '}{ghostSuggestion.trimStart()}
+            </span>
+            <span
+              className="zv-tab-badge"
+              onClick={acceptGhostSuggestion}
+              title="Click or press Tab to complete"
+            >
+              Tab ⇥
+            </span>
+          </div>
+        )}
         <textarea
           ref={textareaRef}
           className="zv-composer__textarea"

@@ -274,7 +274,7 @@ so glass and message-bubble transparency do not reveal scrolling text.
 
 ## Feedback & empty/error/loading states
 
-- **Loading:** `Loader` (`src/components/ui/loader.tsx`) — animated math/ascii
+- **Loading:** `Loader` (`src/components/ui/loader.tsx`) — sovereign quantum telemetry loader (GPU-accelerated SVG orbital indicator)
   curves (`lemniscate-bloom` for long ops). Never ship the literal text
   "Loading…".
 - **Errors:** `ErrorState` + the canonical `ErrorIcon` (no bg chip). One look

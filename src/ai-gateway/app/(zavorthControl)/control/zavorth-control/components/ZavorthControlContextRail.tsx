@@ -255,7 +255,7 @@ export function ZavorthControlContextRail({
   // projection-only: this rail never fetches, sends, installs, forgets or promotes directly.
   // All actions are labels for governed routes owned by the main runtime and setup surfaces.
   return (
-    <aside className="bcc-context-rail" aria-label="Contexto discreto da conversation">
+    <aside className="bcc-context-rail" aria-label="Conversation context rail">
       <details open>
         <summary>Context</summary>
         <ZavorthControlTaskTimeline viewModel={viewModel} onViewReceipt={onViewReceipt} />

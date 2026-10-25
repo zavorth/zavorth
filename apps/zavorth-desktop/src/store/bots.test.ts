@@ -16,7 +16,9 @@ import {
   openBotForgeModal,
   openBotInRail,
   saveBot,
-  synthesizeBot
+  synthesizeBot,
+  exportBotPersona,
+  importBotPersona
 } from './bots'
 import { $previewTabs } from './preview'
 
@@ -237,5 +239,42 @@ describe('bots store', () => {
     expect(tabs[0].target.kind).toBe('bot')
     expect(tabs[0].target.label).toBe('Rail Specialist')
     expect(tabs[0].target.botId).toBe('bot-in-rail')
+  })
+
+  it('exports bot persona with .zavorth-bot.json filename', async () => {
+    const bot = makeBot({
+      id: 'export-specialist',
+      name: 'Export Specialist',
+      role: 'Role',
+      systemPrompt: 'System Prompt'
+    })
+
+    const res = await exportBotPersona(bot)
+    expect(res.ok).toBe(true)
+    expect(res.filename).toBe('export-specialist.zavorth-bot.json')
+  })
+
+  it('imports valid bot persona and saves to store', async () => {
+    const rawBundle = JSON.stringify({
+      id: 'imported-bot',
+      name: 'Imported Specialist',
+      role: 'Auditor',
+      systemPrompt: 'Audit code thoroughly.'
+    })
+
+    const res = await importBotPersona(rawBundle)
+    expect(res.ok).toBe(true)
+    expect(res.persona?.id).toBe('imported-bot')
+    expect(res.persona?.name).toBe('Imported Specialist')
+
+    const currentList = $botsList.get()
+    expect(currentList.some(b => b.id === 'imported-bot')).toBe(true)
+    expect($activeBotId.get()).toBe('imported-bot')
+  })
+
+  it('rejects invalid json payload when importing', async () => {
+    const res = await importBotPersona('not-a-json-string')
+    expect(res.ok).toBe(false)
+    expect(res.error).toContain('Invalid JSON')
   })
 })

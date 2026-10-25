@@ -10,7 +10,9 @@ import {
   Globe,
   Terminal,
   Loader2,
-  Check
+  Check,
+  Upload,
+  FileCode
 } from 'lucide-react'
 import { useStore } from '@nanostores/react'
 
@@ -21,7 +23,8 @@ import {
   $botOperationError,
   closeBotForgeModal,
   saveBot,
-  synthesizeBot
+  synthesizeBot,
+  importBotPersona
 } from '@/store/bots'
 import { type BotPersona, type PersonaIsolationMode } from '@/domain/bot/BotPersona'
 import { cn } from '@/lib/utils'
@@ -57,11 +60,16 @@ export const BotForgeModal: React.FC = () => {
   const isSynthesizing = useStore($isSynthesizingBot)
   const operationError = useStore($botOperationError)
 
-  const [activeTab, setActiveTab] = useState<'intent' | 'manual'>('intent')
+  const [activeTab, setActiveTab] = useState<'intent' | 'manual' | 'import'>('intent')
 
   // Intent form state
   const [intentInput, setIntentInput] = useState('')
   const [customIdInput, setCustomIdInput] = useState('')
+
+  // Import form state
+  const [importJson, setImportJson] = useState('')
+  const [importError, setImportError] = useState<string | null>(null)
+  const [isImporting, setIsImporting] = useState(false)
 
   // Manual form state
   const [id, setId] = useState('')
@@ -151,6 +159,37 @@ export const BotForgeModal: React.FC = () => {
     }
   }
 
+  const handleImportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!importJson.trim() || isImporting) return
+
+    setIsImporting(true)
+    setImportError(null)
+
+    const result = await importBotPersona(importJson.trim())
+    setIsImporting(false)
+    if (result.ok) {
+      closeBotForgeModal()
+    } else {
+      setImportError(result.error || 'Failed to import persona bundle')
+    }
+  }
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = event => {
+      const content = event.target?.result
+      if (typeof content === 'string') {
+        setImportJson(content)
+        setImportError(null)
+      }
+    }
+    reader.readAsText(file)
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
       <div className="relative flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl border border-white/10 bg-(--ui-bg-card) shadow-2xl overflow-hidden">
@@ -208,6 +247,20 @@ export const BotForgeModal: React.FC = () => {
             >
               <Sliders className="size-3.5" />
               <span>Manual Specification</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('import')}
+              className={cn(
+                'flex items-center gap-2 border-b-2 px-3 py-2 text-xs font-medium transition-colors cursor-pointer',
+                activeTab === 'import'
+                  ? 'border-(--ui-green) text-(--ui-green)'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Upload className="size-3.5" />
+              <span>Import Persona</span>
             </button>
           </div>
         )}
@@ -422,6 +475,84 @@ export const BotForgeModal: React.FC = () => {
                     </>
                   ) : (
                     <span>{editingBot ? 'Update Persona' : 'Register Persona'}</span>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {activeTab === 'import' && !editingBot && (
+            <form onSubmit={handleImportSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-foreground">
+                  Import File (.json or .zavorth-bot.json)
+                </label>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Select a persona bundle exported from Zavorth or another sovereign agent node.
+                </p>
+                <div className="mt-2 flex items-center gap-3">
+                  <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-(--ui-bg-chrome)/80 px-4 py-2 text-xs font-medium text-foreground hover:bg-(--ui-bg-elevado) transition-colors cursor-pointer">
+                    <Upload className="size-3.5 text-(--ui-green)" />
+                    <span>Choose File</span>
+                    <input
+                      type="file"
+                      accept=".json,.zavorth-bot.json"
+                      onChange={handleFileSelect}
+                      className="hidden"
+                    />
+                  </label>
+                  <span className="text-[11px] font-mono text-muted-foreground">or paste JSON below</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-foreground">
+                  Persona JSON Payload
+                </label>
+                <textarea
+                  rows={8}
+                  value={importJson}
+                  onChange={e => {
+                    setImportJson(e.target.value)
+                    setImportError(null)
+                  }}
+                  placeholder='{\n  "id": "my-specialist",\n  "name": "My Specialist",\n  "role": "Security Auditor",\n  "systemPrompt": "..."\n}'
+                  className="mt-2 w-full rounded-xl border border-white/10 bg-(--ui-bg-chrome)/80 p-3 font-mono text-xs text-foreground placeholder-muted-foreground focus:border-(--ui-green)/50 focus:outline-hidden"
+                  required
+                />
+              </div>
+
+              {importError && (
+                <div className="rounded-lg border border-(--ui-red)/30 bg-(--ui-red)/10 p-2.5 text-xs text-(--ui-red)">
+                  {importError}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={closeBotForgeModal}
+                  className="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-foreground hover:bg-(--ui-bg-elevado) transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isImporting || !importJson.trim()}
+                  className={cn(
+                    'flex items-center gap-2 rounded-xl bg-(--ui-green) px-4 py-2 text-xs font-medium text-white shadow-sm transition-all',
+                    isImporting || !importJson.trim()
+                      ? 'opacity-50 cursor-not-allowed'
+                      : 'hover:bg-(--ui-green)/90 cursor-pointer'
+                  )}
+                >
+                  {isImporting ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      <span>Validating & Importing...</span>
+                    </>
+                  ) : (
+                    <span>Validate & Import Persona</span>
                   )}
                 </button>
               </div>

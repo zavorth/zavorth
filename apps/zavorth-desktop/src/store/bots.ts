@@ -1,6 +1,6 @@
 import { atom, computed } from 'nanostores'
 
-import { type BotPersona } from '@/domain/bot/BotPersona'
+import { type BotPersona, BotPersonaSchema, type CreateBotPersonaInput } from '@/domain/bot/BotPersona'
 import { BotPersonaAggregate } from '@/domain/bot/BotPersonaAggregate'
 import { openBotPreview } from './preview'
 
@@ -211,3 +211,103 @@ export function openBotInRail(botId: string): void {
   $activeBotId.set(botId)
   openBotPreview(botId, label)
 }
+
+/**
+ * Export a sovereign bot persona as a standardized JSON bundle.
+ * Also copies the raw JSON string to clipboard for fast sharing.
+ */
+export async function exportBotPersona(bot: BotPersona): Promise<{ ok: boolean; filename: string }> {
+  try {
+    const jsonString = JSON.stringify(bot, null, 2)
+    const blob = new Blob([jsonString], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const filename = `${bot.id}.zavorth-bot.json`
+
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+
+    if (navigator?.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(jsonString)
+      } catch {
+        // Clipboard write is non-fatal
+      }
+    }
+
+    return { ok: true, filename }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    $botOperationError.set(message)
+    return { ok: false, filename: '' }
+  }
+}
+
+/**
+ * Import and validate a bot persona JSON string or object.
+ * Validates aggregate invariants and persists to disk.
+ */
+export async function importBotPersona(
+  rawInput: string | unknown
+): Promise<{ ok: boolean; persona?: BotPersona; error?: string }> {
+  try {
+    let parsed: unknown = rawInput
+    if (typeof rawInput === 'string') {
+      try {
+        parsed = JSON.parse(rawInput)
+      } catch {
+        return { ok: false, error: 'Invalid JSON format in imported file' }
+      }
+    }
+
+    if (!parsed || typeof parsed !== 'object') {
+      return { ok: false, error: 'Imported payload must be a JSON object' }
+    }
+
+    const candidate = parsed as Record<string, unknown>
+    let persona: BotPersona
+
+    if (candidate.createdAt && candidate.updatedAt) {
+      const result = BotPersonaSchema.safeParse(candidate)
+      if (!result.success) {
+        const issues = result.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ')
+        return { ok: false, error: `Persona schema validation failed: ${issues}` }
+      }
+      persona = result.data
+    } else {
+      if (!candidate.name || !candidate.systemPrompt) {
+        return { ok: false, error: 'Persona must specify at least name and systemPrompt' }
+      }
+      const aggregate = BotPersonaAggregate.create({
+        id: (candidate.id as string) || `bot-${Date.now().toString(36)}`,
+        name: candidate.name as string,
+        role: (candidate.role as string) || 'Specialist',
+        avatar: (candidate.avatar as string) || 'robot',
+        systemPrompt: candidate.systemPrompt as string,
+        modelPreference: candidate.modelPreference as string | null | undefined,
+        allowedTools: Array.isArray(candidate.allowedTools) ? (candidate.allowedTools as string[]) : ['read_file'],
+        isolationMode: (candidate.isolationMode as any) || 'direct',
+        passiveInspectionEnabled: Boolean(candidate.passiveInspectionEnabled),
+        posture: (candidate.posture as any) || { caution: 0.5, directness: 0.8 }
+      })
+      persona = aggregate.toJSON()
+    }
+
+    const saveResult = await saveBot(persona)
+    if (!saveResult.ok || !saveResult.persona) {
+      return { ok: false, error: saveResult.error || 'Failed to save imported persona' }
+    }
+
+    $activeBotId.set(saveResult.persona.id)
+    return { ok: true, persona: saveResult.persona }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    $botOperationError.set(message)
+    return { ok: false, error: message }
+  }
+}
+

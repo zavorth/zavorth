@@ -184,7 +184,7 @@ function subagentAutoInvocationFromRun(run: AnyRecord): AnyRecord | null {
     confidence: existing.confidence ?? 0.86,
     roles: array(existing.roles).length
       ? existing.roles
-      : [{ roleId: 'auditor', label: 'Auditor', whySelected: 'Auditoria profunda com validacao.' }],
+      : [{ roleId: 'auditor', label: 'Auditor', whySelected: 'Deep audit with formal validation.' }],
     triggers: array(existing.triggers).length ? existing.triggers : ['deep-audit'],
     nextSafeAction: existing.nextSafeAction || 'Acompanhar workers e receipts.',
     operational: {
