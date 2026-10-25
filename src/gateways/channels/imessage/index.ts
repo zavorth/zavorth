@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/imessage/index.js';
+export * from '../../../domain/channels/infrastructure/plugins/imessage/index.js';

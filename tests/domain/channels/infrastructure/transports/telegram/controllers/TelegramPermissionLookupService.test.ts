@@ -1,4 +1,4 @@
-import { TelegramPermissionLookupService } from '../../../../../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionLookupService.js';
+import { TelegramPermissionLookupService } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionLookupService.js';
 import type { PermissionRequest } from '../../../../../../../src/contracts/PermissionRequest.js';
 
 type AnyAsPartial = {

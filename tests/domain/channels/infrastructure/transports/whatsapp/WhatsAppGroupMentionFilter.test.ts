@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WhatsAppChannelAdapter } from '../../../../../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppChannelAdapter.js';
+import { WhatsAppChannelAdapter } from '../../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppChannelAdapter.js';
 import { ChannelPolicyManager } from '../../../../../../src/channels/policies/ChannelPolicyManager.js';
 
 type AnyAsPartial = {

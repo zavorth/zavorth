@@ -52,7 +52,7 @@ import { logger } from '../logger.js';
 import { ServiceRegistry, type ServiceFactory, type ServiceResolver } from './ServiceRegistry.js';
 import { ServiceTokens, type ServiceToken } from './ServiceTokens.js';
 import type { BootstrapFoundation } from './bootstrapTypes.js';
-import type { BotGateway } from '../domain/channels/infrastructure/transports/telegram/BotGateway.js';
+import type { BotGateway } from '../domain/channels/infrastructure/plugins/telegram/BotGateway.js';
 import type { MessageChannel } from '../contracts/PlatformContract.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 

@@ -157,7 +157,7 @@ export class TelegramSelfModificationController {
       'Approve via the card buttons or /approve <permission_id>.',
       '',
       'Examples:',
-      '/selfmod src/domain/channels/infrastructure/transports/telegram/AuthGuard.ts -- also block /selfmod for vice-owner',
+      '/selfmod src/domain/channels/infrastructure/plugins/telegram/AuthGuard.ts -- also block /selfmod for vice-owner',
       '/selfmod goal -- create a new capability for on-demand media',
     ].join('\n');
   }

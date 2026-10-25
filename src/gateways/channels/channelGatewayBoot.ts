@@ -1,1 +1,1 @@
-export * from '../../domain/channels/infrastructure/transports/channelGatewayBoot.js';
+export * from '../../domain/channels/infrastructure/plugins/channelGatewayBoot.js';

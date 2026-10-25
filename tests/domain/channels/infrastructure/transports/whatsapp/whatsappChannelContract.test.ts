@@ -6,8 +6,8 @@ import {
   resolveWhatsAppAccessToken,
   resolveWhatsAppProviderMode,
   resolveWhatsAppSessionDir,
-} from '../../../../../../src/domain/channels/infrastructure/transports/whatsapp/whatsappChannelContract.js';
-import { whatsappDescriptor } from '../../../../../../src/domain/channels/infrastructure/transports/channelDescriptorCatalog.js';
+} from '../../../../../../src/domain/channels/infrastructure/plugins/whatsapp/whatsappChannelContract.js';
+import { whatsappDescriptor } from '../../../../../../src/domain/channels/infrastructure/plugins/channelDescriptorCatalog.js';
 
 /**
  * Locks the canonical WhatsApp env contract: one source of truth for env

@@ -13,7 +13,7 @@ import {
   type TelegramChannelConfig,
   type TelegramChannelDeps,
   type TelegramTransportApi,
-} from '../../../../src/domain/channels/infrastructure/transports/telegram/TelegramChannel.js';
+} from '../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramChannel.js';
 
 /**
  * TelegramChannel — Phase C1 isolated construction suite.

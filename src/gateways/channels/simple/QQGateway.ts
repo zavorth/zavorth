@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/QQGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/QQGateway.js';

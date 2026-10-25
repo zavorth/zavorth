@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/GoogleMeetGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/GoogleMeetGateway.js';

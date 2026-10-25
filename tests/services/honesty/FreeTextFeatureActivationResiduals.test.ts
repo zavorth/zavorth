@@ -4,7 +4,7 @@
  * Matrix: docs/product/free-text-purity-matrix.md (Package C).
  */
 import { UniversalApprovalIntentResolver } from '../../../src/runtime/agent/UniversalApprovalIntentResolver.js';
-import { TelegramZavorthBridgeControlService } from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramZavorthBridgeControlService.js';
+import { TelegramZavorthBridgeControlService } from '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramZavorthBridgeControlService.js';
 import { SharedSurfacePresentationCommandPack } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfacePresentationCommandPack.js';
 import { SurfaceOperationalIntentService } from '../../../src/services/SurfaceOperationalIntentService.js';
 import { UserExperienceIntentRouter } from '../../../src/services/UserExperienceIntentRouter.js';

@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/ZaloGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/ZaloGateway.js';

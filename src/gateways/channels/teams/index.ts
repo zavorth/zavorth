@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/teams/index.js';
+export * from '../../../domain/channels/infrastructure/plugins/teams/index.js';

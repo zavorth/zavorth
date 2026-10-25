@@ -12,12 +12,12 @@ import {
   DISCORD_MAX_PAYLOAD_BYTES,
   type DiscordChannelConfig,
   type DiscordChannelDeps,
-} from '../../../../src/domain/channels/infrastructure/transports/discord/DiscordChannel.js';
+} from '../../../../src/domain/channels/infrastructure/plugins/discord/DiscordChannel.js';
 import {
   DiscordBridgeGateway,
   signDiscordBridgeEnvelope,
   type DiscordBridgeInboundEnvelope,
-} from '../../../../src/domain/channels/infrastructure/transports/discord/DiscordBridgeGateway.js';
+} from '../../../../src/domain/channels/infrastructure/plugins/discord/DiscordBridgeGateway.js';
 
 /**
  * DiscordChannel — Phase C4.3 canonical construction suite.

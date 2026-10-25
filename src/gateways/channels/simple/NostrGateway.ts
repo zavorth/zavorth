@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/NostrGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/NostrGateway.js';

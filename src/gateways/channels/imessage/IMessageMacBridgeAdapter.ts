@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/imessage/IMessageMacBridgeAdapter.js';
+export * from '../../../domain/channels/infrastructure/plugins/imessage/IMessageMacBridgeAdapter.js';

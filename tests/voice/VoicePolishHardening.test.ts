@@ -20,7 +20,7 @@ import { resetVoiceMetricsForTests } from '../../src/services/voice/VoiceMetrics
 import {
   isDiscordAudioAttachment,
   mergeDiscordVoiceText,
-} from '../../src/domain/channels/infrastructure/transports/discord/DiscordVoiceAttachmentIngest.js';
+} from '../../src/domain/channels/infrastructure/plugins/discord/DiscordVoiceAttachmentIngest.js';
 
 describe('Voice polish hardening (5 items)', () => {
   let tmpDir: string;

@@ -1,8 +1,8 @@
 import { GatewayEventBus } from '../../../../../src/gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../../../../../src/channels/policies/ChannelPolicyManager';
-import { DiscordGateway } from '../../../../../src/domain/channels/infrastructure/transports/discord/DiscordGateway';
-import { SlackGateway } from '../../../../../src/domain/channels/infrastructure/transports/slack/SlackGateway';
-import { WhatsAppGateway } from '../../../../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway';
+import { DiscordGateway } from '../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordGateway';
+import { SlackGateway } from '../../../../../src/domain/channels/infrastructure/plugins/slack/SlackGateway';
+import { WhatsAppGateway } from '../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppGateway';
 import { SignalGateway } from '../../../../../src/gateways/channels/signal/SignalGateway';
 import { TeamsGateway } from '../../../../../src/gateways/channels/teams/TeamsGateway';
 import { MatrixGateway } from '../../../../../src/gateways/channels/simple/MatrixGateway';

@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/MatrixGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/MatrixGateway.js';

@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/FeishuGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/FeishuGateway.js';

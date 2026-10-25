@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/VoiceCallGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/VoiceCallGateway.js';

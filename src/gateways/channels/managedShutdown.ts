@@ -1,1 +1,1 @@
-export * from '../../domain/channels/infrastructure/transports/managedShutdown.js';
+export * from '../../domain/channels/infrastructure/plugins/managedShutdown.js';

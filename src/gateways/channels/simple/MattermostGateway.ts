@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/MattermostGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/MattermostGateway.js';

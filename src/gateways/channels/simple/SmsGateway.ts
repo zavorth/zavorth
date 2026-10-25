@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/SmsGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/SmsGateway.js';

@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/cli/CliChannelAdapter.js';
+export * from '../../../domain/channels/infrastructure/plugins/cli/CliChannelAdapter.js';

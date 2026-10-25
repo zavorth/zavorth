@@ -291,7 +291,7 @@ const INVENTORY_ENTRIES: AiFirstRouterInventoryEntry[] = [
   {
     id: 'telegram-natural-capability-routing',
     label: 'Telegram natural capability routing',
-    filePath: 'src/domain/channels/infrastructure/transports/telegram/TelegramNaturalCapabilityRoutingService.ts',
+    filePath: 'src/domain/channels/infrastructure/plugins/telegram/TelegramNaturalCapabilityRoutingService.ts',
     currentRole: 'Removed — free text uses the agent gateway; slash owns explicit commands.',
     currentDecisionStyle: 'deleted',
     migrationDecision: 'promote-ai-first',

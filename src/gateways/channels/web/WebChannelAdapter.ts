@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/web/WebChannelAdapter.js';
+export * from '../../../domain/channels/infrastructure/plugins/web/WebChannelAdapter.js';

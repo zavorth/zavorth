@@ -2,7 +2,7 @@ import { composeSurfaceDecisionSpine } from '../../../src/domain/governance/infr
 import { SurfaceDecisionSpine } from '../../../src/domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import { ServiceRegistry } from '../../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../src/bootstrap/ServiceTokens.js';
-import { TelegramPermissionController } from '../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramPermissionController.js';
+import { TelegramPermissionController } from '../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramPermissionController.js';
 import type { AgentPermissionService } from '../../../src/services/permission/AgentPermissionService.js';
 
 type AnyAsService = {

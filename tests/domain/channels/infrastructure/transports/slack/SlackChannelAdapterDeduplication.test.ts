@@ -1,4 +1,4 @@
-import { SlackChannelAdapter } from '../../../../../../src/domain/channels/infrastructure/transports/slack/SlackChannelAdapter.js';
+import { SlackChannelAdapter } from '../../../../../../src/domain/channels/infrastructure/plugins/slack/SlackChannelAdapter.js';
 import type { GatewayEventBus } from '../../../../../../src/gateways/events/GatewayEventBus.js';
 import type { ChannelPolicyManager } from '../../../../../../src/channels/policies/ChannelPolicyManager.js';
 

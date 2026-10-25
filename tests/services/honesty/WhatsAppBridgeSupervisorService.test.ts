@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
-import { WhatsAppBridgeSupervisorService } from '../../../src/domain/channels/infrastructure/transports/WhatsAppBridgeSupervisorService.js';
+import { WhatsAppBridgeSupervisorService } from '../../../src/domain/channels/infrastructure/plugins/WhatsAppBridgeSupervisorService.js';
 
 
 class FakeChild extends EventEmitter {

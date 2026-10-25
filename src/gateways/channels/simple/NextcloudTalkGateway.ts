@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/NextcloudTalkGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/NextcloudTalkGateway.js';

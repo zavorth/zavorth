@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { WhatsAppGateway } from '../../../../../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway';
+import { WhatsAppGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppGateway';
 
 jest.mock('../../../../../../src/config/index.js', () => {
   const actualConfigModule = jest.requireActual('../../../../../../src/config/index.js') as Record<string, unknown>;

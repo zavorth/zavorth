@@ -1,6 +1,6 @@
 import { EphemeralWebAccessTokenService } from '../../../../../../../src/security/EphemeralWebAccessTokenService';
 import { OperatorPresenceService } from '../../../../../../../src/services/presence/OperatorPresenceService';
-import { TelegramOpsRuntimeCommandService } from '../../../../../../../src/domain/channels/infrastructure/transports/telegram/controllers/TelegramOpsRuntimeCommandService';
+import { TelegramOpsRuntimeCommandService } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramOpsRuntimeCommandService';
 import type { Context } from 'grammy';
 
 describe('Telegram Mini App & Operator Presence (F11.6)', () => {

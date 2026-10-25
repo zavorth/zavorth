@@ -13,7 +13,7 @@ import {
   validateSlackWebhookSignature,
   type SlackChannelConfig,
   type SlackChannelDeps,
-} from '../../../../src/domain/channels/infrastructure/transports/slack/SlackChannel.js';
+} from '../../../../src/domain/channels/infrastructure/plugins/slack/SlackChannel.js';
 
 /**
  * SlackChannel â€” Phase C4.2 canonical construction suite.

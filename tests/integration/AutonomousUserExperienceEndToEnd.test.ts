@@ -9,7 +9,7 @@ import { DynamicPersonaCompilerService } from '../../src/runtime/agent/roster/Dy
 import { SharedSurfaceBotCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.js';
 import { PeerReviewAdvisoryService } from '../../src/runtime/agent/advisory/PeerReviewAdvisoryService.js';
 import { SmartDecisionAdvisor } from '../../src/domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
-import { SlackChannelAdapter } from '../../src/domain/channels/infrastructure/transports/slack/SlackChannelAdapter.js';
+import { SlackChannelAdapter } from '../../src/domain/channels/infrastructure/plugins/slack/SlackChannelAdapter.js';
 import type { IMessageContext } from '../../src/contracts/IMessageBroker.js';
 import type { AgentPermissionService } from '../../src/services/permission/AgentPermissionService.js';
 import type { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';

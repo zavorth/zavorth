@@ -1,4 +1,4 @@
-import { DiscordBootPolicyService } from '../../src/domain/channels/infrastructure/transports/DiscordBootPolicyService.js';
+import { DiscordBootPolicyService } from '../../src/domain/channels/infrastructure/plugins/DiscordBootPolicyService.js';
 
 describe('DiscordBootPolicyService', () => {
   it('fails when Discord is required on boot and no transport is configured', () => {

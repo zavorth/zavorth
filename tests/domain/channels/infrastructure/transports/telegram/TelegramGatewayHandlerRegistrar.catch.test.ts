@@ -1,4 +1,4 @@
-import { TelegramGatewayHandlerRegistrar } from '../../../../../../src/domain/channels/infrastructure/transports/telegram/TelegramGatewayHandlerRegistrar.js';
+import { TelegramGatewayHandlerRegistrar } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramGatewayHandlerRegistrar.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

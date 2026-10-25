@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/IrcGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/IrcGateway.js';

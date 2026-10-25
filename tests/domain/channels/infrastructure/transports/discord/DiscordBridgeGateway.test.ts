@@ -5,7 +5,7 @@ import {
   DiscordBridgeGateway,
   signDiscordBridgeEnvelope,
   type DiscordBridgeInboundEnvelope,
-} from '../../../../../../src/domain/channels/infrastructure/transports/discord/DiscordBridgeGateway.js';
+} from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordBridgeGateway.js';
 import { ZavorthAgentGateway } from '../../../../../../src/runtime/agent';
 
 type AnyAsPartial = {

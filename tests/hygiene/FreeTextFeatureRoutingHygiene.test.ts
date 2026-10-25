@@ -92,7 +92,7 @@ const REQUIRED_INVARIANTS: Array<{ file: string; markers: Array<{ label: string;
     ],
   },
   {
-    file: 'src/domain/channels/infrastructure/transports/telegram/AuthGuard.ts',
+    file: 'src/domain/channels/infrastructure/plugins/telegram/AuthGuard.ts',
     markers: [{ label: 'privileged slash only', re: /Privileged slash tokens only|startsWith\('\/'\)/ }],
   },
   {

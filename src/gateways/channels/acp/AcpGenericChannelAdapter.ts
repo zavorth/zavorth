@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/acp/AcpGenericChannelAdapter.js';
+export * from '../../../domain/channels/infrastructure/plugins/acp/AcpGenericChannelAdapter.js';

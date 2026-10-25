@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/signal/SignalChannelAdapter.js';
+export * from '../../../domain/channels/infrastructure/plugins/signal/SignalChannelAdapter.js';

@@ -13,8 +13,8 @@ import {
   WHATSAPP_MAX_PAYLOAD_BYTES,
   type WhatsAppChannelConfig,
   type WhatsAppChannelDeps,
-} from '../../../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppChannel.js';
-import { WhatsAppGateway } from '../../../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.js';
+} from '../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppChannel.js';
+import { WhatsAppGateway } from '../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppGateway.js';
 
 /**
  * WhatsAppChannel — Phase C4.5 canonical construction suite.

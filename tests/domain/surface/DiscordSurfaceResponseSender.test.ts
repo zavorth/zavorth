@@ -2,7 +2,7 @@ import {
   projectDiscordSurfaceResponse,
   replyWithDiscordSurfaceResponse,
   extractDiscordApiSafeReplyOptions,
-} from '../../../src/domain/channels/infrastructure/transports/discord/DiscordSurfaceResponseSender.js';
+} from '../../../src/domain/channels/infrastructure/plugins/discord/DiscordSurfaceResponseSender.js';
 import {
   resetPendingSurfaceApprovalIndexForTests,
   resolvePendingSurfaceApproval,

@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/instagram/index.js';
+export * from '../../../domain/channels/infrastructure/plugins/instagram/index.js';

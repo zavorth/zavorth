@@ -1,5 +1,5 @@
-import { WhatsAppGateway } from '../../../../../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppGateway.js';
-import { WhatsAppCanonicalAdapter } from '../../../../../../src/domain/channels/infrastructure/transports/whatsapp/WhatsAppCanonicalAdapter.js';
+import { WhatsAppGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppGateway.js';
+import { WhatsAppCanonicalAdapter } from '../../../../../../src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppCanonicalAdapter.js';
 import type { CentralChannelRuntimeContract } from '../../../../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { IMessageBroker } from '../../../../../../src/contracts/IMessageBroker.js';
 

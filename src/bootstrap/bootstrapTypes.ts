@@ -7,7 +7,7 @@ import type { AIGatewayProxyService } from '../services/AIGatewayProxyService.js
 import type { AIGatewaySidecarService } from '../services/AIGatewaySidecarService.js';
 import type { CapabilityLifecycleService } from '../services/CapabilityLifecycleService.js';
 import type { ConfigVersioningService } from '../services/ConfigVersioningService.js';
-import type { DiscordBootPolicyService } from '../domain/channels/infrastructure/transports/DiscordBootPolicyService.js';
+import type { DiscordBootPolicyService } from '../domain/channels/infrastructure/plugins/DiscordBootPolicyService.js';
 import type { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import type { MaintenanceAutomationService } from '../domain/execution/infrastructure/action/MaintenanceAutomationService.js';
 import type { McpCapabilityControlPlaneService } from '../services/McpCapabilityControlPlaneService.js';

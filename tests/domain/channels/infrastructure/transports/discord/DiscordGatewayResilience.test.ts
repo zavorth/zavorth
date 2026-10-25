@@ -3,12 +3,12 @@ import {
   DiscordMalformedIdError,
   validateDiscordSnowflakeId,
   isValidDiscordSnowflake,
-} from '../../../../../../src/domain/channels/infrastructure/transports/discord/DiscordGatewayMessageHelpers.js';
+} from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordGatewayMessageHelpers.js';
 import {
   DiscordChannel,
   type DiscordChannelDeps,
-} from '../../../../../../src/domain/channels/infrastructure/transports/discord/DiscordChannel.js';
-import { DiscordGateway } from '../../../../../../src/domain/channels/infrastructure/transports/discord/DiscordGateway.js';
+} from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordChannel.js';
+import { DiscordGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordGateway.js';
 import type { ActionAdmission } from '../../../../../../src/domain/agent-control/AgentActionBarrier.js';
 
 /**

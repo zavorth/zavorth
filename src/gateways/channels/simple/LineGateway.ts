@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/LineGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/LineGateway.js';

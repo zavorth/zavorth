@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/ClickClackGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/ClickClackGateway.js';

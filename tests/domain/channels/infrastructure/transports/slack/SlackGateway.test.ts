@@ -2,7 +2,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import os from 'os';
 import path from 'path';
-import { SlackGateway } from '../../../../../../src/domain/channels/infrastructure/transports/slack/SlackGateway';
+import { SlackGateway } from '../../../../../../src/domain/channels/infrastructure/plugins/slack/SlackGateway';
 
 jest.mock('../../../../../../src/config/index.js', () => {
   const actualConfigModule = jest.requireActual('../../../../../../src/config/index.js') as Record<string, unknown>;

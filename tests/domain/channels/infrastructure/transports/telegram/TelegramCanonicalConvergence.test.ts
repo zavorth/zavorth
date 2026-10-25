@@ -1,8 +1,8 @@
 import type { Context } from 'grammy';
-import { TelegramCanonicalAdapter } from '../../../../../../src/domain/channels/infrastructure/transports/telegram/TelegramCanonicalAdapter.js';
-import { TelegramChannelContractService } from '../../../../../../src/domain/channels/infrastructure/transports/telegram/TelegramChannelContractService.js';
-import { processTextMessage } from '../../../../../../src/domain/channels/infrastructure/transports/telegram/bot-gateway/support/BotGatewayMessageProcessing.js';
-import type { BotGatewaySupportRuntime } from '../../../../../../src/domain/channels/infrastructure/transports/telegram/bot-gateway/BotGatewaySupportTypes.js';
+import { TelegramCanonicalAdapter } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramCanonicalAdapter.js';
+import { TelegramChannelContractService } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/TelegramChannelContractService.js';
+import { processTextMessage } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/support/BotGatewayMessageProcessing.js';
+import type { BotGatewaySupportRuntime } from '../../../../../../src/domain/channels/infrastructure/plugins/telegram/bot-gateway/BotGatewaySupportTypes.js';
 import type { CentralChannelRuntimeContract } from '../../../../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
 
 describe('Telegram Canonical Convergence', () => {

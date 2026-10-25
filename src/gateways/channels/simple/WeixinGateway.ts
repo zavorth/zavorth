@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/WeixinGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/WeixinGateway.js';

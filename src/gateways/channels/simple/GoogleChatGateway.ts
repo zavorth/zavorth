@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/simple/GoogleChatGateway.js';
+export * from '../../../domain/channels/infrastructure/plugins/simple/GoogleChatGateway.js';

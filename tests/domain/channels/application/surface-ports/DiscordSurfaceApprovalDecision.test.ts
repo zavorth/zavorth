@@ -9,7 +9,7 @@ import type { ChannelSemanticInteractionEvent } from '../../../../../src/domain/
 import {
   DiscordChannel,
   type DiscordChannelDeps,
-} from '../../../../../src/domain/channels/infrastructure/transports/discord/DiscordChannel.js';
+} from '../../../../../src/domain/channels/infrastructure/plugins/discord/DiscordChannel.js';
 import { MatrixGateway } from '../../../../../src/gateways/channels/simple/MatrixGateway.js';
 import type { LogRepository } from '../../../../../src/storage/LogRepository.js';
 import {

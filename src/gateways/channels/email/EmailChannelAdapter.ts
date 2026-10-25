@@ -1,1 +1,1 @@
-export * from '../../../domain/channels/infrastructure/transports/email/EmailChannelAdapter.js';
+export * from '../../../domain/channels/infrastructure/plugins/email/EmailChannelAdapter.js';
