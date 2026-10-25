@@ -1,4 +1,5 @@
-import { GeminiManagedAgentExecutor } from '../../../../../execution/GeminiManagedAgentExecutor.js';
+import { ExternalAgentGatewayExecutorAdapter } from '../../executors/ExternalAgentGatewayExecutorAdapter.js';
+import { resolveExternalAgentGateway } from '../../executors/resolveExternalAgentGateway.js';
 
 
 
@@ -248,7 +249,15 @@ export class AgentRunGovernanceSupport {
       return null;
     }
 
-    const executor = new GeminiManagedAgentExecutor();
+    const agentGateway = resolveExternalAgentGateway();
+    if (!agentGateway) {
+      return null;
+    }
+    const executor = new ExternalAgentGatewayExecutorAdapter({
+      profileId: 'gemini-managed-agent',
+      gateway: agentGateway,
+      executorName: 'gemini_managed_agent',
+    });
     const execution = await executor.execute({
       execution_id: this.owner.idFactory('execution'),
       task_id: run.id,

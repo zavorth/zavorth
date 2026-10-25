@@ -6,20 +6,24 @@ import { VideoHandler } from '../../../../../../domain/channels/infrastructure/t
 import { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import { LocalExecutor } from '../../../../../../execution/LocalExecutor.js';
-import { CodexExecutor } from '../../../../../../execution/CodexExecutor.js';
 import { ExecutionGateway } from '../../../../../../execution/ExecutionGateway.js';
-import {
-  EXTERNAL_EXECUTOR_ID,
-  ExternalExecutor,
-} from '../../../../../../execution/ExternalExecutor.js';
-import { StitchExecutor } from '../../../../../../execution/StitchExecutor.js';
-import { GeminiCliExecutor } from '../../../../../../execution/GeminiCliExecutor.js';
-import { JulesExecutor } from '../../../../../../execution/JulesExecutor.js';
+import { ExternalAgentGatewayExecutorAdapter } from '../../../../../../domain/execution/infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
+import type { ZavorthExternalAgentGatewayService } from '../../../../../../services/ZavorthExternalAgentGatewayService.js';
+import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
 import { SwarmExecutor } from '../../../../../../execution/SwarmExecutor.js';
-
-import { AiStudioExecutor } from '../../../../../../execution/AiStudioExecutor.js';
-import { GeminiManagedAgentExecutor } from '../../../../../../execution/GeminiManagedAgentExecutor.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
+
+function resolveExternalAgentGateway(): ZavorthExternalAgentGatewayService | null {
+  try {
+    if (ServiceRegistry.has(ServiceTokens.ExternalAgentGateway)) {
+      return ServiceRegistry.get(ServiceTokens.ExternalAgentGateway);
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 import { ZavorthBridgePreferenceStore } from '../../../../../../agents/ZavorthBridgePreferenceStore.js';
 import { RemoteModeManager } from '../../../../../../services/RemoteModeManager.js';
 import { ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';
@@ -159,20 +163,27 @@ export function initializeBotGatewayFoundation(
   gateway.executionGateway.setHostIdentityService(gateway.hostIdentityService);
   gateway.executionGateway.registerExecutor('local', new LocalExecutor());
   gateway.executionGateway.registerExecutor('local_executor', new LocalExecutor());
-  gateway.executionGateway.registerExecutor('codex', new CodexExecutor());
-  const externalExecutor = new ExternalExecutor();
-  gateway.executionGateway.registerExecutor(EXTERNAL_EXECUTOR_ID, externalExecutor);
-  gateway.executionGateway.registerExecutor(
-    'gemini_cli',
-    new GeminiCliExecutor(),
-  );
-  gateway.executionGateway.registerExecutor('aistudio', new AiStudioExecutor());
-  gateway.executionGateway.registerExecutor('gemini_managed_agent', new GeminiManagedAgentExecutor());
-  gateway.executionGateway.registerExecutor(
-    'jules',
-    new JulesExecutor(),
-  );
-  gateway.executionGateway.registerExecutor('stitch', new StitchExecutor());
+  const agentGateway = resolveExternalAgentGateway();
+  if (agentGateway) {
+    const agentProfiles: Array<{ profileId: string; executorName: string }> = [
+      { profileId: 'codex-cli', executorName: 'codex' },
+      { profileId: 'gemini-cli', executorName: 'gemini_cli' },
+      { profileId: 'ai-studio', executorName: 'aistudio' },
+      { profileId: 'gemini-managed-agent', executorName: 'gemini_managed_agent' },
+      { profileId: 'jules', executorName: 'jules' },
+      { profileId: 'stitch', executorName: 'stitch' },
+      { profileId: 'claude-code', executorName: 'claude_code' },
+      { profileId: 'opencode-cli', executorName: 'opencode' },
+    ];
+    for (const { profileId, executorName } of agentProfiles) {
+      gateway.executionGateway.registerExecutor(
+        executorName,
+        new ExternalAgentGatewayExecutorAdapter({ profileId, gateway: agentGateway, executorName }),
+      );
+    }
+  } else {
+    logger.warn('[BotGatewayFoundation] External agent gateway not available; vendor-specific executors not registered.');
+  }
   gateway.executionGateway.registerExecutor(
     'swarm',
     new SwarmExecutor(

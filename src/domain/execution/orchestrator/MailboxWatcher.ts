@@ -9,11 +9,10 @@ import { BridgeProtocolAdapter } from './BridgeProtocolAdapter.js';
 import { config } from '../../../config/index.js';
 import { ExecutionGateway } from '../../../execution/ExecutionGateway.js';
 import { LocalExecutor } from '../../../execution/LocalExecutor.js';
-import { CodexExecutor } from '../../../execution/CodexExecutor.js';
-import { EXTERNAL_EXECUTOR_ID, ExternalExecutor } from '../../../execution/ExternalExecutor.js';
-import { GeminiCliExecutor } from '../../../execution/GeminiCliExecutor.js';
-import { GeminiManagedAgentExecutor } from '../../../execution/GeminiManagedAgentExecutor.js';
-import { JulesExecutor } from '../../../execution/JulesExecutor.js';
+import { ExternalAgentGatewayExecutorAdapter } from '../infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
+import type { ZavorthExternalAgentGatewayService } from '../../../services/ZavorthExternalAgentGatewayService.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
 import { SwarmExecutor } from '../../../execution/SwarmExecutor.js';
 import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
 import type { Plan, PlanStep } from '../../../contracts/PlanContract.js';
@@ -347,18 +346,39 @@ export class MailboxWatcher {
     };
   }
 
+  private resolveExternalAgentGateway(): ZavorthExternalAgentGatewayService | null {
+    try {
+      if (ServiceRegistry.has(ServiceTokens.ExternalAgentGateway)) {
+        return ServiceRegistry.get(ServiceTokens.ExternalAgentGateway);
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
   private createExecutionGateway(): ExecutionGateway {
     const gateway = new ExecutionGateway(this.logRepo);
     gateway.registerExecutor('local', new LocalExecutor());
-    gateway.registerExecutor('codex', new CodexExecutor());
-    const externalExecutor = new ExternalExecutor();
-    gateway.registerExecutor(EXTERNAL_EXECUTOR_ID, externalExecutor);
-    gateway.registerExecutor('gemini_cli', new GeminiCliExecutor());
-    gateway.registerExecutor(
-      'gemini_managed_agent',
-      new GeminiManagedAgentExecutor(),
-    );
-    gateway.registerExecutor('jules', new JulesExecutor());
+    const agentGateway = this.resolveExternalAgentGateway();
+    if (agentGateway) {
+      const agentProfiles: Array<{ profileId: string; executorName: string }> = [
+        { profileId: 'codex-cli', executorName: 'codex' },
+        { profileId: 'gemini-cli', executorName: 'gemini_cli' },
+        { profileId: 'gemini-managed-agent', executorName: 'gemini_managed_agent' },
+        { profileId: 'jules', executorName: 'jules' },
+        { profileId: 'ai-studio', executorName: 'aistudio' },
+        { profileId: 'stitch', executorName: 'stitch' },
+        { profileId: 'claude-code', executorName: 'claude_code' },
+        { profileId: 'opencode-cli', executorName: 'opencode' },
+      ];
+      for (const { profileId, executorName } of agentProfiles) {
+        gateway.registerExecutor(
+          executorName,
+          new ExternalAgentGatewayExecutorAdapter({ profileId, gateway: agentGateway, executorName }),
+        );
+      }
+    }
     gateway.registerExecutor(
       'swarm',
       new SwarmExecutor(

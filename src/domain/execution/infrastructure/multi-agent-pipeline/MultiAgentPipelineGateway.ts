@@ -1,20 +1,16 @@
 import { ExecutionGateway } from '../../../../execution/ExecutionGateway.js';
-import {
-  EXTERNAL_EXECUTOR_ID,
-  ExternalExecutor,
-} from '../../../../execution/ExternalExecutor.js';
-import { CodexExecutor } from '../../../../execution/CodexExecutor.js';
-
-import { AiStudioExecutor } from '../../../../execution/AiStudioExecutor.js';
+import { ExternalAgentGatewayExecutorAdapter } from '../executors/ExternalAgentGatewayExecutorAdapter.js';
+import { resolveExternalAgentGateway } from '../executors/resolveExternalAgentGateway.js';
 import { SwarmExecutor } from '../../../../execution/SwarmExecutor.js';
 import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 
 export function createMultiAgentExecutionGateway(): ExecutionGateway {
   const gateway = new ExecutionGateway({ log: () => undefined } as never);
-  const externalExecutor = new ExternalExecutor();
-  gateway.registerExecutor(EXTERNAL_EXECUTOR_ID, externalExecutor);
-  gateway.registerExecutor('codex', new CodexExecutor());
-  gateway.registerExecutor('aistudio', new AiStudioExecutor());
+  const agentGateway = resolveExternalAgentGateway();
+  if (agentGateway) {
+    gateway.registerExecutor('codex', new ExternalAgentGatewayExecutorAdapter({ profileId: 'codex-cli', gateway: agentGateway, executorName: 'codex' }));
+    gateway.registerExecutor('aistudio', new ExternalAgentGatewayExecutorAdapter({ profileId: 'ai-studio', gateway: agentGateway, executorName: 'aistudio' }));
+  }
   gateway.registerExecutor('swarm', new SwarmExecutor(getRuntimeCompositionRoot('pipeline').getLlmRuntimeService()));
   return gateway;
 }

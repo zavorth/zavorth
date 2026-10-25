@@ -1,6 +1,7 @@
 import { config } from '../../../config/index.js';
 import { Task } from '../../../contracts/TaskContract.js';
-import { JulesExecutor } from '../../../execution/JulesExecutor.js';
+import { ExternalAgentGatewayExecutorAdapter } from '../infrastructure/executors/ExternalAgentGatewayExecutorAdapter.js';
+import { resolveExternalAgentGateway } from '../infrastructure/executors/resolveExternalAgentGateway.js';
 import { SmartOutputService } from '../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';
 import { TaskManager } from './TaskManager.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
@@ -27,7 +28,13 @@ export class JulesQueueWorker {
   private readonly client: JulesClientLike;
 
   constructor(private deps: WorkerDeps) {
-    this.client = deps.julesClient || new JulesExecutor();
+    const agentGateway = resolveExternalAgentGateway();
+    this.client = deps.julesClient || (agentGateway
+      ? new ExternalAgentGatewayExecutorAdapter({ profileId: 'jules', gateway: agentGateway, executorName: 'jules' })
+      : null);
+    if (!this.client) {
+      throw new Error('External agent gateway is not available; Jules executor cannot be created.');
+    }
   }
 
   public start(): void {
