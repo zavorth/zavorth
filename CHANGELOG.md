@@ -18,6 +18,14 @@ All notable changes to Zavorth will be documented in this file.
 
 - Native skill `review-council`: multi-reviewer governed review with isolated specialist lenses (correctness, security, regression, policy), a blind robustness reviewer without intent briefing, cross-verification against real code, refutation round on disagreement, and an approval-gated fix loop bounded to five rounds
 
+### review-council-engine
+
+- Council engine rides on the governed review runtime: `ReviewCouncilPlanner` compiles five read-only reviewer roles (correctness, security, regression, policy, blind robustness) and feeds them through the existing agent orchestrator, verifier, policy gate, and receipts
+- `ReviewCouncilModelPolicy` resolves one model per lens without ever forcing a provider: pinned role model, then pinned council model, then automatic pick from the provider catalog; an unsatisfiable pin degrades to automatic selection and is reported, and a reviewer resolving to the author model is flagged as reduced independence
+- `ReviewCouncilReconciler` merges independent flags on the same location into one group with raised confidence, queues a refutation challenge with counter-evidence when lenses disagree on severity or the verifier cannot confirm a finding, keeps every verification dismissal with its reason, and returns approve/revise on surviving critical or high groups
+- Finding dedupe is now per reviewer: the same reviewer reporting twice collapses, while two reviewers flagging the same defect stay distinct so the reconciler can count the agreement instead of losing it
+- Governed review requests accept an explicit agent plan, so councils and single reviewers share one pipeline
+
 ### native-intelligence-pack
 
 - Fixed native pack catalog invisibility: the 19 pack skills now use slug frontmatter names, and pack name normalization slugifies display names so `catalogVisible` matches — pack snapshot moved from `attention` to `passed` (19/19 visible, activation ready)
@@ -30,6 +38,12 @@ All notable changes to Zavorth will be documented in this file.
 - Loaders and the skill catalog carry `displayName` (search now matches declared names); pack matching reuses the canonical normalizer instead of a local duplicate
 - Removed the legacy `SkillLoader` bridge class and its forwarders: the two universal-skill bridge scripts now construct `CanonicalSkillLoader`, closing the F4-3b unification invariant
 - Removed 356 auto-generated `auto_*` skill folders from the curated native library (duplicate generated output of `AutoSkillGeneratorService`, zero unique content; the generator remains in code)
+
+### skill-sources
+
+- Unified the skill drawers into one connected system: one loader, one catalog, one behavior; drawers differ only by trust and precedence
+- Source precedence is explicit and trust-ordered (trusted > review > blocked, declared order breaks ties); on a name collision the higher-precedence drawer wins, identical copies deduplicate silently, and a conflicting shadow is logged with both paths instead of silently overriding
+- Removed the dead `nexus-core` source entry (empty drawer, blocked by the allowlist, zero contribution) and documented the unified model in `config/skill-sources.json`
 
 ### learned-knowledge
 

@@ -1,5 +1,5 @@
 import { AgentRuntimeBudgetEnforcementService } from '../../../src/domain/governance/application/services/AgentRuntimeBudgetEnforcementService.js';
-import type { ZavorthAutonomyBudget } from '../../src/contracts/runtime/AutonomousEngineeringPartnerContract.js';
+import type { ZavorthAutonomyBudget } from '../../../src/contracts/runtime/AutonomousEngineeringPartnerContract.js';
 
 const budget: ZavorthAutonomyBudget = {
   scope: 'run', maxActions: 2, maxMutableActions: 1, maxCost: 5, maxDurationMs: 1000,

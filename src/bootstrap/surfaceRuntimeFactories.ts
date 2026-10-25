@@ -82,28 +82,39 @@ export function registerSurfaceRuntimeFactories(deps: SurfaceRuntimeFactoryDeps)
   }
   registerSurfaceRuntimeGovernanceFactories();
   registerOnce(ServiceTokens.A2UIService, () => new ZavorthA2UIService());
-  ServiceRegistry.registerOnce(ServiceTokens.AgentRunRuntimeEventBus, () => {
-    const listeners = new Set<(type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>>();
-    return {
-      emit: async (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => {
-        for (const listener of listeners) {
-          try {
-            await listener(type, payload);
-          } catch (err) {
-            logger.warn('[AgentRunRuntimeEventBus] Listener invocation error', {
-              type,
-              error: err instanceof Error ? err.message : String(err),
-            });
-          }
+  // Real boot order: the foundation registers the composite bus FIRST, so
+  // the pub/sub bus joins it as a CHILD (subscriptions work on the token
+  // everyone already holds). Only when no bus exists yet (light boots) does
+  // the pub/sub bus become the token itself.
+  const pubsubRuntimeEventBus = {
+    listeners: new Set<(type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>>(),
+    emit: async (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => {
+      for (const listener of pubsubRuntimeEventBus.listeners) {
+        try {
+          await listener(type, payload);
+        } catch (err) {
+          logger.warn('[AgentRunRuntimeEventBus] Listener invocation error', {
+            type,
+            error: err instanceof Error ? err.message : String(err),
+          });
         }
-      },
-      subscribe: (listener: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      snapshot: () => ({ listenerCount: listeners.size }),
-    };
-  });
+      }
+    },
+    subscribe: (listener: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>) => {
+      pubsubRuntimeEventBus.listeners.add(listener);
+      return () => pubsubRuntimeEventBus.listeners.delete(listener);
+    },
+    snapshot: () => ({ listenerCount: pubsubRuntimeEventBus.listeners.size }),
+  };
+  const existingBus = ServiceRegistry.has(ServiceTokens.AgentRunRuntimeEventBus)
+    ? ServiceRegistry.get(ServiceTokens.AgentRunRuntimeEventBus) as AgentRunRuntimeEventBus & { addBus?(bus: AgentRunRuntimeEventBus): void }
+    : null;
+  if (existingBus && typeof existingBus.addBus === 'function') {
+    existingBus.addBus(pubsubRuntimeEventBus);
+    logger.info('[AgentRunRuntimeEventBus] Pub/sub bus joined the composite as a child - subscriptions are live.');
+  } else if (!existingBus) {
+    ServiceRegistry.registerOnce(ServiceTokens.AgentRunRuntimeEventBus, () => pubsubRuntimeEventBus);
+  }
   ServiceRegistry.registerOnce(ServiceTokens.ZavorthRuntimeStateBusService, () => new ZavorthRuntimeStateBusService());
   ServiceRegistry.registerOnce(ServiceTokens.JitConsentResolver, () => {
     const runtime = getRuntimeCompositionRoot('surface-runtime').getAgentLLMRuntime();

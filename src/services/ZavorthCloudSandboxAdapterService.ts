@@ -5,6 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 
 export type ZavorthCloudSandboxProviderId =
   | 'local'
@@ -755,12 +756,5 @@ function minimalLocalEnv(): Record<string, string> {
 }
 
 function redactSecrets(value: string): string {
-  return String(value || '')
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bhf_[A-Za-z0-9]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bgh[pousr]_[A-Za-z0-9_]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted-secret]')
-    .replace(/\bAKIA[0-9A-Z]{16}\b/g, '[redacted-secret]')
-    .replace(/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\b/g, '[redacted-secret]');
+  return redactSecretText(String(value || ''));
 }

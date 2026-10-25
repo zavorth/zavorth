@@ -1,5 +1,5 @@
 ---
-name: Memory Curator
+name: memory-curator
 description: Decide what should be remembered, summarized, retained, redacted, or forgotten under data-lifecycle policy.
 license: Zavorth-Internal
 ---

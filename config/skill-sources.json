@@ -2,6 +2,8 @@
   "version": 1,
   "updatedAt": "2026-07-15T00:00:00.000Z",
   "notes": [
+    "One loader, one catalog: every source feeds the same pipeline with identical behavior.",
+    "Drawers are ordered by trust (trusted > review) and declared order; on a name collision the higher-precedence drawer wins, identical copies deduplicate, and a conflicting shadow is logged with both paths.",
     "local sources are scanned offline for skill search/install.",
     "Optional remote search kinds (user-configured): github-topic, npm-keyword, https-catalog.",
     "Remote kinds use the user query as the search term — no product brand defaults.",
@@ -66,19 +68,6 @@
       "ownership": "workspace",
       "registrySource": "zavorth:local-workspace",
       "notes": ["Curated skill packages promoted into the reviewed root."]
-    },
-    {
-      "id": "nexus-core",
-      "label": "Nexus Core Skill Library",
-      "kind": "workspace",
-      "trust": "trusted",
-      "enabled": true,
-      "ingestionMode": "local-scan",
-      "path": "skill-library/nexus-core",
-      "createIfMissing": true,
-      "ownership": "workspace",
-      "registrySource": "zavorth:nexus-core-skills",
-      "notes": ["collection completa de skills da engine do Nexus Mesh.", "Habilitadas e trusted por default."]
     },
     {
       "id": "optional-github-topic-search",

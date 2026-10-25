@@ -1,5 +1,6 @@
 import type { IntelligenceCapabilityManifest } from '../contracts/native/IntelligenceFabricContract.js';
 import type { CapabilityLabCheck, CapabilityLabSnapshot } from '../contracts/PracticalAgencyContract.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 
 export class CapabilityLabService {
   public simulate(input: { manifest: IntelligenceCapabilityManifest | null }): CapabilityLabSnapshot {
@@ -47,5 +48,6 @@ export class CapabilityLabService {
 }
 
 function looksLikeSecret(value: string): boolean {
-  return /\b(sk-|gh[pousr]_|xox[baprs]-|AIza|token\s*[:=]|secret\s*[:=]|password\s*[:=])\b/i.test(String(value || ''));
+  const normalized = String(value || '');
+  return redactSecretText(normalized) !== normalized;
 }

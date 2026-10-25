@@ -12,6 +12,7 @@ PROJECT_CONSTITUTION_IMPORT_CONTRACT_VERSION,
   type ProjectConstitutionImportStatus,
   type ProjectConstitutionImportedSourceSummary,
 } from '../contracts/ProjectConstitutionImportContract.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 
 const SOURCE_FILENAMES = ['AGENTS.md', 'CLAUDE.md'] as const;
 const MAX_SOURCE_BYTES = 128_000;
@@ -510,13 +511,7 @@ function normalizeMarkdownForImport(value: string): string {
 }
 
 function redactSecrets(value: string): string {
-  return String(value || '')
-    .replace(/\b(token|api[_ -]?key|secret|password)\s*[:=]\s*([^\s,;]+)/gi, '$1=[redacted-secret]')
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bgh[pousr]_[A-Za-z0-9_]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bAIza[0-9A-Za-z_-]{16,}\b/g, '[redacted-secret]')
-    .replace(/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\b/g, '[redacted-secret]');
+  return redactSecretText(String(value || ''));
 }
 
 function removeManagedBlocks(content: string): string {

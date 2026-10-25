@@ -1,5 +1,5 @@
 ---
-name: Channel Response Design
+name: channel-response-design
 description: Shape dense, consistent responses for Telegram, WhatsApp, Signal, Discord, iMessage, CLI, and dashboard surfaces.
 license: Zavorth-Internal
 ---

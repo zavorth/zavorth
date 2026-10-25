@@ -129,14 +129,14 @@ describe('ArchitectureRefactorScorecardService', () => {
       srcRoot: path.join(__dirname, 'src'),
       readSourceFiles: () => [
         {
-          absolutePath: path.resolve(__dirname, '../../../src/cli/ZavorthCliLiveNamespaces.ts'),
+          absolutePath: path.resolve(__dirname, '../../src/cli/ZavorthCliLiveNamespaces.ts'),
           relativePath: 'cli/ZavorthCliLiveNamespaces.ts',
           bytes: 10,
           lines: 4240,
           topLevelDirectory: 'cli',
         },
         {
-          absolutePath: path.resolve(__dirname, '../../../src/cli/NewLargeEntrypoint.ts'),
+          absolutePath: path.resolve(__dirname, '../../src/cli/NewLargeEntrypoint.ts'),
           relativePath: 'cli/NewLargeEntrypoint.ts',
           bytes: 10,
           lines: 1501,

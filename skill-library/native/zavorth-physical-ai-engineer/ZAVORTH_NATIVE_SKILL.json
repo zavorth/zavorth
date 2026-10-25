@@ -6,11 +6,27 @@
   "category": "physical-ai",
   "permissionProfileId": "workspace-read",
   "riskLevel": "medium",
-  "capabilityTags": ["physical-ai", "robotics", "sensor-fusion", "digital-twin"],
-  "presets": ["developer", "researcher"],
-  "inputContract": ["simulation-config", "sensor-data", "robot-model"],
-  "outputContract": ["simulation-results", "motion-plans", "synthetic-data"],
+  "capabilityTags": [
+    "physical-ai",
+    "robotics",
+    "sensor-fusion",
+    "digital-twin"
+  ],
+  "presets": [
+    "developer",
+    "researcher"
+  ],
+  "inputContract": [
+    "simulation-config",
+    "sensor-data",
+    "robot-model"
+  ],
+  "outputContract": [
+    "simulation-results",
+    "motion-plans",
+    "synthetic-data"
+  ],
   "noExecutionByDefault": true,
-  "requiresPolicyBroker": false,
-  "receiptsRequired": false
+  "requiresPolicyBroker": true,
+  "receiptsRequired": true
 }

@@ -428,8 +428,8 @@ describe('buildAnyBudgetRule zero-file guard', () => {
 
   it('fails when candidate files exist but none match the budget subtree (src/telegram regression)', () => {
     const relocatedTree: FileSnapshot[] = [
-      fileSnapshot('src/gateways/channels/telegram/TelegramAdapter.ts', 120, false),
-      fileSnapshot('src/gateways/channels/telegram/TelegramTransport.ts', 80, false),
+      fileSnapshot('src/domain/channels/infrastructure/plugins/telegram/TelegramAdapter.ts', 120, false),
+      fileSnapshot('src/domain/channels/infrastructure/plugins/telegram/TelegramTransport.ts', 80, false),
     ];
     const rule = buildAnyBudgetRule(relocatedTree, telegramBudget);
     expect(rule.status).toBe('failed');

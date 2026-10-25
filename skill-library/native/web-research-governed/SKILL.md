@@ -1,5 +1,5 @@
 ---
-name: Web Research Governed
+name: web-research-governed
 description: Plan and synthesize web research with source attribution, SSRF-safe fetching, and untrusted content boundaries.
 license: Zavorth-Internal
 ---

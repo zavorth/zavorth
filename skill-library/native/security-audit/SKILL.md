@@ -1,5 +1,5 @@
 ---
-name: Security Audit
+name: security-audit
 description: Review code, runtime, policies, prompts, channels, and tools for security risks with evidence-first findings.
 license: Zavorth-Internal
 ---

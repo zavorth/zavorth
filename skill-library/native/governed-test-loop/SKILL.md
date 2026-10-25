@@ -1,5 +1,5 @@
 ---
-name: Governed Test Loop
+name: governed-test-loop
 description: Plan a test-first implementation loop through Zavorth preview, approval, execution gates, and receipts.
 license: Zavorth-Internal
 ---

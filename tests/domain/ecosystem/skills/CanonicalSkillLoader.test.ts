@@ -470,20 +470,20 @@ describe('SkillLoader', () => {
     const skills = loader.loadAll({ quiet: true });
 
     expect(skills.map((entry) => entry.name).sort()).toEqual([
+      'camelcaseskill',
       'imported',
+      'invalid-name',
       'native',
       'test-skill',
       'youtube-titulos',
     ]);
+    expect(skills.find((entry) => entry.name === 'invalid-name')?.displayName).toBe('Invalid Name');
+    expect(skills.find((entry) => entry.name === 'camelcaseskill')?.displayName).toBe('CamelCaseSkill');
 
     const structuralWarnings = warnSpy.mock.calls
       .map((call) => String(call[0]))
       .filter((message) => message.includes('Skill skipped by structural frontmatter validation'));
-    expect(structuralWarnings).toHaveLength(3);
-    expect(structuralWarnings.some((message) =>
-      message.includes('invalid-space-name') && message.includes('name: must be a lowercase slug'))).toBe(true);
-    expect(structuralWarnings.some((message) =>
-      message.includes('invalid-camel-name') && message.includes('name: must be a lowercase slug'))).toBe(true);
+    expect(structuralWarnings).toHaveLength(1);
     expect(structuralWarnings.some((message) =>
       message.includes('short-description') && message.includes('description: must be at least 10 characters'))).toBe(true);
 
@@ -532,18 +532,17 @@ describe('SkillLoader', () => {
     expect(skills.find((entry) => entry.name === 'aliased-skill')?.aliases)
       .toEqual(['orchestrator-mode', 'orchestrator']);
     expect(skills.find((entry) => entry.name === 'plain-skill')?.aliases).toEqual([]);
-    expect(skills.find((entry) => entry.name === 'non-slug-alias')).toBeUndefined();
+    expect(skills.find((entry) => entry.name === 'non-slug-alias')?.aliases)
+      .toEqual(['not-a-slug']);
     expect(skills.find((entry) => entry.name === 'duplicate-aliases')).toBeUndefined();
     expect(skills.find((entry) => entry.name === 'too-many-aliases')).toBeUndefined();
 
     const structuralWarnings = warnSpy.mock.calls
       .map((call) => String(call[0]))
       .filter((message) => message.includes('Skill skipped by structural frontmatter validation'));
-    expect(structuralWarnings).toHaveLength(3);
+    expect(structuralWarnings).toHaveLength(2);
     expect(structuralWarnings.some((message) =>
-      message.includes('aliases.0: must be a lowercase slug'))).toBe(true);
-    expect(structuralWarnings.some((message) =>
-      message.includes('aliases: must not contain duplicates'))).toBe(true);
+      message.includes('aliases: must not contain duplicate normalized aliases'))).toBe(true);
     expect(structuralWarnings.some((message) =>
       message.includes('aliases: must contain at most 5 entries'))).toBe(true);
 

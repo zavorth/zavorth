@@ -28,7 +28,7 @@ describe('package surface wiring', () => {
   });
 
   it('exposes the package tool from the ACP runtime bridge', () => {
-    expect(readSource('scripts/zavorth-acp-runtime.ts')).toContain('../src/tools/ZavorthPackageManagementTool.js');
+    expect(readSource('scripts/zavorth-acp-runtime.ts')).toContain('../../../../src/tools/ZavorthPackageManagementTool.js');
   });
 
   it('serves package_manage at the trusted MCP tier only', () => {

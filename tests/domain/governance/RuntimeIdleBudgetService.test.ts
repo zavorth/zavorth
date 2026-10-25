@@ -1,5 +1,5 @@
 import { RuntimeIdleBudgetService } from '../../../src/domain/governance/infrastructure/budget/RuntimeIdleBudgetService.js';
-import type { DesktopResourceSnapshot } from '../../src/contracts/DesktopResourceContract';
+import type { DesktopResourceSnapshot } from '../../../src/contracts/DesktopResourceContract';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */

@@ -12,6 +12,7 @@ import {
   type AbsorbRiskProofAction,
   type AbsorbRiskReport,
 } from '../../contracts/capability/AbsorbRiskReportContract.js';
+import { redactSecretText } from '../../domain/security/SecretRedactionService.js';
 import type { ProofEventAppendInput } from '../../../src/domain/execution/infrastructure/proof/ProofLedgerService.js';
 import type { ProofEventKind, ProofEventStatus, ProofRiskLevel } from '../../contracts/proof/ProofLedgerContract.js';
 
@@ -144,15 +145,7 @@ function looksSecretLike(text: string): boolean {
 
 /** Presence-only redaction for operator-facing absorb text (never echo raw secrets). */
 export function redactSecretLikeText(text: string): string {
-  let out = String(text || '');
-  out = out.replace(
-    /\b(api[_-]?key|secret|token|password|credential|auth)\s*[=:]\s*['"]?[^\s'"]+/gi,
-    '$1=[REDACTED]',
-  );
-  out = out.replace(/\bsk-[a-zA-Z0-9_-]{8,}\b/g, 'sk-[REDACTED]');
-  out = out.replace(/\bgh[pousr]_[A-Za-z0-9_]{8,}\b/g, 'gh*_[REDACTED]');
-  out = out.replace(/\bsecret\d+\b/gi, '[REDACTED]');
-  return out;
+  return redactSecretText(String(text || ''));
 }
 
 function overallFromFindings(

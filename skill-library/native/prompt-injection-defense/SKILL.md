@@ -1,5 +1,5 @@
 ---
-name: Prompt Injection Defense
+name: prompt-injection-defense
 description: Classify untrusted content, isolate instructions, and produce mitigations for prompt-injection surfaces.
 license: Zavorth-Internal
 ---

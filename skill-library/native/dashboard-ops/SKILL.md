@@ -1,5 +1,5 @@
 ---
-name: Dashboard Ops
+name: dashboard-ops
 description: Translate runtime state into dense operational dashboard cards, tables, filters, and safe action models.
 license: Zavorth-Internal
 ---

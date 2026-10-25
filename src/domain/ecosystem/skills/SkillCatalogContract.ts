@@ -101,6 +101,8 @@ export type SkillProvenanceMetadata = {
 
 export interface SkillMetadata {
   name: string;
+  /** Human-declared name preserved by frontmatter normalization, when it differs from the slug. */
+  displayName?: string;
   description: string;
   /** Invocation aliases declared in the SKILL.md frontmatter and validated by the loader schema. */
   aliases?: string[];
@@ -127,6 +129,7 @@ export interface SkillMetadata {
 export type SkillCatalogEntry = {
   id: string;
   name: string;
+  displayName?: string;
   description: string;
   sourceId: string | null;
   sourceLabel: string | null;

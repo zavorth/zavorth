@@ -34,6 +34,36 @@ export {
   buildGovernedReviewZavorthControlSnapshot,
 } from './GovernedReviewZavorthControlPresenter.js';
 export {
+  ReviewCouncilService,
+  councilRequestFromText,
+} from './ReviewCouncilService.js';
+export type {
+  ReviewCouncilRunRequest,
+} from './ReviewCouncilService.js';
+export {
+  parseReviewCouncilDirective,
+} from './ReviewCouncilDirective.js';
+export type {
+  ReviewCouncilDirective,
+} from './ReviewCouncilDirective.js';
+export {
+  buildReviewCouncilZavorthControlSnapshot,
+} from './ReviewCouncilZavorthControlPresenter.js';
+export type {
+  ReviewCouncilZavorthControlSnapshot,
+} from './ReviewCouncilZavorthControlPresenter.js';
+export {
+  planReviewCouncil,
+} from './ReviewCouncilPlanner.js';
+export {
+  reconcileCouncilFindings,
+} from './ReviewCouncilReconciler.js';
+export {
+  resolveCouncilModels,
+  parseModelPreference,
+  REVIEW_COUNCIL_LENSES,
+} from './ReviewCouncilModelPolicy.js';
+export {
   GOVERNED_REVIEW_CONTRACT_VERSION,
 } from './GovernedReviewTypes.js';
 export type {
@@ -80,3 +110,25 @@ export type {
   GovernedReviewVerificationSummary,
   GovernedReviewVerifiedFinding,
 } from './GovernedReviewTypes.js';
+export type {
+  ReviewCouncilChallenge,
+  ReviewCouncilChallengeReason,
+  ReviewCouncilConfig,
+  ReviewCouncilDismissedFinding,
+  ReviewCouncilFindingGroup,
+  ReviewCouncilLens,
+  ReviewCouncilModelAssignment,
+  ReviewCouncilModelCatalog,
+  ReviewCouncilCatalogModel,
+  ReviewCouncilCatalogProvider,
+  ReviewCouncilModelPin,
+  ReviewCouncilModelPreference,
+  ReviewCouncilModelPreferenceInput,
+  ReviewCouncilModelResolution,
+  ReviewCouncilPlan,
+  ReviewCouncilReconciliation,
+  ReviewCouncilResult,
+  ReviewCouncilReviewer,
+  ReviewCouncilReviewerReceipt,
+  ReviewCouncilUnavailablePin,
+} from './ReviewCouncilTypes.js';

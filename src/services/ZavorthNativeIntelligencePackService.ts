@@ -13,6 +13,7 @@ import {
 } from '../contracts/native/ZavorthNativeIntelligencePackContract.js';
 
 import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
+import { normalizeSkillName } from '../domain/ecosystem/skills/SkillNameNormalizer.js';
 import { SkillSourceRegistryService } from './SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from './SkillTrustPolicyService.js';
 
@@ -43,6 +44,7 @@ export const ZAVORTH_NATIVE_SKILL_DEFINITIONS: ZavorthNativeSkillDefinition[] = 
   skill('security-audit', 'Security Audit', 'Review code, runtime, policies, prompts, channels, and tools for security risks with evidence-first findings.', 'security', 'workspace-read', 'medium', ['security', 'code'], ['security', 'developer', 'ops', 'power-user']),
   skill('prompt-injection-defense', 'Prompt Injection Defense', 'Classify untrusted content, isolate instructions, and produce mitigations for prompt-injection surfaces.', 'security', 'workspace-read', 'medium', ['security', 'research'], ['basic', 'security', 'developer', 'power-user']),
   skill('code-review', 'Code Review', 'Review implementation changes for correctness, maintainability, regressions, and missing tests.', 'engineering', 'workspace-read', 'medium', ['code'], ['developer', 'security', 'power-user']),
+  skill('review-council', 'Review Council', 'Run a multi-reviewer governed review with isolated specialist lenses, blind review, cross-verification against real code, and an approval-gated fix loop.', 'engineering', 'workspace-read', 'medium', ['code', 'workflow'], ['developer', 'security', 'power-user']),
   skill('repo-map', 'Repo Map', 'Map repository structure, ownership boundaries, important entrypoints, and high-risk modules.', 'engineering', 'workspace-read', 'low', ['code', 'research'], ['developer', 'security', 'ops', 'power-user']),
   skill('document-analysis', 'Document Analysis', 'Extract structure, evidence, risks, decisions, and next actions from documents and long-form material.', 'research', 'workspace-read', 'low', ['document', 'research'], ['basic', 'research', 'ops', 'power-user']),
   skill('web-research-governed', 'Web Research Governed', 'Plan and synthesize web research with source attribution, SSRF-safe fetching, and untrusted content boundaries.', 'research', 'network-read-approval', 'medium', ['research'], ['research', 'security', 'power-user']),
@@ -58,7 +60,7 @@ export const ZAVORTH_NATIVE_SKILL_DEFINITIONS: ZavorthNativeSkillDefinition[] = 
 
 const PRESETS: ZavorthNativeSkillPreset[] = [
   preset('basic', 'Basic', 'Default daily use for normal users with safe planning, guided review, orchestration, documents, channels, memory, and onboarding.', ['task-planning', 'guided-plan-review', 'agent-orchestrator', 'prompt-injection-defense', 'document-analysis', 'channel-response-design', 'compact-channel-reply', 'memory-curator', 'user-onboarding'], 'standard-user'),
-  preset('developer', 'Developer', 'Engineering workflow with planning, guided review, repository mapping, code review, provider checks, test-loop planning, and large skill absorption.', ['task-planning', 'guided-plan-review', 'agent-orchestrator', 'large-skill-absorption', 'security-audit', 'code-review', 'repo-map', 'provider-doctor', 'dashboard-ops', 'compact-channel-reply', 'governed-test-loop'], 'developer'),
+  preset('developer', 'Developer', 'Engineering workflow with planning, guided review, repository mapping, code review, council review, provider checks, test-loop planning, and large skill absorption.', ['task-planning', 'guided-plan-review', 'agent-orchestrator', 'large-skill-absorption', 'security-audit', 'code-review', 'review-council', 'repo-map', 'provider-doctor', 'dashboard-ops', 'compact-channel-reply', 'governed-test-loop'], 'developer'),
   preset('security', 'Security', 'Security-first operations for audits, prompt-injection defense, repository mapping, incidents, and governed research.', ['agent-orchestrator', 'large-skill-absorption', 'security-audit', 'prompt-injection-defense', 'code-review', 'repo-map', 'web-research-governed', 'incident-triage'], 'security-operator'),
   preset('research', 'Research', 'Evidence-heavy synthesis with document analysis, governed web research, guided planning, memory, and absorption.', ['task-planning', 'guided-plan-review', 'agent-orchestrator', 'large-skill-absorption', 'document-analysis', 'web-research-governed', 'memory-curator'], 'researcher'),
   preset('ops', 'Ops', 'Runtime operations for provider health, zavorthControl operations, incidents, compact channel responses, test-loop planning, onboarding, and memory.', ['task-planning', 'guided-plan-review', 'agent-orchestrator', 'provider-doctor', 'dashboard-ops', 'incident-triage', 'channel-response-design', 'compact-channel-reply', 'governed-test-loop', 'memory-curator', 'user-onboarding'], 'operator'),
@@ -105,11 +107,11 @@ export class ZavorthNativeIntelligencePackService {
     const catalogNativeNames = new Set(
       catalogEntries
         .filter((entry) => entry.sourceId === 'zavorth-native')
-        .map((entry) => normalizeName(entry.name)),
+        .map((entry) => normalizeSkillName(entry.name)),
     );
     const skills = this.listDefinitions().map((definition) => {
       const fileStatus = this.buildFileStatus(nativeRootPath, definition);
-      const catalogVisible = catalogNativeNames.has(normalizeName(definition.name));
+      const catalogVisible = catalogNativeNames.has(normalizeSkillName(definition.name));
       return {
         ...definition,
         fileStatus,
@@ -394,10 +396,6 @@ function normalizePresetId(value: string | null | undefined): ZavorthNativeSkill
   return ['basic', 'developer', 'security', 'research', 'ops', 'power-user'].includes(normalized)
     ? normalized as ZavorthNativeSkillPresetId
     : 'basic';
-}
-
-function normalizeName(value: string): string {
-  return String(value || '').trim().toLowerCase();
 }
 
 function normalizeId(value: string): string {

@@ -3,6 +3,7 @@ import {
   type AiFirstFinalActivationGateSnapshot,
 } from '../contracts/AiFirstFinalActivationGateContract.js';
 import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -521,11 +522,6 @@ function clean(value: unknown): string | null {
 }
 
 function hasSecretLikeValue(value: string): boolean {
-  const redacted = redactSensitiveText(value);
-  if (redacted !== value) {
-    return true;
-  }
-  return /\bxox[pbarfs]-[A-Za-z0-9-]{6,}\b/i.test(value)
-    || /\bsk-[A-Za-z0-9_-]{12,}\b/.test(value)
-    || /\bgh[pousr]_[A-Za-z0-9_]{12,}\b/.test(value);
+  return redactSensitiveText(value) !== value
+    || redactSecretText(value) !== value;
 }

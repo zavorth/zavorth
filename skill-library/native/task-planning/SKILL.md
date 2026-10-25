@@ -1,5 +1,5 @@
 ---
-name: Task Planning
+name: task-planning
 description: Break unclear goals into safe execution plans, acceptance criteria, and checkpoints.
 license: Zavorth-Internal
 ---

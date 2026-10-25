@@ -171,7 +171,7 @@ export class CanonicalSkillLoader {
       }
     }
 
-    for (const source of searchSources) {
+    for (const source of this.orderSourcesByPrecedence(searchSources)) {
       const sourceDecision = this.trustPolicy.evaluateSource(source.id);
       if (!sourceDecision.allowed) {
         if (!quiet) {
@@ -210,9 +210,19 @@ export class CanonicalSkillLoader {
           }
 
           if (skillMap.has(metadata.name)) {
-            if (!quiet) {
-              logger.info(`Skill overridden: ${metadata.name}`);
+            const winner = skillMap.get(metadata.name) as SkillMetadata;
+            const identical = this.hasIdenticalSkillBody(winner.skillFilePath, metadata.skillFilePath);
+            if (identical) {
+              if (!quiet) {
+                logger.info(`Skill duplicate ignored: ${metadata.name} (identical copy in ${metadata.sourceId})`);
+              }
+            } else if (!quiet) {
+              logger.warn(
+                `Skill shadowed: ${metadata.name} from ${winner.sourceId} wins over ${metadata.sourceId} `
+                + `by source precedence (${winner.skillFilePath} over ${metadata.skillFilePath})`,
+              );
             }
+            continue;
           }
 
           skillMap.set(metadata.name, metadata);
@@ -270,6 +280,33 @@ export class CanonicalSkillLoader {
       prompt: includeSupportFiles ? this.buildSkillPrompt(skill) : this.getSkillContent(skill.dirPath),
       supportFilesIncluded: includeSupportFiles,
     };
+  }
+
+  private orderSourcesByPrecedence(sources: SkillSourceRegistryEntry[]): SkillSourceRegistryEntry[] {
+    const trustRank: Record<string, number> = { trusted: 0, review: 1, blocked: 2 };
+    const rankOf = (source: SkillSourceRegistryEntry): number => trustRank[source.trust] ?? 3;
+    return sources
+      .map((source, index) => ({ source, index }))
+      .sort((left, right) => {
+        const rankDelta = rankOf(left.source) - rankOf(right.source);
+        return rankDelta !== 0 ? rankDelta : left.index - right.index;
+      })
+      .map((entry) => entry.source);
+  }
+
+  private hasIdenticalSkillBody(leftPath: string, rightPath: string): boolean {
+    const normalizeBody = (filePath: string): string => {
+      try {
+        const raw = fs.readFileSync(filePath, 'utf8');
+        const body = raw.replace(/^---[\s\S]*?---/, '');
+        return body.replace(/\s+/g, ' ').trim();
+      } catch (error: unknown) {
+        return '';
+      }
+    };
+    const left = normalizeBody(leftPath);
+    const right = normalizeBody(rightPath);
+    return left.length > 0 && left === right;
   }
 
   private discoverSkillDirectories(source: SkillSourceRegistryEntry): string[] {
@@ -378,6 +415,7 @@ export class CanonicalSkillLoader {
 
     return {
       name: frontmatter.name,
+      displayName: frontmatter.displayName,
       description: frontmatter.description,
       aliases: frontmatter.aliases ?? [],
       dirPath,

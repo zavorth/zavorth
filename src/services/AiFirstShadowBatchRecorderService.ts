@@ -8,6 +8,7 @@ import {
   type AiFirstShadowBatchReadiness,
   type AiFirstShadowBatchSampleSummary,
 } from '../contracts/AiFirstShadowBatchRecorderContract.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 import type { AiFirstPolicyGuardrailSnapshot } from '../contracts/AiFirstPolicyGuardrailContract.js';
 import type { ZavorthResponseDecision } from '../contracts/ZavorthResponseDecisionContract.js';
 import {
@@ -395,9 +396,7 @@ function recommendationReason(
 
 function snapshotLooksLikeSecretLeak(snapshot: AiFirstPolicyGuardrailSnapshot): boolean {
   const serialized = JSON.stringify(snapshot);
-  return /\bxox[pbarfs]-[A-Za-z0-9-]{6,}\b/i.test(serialized)
-    || /\bsk-[A-Za-z0-9_-]{12,}\b/.test(serialized)
-    || /\bgh[pousr]_[A-Za-z0-9_]{12,}\b/.test(serialized);
+  return redactSecretText(serialized) !== serialized;
 }
 
 function rate(count: number, total: number): number {

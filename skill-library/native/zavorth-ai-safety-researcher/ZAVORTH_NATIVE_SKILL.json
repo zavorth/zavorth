@@ -6,11 +6,27 @@
   "category": "ai-safety",
   "permissionProfileId": "workspace-read",
   "riskLevel": "medium",
-  "capabilityTags": ["ai-safety", "red-team", "alignment", "bias-detection"],
-  "presets": ["developer", "researcher"],
-  "inputContract": ["model", "test-cases", "safety-criteria"],
-  "outputContract": ["safety-report", "vulnerabilities", "recommendations"],
+  "capabilityTags": [
+    "ai-safety",
+    "red-team",
+    "alignment",
+    "bias-detection"
+  ],
+  "presets": [
+    "developer",
+    "researcher"
+  ],
+  "inputContract": [
+    "model",
+    "test-cases",
+    "safety-criteria"
+  ],
+  "outputContract": [
+    "safety-report",
+    "vulnerabilities",
+    "recommendations"
+  ],
   "noExecutionByDefault": true,
-  "requiresPolicyBroker": false,
-  "receiptsRequired": false
+  "requiresPolicyBroker": true,
+  "receiptsRequired": true
 }

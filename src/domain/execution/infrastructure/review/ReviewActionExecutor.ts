@@ -133,6 +133,7 @@ export class ReviewActionExecutor {
     const approvalId = normalizeText(actions.approvalId) || 'approved-governed-review';
     try {
       const mode = normalizeLiveAgentMode(actions.liveAgentMode);
+      const primaryModel = review.agentPlan.find((role) => role.model)?.model;
       const snapshot = await this.subagentGateway.invoke({
         source: 'internal',
         text: buildLiveAgentTask(review),
@@ -140,6 +141,8 @@ export class ReviewActionExecutor {
         actorId: normalizeText(review.context.metadata.userId) || 'governed-review',
         mode: 'oneshot',
         roleIds: mapReviewRolesToSubagentProfiles(review),
+        providerName: primaryModel?.providerId ?? null,
+        modelName: primaryModel?.modelId ?? null,
         approvalId,
         live: mode === 'live-llm',
         dryLive: mode === 'dry-live',
@@ -404,10 +407,15 @@ function mapReviewRolesToSubagentProfiles(review: GovernedReviewResult): string[
 
 function buildLiveAgentTask(review: GovernedReviewResult): string {
   const files = review.context.files.map((file) => file.path).slice(0, 12).join(', ') || 'no explicit files';
+  const modelTable = review.agentPlan
+    .filter((role) => role.model)
+    .map((role) => `${role.label}: ${role.model?.providerId}/${role.model?.modelId}`)
+    .slice(0, 8);
   return [
     `Use governed delegated review in parallel for: ${review.objective}`,
     `Mode: ${review.mode}`,
     `Files: ${files}`,
+    ...(modelTable.length > 0 ? [`Reviewer models:\n${modelTable.join('\n')}`] : []),
     'Boundary: read-only analysis, no workspace mutation, no PR comment, no shell commands.',
     'Return concrete findings with evidence, confidence and recommendation.',
   ].join('\n');

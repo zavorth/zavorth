@@ -28,7 +28,7 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | `agent-shell` | `agent/locales` | declarer | missing | 0 | - | 36 |
 | `cli-locales` | `src/presentation/cli//locales` | declarer | 0 | 0 | - | 36 |
 | `code-cli-tui` | `packages/code/cli/src/cli/cmd/tui/i18n` | vendored-bundle | 8 | 8 | - | 30 |
-| `desktop-bundled` | `apps/zavorth-desktop/src/i18n` | surface-bundle | 6 | 5 | zh/zh-hant | 31 |
+| `desktop-bundled` | `apps/zavorth-desktop/src/i18n` | surface-bundle | 12 | 11 | zh/zh-hant | 25 |
 | `code-ui` | `packages/code/ui/src/i18n` | vendored-bundle | 17 | 17 | - | 21 |
 
 ## Findings
@@ -37,7 +37,7 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | --- | --- | --- | --- |
 | INV-01 | high | The registry declares the same base language with more than one tag. | zh: zh, zh-hant |
 | INV-02 | high | A catalog set stores the same base language in more than one file. | catalog-canonical: zh/zh-hant | catalog-legacy: zh/zh-hant | desktop-bundled: zh/zh-hant |
-| INV-05 | medium | Catalog text lives outside the canonical catalog directory. | 31 files in: cli-locales, code-cli-tui, desktop-bundled, code-ui |
+| INV-05 | medium | Catalog text lives outside the canonical catalog directory. | 37 files in: cli-locales, code-cli-tui, desktop-bundled, code-ui |
 
 ## Metrics frozen by the i18n ratchet
 
@@ -46,7 +46,7 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | `registryLocales` | 37 |
 | `registryDuplicateBaseGroups` | 1 |
 | `localeInventories` | 1 |
-| `parallelCatalogFiles` | 31 |
+| `parallelCatalogFiles` | 37 |
 | `undeclaredBaseLanguages` | 0 |
 | `rtlGaps` | 0 |
 
@@ -54,5 +54,5 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 
 - Languages present somewhere but absent from the registry: -
 - Distinct base languages found in the repository: 36
-- Catalog files outside the canonical directory: 31 (cli-locales, code-cli-tui, desktop-bundled, code-ui)
+- Catalog files outside the canonical directory: 37 (cli-locales, code-cli-tui, desktop-bundled, code-ui)
 

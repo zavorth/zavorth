@@ -9,6 +9,7 @@ import {
   type AiFirstHistoricalReplayLedgerPoint,
   type AiFirstHistoricalReplaySelectionChange,
 } from '../contracts/AiFirstHistoricalReplayGateContract.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 import type {
   AiFirstRuntimeEntrypointFallbackReason,
   AiFirstRuntimeEntrypointSelectedPath,
@@ -461,10 +462,7 @@ function nonNegativeInteger(value: unknown, fallback: number): number {
 }
 
 function hasSecretLeak(value: string): boolean {
-  return /\bxox[pbarfs]-[A-Za-z0-9-]{6,}\b/i.test(value)
-    || /\bsk-[A-Za-z0-9_-]{12,}\b/.test(value)
-    || /\bgh[pousr]_[A-Za-z0-9_]{12,}\b/.test(value)
-    || /\b[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|API_KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIAL)[A-Z0-9_]*\s*[:=]\s*[^\s,;]+/i.test(value);
+  return redactSecretText(value) !== value;
 }
 
 function safeText(value: unknown): string {

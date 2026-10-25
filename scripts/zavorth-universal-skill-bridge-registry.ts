@@ -2,7 +2,7 @@ import path from 'path';
 import { UniversalSkillBridgeRegistryService } from '../src/services/UniversalSkillBridgeRegistryService.js';
 import type { ZavorthUniversalSkillBridgeMode } from '../src/contracts/ZavorthUniversalSkillBridgeRuntimeContract.js';
 import { SkillCatalogService } from '../src/skills/SkillCatalogService.js';
-import { SkillLoader } from '../src/skills/SkillLoader.js';
+import { CanonicalSkillLoader } from '../src/domain/ecosystem/skills/CanonicalSkillLoader.js';
 import { SkillSourceRegistryService } from '../src/services/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../src/services/SkillTrustPolicyService.js';
 import { UniversalSkillBridgeRuntimeService } from '../src/skills/UniversalSkillBridgeRuntimeService.js';
@@ -113,7 +113,7 @@ async function main(): Promise<void> {
   const service = options.projectRoot
     ? new UniversalSkillBridgeRegistryService({
       skillCatalogService: new SkillCatalogService({
-        skillLoader: new SkillLoader({
+        skillLoader: new CanonicalSkillLoader({
           sourceRegistryService: new SkillSourceRegistryService({ projectRoot: options.projectRoot }),
           skillTrustPolicyService: new SkillTrustPolicyService({ projectRoot: options.projectRoot }),
         }),

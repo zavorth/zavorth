@@ -1,5 +1,5 @@
 ---
-name: Compact Channel Reply
+name: compact-channel-reply
 description: Shape short, high-signal replies for mobile, chat, CLI, and status surfaces.
 license: Zavorth-Internal
 ---

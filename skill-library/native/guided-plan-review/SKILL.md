@@ -1,5 +1,5 @@
 ---
-name: Guided Plan Review
+name: guided-plan-review
 description: Clarify complex plans with one focused question at a time before implementation.
 license: Zavorth-Internal
 ---

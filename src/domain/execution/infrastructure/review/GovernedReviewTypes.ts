@@ -32,6 +32,12 @@ export type GovernedReviewAgentRole = {
   objective: string;
   readOnly: true;
   requiresApprovalBeforeMutation: true;
+  /** Resolved model for this reviewer when a council assigns one. */
+  model?: {
+    providerId: string;
+    modelId: string;
+    modelName?: string;
+  };
   policyTags: string[];
 };
 
@@ -221,6 +227,7 @@ export type GovernedReviewRequest = {
   instructions?: string[] | null;
   rawFindings?: Array<Partial<GovernedReviewFinding>> | null;
   actions?: GovernedReviewRequestedActions | null;
+  agentPlan?: GovernedReviewAgentRole[] | null;
   metadata?: Record<string, unknown> | null;
 };
 

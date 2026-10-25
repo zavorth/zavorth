@@ -9,6 +9,7 @@ import {
   type AiFirstRuntimeReceiptLedgerSnapshot,
   type AiFirstRuntimeReceiptReplayIndexEntry,
 } from '../contracts/AiFirstRuntimeReceiptLedgerContract.js';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 import type { AiFirstRuntimeEntrypointAdapterSnapshot } from '../contracts/AiFirstRuntimeEntrypointAdapterContract.js';
 import { redactSensitiveText } from './AiFirstRoutePlanContractService.js';
 import { logger } from '../logger.js';
@@ -387,9 +388,7 @@ function buildFallbackReasons(entries: AiFirstRuntimeReceiptLedgerEntry[]): AiFi
 }
 
 function hasSecretLeak(value: string): boolean {
-  return /\bxox[pbarfs]-[A-Za-z0-9-]{6,}\b/i.test(value)
-    || /\bsk-[A-Za-z0-9_-]{12,}\b/.test(value)
-    || /\bgh[pousr]_[A-Za-z0-9_]{12,}\b/.test(value);
+  return redactSecretText(value) !== value;
 }
 
 function safeText(value: unknown): string {

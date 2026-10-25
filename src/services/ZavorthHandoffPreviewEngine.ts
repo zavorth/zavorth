@@ -2,6 +2,7 @@ import { ZavorthMnemosCompilerService } from './ZavorthMnemosCompilerService.js'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
+import { redactSecretText } from '../domain/security/SecretRedactionService.js';
 import { config } from '../config/index.js';
 import {
   ZAVORTH_HANDOFF_ENVELOPE_VERSION,
@@ -262,11 +263,5 @@ export class ZavorthHandoffPreviewEngine {
 }
 
 function redactSecrets(value: string): string {
-  return String(value || '')
-    .replace(/\b(token|api[_ -]?key|secret|senha|password|chave)\s*[:=]\s*([^\s,;]+)/gi, '$1=[redacted-secret]')
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bgh[pousr]_[A-Za-z0-9_]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g, '[redacted-secret]')
-    .replace(/\bAIza[0-9A-Za-z_-]{16,}\b/g, '[redacted-secret]')
-    .replace(/\b[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{12,}\b/g, '[redacted-secret]');
+  return redactSecretText(String(value || ''));
 }
