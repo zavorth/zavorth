@@ -158,5 +158,17 @@ export const es = defineLocale({
       "accentColor": "Color de Acento",
       "cancel": "Cancelar",
       "saveFolder": "Crear"
+  },
+
+  studio: {
+    exportTitle: 'Exportar',
+    exportHint: 'Exportar este elemento del estudio',
+    exportFormatPdf: 'Documento PDF',
+    exportFormatPptx: 'Presentación de PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (listo para importar)',
+    exportFormatCanva: 'Canva (listo para importar)',
+    exportFormatZip: 'Paquete (ZIP)',
+    exportRunning: 'Exportando…',
+    exportFailed: 'Error al exportar'
   }
 })

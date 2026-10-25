@@ -3773,5 +3773,17 @@ export const ja = defineLocale({
       description: 'モバイルサイドバーを表示します。',
       toggle: open => `サイドバーを${open ? '表示' : '非表示'}`
     }
+  },
+
+  studio: {
+    exportTitle: 'エクスポート',
+    exportHint: 'このスタジオアイテムをエクスポート',
+    exportFormatPdf: 'PDF ドキュメント',
+    exportFormatPptx: 'PowerPoint プレゼンテーション',
+    exportFormatGoogleSlides: 'Google Slides（インポート可能）',
+    exportFormatCanva: 'Canva（インポート可能）',
+    exportFormatZip: 'バンドル（ZIP）',
+    exportRunning: 'エクスポート中…',
+    exportFailed: 'エクスポートに失敗しました'
   }
 })

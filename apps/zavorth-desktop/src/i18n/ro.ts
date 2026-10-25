@@ -25,5 +25,17 @@ export const ro = defineLocale({
       "save": "Salvează",
       "saving": "Salvare…",
       "saved": "Salvat"
+  },
+
+  studio: {
+    exportTitle: 'Exportă',
+    exportHint: 'Exportă acest element de studio',
+    exportFormatPdf: 'Document PDF',
+    exportFormatPptx: 'Prezentare PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (gata de import)',
+    exportFormatCanva: 'Canva (gata de import)',
+    exportFormatZip: 'Pachet (ZIP)',
+    exportRunning: 'Se exportă…',
+    exportFailed: 'Exportul a eșuat'
   }
 })

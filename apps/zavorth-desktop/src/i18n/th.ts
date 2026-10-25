@@ -25,5 +25,17 @@ export const th = defineLocale({
       "save": "บันทึก",
       "saving": "กำลังบันทึก…",
       "saved": "บันทึกแล้ว"
+  },
+
+  studio: {
+    exportTitle: 'ส่งออก',
+    exportHint: 'ส่งออกรายการสตูดิโอนี้',
+    exportFormatPdf: 'เอกสาร PDF',
+    exportFormatPptx: 'งานนำเสนอ PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (พร้อมนำเข้า)',
+    exportFormatCanva: 'Canva (พร้อมนำเข้า)',
+    exportFormatZip: 'แพ็กเกจ (ZIP)',
+    exportRunning: 'กำลังส่งออก…',
+    exportFailed: 'การส่งออกล้มเหลว'
   }
 })

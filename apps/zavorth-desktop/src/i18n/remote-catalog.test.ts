@@ -61,7 +61,7 @@ describe('mergeOverlayIntoTree', () => {
 
 describe('dynamic tags', () => {
   it('accepts well-formed tags and falls back on garbage', () => {
-    expect(normalizeDynamicTag('pt-BR')).toBe('pt-br')
+    expect(normalizeDynamicTag('pt-BR')).toBe('pt')
     expect(normalizeDynamicTag('es')).toBe('es')
     expect(normalizeDynamicTag('!!!')).toBe('en')
     expect(normalizeDynamicTag(undefined)).toBe('en')

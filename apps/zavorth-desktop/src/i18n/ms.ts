@@ -25,5 +25,17 @@ export const ms = defineLocale({
       "save": "Simpan",
       "saving": "Menyimpan…",
       "saved": "Disimpan"
+  },
+
+  studio: {
+    exportTitle: 'Eksport',
+    exportHint: 'Eksport item studio ini',
+    exportFormatPdf: 'Dokumen PDF',
+    exportFormatPptx: 'Persembahan PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (sedia untuk import)',
+    exportFormatCanva: 'Canva (sedia untuk import)',
+    exportFormatZip: 'Bungkusan (ZIP)',
+    exportRunning: 'Sedang mengeksport…',
+    exportFailed: 'Eksport gagal'
   }
 })

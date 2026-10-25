@@ -25,5 +25,17 @@ export const sv = defineLocale({
       "save": "Spara",
       "saving": "Sparar…",
       "saved": "Sparad"
+  },
+
+  studio: {
+    exportTitle: 'Exportera',
+    exportHint: 'Exportera det här studioobjektet',
+    exportFormatPdf: 'PDF-dokument',
+    exportFormatPptx: 'PowerPoint-presentation',
+    exportFormatGoogleSlides: 'Google Slides (klar att importera)',
+    exportFormatCanva: 'Canva (klar att importera)',
+    exportFormatZip: 'Paket (ZIP)',
+    exportRunning: 'Exporterar…',
+    exportFailed: 'Exporten misslyckades'
   }
 })

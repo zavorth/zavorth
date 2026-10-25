@@ -25,5 +25,17 @@ export const nl = defineLocale({
       "save": "Opslaan",
       "saving": "Opslaan…",
       "saved": "Opgeslagen"
+  },
+
+  studio: {
+    exportTitle: 'Exporteren',
+    exportHint: 'Dit studio-item exporteren',
+    exportFormatPdf: 'PDF-document',
+    exportFormatPptx: 'PowerPoint-presentatie',
+    exportFormatGoogleSlides: 'Google Slides (klaar om te importeren)',
+    exportFormatCanva: 'Canva (klaar om te importeren)',
+    exportFormatZip: 'Bundel (ZIP)',
+    exportRunning: 'Bezig met exporteren…',
+    exportFailed: 'Exporteren mislukt'
   }
 })

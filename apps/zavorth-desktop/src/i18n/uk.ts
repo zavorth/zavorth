@@ -25,5 +25,17 @@ export const uk = defineLocale({
       "save": "Зберегти",
       "saving": "Збереження…",
       "saved": "Збережено"
+  },
+
+  studio: {
+    exportTitle: 'Експорт',
+    exportHint: 'Експортувати цей елемент студії',
+    exportFormatPdf: 'Документ PDF',
+    exportFormatPptx: 'Презентація PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (готово до імпорту)',
+    exportFormatCanva: 'Canva (готово до імпорту)',
+    exportFormatZip: 'Пакет (ZIP)',
+    exportRunning: 'Триває експорт…',
+    exportFailed: 'Не вдалося виконати експорт'
   }
 })

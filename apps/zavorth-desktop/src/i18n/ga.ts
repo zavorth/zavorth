@@ -25,5 +25,17 @@ export const ga = defineLocale({
       "save": "Sábháil",
       "saving": "Ag sábháil…",
       "saved": "Sábháilte"
+  },
+
+  studio: {
+    exportTitle: 'Easpórtáil',
+    exportHint: 'Easpórtáil an mhír stiúideo seo',
+    exportFormatPdf: 'Cáipéis PDF',
+    exportFormatPptx: 'Léiriú PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (réidh le hiompórtáil)',
+    exportFormatCanva: 'Canva (réidh le hiompórtáil)',
+    exportFormatZip: 'Beart (ZIP)',
+    exportRunning: 'Ag easpórtáil…',
+    exportFailed: 'Theip ar an easpórtáil'
   }
 })

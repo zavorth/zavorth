@@ -25,5 +25,17 @@ export const vi = defineLocale({
       "save": "Lưu",
       "saving": "Đang lưu…",
       "saved": "Đã lưu"
+  },
+
+  studio: {
+    exportTitle: 'Xuất',
+    exportHint: 'Xuất mục studio này',
+    exportFormatPdf: 'Tài liệu PDF',
+    exportFormatPptx: 'Bản trình bày PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (sẵn sàng để nhập)',
+    exportFormatCanva: 'Canva (sẵn sàng để nhập)',
+    exportFormatZip: 'Gói (ZIP)',
+    exportRunning: 'Đang xuất…',
+    exportFailed: 'Xuất không thành công'
   }
 })

@@ -25,5 +25,17 @@ export const phi = defineLocale({
       "save": "I-save",
       "saving": "Nagse-save…",
       "saved": "Nai-save"
+  },
+
+  studio: {
+    exportTitle: 'I-export',
+    exportHint: 'I-export ang studio item na ito',
+    exportFormatPdf: 'PDF na dokumento',
+    exportFormatPptx: 'PowerPoint na presentasyon',
+    exportFormatGoogleSlides: 'Google Slides (handa nang i-import)',
+    exportFormatCanva: 'Canva (handa nang i-import)',
+    exportFormatZip: 'Bundle (ZIP)',
+    exportRunning: 'Nag-e-export…',
+    exportFailed: 'Nabigo ang pag-export'
   }
 })

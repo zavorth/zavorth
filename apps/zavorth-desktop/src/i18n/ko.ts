@@ -158,5 +158,17 @@ export const ko = defineLocale({
       "accentColor": "강조 색상",
       "cancel": "취소",
       "saveFolder": "생성"
+  },
+
+  studio: {
+    exportTitle: '내보내기',
+    exportHint: '이 스튜디오 항목 내보내기',
+    exportFormatPdf: 'PDF 문서',
+    exportFormatPptx: 'PowerPoint 프레젠테이션',
+    exportFormatGoogleSlides: 'Google Slides(가져오기 준비 완료)',
+    exportFormatCanva: 'Canva(가져오기 준비 완료)',
+    exportFormatZip: '번들(ZIP)',
+    exportRunning: '내보내는 중…',
+    exportFailed: '내보내기 실패'
   }
 })

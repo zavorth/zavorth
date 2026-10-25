@@ -3980,5 +3980,17 @@ export const ru = defineLocale({
       description: 'Показывает мобильную боковую панель.',
       toggle: open => `${open ? 'Показать' : 'Скрыть'} боковую панель`
     }
+  },
+
+  studio: {
+    exportTitle: 'Экспорт',
+    exportHint: 'Экспортировать этот элемент студии',
+    exportFormatPdf: 'Документ PDF',
+    exportFormatPptx: 'Презентация PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (готово к импорту)',
+    exportFormatCanva: 'Canva (готово к импорту)',
+    exportFormatZip: 'Пакет (ZIP)',
+    exportRunning: 'Экспорт…',
+    exportFailed: 'Не удалось выполнить экспорт'
   }
 })

@@ -25,5 +25,17 @@ export const bn = defineLocale({
       "save": "সংরক্ষণ",
       "saving": "সংরক্ষণ করা হচ্ছে…",
       "saved": "সংরক্ষিত"
+  },
+
+  studio: {
+    exportTitle: 'এক্সপোর্ট',
+    exportHint: 'এই স্টুডিও আইটেমটি এক্সপোর্ট করুন',
+    exportFormatPdf: 'PDF ডকুমেন্ট',
+    exportFormatPptx: 'PowerPoint উপস্থাপনা',
+    exportFormatGoogleSlides: 'Google Slides (ইমপোর্টের জন্য প্রস্তুত)',
+    exportFormatCanva: 'Canva (ইমপোর্টের জন্য প্রস্তুত)',
+    exportFormatZip: 'বান্ডেল (ZIP)',
+    exportRunning: 'এক্সপোর্ট চলছে…',
+    exportFailed: 'এক্সপোর্ট ব্যর্থ হয়েছে'
   }
 })

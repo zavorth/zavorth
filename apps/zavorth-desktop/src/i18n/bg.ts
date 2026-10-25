@@ -25,5 +25,17 @@ export const bg = defineLocale({
       "save": "Запази",
       "saving": "Запазване…",
       "saved": "Запазено"
+  },
+
+  studio: {
+    exportTitle: 'Експортиране',
+    exportHint: 'Експортирай този елемент от студиото',
+    exportFormatPdf: 'PDF документ',
+    exportFormatPptx: 'Презентация PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (готов за импортиране)',
+    exportFormatCanva: 'Canva (готов за импортиране)',
+    exportFormatZip: 'Пакет (ZIP)',
+    exportRunning: 'Експортиране…',
+    exportFailed: 'Експортирането се провали'
   }
 })

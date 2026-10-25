@@ -25,5 +25,17 @@ export const he = defineLocale({
       "save": "שמור",
       "saving": "שומר…",
       "saved": "נשמר"
+  },
+
+  studio: {
+    exportTitle: 'ייצוא',
+    exportHint: 'ייצא את פריט הסטודיו הזה',
+    exportFormatPdf: 'מסמך PDF',
+    exportFormatPptx: 'מצגת PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (מוכן לייבוא)',
+    exportFormatCanva: 'Canva (מוכן לייבוא)',
+    exportFormatZip: 'חבילה (ZIP)',
+    exportRunning: 'מייצא…',
+    exportFailed: 'הייצוא נכשל'
   }
 })

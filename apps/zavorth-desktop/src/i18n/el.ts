@@ -25,5 +25,17 @@ export const el = defineLocale({
       "save": "Αποθήκευση",
       "saving": "Αποθήκευση…",
       "saved": "Αποθηκεύτηκε"
+  },
+
+  studio: {
+    exportTitle: 'Εξαγωγή',
+    exportHint: 'Εξαγωγή αυτού του στοιχείου στούντιο',
+    exportFormatPdf: 'Έγγραφο PDF',
+    exportFormatPptx: 'Παρουσίαση PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (έτοιμο για εισαγωγή)',
+    exportFormatCanva: 'Canva (έτοιμο για εισαγωγή)',
+    exportFormatZip: 'Πακέτο (ZIP)',
+    exportRunning: 'Εξαγωγή σε εξέλιξη…',
+    exportFailed: 'Η εξαγωγή απέτυχε'
   }
 })

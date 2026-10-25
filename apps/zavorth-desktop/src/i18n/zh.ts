@@ -4492,5 +4492,17 @@ export const zh = defineLocale({
       description: '显示移动端侧边栏。',
       toggle: open => `${open ? '显示' : '隐藏'}侧边栏`
     }
+  },
+
+  studio: {
+    exportTitle: '导出',
+    exportHint: '导出此工作室项目',
+    exportFormatPdf: 'PDF 文档',
+    exportFormatPptx: 'PowerPoint 演示文稿',
+    exportFormatGoogleSlides: 'Google Slides（可导入）',
+    exportFormatCanva: 'Canva（可导入）',
+    exportFormatZip: '捆绑包（ZIP）',
+    exportRunning: '正在导出…',
+    exportFailed: '导出失败'
   }
 })

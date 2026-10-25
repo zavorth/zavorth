@@ -3358,5 +3358,17 @@ export const ar = defineLocale({
       description: 'تنقل التطبيق',
       toggle: open => `${open ? 'إظهار' : 'إخفاء'} الشريط الجانبي`
     }
+  },
+
+  studio: {
+    exportTitle: 'تصدير',
+    exportHint: 'صدّر عنصر الاستوديو هذا',
+    exportFormatPdf: 'مستند PDF',
+    exportFormatPptx: 'عرض تقديمي PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (جاهز للاستيراد)',
+    exportFormatCanva: 'Canva (جاهز للاستيراد)',
+    exportFormatZip: 'حزمة (ZIP)',
+    exportRunning: 'جارٍ التصدير…',
+    exportFailed: 'فشل التصدير'
   }
 })

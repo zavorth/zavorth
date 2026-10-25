@@ -3691,5 +3691,17 @@ export const zhHant = defineLocale({
       description: '顯示行動裝置側邊欄。',
       toggle: open => `${open ? '顯示' : '隱藏'}側邊欄`
     }
+  },
+
+  studio: {
+    exportTitle: '匯出',
+    exportHint: '匯出此工作室項目',
+    exportFormatPdf: 'PDF 文件',
+    exportFormatPptx: 'PowerPoint 簡報',
+    exportFormatGoogleSlides: 'Google Slides（可匯入）',
+    exportFormatCanva: 'Canva（可匯入）',
+    exportFormatZip: '套件（ZIP）',
+    exportRunning: '正在匯出…',
+    exportFailed: '匯出失敗'
   }
 })

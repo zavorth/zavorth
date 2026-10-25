@@ -25,5 +25,17 @@ export const hi = defineLocale({
       "save": "सहेजें",
       "saving": "सहेजा जा रहा है…",
       "saved": "सहेजा गया"
+  },
+
+  studio: {
+    exportTitle: 'निर्यात',
+    exportHint: 'इस स्टूडियो आइटम को निर्यात करें',
+    exportFormatPdf: 'PDF दस्तावेज़',
+    exportFormatPptx: 'PowerPoint प्रेजेंटेशन',
+    exportFormatGoogleSlides: 'Google Slides (इंपोर्ट के लिए तैयार)',
+    exportFormatCanva: 'Canva (इंपोर्ट के लिए तैयार)',
+    exportFormatZip: 'बंडल (ZIP)',
+    exportRunning: 'निर्यात हो रहा है…',
+    exportFailed: 'निर्यात विफल रहा'
   }
 })

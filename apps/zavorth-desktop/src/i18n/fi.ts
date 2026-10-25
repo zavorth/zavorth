@@ -25,5 +25,17 @@ export const fi = defineLocale({
       "save": "Tallenna",
       "saving": "Tallennetaan…",
       "saved": "Tallennettu"
+  },
+
+  studio: {
+    exportTitle: 'Vie',
+    exportHint: 'Vie tämä studio-kohta',
+    exportFormatPdf: 'PDF-asiakirja',
+    exportFormatPptx: 'PowerPoint-esitys',
+    exportFormatGoogleSlides: 'Google Slides (valmis tuotavaksi)',
+    exportFormatCanva: 'Canva (valmis tuotavaksi)',
+    exportFormatZip: 'Nippu (ZIP)',
+    exportRunning: 'Viedään…',
+    exportFailed: 'Vienti epäonnistui'
   }
 })

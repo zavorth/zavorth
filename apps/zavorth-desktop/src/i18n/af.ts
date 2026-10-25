@@ -25,5 +25,17 @@ export const af = defineLocale({
       "save": "Stoor",
       "saving": "Stoor tans…",
       "saved": "Gestoor"
+  },
+
+  studio: {
+    exportTitle: 'Eksporteer',
+    exportHint: 'Eksporteer hierdie studio-item',
+    exportFormatPdf: 'PDF-dokument',
+    exportFormatPptx: 'PowerPoint-aanbieding',
+    exportFormatGoogleSlides: 'Google Slides (gereed om te invoer)',
+    exportFormatCanva: 'Canva (gereed om te invoer)',
+    exportFormatZip: 'Bundel (ZIP)',
+    exportRunning: 'Besig met uitvoer…',
+    exportFailed: 'Uitvoer het gefaal'
   }
 })

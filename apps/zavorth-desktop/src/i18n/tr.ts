@@ -25,5 +25,17 @@ export const tr = defineLocale({
       "save": "Kaydet",
       "saving": "Kaydediliyor…",
       "saved": "Kaydedildi"
+  },
+
+  studio: {
+    exportTitle: 'Dışa aktar',
+    exportHint: 'Bu stüdyo öğesini dışa aktar',
+    exportFormatPdf: 'PDF belgesi',
+    exportFormatPptx: 'PowerPoint sunumu',
+    exportFormatGoogleSlides: 'Google Slides (içe aktarmaya hazır)',
+    exportFormatCanva: 'Canva (içe aktarmaya hazır)',
+    exportFormatZip: 'Paket (ZIP)',
+    exportRunning: 'Dışa aktarılıyor…',
+    exportFailed: 'Dışa aktarma başarısız oldu'
   }
 })

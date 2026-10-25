@@ -25,5 +25,17 @@ export const hu = defineLocale({
       "save": "Mentés",
       "saving": "Mentés…",
       "saved": "Mentve"
+  },
+
+  studio: {
+    exportTitle: 'Exportálás',
+    exportHint: 'Studio-elem exportálása',
+    exportFormatPdf: 'PDF-dokumentum',
+    exportFormatPptx: 'PowerPoint-prezentáció',
+    exportFormatGoogleSlides: 'Google Slides (importálásra kész)',
+    exportFormatCanva: 'Canva (importálásra kész)',
+    exportFormatZip: 'Csomag (ZIP)',
+    exportRunning: 'Exportálás folyamatban…',
+    exportFailed: 'Az exportálás sikertelen'
   }
 })

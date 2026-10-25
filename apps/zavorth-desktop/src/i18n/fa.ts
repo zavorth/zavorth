@@ -25,5 +25,17 @@ export const fa = defineLocale({
       "save": "ذخیره",
       "saving": "در حال ذخیره…",
       "saved": "ذخیره شد"
+  },
+
+  studio: {
+    exportTitle: 'صادر کردن',
+    exportHint: 'این آیتم استودیو را صادر کنید',
+    exportFormatPdf: 'سند PDF',
+    exportFormatPptx: 'ارائه PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (آماده برای درون‌ریزی)',
+    exportFormatCanva: 'Canva (آماده برای درون‌ریزی)',
+    exportFormatZip: 'بسته (ZIP)',
+    exportRunning: 'در حال صادر کردن…',
+    exportFailed: 'صادر کردن ناموفق بود'
   }
 })

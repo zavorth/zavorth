@@ -25,5 +25,17 @@ export const cs = defineLocale({
       "save": "Uložit",
       "saving": "Ukládání…",
       "saved": "Uloženo"
+  },
+
+  studio: {
+    exportTitle: 'Exportovat',
+    exportHint: 'Exportovat tuto položku studia',
+    exportFormatPdf: 'PDF dokument',
+    exportFormatPptx: 'Prezentace PowerPoint',
+    exportFormatGoogleSlides: 'Google Slides (připraveno k importu)',
+    exportFormatCanva: 'Canva (připraveno k importu)',
+    exportFormatZip: 'Balíček (ZIP)',
+    exportRunning: 'Exportuji…',
+    exportFailed: 'Export se nezdařil'
   }
 })
