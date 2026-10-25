@@ -14,7 +14,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { InquiryDecisionResult, InquiryOption } from '../../domain/surface/interaction/index.js';
-import type { ApprovalLease } from '../../approval-leases/ApprovalLeaseTypes.js';
+import type { ApprovalLease } from '../../domain/governance/approval-leases/ApprovalLeaseTypes.js';
 import type { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import type { UnifiedApprovalHarnessService } from '../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 

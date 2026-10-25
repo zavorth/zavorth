@@ -2,11 +2,11 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../config/index.js';
-import type { PendingZavorthBridgeSession } from '../../orchestrator/AgentBridgeManager.js';
+import type { PendingZavorthBridgeSession } from '../../domain/execution/orchestrator/AgentBridgeManager.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 type BridgePromptHost = {
-  bridgeManager: import('../../orchestrator/AgentBridgeManager.js').AgentBridgeManager;
+  bridgeManager: import('../../domain/execution/orchestrator/AgentBridgeManager.js').AgentBridgeManager;
   collectArtifacts: () => Promise<ZavorthBridgeArtifact[]>;
   matchesSession: (session: PendingZavorthBridgeSession, artifact: ZavorthBridgeArtifact) => boolean;
   getArtifactPriority: (artifactType: string) => number;

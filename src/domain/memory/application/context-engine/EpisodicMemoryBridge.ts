@@ -7,7 +7,7 @@
  * recalled before LLM calls.
  */
 
-import type { ContextEvent } from '../../../../context-engine/ContextEngine.js';
+import type { ContextEvent } from '../../../../domain/execution/context-engine/ContextEngine.js';
 import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
 import type {
   MemoryStorePort,

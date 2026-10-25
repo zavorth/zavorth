@@ -15,7 +15,7 @@ import { config } from '../config/index.js';
 import {
   AgentBridgeManager,
   PendingZavorthBridgeSession,
-} from '../orchestrator/AgentBridgeManager.js';
+} from '../domain/execution/orchestrator/AgentBridgeManager.js';
 
 
 import {

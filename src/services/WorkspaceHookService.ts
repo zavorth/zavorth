@@ -1,6 +1,6 @@
 
 import type { ChildProcess } from 'child_process';
-import { spawnShellCommand } from '../core/CommandSpawn.js';
+import { spawnShellCommand } from '../shared/runtime/core/CommandSpawn.js';
 import type { WorkspaceHook, WorkspaceProfile } from './WorkspaceProfileService.js';
 import { logger } from '../logger.js';
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';

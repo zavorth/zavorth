@@ -4,9 +4,9 @@ import {
   type EffortRouteKind,
   type EffortRouterInput,
 } from './EffortRouterService.js';
-import { PlaywrightActionTool } from '../../tool-runtime/tools/browser/PlaywrightActionTool.js';
+import { PlaywrightActionTool } from '../../domain/ecosystem/tool-runtime/tools/browser/PlaywrightActionTool.js';
 import { AppScriptExecutionService } from './AppScriptExecutionService.js';
-import type { IZavorthTool } from '../../tool-runtime/types/IZavorthTool.js';
+import type { IZavorthTool } from '../../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 

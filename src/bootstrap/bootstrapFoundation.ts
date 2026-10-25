@@ -5,7 +5,7 @@ import { yamlFirst } from '../config/yamlPrecedence.js';
 import { logger } from '../logger.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
-import { TaskManager } from '../orchestrator/TaskManager.js';
+import { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import { Database } from '../storage/Database.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { TaskRepository } from '../storage/TaskRepository.js';
@@ -32,7 +32,7 @@ import {
   createDefaultAgentWorkflowQueueStore,
 } from '../runtime/agent/index.js';
 import { Monitor } from '../monitoring/Monitor.js';
-import { RecoveryManager } from '../orchestrator/RecoveryManager.js';
+import { RecoveryManager } from '../domain/execution/orchestrator/RecoveryManager.js';
 import { runCapabilityPreflightWiring } from './bootstrapFoundation.Preflight.js';
 import { initializeFoundationStorage } from './bootstrapFoundation.Storage.js';
 import { createFoundationCoreServices } from './bootstrapFoundation.CoreServices.js';

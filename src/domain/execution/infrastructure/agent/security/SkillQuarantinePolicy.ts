@@ -1,4 +1,4 @@
-import type { SkillManifest } from '../../../../../context-engine/SkillScanner.js';
+import type { SkillManifest } from '../../../../../domain/execution/context-engine/SkillScanner.js';
 import {
   createImportedCapabilityRiskReport,
   normalizeImportedCapabilityTrustState,

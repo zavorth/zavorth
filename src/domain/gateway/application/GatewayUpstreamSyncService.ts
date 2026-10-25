@@ -2,7 +2,7 @@ import { GatewayCompatibilityDoctorService, type AIGatewayCompatibilityDoctorRep
 
 import fs from 'fs';
 import path from 'path';
-import { spawnCommand, spawnNativeCommand } from '../core/CommandSpawn.js';
+import { spawnCommand, spawnNativeCommand } from '../shared/runtime/core/CommandSpawn.js';
 import { config } from '../config/index.js';
 import type {
   VendorDiffSummary,

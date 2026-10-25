@@ -25,12 +25,12 @@ import {
 import {
   ApprovalLeaseService,
   type ApprovalLeaseEvaluation,
-} from '../../approval-leases/ApprovalLeaseService.js';
+} from '../../domain/governance/approval-leases/ApprovalLeaseService.js';
 import type {
   ApprovalLease,
   ApprovalLeaseRiskClass,
-} from '../../approval-leases/ApprovalLeaseTypes.js';
-import type { ApprovalLeaseQuery } from '../../approval-leases/ApprovalLeasePolicy.js';
+} from '../../domain/governance/approval-leases/ApprovalLeaseTypes.js';
+import type { ApprovalLeaseQuery } from '../../domain/governance/approval-leases/ApprovalLeasePolicy.js';
 import {
   ApprovalCoordinator,
   type PendingApprovalRegistrationInput,

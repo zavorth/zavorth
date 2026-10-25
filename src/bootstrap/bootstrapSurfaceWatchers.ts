@@ -2,8 +2,8 @@ import type {
   BootstrapFoundation,
   BootstrapSurfaceRuntime,
 } from './bootstrapTypes.js';
-import { RealZavorthBridgeWatcher } from '../orchestrator/RealZavorthBridgeWatcher.js';
-import { MailboxWatcher } from '../orchestrator/MailboxWatcher.js';
+import { RealZavorthBridgeWatcher } from '../domain/execution/orchestrator/RealZavorthBridgeWatcher.js';
+import { MailboxWatcher } from '../domain/execution/orchestrator/MailboxWatcher.js';
 
 export async function startRuntimeWatchers(
   foundation: BootstrapFoundation,

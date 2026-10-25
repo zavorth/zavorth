@@ -2,7 +2,7 @@ import type {
   SupervisorGraphDependencies,
   SupervisorGraphResult,
   SupervisorGraphStatus,
-} from '../../orchestrator/graph/SupervisorGraph.js';
+} from '../../domain/execution/orchestrator/graph/SupervisorGraph.js';
 import type { ChatMessage } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import type { ExecutionIntentClassification, ExecutionModeHint } from '../ExecutionIntentClassifierService.js';
 import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';

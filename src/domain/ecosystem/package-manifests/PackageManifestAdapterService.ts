@@ -6,10 +6,10 @@
  * without touching their call sites. Adapters translate, never mutate inputs.
  */
 
-import type { PluginManifest, PluginSettingField } from '../../plugin-sdk/manifest.js';
+import type { PluginManifest, PluginSettingField } from '../../domain/ecosystem/plugin-sdk/manifest.js';
 import type {
   ZavorthPluginManifest,
-} from '../../contracts/core/PluginManifestContract.js';
+} from '../../contracts/shared/runtime/core/PluginManifestContract.js';
 import type { ProviderPluginDeclaration } from '../../providers/plugins/ProviderPlugin.js';
 import type { ProviderPluginMetadata } from '../../domain/providers/infrastructure/plugin/ProviderPluginSeam.js';
 import type { CapabilityImportManifest } from '../../contracts/capability/CapabilityImportContract.js';

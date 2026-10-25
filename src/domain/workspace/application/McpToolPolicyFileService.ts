@@ -6,7 +6,7 @@ import {
   type McpSecurityProfile,
   type McpToolEntry,
   type McpToolPolicyDocument,
-} from '../mcp/McpToolPolicy.js';
+} from '../domain/ecosystem/mcp/McpToolPolicy.js';
 
 type McpToolPolicyFileRuntime = {
   now?: () => Date;

@@ -1,6 +1,6 @@
 import { ZavorthBridgeWindowAutomator } from '../../../../../../domain/execution/agents/ZavorthBridgeWindowAutomator.js';
 import { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
-import { AgentBridgeManager } from '../../../../../../orchestrator/AgentBridgeManager.js';
+import { AgentBridgeManager } from '../../../../../../domain/execution/orchestrator/AgentBridgeManager.js';
 
 export type ZavorthBridgeWindowAutomatorLike = Pick<
   ZavorthBridgeWindowAutomator,

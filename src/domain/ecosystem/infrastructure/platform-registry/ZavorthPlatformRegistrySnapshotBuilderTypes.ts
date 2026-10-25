@@ -1,5 +1,5 @@
 import type { CanonicalSkillLoader } from '../../skills/CanonicalSkillLoader.js';
-import type { McpManifestLoader } from '../../../../mcp/McpManifest.js';
+import type { McpManifestLoader } from '../../../../domain/ecosystem/mcp/McpManifest.js';
 import type {
   ZavorthPlatformCatalogCollection,
   ZavorthPlatformCatalogEntry,

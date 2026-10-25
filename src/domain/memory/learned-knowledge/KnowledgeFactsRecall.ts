@@ -9,12 +9,12 @@ import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import {
   ZavorthMnemosQueryService,
 } from '../ZavorthMnemosQueryService.js';
-import type { ZavorthMnemosQuerySnapshot } from '../../contracts/memory/ZavorthMnemosQueryContract.js';
-import { MnemosDreamCycleService } from '../../../src/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
+import type { ZavorthMnemosQuerySnapshot } from '../../contracts/domain/memory/ZavorthMnemosQueryContract.js';
+import { MnemosDreamCycleService } from '../../../src/domain/domain/memory/infrastructure/dreaming/MnemosDreamCycleService.js';
 import { ZavorthMnemosPromotionGateService } from '../ZavorthMnemosPromotionGateService.js';
 import { resolveLearnedKnowledgeFlags } from './LearnedKnowledgeFlags.js';
 import { writeDreamLastPreview } from './LearnedKnowledgeDreamReceipt.js';
-import { KnowledgeGraphStore, GraphTraversalEngine } from '../../memory/graph/index.js';
+import { KnowledgeGraphStore, GraphTraversalEngine } from '../../domain/memory/graph/index.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 

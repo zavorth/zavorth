@@ -13,7 +13,7 @@ import {
   PluginRemoteInstaller,
   PluginHotReloadController,
   type McpToolSchema,
-} from '../plugin-sdk/index.js';
+} from '../domain/ecosystem/plugin-sdk/index.js';
 
 export interface ZavorthPluginSdkInput {
   action: 'list' | 'validate_manifest' | 'inspect' | 'unload' | 'import_mcp' | 'install_url' | 'verify_signature' | 'hot_reload';

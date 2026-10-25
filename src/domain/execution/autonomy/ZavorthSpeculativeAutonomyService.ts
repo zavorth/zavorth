@@ -39,8 +39,8 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 import { DockerSandboxRuntime, type DockerSandboxStatus } from '../../../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import { IsolationPlane, type IsolationBackendKind } from '../../../isolation/isolationPlane.js';
 import { SandboxServiceExecutionAdvisor } from '../../../isolation/executionAdvisor.js';
-import { ContextPlane } from '../../../context/contextPlane.js';
-import { RunSteeringBus } from '../loop/steeringBus.js';
+import { ContextPlane } from '../../../domain/domain/memory/context/contextPlane.js';
+import { RunSteeringBus } from '../domain/execution/loop/steeringBus.js';
 
 import {
   WorkspaceInvariantChecker,

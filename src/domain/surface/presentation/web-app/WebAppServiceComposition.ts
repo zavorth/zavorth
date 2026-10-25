@@ -20,7 +20,7 @@ import { RuntimeAccessReadinessService } from '../../../../runtime/access/Runtim
 import { RuntimeInstallJourneyService } from '../../../../runtime/access/RuntimeInstallJourneyService.js';
 import { RuntimeOfficialRemoteAccessService } from '../../../../runtime/access/RuntimeOfficialRemoteAccessService.js';
 import { RuntimeRemoteAccessService } from '../../../../runtime/access/RuntimeRemoteAccessService.js';
-import type { NodeInvocationCompletion, NodeMeshHostHints } from '../../../../contracts/core/NodeMeshContract.js';
+import type { NodeInvocationCompletion, NodeMeshHostHints } from '../../../../contracts/shared/runtime/core/NodeMeshContract.js';
 import type { ZavorthControlAuthService } from '../../../../services/ZavorthControlAuthService.js';
 import { ZavorthGatewayControlSocketService } from '../../../../services/ZavorthGatewayControlSocketService.js';
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
@@ -62,7 +62,7 @@ import { SupervisedExecutionGatewayService } from '../../../../services/Supervis
 import { SupervisedRuntimeAdapterRegistryService } from '../../../../services/SupervisedRuntimeAdapterRegistryService.js';
 import { ZavorthEnsembleService } from '../../../../domain/execution/agents/ZavorthEnsembleService.js';
 import { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePlaneRuntimeService.js';
-import type { SharedSurfaceRuntime } from '../../../../orchestrator/SurfaceRuntime.js';
+import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
 import { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
 import { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';

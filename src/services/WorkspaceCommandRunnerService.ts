@@ -1,7 +1,7 @@
 import { execFile, ExecException } from 'child_process';
 import crypto from 'crypto';
 import path from 'path';
-import { WorkspacePathGuard } from '../mcp/workspace/WorkspacePathGuard.js';
+import { WorkspacePathGuard } from '../domain/ecosystem/mcp/workspace/WorkspacePathGuard.js';
 import { SecurityAuditLogger } from '../domain/security/application/services/SecurityAuditLogger.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { logger } from '../logger.js';

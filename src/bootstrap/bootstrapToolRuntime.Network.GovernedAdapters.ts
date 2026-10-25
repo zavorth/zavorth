@@ -1,7 +1,7 @@
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { ZavorthToolAdapter } from '../domain/ecosystem/tools/ZavorthToolAdapter.js';
-import { ConnectionManageTool } from '../tool-runtime/tools/connection/ConnectionManageTool.js';
-import { PlaywrightActionTool } from '../tool-runtime/tools/browser/PlaywrightActionTool.js';
+import { ConnectionManageTool } from '../domain/ecosystem/tool-runtime/tools/connection/ConnectionManageTool.js';
+import { PlaywrightActionTool } from '../domain/ecosystem/tool-runtime/tools/browser/PlaywrightActionTool.js';
 import { VaultManageTool } from '../domain/ecosystem/tools/VaultManageTool.js';
 import { SiteSignInTool } from '../domain/ecosystem/tools/SiteSignInTool.js';
 import {

@@ -2,7 +2,7 @@ import { assertPublicHttpTargetAllowed } from '../../../../../security/EgressGua
 import { safeFetch } from '../../../../../security/SafeFetchService.js';
 import { wrapUntrustedContent } from '../../../../../security/UntrustedContent.js';
 import { SearchQueryService } from '../../../../../services/SearchQueryService.js';
-import { MinimalBrowserSidecarClient } from '../../../../../core/MinimalBrowserSidecarClient.js';
+import { MinimalBrowserSidecarClient } from '../../../../../shared/runtime/core/MinimalBrowserSidecarClient.js';
 import type {
   ZavorthActionDefinition,
   ZavorthActionHandlerInput,

@@ -35,7 +35,7 @@ import {
   type PrepareZavorthSpeculativeAutonomyInput,
   type ZavorthSpeculativeAutonomyResult,
   ZavorthSpeculativeAutonomyService,
-} from '../../../../../autonomy/ZavorthSpeculativeAutonomyService.js';
+} from '../../../../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 
 import { AgentRunExecutorPipeline } from './AgentRunExecutorPipeline.js';
 import { withLlmAbortSource } from './LlmAbortSource.js';

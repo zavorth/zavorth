@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { execNativeCommandSync } from '../../../../../core/CommandSpawn.js';
+import { execNativeCommandSync } from '../../../../../shared/runtime/core/CommandSpawn.js';
 import { logger } from '../../../../../logger.js';
 
 export type FirecrackerSandboxStatus = {

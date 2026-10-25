@@ -54,7 +54,7 @@ import {
   type ZavorthProductizationContractSnapshot,
 } from './ZavorthProductizationContractService.js';
 import type { ZavorthSandboxControlPlaneSnapshot } from './ZavorthSandboxControlPlaneService.js';
-import type { SharedSurfaceRuntime } from '../orchestrator/SurfaceRuntime.js';
+import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
 import {
   WebAppRuntimeInfrastructureService,
   type WebAppRealtimeInfrastructure,
@@ -452,12 +452,12 @@ export class ZavorthGatewayRuntimeService {
       controlPlane: {
         preferredTransport: input.preferredTransport || 'ws',
         availableTransports: ['http', 'sse', 'ws'],
-        websocketPath: '/api/web/gateway/ws',
-        ssePath: '/api/web/events',
-        statePath: '/api/web/state',
-        historyPath: '/api/web/gateway/sessions/history',
-        sendPath: '/api/web/gateway/sessions/send',
-        spawnPath: '/api/web/gateway/sessions/spawn',
+        websocketPath: '/api/domain/surface/web/gateway/ws',
+        ssePath: '/api/domain/surface/web/events',
+        statePath: '/api/domain/surface/web/state',
+        historyPath: '/api/domain/surface/web/gateway/sessions/history',
+        sendPath: '/api/domain/surface/web/gateway/sessions/send',
+        spawnPath: '/api/domain/surface/web/gateway/sessions/spawn',
         heartbeatIntervalMs: Number(input.heartbeatIntervalMs || 15_000) || 15_000,
         reconnectStrategy: 'reuse-session-state',
         sessionId: normalizedContext.sessionId,

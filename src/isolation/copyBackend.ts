@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildUnifiedDiff, copyWorkspace } from '../autonomy/ZavorthSpeculativeWorkspaceOperations.js';
+import { buildUnifiedDiff, copyWorkspace } from '../domain/execution/autonomy/ZavorthSpeculativeWorkspaceOperations.js';
 import { removeDirIfExists } from './gitWorktreeBackend.js';
 import type { IIsolationBackend, IsolatedWorkspace, IsolationRequest } from './isolationTypes.js';
 

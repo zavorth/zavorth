@@ -5,7 +5,7 @@ import { resolveZavorthLocalStateFile } from '../../config/localStatePaths.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
 import { NodeHostCapabilityService } from '../../services/NodeHostCapabilityService.js';
 import { NodeCredentials, NodePairingManager } from '../pairing/NodePairingManager.js';
-import { CapabilityId, DeviceCapabilityPolicy } from '../policy/DeviceCapabilityPolicy.js';
+import { CapabilityId, DeviceCapabilityPolicy } from '../domain/governance/policy/DeviceCapabilityPolicy.js';
 type CompanionFetchResponse = {
   ok: boolean;
   status: number;

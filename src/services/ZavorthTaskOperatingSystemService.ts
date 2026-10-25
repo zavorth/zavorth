@@ -1,6 +1,6 @@
 import type { ArtifactRecord } from '../contracts/ArtifactContract.js';
 import { ArtifactPipelineService, type ArtifactManifest } from './ArtifactPipelineService.js';
-import { TaskStateMachine } from '../orchestrator/TaskStateMachine.js';
+import { TaskStateMachine } from '../domain/execution/orchestrator/TaskStateMachine.js';
 import { TaskLedgerService, type TaskLedgerSnapshot, type TaskLedgerTaskSnapshot } from './TaskLedgerService.js';
 import {
   PermissionScopeLedgerService,

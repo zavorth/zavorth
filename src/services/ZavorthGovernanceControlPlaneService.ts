@@ -1,5 +1,5 @@
 import { config } from '../config/index.js';
-import { McpToolPolicy } from '../mcp/McpToolPolicy.js';
+import { McpToolPolicy } from '../domain/ecosystem/mcp/McpToolPolicy.js';
 import { ZavorthChannelMeshService } from '../domain/channels/application/services/ZavorthChannelMeshService.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';

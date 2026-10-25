@@ -1,4 +1,4 @@
-import { HomeAssistantBridge } from '../tool-runtime/tools/iot/HomeAssistantBridge.js';
+import { HomeAssistantBridge } from '../domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge.js';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -9,10 +9,10 @@ import type {
   ZavorthReadinessGate,
 } from '../contracts/ZavorthMutationPlaneContract.js';
 
-import { MQTTPublisher } from '../tool-runtime/tools/iot/MQTTPublisher.js';
+import { MQTTPublisher } from '../domain/ecosystem/tool-runtime/tools/iot/MQTTPublisher.js';
 import { ZavorthMutationPlaneService } from '../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import { TrustDecisionService } from '../../src/domain/security/application/services/TrustDecisionService.js';
-import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
+import { TrustPlanePolicyLedgerService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustPlanePolicyLedgerService.js';
 import { logger } from '../logger.js';
 import {
   PROVIDERS,

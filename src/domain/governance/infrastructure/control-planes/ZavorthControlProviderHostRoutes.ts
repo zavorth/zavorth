@@ -12,7 +12,7 @@ import { ProviderConfigService } from '../../../../services/ProviderConfigServic
 import { LocalEncryptedProviderSecretStore } from '../../../../services/ProviderSecretStore.js';
 import { ProviderConnectionTestService } from '../../../../services/ProviderConnectionTestService.js';
 import { WorkspaceRuntimeReadinessService } from '../health/WorkspaceRuntimeReadinessService.js';
-import { WorkspacePolicyPreviewService } from '../policy/WorkspacePolicyPreviewService.js';
+import { WorkspacePolicyPreviewService } from '../domain/governance/policy/WorkspacePolicyPreviewService.js';
 import { InternalBetaDiagnosticsService } from '../health/InternalBetaDiagnosticsService.js';
 import { InternalBetaChecklistService } from '../../../../services/InternalBetaChecklistService.js';
 import * as schemas from '../../../validation/controlSchemas.js';

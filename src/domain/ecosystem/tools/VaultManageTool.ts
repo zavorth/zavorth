@@ -4,13 +4,13 @@ import {
   ToolCategory,
   ToolDangerLevel,
   ToolExecutionResult,
-} from '../tool-runtime/types/IZavorthTool.js';
+} from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import {
   UserCredentialVaultService,
   getGlobalUserCredentialVault,
   CredentialKind,
   ExternalAgentSecretRef,
-} from '../../../vault/UserCredentialVaultService.js';
+} from '../../../domain/security/vault/UserCredentialVaultService.js';
 import { logger } from '../../../logger.js';
 
 interface VaultManageParams {

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { CanonicalSkillLoader, type SkillMetadata } from '../../skills/CanonicalSkillLoader.js';
-import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../../../../mcp/McpManifest.js';
+import { McpManifestLoader, type ResolvedMcpServerManifestEntry } from '../../../../domain/ecosystem/mcp/McpManifest.js';
 import {
   ZavorthPlatformCatalogSourceService,
   type ZavorthPlatformCatalogEntry,

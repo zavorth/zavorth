@@ -1,7 +1,7 @@
 import { Context } from 'grammy';
 
 import { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { FileInspectionService } from '@zavorth/services/FileInspectionService.js';
 import { LogRepository } from '@zavorth/storage/LogRepository.js';
 import { SmartOutputService } from '../../../../../../../src/domain/channels/infrastructure/telegram/presentation/SmartOutputService.js';

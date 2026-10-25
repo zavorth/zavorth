@@ -14,7 +14,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { isWindows } from './TransportRuntime.js';
-import { spawnCommand } from '../../../core/CommandSpawn.js';
+import { spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
 import type { TransportProbeDetail, TransportProbeRequest } from '../../../domain/external-agents/TransportProbeResult.js';
 
 const HELP_FLAGS: readonly string[] = ['--help', '-h'];

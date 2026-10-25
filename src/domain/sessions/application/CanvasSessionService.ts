@@ -22,7 +22,7 @@ import { logger } from '../logger.js';
 import type {
 ZavorthSpeculativeAttempt,
   ZavorthSpeculativeAutonomyResult,
-} from '../autonomy/ZavorthSpeculativeAutonomyService';
+} from '../domain/execution/autonomy/ZavorthSpeculativeAutonomyService';
 
 export type CanvasSessionCreateInput = {
   sessionId?: string;

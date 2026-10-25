@@ -2,11 +2,11 @@
  * MemoryRuntimePort
  *
  * Structural mirrors and lazy accessors for the runtime collaborators the
- * guarded memory domain tier (src/domain/memory/**\/application) needs: the
+ * guarded memory domain tier (src/domain/domain/memory/**\/application) needs: the
  * memory store, the background write worker, the hybrid recall engine, the
  * provenance store, the governance metrics ledger, the intra-turn compactor
  * and the workflow run lister. The concrete implementations stay in their
- * original roots; `src/infrastructure/memory/MemoryRuntimePortBinding.ts`
+ * original roots; `src/infrastructure/domain/memory/MemoryRuntimePortBinding.ts`
  * asserts assignability at compile time so the mirrors cannot drift.
  */
 
@@ -15,7 +15,7 @@ import type {
   HybridMemoryRecallInput,
   HybridMemoryRecallResult,
   HybridMemoryRecallSource,
-} from '../memory/HybridMemoryContract.js';
+} from '../domain/memory/HybridMemoryContract.js';
 import type {
   AgentMemoryRecord,
   AgentMemoryWriteInput,

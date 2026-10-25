@@ -1,5 +1,5 @@
 
-import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
+import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { LogRepository } from '../storage/LogRepository.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';

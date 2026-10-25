@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { retrieveMemories } from "../../memory/retrieval";
-import { createMemory } from "../../memory/store";
+import { retrieveMemories } from "../../domain/memory/retrieval";
+import { createMemory } from "../../domain/memory/store";
 import { skillRegistry } from "../registry";
 import { skillExecutor } from "../executor";
 import { getSettings } from "../../db/settings";

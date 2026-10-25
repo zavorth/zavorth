@@ -1,4 +1,4 @@
-import type { ResolvedMcpServerManifestEntry } from '../../../../mcp/McpManifest.js';
+import type { ResolvedMcpServerManifestEntry } from '../../../../domain/ecosystem/mcp/McpManifest.js';
 import type {
   ZavorthPlatformRegistryCollection,
   ZavorthPlatformRegistryEntry,

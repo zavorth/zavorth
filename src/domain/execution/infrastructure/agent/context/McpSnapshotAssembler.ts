@@ -2,7 +2,7 @@ import type {
   McpRuntimeServerSnapshot,
   McpRuntimeService,
   McpRuntimeSnapshot,
-} from '../../../../../mcp/McpRuntimeService.js';
+} from '../../../../../domain/ecosystem/mcp/McpRuntimeService.js';
 import {
   McpQuarantinePolicy,
   summarizeImportedCapabilityTrust,

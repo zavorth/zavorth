@@ -14,7 +14,7 @@ import { tService } from '../i18n/services.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import { execCommandSync } from '../core/CommandSpawn.js';
+import { execCommandSync } from '../shared/runtime/core/CommandSpawn.js';
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
 import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.ts';
 import type { ILlmProvider } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';

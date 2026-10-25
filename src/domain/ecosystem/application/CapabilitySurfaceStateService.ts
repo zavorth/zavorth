@@ -1,11 +1,11 @@
-import type { IZavorthTool } from '../../../tool-runtime/types/IZavorthTool.js';
+import type { IZavorthTool } from '../../../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import { logger } from '../../../logger.js';
 import type {
 EchoCapabilityArtifactRecord,
   EchoCapabilityLifecycleRecord,
   EchoCapabilityPolicyRecord,
   EchoCapabilitySurfaceState,
-} from '../../../tool-runtime/types/EchoTypes.js';
+} from '../../../domain/ecosystem/tool-runtime/types/EchoTypes.js';
 type ToolExecutionSurfaceProjection = {
   lifecycle: EchoCapabilityLifecycleRecord | null;
   artifact: EchoCapabilityArtifactRecord | null;

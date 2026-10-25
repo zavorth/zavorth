@@ -16,7 +16,7 @@ import {
   maybeExecuteLiveWorkers as maybeExecuteLiveWorkersHelper,
   buildSubagentReceipt as buildSubagentReceiptHelper,
 } from '../ZavorthSubagentReceiptBuilder.js';
-import { reviewHandoffText } from '../../../../policy/handoffReview.js';
+import { reviewHandoffText } from '../../../../domain/governance/policy/handoffReview.js';
 import {
   buildRuntimeOutput,
   classifyRisk,

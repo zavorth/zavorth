@@ -13,7 +13,7 @@ import type {
   ZavorthSkillToolBindStatus,
   ZavorthSkillToolBinding,
 } from '../contracts/skill/ZavorthSkillWorkerMeshContract.js';
-import { getDynamicIntentToolMap, setDynamicIntentToolMap } from '../cognitive-firewall/ToolGatekeeper.js';
+import { getDynamicIntentToolMap, setDynamicIntentToolMap } from '../domain/governance/cognitive-firewall/ToolGatekeeper.js';
 import type { SkillToolRegistryLike } from './SkillToolRegistryBridge.js';
 
 /**

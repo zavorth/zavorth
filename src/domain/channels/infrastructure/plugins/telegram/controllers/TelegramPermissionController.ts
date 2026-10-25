@@ -1,5 +1,5 @@
 import { Context, InlineKeyboard } from 'grammy';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import {
   PermissionRequest,

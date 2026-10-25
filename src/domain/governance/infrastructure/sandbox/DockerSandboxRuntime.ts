@@ -9,7 +9,7 @@ import {
   execNativeCommandSync,
   spawnCommand,
   spawnNativeCommand,
-} from '../../../../core/CommandSpawn.js';
+} from '../../../../shared/runtime/core/CommandSpawn.js';
 
 import type {
 ISandboxRuntime,

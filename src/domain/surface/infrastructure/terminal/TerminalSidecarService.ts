@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { execFile, type ChildProcess } from 'child_process';
-import { spawnCommand } from '../../../../core/CommandSpawn.js';
+import { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
 import { config } from '../../../../config/index.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import { buildChildProcessEnv } from '../../../../security/ChildProcessEnv.js';

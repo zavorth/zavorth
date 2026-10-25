@@ -7,7 +7,7 @@ import type {
   OperationsReportService,
 } from '../observability/OperationsReportService.js';
 import type { RuntimeDiagnosticsService, RuntimeDiagnosticsSnapshot } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
-import type { TaskManager } from '../orchestrator/TaskManager.js';
+import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { Task } from '../contracts/TaskContract.js';
 import { logger } from '../logger.js';
 

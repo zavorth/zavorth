@@ -1,6 +1,6 @@
 import type { ArtifactRecord } from '../contracts/ArtifactContract.js';
 import type { Task } from '../contracts/TaskContract.js';
-import { TaskStateMachine, type ZavorthTaskOsState } from '../orchestrator/TaskStateMachine.js';
+import { TaskStateMachine, type ZavorthTaskOsState } from '../domain/execution/orchestrator/TaskStateMachine.js';
 
 type TaskRepositoryLike = {
   getById: (taskId: string) => Task | undefined;

@@ -6,7 +6,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import { ErrorTraceParser, SelfHealingPipeline } from '../../../autonomy/repair/index.js';
+import { ErrorTraceParser, SelfHealingPipeline } from '../../../domain/execution/autonomy/repair/index.js';
 
 export interface ZavorthSelfRepairInput {
   action: 'diagnose' | 'repair_run' | 'history';

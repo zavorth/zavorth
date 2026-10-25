@@ -1,5 +1,5 @@
 import fs from 'fs';
-import type { spawnCommand } from '../../../../core/CommandSpawn.js';
+import type { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
 import type {
   IntegrationActionMonitorSnapshot,
   IntegrationGuidedAction,

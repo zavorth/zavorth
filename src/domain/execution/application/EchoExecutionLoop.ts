@@ -4,12 +4,12 @@ import { logger } from '../logger.js';
 import type {
   ZavorthBoundaryCorrelation,
 } from '../contracts/InternalBoundaryContract.js';
-import type { ZavorthEchoOrchestrator } from '../tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
-import type { ToolCategory } from '../tool-runtime/types/IZavorthTool.js';
+import type { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
+import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import type {
   EchoExecutionEntry,
   EchoToolCall,
-} from '../tool-runtime/types/EchoTypes.js';
+} from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
 import type {
   ChatMessage,
   ToolDefinition,

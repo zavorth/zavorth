@@ -2,7 +2,7 @@ import { InlineKeyboard, type Context, Api } from 'grammy';
 import { config } from '@zavorth/config/index.js';
 import { PermissionRequest } from '@zavorth/contracts/PermissionRequest.js';
 import { Task } from '@zavorth/contracts/TaskContract.js';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import {
   ZavorthBridgePromptCompletionResult,
   ZavorthBridgePromptService,

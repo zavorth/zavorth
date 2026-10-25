@@ -1,5 +1,5 @@
-import type { SpeculativePatchRendererPort } from '../../../autonomy/domain/SpeculativePorts.js';
-import { applyHunkReplacement } from '../../../autonomy/Type2SpeculativeReflectionService.js';
+import type { SpeculativePatchRendererPort } from '../../../domain/execution/autonomy/domain/SpeculativePorts.js';
+import { applyHunkReplacement } from '../../../domain/execution/autonomy/Type2SpeculativeReflectionService.js';
 
 /**
  * Domain-port facade over the canonical single-occurrence patch renderer.

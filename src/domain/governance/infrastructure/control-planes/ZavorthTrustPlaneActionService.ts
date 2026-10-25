@@ -1,4 +1,4 @@
-import { McpToolPolicy, type McpSecurityProfile, type McpToolPolicyDocument } from '../../../ecosystem/mcp/McpToolPolicy.js';
+import { McpToolPolicy, type McpSecurityProfile, type McpToolPolicyDocument } from '../../../ecosystem/domain/ecosystem/mcp/McpToolPolicy.js';
 import type {
   ZavorthApprovalScope,
   ZavorthMutationRiskLevel,
@@ -23,7 +23,7 @@ import {
   type TrustPlanePolicyDomain,
   type TrustPlanePolicyLedgerEntry,
   type TrustPlanePolicyRollbackPayload,
-} from '../policy/TrustPlanePolicyLedgerService.js';
+} from '../domain/governance/policy/TrustPlanePolicyLedgerService.js';
 
 type TrustPlaneActionId =
   | 'set-mcp-profile'

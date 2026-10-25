@@ -1,4 +1,4 @@
-import { spawnCommand } from '../core/CommandSpawn.js';
+import { spawnCommand } from '../shared/runtime/core/CommandSpawn.js';
 import { CodexRemoteProfileRegistryService } from './CodexRemoteProfileRegistryService.js';
 import { CodexRemoteNotificationService } from './CodexRemoteNotificationService.js';
 import {

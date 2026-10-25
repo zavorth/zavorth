@@ -1,5 +1,5 @@
 import type { SystemOverlordActionRecord, SystemOverlordCapability } from '../../contracts/SystemOverlordContract.js';
-import { AutomaticBrowserTool } from '../../mcp/tools/AutomaticBrowserTool.js';
+import { AutomaticBrowserTool } from '../../domain/ecosystem/mcp/tools/AutomaticBrowserTool.js';
 import { ZavorthPublicTunnelService } from '../ZavorthPublicTunnelService.js';
 import { SupervisedExecutionGatewayService } from '../SupervisedExecutionGatewayService.js';
 

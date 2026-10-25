@@ -16,8 +16,8 @@ import {
 } from './LearnedKnowledgeFlags.js';
 import { redactConversationText } from './ConversationContinuumCapture.js';
 import { detectSecretKinds } from '../../security/SecretRedactionService.js';
-import { KnowledgeGraphStore } from '../../memory/graph/KnowledgeGraphStore.js';
-import { GraphTraversalEngine } from '../../memory/graph/GraphTraversalEngine.js';
+import { KnowledgeGraphStore } from '../../domain/memory/graph/KnowledgeGraphStore.js';
+import { GraphTraversalEngine } from '../../domain/memory/graph/GraphTraversalEngine.js';
 import { recordKnowledgeInvalidation } from './KnowledgeFactsRecall.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';

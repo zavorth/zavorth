@@ -7,7 +7,7 @@ import type {
 import { createBoundaryCorrelation } from '../../../contracts/InternalBoundaryContract.js';
 import { IntelligenceRiskGateService } from '../../../services/IntelligenceRiskGateService.js';
 
-import type { ToolCategory } from '../../../tool-runtime/types/IZavorthTool.js';
+import type { ToolCategory } from '../../../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import { InternalExecutionApiService } from '../../../api/internal/InternalExecutionApiService.js';
 import type {
   IntelligenceExecutionProposal,

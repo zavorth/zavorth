@@ -12,7 +12,7 @@ import { createMiddlewareBudget } from '../../../../contracts/middleware/Zavorth
 import type { Plan } from '../../../../contracts/PlanContract.js';
 import type { Task } from '../../../../contracts/TaskContract.js';
 import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
-import { RiskClassification } from '../../../../orchestrator/RiskClassifier.js';
+import { RiskClassification } from '../../../../domain/execution/orchestrator/RiskClassifier.js';
 import { ZavorthCorrelationTraceService } from '../../../../services/ZavorthCorrelationTraceService.js';
 import { ExecutorRecoveryService } from '../../../../services/ExecutorRecoveryService.js';
 import { HostIdentityService } from '../../../../services/HostIdentityService.js';

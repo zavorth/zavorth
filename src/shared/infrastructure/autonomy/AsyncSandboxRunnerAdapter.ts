@@ -4,8 +4,8 @@ import type {
   SpeculativeDryRunResult,
   SpeculativeSandboxRunnerPort,
   SpeculativeValidationPolicy,
-} from '../../../autonomy/domain/SpeculativePorts.js';
-import { isCommandAllowedByPolicy } from '../../../autonomy/domain/commandPolicy.js';
+} from '../../../domain/execution/autonomy/domain/SpeculativePorts.js';
+import { isCommandAllowedByPolicy } from '../../../domain/execution/autonomy/domain/commandPolicy.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 const execFileAsync = promisify(execFile);

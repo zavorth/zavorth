@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../../../observability/governanceMetrics.js';
-import { resolvePolicyBundle } from '../../../policy/policyBundle.js';
+import { resolvePolicyBundle } from '../../../domain/governance/policy/policyBundle.js';
 
 export type FastRejectVerdict = {
   rejected: boolean;

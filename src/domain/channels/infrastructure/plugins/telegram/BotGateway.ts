@@ -1,10 +1,10 @@
 import type { Bot, Context, InlineKeyboard } from 'grammy';
-import type { TaskManager } from '../../../../../orchestrator/TaskManager.js';
+import type { TaskManager } from '../../../../../domain/execution/orchestrator/TaskManager.js';
 import type { LogRepository } from '../../../../../storage/LogRepository.js';
 import type { ExecutionGateway } from '../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
-import type { IMessageContext, SurfacePolicyContext } from '../../../../../contracts/core/IMessageBroker.js';
+import type { IMessageContext, SurfacePolicyContext } from '../../../../../contracts/shared/runtime/core/IMessageBroker.js';
 import type { LiveChannelBroadcastGatewayContract } from '../../../../../contracts/PlatformContract.js';
 import type { ChannelIngressGateways } from '../../../../../services/ZavorthControlService.js';
 import type { RuntimeCompositionService } from '../../../../../services/RuntimeCompositionService.js';
@@ -14,7 +14,7 @@ import type { TelegramEchoApprovalController } from './controllers/TelegramToolR
 import type { TelegramOpsController } from './controllers/TelegramOpsController.js';
 import type { TelegramExecutionController } from './controllers/TelegramExecutionController.js';
 import type { TelegramPipelineController } from './controllers/TelegramPipelineController.js';
-import type { SurfaceTaskDispatchService } from '../../../../../orchestrator/SurfaceTaskDispatchService.js';
+import type { SurfaceTaskDispatchService } from '../../../../../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
 import type { SurfaceDecisionSpine } from '../../../../../domain/governance/infrastructure/approvals/SurfaceDecisionSpine.js';
 import type { ChannelCommandParser } from '../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import type { TelegramTaskOrchestrationController } from './controllers/TelegramTaskOrchestrationController.js';

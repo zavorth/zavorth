@@ -15,7 +15,7 @@ import { getProductSurfaceRuntime } from '../../../../../services/ZavorthProduct
 
 import type { ZavorthLlmBrainSnapshot } from '../../../../../contracts/ZavorthLlmBrainContract.js';
 
-import { executionContextScope } from '../../context/ExecutionContextScope.js';
+import { executionContextScope } from '../../domain/domain/memory/context/ExecutionContextScope.js';
 
 import {  type AgentRunRiskReviewStage } from '../security/AgentRunRiskHooks.js';
 import type {

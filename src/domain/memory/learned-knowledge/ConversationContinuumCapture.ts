@@ -12,10 +12,10 @@ import {
 } from '../SessionContinuumService.js';
 import type { ZavorthSessionRecallSnapshot } from '../ZavorthSessionRecallService.js';
 import { isContinuumCaptureEnabled } from './LearnedKnowledgeFlags.js';
-import { stripMemoryScaffolding } from '../../domain/memory/application/services/MemoryIngestionHygiene.js';
+import { stripMemoryScaffolding } from '../../domain/domain/memory/application/services/MemoryIngestionHygiene.js';
 import { logger } from '../../logger.js';
-import { KnowledgeGraphStore } from '../../memory/graph/KnowledgeGraphStore.js';
-import { GraphTraversalEngine } from '../../memory/graph/GraphTraversalEngine.js';
+import { KnowledgeGraphStore } from '../../domain/memory/graph/KnowledgeGraphStore.js';
+import { GraphTraversalEngine } from '../../domain/memory/graph/GraphTraversalEngine.js';
 import { redactSecretText } from '../../security/SecretRedactionService.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 

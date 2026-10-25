@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import { execCommandSync } from '../core/CommandSpawn.js';
+import { execCommandSync } from '../shared/runtime/core/CommandSpawn.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

@@ -12,7 +12,7 @@ import { getRuntimeCompositionRoot } from '../../runtime/agent/RuntimeCompositio
 import { ServiceCompositionRoot } from '../../bootstrap/ServiceCompositionRoot.js';
 import { ensureProviderPluginsLoaded } from '../../providers/plugin/ProviderPluginDiscovery.js';
 import { ZavorthCli } from './ZavorthCli.js';
-import { loadConfig } from '../../core/config/index.js';
+import { loadConfig } from '../../shared/runtime/core/config/index.js';
 
 export async function bootstrapZavorthCli(argv: string[] = process.argv.slice(2)): Promise<number> {
   // Same composition root as the daemon: defaults applied once, core

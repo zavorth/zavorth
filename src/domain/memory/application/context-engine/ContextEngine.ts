@@ -13,12 +13,12 @@
 
 import type { ChatMessage, ToolDefinition } from '../../../../contracts/runtime/ModelConversationContract.js';
 import type { MessageChannel } from '../../../../contracts/PlatformContract.js';
-import { CognitiveFirewall, type FirewallDecision } from '../../../../cognitive-firewall/index.js';
-import { ToolUsageTracker } from '../../../../cognitive-firewall/ToolUsageTracker.js';
-import { ToolResultCache } from '../../../../cognitive-firewall/ToolResultCache.js';
-import { ContextAwareInjector } from '../../../../cognitive-firewall/ContextAwareInjector.js';
-import { EpisodicMemoryBridge } from '../../../../context-engine/EpisodicMemoryBridge.js';
-import { AdaptivePersonaEngine } from '../../../../context-engine/AdaptivePersonaEngine.js';
+import { CognitiveFirewall, type FirewallDecision } from '../../../../domain/governance/cognitive-firewall/index.js';
+import { ToolUsageTracker } from '../../../../domain/governance/cognitive-firewall/ToolUsageTracker.js';
+import { ToolResultCache } from '../../../../domain/governance/cognitive-firewall/ToolResultCache.js';
+import { ContextAwareInjector } from '../../../../domain/governance/cognitive-firewall/ContextAwareInjector.js';
+import { EpisodicMemoryBridge } from '../../../../domain/execution/context-engine/EpisodicMemoryBridge.js';
+import { AdaptivePersonaEngine } from '../../../../domain/execution/context-engine/AdaptivePersonaEngine.js';
 
 import { sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
 import { wrapUntrustedContent } from '../../../../security/UntrustedContent.js';

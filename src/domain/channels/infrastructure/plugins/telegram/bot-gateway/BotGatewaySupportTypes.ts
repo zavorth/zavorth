@@ -4,9 +4,9 @@ import type { SurfaceCommandBoundary } from '../../../../../../api/internal/Inte
 import type { TelegramGatewayHandlerRegistrar } from '../TelegramGatewayHandlerRegistrar.js';
 import type { TelegramChannelContractService } from '../TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
-import type { IMessageContext, SurfacePolicyContext } from '../../../../../../contracts/core/IMessageBroker.js';
+import type { IMessageContext, SurfacePolicyContext } from '../../../../../../contracts/shared/runtime/core/IMessageBroker.js';
 import type { AudioSynthesisOptions } from '../../../../../../services/AudioSynthesisService.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../../../../context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../../../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
 import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import type { SurfaceOperationalIntentService } from '../../../../../../services/SurfaceOperationalIntentService.js';

@@ -1,5 +1,5 @@
 import type { ApprovalChoice, GrantScope } from './UnifiedApprovalContract.js';
-import type { ApprovalLease } from '../../approval-leases/ApprovalLeaseTypes.js';
+import type { ApprovalLease } from '../../domain/governance/approval-leases/ApprovalLeaseTypes.js';
 
 export interface PersistedGrantRecord {
   readonly grantId: string;

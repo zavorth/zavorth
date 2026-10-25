@@ -1,7 +1,7 @@
 import { Context } from 'grammy';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { AuditLogger } from '../../../../../../monitoring/AuditLogger.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import { logger } from '../../../../../../logger';

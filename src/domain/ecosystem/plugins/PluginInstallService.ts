@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { PluginManifestValidator, type PluginManifest } from '../../plugin-sdk/manifest.js';
+import { PluginManifestValidator, type PluginManifest } from '../../domain/ecosystem/plugin-sdk/manifest.js';
 import { SkillInstallPipelineService } from '../SkillInstallPipelineService.js';
 import { PluginOsTelemetryService } from '../PluginOsTelemetryService.js';
 import { PluginCatalogService } from './PluginCatalogService.js';

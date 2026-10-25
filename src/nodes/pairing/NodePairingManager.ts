@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { resolveZavorthLocalStateDir } from '../../config/localStatePaths.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
-import { DeviceCapabilityPolicy } from '../policy/DeviceCapabilityPolicy.js';
+import { DeviceCapabilityPolicy } from '../domain/governance/policy/DeviceCapabilityPolicy.js';
 import type {
   SurfacePlatformDescriptor,
   SurfaceReadinessResult,

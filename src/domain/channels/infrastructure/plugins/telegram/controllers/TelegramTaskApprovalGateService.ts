@@ -1,6 +1,6 @@
 import { Context } from 'grammy';
 import { Task } from '../../../../../../contracts/TaskContract.js';
-import { RiskClassification } from '../../../../../../orchestrator/RiskClassifier.js';
+import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
 import { HighRiskConfirmationService } from '../../../../../../services/HighRiskConfirmationService.js';
 import { OperatorModeService } from '../../../../../../services/OperatorModeService.js';
 import { TaskResponseEnvelopeService } from '../../../../../../services/TaskResponseEnvelopeService.js';

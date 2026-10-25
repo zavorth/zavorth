@@ -76,7 +76,7 @@ import { ZavorthTelemetryLedgerService } from "../../../../../services/ZavorthTe
 import { ZavorthWatchModeControlPlaneService } from "../../../../../services/ZavorthWatchModeControlPlaneService.js";
 import { ZavorthTrustPlaneService } from "../../../../../services/ZavorthTrustPlaneService.js";
 import { ZavorthTrustPlaneActionService } from "../../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js";
-import { McpToolPolicy } from "../../../../../mcp/McpToolPolicy.js";
+import { McpToolPolicy } from "../../../../../domain/ecosystem/mcp/McpToolPolicy.js";
 import { SkillTrustPolicyService } from "../../../../../services/SkillTrustPolicyService.js";
 import { McpToolPolicyFileService } from "../../../../../services/McpToolPolicyFileService.js";
 import { ComputerUseWatchModePolicyFileService } from "../../../../../services/ComputerUseWatchModePolicyFileService.js";

@@ -1,6 +1,6 @@
 import type { ChannelAdapterContract } from '../../../../contracts/ChannelMeshContract.js';
-import type { AutomaticBrowserDoctorService } from '../../../../mcp/AutomaticBrowserDoctorService.js';
-import type { McpRuntimeService } from '../../../../mcp/McpRuntimeService.js';
+import type { AutomaticBrowserDoctorService } from '../../../../domain/ecosystem/mcp/AutomaticBrowserDoctorService.js';
+import type { McpRuntimeService } from '../../../../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { OperatorBriefService } from '../../../../observability/OperatorBriefService.js';
 import type { OperationsHealthService } from '../../../../observability/OperationsHealthService.js';
 import type { ProductObservabilityService } from '../../../../observability/ProductObservabilityService.js';

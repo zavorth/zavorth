@@ -1,6 +1,6 @@
 import { Database } from './Database.js';
 import { Task } from '../../../contracts/TaskContract.js';
-import { StateMachine } from '../../../orchestrator/StateMachine.js';
+import { StateMachine } from '../../../domain/execution/orchestrator/StateMachine.js';
 
 export function mergeTaskForPersistence(existing: Task | undefined, incoming: Task): Task {
   if (!existing || existing.task_id !== incoming.task_id) {

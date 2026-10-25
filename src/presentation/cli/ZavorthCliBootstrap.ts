@@ -6,7 +6,7 @@
 
 import { ZavorthCli } from './ZavorthCli.js';
 import type { ZavorthCliDeps, CliRuntimeProfile } from './ZavorthCliContract.js';
-import { loadConfig, type ZavorthRootConfig, type ConfigLoaderOptions } from '../../core/config/index.js';
+import { loadConfig, type ZavorthRootConfig, type ConfigLoaderOptions } from '../../shared/runtime/core/config/index.js';
 
 export interface ZavorthCliBootstrapOptions {
   profile?: CliRuntimeProfile;

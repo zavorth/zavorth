@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { ExecutionResult } from '../../../contracts/ExecutionContract.js';
 import { Task } from '../../../contracts/TaskContract.js';
 import { config } from '../../../config/index.js';
-import { AgentBridgeManager } from '../orchestrator/AgentBridgeManager.js';
+import { AgentBridgeManager } from '../domain/execution/orchestrator/AgentBridgeManager.js';
 import { WorkspaceResolver } from '../../../security/WorkspaceResolver.js';
 import { ZavorthBridgeWindowAutomator } from './ZavorthBridgeWindowAutomator.js';
 import { ZavorthBridgeCompanionBridge } from './ZavorthBridgeCompanionBridge.js';
@@ -35,7 +35,7 @@ import {
   resolveWindowStrategyFlag as resolveWindowStrategyFlagSupport,
   waitForCompatibleBridgeStatus as waitForCompatibleBridgeStatusSupport,
 } from './zavorth-bridge-cli/ZavorthBridgeCliWorkspaceSupport.js';
-import { spawnCommand } from '../../../core/CommandSpawn.js';
+import { spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
 
 
 export class ZavorthBridgeCliAdapter {

@@ -30,7 +30,7 @@ import {
   type OperatorContinuityEnvelope,
 } from '../runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../utils/errorLike.js';
-import { sharedSubagentStepLedger, subagentStepFromArgs, type SubagentStepLedger } from '../policy/subagentStepLedger.js';
+import { sharedSubagentStepLedger, subagentStepFromArgs, type SubagentStepLedger } from '../domain/governance/policy/subagentStepLedger.js';
 import { evaluateDelegationLineage } from '../domain/governance/posture/DelegationLineagePolicy.js';
 import type { ApprovalPostureAgentLineage } from '../domain/governance/posture/ApprovalPostureContract.js';
 import { getUnifiedApprovalHarness } from '../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';

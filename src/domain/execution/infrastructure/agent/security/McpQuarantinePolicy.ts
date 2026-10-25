@@ -1,4 +1,4 @@
-import type { McpRuntimeServerSnapshot } from '../../../../../mcp/McpRuntimeService.js';
+import type { McpRuntimeServerSnapshot } from '../../../../../domain/ecosystem/mcp/McpRuntimeService.js';
 import {
   createImportedCapabilityRiskReport,
   type ImportedCapabilityRiskReport,

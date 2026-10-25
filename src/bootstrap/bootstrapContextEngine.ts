@@ -14,15 +14,15 @@ import { logger } from '../logger.js';
  */
 
 import { ConversationalAgent } from '../domain/execution/agents/ConversationalAgent.js';
-import { ContextEngine } from '../context-engine/ContextEngine.js';
-import { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
+import { ContextEngine } from '../domain/execution/context-engine/ContextEngine.js';
+import { LegacyUnifiedGatewayAdapter } from '../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import { CanonicalSkillLoader } from '../domain/ecosystem/skills/CanonicalSkillLoader.js';
 import {
   projectCognitiveFirewallSkillMap,
   type CognitiveFirewallSkillMap,
 } from '../domain/ecosystem/skills/CognitiveFirewallSkillProjection.js';
-import { setDynamicIntentToolMap } from '../cognitive-firewall/ToolGatekeeper.js';
-import { EpisodicMemoryBridge } from '../context-engine/EpisodicMemoryBridge.js';
+import { setDynamicIntentToolMap } from '../domain/governance/cognitive-firewall/ToolGatekeeper.js';
+import { EpisodicMemoryBridge } from '../domain/execution/context-engine/EpisodicMemoryBridge.js';
 import { canActorWriteLearning } from '../services/ZavorthLearningWriteAuth.js';
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ToolRuntimeService } from '../domain/ecosystem/tools/tools/ToolRuntimeService.js';

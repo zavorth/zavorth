@@ -27,7 +27,7 @@ import { normalizeAction } from './ZavorthSubagentRuntimeHelpers.js';
 import {
   ZavorthLiveSubagentExecutionService,
 } from '../../../services/ZavorthLiveSubagentExecutionService.js';
-import { sharedSubagentStepLedger, type SubagentStepLedger } from '../../../policy/subagentStepLedger.js';
+import { sharedSubagentStepLedger, type SubagentStepLedger } from '../../../domain/governance/policy/subagentStepLedger.js';
 import type {
   ZavorthSubagentRuntimeAction,
   ZavorthSubagentRuntimeSnapshot,

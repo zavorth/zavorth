@@ -6,14 +6,14 @@ import { ZavorthEvalHistoryFileService } from '../../../../services/ZavorthEvalH
 import { ZavorthTelemetryLedgerService } from '../../../../services/ZavorthTelemetryLedgerService.js';
 import { ZavorthTrustPlaneActionService } from '../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js';
 import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
-import { McpToolPolicy } from '../../../../mcp/McpToolPolicy.js';
+import { McpToolPolicy } from '../../../../domain/ecosystem/mcp/McpToolPolicy.js';
 import { McpToolPolicyFileService } from '../../../../services/McpToolPolicyFileService.js';
 import { NaturalChannelSetupTurnService } from '../../../../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
 import { SkillTrustPolicyService } from '../../../../services/SkillTrustPolicyService.js';
 import type { GatewayControlSocketDeps } from '../../../../services/ZavorthGatewayControlSocketService.js';
 import type { ZavorthGatewayRuntimeService } from '../../../../services/ZavorthGatewayRuntimeService.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
-import type { SharedSurfaceRuntime } from '../../../../orchestrator/SurfaceRuntime.js';
+import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { WebRealtimeService, WebRealtimeEvent } from '../../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { WebAppConversationService } from '../../../../services/WebAppConversationService.js';
 import type { WebAppGatewayControlService } from './WebAppGatewayControlService.js';
@@ -425,7 +425,7 @@ export class WebAppRouteDepsFactoryService {
   public buildGatewayControlSocketDeps(): GatewayControlSocketDeps {
     const runtimeReady = Boolean(this.options.getRuntime() && this.options.getRealtime());
     return {
-      path: '/api/web/gateway/ws',
+      path: '/api/domain/surface/web/gateway/ws',
       authorize: (request: http.IncomingMessage, requestUrl: URL) =>
         (this.options.webSecurity as { isAuthorizedUpgrade: (request: http.IncomingMessage, requestUrl: URL) => boolean }).isAuthorizedUpgrade(request, requestUrl),
       unavailableReason: runtimeReady

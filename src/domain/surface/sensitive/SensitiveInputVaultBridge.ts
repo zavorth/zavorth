@@ -1,4 +1,4 @@
-import type { ExternalAgentSecretRef, UserCredentialVaultService } from '../../../vault/UserCredentialVaultService.js';
+import type { ExternalAgentSecretRef, UserCredentialVaultService } from '../../../domain/security/vault/UserCredentialVaultService.js';
 
 export interface ProtectedSensitiveInput {
   fieldId: string;

@@ -1,8 +1,8 @@
 import type { IBotGateway, ISurfaceGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
-import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
-import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
-import type { TaskManager } from '../orchestrator/TaskManager.js';
+import type { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
+import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
+import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { AIGatewayProxyService } from '../services/AIGatewayProxyService.js';
 import type { AIGatewaySidecarService } from '../services/AIGatewaySidecarService.js';
 import type { CapabilityLifecycleService } from '../services/CapabilityLifecycleService.js';

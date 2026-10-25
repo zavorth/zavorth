@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { AgentState, SessionEventMap } from './AgentState.js';
-import { FORMAT_VERSIONS } from '../../../../../core/formatVersions.js';
+import { FORMAT_VERSIONS } from '../../../../../shared/runtime/core/formatVersions.js';
 
 type RecordableSession = {
   getState(): AgentState;

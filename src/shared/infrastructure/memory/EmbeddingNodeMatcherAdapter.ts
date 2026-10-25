@@ -1,9 +1,9 @@
 import type {
   GraphMatchScore,
   GraphNodeMatcherPort,
-} from '../../../domain/memory/domain/GraphSearchPorts.js';
-import type { GraphNode, GraphSearchQuery } from '../../../memory/graph/types.js';
-import { FuzzySemanticNodeMatcher } from '../../../memory/graph/GraphTraversalEngine.js';
+} from '../../../domain/domain/memory/domain/GraphSearchPorts.js';
+import type { GraphNode, GraphSearchQuery } from '../../../domain/memory/graph/types.js';
+import { FuzzySemanticNodeMatcher } from '../../../domain/memory/graph/GraphTraversalEngine.js';
 
 /** Minimal embedding backend contract (LocalEmbeddingService-compatible). */
 export type EmbeddingBackendPort = {

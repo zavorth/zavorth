@@ -15,7 +15,7 @@ import {
   type ExternalAgentCapabilityImportResult,
   type ExternalAgentListCapabilitiesResult,
 } from '../contracts/external/ZavorthExternalAgentCapabilityImportContract.js';
-import { FORMAT_VERSIONS } from '../core/formatVersions.js';
+import { FORMAT_VERSIONS } from '../shared/runtime/core/formatVersions.js';
 import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentProfile,

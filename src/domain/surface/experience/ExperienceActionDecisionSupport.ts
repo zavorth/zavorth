@@ -9,7 +9,7 @@ import {
   type ExperienceSnapshot,
 } from './ExperienceContracts.js';
 import { NaturalCommandRouterService } from './NaturalCommandRouterService.js';
-import { defaultZavorthSpeculativeAutonomyCancellationRegistry } from '../../autonomy/ZavorthSpeculativeAutonomyService.js';
+import { defaultZavorthSpeculativeAutonomyCancellationRegistry } from '../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 import type { UniversalAgentRunResult } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
 import type {
   ZavorthSelfHealingAction,

@@ -8,7 +8,7 @@ import {
   VaultAuditReceiptService,
   VaultAuditReceipt,
 } from './VaultAuditReceiptService.js';
-import { PlaywrightActionTool } from '../../../tool-runtime/tools/browser/PlaywrightActionTool.js';
+import { PlaywrightActionTool } from '../../../domain/ecosystem/tool-runtime/tools/browser/PlaywrightActionTool.js';
 
 export interface SiteSignInOptions {
   domain: string;

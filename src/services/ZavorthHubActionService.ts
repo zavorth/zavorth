@@ -1,4 +1,4 @@
-import { AutomaticBrowserDoctorService } from '../mcp/AutomaticBrowserDoctorService.js';
+import { AutomaticBrowserDoctorService } from '../domain/ecosystem/mcp/AutomaticBrowserDoctorService.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import { ZavorthPluginActionService } from './ZavorthPluginActionService.js';
 import { ZavorthPlatformActionService } from './ZavorthPlatformActionService.js';

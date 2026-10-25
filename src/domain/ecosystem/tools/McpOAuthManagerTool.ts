@@ -9,7 +9,7 @@
  */
 
 import { BaseTool } from './BaseTool.js';
-import { McpOAuthManager } from '../mcp/McpOAuthManager.js';
+import { McpOAuthManager } from '../domain/ecosystem/mcp/McpOAuthManager.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 

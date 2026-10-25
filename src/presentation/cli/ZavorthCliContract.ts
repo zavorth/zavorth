@@ -1,9 +1,9 @@
 import type { Interface as ReadlineInterface } from 'readline/promises';
 import type { SurfaceCommandBoundary } from '../../api/internal/InternalSurfaceApiCompat.js';
 import type { ZavorthGatewayService } from '../../services/ZavorthGatewayService.js';
-import type { SurfaceTaskDispatcherLike } from '../../orchestrator/SurfaceRuntime.js';
+import type { SurfaceTaskDispatcherLike } from '../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { SurfaceOperationalIntentService } from '../../services/SurfaceOperationalIntentService.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { SupervisedRuntimeService } from '../../services/SupervisedRuntimeService.js';
 import type {
   RuntimeAccessReadinessService,
@@ -236,7 +236,7 @@ export type ZavorthCliServiceOverrides = {
   commandService?: SurfaceCommandBoundary;
 };
 
-import type { ZavorthRootConfig } from '../../core/config/index.js';
+import type { ZavorthRootConfig } from '../../shared/runtime/core/config/index.js';
 import type { LLMAdapter } from '../../adapters/llm/LLMAdapterContract.js';
 import type { AgentLLMRuntime } from '../../runtime/agent/AgentLLMRuntime.js';
 

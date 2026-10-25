@@ -4,8 +4,8 @@ import type {
 } from '../../domain/governance/posture/ApprovalPostureContract.js';
 import type { IGrantVaultStore } from '../../contracts/approval/GrantVaultContract.js';
 import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
-import { ApprovalLeaseService } from '../../approval-leases/ApprovalLeaseService.js';
-import type { ApprovalLeaseAuditSink } from '../../approval-leases/ApprovalLeaseAudit.js';
+import { ApprovalLeaseService } from '../../domain/governance/approval-leases/ApprovalLeaseService.js';
+import type { ApprovalLeaseAuditSink } from '../../domain/governance/approval-leases/ApprovalLeaseAudit.js';
 
 export type SessionLeaseGrantInput = {
   subjectId: string;

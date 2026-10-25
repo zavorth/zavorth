@@ -17,7 +17,7 @@ import {
 import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../config/sections/providerConfig.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import { InternalControlPlaneApiService } from '../api/internal/InternalControlPlaneApiService.js';
-import { ZavorthEchoOrchestrator } from '../tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
+import { ZavorthEchoOrchestrator } from '../domain/ecosystem/tool-runtime/domain/execution/orchestrator/ZavorthEchoOrchestrator.js';
 import { SmartDecisionAdvisor } from '../domain/governance/infrastructure/approvals/SmartDecisionAdvisor.js';
 import { PeerReviewAdvisoryService } from '../runtime/agent/advisory/PeerReviewAdvisoryService.js';
 import { getAgentPermissionService } from '../domain/governance/infrastructure/permissions/AgentPermissionService.js';
@@ -25,7 +25,7 @@ import type {
   ProfileAccessGate,
   ProfileAccessGateInput,
   ProfileAccessGateResult,
-} from '../tool-runtime/tools/browser/ProfileAccessGateContract.js';
+} from '../domain/ecosystem/tool-runtime/tools/browser/ProfileAccessGateContract.js';
 import { LlmRuntimeService } from '../domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import {
   ZavorthProactivePermissionService,
@@ -49,7 +49,7 @@ import { EchoExecutionLoop } from './EchoExecutionLoop.js';
 import { safeFetch } from '../security/SafeFetchService.js';
 
 import type { ToolDefinition } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { ToolCategory } from '../tool-runtime/types/IZavorthTool.js';
+import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import type {
   EchoExecutionEntry,
   EchoPhysicalSignalRecord,
@@ -59,7 +59,7 @@ import type {
   EchoSnapshot,
   EchoToolCall,
   EchoWatchModeSurfaceSnapshot,
-} from '../tool-runtime/types/EchoTypes.js';
+} from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
 import type {
   ZavorthEchoRuntime,
   EchoSurfaceOptions,

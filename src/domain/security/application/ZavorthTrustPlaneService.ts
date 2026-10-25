@@ -6,7 +6,7 @@ import type {
 import type { ZavorthPluginRegistryService, ZavorthPluginRegistrySnapshot } from './ZavorthPluginRegistryService.js';
 import type { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import type { NodeMeshSnapshot, NodeMeshSnapshotEntry } from '../contracts/NodeMeshContract.js';
-import { McpToolPolicy, type McpSecurityProfile } from '../mcp/McpToolPolicy.js';
+import { McpToolPolicy, type McpSecurityProfile } from '../domain/ecosystem/mcp/McpToolPolicy.js';
 import type { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
 import {
   SkillTrustPolicyService,
@@ -20,7 +20,7 @@ import {
   TrustPlanePolicyLedgerService,
   type TrustPlanePolicyDomain,
   type TrustPlanePolicyLedgerSummary,
-} from '../../src/domain/governance/infrastructure/policy/TrustPlanePolicyLedgerService.js';
+} from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustPlanePolicyLedgerService.js';
 import { tService } from '../i18n/services.js';
 
 type TrustPlaneSeverity = 'info' | 'warn' | 'critical';

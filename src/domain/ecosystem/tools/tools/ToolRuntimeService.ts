@@ -2,7 +2,7 @@ import type { ToolDefinition } from '../../domain/providers/domain/ports/ILangua
 import type { ToolExecutor } from '../../domain/execution/infrastructure/executors/ToolExecutor.js';
 import type { ToolRegistry } from '../../tools/ToolRegistry.js';
 import type { OperatorContinuityEnvelope } from '../../runtime/operator/OperatorContinuityEnvelope.js';
-import { ToolResultCache } from '../../cognitive-firewall/ToolResultCache.js';
+import { ToolResultCache } from '../../domain/governance/cognitive-firewall/ToolResultCache.js';
 import {
   ToolCatalogService,
   type RuntimeToolCatalogEntry,

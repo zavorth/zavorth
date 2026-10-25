@@ -5,7 +5,7 @@ import { SupervisedBrowserControlAdapter } from '../../../../adapters/supervisor
 import { SupervisedDockerExecAdapter } from '../../../../adapters/supervisor/SupervisedDockerExecAdapter.js';
 import { SupervisedNetworkTunnelAdapter } from '../../../../adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
 import { SupervisedWslExecAdapter } from '../../../../adapters/supervisor/SupervisedWslExecAdapter.js';
-import { AutomaticBrowserTool } from '../../../../mcp/tools/AutomaticBrowserTool.js';
+import { AutomaticBrowserTool } from '../../../../domain/ecosystem/mcp/tools/AutomaticBrowserTool.js';
 import { ZavorthPublicTunnelService } from '../../../../services/ZavorthPublicTunnelService.js';
 import { CompanionControlService } from '../../../../services/CompanionControlService.js';
 import { SupervisedExecutionGatewayService } from '../../../../services/SupervisedExecutionGatewayService.js';

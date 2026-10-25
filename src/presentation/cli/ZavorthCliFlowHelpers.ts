@@ -10,7 +10,7 @@ import type {
   CliWriter,
   CliRuntimeProfile,
 } from './ZavorthCliContract.js';
-import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../../orchestrator/SurfaceRuntime.js';
+import type { SurfaceTaskDispatcherLike, SurfaceControllerContext } from '../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { MessageChannel, TaskSource } from '../../contracts/PlatformContract.js';
 import {
   type UniversalAgentChannel,

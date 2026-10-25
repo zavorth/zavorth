@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import type { McpRuntimeService } from '../../../../../../mcp/McpRuntimeService.js';
+import type { McpRuntimeService } from '../../../../../../domain/ecosystem/mcp/McpRuntimeService.js';
 import {
   MnemosHumanInTheLoopService,
   type MnemosToolInvoker,

@@ -1,7 +1,7 @@
 import {
   SkillScanner,
   type SkillManifest,
-} from '../../../../../context-engine/SkillScanner.js';
+} from '../../../../../domain/execution/context-engine/SkillScanner.js';
 import { wrapUntrustedContent } from '../../../../../security/UntrustedContent.js';
 
 import {

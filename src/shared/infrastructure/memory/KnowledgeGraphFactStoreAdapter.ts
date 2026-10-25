@@ -1,7 +1,7 @@
-import type { SemanticFact } from '../../../domain/memory/domain/SemanticFactPorts.js';
-import type { FactStorePort, PersistedFactRef } from '../../../domain/memory/domain/GraphStorePorts.js';
-import type { KnowledgeGraphStore } from '../../../memory/graph/KnowledgeGraphStore.js';
-import type { ConsolidationResult } from '../../../memory/graph/types.js';
+import type { SemanticFact } from '../../../domain/domain/memory/domain/SemanticFactPorts.js';
+import type { FactStorePort, PersistedFactRef } from '../../../domain/domain/memory/domain/GraphStorePorts.js';
+import type { KnowledgeGraphStore } from '../../../domain/memory/graph/KnowledgeGraphStore.js';
+import type { ConsolidationResult } from '../../../domain/memory/graph/types.js';
 import { toSafeNodeId } from './graphNodeId.js';
 
 /**

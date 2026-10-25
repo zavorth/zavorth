@@ -3,7 +3,7 @@ import type { MessageChannel, TaskSource } from '../../../contracts/PlatformCont
 import type { WebComposerMention } from '../../../contracts/WebComposer.js';
 import type { MessageTransportKind } from '../../../contracts/IMessageBroker.js';
 import type { TenantContext } from '../../../contracts/TenantContext.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { EchoOutputStageService } from '../../../services/EchoOutputStageService.js';
 import type { ParsedCommand } from '../../../channels/commands/ChannelCommandParser.js';
 

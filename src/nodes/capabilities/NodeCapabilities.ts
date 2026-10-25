@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { NodeHostCapabilityService } from '../../services/NodeHostCapabilityService.js';
-import { CapabilityId } from '../policy/DeviceCapabilityPolicy.js';
+import { CapabilityId } from '../domain/governance/policy/DeviceCapabilityPolicy.js';
 
 export interface NodeCapabilityHandler {
   id: CapabilityId;

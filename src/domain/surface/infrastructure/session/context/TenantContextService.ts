@@ -7,7 +7,7 @@ import type {
 import type { PermissionRequest } from '../../../../../contracts/PermissionRequest.js';
 import type { MessageChannel } from '../../../../../contracts/PlatformContract.js';
 import type { Task } from '../../../../../contracts/TaskContract.js';
-import type { SurfaceTaskDispatchInput } from '../../../../../orchestrator/SurfaceRuntime.js';
+import type { SurfaceTaskDispatchInput } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import {
   asTenantContextRecord,
   isSharedTenantBoundary,
@@ -86,7 +86,7 @@ export type {
   TenantBoundary,
   TenantContext,
   TenantType,
-} from '../../../domain/contracts/context/TenantContext.js';
+} from '../../../domain/contracts/domain/domain/memory/context/TenantContext.js';
 
 export class TenantContextService {
   private readonly runtime: TenantContextRuntime;

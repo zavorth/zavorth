@@ -7,10 +7,10 @@ import type {
   ZavorthRuntimeStateDomain,
   ZavorthRuntimeStateReceipt,
 } from '../contracts/ZavorthRuntimeStateBusContract.js';
-import type { McpSecurityProfile } from '../mcp/McpToolPolicy.js';
+import type { McpSecurityProfile } from '../domain/ecosystem/mcp/McpToolPolicy.js';
 import { McpToolPolicyFileService } from './McpToolPolicyFileService.js';
 import { SecureStorageService } from './SecureStorageService.js';
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
+import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustedWorkspacePolicyService.js';
 import { ZavorthRuntimeStateBusService } from './ZavorthRuntimeStateBusService.js';
 import { logger } from '../logger.js';
 

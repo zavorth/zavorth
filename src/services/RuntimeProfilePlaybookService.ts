@@ -5,7 +5,7 @@ import {
   type RuntimeProfilePlaybookSnapshot,
   type RuntimeProfilePlaybookStep,
 } from '../contracts/RuntimeProfilePlaybookContract.js';
-import { MinimalRuntimeProfileRegistry } from '../core/MinimalRuntimeProfileRegistry.js';
+import { MinimalRuntimeProfileRegistry } from '../shared/runtime/core/MinimalRuntimeProfileRegistry.js';
 
 import type { RuntimeBudgetProfile } from '../../src/domain/governance/application/services/RuntimeResourceBudgetService.js';
 

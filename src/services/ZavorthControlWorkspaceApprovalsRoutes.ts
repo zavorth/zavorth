@@ -9,7 +9,7 @@ import { WorkspaceSessionGrantCache } from './WorkspaceSessionGrantCache.js';
 import { WorkspaceCommandApprovalService } from '../domain/governance/infrastructure/approvals/WorkspaceCommandApprovalService.js';
 import { WorkspaceTaskMandateService } from './WorkspaceTaskMandateService.js';
 import { TemporaryDirectoryTrustService } from '../../src/domain/governance/infrastructure/attestation/TemporaryDirectoryTrustService.js';
-import { WorkspacePathGuard } from '../mcp/workspace/WorkspacePathGuard.js';
+import { WorkspacePathGuard } from '../domain/ecosystem/mcp/workspace/WorkspacePathGuard.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 import { TrustedWorkspaceService } from './TrustedWorkspaceService.js';
 import { logger } from '../logger.js';

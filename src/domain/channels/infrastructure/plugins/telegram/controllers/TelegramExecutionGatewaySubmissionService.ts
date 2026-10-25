@@ -5,7 +5,7 @@ import { Task } from '../../../../../../contracts/TaskContract.js';
 import { ExecutionGateway } from '../../../../../../domain/execution/infrastructure/gateway/ExecutionGateway.js';
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
 import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { TelegramExecutionGatewayPlanService } from './TelegramExecutionGatewayPlanService.js';
 import {
   EXTERNAL_EXECUTOR_ID,

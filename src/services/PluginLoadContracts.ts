@@ -7,10 +7,10 @@ import type {
   ZavorthPluginMemoryBackendBinding,
   ZavorthPluginProviderBinding,
   ZavorthPluginRuntimeHookEvent,
-} from '../contracts/core/PluginRuntimeContract.js';
+} from '../contracts/shared/runtime/core/PluginRuntimeContract.js';
 import type { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
-import type { PluginSandbox } from '../plugin-sdk/sandbox.js';
-import type { PluginSandboxBrokerService } from '../plugin-sdk/sandboxBroker.js';
+import type { PluginSandbox } from '../domain/ecosystem/plugin-sdk/sandbox.js';
+import type { PluginSandboxBrokerService } from '../domain/ecosystem/plugin-sdk/sandboxBroker.js';
 
 export type PluginLoadLogger = {
   debug(message: string, meta?: Record<string, unknown>): void;

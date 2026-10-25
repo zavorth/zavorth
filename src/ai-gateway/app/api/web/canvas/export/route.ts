@@ -3,7 +3,7 @@ import {
   designExportFormatIdSchema,
   designExportSnapshotDataUrlSchema,
   type DesignExportRequest,
-} from '../../../../../../../domain/ecosystem/application/contracts/DesignExportContract.js';
+} from '../../../../../../domain/ecosystem/application/contracts/DesignExportContract.js';
 import type { CanvasDocument, CanvasNode } from '../../../../../../domain/surface/canvas/domain/CanvasNodeSchemas.js';
 import { createDefaultDesignExportRendererRegistry } from '../../../../../../domain/ecosystem/application/services/design-export/DefaultDesignExportRendererRegistry.js';
 

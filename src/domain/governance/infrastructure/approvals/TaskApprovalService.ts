@@ -1,6 +1,6 @@
 import { Task } from '../../../../contracts/TaskContract.js';
-import { ApprovalManager } from '../../../../orchestrator/ApprovalManager.js';
-import { TaskManager } from '../../../../orchestrator/TaskManager.js';
+import { ApprovalManager } from '../../../../domain/execution/orchestrator/ApprovalManager.js';
+import { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { HighRiskConfirmationService } from '../../../../services/HighRiskConfirmationService.js';
 import { TelemetryRuntimeService } from '../../../../observability/telemetry/TelemetryRuntimeService.js';
 import { AuditLogger } from '../../../../monitoring/AuditLogger.js';

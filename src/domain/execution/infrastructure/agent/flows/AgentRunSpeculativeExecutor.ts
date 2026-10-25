@@ -11,8 +11,8 @@ import {
   ZavorthSpeculativeAutonomyService,
   type PrepareZavorthSpeculativeAutonomyInput,
   type ZavorthSpeculativeAutonomyResult,
-} from '../../../../../autonomy/ZavorthSpeculativeAutonomyService.js';
-import { Type2SpeculativeReflectionService } from '../../../../../autonomy/Type2SpeculativeReflectionService.js';
+} from '../../../../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
+import { Type2SpeculativeReflectionService } from '../../../../../domain/execution/autonomy/Type2SpeculativeReflectionService.js';
 import {
   syncSpeculativeAutonomyToCanvas,
   type CanvasSpeculativeAutonomySyncService,

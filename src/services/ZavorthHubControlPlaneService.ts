@@ -4,7 +4,7 @@ import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService
 import { SkillLibraryPresentationService } from './SkillLibraryPresentationService.js';
 import { SkillInstallPlanPresentationService } from './SkillInstallPlanPresentationService.js';
 import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
-import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
+import type { McpRuntimeService } from '../domain/ecosystem/mcp/McpRuntimeService.js';
 
 type HubRuntime = {
   now?: () => Date;

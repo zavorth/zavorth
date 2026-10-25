@@ -11,7 +11,7 @@ import { ComposerCatalogService } from '../../src/domain/surface/application/dom
 import { ComposerContextService } from '../../src/domain/surface/application/domain/execution/compose/ComposerContextService.js';
 import { ComposerPayloadService, type NormalizedComposerPayload } from '../../src/domain/surface/application/domain/execution/compose/ComposerPayloadService.js';
 import { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
-import type { SharedSurfaceRuntime } from '../orchestrator/SurfaceRuntime.js';
+import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
 import { WebRealtimeService } from '../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { IMessageContext } from '../contracts/IMessageBroker.js';
 import {

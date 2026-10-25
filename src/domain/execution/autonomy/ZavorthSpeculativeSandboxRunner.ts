@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { redactSecretValue } from '../../../security/SecretRedactionService.js';
 import { config } from '../../../config/index.js';
-import { linkAbortToKill, spawnCommand } from '../../../core/CommandSpawn.js';
+import { linkAbortToKill, spawnCommand } from '../../../shared/runtime/core/CommandSpawn.js';
 import type { DockerSandboxStatus, DockerSandboxRuntime } from '../../../domain/governance/infrastructure/sandbox/DockerSandboxRuntime.js';
 import type {
   ZavorthSpeculativeValidationResult,

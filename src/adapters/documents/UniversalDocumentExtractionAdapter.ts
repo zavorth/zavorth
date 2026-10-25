@@ -14,7 +14,7 @@ import type {
   UniversalExtractionRequest,
   UniversalExtractionResult,
 } from '../../domain/surface/contracts/UniversalDocumentExtractorContract.js';
-import { SqliteVecMemoryBackend } from '../memory/SqliteVecMemoryBackend.js';
+import { SqliteVecMemoryBackend } from '../domain/memory/SqliteVecMemoryBackend.js';
 
 type Runtime = {
   now?: () => Date;

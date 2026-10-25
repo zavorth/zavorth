@@ -1,6 +1,6 @@
 import { resolveCanonicalActorUserId } from "../../../../../../identity/CanonicalActorResolver.js";
 import type { LiveChannelBroadcastGatewayContract } from "../../../../../../contracts/PlatformContract.js";
-import { TaskManager } from "../../../../../../orchestrator/TaskManager.js";
+import { TaskManager } from "../../../../../../domain/execution/orchestrator/TaskManager.js";
 import { LogRepository } from "../../../../../../storage/LogRepository.js";
 import {
   ZavorthChannelActionService,
@@ -16,11 +16,11 @@ import { ServiceTokens } from "../../../../../../bootstrap/ServiceTokens.js";
 import { OperatorBriefService } from "../../../../../../observability/OperatorBriefService.js";
 import { OperationsReportService } from "../../../../../../observability/OperationsReportService.js";
 import { ProductObservabilityService } from "../../../../../../observability/ProductObservabilityService.js";
-import { SessionContinuityService } from "../../../../../../runtime/context/SessionContinuityService.js";
+import { SessionContinuityService } from "../../../../../../runtime/domain/domain/memory/context/SessionContinuityService.js";
 import { WorkflowRunService } from "../../../../../../services/WorkflowRunService.js";
-import type { LegacyUnifiedGatewayAdapter } from "../../../../../../context-engine/LegacyUnifiedGatewayAdapter.js";
+import type { LegacyUnifiedGatewayAdapter } from "../../../../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js";
 import type { ZavorthAgentGateway } from "../../../../../../runtime/agent/index.js";
-import type { McpRuntimeService } from "../../../../../../mcp/McpRuntimeService.js";
+import type { McpRuntimeService } from "../../../../../../domain/ecosystem/mcp/McpRuntimeService.js";
 import type { McpCapabilityControlPlaneService } from "../../../../../../services/McpCapabilityControlPlaneService.js";
 import type { PermissionService } from "../../../../../../domain/security/application/services/PermissionService.js";
 import type { RuntimeDiagnosticsService } from "../../../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js";

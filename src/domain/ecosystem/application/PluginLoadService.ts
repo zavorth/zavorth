@@ -20,7 +20,7 @@ import {
   type ZavorthPluginProviderBinding,
   type ZavorthPluginRegistrationContext,
   type ZavorthPluginRuntimeHookEvent,
-} from '../contracts/core/PluginRuntimeContract.js';
+} from '../contracts/shared/runtime/core/PluginRuntimeContract.js';
 import type { PluginRuntimeHandler } from './PluginRegistryService.js';
 import {
   createChannelCapabilityHandler,
@@ -34,14 +34,14 @@ import {
 import { createSpecializedRegistrars } from './PluginSpecializedRegistrars.js';
 import { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
 import { withHumanizedPluginLoadFindings } from './PluginLoadErrorMessages.js';
-import type { ZavorthPluginSpecializedBinding } from '../contracts/core/PluginRuntimeContract.js';
+import type { ZavorthPluginSpecializedBinding } from '../contracts/shared/runtime/core/PluginRuntimeContract.js';
 import { validatePluginEntrypointPath } from '../security/PluginEntrypointSecurity.js';
-import { PluginSandbox } from '../plugin-sdk/sandbox.js';
+import { PluginSandbox } from '../domain/ecosystem/plugin-sdk/sandbox.js';
 import {
   PluginSandboxBrokerService,
   type BrokerActivationResult,
-} from '../plugin-sdk/sandboxBroker.js';
-import type { PluginManifest, PluginPermission } from '../plugin-sdk/manifest.js';
+} from '../domain/ecosystem/plugin-sdk/sandboxBroker.js';
+import type { PluginManifest, PluginPermission } from '../domain/ecosystem/plugin-sdk/manifest.js';
 import type {
   LoadedPluginRuntimeRecord as LoadedRuntimeRecord,
   PluginHookBinding as HookBinding,

@@ -1,6 +1,6 @@
 import { redactSecretValue } from '../../../../security/SecretRedactionService.js';
-import { resolvePolicyBundle } from '../../../../policy/policyBundle.js';
-import type { CondensedOutput, ExecutionOutput, OutputCondenserOptions } from '../../../../context/outputCondenserTypes.js';
+import { resolvePolicyBundle } from '../../../../domain/governance/policy/policyBundle.js';
+import type { CondensedOutput, ExecutionOutput, OutputCondenserOptions } from '../../../../domain/domain/memory/context/outputCondenserTypes.js';
 
 const ERROR_LINE_PATTERNS: RegExp[] = [
   /\berror\b/i,

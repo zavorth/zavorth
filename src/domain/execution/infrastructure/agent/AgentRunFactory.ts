@@ -6,7 +6,7 @@ import { AgentRunCanonicalContextService } from './AgentRunCanonicalContextServi
 import { NaturalCapabilityDiscoveryService } from './NaturalCapabilityDiscoveryService.js';
 import { NaturalFirstRunClassifier } from './NaturalFirstRunClassifier.js';
 import { AgenticRouteClassifier } from './AgenticRouteClassifier.js';
-import { ZavorthSubagentAutoInvocationPolicyService } from '../../../../domain/governance/infrastructure/policy/ZavorthSubagentAutoInvocationPolicyService.js';
+import { ZavorthSubagentAutoInvocationPolicyService } from '../../../../domain/governance/infrastructure/domain/governance/policy/ZavorthSubagentAutoInvocationPolicyService.js';
 import { ToolExposurePolicy, type ToolExposurePolicyHintProfile } from './ToolExposurePolicy.js';
 import { UniversalPreviewModeService } from './UniversalPreviewModeService.js';
 import { ZavorthAgentKernelSnapshotService } from '../../../../services/ZavorthAgentKernelSnapshotService.js';
@@ -22,7 +22,7 @@ import type {
   UniversalAgentRun,
   UniversalReplyPort,
 } from './UniversalAgentRuntimeTypes.js';
-import { peekConfigGeneration } from '../../../../core/config/ConfigLoader.js';
+import { peekConfigGeneration } from '../../../../shared/runtime/core/config/ConfigLoader.js';
 export type AgentRunFactoryRuntime = {
   now: () => Date;
   idFactory: (prefix: string) => string;

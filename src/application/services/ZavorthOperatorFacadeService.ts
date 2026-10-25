@@ -1,6 +1,6 @@
 import type { ZavorthEchoService } from './ZavorthEchoService.js';
 import type { PermissionRequest } from './ZavorthProactivePermissionService.js';
-import type { EchoExecutionEntry, EchoToolCall } from '../tool-runtime/types/ToolRuntimeTypes.js';
+import type { EchoExecutionEntry, EchoToolCall } from '../domain/ecosystem/tool-runtime/types/ToolRuntimeTypes.js';
 import type {
   NormalizedInboundMessage,
   UniversalApprovalIntentDecisionResult,

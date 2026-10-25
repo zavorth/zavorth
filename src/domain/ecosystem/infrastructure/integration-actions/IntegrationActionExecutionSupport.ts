@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { spawnCommand } from '../../../../core/CommandSpawn.js';
+import type { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
 import { config } from '../../../../config/index.js';
 import type {
   IntegrationActionPlan,

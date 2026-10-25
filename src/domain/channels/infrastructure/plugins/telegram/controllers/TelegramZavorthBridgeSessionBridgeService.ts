@@ -10,8 +10,8 @@ import {
 import { ZavorthBridgeCompanionBridge } from '../../../../../../domain/execution/agents/ZavorthBridgeCompanionBridge.js';
 
 import { PermissionService } from '../../../../../../../src/domain/security/application/services/PermissionService.js';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
-import { AgentBridgeManager } from '../../../../../../orchestrator/AgentBridgeManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
+import { AgentBridgeManager } from '../../../../../../domain/execution/orchestrator/AgentBridgeManager.js';
 import {
   AgentBridgeManagerLike,
   ZavorthBridgeCompanionBridgeLike,

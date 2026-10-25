@@ -1,12 +1,12 @@
-import type { SharedSurfaceRuntime, SurfaceControllerContext, PermissionControllerLike } from '../../../../orchestrator/SurfaceRuntime.js';
+import type { SharedSurfaceRuntime, SurfaceControllerContext, PermissionControllerLike } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { SharedSurfaceCommandServiceDeps } from '../shared-surface/factory/SharedSurfaceCommandServiceDeps.js';
 import type { RuntimeDiagnosticsService } from '../../../../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import type { PermissionService } from '../../../../../src/domain/security/application/services/PermissionService.js';
-import type { TaskManager } from '../../../../orchestrator/TaskManager.js';
+import type { TaskManager } from '../../../../domain/execution/orchestrator/TaskManager.js';
 import { SharedSurfaceCommandService } from '../../../../services/SharedSurfaceCommandService.js';
 import { NaturalChannelSetupTurnService } from '../../../../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
 import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
-import { McpToolPolicy } from '../../../../mcp/McpToolPolicy.js';
+import { McpToolPolicy } from '../../../../domain/ecosystem/mcp/McpToolPolicy.js';
 import { SkillTrustPolicyService } from '../../../../services/SkillTrustPolicyService.js';
 import { ZavorthHubControlPlaneService } from '../../../../services/ZavorthHubControlPlaneService.js';
 import { ZavorthHubActionService } from '../../../../services/ZavorthHubActionService.js';
@@ -63,8 +63,8 @@ import type { SkillMcpSidecarService } from '../../../../services/SkillMcpSideca
 import type { SkillLibraryPresentationService } from '../../../../services/SkillLibraryPresentationService.js';
 import type { SkillInstallPlanPresentationService } from '../../../../services/SkillInstallPlanPresentationService.js';
 import type { UniversalSkillBridgeActivationService } from '../../../../services/UniversalSkillBridgeActivationService.js';
-import type { AutomaticBrowserDoctorService } from '../../../../mcp/AutomaticBrowserDoctorService.js';
-import type { McpRuntimeService } from '../../../../mcp/McpRuntimeService.js';
+import type { AutomaticBrowserDoctorService } from '../../../../domain/ecosystem/mcp/AutomaticBrowserDoctorService.js';
+import type { McpRuntimeService } from '../../../../domain/ecosystem/mcp/McpRuntimeService.js';
 import type { ZavorthTeamCatalogService } from '../../../../services/ZavorthTeamCatalogService.js';
 import type { ZavorthTenantGovernanceService } from '../../../../services/ZavorthTenantGovernanceService.js';
 import type { ZavorthTenantGovernanceActionService } from '../../../../services/ZavorthTenantGovernanceActionService.js';

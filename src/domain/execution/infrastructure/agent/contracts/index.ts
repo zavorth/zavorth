@@ -7,7 +7,7 @@ import type {
   McpSnapshotEntry,
   SkillSnapshot,
   SkillSnapshotEntry,
-} from '../context/index.js';
+} from '../domain/domain/memory/context/index.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentChannel,
@@ -123,7 +123,7 @@ export const PUBLIC_ECOSYSTEM_CONTRACTS = [
     name: 'ZavorthContextSnapshot',
     area: 'runtime',
     stability: 'experimental',
-    sourceModule: 'src/runtime/agent/context/CanonicalSessionContextAssembler.ts',
+    sourceModule: 'src/runtime/agent/domain/domain/memory/context/CanonicalSessionContextAssembler.ts',
     sourceType: 'CanonicalSessionContextSnapshot',
     notes: ['Canonical hot, warm and cold context snapshot for a run.'],
   },
@@ -219,7 +219,7 @@ export const PUBLIC_ECOSYSTEM_CONTRACTS = [
     name: 'PublicSkillSnapshot',
     area: 'skill',
     stability: 'experimental',
-    sourceModule: 'src/runtime/agent/context/SkillSnapshotAssembler.ts',
+    sourceModule: 'src/runtime/agent/domain/domain/memory/context/SkillSnapshotAssembler.ts',
     sourceType: 'SkillSnapshot',
     notes: ['Skill discovery snapshot for ecosystem surfaces; execution still goes through policy.'],
   },
@@ -227,7 +227,7 @@ export const PUBLIC_ECOSYSTEM_CONTRACTS = [
     name: 'PublicMcpCapabilitySnapshot',
     area: 'skill',
     stability: 'experimental',
-    sourceModule: 'src/runtime/agent/context/McpSnapshotAssembler.ts',
+    sourceModule: 'src/runtime/agent/domain/domain/memory/context/McpSnapshotAssembler.ts',
     sourceType: 'McpContextSnapshot',
     notes: ['MCP capability snapshot for ecosystem surfaces; quarantined entries must stay gated.'],
   },

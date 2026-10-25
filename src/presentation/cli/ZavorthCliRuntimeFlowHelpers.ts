@@ -6,7 +6,7 @@ import type {
   CliTerminalStreamEvent,
   CliWriter,
 } from './ZavorthCliContract.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import {
   type UniversalAgentRunResult,
 } from '../../runtime/agent/index.js';

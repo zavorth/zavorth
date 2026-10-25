@@ -1,6 +1,6 @@
 import { execFile } from 'child_process';
 import { config } from '../../../config/index.js';
-import { PendingZavorthBridgeSession } from '../orchestrator/AgentBridgeManager.js';
+import { PendingZavorthBridgeSession } from '../domain/execution/orchestrator/AgentBridgeManager.js';
 import { asErrorLike } from '../../../utils/errorLike';
 
 type AutomationMode =

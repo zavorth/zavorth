@@ -10,7 +10,7 @@ import * as http from 'http';
 import { configureCanonicalPublicApi } from '../api/public/endpoints.js';
 import { ZavorthControlAuthService } from './ZavorthControlAuthService.js';
 import { SharedSurfaceCommandService } from './SharedSurfaceCommandService.js';
-import type { SharedSurfaceRuntime } from '../orchestrator/SurfaceRuntime.js';
+import type { SharedSurfaceRuntime } from '../domain/execution/orchestrator/SurfaceRuntime.js';
 import { WebAppConversationService } from './WebAppConversationService.js';
 import type { WebAppRealtimeInfrastructure } from '../domain/surface/presentation/web-app/WebAppRuntimeInfrastructureService.js';
 import type { WebAppSharedSurfaceFactorySource } from '../domain/surface/presentation/web-app/WebAppSharedSurfaceFactoryService.js';
@@ -23,7 +23,7 @@ import {
 import { ExecutionEngineRouterService } from './ExecutionEngineRouterService.js';
 import { resolveProofLedgerOnce } from '../domain/execution/infrastructure/proof/ProofLedgerComposition.js';
 import { GlassBoxTraceService } from './GlassBoxTraceService.js';
-import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
+import { TrustedWorkspacePolicyService } from '../../src/domain/governance/infrastructure/domain/governance/policy/TrustedWorkspacePolicyService.js';
 import { errorMessage } from '../utils/errorLike.js';
 import { loadComputerUseYaml, resolveComputerUseAllowed } from '../config/computerUseGate.js';
 export type WebAppRuntime = SharedSurfaceRuntime;
@@ -244,13 +244,13 @@ export class WebAppService {
     };
     if (this.composition.sessionV2Sockets.handleUpgrade(req, socket, head, {
       ...sharedPtyOptions,
-      path: '/api/web/gateway/session-v2/ws',
+      path: '/api/domain/surface/web/gateway/session-v2/ws',
     })) {
       return true;
     }
     return this.composition.sessionV2Sockets.handleUpgrade(req, socket, head, {
       ...sharedPtyOptions,
-      path: '/api/web/experimental/session-v2/ws',
+      path: '/api/domain/surface/web/experimental/session-v2/ws',
     });
   }
 
@@ -370,11 +370,11 @@ export class WebAppService {
     }
 
     const isNodeMeshPublicRoute =
-      (pathname === '/api/web/nodes/pairing/claim' && req.method === 'POST')
-      || (pathname === '/api/web/nodes/heartbeat' && req.method === 'POST');
+      (pathname === '/api/domain/surface/web/nodes/pairing/claim' && req.method === 'POST')
+      || (pathname === '/api/domain/surface/web/nodes/heartbeat' && req.method === 'POST');
 
     if (
-      pathname === '/api/web/zavorthControl'
+      pathname === '/api/domain/surface/web/zavorthControl'
       && req.method === 'GET'
       && !this.isAuthorized(req, url)
     ) {

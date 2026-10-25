@@ -2,7 +2,7 @@ import type {
   ZavorthBoundaryCorrelation,
   ExecutionIntent,
 } from '../../../contracts/InternalBoundaryContract.js';
-import type { ToolCategory } from '../../../tool-runtime/types/IZavorthTool.js';
+import type { ToolCategory } from '../../../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../../../logger.js';

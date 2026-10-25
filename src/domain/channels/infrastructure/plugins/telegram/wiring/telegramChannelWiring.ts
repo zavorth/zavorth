@@ -36,7 +36,7 @@ import {
   type TelegramTransportApi,
 } from '../TelegramChannel.js';
 import type { BotGatewayRuntimeOptions } from '../bot-gateway/BotGatewayBootstrapTypes.js';
-import type { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import type { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import type { AgentRunRuntimeEventType } from '../../../../../../runtime/agent/index.js';
 import { ChannelProgressRuntimeBridgeService } from '../../../../../../services/ChannelProgressRuntimeBridgeService.js';
 import type { RuntimeCompositionService } from '../../../../../../services/RuntimeCompositionService.js';

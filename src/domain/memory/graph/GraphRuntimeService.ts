@@ -7,7 +7,7 @@ import { config } from '../../config/index.js';
 import {
   buildSupervisorGraph,
   type SupervisorGraphResult,
-} from '../../orchestrator/graph/SupervisorGraph.js';
+} from '../../domain/execution/orchestrator/graph/SupervisorGraph.js';
 import type { ChatMessage, ToolDefinition } from '../../domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { ExecutionIntentClassifierService } from '../ExecutionIntentClassifierService.js';
 import type { LlmRunOptions, LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';

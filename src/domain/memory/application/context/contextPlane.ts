@@ -4,8 +4,8 @@ import {
   readSharedGovernanceMetrics,
   type GovernanceMetricsLedgerPort,
 } from '../../../../contracts/runtime/MemoryRuntimePort.js';
-import { OutputCondenser } from '../../../../context/outputCondenser.js';
-import { parseExecutionOutput, type CondensedOutput } from '../../../../context/outputCondenserTypes.js';
+import { OutputCondenser } from '../../../../domain/domain/memory/context/outputCondenser.js';
+import { parseExecutionOutput, type CondensedOutput } from '../../../../domain/domain/memory/context/outputCondenserTypes.js';
 
 export type CorrectionValidationLike = {
   command: string;

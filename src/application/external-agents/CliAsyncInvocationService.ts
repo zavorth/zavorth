@@ -17,7 +17,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { logger } from '../../logger.js';
-import { quoteWindowsShellToken } from '../../core/CommandSpawn.js';
+import { quoteWindowsShellToken } from '../../shared/runtime/core/CommandSpawn.js';
 import { ZavorthProcessKillswitch } from '../../domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 import type {
   ExternalAgentInvocationState,

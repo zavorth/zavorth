@@ -1,5 +1,5 @@
-import { McpManagementService } from '../../../../../mcp/McpManagementService.js';
-import type { McpServerManifestEntry } from '../../../../../mcp/McpManifest.js';
+import { McpManagementService } from '../../../../../domain/ecosystem/mcp/McpManagementService.js';
+import type { McpServerManifestEntry } from '../../../../../domain/ecosystem/mcp/McpManifest.js';
 import { logger } from '../../../../../logger.js';
 
 export interface DesktopMcpServerRow {

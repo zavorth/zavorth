@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GET, PUT } from "../memory/route";
+import { GET, PUT } from "../domain/memory/route";
 
 vi.mock("../../../../shared/utils/apiAuth", () => ({
   isAuthenticated: vi.fn(),
@@ -10,8 +10,8 @@ vi.mock("../../../../lib/localDb", () => ({
   updateSettings: vi.fn(),
 }));
 
-vi.mock("../../../../lib/memory/settings", async () => {
-  const actual = await vi.importActual("../../../../lib/memory/settings");
+vi.mock("../../../../lib/domain/memory/settings", async () => {
+  const actual = await vi.importActual("../../../../lib/domain/memory/settings");
   return {
     ...actual,
     invalidateMemorySettingsCache: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock("../../../../lib/memory/settings", async () => {
 
 import { isAuthenticated } from "../../../../shared/utils/apiAuth";
 import { getSettings, updateSettings } from "../../../../lib/localDb";
-import { invalidateMemorySettingsCache } from "../../../../lib/memory/settings";
+import { invalidateMemorySettingsCache } from "../../../../lib/domain/memory/settings";
 
 function createRequest(method: "GET" | "PUT", body?: unknown) {
   return new Request("http://localhost/api/settings/memory", {

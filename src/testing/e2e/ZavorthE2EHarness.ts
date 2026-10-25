@@ -8,7 +8,7 @@
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { MockChannelGateway, type ChannelPlatform, type OutboundMessage } from './MockChannelGateway.js';
-import { PluginSdkRegistry } from '../../plugin-sdk/registry.js';
+import { PluginSdkRegistry } from '../../domain/ecosystem/plugin-sdk/registry.js';
 import { GitWorktreeManager } from '../../domain/execution/agents/worktree/GitWorktreeManager.js';
 import { IsolatedWorktreeSubagentRunner } from '../../domain/execution/agents/worktree/IsolatedWorktreeSubagentRunner.js';
 import { Database } from '../../storage/Database.js';

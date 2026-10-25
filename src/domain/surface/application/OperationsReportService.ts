@@ -1,5 +1,5 @@
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
-import type { TaskManager } from '../orchestrator/TaskManager.js';
+import type { TaskManager } from '../domain/execution/orchestrator/TaskManager.js';
 import type { Task } from '../contracts/TaskContract.js';
 import type { RuntimeDiagnosticsService } from '../../src/domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { OperationsCockpitService } from './OperationsDashboardService.js';
@@ -7,7 +7,7 @@ import type { OperatorBriefService } from '../observability/OperatorBriefService
 import type { ProductObservabilityService } from '../observability/ProductObservabilityService.js';
 import type {
   SessionContinuityService,
-} from '../runtime/context/SessionContinuityService.js';
+} from '../runtime/domain/domain/memory/context/SessionContinuityService.js';
 import { OperationsReportNarrativeSupport } from '../domain/observability/infrastructure/operations-report/OperationsReportNarrativeSupport.js';
 
 import { OperationsReportOverviewSupport } from '../domain/observability/infrastructure/operations-report/OperationsReportOverviewSupport.js';

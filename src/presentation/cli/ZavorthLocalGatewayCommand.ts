@@ -4,12 +4,12 @@ import { ChannelGatewayFactory } from '../../gateways/ChannelGatewayFactory.js';
 import { normalizeChannelId } from '../../channels/normalizeChannelId.js';
 import { asErrorLike } from '../../utils/errorLike';
 
-import { CoreOrchestrator } from '../../core/CoreOrchestrator.js';
+import { CoreOrchestrator } from '../../shared/runtime/core/CoreOrchestrator.js';
 import { LogRepository } from '../../storage/LogRepository.js';
 import { DiscordSurfacePolicyService } from '../../services/DiscordSurfacePolicyService.js';
 import { buildCliRuntimeFromOverrides } from './ZavorthCliCommandHelpers.js';
-import { ContextEngine } from '../../context-engine/ContextEngine.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../context-engine/LegacyUnifiedGatewayAdapter.js';
+import { ContextEngine } from '../../domain/execution/context-engine/ContextEngine.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { PlatformKey } from '../../contracts/PlatformContract.js';
 
 function readStringFlag(args: string[], name: string): string | null {

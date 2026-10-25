@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnCommandSync } from '../../../../core/CommandSpawn.js';
+import { spawnCommandSync } from '../../../../shared/runtime/core/CommandSpawn.js';
 
 import {
   ProviderAuthoringBriefZod,
@@ -40,7 +40,7 @@ import { ProviderAuthoringPublicationLock } from './ProviderAuthoringPublication
 import { validatePluginEntrypointPath } from '../../../security/PluginEntrypointSecurity.js';
 import { logger } from '../../../../logger.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import { killChildProcess, spawnCommand } from '../../../../core/CommandSpawn.js';
+import { killChildProcess, spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
 import { buildAuthoringMessages, extractAuthoredTypeScript } from './ProviderAuthoringPrompts.js';
 
 export interface ProviderAuthoringInput {

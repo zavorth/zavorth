@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 
 export class TelegramResearchController {
   constructor(private taskManager: TaskManager) {}

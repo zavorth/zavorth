@@ -17,7 +17,7 @@ import { WorkflowMacroService } from '../../../domain/execution/workflow/Workflo
 import { IntraTurnCompactor } from '../../../runtime/agent/IntraTurnCompactor.js';
 import { InterjectionQueue } from '../../../runtime/agent/InterjectionQueue.js';
 import { BackgroundSwarmManager } from '../../../domain/execution/agents/swarm/BackgroundSwarmManager.js';
-import { getConfig } from '../../../core/config/index.js';
+import { getConfig } from '../../../shared/runtime/core/config/index.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { normalizeEffort } from '../../../providers/reasoningEffortPayload.js';
 import { ShadowCheckpointStoreService } from '../../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';

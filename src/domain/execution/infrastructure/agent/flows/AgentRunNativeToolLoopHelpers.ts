@@ -4,7 +4,7 @@ import type { UniversalAgentRequest, UniversalAgentRun } from '../../../../../ru
 import type { NativeToolLoopResult } from './AgentRunNativeToolLoopService.js';
 import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
 import type { ZavorthMutationPlan } from '../../../../../contracts/ZavorthMutationPlaneContract.js';
-import type { PrepareZavorthSpeculativeAutonomyInput } from '../../../../../autonomy/ZavorthSpeculativeAutonomyService.js';
+import type { PrepareZavorthSpeculativeAutonomyInput } from '../../../../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 import type { ToolEffectMapping } from '../../../../../tools/governance/index.js';
 import { wrapToolOutputForLlm } from '../../../../../security/ToolOutputTrust.js';
 import { resolveUserExecutionSandboxPreference } from '../../../../../isolation/userIsolationPreference.js';

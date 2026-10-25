@@ -1,4 +1,4 @@
-import { AutomaticBrowserTool } from '../../mcp/tools/AutomaticBrowserTool.js';
+import { AutomaticBrowserTool } from '../../domain/ecosystem/mcp/tools/AutomaticBrowserTool.js';
 import type {
   SystemOverlordAdapterResult,
   SystemOverlordRuntimeAdapter,

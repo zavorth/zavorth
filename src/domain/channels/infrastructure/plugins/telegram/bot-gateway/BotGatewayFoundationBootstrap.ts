@@ -53,9 +53,9 @@ import { createTelegramHoneypotMonitor } from './BotGatewayHoneypotBootstrap.js'
 import { ServiceRegistry } from '../../../../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../../../../bootstrap/ServiceTokens.js';
 import type { BotGatewayRuntimeOptions } from './BotGatewayBootstrapTypes.js';
-import type { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
-import type { ContextEngine } from '../../../../../../context-engine/ContextEngine.js';
-import type { LegacyUnifiedGatewayAdapter } from '../../../../../../context-engine/LegacyUnifiedGatewayAdapter.js';
+import type { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
+import type { ContextEngine } from '../../../../../../domain/execution/context-engine/ContextEngine.js';
+import type { LegacyUnifiedGatewayAdapter } from '../../../../../../domain/execution/context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../../../runtime/agent/index.js';
 import type { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
 import type { HoneypotMonitor } from '../../../../../../monitoring/HoneypotMonitor.js';

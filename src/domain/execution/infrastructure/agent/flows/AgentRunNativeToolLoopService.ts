@@ -19,7 +19,7 @@ import {
   type ToolEffectMapping,
 } from '../../../../../tools/governance/index.js';
 import type { RuntimePolicyBundle } from '../../../../../contracts/ProfileManifestContract.js';
-import { ProfileEnforcementReceiptService } from '../../../../../domain/governance/infrastructure/policy/ProfileEnforcementReceiptService.js';
+import { ProfileEnforcementReceiptService } from '../../../../../domain/governance/infrastructure/domain/governance/policy/ProfileEnforcementReceiptService.js';
 import { buildEffectRehearsalEnvelope } from '../../../../../shared/runtime/rehearsal/index.js';
 import type { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
 import {
@@ -27,8 +27,8 @@ import {
   ZavorthSpeculativeAutonomyService,
   type PrepareZavorthSpeculativeAutonomyInput,
   type ZavorthSpeculativeAutonomyResult,
-} from '../../../../../autonomy/ZavorthSpeculativeAutonomyService.js';
-import { Type2SpeculativeReflectionService } from '../../../../../autonomy/Type2SpeculativeReflectionService.js';
+} from '../../../../../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
+import { Type2SpeculativeReflectionService } from '../../../../../domain/execution/autonomy/Type2SpeculativeReflectionService.js';
 
 import {
   resolveCanvasSessionServiceForRuntime,
@@ -67,7 +67,7 @@ import {
   applyDynamicSchemaOverrides,
   isToolAvailable,
 } from '../../../../../services/ToolAvailabilityService.js';
-import { filterToolsByPolicy } from '../../../../../domain/governance/infrastructure/policy/ToolPolicyPipeline.js';
+import { filterToolsByPolicy } from '../../../../../domain/governance/infrastructure/domain/governance/policy/ToolPolicyPipeline.js';
 import { withLlmAbortSource } from './LlmAbortSource.js';
 import { matchesIntentTools, resolveIntentToolNames } from '../../../../../shared/runtime/agent/tools/IntentDrivenExposure.js';
 import {

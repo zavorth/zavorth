@@ -6,7 +6,7 @@ import { Task } from '../../../../contracts/TaskContract.js';
 import {
   spawnNativeCommand,
   spawnShellCommand,
-} from '../../../../core/CommandSpawn.js';
+} from '../../../../shared/runtime/core/CommandSpawn.js';
 import { DangerousCommandBlocker } from '../../../../security/DangerousCommandBlocker.js';
 import { decideSecurityPolicy } from '../../../../security/SecurityPolicyBroker.js';
 import {
@@ -20,7 +20,7 @@ import {
 
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
 import { SandboxExecutionService } from '../../../../services/SandboxExecutionService.js';
-import { linkAbortToKill } from '../../../../core/CommandSpawn.js';
+import { linkAbortToKill } from '../../../../shared/runtime/core/CommandSpawn.js';
 import { asErrorLike } from '../../../../utils/errorLike';
 
 type ShellRunner = (

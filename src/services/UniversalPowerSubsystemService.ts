@@ -22,7 +22,7 @@ import { LearningPromoteService } from '../domain/governance/infrastructure/tele
 import { ExternalHarnessRegistryService } from '../domain/governance/infrastructure/telemetry/ExternalHarnessRegistryService.js';
 import { ContextDisciplineService } from '../domain/governance/infrastructure/telemetry/ContextDisciplineService.js';
 import { ZavorthAdaptiveLearningOsService } from './ZavorthAdaptiveLearningOsService.js';
-import { getConfig } from '../core/config/ConfigLoader.js';
+import { getConfig } from '../shared/runtime/core/config/ConfigLoader.js';
 import { logger } from '../logger.js';
 
 export type PowerFabricBuildInput = {

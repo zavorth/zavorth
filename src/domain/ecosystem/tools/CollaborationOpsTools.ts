@@ -4,7 +4,7 @@ import {
   ToolCategory,
   ToolDangerLevel,
   ToolExecutionResult,
-} from '../tool-runtime/types/IZavorthTool.js';
+} from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import { ParticipantIdentityService } from '../../../channels/identity/ParticipantIdentityService.js';
 import { ShareLinkGatewayService } from '../../../domain/workspace/sharing/ShareLinkGatewayService.js';
 import { TranscriptLibraryService } from '../../../domain/sessions/transcripts/TranscriptLibraryService.js';

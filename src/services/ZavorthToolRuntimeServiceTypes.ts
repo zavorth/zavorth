@@ -10,8 +10,8 @@ import type { EchoSpeechSynthesisService } from '../domain/surface/application/E
 import type { ZavorthWatchModeControlPlaneService } from './ZavorthWatchModeControlPlaneService.js';
 import type { EchoSpeechSynthesisProvider } from '../domain/surface/domain/SpeechSynthesisPorts.js';
 import type { ChatMessage } from '../domain/providers/domain/ports/ILanguageModelProvider.ts';
-import type { ToolCategory } from '../tool-runtime/types/IZavorthTool.js';
-import type { EchoToolCall } from '../tool-runtime/types/EchoTypes.js';
+import type { ToolCategory } from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
+import type { EchoToolCall } from '../domain/ecosystem/tool-runtime/types/EchoTypes.js';
 
 export type EchoSurfaceOptions = {
   category?: ToolCategory;

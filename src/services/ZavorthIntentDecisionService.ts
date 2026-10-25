@@ -3,7 +3,7 @@ import {
   type ZavorthIntentDecision,
   type ZavorthIntentDecisionKind,
 } from '../contracts/ZavorthAgentKernelSnapshotContract.js';
-import { NaturalLanguageRouter } from '../cognitive-firewall/NaturalLanguageRouter.js';
+import { NaturalLanguageRouter } from '../domain/governance/cognitive-firewall/NaturalLanguageRouter.js';
 
 export type ZavorthIntentDecisionInput = {
   text: string;

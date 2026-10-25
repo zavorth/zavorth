@@ -4,12 +4,12 @@ import {
   ToolCategory,
   ToolDangerLevel,
   ToolExecutionResult,
-} from '../tool-runtime/types/IZavorthTool.js';
+} from '../domain/ecosystem/tool-runtime/types/IZavorthTool.js';
 import {
   SiteSignInService,
   SiteSignInOptions,
-} from '../../security/vault/SiteSignInService.js';
-import { getGlobalUserCredentialVault } from '../../../vault/UserCredentialVaultService.js';
+} from '../../security/domain/security/vault/SiteSignInService.js';
+import { getGlobalUserCredentialVault } from '../../../domain/security/vault/UserCredentialVaultService.js';
 import { logger } from '../../../logger.js';
 
 interface SiteSignInParams {

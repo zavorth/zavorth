@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { type SpawnSyncReturns } from 'node:child_process';
-import { spawnCommandSync, type CommandSyncImpl } from '../core/CommandSpawn.js';
+import { spawnCommandSync, type CommandSyncImpl } from '../shared/runtime/core/CommandSpawn.js';
 import { config } from '../config/index.js';
 import {
   ZAVORTH_EXTERNAL_AGENT_GATEWAY_CONTRACT_VERSION,

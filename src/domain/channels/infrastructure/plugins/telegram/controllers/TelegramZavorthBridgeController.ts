@@ -1,5 +1,5 @@
 import { Context, InlineKeyboard, type Api } from 'grammy';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import { PermissionRequest } from '../../../../../../contracts/PermissionRequest.js';
 import { ZavorthBridgeControlAction, ZavorthBridgeControlService } from '../../../../../../services/ZavorthBridgeControlService.js';

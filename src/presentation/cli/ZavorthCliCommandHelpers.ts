@@ -1,5 +1,5 @@
 import { config, getModelForProvider } from '../../config/index.js';
-import { TaskManager } from '../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../domain/execution/orchestrator/TaskManager.js';
 import { Database } from '../../storage/Database.js';
 import { LogRepository } from '../../storage/LogRepository.js';
 import { TaskRepository } from '../../storage/TaskRepository.js';
@@ -40,7 +40,7 @@ import {
   createDefaultAgentRunStore,
   createDefaultAgentWorkflowQueueStore,
 } from '../../runtime/agent/index.js';
-import { MemoryService } from '../../domain/memory/infrastructure/persistence/MemoryService.js';
+import { MemoryService } from '../../domain/domain/memory/infrastructure/persistence/MemoryService.js';
 import { normalizeTerminalComposerInput } from './ZavorthCliTerminalComposer.js';
 
 import { TaskLedgerService } from '../../services/TaskLedgerService.js';

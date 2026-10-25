@@ -37,7 +37,7 @@ import { LlmSemanticReviewEvaluator } from '../../../../../runtime/agent/advisor
 import { LivingPersonaEntity } from '../../../../../runtime/agent/roster/LivingPersonaEntity.js';
 import { PersonaDiskMemoryProvider } from '../../../../../runtime/agent/roster/PersonaMemoryProvider.js';
 import type { IMessageContext } from '../../../../../contracts/IMessageBroker.js';
-import type { SurfaceControllerContext } from '../../../../../orchestrator/SurfaceRuntime.js';
+import type { SurfaceControllerContext } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { SharedSurfaceCommandServiceDeps } from './SharedSurfaceCommandServiceDeps.js';
 
 type RequiredAssemblyDepKeys =

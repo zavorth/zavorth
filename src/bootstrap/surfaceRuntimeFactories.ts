@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { config } from '../config/index.js';
-import { CoreOrchestrator } from '../core/CoreOrchestrator.js';
-import { WorkspaceOperationalMemoryService } from '../runtime/context/WorkspaceOperationalMemoryService.js';
+import { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
+import { WorkspaceOperationalMemoryService } from '../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
 import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
 import { GatewaySessionReadModelService } from '../runtime/sessions/GatewaySessionReadModelService.js';
 import { GatewaySessionService } from '../runtime/sessions/GatewaySessionService.js';
@@ -24,7 +24,7 @@ import { ZavorthSessionPlaneService } from '../services/ZavorthSessionPlaneServi
 import { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService.js';
 import { GatewayChannelRegistryService } from '../domain/channels/infrastructure/gateway/GatewayChannelRegistryService.js';
 import { GatewayChannelRouterService } from '../domain/channels/infrastructure/gateway/GatewayChannelRouterService.js';
-import { MemoryService } from '../domain/memory/infrastructure/persistence/MemoryService.js';
+import { MemoryService } from '../domain/domain/memory/infrastructure/persistence/MemoryService.js';
 import { RuntimeDiagnosticsService } from '../domain/governance/infrastructure/health/RuntimeDiagnosticsService.js';
 import { SelfModificationCommandService } from '../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/composition/SchedulerEngineComposition.js';

@@ -4,7 +4,7 @@ import type {
   IntegrationGuidedAction,
   IntegrationManifest,
 } from '../../../../contracts/IntegrationHubContract.js';
-import { spawnCommand } from '../../../../core/CommandSpawn.js';
+import { spawnCommand } from '../../../../shared/runtime/core/CommandSpawn.js';
 
 import type { AIGatewaySidecarService } from '../../../../services/AIGatewaySidecarService.js';
 import type { ZavorthBridgeRemoteUpstreamSyncService } from '../../../../services/ZavorthBridgeRemoteUpstreamSyncService.js';

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import { spawnNativeCommand } from '../core/CommandSpawn.js';
+import { spawnNativeCommand } from '../shared/runtime/core/CommandSpawn.js';
 import { logger } from '../logger.js';
 
 export type ZavorthPublicTunnelStatus = {

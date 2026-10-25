@@ -1,19 +1,19 @@
 import { Context, InputFile, Bot } from 'grammy';
 import { resolveCanonicalActorUserId } from '../../../../../../identity/CanonicalActorResolver.js';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../../../storage/LogRepository.js';
 import type { Task } from '../../../../../../contracts/TaskContract.js';
 import { TrustedBoundary } from '../../../../../../security/TrustedBoundary.js';
-import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/context/WorkspaceOperationalMemoryService.js';
-import { SurfaceTaskDispatchService } from '../../../../../../orchestrator/SurfaceTaskDispatchService.js';
+import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
+import { SurfaceTaskDispatchService } from '../../../../../../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
 import type { EchoOutputStageService } from '../../../../../../services/EchoOutputStageService.js';
 import { TelegramTaskOrchestrationController } from '../controllers/TelegramTaskOrchestrationController.js';
 import type { TelegramTaskPreparationInput } from '../controllers/TelegramTaskPreparationService.js';
 import { TelegramSwarmController } from '../controllers/TelegramSwarmController.js';
 import { getRuntimeCompositionRoot } from '../../../../../../runtime/agent/RuntimeCompositionRoot.js';
-import { ContextManager } from '../../../../../../orchestrator/ContextManager.js';
-import { IntentRouter } from '../../../../../../orchestrator/IntentRouter.js';
-import { RiskClassifier } from '../../../../../../orchestrator/RiskClassifier.js';
+import { ContextManager } from '../../../../../../domain/execution/orchestrator/ContextManager.js';
+import { IntentRouter } from '../../../../../../domain/execution/orchestrator/IntentRouter.js';
+import { RiskClassifier } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
 import type {
   ParserLike,
   TaskOrchestrationControllerLike,
@@ -23,7 +23,7 @@ import type {
   SurfaceTaskDispatcherLike,
   PermissionControllerLike,
   HostIdentityServiceLike,
-} from '../../../../../../orchestrator/SurfaceRuntime.js';
+} from '../../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import type { WorkflowRunService } from '../../../../../../services/WorkflowRunService.js';
 import type { SecurityAuditLogger } from '../../../../../../domain/security/application/services/SecurityAuditLogger.js';
 import type { OperatorModeService } from '../../../../../../services/OperatorModeService.js';

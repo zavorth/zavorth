@@ -1,5 +1,5 @@
 import { config } from '../config/index.js';
-import { CoreOrchestrator } from '../core/CoreOrchestrator.js';
+import { CoreOrchestrator } from '../shared/runtime/core/CoreOrchestrator.js';
 import { ToolRuntimeDecisionPort } from '../domain/channels/infrastructure/telegram/ports/ToolRuntimeDecisionPort.js';
 import { AgentRunDecisionPort } from '../domain/governance/infrastructure/approvals/ports/AgentRunDecisionPort.js';
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
@@ -9,8 +9,8 @@ import { buildRuntimeChannelAdapters } from '../domain/channels/infrastructure/g
 import {
   MemoryWriteWorker,
   registerSharedMemoryWriteWorker,
-} from '../domain/memory/application/services/MemoryWriteWorker.js';
-import { LocalMemoryBackend } from '../domain/memory/infrastructure/persistence/LocalMemoryBackend.js';
+} from '../domain/domain/memory/application/services/MemoryWriteWorker.js';
+import { LocalMemoryBackend } from '../domain/domain/memory/infrastructure/persistence/LocalMemoryBackend.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { registerSurfaceRuntimeFactories } from './surfaceRuntimeFactories.js';
@@ -25,7 +25,7 @@ import type {
   WorkflowRunServiceLike,
   PermissionControllerLike,
   PermissionServiceLike,
-} from '../orchestrator/SurfaceRuntime.js';
+} from '../domain/execution/orchestrator/SurfaceRuntime.js';
 import type {
   BootstrapFoundation,
   BootstrapSurfaceRuntime,

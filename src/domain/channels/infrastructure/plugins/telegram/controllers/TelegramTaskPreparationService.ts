@@ -1,16 +1,16 @@
 import { ParsedCommand } from '../../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { Task } from '../../../../../../contracts/TaskContract.js';
 import type { TaskSource } from '../../../../../../contracts/PlatformContract.js';
-import { RouteIntent } from '../../../../../../orchestrator/IntentRouter.js';
-import { RiskClassification } from '../../../../../../orchestrator/RiskClassifier.js';
-import type { TenantContext } from '../../../../../../../src/contracts/core/TenantContext.js';
+import { RouteIntent } from '../../../../../../domain/execution/orchestrator/IntentRouter.js';
+import { RiskClassification } from '../../../../../../domain/execution/orchestrator/RiskClassifier.js';
+import type { TenantContext } from '../../../../../../../src/contracts/shared/runtime/core/TenantContext.js';
 import { resolveSurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
 import { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
-import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/context/WorkspaceOperationalMemoryService.js';
+import { WorkspaceOperationalMemoryService } from '../../../../../../runtime/domain/domain/memory/context/WorkspaceOperationalMemoryService.js';
 import {
   WorkspaceRoutingAdvisor,
   type WorkspaceRoutingAdvice,
-} from '../../../../../../runtime/context/WorkspaceRoutingAdvisor.js';
+} from '../../../../../../runtime/domain/domain/memory/context/WorkspaceRoutingAdvisor.js';
 import type { TelegramWorkspaceLearnedRoute } from './TelegramTaskWorkflowRoutingService.js';
 import type { TaskSurfaceSecurityPosture } from '../../../../../../services/TaskSurfaceSecurityService.js';
 

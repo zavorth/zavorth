@@ -9,8 +9,8 @@
  */
 
 import type { ZavorthMutationPlan } from '../../contracts/ZavorthMutationPlaneContract.js';
-import { HomeAssistantBridge } from '../../tool-runtime/tools/iot/HomeAssistantBridge.js';
-import { MQTTPublisher } from '../../tool-runtime/tools/iot/MQTTPublisher.js';
+import { HomeAssistantBridge } from '../../domain/ecosystem/tool-runtime/tools/iot/HomeAssistantBridge.js';
+import { MQTTPublisher } from '../../domain/ecosystem/tool-runtime/tools/iot/MQTTPublisher.js';
 import {
   READ_ONLY_ACTIONS,
   type HardwareActionContext,

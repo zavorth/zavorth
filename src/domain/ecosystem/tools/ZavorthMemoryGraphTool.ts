@@ -13,7 +13,7 @@ import {
   type GraphNodeCategory,
   type GraphRelationType,
   type ExtractedFact,
-} from '../../../memory/graph/index.js';
+} from '../../../domain/memory/graph/index.js';
 import { createGraphSearchMatcher } from '../../../composition/container.js';
 
 export interface ZavorthMemoryGraphInput {

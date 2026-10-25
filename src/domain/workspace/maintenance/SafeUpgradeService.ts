@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { logger } from '../../logger.js';
-import { VaultAuditReceiptService } from '../../vault/VaultAuditReceiptService.js';
+import { VaultAuditReceiptService } from '../../domain/security/vault/VaultAuditReceiptService.js';
 
 export type UpgradePhase = 'rehearsal' | 'snapshot' | 'apply' | 'verify' | 'rollback' | 'completed' | 'failed';
 

@@ -21,7 +21,7 @@ import { ZavorthControlPresentationDepsBridgeService } from '../ZavorthControlPr
 import type { ZavorthControlOperationsDepsBridgeSource } from '../ZavorthControlOperationsDepsBridgeService.js';
 import { ZavorthControlOperationsDepsBridgeService } from '../ZavorthControlOperationsDepsBridgeService.js';
 import type { WebAppOperationsDepsBridgeSource } from '../../../../../services/WebAppOperationsDepsBridgeService.js';
-import type { SharedSurfaceRuntime } from '../../../../../orchestrator/SurfaceRuntime.js';
+import type { SharedSurfaceRuntime } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
 import { WebAppOperationsDepsBridgeService } from './ZavorthControlServiceDependencies.js';
 import { ZavorthControlCoreRouteService } from '../ZavorthControlCoreRouteService.js';
 import { ZavorthControlLegacyRouteService } from '../ZavorthControlLegacyRouteService.js';
@@ -62,7 +62,7 @@ import {
   WebRuntimeChannelAdapter,
 } from './ZavorthControlServiceDependencies.js';
 import { buildRuntimeChannelAdapters as buildChannelRuntimeAdapters } from '../../../../../domain/channels/infrastructure/gateway/GatewayRuntimeChannelAdapters.js';
-import type { TaskManager } from '../../../../../orchestrator/TaskManager.js';
+import type { TaskManager } from '../../../../../domain/execution/orchestrator/TaskManager.js';
 import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { LiveChannelGatewayContract } from '../../../../../contracts/PlatformContract.js';
 import type { ZavorthControlEchoRouteService, ZavorthControlEchoRouteDeps } from '../ZavorthControlToolRuntimeRouteService.js';

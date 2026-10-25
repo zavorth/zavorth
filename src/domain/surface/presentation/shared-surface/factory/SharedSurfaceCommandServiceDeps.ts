@@ -1,6 +1,6 @@
 import type { PermissionRequest } from "../../../../../contracts/PermissionRequest.js";
 import type { Task } from "../../../../../contracts/TaskContract.js";
-import type { SurfaceControllerContext, SurfaceTaskDispatcherLike } from "../../../../../orchestrator/SurfaceRuntime.js";
+import type { SurfaceControllerContext, SurfaceTaskDispatcherLike } from "../../../../../domain/execution/orchestrator/SurfaceRuntime.js";
 import type { DesktopResourcePlaneService } from "../../../../../services/DesktopResourcePlaneService.js";
 import type { CompanionControlService } from "../../../../../services/CompanionControlService.js";
 import type { CompanionWorkspaceOptimizerService } from "../../../../../services/CompanionWorkspaceOptimizerService.js";
@@ -82,7 +82,7 @@ import type { ZavorthEvalControlPlaneService } from "../../../../../services/Zav
 import type { ZavorthWatchModeControlPlaneService } from "../../../../../services/ZavorthWatchModeControlPlaneService.js";
 import type { ZavorthTrustPlaneService } from "../../../../../services/ZavorthTrustPlaneService.js";
 import type { ZavorthTrustPlaneActionService } from "../../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js";
-import type { AutomaticBrowserDoctorService } from "../../../../../mcp/AutomaticBrowserDoctorService.js";
+import type { AutomaticBrowserDoctorService } from "../../../../../domain/ecosystem/mcp/AutomaticBrowserDoctorService.js";
 import type { ComputerUseWatchModePolicyFileService } from "../../../../../services/ComputerUseWatchModePolicyFileService.js";
 import type { CapabilityLifecycleService } from "../../../../../services/CapabilityLifecycleService.js";
 import type { TaskResourcePlannerService } from "../../../../../services/TaskResourcePlannerService.js";

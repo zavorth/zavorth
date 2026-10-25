@@ -1,5 +1,5 @@
 import type { Bot, Context } from 'grammy';
-import { TaskManager } from '../../../../../../orchestrator/TaskManager.js';
+import { TaskManager } from '../../../../../../domain/execution/orchestrator/TaskManager.js';
 import { LogRepository } from '@zavorth/storage/LogRepository.js';
 import { TelegramCallbackController } from '../controllers/TelegramCallbackController.js';
 import { defaultTelegramExperienceActionCardRegistry } from '../TelegramExperienceActionCardRegistry.js';

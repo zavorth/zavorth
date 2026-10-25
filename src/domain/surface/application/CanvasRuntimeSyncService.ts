@@ -5,7 +5,7 @@ import type {
   ExecutionEngineId,
 } from '../contracts/ExecutionEngineContract.js';
 
-import type { ZavorthSpeculativeAutonomyResult } from '../autonomy/ZavorthSpeculativeAutonomyService.js';
+import type { ZavorthSpeculativeAutonomyResult } from '../domain/execution/autonomy/ZavorthSpeculativeAutonomyService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 

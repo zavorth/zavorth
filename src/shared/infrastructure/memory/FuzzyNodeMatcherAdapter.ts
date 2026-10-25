@@ -2,9 +2,9 @@ import type {
   GraphMatchScore,
   GraphNodeMatcherPort,
   GraphSearchQueryPort,
-} from '../../../domain/memory/domain/GraphSearchPorts.js';
-import type { GraphNode, GraphSearchQuery } from '../../../memory/graph/types.js';
-import { defaultGraphNodeMatcher } from '../../../memory/graph/GraphTraversalEngine.js';
+} from '../../../domain/domain/memory/domain/GraphSearchPorts.js';
+import type { GraphNode, GraphSearchQuery } from '../../../domain/memory/graph/types.js';
+import { defaultGraphNodeMatcher } from '../../../domain/memory/graph/GraphTraversalEngine.js';
 
 /**
  * Domain-port facade over the canonical graph matcher.

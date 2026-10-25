@@ -29,11 +29,11 @@ import type { RuntimeCompositionService } from '../../../../../../services/Runti
 import type { TelemetryRuntimeService } from '../../../../../../observability/telemetry/TelemetryRuntimeService.js';
 import type { WorkspaceProfileService } from '../../../../../../services/WorkspaceProfileService.js';
 import type { WorkspaceCommandService } from '../../../../../../services/WorkspaceCommandService.js';
-import type { JulesQueueWorker } from '../../../../../../orchestrator/JulesQueueWorker.js';
+import type { JulesQueueWorker } from '../../../../../../domain/execution/orchestrator/JulesQueueWorker.js';
 import type { TelegramMenuController } from '../controllers/TelegramMenuController.js';
 import type { TelegramOpsController } from '../controllers/TelegramOpsController.js';
 import type { TelegramFunController } from '../controllers/TelegramFunController.js';
-import type { ResearchQueueWorker } from '../../../../../../orchestrator/ResearchQueueWorker.js';
+import type { ResearchQueueWorker } from '../../../../../../domain/execution/orchestrator/ResearchQueueWorker.js';
 import type { TelegramMediaController } from '../controllers/TelegramMediaController.js';
 import type { TelegramZavorthBridgeController } from '../controllers/TelegramZavorthBridgeController.js';
 import type { TelegramHubController } from '../controllers/TelegramHubController.js';
@@ -59,7 +59,7 @@ import type { TelegramSkillCatalogController } from '../controllers/TelegramSkil
 import type { SupervisedRuntimeNotificationService } from '../../../../../../services/SupervisedRuntimeNotificationService.js';
 import type { HostIdentityService } from '../../../../../../services/HostIdentityService.js';
 import type { ISurfaceProjection } from '../../../../domain/ports/ISurfaceProjection.js';
-import type { SurfaceTaskDispatchService } from '../../../../../../orchestrator/SurfaceTaskDispatchService.js';
+import type { SurfaceTaskDispatchService } from '../../../../../../domain/execution/orchestrator/SurfaceTaskDispatchService.js';
 import type { TelegramCommandRoutingService } from '../TelegramCommandRoutingService.js';
 import type { TelegramPriorityCommandService } from '../TelegramPriorityCommandService.js';
 import type { SurfaceCommandBoundary } from '../../../../../../api/internal/InternalSurfaceApiCompat.js';
