@@ -39,6 +39,7 @@ import {
 import { registerGovernanceTools } from './toolRuntime/governanceToolRegistry.js';
 import { registerChannelMediaTools } from './toolRuntime/channelMediaToolRegistry.js';
 import { registerHarnessReflectionTools } from './bootstrapToolRuntime.HarnessReflection.js';
+import { registerProviderConnectTools } from './bootstrapToolRuntime.ProviderConnect.js';
 
 export {
   registerCoreToolCategory,
@@ -63,6 +64,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   registerWebEcosystemTools(toolRegistry);
   registerGovernanceTools(toolRegistry);
   registerHarnessReflectionTools(toolRegistry);
+  registerProviderConnectTools(toolRegistry);
 
   bindCoreMemoryConsolidator();
 
