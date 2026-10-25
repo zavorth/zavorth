@@ -113,8 +113,12 @@ export class TelegramOpsController {
     });
     const uxService = new ZavorthRuntimeReadinessUxService();
     const ux = uxService.buildSnapshot(readiness);
-    await ctx.reply(uxService.renderTelegram(ux), {
-      reply_markup: ux.interactiveProjection.replyMarkup as TelegramInlineKeyboardMarkup,
+    const keyboard = ux.interactiveProjection.actions.map((action) => [{
+      text: action.label,
+      callback_data: action.id,
+    }]);
+    await ctx.reply(ux.interactiveProjection.text, {
+      reply_markup: { inline_keyboard: keyboard } as TelegramInlineKeyboardMarkup,
     });
   }
 
@@ -126,19 +130,12 @@ export class TelegramOpsController {
     });
     const service = new ZavorthRuntimeGuidedFixesService();
     const fixes = service.buildSnapshot(readiness);
-    await ctx.reply(service.renderTelegram(fixes), {
-      reply_markup: {
-        inline_keyboard: [
-          [
-            { text: 'Readiness', callback_data: '/readiness' },
-            { text: 'Providers', callback_data: '/models' },
-          ],
-          [
-            { text: 'ZavorthControl', callback_data: '/zavorthControl' },
-            { text: 'Approvals', callback_data: '/echoapprovals' },
-          ],
-        ],
-      } as TelegramInlineKeyboardMarkup,
+    const fixesKeyboard = fixes.interactiveProjection.actions.map((action) => [{
+      text: action.label,
+      callback_data: action.id,
+    }]);
+    await ctx.reply(fixes.interactiveProjection.text, {
+      reply_markup: { inline_keyboard: fixesKeyboard } as TelegramInlineKeyboardMarkup,
     });
   }
 

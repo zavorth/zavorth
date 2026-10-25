@@ -75,12 +75,18 @@ export type ZavorthRuntimeReadinessUxSnapshot = {
     showTechnicalDetailsByDefault: false;
     executionAuthority: false;
     text: string;
-    replyMarkup: {
-      inline_keyboard: Array<Array<{
-        text: string;
-        callback_data: string;
-      }>>;
-    };
+    /**
+     * Universal action model — channel-agnostic. Each channel adapter
+     * translates these into its own native markup (Telegram inline_keyboard,
+     * Discord components, Slack Block Kit buttons). The channel capability
+     * awareness system determines whether the target channel supports
+     * interactive actions at all; text-only channels simply ignore actions.
+     */
+    actions: Array<{
+      id: string;
+      label: string;
+      kind: 'callback' | 'command';
+    }>;
   };
   safety: {
     projectionOnly: true;
@@ -149,22 +155,22 @@ export class ZavorthRuntimeReadinessUxService {
         command: '/readiness',
         showTechnicalDetailsByDefault: false,
         executionAuthority: false,
-        text: this.renderTelegramFromParts(base),
-        replyMarkup: {
-          inline_keyboard: [
-            [
-              { text: 'ZavorthControl', callback_data: '/zavorthControl' },
-              { text: 'Status', callback_data: '/status' },
-            ],
-            [
-              { text: 'Providers', callback_data: '/models' },
-              { text: 'Fixes', callback_data: '/fixes' },
-              { text: 'Approvals', callback_data: '/echoapprovals' },
-            ],
-          ],
-        },
+        text: this.renderInteractiveText(base),
+        actions: [
+          { id: '/zavorthControl', label: 'ZavorthControl', kind: 'command' as const },
+          { id: '/status', label: 'Status', kind: 'command' as const },
+          { id: '/models', label: 'Providers', kind: 'command' as const },
+          { id: '/fixes', label: 'Fixes', kind: 'command' as const },
+          { id: '/echoapprovals', label: 'Approvals', kind: 'command' as const },
+        ],
       },
     };
+  }
+
+  private renderInteractiveText(
+    snapshot: Omit<ZavorthRuntimeReadinessUxSnapshot, 'interactiveProjection'>,
+  ): string {
+    return this.renderTelegramFromParts(snapshot);
   }
 
   public renderCli(snapshot: ZavorthRuntimeReadinessUxSnapshot): string {

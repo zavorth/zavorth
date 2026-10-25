@@ -40,7 +40,7 @@ describe('ZavorthRuntimeReadinessUxService', () => {
       showTechnicalDetailsByDefault: false,
       executionAuthority: false,
     }));
-    expect(ux.interactiveProjection.replyMarkup.inline_keyboard.flat().map((button) => button.callback_data)).toEqual([
+    expect(ux.interactiveProjection.actions.map((action) => action.id)).toEqual([
       '/zavorthControl',
       '/status',
       '/models',

@@ -70,6 +70,11 @@ export type ZavorthRuntimeGuidedFixesSnapshot = {
     renderMode: 'guided-fix-summary';
     executionAuthority: false;
     text: string;
+    actions: Array<{
+      id: string;
+      label: string;
+      kind: 'callback' | 'command';
+    }>;
   };
   safety: {
     projectionOnly: true;
@@ -145,6 +150,13 @@ export class ZavorthRuntimeGuidedFixesService {
         renderMode: 'guided-fix-summary',
         executionAuthority: false,
         text: this.renderTelegramFromParts(base),
+        actions: base.fixes
+          .filter((fix) => fix.command)
+          .map((fix) => ({
+            id: fix.command as string,
+            label: fix.label,
+            kind: 'command' as const,
+          })),
       },
     };
   }
