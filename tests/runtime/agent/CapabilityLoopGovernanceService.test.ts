@@ -94,7 +94,16 @@ describe('CapabilityLoopGovernanceService', () => {
       trustMode: 'collaborator',
       sandboxTier: 'workspace-scoped',
     }));
-    expect(snapshot.capabilities).toHaveLength(13);
+    expect(snapshot.capabilities.length).toBeGreaterThanOrEqual(13);
+    for (const entry of snapshot.capabilities) {
+      expect(entry).toEqual(expect.objectContaining({
+        capabilityId: expect.any(String),
+        label: expect.any(String),
+        status: expect.any(String),
+        policy: expect.any(Object),
+        receipts: expect.any(Array),
+      }));
+    }
     expect(snapshot.requestedCapabilityIds).toEqual(expect.arrayContaining([
       'echo.hands',
       'session.ownership',

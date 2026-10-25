@@ -92,7 +92,7 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
     );
     expect(mockOrchestrator.processMessage).toHaveBeenCalledWith(
       expect.objectContaining({
-        text: '[Áudio Transcrito]: "Olá agente, liste meus arquivos do workspace"',
+        text: '[Audio transcribed]: "Olá agente, liste meus arquivos do workspace"',
         channelId: 'whatsapp',
       }),
     );
@@ -150,7 +150,7 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
     expect(result.status).toBe('success');
     expect(mockOrchestrator.processMessage).toHaveBeenCalledWith(
       expect.objectContaining({
-        text: '[Áudio Transcrito]: "Executar deploy em staging"',
+        text: '[Audio transcribed]: "Executar deploy em staging"',
         channelId: 'discord',
       }),
     );
@@ -208,7 +208,7 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
     expect(result.status).toBe('success');
     expect(mockOrchestrator.processMessage).toHaveBeenCalledWith(
       expect.objectContaining({
-        text: 'Nota de voz urgente:\n\n[Áudio Transcrito]: "Criar componente Button"',
+        text: 'Nota de voz urgente:\n\n[Audio transcribed]: "Criar componente Button"',
         channelId: 'desktop',
       }),
     );
@@ -322,7 +322,7 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
     expect(dispatchResult.handled).toBe(true);
     expect(dispatchResult.status).toBe('success');
     expect(dispatchResult.response?.text).toContain('task-intent-42');
-    expect(dispatchResult.response?.text).toContain('aprovada com sucesso');
+    expect(dispatchResult.response?.text).toContain('approved successfully');
 
     // Central orchestrator was NOT burdened with approval logic
     expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
@@ -376,7 +376,7 @@ describe('CentralChannelUniversalVoiceAndApprovalIngress', () => {
     expect(dispatchResult.handled).toBe(true);
     expect(dispatchResult.status).toBe('success');
     expect(dispatchResult.response?.text).toContain('task-intent-88');
-    expect(dispatchResult.response?.text).toContain('rejeitada');
+    expect(dispatchResult.response?.text).toContain('rejected');
     expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
   });
 

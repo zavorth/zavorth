@@ -20,7 +20,7 @@ function createIdFactory() {
 jest.setTimeout(120000);
 
 describe('AgentRunService Personal Ops Autopilot Personal Ops Autopilot', () => {
-  it('publishes run.metadata.CapabilityAutopilot during the agent run lifecycle', async () => {
+  it('publishes run.metadata.capabilityAutopilot during the agent run lifecycle', async () => {
     const service = new AgentRunService({
       now: () => new Date('2026-05-04T00:39:00.000Z'),
       idFactory: createIdFactory(),
@@ -59,7 +59,7 @@ describe('AgentRunService Personal Ops Autopilot Personal Ops Autopilot', () => 
       requestedTools: ['workspace.read'],
     });
 
-    const autopilot = asPartial(result.run.metadata.CapabilityAutopilot);
+    const autopilot = asPartial(result.run.metadata.capabilityAutopilot);
     expect(result.run.status).toBe('completed');
     expect(autopilot).toEqual(expect.objectContaining({
       contractVersion: CAPABILITY_AUTOPILOT_CONTRACT_VERSION,
