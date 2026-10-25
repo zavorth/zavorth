@@ -2,7 +2,7 @@ import type { SpeechVoiceLivePlaneService } from '../../../../../services/Speech
 import {
   VoiceRealtimeDuplexSessionService,
   type VoiceDuplexSessionSnapshot,
-} from '../../../../../services/voice/VoiceRealtimeDuplexSession.js';
+} from '../../../../../domain/channels/voice/VoiceRealtimeDuplexSession.js';
 import { logger } from '../../../../../logger.js';
 
 export interface DesktopVoiceStatus {

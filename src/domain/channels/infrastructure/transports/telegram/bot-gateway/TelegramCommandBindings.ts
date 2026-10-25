@@ -189,7 +189,7 @@ export async function executeKanbanCommand(
   ctx: Context,
 ): Promise<boolean> {
   if (command === '/board') {
-    const { KanbanSQLiteDispatcherService } = await import('../../../../../../services/plugins/KanbanSQLiteDispatcherService.js');
+    const { KanbanSQLiteDispatcherService } = await import('../../../../../../domain/workspace/KanbanSQLiteDispatcherService.js');
     const kanban = new KanbanSQLiteDispatcherService();
     try {
       kanban.createBoard('Default Board');
@@ -216,7 +216,7 @@ export async function executeKanbanCommand(
       await ctx.reply('Usage: /triage <task title>');
       return true;
     }
-    const { KanbanSQLiteDispatcherService } = await import('../../../../../../services/plugins/KanbanSQLiteDispatcherService.js');
+    const { KanbanSQLiteDispatcherService } = await import('../../../../../../domain/workspace/KanbanSQLiteDispatcherService.js');
     const kanban = new KanbanSQLiteDispatcherService();
     try {
       kanban.createBoard('Default Board');
@@ -242,7 +242,7 @@ export async function executeKanbanCommand(
       await ctx.reply('Usage: /move <card_id> <destination_column>\nExample: /move card_123 in_progress');
       return true;
     }
-    const { KanbanSQLiteDispatcherService } = await import('../../../../../../services/plugins/KanbanSQLiteDispatcherService.js');
+    const { KanbanSQLiteDispatcherService } = await import('../../../../../../domain/workspace/KanbanSQLiteDispatcherService.js');
     const kanban = new KanbanSQLiteDispatcherService();
     try {
       const result = kanban.moveCard('default_board', cardId, destCol, 'Moved via Telegram Command');

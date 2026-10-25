@@ -13,7 +13,7 @@ import {
   resolveVoiceTts,
   type ResolveVoiceTtsInput,
   type VoiceTtsResolveResult,
-} from '../../../services/voice/VoiceTtsPolicy.js';
+} from '../../../domain/channels/voice/VoiceTtsPolicy.js';
 
 /** Legacy aliases map old tool backend ids to registry provider ids. */
 const LEGACY_BACKEND_ALIASES: Record<string, string> = {

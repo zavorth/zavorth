@@ -9,7 +9,7 @@ import {
   isMessagingAudioAttachment,
   mergeMessagingVoiceText,
   type MessagingVoiceIngestResult,
-} from '../../../../../services/voice/MessagingChannelVoiceIngest.js';
+} from '../../../../../domain/channels/voice/MessagingChannelVoiceIngest.js';
 
 export function isDiscordAudioAttachment(attachment: MessageAttachment): boolean {
   return isMessagingAudioAttachment(attachment);

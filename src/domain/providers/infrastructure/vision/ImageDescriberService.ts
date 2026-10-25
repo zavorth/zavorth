@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ChatMessage, InlineData } from '../../domain/ports/ILanguageModelProvider.js';
 import { isImageInlineData, messagesContainImages, buildImageNote } from './ImageInputRouter.js';
-import { getBestProvider } from '../../../../services/plugins/MultimodalProviderSelector.js';
+import { getBestProvider } from '../../../../domain/providers/infrastructure/adapters/MultimodalProviderSelector.js';
 import {
   resolveAuxModel,
   type FailedAuxModelResolution,

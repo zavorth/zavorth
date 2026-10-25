@@ -847,7 +847,7 @@ pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);
       try {
         // Dynamic import path avoided for sync hot path — require registry
         // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const reg = require('../../../../../services/voice/VoiceAgentAbortRegistry.js') as typeof import('../../../../../services/voice/VoiceAgentAbortRegistry.js');
+        const reg = require('../../../../../domain/channels/voice/VoiceAgentAbortRegistry.js') as typeof import('../../../../../domain/channels/voice/VoiceAgentAbortRegistry.js');
         voiceSignal = reg.resolveAbortSignalFromRequestMetadata(meta);
       } catch (err: unknown) {
         logger.warn('[AgentRunLlmRuntimeExecutor] Voice agent abort registry resolution degraded', {

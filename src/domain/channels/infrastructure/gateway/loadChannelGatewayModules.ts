@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { logger } from '../../../../logger.js';
 
-// This module builds to CommonJS; __dirname is available at runtime.
+// This module runs under CommonJS in the jest runtime; __dirname is available.
 const GATEWAY_DIR: string = __dirname;
 const PLUGINS_DIR = join(GATEWAY_DIR, '..', 'plugins');
 
@@ -64,6 +64,7 @@ export async function loadChannelGatewayModules(options: { force?: boolean } = {
       logger.warn(
         `[ChannelGatewayModules] channel module "${entry.name}" failed to load; continuing bootstrap without it.`,
         error,
+        (error as { stack?: string })?.stack ?? '',
       );
     }
   }

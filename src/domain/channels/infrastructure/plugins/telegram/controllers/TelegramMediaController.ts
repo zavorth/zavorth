@@ -27,8 +27,8 @@ import {
   formatDictationTranscriptNotice,
   getVoiceDictationIngress,
   normalizeDictationTranscript,
-} from '../../../../../../services/voice/VoiceDictationIngress.js';
-import { getVoicePreferenceService } from '../../../../../../services/voice/VoicePreferenceService.js';
+} from '../../../../../../domain/channels/voice/VoiceDictationIngress.js';
+import { getVoicePreferenceService } from '../../../../../../domain/channels/voice/VoicePreferenceService.js';
 
 type InlineData = Array<{ mimeType: string; data: string }>;
 type EchoPreferenceStoreLike = {

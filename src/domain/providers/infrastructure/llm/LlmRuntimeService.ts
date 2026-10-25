@@ -36,7 +36,7 @@ import { NormalizedToolCallMapper } from './NormalizedToolCallMapper.js';
 import { StructuredOutputBoundary } from './StructuredOutputBoundary.js';
 import { ContextPressureTelemetryService, type ContextPressureSnapshot } from '../../../../services/diagnostics/ContextPressureTelemetryService.js';
 import { UniversalPromptCacheOptimizerService } from '../../application/services/UniversalPromptCacheOptimizerService.js';
-import { LLMRouterService, type RoutingDecision } from '../../../../services/plugins/LLMRouterService.js';
+import { LLMRouterService, type RoutingDecision } from '../../../../domain/providers/infrastructure/adapters/LLMRouterService.js';
 import { DynamicModelCatalogService } from '../../../../domain/providers/catalog/DynamicModelCatalogService.js';
 import { logger } from '../../../../logger.js';
 import { ProviderFactory } from '../adapters/ProviderFactory.js';

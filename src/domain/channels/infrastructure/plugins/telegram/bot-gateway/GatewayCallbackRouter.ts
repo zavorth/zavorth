@@ -1,5 +1,5 @@
 import type { Context } from 'grammy';
-import type { KanbanComment } from '../../../../../../services/plugins/KanbanSQLiteDispatcherService.js';
+import type { KanbanComment } from '../../../../../../domain/workspace/KanbanSQLiteDispatcherService.js';
 import { resolveChannelSurfaceOps } from '../../../../application/surface-ports/ChannelSurfaceOpsResolver.js';
 import { logger } from '../../../../../../logger';
 import { asErrorLike } from '../../../../../../utils/errorLike.js';
@@ -85,7 +85,7 @@ export class GatewayCallbackRouter {
         const action = parts[1];
         const cardId = parts[2];
         const { KanbanSQLiteDispatcherService } = await import(
-          '../../../../../../services/plugins/KanbanSQLiteDispatcherService.js'
+          '../../../../../../domain/workspace/KanbanSQLiteDispatcherService.js'
         );
         const kanban = new KanbanSQLiteDispatcherService();
         try {
