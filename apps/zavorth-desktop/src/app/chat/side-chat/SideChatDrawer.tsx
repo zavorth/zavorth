@@ -156,35 +156,37 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({
           messages.map(msg => (
             <div
               className={cn(
-                'flex flex-col gap-1.5',
+                'group/msg relative flex flex-col gap-1.5',
                 msg.role === 'user' ? 'items-end' : 'items-start'
               )}
               key={msg.id}
             >
               <div
                 className={cn(
-                  'rounded-xl text-[0.75rem] leading-relaxed max-w-[90%]',
+                  'relative rounded-xl text-[0.75rem] leading-relaxed max-w-[90%]',
                   msg.role === 'user'
                     ? 'bg-white/10 text-foreground px-3 py-2'
-                    : 'bg-[#181a20] border border-white/5 text-foreground/90 p-3 shadow-sm'
+                    : 'bg-[#181a20] border border-white/5 text-foreground/90 p-3 shadow-sm pr-8'
                 )}
               >
                 <div className="whitespace-pre-wrap break-words">{msg.content}</div>
 
                 {msg.role === 'assistant' && (
-                  <div className="mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between gap-2">
+                  <div className="absolute right-1.5 top-1.5 opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100 transition-opacity duration-150">
                     <button
+                      aria-label="Insert into Main Chat"
                       className={cn(
-                        'flex items-center gap-1.5 px-2 py-1 rounded text-[0.6875rem] font-medium transition-colors border',
+                        'flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.625rem] font-medium transition-all border shadow-xs',
                         insertSuccessId === msg.id
-                          ? 'border-emerald-500/40 bg-emerald-500/20 text-emerald-200'
-                          : 'border-white/10 bg-white/5 hover:bg-white/10 text-foreground/90'
+                          ? 'border-emerald-500/40 bg-emerald-500/25 text-emerald-200 opacity-100'
+                          : 'border-white/10 bg-[#16181d]/90 hover:bg-white/15 text-muted-foreground/80 hover:text-foreground'
                       )}
                       onClick={() => handleInsert(msg.content, msg.id)}
+                      title="Insert into Main Chat"
                       type="button"
                     >
-                      <CornerDownLeft className="size-3" />
-                      <span>{insertSuccessId === msg.id ? 'Inserted in Main Chat' : 'Insert into Main Chat'}</span>
+                      <CornerDownLeft className="size-3 text-emerald-400" />
+                      <span>{insertSuccessId === msg.id ? 'Inserted' : 'Insert'}</span>
                     </button>
                   </div>
                 )}

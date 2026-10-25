@@ -66,7 +66,7 @@ describe('SideChatDrawer', () => {
 
     expect(screen.getByText('Here is the optimal algorithm solution.')).toBeDefined()
 
-    const insertButton = screen.getByText('Insert into Main Chat')
+    const insertButton = screen.getByLabelText('Insert into Main Chat')
     fireEvent.click(insertButton)
 
     expect(insertSpy).toHaveBeenCalledWith('Here is the optimal algorithm solution.', {
