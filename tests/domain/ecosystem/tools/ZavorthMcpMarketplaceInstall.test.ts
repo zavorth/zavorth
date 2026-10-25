@@ -125,6 +125,25 @@ describe('ZavorthMcpMarketplaceTool — install last mile (F6)', () => {
     expect(after[0].command).toBe('npx.cmd');
     expect(after[0].args).toEqual(['-y', 'server-filesystem']);
   });
+
+  test('approve_tool flips a quarantined tool live via the runtime (the fail-closed lever)', async () => {
+    const { tool, runtime } = makeTool([
+      {
+        id: 'filesystem', enabled: true, transport: 'stdio', command: 'npx.cmd',
+        args: ['-y', 'server-filesystem'], env: {}, allowedEnv: ['PATH'], capability: 'filesystem',
+      },
+    ]);
+    (runtime as unknown as { approveTool: (s: string, t: string) => { ok: boolean; approved?: string; error?: string } })
+      .approveTool = (serverId: string, toolName: string) => ({ ok: true, approved: `${serverId}:${toolName}` });
+
+    const missing = await tool.execute({ action: 'approve_tool', server_id: 'filesystem' });
+    expect(missing).toContain('Error');
+
+    const result = await tool.execute({ action: 'approve_tool', server_id: 'filesystem', tool: 'list_allowed_directories' });
+    expect(result).toContain('approved by the operator and live');
+    expect(result).toContain('filesystem:list_allowed_directories');
+    expect(reloads).toContain('filesystem');
+  });
 });
 
 

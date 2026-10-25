@@ -643,6 +643,28 @@ ${getErrorMessage(error)}`,
     return this.costCap;
   }
 
+  /**
+   * Operator approval of a quarantined MCP tool (fail-closed counterpart):
+   * flips the pending policy entry to approved - fingerprint preserved, so a
+   * changed schema re-quarantines on the next connect - and the caller
+   * reloads the server to expose it. Never approves an unknown tool.
+   */
+  public approveTool(serverId: string, toolName: string): { ok: boolean; approved?: string; error?: string } {
+    const namespaced = `${serverId}:${toolName}`;
+    const doc = this.policyFileService.readPolicy();
+    const existing = doc.tools?.[namespaced];
+    if (existing === undefined) {
+      return {
+        ok: false,
+        error: `Tool "${namespaced}" is not in the policy registry - connect the server first, then approve what it quarantined.`,
+      };
+    }
+    existing.status = 'approved';
+    this.policyFileService.savePolicy(doc);
+    this.safeLog('info', 'MCP', `MCP tool "${namespaced}" approved by the operator.`);
+    return { ok: true, approved: namespaced };
+  }
+
   private normalizeToolDescription(description: unknown): string {
     return collapseWhitespace(String(description || '')
   // eslint-disable-next-line no-control-regex

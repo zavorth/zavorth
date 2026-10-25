@@ -34,6 +34,7 @@ type McpRuntimeControl = {
     formatAmount(usd: number): string;
     readSnapshot(): { sessions: ReadonlyArray<{ sessionId: string; toolCalls: number; estimatedCostUsd: number }> };
   };
+  approveTool?(serverId: string, toolName: string): { ok: boolean; approved?: string; error?: string };
 };
 
 const OPERATOR_CATALOG_ENTRY_SCHEMA = z
@@ -78,6 +79,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
     'MCP server catalog — lists real servers configured in the manifest, installed locally, or curated in the operator catalog file, and manages local installation records. '
     + CREDENTIAL_HONESTY_INSTRUCTION
     + " action 'cost_cap' reads or changes the session MCP cost ceiling: max_calls, max_cost (in any currency the user asks for - pass currency + usd_rate, USD is the default, and always disclose the rate you used). "
+    + " Freshly connected servers quarantine their tools until the user agrees: action 'approve_tool' (server_id, tool) approves one quarantined tool after an explicit yes and reloads the server live. "
     + ' Proactively offer to connect an available connector when the user request implies one (email, calendar, payments, files, repos) - describe what it unlocks in plain language and never enable anything without an explicit yes.'
 
   public readonly parameters: ToolDefinition['parameters'] = {
@@ -262,6 +264,7 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       case 'categories': return this.listCategories();
       case 'check_updates': return this.checkUpdates();
       case 'cost_cap': return this.costCapAction(args);
+      case 'approve_tool': return this.approveToolAction(args);
       case 'update': return this.updateServer(args);
       default: return `Error: action "${action}" is invalid.`;
     }
@@ -403,10 +406,15 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
       && Object.keys(credentialValues).length === 0
       && liveEntry?.enabled === true;
     if (!alreadyConfigured) {
+      // The loader resolves absent fields to null (url: null for stdio); the
+      // manifest file format omits them - drop nulls at this boundary.
+      const liveFields = Object.fromEntries(
+        Object.entries(liveEntry ?? {}).filter(([, value]) => value !== null && value !== undefined),
+      );
       const candidate = {
         // Preserve the live entry's fields when enabling/upserting - the
         // configured manifest entry is the source of truth for command/args.
-        ...(liveEntry ? { ...liveEntry } : {}),
+        ...liveFields,
         id: serverId,
         enabled: true,
         ...(server.config_template ?? {}),
@@ -535,6 +543,32 @@ export class ZavorthMcpMarketplaceTool extends BaseTool {
    * USD stays canonical internally; the display currency is whatever the
    * user asked for, with the used rate always disclosed.
    */
+  /**
+   * The fail-closed counterpart: freshly connected MCP tools are quarantined
+   * (pending_approval) until the user says yes in conversation. This action
+   * approves one tool by server_id + tool and reloads so it goes live.
+   */
+  private async approveToolAction(args: Record<string, unknown>): Promise<string> {
+    const serverId = String(args.server_id || '');
+    const toolName = String(args.tool || args.tool_name || '');
+    if (!serverId || !toolName) {
+      return 'Error: "server_id" and "tool" are required to approve a quarantined MCP tool.';
+    }
+    const runtime = this.resolveRuntime();
+    if (!runtime) return 'Error: the MCP runtime is not available in this process.';
+    if (!runtime.approveTool) return 'Error: this runtime exposes no tool approval.';
+    const approval = runtime.approveTool(serverId, toolName);
+    if (!approval.ok) return `Error: ${approval.error ?? 'approval failed'}.`;
+    const reload = await runtime.reloadServer(serverId);
+    if (!reload.ok) {
+      return `Tool "${approval.approved}" approved, but the reload failed: ${reload.error}. It will be exposed on the next runtime start.`;
+    }
+    return [
+      `Tool "${approval.approved}" approved by the operator and live.`,
+      `  Server "${serverId}" now exposes ${reload.toolCount} tool(s): ${reload.toolNames.slice(0, 10).join(', ')}${reload.toolNames.length > 10 ? '…' : ''}`,
+    ].join('\n');
+  }
+
   private costCapAction(args: Record<string, unknown>): string {
     const runtime = this.resolveRuntime();
     if (!runtime) {
